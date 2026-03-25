@@ -47,8 +47,10 @@ export function Navbar() {
   const useCompactNavbar = viewportWidth < 1080;
   const showLanguage = viewportWidth >= 760;
   const showSignIn = viewportWidth >= 940;
-  const navGlassBlur = "blur(82px) saturate(220%)";
-  const dropdownGlassBlur = "blur(72px) saturate(210%)";
+  const navGlassBlur = scrolled
+    ? "blur(48px) saturate(180%) brightness(0.58)"
+    : "blur(44px) saturate(175%) brightness(0.64)";
+  const dropdownGlassBlur = "blur(42px) saturate(175%) brightness(0.64)";
   const navHoverBackground =
     `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 50%, ${withBrandOpacity("secondary", 0.1)} 100%)`;
   const navHoverBackgroundStrong =
@@ -59,10 +61,17 @@ export function Navbar() {
   const navMenuTextColor = "rgb(255 255 255 / 0.9)";
   const navMenuTextSoft = "rgb(255 255 255 / 0.72)";
 
-  // Updated with more transparent backgrounds to show blur effect
   const navPillBackground = scrolled
-    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.16)} 100%), linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.45)} 0%, ${withThemeOpacity("surface", 0.35)} 100%)`
-    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.35)} 0%, ${withThemeOpacity("surface", 0.25)} 100%)`;
+    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.74)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
+    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.66)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`;
+
+  const dropdownGlassBackground =
+    `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`;
+  const navBackdropLayerBackground = scrolled
+    ? `linear-gradient(180deg, ${withThemeOpacity("background", 0.56)} 0%, ${withThemeOpacity("surfaceStrong", 0.5)} 100%)`
+    : `linear-gradient(180deg, ${withThemeOpacity("background", 0.48)} 0%, ${withThemeOpacity("surfaceStrong", 0.44)} 100%)`;
+  const dropdownBackdropLayerBackground =
+    `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
 
   const openMenu = (label: string) => {
     if (closeDropdownTimerRef.current !== null) {
@@ -188,8 +197,7 @@ export function Navbar() {
                   pointerEvents: isOpen ? "auto" : "none",
                   padding: 14,
                   borderRadius: "var(--radius-2xl)",
-                  background:
-                    `linear-gradient(135deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.15)} 100%), linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.64)} 100%)`,
+                  background: dropdownGlassBackground,
                   backdropFilter: dropdownGlassBlur,
                   WebkitBackdropFilter: dropdownGlassBlur,
                   border: `1px solid ${navBrandBorder}`,
@@ -199,6 +207,7 @@ export function Navbar() {
                     "opacity 0.34s cubic-bezier(.22, 1, .36, 1), transform 0.34s cubic-bezier(.22, 1, .36, 1), box-shadow 0.34s cubic-bezier(.22, 1, .36, 1)",
                   zIndex: 24,
                   overflow: "hidden",
+                  isolation: "isolate",
                   transformOrigin: "top center",
                 }}
               >
@@ -207,9 +216,21 @@ export function Navbar() {
                   style={{
                     position: "absolute",
                     inset: 0,
+                    borderRadius: "var(--radius-2xl)",
+                    pointerEvents: "none",
+                    background: dropdownBackdropLayerBackground,
+                    backdropFilter: dropdownGlassBlur,
+                    WebkitBackdropFilter: dropdownGlassBlur,
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
                     pointerEvents: "none",
                     background:
-                      `linear-gradient(135deg, rgb(255 255 255 / 0.06) 0%, transparent 28%), linear-gradient(180deg, rgb(255 255 255 / 0.03) 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 42%)`,
+                      `linear-gradient(135deg, rgb(255 255 255 / 0.04) 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.16)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 42%)`,
                   }}
                 />
                 <div
@@ -336,8 +357,22 @@ export function Navbar() {
           border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
           boxShadow:
             `0 12px 26px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
+          overflow: "hidden",
+          isolation: "isolate",
         }}
       >
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: "var(--radius-2xl)",
+            pointerEvents: "none",
+            background: navBackdropLayerBackground,
+            backdropFilter: navGlassBlur,
+            WebkitBackdropFilter: navGlassBlur,
+          }}
+        />
         <div
           style={{
             position: "absolute",
@@ -345,7 +380,7 @@ export function Navbar() {
             borderRadius: "var(--radius-2xl)",
             pointerEvents: "none",
             background:
-              `linear-gradient(120deg, rgb(255 255 255 / 0.05) 0%, transparent 22%), linear-gradient(180deg, rgb(255 255 255 / 0.035) 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 30%)`,
+              `linear-gradient(120deg, rgb(255 255 255 / 0.04) 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("background", 0.18)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.12)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 30%)`,
           }}
         />
 
@@ -364,17 +399,17 @@ export function Navbar() {
               display: "inline-flex",
               alignItems: "center",
               flexShrink: 0,
-              padding: useCompactNavbar ? "0 4px" : "0 4px",
+              padding: useCompactNavbar ? "4px 8px" : "4px 10px",
             }}
           >
             <Image
               src={BRAND_LOGO_SRC}
               alt="A8S logo"
-              width={useCompactNavbar ? 88 : 92}
+              width={useCompactNavbar ? 74 : 80}
               height={40}
-              sizes={useCompactNavbar ? "88px" : "92px"}
+              sizes={useCompactNavbar ? "74px" : "80px"}
               style={{
-                width: useCompactNavbar ? 88 : 92,
+                width: useCompactNavbar ? 74 : 80,
                 height: "auto",
                 objectFit: "contain",
               }}
