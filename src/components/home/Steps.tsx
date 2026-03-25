@@ -1,0 +1,133 @@
+import { useRef, useState } from "react";
+import { steps } from "./homeData";
+import { useInView } from "./useInView";
+
+export function Steps() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef);
+  const [activeStep, setActiveStep] = useState<number | null>(null);
+
+  return (
+    <section ref={sectionRef} style={{ padding: "80px 80px" }}>
+      <h2
+        style={{
+          color: "#fff",
+          fontSize: 36,
+          fontWeight: 800,
+          margin: "0 0 60px",
+          maxWidth: 380,
+          opacity: inView ? 1 : 0,
+          transform: inView ? "translateY(0)" : "translateY(24px)",
+          transition: "opacity 0.6s, transform 0.6s",
+        }}
+      >
+        From push to production{" "}
+        <span
+          style={{
+            background: "linear-gradient(90deg,#f97316,#dc2626)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+          }}
+        >
+          in four steps
+        </span>
+      </h2>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2,1fr)",
+          gap: 28,
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: 0,
+            bottom: 0,
+            width: 1,
+            transform: "translateX(-50%)",
+            background:
+              "linear-gradient(180deg, transparent, rgba(249,115,22,0.3) 20%, rgba(249,115,22,0.3) 80%, transparent)",
+            opacity: inView ? 1 : 0,
+            transition: "opacity 0.8s 0.3s",
+          }}
+        />
+
+        {steps.map((step, index) => (
+          <div
+            key={step.num}
+            onMouseEnter={() => setActiveStep(index)}
+            onMouseLeave={() => setActiveStep(null)}
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: 16,
+              padding:
+                index % 2 === 0
+                  ? "20px 44px 20px 20px"
+                  : "20px 20px 20px 44px",
+              borderRadius: 16,
+              background:
+                activeStep === index ? "rgba(20,20,20,0.8)" : "transparent",
+              border: `1px solid ${activeStep === index ? "rgba(249,115,22,0.3)" : "transparent"}`,
+              opacity: inView ? 1 : 0,
+              transform: inView
+                ? activeStep === index
+                  ? "translateY(-3px)"
+                  : "translateX(0)"
+                : `translateX(${index % 2 === 0 ? -40 : 40}px)`,
+              transition: `opacity 0.65s ease ${index * 0.13}s, transform 0.35s ease, background 0.3s, border-color 0.3s`,
+              cursor: "default",
+            }}
+          >
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: "50%",
+                background:
+                  activeStep === index
+                    ? "linear-gradient(135deg,#f97316,#dc2626)"
+                    : "rgba(249,115,22,0.15)",
+                border: `2px solid ${activeStep === index ? "transparent" : "rgba(249,115,22,0.4)"}`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 16,
+                fontWeight: 900,
+                color: activeStep === index ? "white" : "#f97316",
+                flexShrink: 0,
+                transition: "all 0.3s ease",
+                boxShadow:
+                  activeStep === index
+                    ? "0 6px 20px rgba(249,115,22,0.45)"
+                    : "none",
+              }}
+            >
+              {step.num}
+            </div>
+            <div>
+              <h3
+                style={{
+                  color: activeStep === index ? "#fff" : "#d1d5db",
+                  fontSize: 16,
+                  fontWeight: 700,
+                  margin: "0 0 8px",
+                  transition: "color 0.2s",
+                }}
+              >
+                {step.title}
+              </h3>
+              <p style={{ color: "#6b7280", fontSize: 14, lineHeight: 1.75, margin: 0 }}>
+                {step.desc}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

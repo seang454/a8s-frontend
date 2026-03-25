@@ -1,0 +1,110 @@
+import { useRef, useState } from "react";
+import { features } from "./homeData";
+import { useInView } from "./useInView";
+
+export function Features() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  return (
+    <section ref={sectionRef} style={{ padding: "80px 80px" }}>
+      <div style={{ textAlign: "center", marginBottom: 52 }}>
+        <p
+          style={{
+            color: "#f97316",
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: 2.5,
+            textTransform: "uppercase",
+            marginBottom: 8,
+            opacity: inView ? 1 : 0,
+            transform: inView ? "translateY(0)" : "translateY(16px)",
+            transition: "opacity 0.6s, transform 0.6s",
+          }}
+        >
+          Features
+        </p>
+        <h2
+          style={{
+            color: "#fff",
+            fontSize: 32,
+            fontWeight: 700,
+            margin: 0,
+            opacity: inView ? 1 : 0,
+            transform: inView ? "translateY(0)" : "translateY(20px)",
+            transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
+          }}
+        >
+          Everything you need to ship
+        </h2>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
+          gap: 20,
+        }}
+      >
+        {features.map(({ Icon, title, desc, color }, index) => (
+          <div
+            key={title}
+            onMouseEnter={() => setHovered(index)}
+            onMouseLeave={() => setHovered(null)}
+            style={{
+              background:
+                hovered === index
+                  ? "rgba(20,20,20,0.95)"
+                  : "rgba(16,16,16,0.8)",
+              border: `1px solid ${hovered === index ? `${color}55` : "rgba(255,255,255,0.07)"}`,
+              borderRadius: 18,
+              padding: "26px",
+              opacity: inView ? 1 : 0,
+              transform: inView
+                ? hovered === index
+                  ? "translateY(-6px) scale(1.01)"
+                  : "translateY(0)"
+                : "translateY(36px)",
+              transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
+              boxShadow:
+                hovered === index
+                  ? `0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px ${color}22`
+                  : "none",
+              cursor: "default",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: `${color}18`,
+                  border: `1px solid ${color}35`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "transform 0.3s, box-shadow 0.3s",
+                  transform:
+                    hovered === index
+                      ? "rotate(-4deg) scale(1.1)"
+                      : "rotate(0deg) scale(1)",
+                  boxShadow: hovered === index ? `0 0 20px ${color}40` : "none",
+                }}
+              >
+                <Icon size={21} color={color} />
+              </div>
+              <h3 style={{ color: "#f0f0f0", fontSize: 16, fontWeight: 700, margin: 0 }}>
+                {title}
+              </h3>
+            </div>
+            <p style={{ color: "#6b7280", fontSize: 13, lineHeight: 1.75, margin: 0 }}>
+              {desc}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

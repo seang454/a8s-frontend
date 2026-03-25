@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState } from "react";
+import { useInView } from "./useInView";
+
+export function HowItWorks() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, 0.2);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (!inView) {
+      return;
+    }
+
+    const intervalId = window.setInterval(
+      () => setStep((currentStep) => (currentStep + 1) % 4),
+      1200,
+    );
+
+    return () => window.clearInterval(intervalId);
+  }, [inView]);
+
+  const nodes = [
+    { label: "Your Repository", color: "#3b82f6" },
+    { label: "A8S", color: "#f97316" },
+    { label: "Deploy", color: "#f97316" },
+  ];
+
+  const versions = ["Public:v2", "Public:v1", "Public:v3"];
+
+  return (
+    <section ref={sectionRef} style={{ padding: "80px 80px", textAlign: "center" }}>
+      <p
+        style={{
+          color: "#f97316",
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: 2.5,
+          textTransform: "uppercase",
+          marginBottom: 8,
+          opacity: inView ? 1 : 0,
+          transition: "opacity 0.6s",
+        }}
+      >
+        Architecture
+      </p>
+      <h2
+        style={{
+          color: "#fff",
+          fontSize: 32,
+          fontWeight: 700,
+          margin: "0 0 48px",
+          opacity: inView ? 1 : 0,
+          transform: inView ? "translateY(0)" : "translateY(20px)",
+          transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
+        }}
+      >
+        How A8S work?
+      </h2>
+
+      <div
+        style={{
+          background: "rgba(12,12,12,0.95)",
+          border: "1px solid rgba(249,115,22,0.15)",
+          borderRadius: 24,
+          padding: "60px 40px",
+          position: "relative",
+          overflow: "hidden",
+          opacity: inView ? 1 : 0,
+          transform: inView ? "scale(1)" : "scale(0.97)",
+          transition: "opacity 0.7s 0.2s, transform 0.7s 0.2s",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            bottom: -80,
+            right: "25%",
+            width: 360,
+            height: 360,
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle,rgba(249,115,22,0.1) 0%,transparent 70%)",
+            pointerEvents: "none",
+            animation: "orb-float-b 8s ease-in-out infinite",
+          }}
+        />
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 0,
+            position: "relative",
+            zIndex: 1,
+          }}
+        >
+          {nodes.map((node, index) => (
+            <div key={node.label} style={{ display: "flex", alignItems: "center" }}>
+              <div
+                style={{
+                  padding: index === 0 ? "12px 24px" : "10px 20px",
+                  borderRadius: 12,
+                  background: `${node.color}18`,
+                  border: `2px solid ${step >= index ? node.color : `${node.color}44`}`,
+                  color: step >= index ? node.color : `${node.color}88`,
+                  fontSize: index === 0 ? 15 : 14,
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                  boxShadow: step >= index ? `0 0 24px ${node.color}40` : "none",
+                  transition: "all 0.5s ease",
+                  transform: step === index ? "scale(1.05)" : "scale(1)",
+                }}
+              >
+                {node.label}
+              </div>
+              {index < nodes.length - 1 && (
+                <div style={{ display: "flex", alignItems: "center", padding: "0 8px" }}>
+                  <div
+                    style={{
+                      width: 40,
+                      height: 2,
+                      background: step > index ? "#f97316" : "rgba(249,115,22,0.2)",
+                      transition: "background 0.5s ease",
+                      position: "relative",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {step > index && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          background:
+                            "linear-gradient(90deg, transparent, #f97316, transparent)",
+                          animation: "beam 1.2s ease infinite",
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div
+                    style={{
+                      borderLeft: "8px solid",
+                      borderTop: "5px solid transparent",
+                      borderBottom: "5px solid transparent",
+                      borderLeftColor:
+                        step > index
+                          ? "rgba(249,115,22,0.8)"
+                          : "rgba(249,115,22,0.2)",
+                      transition: "border-left-color 0.5s",
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+          <div style={{ display: "flex", alignItems: "center", padding: "0 8px" }}>
+            <div
+              style={{
+                width: 40,
+                height: 2,
+                background: step >= 3 ? "#f97316" : "rgba(249,115,22,0.2)",
+                transition: "background 0.5s ease",
+              }}
+            />
+            <div
+              style={{
+                borderLeft: "8px solid",
+                borderTop: "5px solid transparent",
+                borderBottom: "5px solid transparent",
+                borderLeftColor:
+                  step >= 3 ? "rgba(249,115,22,0.8)" : "rgba(249,115,22,0.2)",
+                transition: "border-left-color 0.5s",
+              }}
+            />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {versions.map((version, index) => (
+              <div
+                key={version}
+                style={{
+                  padding: "8px 18px",
+                  borderRadius: 9,
+                  background:
+                    index === 0
+                      ? "linear-gradient(135deg,#f97316,#dc2626)"
+                      : "rgba(249,115,22,0.12)",
+                  border: "1px solid rgba(249,115,22,0.4)",
+                  color: index === 0 ? "#fff" : "#f97316",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  boxShadow:
+                    index === 0 && step >= 3
+                      ? "0 6px 20px rgba(249,115,22,0.5)"
+                      : "none",
+                  transition: "all 0.4s ease",
+                  opacity: step >= 3 ? 1 : 0.3,
+                  transform: step >= 3 ? "translateX(0)" : "translateX(20px)",
+                }}
+              >
+                {version}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
