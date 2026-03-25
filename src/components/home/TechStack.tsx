@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { techStack } from "./homeData";
-import { useInView } from "./useInView";
+import { techStack } from "../../data/homeData";
+import { useInView } from "../../hooks/useInView";
 
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -32,7 +32,9 @@ export function TechStack() {
           >
             The Technology
           </p>
-          <h2 style={{ color: "#fff", fontSize: 30, fontWeight: 700, margin: 0 }}>
+          <h2
+            style={{ color: "#fff", fontSize: 30, fontWeight: 700, margin: 0 }}
+          >
             Support to Deploy
           </h2>
         </div>
@@ -95,7 +97,8 @@ export function TechStack() {
                     "rgba(249,115,22,0.5)";
                 }}
                 onMouseLeave={(event) => {
-                  event.currentTarget.style.transform = "translateY(0) scale(1)";
+                  event.currentTarget.style.transform =
+                    "translateY(0) scale(1)";
                   event.currentTarget.style.boxShadow = "none";
                   event.currentTarget.style.borderColor =
                     "rgba(255,255,255,0.08)";

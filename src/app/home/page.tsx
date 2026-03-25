@@ -3,16 +3,15 @@
 import {
   CursorGlow,
   Features,
-  Footer,
   Hero,
   HomeStyles,
   HowItWorks,
-  Navbar,
   Particles,
   SectionDivider,
   Steps,
   TechStack,
-} from "@/components";
+} from "@/components/home";
+import { Footer, Navbar } from "@/components/layout";
 
 export default function Home() {
   return (

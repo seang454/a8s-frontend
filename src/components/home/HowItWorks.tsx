@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useInView } from "./useInView";
+import { useInView } from "../../hooks/useInView";
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -28,7 +28,10 @@ export function HowItWorks() {
   const versions = ["Public:v2", "Public:v1", "Public:v3"];
 
   return (
-    <section ref={sectionRef} style={{ padding: "80px 80px", textAlign: "center" }}>
+    <section
+      ref={sectionRef}
+      style={{ padding: "80px 80px", textAlign: "center" }}
+    >
       <p
         style={{
           color: "#f97316",
@@ -96,7 +99,10 @@ export function HowItWorks() {
           }}
         >
           {nodes.map((node, index) => (
-            <div key={node.label} style={{ display: "flex", alignItems: "center" }}>
+            <div
+              key={node.label}
+              style={{ display: "flex", alignItems: "center" }}
+            >
               <div
                 style={{
                   padding: index === 0 ? "12px 24px" : "10px 20px",
@@ -107,7 +113,8 @@ export function HowItWorks() {
                   fontSize: index === 0 ? 15 : 14,
                   fontWeight: 700,
                   whiteSpace: "nowrap",
-                  boxShadow: step >= index ? `0 0 24px ${node.color}40` : "none",
+                  boxShadow:
+                    step >= index ? `0 0 24px ${node.color}40` : "none",
                   transition: "all 0.5s ease",
                   transform: step === index ? "scale(1.05)" : "scale(1)",
                 }}
@@ -115,12 +122,19 @@ export function HowItWorks() {
                 {node.label}
               </div>
               {index < nodes.length - 1 && (
-                <div style={{ display: "flex", alignItems: "center", padding: "0 8px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "0 8px",
+                  }}
+                >
                   <div
                     style={{
                       width: 40,
                       height: 2,
-                      background: step > index ? "#f97316" : "rgba(249,115,22,0.2)",
+                      background:
+                        step > index ? "#f97316" : "rgba(249,115,22,0.2)",
                       transition: "background 0.5s ease",
                       position: "relative",
                       overflow: "hidden",
@@ -154,7 +168,9 @@ export function HowItWorks() {
               )}
             </div>
           ))}
-          <div style={{ display: "flex", alignItems: "center", padding: "0 8px" }}>
+          <div
+            style={{ display: "flex", alignItems: "center", padding: "0 8px" }}
+          >
             <div
               style={{
                 width: 40,

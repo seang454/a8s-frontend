@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import type { HeroCardData } from "./homeData";
+import type { HeroCardData } from "../../data/homeData";
 
 type HeroCardProps = {
   card: HeroCardData;
@@ -124,7 +124,9 @@ export function HeroCard({
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {row.icon}
-              <span style={{ color: "#6b7280", fontSize: 13 }}>{row.label}</span>
+              <span style={{ color: "#6b7280", fontSize: 13 }}>
+                {row.label}
+              </span>
             </div>
             <span
               style={{ color: row.valueColor, fontSize: 13, fontWeight: 600 }}

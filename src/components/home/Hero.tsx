@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
-import { heroCards } from "./homeData";
+import { heroCards } from "../../data/homeData";
 import { HeroCard } from "./HeroCard";
 
 export function Hero() {
@@ -147,9 +147,9 @@ export function Hero() {
             transition: "opacity 0.7s ease 0.6s, transform 0.7s ease 0.6s",
           }}
         >
-          <strong style={{ color: "#f97316" }}>A8S</strong> automates your entire
-          pipeline from git push to production in under 20 seconds. Zero config,
-          intelligent rollback. Built for teams who ship.
+          <strong style={{ color: "#f97316" }}>A8S</strong> automates your
+          entire pipeline from git push to production in under 20 seconds. Zero
+          config, intelligent rollback. Built for teams who ship.
         </p>
 
         <div
@@ -269,9 +269,7 @@ export function Hero() {
                 height: 8,
                 borderRadius: 4,
                 background:
-                  index === activeCard
-                    ? "#f97316"
-                    : "rgba(255,255,255,0.15)",
+                  index === activeCard ? "#f97316" : "rgba(255,255,255,0.15)",
                 border: "none",
                 cursor: "pointer",
                 padding: 0,

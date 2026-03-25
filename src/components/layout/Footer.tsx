@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useInView } from "./useInView";
+import { useInView } from "../../hooks/useInView";
 
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
@@ -9,7 +9,8 @@ export function Footer() {
     <footer
       ref={footerRef}
       style={{
-        background: "linear-gradient(135deg,#dc2626 0%,#f97316 50%,#dc2626 100%)",
+        background:
+          "linear-gradient(135deg,#dc2626 0%,#f97316 50%,#dc2626 100%)",
         padding: "60px 80px 30px",
         position: "relative",
         overflow: "hidden",
@@ -46,7 +47,14 @@ export function Footer() {
           >
             {column === 0 && (
               <>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    marginBottom: 16,
+                  }}
+                >
                   <div
                     style={{
                       width: 38,
@@ -64,40 +72,66 @@ export function Footer() {
                     A8S
                   </div>
                 </div>
-                <p style={{ color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 1.75, margin: 0 }}>
+                <p
+                  style={{
+                    color: "rgba(255,255,255,0.85)",
+                    fontSize: 14,
+                    lineHeight: 1.75,
+                    margin: 0,
+                  }}
+                >
                   From code to production in one click.
                 </p>
               </>
             )}
             {column === 1 && (
               <>
-                <h4 style={{ color: "white", fontWeight: 700, fontSize: 15, margin: "0 0 16px" }}>
+                <h4
+                  style={{
+                    color: "white",
+                    fontWeight: 700,
+                    fontSize: 15,
+                    margin: "0 0 16px",
+                  }}
+                >
                   Explore
                 </h4>
-                {["Home", "Features", "Doc", "About Us", "Contact"].map((link) => (
-                  <div key={link} style={{ marginBottom: 10 }}>
-                    <a
-                      style={{
-                        color: "rgba(255,255,255,0.75)",
-                        fontSize: 14,
-                        textDecoration: "none",
-                        cursor: "pointer",
-                        transition: "color 0.2s",
-                      }}
-                      onMouseEnter={(event) => (event.currentTarget.style.color = "#fff")}
-                      onMouseLeave={(event) =>
-                        (event.currentTarget.style.color = "rgba(255,255,255,0.75)")
-                      }
-                    >
-                      {link}
-                    </a>
-                  </div>
-                ))}
+                {["Home", "Features", "Doc", "About Us", "Contact"].map(
+                  (link) => (
+                    <div key={link} style={{ marginBottom: 10 }}>
+                      <a
+                        style={{
+                          color: "rgba(255,255,255,0.75)",
+                          fontSize: 14,
+                          textDecoration: "none",
+                          cursor: "pointer",
+                          transition: "color 0.2s",
+                        }}
+                        onMouseEnter={(event) =>
+                          (event.currentTarget.style.color = "#fff")
+                        }
+                        onMouseLeave={(event) =>
+                          (event.currentTarget.style.color =
+                            "rgba(255,255,255,0.75)")
+                        }
+                      >
+                        {link}
+                      </a>
+                    </div>
+                  ),
+                )}
               </>
             )}
             {column === 2 && (
               <>
-                <h4 style={{ color: "white", fontWeight: 700, fontSize: 15, margin: "0 0 16px" }}>
+                <h4
+                  style={{
+                    color: "white",
+                    fontWeight: 700,
+                    fontSize: 15,
+                    margin: "0 0 16px",
+                  }}
+                >
                   Contact
                 </h4>
                 <p
@@ -112,17 +146,36 @@ export function Footer() {
                   <br />
                   Phnom Penh 12151, Cambodia
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.85)", fontSize: 13, margin: "0 0 4px" }}>
+                <p
+                  style={{
+                    color: "rgba(255,255,255,0.85)",
+                    fontSize: 13,
+                    margin: "0 0 4px",
+                  }}
+                >
                   info.istad@gmail.com
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.85)", fontSize: 13, margin: 0 }}>
+                <p
+                  style={{
+                    color: "rgba(255,255,255,0.85)",
+                    fontSize: 13,
+                    margin: 0,
+                  }}
+                >
                   (+855) 95-990-910
                 </p>
               </>
             )}
             {column === 3 && (
               <>
-                <h4 style={{ color: "white", fontWeight: 700, fontSize: 15, margin: "0 0 16px" }}>
+                <h4
+                  style={{
+                    color: "white",
+                    fontWeight: 700,
+                    fontSize: 15,
+                    margin: "0 0 16px",
+                  }}
+                >
                   Address
                 </h4>
                 <div
@@ -151,7 +204,9 @@ export function Footer() {
                   >
                     🏛️
                   </div>
-                  <span style={{ color: "white", fontWeight: 800, fontSize: 16 }}>
+                  <span
+                    style={{ color: "white", fontWeight: 800, fontSize: 16 }}
+                  >
                     ISTAD
                   </span>
                 </div>

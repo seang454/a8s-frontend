@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { steps } from "./homeData";
-import { useInView } from "./useInView";
+import { steps } from "../../data/homeData";
+import { useInView } from "../../hooks/useInView";
 
 export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -66,9 +66,7 @@ export function Steps() {
               alignItems: "flex-start",
               gap: 16,
               padding:
-                index % 2 === 0
-                  ? "20px 44px 20px 20px"
-                  : "20px 20px 20px 44px",
+                index % 2 === 0 ? "20px 44px 20px 20px" : "20px 20px 20px 44px",
               borderRadius: 16,
               background:
                 activeStep === index ? "rgba(20,20,20,0.8)" : "transparent",
@@ -121,7 +119,14 @@ export function Steps() {
               >
                 {step.title}
               </h3>
-              <p style={{ color: "#6b7280", fontSize: 14, lineHeight: 1.75, margin: 0 }}>
+              <p
+                style={{
+                  color: "#6b7280",
+                  fontSize: 14,
+                  lineHeight: 1.75,
+                  margin: 0,
+                }}
+              >
                 {step.desc}
               </p>
             </div>

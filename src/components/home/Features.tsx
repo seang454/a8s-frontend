@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { features } from "./homeData";
-import { useInView } from "./useInView";
+import { features } from "../../data/homeData";
+import { useInView } from "../../hooks/useInView";
 
 export function Features() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -74,7 +74,14 @@ export function Features() {
               cursor: "default",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 14,
+              }}
+            >
               <div
                 style={{
                   width: 44,
@@ -95,11 +102,25 @@ export function Features() {
               >
                 <Icon size={21} color={color} />
               </div>
-              <h3 style={{ color: "#f0f0f0", fontSize: 16, fontWeight: 700, margin: 0 }}>
+              <h3
+                style={{
+                  color: "#f0f0f0",
+                  fontSize: 16,
+                  fontWeight: 700,
+                  margin: 0,
+                }}
+              >
                 {title}
               </h3>
             </div>
-            <p style={{ color: "#6b7280", fontSize: 13, lineHeight: 1.75, margin: 0 }}>
+            <p
+              style={{
+                color: "#6b7280",
+                fontSize: 13,
+                lineHeight: 1.75,
+                margin: 0,
+              }}
+            >
               {desc}
             </p>
           </div>
