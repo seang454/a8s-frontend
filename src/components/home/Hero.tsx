@@ -96,7 +96,7 @@ export function Hero() {
       <div
         style={{
           flex: "1 1 56%",
-          maxWidth: 940,
+          maxWidth: 820,
           zIndex: 1,
         }}
       >
@@ -121,31 +121,32 @@ export function Hero() {
           <Zap size={13} fill={brandColors.primary} /> Zero-config deployment platform
         </div>
 
-        {["Push.", "Deploy.", "Done."].map((word, index) => (
-          <div
-            key={word}
-            style={{
-              fontFamily: "'Bebas Neue','Arial Black',sans-serif",
-              fontSize: "clamp(108px,10.8vw,170px)",
-              lineHeight: 0.82,
-              letterSpacing: "-2.4px",
-              display: "block",
-              opacity: mounted ? 1 : 0,
-              transform: mounted ? "translateX(0)" : "translateX(-40px)",
-              transition: `opacity 0.7s ease ${0.2 + index * 0.12}s, transform 0.7s ease ${0.2 + index * 0.12}s`,
-              ...(index < 2
-                ? { color: themeColors.text }
-                : {
-                    background: brandGradients.horizontal,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }),
-              marginBottom: index === 2 ? 28 : 0,
-            }}
-          >
-            {word}
-          </div>
-        ))}
+        <div className="hero-headline-block">
+          {["Push.", "Deploy.", "Done."].map((word, index) => (
+            <div
+              key={word}
+              style={{
+                fontSize: "clamp(112px, 11.6vw, 168px)",
+                lineHeight: 0.84,
+                letterSpacing: "-4.8px",
+                fontWeight: 900,
+                display: "block",
+                opacity: mounted ? 1 : 0,
+                transform: mounted ? "translateX(0)" : "translateX(-40px)",
+                transition: `opacity 0.7s ease ${0.2 + index * 0.12}s, transform 0.7s ease ${0.2 + index * 0.12}s`,
+                ...(index < 2
+                  ? { color: themeColors.text }
+                  : {
+                      background: brandGradients.horizontal,
+                      WebkitBackgroundClip: "text",
+                      WebkitTextFillColor: "transparent",
+                    }),
+              }}
+            >
+              {word}
+            </div>
+          ))}
+        </div>
 
         <div className="hero-intro-row">
           <div
@@ -175,10 +176,10 @@ export function Hero() {
             <p
               style={{
                 color: themeColors.textMuted,
-                fontSize: 20,
-                lineHeight: 1.6,
-                margin: "0 0 24px",
-                maxWidth: 560,
+                fontSize: 17,
+                lineHeight: 1.5,
+                margin: "0 0 22px",
+                maxWidth: "100%",
               }}
             >
               <strong style={{ color: themeColors.text, fontWeight: 800 }}>
@@ -202,14 +203,14 @@ export function Hero() {
                   background: brandGradients.diagonal,
                   border: "none",
                   color: "white",
-                  padding: "16px 32px",
+                  padding: "14px 28px",
                   borderRadius: 12,
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: 700,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: 10,
+                  gap: 9,
                   boxShadow: `0 6px 24px ${withBrandOpacity("primary", 0.45)}`,
                   transition: "transform 0.2s, box-shadow 0.2s",
                   position: "relative",
@@ -227,21 +228,21 @@ export function Hero() {
                     `0 6px 24px ${withBrandOpacity("primary", 0.45)}`;
                 }}
               >
-                Get Started <ArrowRight size={16} />
+                Get Started <ArrowRight size={15} />
               </button>
               <button
                 style={{
                   background: withThemeOpacity("surface", 0.72),
                   border: `1px solid ${themeColors.borderStrong}`,
                   color: themeColors.text,
-                  padding: "16px 30px",
+                  padding: "14px 26px",
                   borderRadius: 12,
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: 600,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
+                  gap: 7,
                   transition: "all 0.2s",
                 }}
                 onMouseEnter={(event) => {
@@ -265,7 +266,7 @@ export function Hero() {
                   event.currentTarget.style.color = themeColors.text;
                 }}
               >
-                <BookOpen size={16} /> View Docs
+                <BookOpen size={15} /> View Docs
               </button>
             </div>
           </div>

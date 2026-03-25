@@ -42,7 +42,7 @@
   --color-muted: var(--app-text-muted);
   --color-soft: var(--app-text-soft);
   --color-line: var(--app-border);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -76,7 +76,7 @@ html[data-theme="dark"] {
 body {
   background: var(--app-background);
   color: var(--app-text);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
   transition:
     background-color 0.3s ease,
     color 0.3s ease;

@@ -188,8 +188,6 @@ export function GuideMascot({ className, style }: GuideMascotProps) {
       <div className="hero-avatar-drift">
         <div className="hero-avatar-orb">
           <div className="hero-avatar-orb-track">
-            <div className="hero-avatar-horn-socket" aria-hidden="true" />
-
             {hornVisible ? (
               <Image
                 src="/mascot/horn.png"

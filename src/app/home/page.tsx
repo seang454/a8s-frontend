@@ -112,14 +112,22 @@ export default function Home() {
       }
 
       const stageRect = stage.getBoundingClientRect();
-      const safeHorizontalInset = 96;
+      const guideWidth =
+        guideTrackRef.current?.getBoundingClientRect().width ||
+        (guideTrackRef.current?.firstElementChild instanceof HTMLElement
+          ? guideTrackRef.current.firstElementChild.getBoundingClientRect().width
+          : 200);
+      const guideHalfWidth = guideWidth / 2;
+      const safeRightInset = guideHalfWidth + 40;
       const viewportProbe = window.scrollY + window.innerHeight * 0.48;
-      const stops: GuideStop[] = anchors.map((anchor) => {
+      const stops: GuideStop[] = anchors.map((anchor, index) => {
         const rect = anchor.getBoundingClientRect();
+        const safeLeftInset =
+          index === 0 ? guideHalfWidth + 16 : guideHalfWidth + 28;
         const centerX = clamp(
           rect.left + rect.width / 2 - stageRect.left,
-          safeHorizontalInset,
-          stageRect.width - safeHorizontalInset,
+          safeLeftInset,
+          stageRect.width - safeRightInset,
         );
         const centerY = rect.top + rect.height / 2;
 
@@ -211,9 +219,9 @@ export default function Home() {
       style={{
         background: themeColors.background,
         minHeight: "100vh",
-        fontFamily: "var(--font-geist-sans), 'Segoe UI', sans-serif",
         color: themeColors.text,
         position: "relative",
+        overflowX: "hidden",
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
