@@ -7,10 +7,10 @@ export function HomeStyles() {
       body { background: #0a0a0a; }
       ::-webkit-scrollbar { width: 6px; }
       ::-webkit-scrollbar-track { background: #0a0a0a; }
-      ::-webkit-scrollbar-thumb { background: linear-gradient(#f97316,#dc2626); border-radius: 3px; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(var(--brand-primary),var(--brand-secondary)); border-radius: 3px; }
 
       @keyframes pulse-dot     { 0%,100%{opacity:1} 50%{opacity:.3} }
-      @keyframes logo-pulse    { 0%,100%{box-shadow:0 0 16px rgba(249,115,22,.45)} 50%{box-shadow:0 0 28px rgba(249,115,22,.75)} }
+      @keyframes logo-pulse    { 0%,100%{box-shadow:0 0 16px rgb(var(--brand-primary-rgb) / .45)} 50%{box-shadow:0 0 28px rgb(var(--brand-primary-rgb) / .75)} }
       @keyframes nav-drop      { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
       @keyframes orb-float-a   { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-35px) scale(1.06)} }
       @keyframes orb-float-b   { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(28px) scale(0.95)} }

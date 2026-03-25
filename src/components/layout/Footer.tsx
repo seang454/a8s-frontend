@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useInView } from "../../hooks/useInView";
+import { brandGradients } from "@/styles/colors";
 
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
@@ -9,8 +10,7 @@ export function Footer() {
     <footer
       ref={footerRef}
       style={{
-        background:
-          "linear-gradient(135deg,#dc2626 0%,#f97316 50%,#dc2626 100%)",
+        background: brandGradients.footer,
         padding: "60px 80px 30px",
         position: "relative",
         overflow: "hidden",

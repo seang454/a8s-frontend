@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { features } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { brandColors, mixWithTransparent } from "@/styles/colors";
 
 export function Features() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -12,7 +13,7 @@ export function Features() {
       <div style={{ textAlign: "center", marginBottom: 52 }}>
         <p
           style={{
-            color: "#f97316",
+            color: brandColors.primary,
             fontSize: 13,
             fontWeight: 700,
             letterSpacing: 2.5,
@@ -57,7 +58,7 @@ export function Features() {
                 hovered === index
                   ? "rgba(20,20,20,0.95)"
                   : "rgba(16,16,16,0.8)",
-              border: `1px solid ${hovered === index ? `${color}55` : "rgba(255,255,255,0.07)"}`,
+              border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.33) : "rgba(255,255,255,0.07)"}`,
               borderRadius: 18,
               padding: "26px",
               opacity: inView ? 1 : 0,
@@ -69,7 +70,7 @@ export function Features() {
               transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
               boxShadow:
                 hovered === index
-                  ? `0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px ${color}22`
+                  ? `0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px ${mixWithTransparent(color, 0.13)}`
                   : "none",
               cursor: "default",
             }}
@@ -87,8 +88,8 @@ export function Features() {
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: `${color}18`,
-                  border: `1px solid ${color}35`,
+                  background: mixWithTransparent(color, 0.09),
+                  border: `1px solid ${mixWithTransparent(color, 0.21)}`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -97,7 +98,10 @@ export function Features() {
                     hovered === index
                       ? "rotate(-4deg) scale(1.1)"
                       : "rotate(0deg) scale(1)",
-                  boxShadow: hovered === index ? `0 0 20px ${color}40` : "none",
+                  boxShadow:
+                    hovered === index
+                      ? `0 0 20px ${mixWithTransparent(color, 0.25)}`
+                      : "none",
                 }}
               >
                 <Icon size={21} color={color} />

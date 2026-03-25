@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "../../hooks/useInView";
+import {
+  brandColors,
+  brandGradients,
+  mixWithTransparent,
+  withBrandOpacity,
+} from "@/styles/colors";
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -21,8 +27,8 @@ export function HowItWorks() {
 
   const nodes = [
     { label: "Your Repository", color: "#3b82f6" },
-    { label: "A8S", color: "#f97316" },
-    { label: "Deploy", color: "#f97316" },
+    { label: "A8S", color: brandColors.primary },
+    { label: "Deploy", color: brandColors.primary },
   ];
 
   const versions = ["Public:v2", "Public:v1", "Public:v3"];
@@ -34,7 +40,7 @@ export function HowItWorks() {
     >
       <p
         style={{
-          color: "#f97316",
+          color: brandColors.primary,
           fontSize: 13,
           fontWeight: 700,
           letterSpacing: 2.5,
@@ -63,7 +69,7 @@ export function HowItWorks() {
       <div
         style={{
           background: "rgba(12,12,12,0.95)",
-          border: "1px solid rgba(249,115,22,0.15)",
+          border: `1px solid ${withBrandOpacity("primary", 0.15)}`,
           borderRadius: 24,
           padding: "60px 40px",
           position: "relative",
@@ -81,8 +87,7 @@ export function HowItWorks() {
             width: 360,
             height: 360,
             borderRadius: "50%",
-            background:
-              "radial-gradient(circle,rgba(249,115,22,0.1) 0%,transparent 70%)",
+            background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, transparent 70%)`,
             pointerEvents: "none",
             animation: "orb-float-b 8s ease-in-out infinite",
           }}
@@ -107,14 +112,16 @@ export function HowItWorks() {
                 style={{
                   padding: index === 0 ? "12px 24px" : "10px 20px",
                   borderRadius: 12,
-                  background: `${node.color}18`,
-                  border: `2px solid ${step >= index ? node.color : `${node.color}44`}`,
-                  color: step >= index ? node.color : `${node.color}88`,
+                  background: mixWithTransparent(node.color, 0.09),
+                  border: `2px solid ${step >= index ? node.color : mixWithTransparent(node.color, 0.27)}`,
+                  color: step >= index ? node.color : mixWithTransparent(node.color, 0.53),
                   fontSize: index === 0 ? 15 : 14,
                   fontWeight: 700,
                   whiteSpace: "nowrap",
                   boxShadow:
-                    step >= index ? `0 0 24px ${node.color}40` : "none",
+                    step >= index
+                      ? `0 0 24px ${mixWithTransparent(node.color, 0.25)}`
+                      : "none",
                   transition: "all 0.5s ease",
                   transform: step === index ? "scale(1.05)" : "scale(1)",
                 }}
@@ -134,7 +141,9 @@ export function HowItWorks() {
                       width: 40,
                       height: 2,
                       background:
-                        step > index ? "#f97316" : "rgba(249,115,22,0.2)",
+                        step > index
+                          ? brandColors.primary
+                          : withBrandOpacity("primary", 0.2),
                       transition: "background 0.5s ease",
                       position: "relative",
                       overflow: "hidden",
@@ -145,8 +154,7 @@ export function HowItWorks() {
                         style={{
                           position: "absolute",
                           inset: 0,
-                          background:
-                            "linear-gradient(90deg, transparent, #f97316, transparent)",
+                          background: `linear-gradient(90deg, transparent, ${brandColors.primary}, transparent)`,
                           animation: "beam 1.2s ease infinite",
                         }}
                       />
@@ -159,8 +167,8 @@ export function HowItWorks() {
                       borderBottom: "5px solid transparent",
                       borderLeftColor:
                         step > index
-                          ? "rgba(249,115,22,0.8)"
-                          : "rgba(249,115,22,0.2)",
+                          ? withBrandOpacity("primary", 0.8)
+                          : withBrandOpacity("primary", 0.2),
                       transition: "border-left-color 0.5s",
                     }}
                   />
@@ -175,7 +183,10 @@ export function HowItWorks() {
               style={{
                 width: 40,
                 height: 2,
-                background: step >= 3 ? "#f97316" : "rgba(249,115,22,0.2)",
+                background:
+                  step >= 3
+                    ? brandColors.primary
+                    : withBrandOpacity("primary", 0.2),
                 transition: "background 0.5s ease",
               }}
             />
@@ -185,7 +196,9 @@ export function HowItWorks() {
                 borderTop: "5px solid transparent",
                 borderBottom: "5px solid transparent",
                 borderLeftColor:
-                  step >= 3 ? "rgba(249,115,22,0.8)" : "rgba(249,115,22,0.2)",
+                  step >= 3
+                    ? withBrandOpacity("primary", 0.8)
+                    : withBrandOpacity("primary", 0.2),
                 transition: "border-left-color 0.5s",
               }}
             />
@@ -199,15 +212,15 @@ export function HowItWorks() {
                   borderRadius: 9,
                   background:
                     index === 0
-                      ? "linear-gradient(135deg,#f97316,#dc2626)"
-                      : "rgba(249,115,22,0.12)",
-                  border: "1px solid rgba(249,115,22,0.4)",
-                  color: index === 0 ? "#fff" : "#f97316",
+                      ? brandGradients.diagonal
+                      : withBrandOpacity("primary", 0.12),
+                  border: `1px solid ${withBrandOpacity("primary", 0.4)}`,
+                  color: index === 0 ? "#fff" : brandColors.primary,
                   fontSize: 13,
                   fontWeight: 700,
                   boxShadow:
                     index === 0 && step >= 3
-                      ? "0 6px 20px rgba(249,115,22,0.5)"
+                      ? `0 6px 20px ${withBrandOpacity("primary", 0.5)}`
                       : "none",
                   transition: "all 0.4s ease",
                   opacity: step >= 3 ? 1 : 0.3,

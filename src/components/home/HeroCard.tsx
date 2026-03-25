@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { HeroCardData } from "../../data/homeData";
+import { mixWithTransparent, withBrandOpacity } from "@/styles/colors";
 
 type HeroCardProps = {
   card: HeroCardData;
@@ -33,7 +34,7 @@ export function HeroCard({
         width: 360,
         background: "rgba(14,14,14,0.97)",
         border: isActive
-          ? "1px solid rgba(249,115,22,0.55)"
+          ? `1px solid ${withBrandOpacity("primary", 0.55)}`
           : "1px solid rgba(255,255,255,0.06)",
         borderRadius: 20,
         padding: "22px 24px",
@@ -44,7 +45,7 @@ export function HeroCard({
         transformOrigin: "top center",
         backdropFilter: "blur(20px)",
         boxShadow: isActive
-          ? "0 28px 70px rgba(0,0,0,0.75), 0 0 0 1px rgba(249,115,22,0.1), inset 0 1px 0 rgba(255,255,255,0.04)"
+          ? `0 28px 70px rgba(0,0,0,0.75), 0 0 0 1px ${withBrandOpacity("primary", 0.1)}, inset 0 1px 0 rgba(255,255,255,0.04)`
           : "0 8px 32px rgba(0,0,0,0.5)",
         transition: "all 0.55s cubic-bezier(0.34,1.15,0.64,1)",
         userSelect: "none",
@@ -83,9 +84,9 @@ export function HeroCard({
             fontWeight: 700,
             padding: "3px 10px",
             borderRadius: 20,
-            background: `${card.badgeColor}18`,
+            background: mixWithTransparent(card.badgeColor, 0.09),
             color: card.badgeColor,
-            border: `1px solid ${card.badgeColor}40`,
+            border: `1px solid ${mixWithTransparent(card.badgeColor, 0.25)}`,
             display: "flex",
             alignItems: "center",
             gap: 5,
@@ -98,7 +99,7 @@ export function HeroCard({
               borderRadius: "50%",
               background: card.badgeColor,
               display: "inline-block",
-              boxShadow: `0 0 6px ${card.badgeColor}`,
+              boxShadow: `0 0 6px ${mixWithTransparent(card.badgeColor, 0.45)}`,
               animation: "pulse-dot 2s ease infinite",
             }}
           />

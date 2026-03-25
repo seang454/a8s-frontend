@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Moon } from "lucide-react";
+import {
+  brandColors,
+  brandGradients,
+  withBrandOpacity,
+} from "@/styles/colors";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -28,7 +33,7 @@ export function Navbar() {
         background: scrolled ? "rgba(8,8,8,0.96)" : "rgba(8,8,8,0.5)",
         backdropFilter: "blur(20px)",
         borderBottom: scrolled
-          ? "1px solid rgba(249,115,22,0.18)"
+          ? `1px solid ${withBrandOpacity("primary", 0.18)}`
           : "1px solid transparent",
         transition: "all 0.4s ease",
         animation: "nav-drop 0.5s ease both",
@@ -40,14 +45,14 @@ export function Navbar() {
             width: 36,
             height: 36,
             borderRadius: "50%",
-            background: "linear-gradient(135deg, #f97316, #dc2626)",
+            background: brandGradients.diagonal,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             fontWeight: 900,
             fontSize: 13,
             color: "white",
-            boxShadow: "0 0 16px rgba(249,115,22,0.45)",
+            boxShadow: `0 0 16px ${withBrandOpacity("primary", 0.45)}`,
             animation: "logo-pulse 3s ease-in-out infinite",
           }}
         >
@@ -101,8 +106,11 @@ export function Navbar() {
             transition: "color 0.2s, background 0.2s",
           }}
           onMouseEnter={(event) => {
-            event.currentTarget.style.color = "#f97316";
-            event.currentTarget.style.background = "rgba(249,115,22,0.08)";
+            event.currentTarget.style.color = brandColors.primary;
+            event.currentTarget.style.background = withBrandOpacity(
+              "primary",
+              0.08,
+            );
           }}
           onMouseLeave={(event) => {
             event.currentTarget.style.color = "#9ca3af";
@@ -115,8 +123,8 @@ export function Navbar() {
         <button
           style={{
             background: "none",
-            border: "1px solid rgba(249,115,22,0.4)",
-            color: "#f97316",
+            border: `1px solid ${withBrandOpacity("primary", 0.4)}`,
+            color: brandColors.primary,
             padding: "7px 18px",
             borderRadius: 8,
             fontSize: 14,
@@ -125,19 +133,28 @@ export function Navbar() {
             transition: "all 0.2s",
           }}
           onMouseEnter={(event) => {
-            event.currentTarget.style.background = "rgba(249,115,22,0.1)";
-            event.currentTarget.style.borderColor = "rgba(249,115,22,0.7)";
+            event.currentTarget.style.background = withBrandOpacity(
+              "primary",
+              0.1,
+            );
+            event.currentTarget.style.borderColor = withBrandOpacity(
+              "primary",
+              0.7,
+            );
           }}
           onMouseLeave={(event) => {
             event.currentTarget.style.background = "none";
-            event.currentTarget.style.borderColor = "rgba(249,115,22,0.4)";
+            event.currentTarget.style.borderColor = withBrandOpacity(
+              "primary",
+              0.4,
+            );
           }}
         >
           Sign in
         </button>
         <button
           style={{
-            background: "linear-gradient(135deg, #f97316, #dc2626)",
+            background: brandGradients.diagonal,
             border: "none",
             color: "white",
             padding: "8px 20px",
@@ -145,18 +162,18 @@ export function Navbar() {
             fontSize: 14,
             fontWeight: 700,
             cursor: "pointer",
-            boxShadow: "0 4px 16px rgba(249,115,22,0.4)",
+            boxShadow: `0 4px 16px ${withBrandOpacity("primary", 0.4)}`,
             transition: "transform 0.2s, box-shadow 0.2s",
           }}
           onMouseEnter={(event) => {
             event.currentTarget.style.transform = "translateY(-2px) scale(1.02)";
             event.currentTarget.style.boxShadow =
-              "0 8px 24px rgba(249,115,22,0.55)";
+              `0 8px 24px ${withBrandOpacity("primary", 0.55)}`;
           }}
           onMouseLeave={(event) => {
             event.currentTarget.style.transform = "translateY(0) scale(1)";
             event.currentTarget.style.boxShadow =
-              "0 4px 16px rgba(249,115,22,0.4)";
+              `0 4px 16px ${withBrandOpacity("primary", 0.4)}`;
           }}
         >
           Get Started

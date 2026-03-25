@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import { steps } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import {
+  brandColors,
+  brandGradients,
+  withBrandOpacity,
+} from "@/styles/colors";
 
 export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -24,7 +29,7 @@ export function Steps() {
         From push to production{" "}
         <span
           style={{
-            background: "linear-gradient(90deg,#f97316,#dc2626)",
+            background: brandGradients.horizontal,
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
           }}
@@ -47,10 +52,10 @@ export function Steps() {
             left: "50%",
             top: 0,
             bottom: 0,
-            width: 1,
-            transform: "translateX(-50%)",
-            background:
-              "linear-gradient(180deg, transparent, rgba(249,115,22,0.3) 20%, rgba(249,115,22,0.3) 80%, transparent)",
+          width: 1,
+          transform: "translateX(-50%)",
+          background:
+              `linear-gradient(180deg, transparent, ${withBrandOpacity("primary", 0.3)} 20%, ${withBrandOpacity("primary", 0.3)} 80%, transparent)`,
             opacity: inView ? 1 : 0,
             transition: "opacity 0.8s 0.3s",
           }}
@@ -70,7 +75,7 @@ export function Steps() {
               borderRadius: 16,
               background:
                 activeStep === index ? "rgba(20,20,20,0.8)" : "transparent",
-              border: `1px solid ${activeStep === index ? "rgba(249,115,22,0.3)" : "transparent"}`,
+              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.3) : "transparent"}`,
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index
@@ -88,20 +93,20 @@ export function Steps() {
                 borderRadius: "50%",
                 background:
                   activeStep === index
-                    ? "linear-gradient(135deg,#f97316,#dc2626)"
-                    : "rgba(249,115,22,0.15)",
-                border: `2px solid ${activeStep === index ? "transparent" : "rgba(249,115,22,0.4)"}`,
+                    ? brandGradients.diagonal
+                    : withBrandOpacity("primary", 0.15),
+                border: `2px solid ${activeStep === index ? "transparent" : withBrandOpacity("primary", 0.4)}`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: 16,
                 fontWeight: 900,
-                color: activeStep === index ? "white" : "#f97316",
+                color: activeStep === index ? "white" : brandColors.primary,
                 flexShrink: 0,
                 transition: "all 0.3s ease",
                 boxShadow:
                   activeStep === index
-                    ? "0 6px 20px rgba(249,115,22,0.45)"
+                    ? `0 6px 20px ${withBrandOpacity("primary", 0.45)}`
                     : "none",
               }}
             >

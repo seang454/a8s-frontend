@@ -12,6 +12,7 @@ import {
   TechStack,
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
+import { withBrandOpacity } from "@/styles/colors";
 
 export default function Home() {
   return (
@@ -29,13 +30,13 @@ export default function Home() {
       <Particles />
       <Navbar />
       <Hero />
-      <SectionDivider color="rgba(249,115,22,.35)" />
+      <SectionDivider color={withBrandOpacity("primary", 0.35)} />
       <TechStack />
-      <SectionDivider color="rgba(249,115,22,.2)" />
+      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
       <Features />
-      <SectionDivider color="rgba(249,115,22,.2)" />
+      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
       <HowItWorks />
-      <SectionDivider color="rgba(249,115,22,.2)" />
+      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
       <Steps />
       <Footer />
     </main>

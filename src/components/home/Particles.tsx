@@ -1,3 +1,5 @@
+import { brandColors } from "@/styles/colors";
+
 const particles = [
   { id: 0, x: 7, y: 14, size: 2.4, duration: 18, delay: 0.4, opacity: 0.18 },
   { id: 1, x: 15, y: 62, size: 3.1, duration: 12, delay: 1.1, opacity: 0.2 },
@@ -40,7 +42,7 @@ export function Particles() {
             width: particle.size,
             height: particle.size,
             borderRadius: "50%",
-            background: "#f97316",
+            background: brandColors.primary,
             opacity: particle.opacity,
             animation: `particle-float ${particle.duration}s ease-in-out ${particle.delay}s infinite`,
           }}

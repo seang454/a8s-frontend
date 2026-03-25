@@ -3,11 +3,21 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --primary: #f97316;
+  --secondary: #dc2626;
+  --primary-rgb: 249 115 22;
+  --secondary-rgb: 220 38 38;
+  --brand-primary: var(--primary);
+  --brand-secondary: var(--secondary);
+  --brand-primary-rgb: var(--primary-rgb);
+  --brand-secondary-rgb: var(--secondary-rgb);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--brand-primary);
+  --color-secondary: var(--brand-secondary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -22,5 +32,55 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+@layer utilities {
+  .text-primary {
+    color: var(--primary);
+  }
+
+  .text-secondary {
+    color: var(--secondary);
+  }
+
+  .bg-primary {
+    background-color: var(--primary);
+  }
+
+  .bg-secondary {
+    background-color: var(--secondary);
+  }
+
+  .border-primary {
+    border-color: var(--primary);
+  }
+
+  .border-secondary {
+    border-color: var(--secondary);
+  }
+
+  .fill-primary {
+    fill: var(--primary);
+  }
+
+  .fill-secondary {
+    fill: var(--secondary);
+  }
+
+  .stroke-primary {
+    stroke: var(--primary);
+  }
+
+  .stroke-secondary {
+    stroke: var(--secondary);
+  }
+
+  .bg-brand-gradient {
+    background-image: linear-gradient(
+      135deg,
+      var(--primary),
+      var(--secondary)
+    );
+  }
 }

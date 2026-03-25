@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
 import { heroCards } from "../../data/homeData";
 import { HeroCard } from "./HeroCard";
+import {
+  brandColors,
+  brandGradients,
+  withBrandOpacity,
+} from "@/styles/colors";
 
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
@@ -41,8 +46,7 @@ export function Hero() {
           width: 600,
           height: 600,
           borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(249,115,22,0.2) 0%, transparent 68%)",
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.2)} 0%, transparent 68%)`,
           animation: "orb-float-a 9s ease-in-out infinite",
           pointerEvents: "none",
         }}
@@ -55,8 +59,7 @@ export function Hero() {
           width: 400,
           height: 400,
           borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(220,38,38,0.13) 0%, transparent 70%)",
+          background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.13)} 0%, transparent 70%)`,
           animation: "orb-float-b 12s ease-in-out infinite",
           pointerEvents: "none",
         }}
@@ -69,8 +72,7 @@ export function Hero() {
           width: 200,
           height: 200,
           borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(249,115,22,0.07) 0%, transparent 70%)",
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.07)} 0%, transparent 70%)`,
           animation: "orb-float-a 15s ease-in-out 2s infinite",
           pointerEvents: "none",
         }}
@@ -80,8 +82,7 @@ export function Hero() {
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage:
-            "linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px)",
+          backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.03)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.03)} 1px, transparent 1px)`,
           backgroundSize: "60px 60px",
           pointerEvents: "none",
         }}
@@ -93,20 +94,20 @@ export function Hero() {
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            background: "rgba(249,115,22,0.1)",
-            border: "1px solid rgba(249,115,22,0.25)",
+            background: withBrandOpacity("primary", 0.1),
+            border: `1px solid ${withBrandOpacity("primary", 0.25)}`,
             borderRadius: 20,
             padding: "5px 14px",
             marginBottom: 28,
             fontSize: 13,
-            color: "#f97316",
+            color: brandColors.primary,
             fontWeight: 600,
             opacity: mounted ? 1 : 0,
             transform: mounted ? "translateY(0)" : "translateY(20px)",
             transition: "opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s",
           }}
         >
-          <Zap size={13} fill="#f97316" /> Zero-config deployment platform
+          <Zap size={13} fill={brandColors.primary} /> Zero-config deployment platform
         </div>
 
         {["Push.", "Deploy.", "Done."].map((word, index) => (
@@ -124,7 +125,7 @@ export function Hero() {
               ...(index < 2
                 ? { color: "#fff" }
                 : {
-                    background: "linear-gradient(90deg, #f97316, #dc2626)",
+                    background: brandGradients.horizontal,
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
                   }),
@@ -147,7 +148,7 @@ export function Hero() {
             transition: "opacity 0.7s ease 0.6s, transform 0.7s ease 0.6s",
           }}
         >
-          <strong style={{ color: "#f97316" }}>A8S</strong> automates your
+          <strong style={{ color: brandColors.primary }}>A8S</strong> automates your
           entire pipeline from git push to production in under 20 seconds. Zero
           config, intelligent rollback. Built for teams who ship.
         </p>
@@ -163,7 +164,7 @@ export function Hero() {
         >
           <button
             style={{
-              background: "linear-gradient(135deg, #f97316, #dc2626)",
+              background: brandGradients.diagonal,
               border: "none",
               color: "white",
               padding: "14px 28px",
@@ -174,7 +175,7 @@ export function Hero() {
               display: "flex",
               alignItems: "center",
               gap: 10,
-              boxShadow: "0 6px 24px rgba(249,115,22,0.45)",
+              boxShadow: `0 6px 24px ${withBrandOpacity("primary", 0.45)}`,
               transition: "transform 0.2s, box-shadow 0.2s",
               position: "relative",
               overflow: "hidden",
@@ -183,12 +184,12 @@ export function Hero() {
               event.currentTarget.style.transform =
                 "translateY(-3px) scale(1.02)";
               event.currentTarget.style.boxShadow =
-                "0 14px 36px rgba(249,115,22,0.6)";
+                `0 14px 36px ${withBrandOpacity("primary", 0.6)}`;
             }}
             onMouseLeave={(event) => {
               event.currentTarget.style.transform = "translateY(0) scale(1)";
               event.currentTarget.style.boxShadow =
-                "0 6px 24px rgba(249,115,22,0.45)";
+                `0 6px 24px ${withBrandOpacity("primary", 0.45)}`;
             }}
           >
             Get Started <ArrowRight size={16} />
@@ -209,9 +210,15 @@ export function Hero() {
               transition: "all 0.2s",
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.borderColor = "rgba(249,115,22,0.4)";
-              event.currentTarget.style.background = "rgba(249,115,22,0.06)";
-              event.currentTarget.style.color = "#f97316";
+              event.currentTarget.style.borderColor = withBrandOpacity(
+                "primary",
+                0.4,
+              );
+              event.currentTarget.style.background = withBrandOpacity(
+                "primary",
+                0.06,
+              );
+              event.currentTarget.style.color = brandColors.primary;
             }}
             onMouseLeave={(event) => {
               event.currentTarget.style.borderColor = "rgba(255,255,255,0.12)";
@@ -269,7 +276,9 @@ export function Hero() {
                 height: 8,
                 borderRadius: 4,
                 background:
-                  index === activeCard ? "#f97316" : "rgba(255,255,255,0.15)",
+                  index === activeCard
+                    ? brandColors.primary
+                    : "rgba(255,255,255,0.15)",
                 border: "none",
                 cursor: "pointer",
                 padding: 0,

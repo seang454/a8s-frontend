@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { brandColors, withBrandOpacity } from "@/styles/colors";
 
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -22,7 +23,7 @@ export function TechStack() {
         >
           <p
             style={{
-              color: "#f97316",
+              color: brandColors.primary,
               fontSize: 13,
               fontWeight: 700,
               letterSpacing: 2.5,
@@ -92,9 +93,9 @@ export function TechStack() {
                   event.currentTarget.style.transform =
                     "translateY(-8px) scale(1.1)";
                   event.currentTarget.style.boxShadow =
-                    "0 14px 32px rgba(249,115,22,0.3)";
+                    `0 14px 32px ${withBrandOpacity("primary", 0.3)}`;
                   event.currentTarget.style.borderColor =
-                    "rgba(249,115,22,0.5)";
+                    withBrandOpacity("primary", 0.5);
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.style.transform =

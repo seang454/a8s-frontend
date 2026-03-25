@@ -19,6 +19,7 @@ import {
   UserCircle,
   Zap,
 } from "lucide-react";
+import { brandColors } from "@/styles/colors";
 
 const SpringLogo = () => (
   <svg viewBox="0 0 50 50" width="36" height="36">
@@ -192,7 +193,7 @@ export const heroCards: HeroCardData[] = [
     title: "Project Dashboard",
     badge: "Live",
     badgeColor: "#22c55e",
-    icon: <FolderKanban size={18} color="#f97316" />,
+    icon: <FolderKanban size={18} color={brandColors.primary} />,
     rows: [
       {
         icon: <GitBranch size={13} color="#6b7280" />,
@@ -224,7 +225,7 @@ export const heroCards: HeroCardData[] = [
     id: 2,
     title: "Deployment Logs",
     badge: "Building",
-    badgeColor: "#f97316",
+    badgeColor: brandColors.primary,
     icon: <Terminal size={18} color="#22c55e" />,
     rows: [
       {
@@ -240,10 +241,10 @@ export const heroCards: HeroCardData[] = [
         valueColor: "#22c55e",
       },
       {
-        icon: <RefreshCw size={13} color="#f97316" />,
+        icon: <RefreshCw size={13} color={brandColors.primary} />,
         label: "deploying",
         value: "78%",
-        valueColor: "#f97316",
+        valueColor: brandColors.primary,
       },
       {
         icon: <Lock size={13} color="#6b7280" />,
@@ -300,7 +301,7 @@ export const features: FeatureData[] = [
     Icon: FolderKanban,
     title: "Project management",
     desc: "Create, list, and filter projects. Access Rollback, Redeploy, View Logs, Deploy Version, Repository, and Environment/Domain setup.",
-    color: "#f97316",
+    color: brandColors.primary,
   },
   {
     Icon: Rocket,
@@ -312,7 +313,7 @@ export const features: FeatureData[] = [
     Icon: ScrollText,
     title: "Logs",
     desc: "View, search, and filter logs across all projects.",
-    color: "#f97316",
+    color: brandColors.primary,
   },
   {
     Icon: BarChart2,
@@ -330,7 +331,7 @@ export const features: FeatureData[] = [
     Icon: UserCircle,
     title: "User Profile",
     desc: "Click to edit and update personal account information.",
-    color: "#f97316",
+    color: brandColors.primary,
   },
   {
     Icon: Settings2,
