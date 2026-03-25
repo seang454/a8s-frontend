@@ -1,19 +1,32 @@
 import { useRef } from "react";
 import { useInView } from "../../hooks/useInView";
-import { brandGradients } from "@/styles/colors";
+import { useTheme } from "@/hooks/useTheme";
+import {
+  brandColors,
+  brandGradients,
+  themeColors,
+  withThemeOpacity,
+} from "@/styles/colors";
 
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const inView = useInView(footerRef, 0.1);
+  const { theme } = useTheme();
+  const footerGradient =
+    theme === "dark"
+      ? `linear-gradient(135deg, color-mix(in srgb, ${brandColors.primary} 88%, black), color-mix(in srgb, ${brandColors.secondary} 88%, black))`
+      : brandGradients.diagonal;
 
   return (
     <footer
       ref={footerRef}
       style={{
-        background: brandGradients.footer,
+        background: footerGradient,
         padding: "60px 80px 30px",
         position: "relative",
         overflow: "hidden",
+        color: "#ffffff",
+        transition: "background 0.3s ease, color 0.3s ease",
       }}
     >
       <div
@@ -21,7 +34,7 @@ export function Footer() {
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.06) 50%, transparent 70%)",
+            `linear-gradient(110deg, transparent 30%, ${withThemeOpacity("text", 0.06)} 50%, transparent 70%)`,
           animation: "shimmer 4s ease infinite",
           pointerEvents: "none",
         }}
@@ -60,13 +73,13 @@ export function Footer() {
                       width: 38,
                       height: 38,
                       borderRadius: "50%",
-                      background: "rgba(255,255,255,0.2)",
+                      background: withThemeOpacity("text", 0.14),
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       fontWeight: 900,
                       fontSize: 14,
-                      color: "white",
+                      color: "#ffffff",
                     }}
                   >
                     A8S
@@ -88,7 +101,7 @@ export function Footer() {
               <>
                 <h4
                   style={{
-                    color: "white",
+                    color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 15,
                     margin: "0 0 16px",
@@ -108,7 +121,7 @@ export function Footer() {
                           transition: "color 0.2s",
                         }}
                         onMouseEnter={(event) =>
-                          (event.currentTarget.style.color = "#fff")
+                          (event.currentTarget.style.color = "#ffffff")
                         }
                         onMouseLeave={(event) =>
                           (event.currentTarget.style.color =
@@ -126,7 +139,7 @@ export function Footer() {
               <>
                 <h4
                   style={{
-                    color: "white",
+                    color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 15,
                     margin: "0 0 16px",
@@ -170,7 +183,7 @@ export function Footer() {
               <>
                 <h4
                   style={{
-                    color: "white",
+                    color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 15,
                     margin: "0 0 16px",
@@ -183,7 +196,7 @@ export function Footer() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 8,
-                    background: "rgba(255,255,255,0.18)",
+                    background: withThemeOpacity("text", 0.12),
                     padding: "10px 16px",
                     borderRadius: 10,
                     marginBottom: 16,
@@ -195,7 +208,7 @@ export function Footer() {
                       width: 32,
                       height: 32,
                       borderRadius: "50%",
-                      background: "white",
+                      background: themeColors.text,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -205,7 +218,11 @@ export function Footer() {
                     🏛️
                   </div>
                   <span
-                    style={{ color: "white", fontWeight: 800, fontSize: 16 }}
+                    style={{
+                      color: "#ffffff",
+                      fontWeight: 800,
+                      fontSize: 16,
+                    }}
                   >
                     ISTAD
                   </span>
@@ -230,7 +247,7 @@ export function Footer() {
 
       <div
         style={{
-          borderTop: "1px solid rgba(255,255,255,0.25)",
+          borderTop: `1px solid ${themeColors.borderStrong}`,
           paddingTop: 24,
           display: "flex",
           justifyContent: "space-between",

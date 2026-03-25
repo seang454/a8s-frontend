@@ -4,9 +4,9 @@ export function HomeStyles() {
       @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&display=swap');
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       html { scroll-behavior: smooth; }
-      body { background: #0a0a0a; }
+      body { background: var(--app-background); color: var(--app-text); }
       ::-webkit-scrollbar { width: 6px; }
-      ::-webkit-scrollbar-track { background: #0a0a0a; }
+      ::-webkit-scrollbar-track { background: var(--app-background); }
       ::-webkit-scrollbar-thumb { background: linear-gradient(var(--brand-primary),var(--brand-secondary)); border-radius: 3px; }
 
       @keyframes pulse-dot     { 0%,100%{opacity:1} 50%{opacity:.3} }

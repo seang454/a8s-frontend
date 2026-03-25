@@ -5,7 +5,9 @@ import { HeroCard } from "./HeroCard";
 import {
   brandColors,
   brandGradients,
+  themeColors,
   withBrandOpacity,
+  withThemeOpacity,
 } from "@/styles/colors";
 
 export function Hero() {
@@ -123,7 +125,7 @@ export function Hero() {
               transform: mounted ? "translateX(0)" : "translateX(-40px)",
               transition: `opacity 0.7s ease ${0.2 + index * 0.12}s, transform 0.7s ease ${0.2 + index * 0.12}s`,
               ...(index < 2
-                ? { color: "#fff" }
+                ? { color: themeColors.text }
                 : {
                     background: brandGradients.horizontal,
                     WebkitBackgroundClip: "text",
@@ -138,7 +140,7 @@ export function Hero() {
 
         <p
           style={{
-            color: "#9ca3af",
+            color: themeColors.textMuted,
             fontSize: 16,
             lineHeight: 1.75,
             margin: "0 0 36px",
@@ -196,9 +198,9 @@ export function Hero() {
           </button>
           <button
             style={{
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.12)",
-              color: "#e5e7eb",
+              background: withThemeOpacity("surface", 0.72),
+              border: `1px solid ${themeColors.borderStrong}`,
+              color: themeColors.text,
               padding: "14px 28px",
               borderRadius: 10,
               fontSize: 15,
@@ -221,9 +223,12 @@ export function Hero() {
               event.currentTarget.style.color = brandColors.primary;
             }}
             onMouseLeave={(event) => {
-              event.currentTarget.style.borderColor = "rgba(255,255,255,0.12)";
-              event.currentTarget.style.background = "rgba(255,255,255,0.04)";
-              event.currentTarget.style.color = "#e5e7eb";
+              event.currentTarget.style.borderColor = themeColors.borderStrong;
+              event.currentTarget.style.background = withThemeOpacity(
+                "surface",
+                0.72,
+              );
+              event.currentTarget.style.color = themeColors.text;
             }}
           >
             <BookOpen size={16} /> View Docs
@@ -278,7 +283,7 @@ export function Hero() {
                 background:
                   index === activeCard
                     ? brandColors.primary
-                    : "rgba(255,255,255,0.15)",
+                    : themeColors.borderStrong,
                 border: "none",
                 cursor: "pointer",
                 padding: 0,

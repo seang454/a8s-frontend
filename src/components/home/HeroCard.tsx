@@ -1,6 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import type { HeroCardData } from "../../data/homeData";
-import { mixWithTransparent, withBrandOpacity } from "@/styles/colors";
+import {
+  mixWithTransparent,
+  themeColors,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
 
 type HeroCardProps = {
   card: HeroCardData;
@@ -32,10 +37,10 @@ export function HeroCard({
       style={{
         position: "absolute",
         width: 360,
-        background: "rgba(14,14,14,0.97)",
+        background: withThemeOpacity("surface", 0.97),
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
-          : "1px solid rgba(255,255,255,0.06)",
+          : `1px solid ${themeColors.border}`,
         borderRadius: 20,
         padding: "22px 24px",
         cursor: "pointer",
@@ -65,8 +70,8 @@ export function HeroCard({
               width: 36,
               height: 36,
               borderRadius: 10,
-              background: "rgba(255,255,255,0.05)",
-              border: "1px solid rgba(255,255,255,0.09)",
+              background: withThemeOpacity("text", 0.05),
+              border: `1px solid ${withThemeOpacity("text", 0.09)}`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -74,7 +79,9 @@ export function HeroCard({
           >
             {card.icon}
           </div>
-          <span style={{ color: "#e5e7eb", fontSize: 14, fontWeight: 700 }}>
+          <span
+            style={{ color: themeColors.text, fontSize: 14, fontWeight: 700 }}
+          >
             {card.title}
           </span>
         </div>
@@ -109,7 +116,7 @@ export function HeroCard({
       <div
         style={{
           height: 1,
-          background: "rgba(255,255,255,0.05)",
+          background: withThemeOpacity("text", 0.05),
           marginBottom: 14,
         }}
       />
@@ -125,7 +132,7 @@ export function HeroCard({
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {row.icon}
-              <span style={{ color: "#6b7280", fontSize: 13 }}>
+              <span style={{ color: themeColors.textSoft, fontSize: 13 }}>
                 {row.label}
               </span>
             </div>
@@ -142,12 +149,12 @@ export function HeroCard({
           style={{
             marginTop: 16,
             paddingTop: 13,
-            borderTop: "1px solid rgba(255,255,255,0.05)",
+            borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: 6,
-            color: "#374151",
+            color: themeColors.textSoft,
             fontSize: 12,
           }}
         >

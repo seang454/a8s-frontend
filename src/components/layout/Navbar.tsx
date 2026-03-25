@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Moon } from "lucide-react";
+import { ChevronDown, SunMoon } from "lucide-react";
+import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
   brandGradients,
+  themeColors,
   withBrandOpacity,
+  withThemeOpacity,
 } from "@/styles/colors";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const { toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -30,7 +34,9 @@ export function Navbar() {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        background: scrolled ? "rgba(8,8,8,0.96)" : "rgba(8,8,8,0.5)",
+        background: scrolled
+          ? withThemeOpacity("navBackground", 0.96)
+          : withThemeOpacity("navBackground", 0.72),
         backdropFilter: "blur(20px)",
         borderBottom: scrolled
           ? `1px solid ${withBrandOpacity("primary", 0.18)}`
@@ -67,7 +73,7 @@ export function Navbar() {
             style={{
               background: "none",
               border: "none",
-              color: "#9ca3af",
+              color: themeColors.textMuted,
               fontSize: 14,
               fontWeight: 500,
               cursor: "pointer",
@@ -80,11 +86,14 @@ export function Navbar() {
               animation: `nav-drop 0.5s ease ${0.1 + index * 0.07}s both`,
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.color = "#fff";
-              event.currentTarget.style.background = "rgba(255,255,255,0.05)";
+              event.currentTarget.style.color = themeColors.text;
+              event.currentTarget.style.background = withThemeOpacity(
+                "text",
+                0.05,
+              );
             }}
             onMouseLeave={(event) => {
-              event.currentTarget.style.color = "#9ca3af";
+              event.currentTarget.style.color = themeColors.textMuted;
               event.currentTarget.style.background = "none";
             }}
           >
@@ -96,10 +105,12 @@ export function Navbar() {
 
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <button
+          aria-label="Toggle theme"
+          onClick={toggleTheme}
           style={{
             background: "none",
             border: "none",
-            color: "#9ca3af",
+            color: themeColors.textMuted,
             cursor: "pointer",
             padding: 8,
             borderRadius: 8,
@@ -113,13 +124,13 @@ export function Navbar() {
             );
           }}
           onMouseLeave={(event) => {
-            event.currentTarget.style.color = "#9ca3af";
+            event.currentTarget.style.color = themeColors.textMuted;
             event.currentTarget.style.background = "none";
           }}
         >
-          <Moon size={16} />
+          <SunMoon size={16} />
         </button>
-        <span style={{ color: "#6b7280", fontSize: 13 }}>🇬🇧 EN</span>
+        <span style={{ color: themeColors.textSoft, fontSize: 13 }}>🇬🇧 EN</span>
         <button
           style={{
             background: "none",

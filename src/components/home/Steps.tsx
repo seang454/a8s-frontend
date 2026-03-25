@@ -4,7 +4,9 @@ import { useInView } from "../../hooks/useInView";
 import {
   brandColors,
   brandGradients,
+  themeColors,
   withBrandOpacity,
+  withThemeOpacity,
 } from "@/styles/colors";
 
 export function Steps() {
@@ -16,7 +18,7 @@ export function Steps() {
     <section ref={sectionRef} style={{ padding: "80px 80px" }}>
       <h2
         style={{
-          color: "#fff",
+          color: themeColors.text,
           fontSize: 36,
           fontWeight: 800,
           margin: "0 0 60px",
@@ -74,7 +76,9 @@ export function Steps() {
                 index % 2 === 0 ? "20px 44px 20px 20px" : "20px 20px 20px 44px",
               borderRadius: 16,
               background:
-                activeStep === index ? "rgba(20,20,20,0.8)" : "transparent",
+                activeStep === index
+                  ? withThemeOpacity("surfaceStrong", 0.8)
+                  : "transparent",
               border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.3) : "transparent"}`,
               opacity: inView ? 1 : 0,
               transform: inView
@@ -115,7 +119,10 @@ export function Steps() {
             <div>
               <h3
                 style={{
-                  color: activeStep === index ? "#fff" : "#d1d5db",
+                  color:
+                    activeStep === index
+                      ? themeColors.text
+                      : withThemeOpacity("text", 0.85),
                   fontSize: 16,
                   fontWeight: 700,
                   margin: "0 0 8px",
@@ -126,7 +133,7 @@ export function Steps() {
               </h3>
               <p
                 style={{
-                  color: "#6b7280",
+                  color: themeColors.textSoft,
                   fontSize: 14,
                   lineHeight: 1.75,
                   margin: 0,

@@ -4,7 +4,9 @@ import {
   brandColors,
   brandGradients,
   mixWithTransparent,
+  themeColors,
   withBrandOpacity,
+  withThemeOpacity,
 } from "@/styles/colors";
 
 export function HowItWorks() {
@@ -54,7 +56,7 @@ export function HowItWorks() {
       </p>
       <h2
         style={{
-          color: "#fff",
+          color: themeColors.text,
           fontSize: 32,
           fontWeight: 700,
           margin: "0 0 48px",
@@ -68,7 +70,7 @@ export function HowItWorks() {
 
       <div
         style={{
-          background: "rgba(12,12,12,0.95)",
+          background: withThemeOpacity("surface", 0.95),
           border: `1px solid ${withBrandOpacity("primary", 0.15)}`,
           borderRadius: 24,
           padding: "60px 40px",
@@ -215,7 +217,7 @@ export function HowItWorks() {
                       ? brandGradients.diagonal
                       : withBrandOpacity("primary", 0.12),
                   border: `1px solid ${withBrandOpacity("primary", 0.4)}`,
-                  color: index === 0 ? "#fff" : brandColors.primary,
+                  color: index === 0 ? themeColors.text : brandColors.primary,
                   fontSize: 13,
                   fontWeight: 700,
                   boxShadow:

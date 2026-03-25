@@ -12,17 +12,18 @@ import {
   TechStack,
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
-import { withBrandOpacity } from "@/styles/colors";
+import { themeColors, withBrandOpacity } from "@/styles/colors";
 
 export default function Home() {
   return (
     <main
       style={{
-        background: "#0a0a0a",
+        background: themeColors.background,
         minHeight: "100vh",
-        fontFamily: "'Inter','Segoe UI',sans-serif",
-        color: "#fff",
+        fontFamily: "var(--font-geist-sans), 'Segoe UI', sans-serif",
+        color: themeColors.text,
         position: "relative",
+        transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
       <HomeStyles />

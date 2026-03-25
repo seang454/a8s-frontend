@@ -1,7 +1,12 @@
 import { useRef } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
-import { brandColors, withBrandOpacity } from "@/styles/colors";
+import {
+  brandColors,
+  themeColors,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
 
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -34,7 +39,12 @@ export function TechStack() {
             The Technology
           </p>
           <h2
-            style={{ color: "#fff", fontSize: 30, fontWeight: 700, margin: 0 }}
+            style={{
+              color: themeColors.text,
+              fontSize: 30,
+              fontWeight: 700,
+              margin: 0,
+            }}
           >
             Support to Deploy
           </h2>
@@ -50,7 +60,7 @@ export function TechStack() {
             bottom: 0,
             width: 160,
             zIndex: 2,
-            background: "linear-gradient(90deg,#0a0a0a,transparent)",
+            background: `linear-gradient(90deg, ${themeColors.background}, transparent)`,
             pointerEvents: "none",
           }}
         />
@@ -62,7 +72,7 @@ export function TechStack() {
             bottom: 0,
             width: 160,
             zIndex: 2,
-            background: "linear-gradient(270deg,#0a0a0a,transparent)",
+            background: `linear-gradient(270deg, ${themeColors.background}, transparent)`,
             pointerEvents: "none",
           }}
         />
@@ -84,8 +94,8 @@ export function TechStack() {
                 style={{
                   padding: 14,
                   borderRadius: 16,
-                  background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  background: withThemeOpacity("text", 0.04),
+                  border: `1px solid ${themeColors.border}`,
                   transition:
                     "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
                 }}
@@ -101,13 +111,18 @@ export function TechStack() {
                   event.currentTarget.style.transform =
                     "translateY(0) scale(1)";
                   event.currentTarget.style.boxShadow = "none";
-                  event.currentTarget.style.borderColor =
-                    "rgba(255,255,255,0.08)";
+                  event.currentTarget.style.borderColor = themeColors.border;
                 }}
               >
                 {item.logo}
               </div>
-              <span style={{ fontSize: 12, color: "#6b7280", fontWeight: 500 }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: themeColors.textSoft,
+                  fontWeight: 500,
+                }}
+              >
                 {item.name}
               </span>
             </div>

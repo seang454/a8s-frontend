@@ -1,7 +1,12 @@
 import { useRef, useState } from "react";
 import { features } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
-import { brandColors, mixWithTransparent } from "@/styles/colors";
+import {
+  brandColors,
+  mixWithTransparent,
+  themeColors,
+  withThemeOpacity,
+} from "@/styles/colors";
 
 export function Features() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -28,7 +33,7 @@ export function Features() {
         </p>
         <h2
           style={{
-            color: "#fff",
+            color: themeColors.text,
             fontSize: 32,
             fontWeight: 700,
             margin: 0,
@@ -56,9 +61,9 @@ export function Features() {
             style={{
               background:
                 hovered === index
-                  ? "rgba(20,20,20,0.95)"
-                  : "rgba(16,16,16,0.8)",
-              border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.33) : "rgba(255,255,255,0.07)"}`,
+                  ? withThemeOpacity("surfaceStrong", 0.95)
+                  : withThemeOpacity("surface", 0.8),
+              border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.33) : themeColors.border}`,
               borderRadius: 18,
               padding: "26px",
               opacity: inView ? 1 : 0,
@@ -108,7 +113,7 @@ export function Features() {
               </div>
               <h3
                 style={{
-                  color: "#f0f0f0",
+                  color: themeColors.text,
                   fontSize: 16,
                   fontWeight: 700,
                   margin: 0,
@@ -119,7 +124,7 @@ export function Features() {
             </div>
             <p
               style={{
-                color: "#6b7280",
+                color: themeColors.textSoft,
                 fontSize: 13,
                 lineHeight: 1.75,
                 margin: 0,
