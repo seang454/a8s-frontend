@@ -8,6 +8,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { fontWeights, typography } from "@/styles/typography";
 
 export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -19,8 +20,7 @@ export function Steps() {
       <h2
         style={{
           color: themeColors.text,
-          fontSize: 36,
-          fontWeight: 800,
+          ...typography.title,
           margin: "0 0 60px",
           maxWidth: 380,
           opacity: inView ? 1 : 0,
@@ -81,11 +81,11 @@ export function Steps() {
                 activeStep === index
                   ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
                   : "transparent",
-              border: `1px solid ${activeStep === index ? withThemeOpacity("text", 0.08) : "transparent"}`,
+              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.5) : "transparent"}`,
               backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
-                  ? `0 20px 44px ${withThemeOpacity("shadow", 0.24)}`
+                  ? `0 20px 44px ${withThemeOpacity("shadow", 0.24)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
                   : "none",
               opacity: inView ? 1 : 0,
               transform: inView
@@ -138,8 +138,8 @@ export function Steps() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: 16,
-                  fontWeight: 900,
+                  ...typography.bodyStrong,
+                  fontWeight: fontWeights.black,
                   color: activeStep === index ? "white" : brandColors.primary,
                   flexShrink: 0,
                   transition: "all 0.3s ease",
@@ -158,8 +158,7 @@ export function Steps() {
                       activeStep === index
                         ? themeColors.text
                         : withThemeOpacity("text", 0.85),
-                    fontSize: 16,
-                    fontWeight: 700,
+                    ...typography.bodyStrong,
                     margin: "0 0 8px",
                     transition: "color 0.2s",
                   }}
@@ -169,7 +168,7 @@ export function Steps() {
                 <p
                   style={{
                     color: themeColors.textSoft,
-                    fontSize: 14,
+                    ...typography.bodySm,
                     lineHeight: 1.75,
                     margin: 0,
                   }}

@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Design Tokens Quick Guide
 
-## Getting Started
+This project uses shared color and typography tokens so you can keep the UI consistent.
 
-First, run the development server:
+## Colors
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Main color config:
+- `src/app/globals.css`
+- `src/styles/colors.ts`
+
+Change the brand colors in `src/app/globals.css`:
+
+```css
+:root {
+  --primary: #f97316;
+  --secondary: #dc2626;
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use colors in React inline styles:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```tsx
+import {
+  brandColors,
+  brandGradients,
+  themeColors,
+  withBrandOpacity,
+} from "@/styles/colors";
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+color: brandColors.primary
+background: brandGradients.diagonal
+borderColor: themeColors.borderStrong
+boxShadow: `0 10px 30px ${withBrandOpacity("primary", 0.3)}`
+```
 
-## Learn More
+Use colors in class names:
 
-To learn more about Next.js, take a look at the following resources:
+```tsx
+className="text-primary bg-page border-line"
+className="bg-brand-gradient text-content"
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Useful color helpers:
+- `brandColors.primary`
+- `brandColors.secondary`
+- `brandGradients.diagonal`
+- `brandGradients.horizontal`
+- `themeColors.text`
+- `themeColors.textMuted`
+- `withBrandOpacity(color, opacity)`
+- `withThemeOpacity(color, opacity)`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Typography
 
-## Deploy on Vercel
+Main typography config:
+- `src/app/globals.css`
+- `src/styles/typography.ts`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Change the standard sizes and weights in `src/app/globals.css`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```css
+:root {
+  --type-size-title: clamp(30px, 3vw, 36px);
+  --type-size-body: 16px;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+}
+```
+
+Use typography in React inline styles:
+
+```tsx
+import { fontWeights, typography } from "@/styles/typography";
+
+<h1 style={typography.display}>Hero Title</h1>
+<h2 style={typography.title}>Section Title</h2>
+<p style={typography.body}>Paragraph text</p>
+<span style={{ fontWeight: fontWeights.semibold }}>Label</span>
+```
+
+Use typography in class names:
+
+```tsx
+className="type-display"
+className="type-title"
+className="type-body"
+className="type-caption"
+className="weight-semibold"
+```
+
+Available typography tokens:
+- `display`
+- `title`
+- `cardTitle`
+- `bodyLg`
+- `body`
+- `bodyStrong`
+- `bodySm`
+- `caption`
+- `eyebrow`
+- `button`
+
+Available weight tokens:
+- `regular`
+- `medium`
+- `semibold`
+- `bold`
+- `extrabold`
+- `black`
+
+## Rule
+
+If you want global consistency:
+1. Edit the variables in `src/app/globals.css`
+2. Use `@/styles/colors` for color in inline styles
+3. Use `@/styles/typography` for text size and font weight in inline styles
+4. Use the utility classes when you prefer `className`

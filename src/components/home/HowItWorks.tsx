@@ -8,6 +8,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { typography } from "@/styles/typography";
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -43,10 +44,7 @@ export function HowItWorks() {
       <p
         style={{
           color: brandColors.primary,
-          fontSize: 13,
-          fontWeight: 700,
-          letterSpacing: 2.5,
-          textTransform: "uppercase",
+          ...typography.eyebrow,
           marginBottom: 8,
           opacity: inView ? 1 : 0,
           transition: "opacity 0.6s",
@@ -57,8 +55,7 @@ export function HowItWorks() {
       <h2
         style={{
           color: themeColors.text,
-          fontSize: 32,
-          fontWeight: 700,
+          ...typography.title,
           margin: "0 0 48px",
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(20px)",

@@ -10,6 +10,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { fontWeights, typography } from "@/styles/typography";
 
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
@@ -112,7 +113,7 @@ export function Hero() {
             marginBottom: 28,
             fontSize: 13,
             color: brandColors.primary,
-            fontWeight: 600,
+            fontWeight: fontWeights.semibold,
             opacity: mounted ? 1 : 0,
             transform: mounted ? "translateY(0)" : "translateY(20px)",
             transition: "opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s",
@@ -126,10 +127,7 @@ export function Hero() {
             <div
               key={word}
               style={{
-                fontSize: "clamp(112px, 11.6vw, 168px)",
-                lineHeight: 0.84,
-                letterSpacing: "-4.8px",
-                fontWeight: 900,
+                ...typography.display,
                 display: "block",
                 opacity: mounted ? 1 : 0,
                 transform: mounted ? "translateX(0)" : "translateX(-40px)",
@@ -176,15 +174,14 @@ export function Hero() {
             <p
               style={{
                 color: themeColors.textMuted,
-                fontSize: 17,
-                lineHeight: 1.5,
+                ...typography.bodyLg,
                 margin: "0 0 22px",
                 maxWidth: "100%",
               }}
             >
               <strong
                 style={{
-                  fontWeight: 800,
+                  fontWeight: fontWeights.extrabold,
                   display: "inline-block",
                   background: brandGradients.horizontal,
                   WebkitBackgroundClip: "text",
@@ -213,8 +210,7 @@ export function Hero() {
                   color: "white",
                   padding: "14px 28px",
                   borderRadius: 12,
-                  fontSize: 15,
-                  fontWeight: 700,
+                  ...typography.button,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -245,8 +241,8 @@ export function Hero() {
                   color: themeColors.text,
                   padding: "14px 26px",
                   borderRadius: 12,
-                  fontSize: 15,
-                  fontWeight: 600,
+                  ...typography.button,
+                  fontWeight: fontWeights.semibold,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",

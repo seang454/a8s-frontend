@@ -28,6 +28,44 @@
   --app-border: rgb(255 255 255 / 0.08);
   --app-border-strong: rgb(255 255 255 / 0.14);
   --app-shadow-rgb: 0 0 0;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+  --type-size-display: clamp(112px, 11.6vw, 168px);
+  --type-line-display: 0.9;
+  --type-track-display: -4.8px;
+  --type-weight-display: var(--font-weight-black);
+  --type-size-title: clamp(30px, 3vw, 36px);
+  --type-line-title: 1.15;
+  --type-weight-title: var(--font-weight-extrabold);
+  --type-size-card-title: 18px;
+  --type-line-card-title: 1.25;
+  --type-weight-card-title: var(--font-weight-extrabold);
+  --type-size-body-lg: 17px;
+  --type-line-body-lg: 1.5;
+  --type-weight-body-lg: var(--font-weight-medium);
+  --type-size-body: 16px;
+  --type-line-body: 1.6;
+  --type-weight-body: var(--font-weight-regular);
+  --type-size-body-strong: 16px;
+  --type-line-body-strong: 1.45;
+  --type-weight-body-strong: var(--font-weight-bold);
+  --type-size-body-sm: 14px;
+  --type-line-body-sm: 1.7;
+  --type-weight-body-sm: var(--font-weight-regular);
+  --type-size-caption: 13px;
+  --type-line-caption: 1.55;
+  --type-weight-caption: var(--font-weight-medium);
+  --type-size-eyebrow: 13px;
+  --type-line-eyebrow: 1.1;
+  --type-track-eyebrow: 0.18em;
+  --type-weight-eyebrow: var(--font-weight-bold);
+  --type-size-button: 15px;
+  --type-line-button: 1.1;
+  --type-weight-button: var(--font-weight-bold);
 }
 
 @theme inline {
@@ -161,5 +199,92 @@ body {
 
   .border-line-strong {
     border-color: var(--app-border-strong);
+  }
+
+  .weight-regular {
+    font-weight: var(--font-weight-regular);
+  }
+
+  .weight-medium {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .weight-semibold {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .weight-bold {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .weight-extrabold {
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  .weight-black {
+    font-weight: var(--font-weight-black);
+  }
+
+  .type-display {
+    font-size: var(--type-size-display);
+    line-height: var(--type-line-display);
+    letter-spacing: var(--type-track-display);
+    font-weight: var(--type-weight-display);
+  }
+
+  .type-title {
+    font-size: var(--type-size-title);
+    line-height: var(--type-line-title);
+    font-weight: var(--type-weight-title);
+  }
+
+  .type-card-title {
+    font-size: var(--type-size-card-title);
+    line-height: var(--type-line-card-title);
+    font-weight: var(--type-weight-card-title);
+  }
+
+  .type-body-lg {
+    font-size: var(--type-size-body-lg);
+    line-height: var(--type-line-body-lg);
+    font-weight: var(--type-weight-body-lg);
+  }
+
+  .type-body {
+    font-size: var(--type-size-body);
+    line-height: var(--type-line-body);
+    font-weight: var(--type-weight-body);
+  }
+
+  .type-body-strong {
+    font-size: var(--type-size-body-strong);
+    line-height: var(--type-line-body-strong);
+    font-weight: var(--type-weight-body-strong);
+  }
+
+  .type-body-sm {
+    font-size: var(--type-size-body-sm);
+    line-height: var(--type-line-body-sm);
+    font-weight: var(--type-weight-body-sm);
+  }
+
+  .type-caption {
+    font-size: var(--type-size-caption);
+    line-height: var(--type-line-caption);
+    font-weight: var(--type-weight-caption);
+  }
+
+  .type-eyebrow {
+    font-size: var(--type-size-eyebrow);
+    line-height: var(--type-line-eyebrow);
+    font-weight: var(--type-weight-eyebrow);
+    letter-spacing: var(--type-track-eyebrow);
+    text-transform: uppercase;
+  }
+
+  .type-button {
+    font-size: var(--type-size-button);
+    line-height: var(--type-line-button);
+    font-weight: var(--type-weight-button);
   }
 }

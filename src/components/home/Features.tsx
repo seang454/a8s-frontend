@@ -8,6 +8,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { typography } from "@/styles/typography";
 
 const featureCardLayout = [
   { gridColumn: "1 / span 6", gridRow: "1", minHeight: 170 },
@@ -62,10 +63,7 @@ export function Features() {
         <p
           style={{
             color: brandColors.primary,
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: 2.5,
-            textTransform: "uppercase",
+            ...typography.eyebrow,
             marginBottom: 8,
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(16px)",
@@ -77,8 +75,7 @@ export function Features() {
         <h2
           style={{
             color: themeColors.text,
-            fontSize: 32,
-            fontWeight: 700,
+            ...typography.title,
             margin: 0,
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(20px)",
@@ -185,9 +182,7 @@ export function Features() {
                       <h3
                         style={{
                           color: themeColors.text,
-                          fontSize: 18,
-                          fontWeight: 800,
-                          lineHeight: 1.25,
+                          ...typography.cardTitle,
                           margin: "2px 0 10px",
                         }}
                       >
@@ -196,8 +191,7 @@ export function Features() {
                       <p
                         style={{
                           color: themeColors.textMuted,
-                          fontSize: 13,
-                          lineHeight: 1.55,
+                          ...typography.caption,
                           margin: 0,
                           maxWidth: 420,
                         }}

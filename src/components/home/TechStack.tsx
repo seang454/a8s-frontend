@@ -9,6 +9,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { typography } from "@/styles/typography";
 
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -32,10 +33,7 @@ export function TechStack() {
           <p
             style={{
               color: brandColors.primary,
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: 2.5,
-              textTransform: "uppercase",
+              ...typography.eyebrow,
               marginBottom: 8,
             }}
           >
@@ -44,8 +42,7 @@ export function TechStack() {
           <h2
             style={{
               color: themeColors.text,
-              fontSize: 30,
-              fontWeight: 700,
+              ...typography.title,
               margin: 0,
             }}
           >
@@ -136,9 +133,9 @@ export function TechStack() {
               </div>
               <span
                 style={{
+                  ...typography.caption,
                   fontSize: 12,
                   color: themeColors.textSoft,
-                  fontWeight: 500,
                 }}
               >
                 {item.name}
