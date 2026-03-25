@@ -305,19 +305,6 @@ export function Hero() {
         />
         <div
           style={{
-            position: "absolute",
-            width: 560,
-            height: 420,
-            borderRadius: 32,
-            border: `1px solid ${withThemeOpacity("text", 0.07)}`,
-            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.24)} 0%, transparent 100%)`,
-            boxShadow: `0 34px 84px ${withThemeOpacity("shadow", 0.3)}`,
-            transform: "translateY(16px) rotate(-4deg)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
             position: "relative",
             width: 560,
             height: 460,
