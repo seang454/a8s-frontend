@@ -40,7 +40,7 @@ export function Hero() {
         alignItems: "center",
         justifyContent: "space-between",
         gap: 56,
-        padding: "92px 88px 72px",
+        padding: "120px 88px 72px",
         position: "relative",
         overflow: "hidden",
         scrollMarginTop: 96,

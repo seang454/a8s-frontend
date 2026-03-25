@@ -16,7 +16,7 @@ export function Steps() {
   const [activeStep, setActiveStep] = useState<number | null>(null);
 
   return (
-    <section ref={sectionRef} style={{ padding: "80px 80px" }}>
+    <section ref={sectionRef} style={{ padding: "80px 80px 200px" }}>
       <h2
         style={{
           color: themeColors.text,

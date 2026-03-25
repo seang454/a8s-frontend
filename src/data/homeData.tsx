@@ -160,6 +160,7 @@ export const heroCards: HeroCardData[] = [
 ];
 
 export type FeatureData = {
+  id: string;
   Icon: LucideIcon;
   title: string;
   desc: string;
@@ -168,42 +169,49 @@ export type FeatureData = {
 
 export const features: FeatureData[] = [
   {
+    id: "feature-project-management",
     Icon: FolderKanban,
     title: "Project management",
     desc: "Create, list, and filter projects. Access Rollback, Redeploy, View Logs, Deploy Version, Repository, and Environment/Domain setup.",
     color: brandColors.primary,
   },
   {
+    id: "feature-deployment",
     Icon: Rocket,
     title: "Deployment",
     desc: "List and search/filter all active deployments, including failed ones.",
     color: "#ef4444",
   },
   {
+    id: "feature-logs",
     Icon: ScrollText,
     title: "Logs",
     desc: "View, search, and filter logs across all projects.",
     color: brandColors.primary,
   },
   {
+    id: "feature-monitoring",
     Icon: BarChart2,
     title: "Monitoring",
     desc: "Visualize project usage and display alerts.",
     color: "#22c55e",
   },
   {
+    id: "feature-guide-page",
     Icon: BookOpen,
     title: "Guide Page",
     desc: "Step-by-step guides for setting up Domain, Environment, Alerts, and more.",
     color: "#3b82f6",
   },
   {
+    id: "feature-user-profile",
     Icon: UserCircle,
     title: "User Profile",
     desc: "Click to edit and update personal account information.",
     color: brandColors.primary,
   },
   {
+    id: "feature-settings",
     Icon: Settings2,
     title: "Settings",
     desc: "Configure alert channels (Telegram, Gmail), themes, and language.",

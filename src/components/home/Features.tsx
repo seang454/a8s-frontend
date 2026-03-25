@@ -95,12 +95,13 @@ export function Features() {
         <FeatureWaveBackground />
 
         <div className="features-grid">
-          {features.map(({ Icon, title, desc, color }, index) => {
+          {features.map(({ id, Icon, title, desc, color }, index) => {
             const layout = featureCardLayout[index];
 
             return (
               <div
                 key={title}
+                id={id}
                 className="feature-card"
                 onMouseEnter={() => setHovered(index)}
                 onMouseLeave={() => setHovered(null)}
@@ -108,6 +109,7 @@ export function Features() {
                   gridColumn: layout.gridColumn,
                   gridRow: layout.gridRow,
                   minHeight: layout.minHeight,
+                  scrollMarginTop: 126,
                   background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.86)} 100%)`,
                   border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.42) : themeColors.borderStrong}`,
                   opacity: inView ? 1 : 0,

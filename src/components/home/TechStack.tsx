@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
@@ -15,7 +15,16 @@ export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const { theme } = useTheme();
+  const [themeAssetsReady, setThemeAssetsReady] = useState(false);
   const items = [...techStack, ...techStack, ...techStack];
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      setThemeAssetsReady(true);
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
 
   return (
     <section
@@ -116,7 +125,9 @@ export function TechStack() {
               >
                 <Image
                   src={
-                    theme === "light"
+                    !themeAssetsReady
+                      ? item.src
+                      : theme === "light"
                       ? item.lightSrc ?? item.src
                       : item.darkSrc ?? item.src
                   }
