@@ -18,6 +18,18 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+function getGuideSide(node: HTMLDivElement | null) {
+  if (!node) {
+    return "left";
+  }
+
+  const guideTrack = node.closest(".home-guide-float-track");
+
+  return guideTrack instanceof HTMLElement && guideTrack.dataset.guideSide === "right"
+    ? "right"
+    : "left";
+}
+
 function updateAvatarMotion(
   node: HTMLDivElement | null,
   clientX: number,
@@ -32,11 +44,43 @@ function updateAvatarMotion(
   const centerY = rect.top + rect.height / 2;
   const offsetX = clamp(((clientX - centerX) / rect.width) * 26, -12, 12);
   const offsetY = clamp(((clientY - centerY) / rect.height) * 26, -12, 12);
+  const lookRatioX = clamp((clientX - centerX) / (rect.width / 2 || 1), -1, 1);
+  const guideSide = getGuideSide(node);
+  const currentHornFlip =
+    node.style.getPropertyValue("--hero-horn-flip").trim() || "1";
+  let nextHornFlip = currentHornFlip;
+
+  if (lookRatioX > 0.08) {
+    nextHornFlip = "1";
+  } else if (lookRatioX < -0.08) {
+    nextHornFlip = "-1";
+  }
+
+  const hornFlipOffsetX =
+    nextHornFlip === "-1"
+      ? guideSide === "left"
+        ? "-20px"
+        : "-12px"
+      : guideSide === "right"
+        ? "22px"
+        : "6px";
+  const hornFlipOffsetY = nextHornFlip === "-1" ? "2px" : "0px";
 
   node.style.setProperty("--avatar-parallax-x", `${offsetX.toFixed(2)}px`);
   node.style.setProperty("--avatar-parallax-y", `${offsetY.toFixed(2)}px`);
   node.style.setProperty("--avatar-glow-x", `${(offsetX * -0.95).toFixed(2)}px`);
   node.style.setProperty("--avatar-glow-y", `${(offsetY * -1.15).toFixed(2)}px`);
+  node.style.setProperty(
+    "--hero-horn-look-shift-x",
+    `${(lookRatioX * 8).toFixed(2)}px`,
+  );
+  node.style.setProperty(
+    "--hero-horn-look-rotate",
+    `${(lookRatioX * 8).toFixed(2)}deg`,
+  );
+  node.style.setProperty("--hero-horn-flip", nextHornFlip);
+  node.style.setProperty("--hero-horn-flip-offset-x", hornFlipOffsetX);
+  node.style.setProperty("--hero-horn-flip-offset-y", hornFlipOffsetY);
 }
 
 function updateEyePosition(
@@ -84,6 +128,24 @@ function resetEyePosition(eye: HTMLDivElement | null) {
 
   eye.style.setProperty("--pupil-x", "0px");
   eye.style.setProperty("--pupil-y", "0px");
+}
+
+function getRestingHornFlip(node: HTMLDivElement | null) {
+  return getGuideSide(node) === "right" ? "-1" : "1";
+}
+
+function getRestingHornFlipOffsetX(node: HTMLDivElement | null) {
+  return getRestingHornFlip(node) === "-1"
+    ? getGuideSide(node) === "left"
+      ? "-20px"
+      : "-12px"
+    : getGuideSide(node) === "right"
+      ? "22px"
+      : "6px";
+}
+
+function getRestingHornFlipOffsetY(node: HTMLDivElement | null) {
+  return getRestingHornFlip(node) === "-1" ? "2px" : "0px";
 }
 
 export function GuideMascot({
@@ -174,6 +236,20 @@ export function GuideMascot({
       shellRef.current?.style.setProperty("--avatar-glow-y", "0px");
       shellRef.current?.style.setProperty("--avatar-scroll-y", "0px");
       shellRef.current?.style.setProperty("--avatar-scroll-rotate", "0deg");
+      shellRef.current?.style.setProperty("--hero-horn-look-shift-x", "0px");
+      shellRef.current?.style.setProperty("--hero-horn-look-rotate", "0deg");
+      shellRef.current?.style.setProperty(
+        "--hero-horn-flip",
+        getRestingHornFlip(shellRef.current),
+      );
+      shellRef.current?.style.setProperty(
+        "--hero-horn-flip-offset-x",
+        getRestingHornFlipOffsetX(shellRef.current),
+      );
+      shellRef.current?.style.setProperty(
+        "--hero-horn-flip-offset-y",
+        getRestingHornFlipOffsetY(shellRef.current),
+      );
       resetEyePosition(leftEyeRef.current);
       resetEyePosition(rightEyeRef.current);
     };
