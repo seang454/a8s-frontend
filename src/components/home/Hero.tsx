@@ -157,6 +157,7 @@ export function Hero() {
 
           <div className="guide-mascot-inline-mobile">
             <GuideMascot
+              greetingText="Hi!"
               style={{
                 opacity: mounted ? 1 : 0,
                 transform: mounted ? "translateY(0)" : "translateY(24px)",

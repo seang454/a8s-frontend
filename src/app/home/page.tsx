@@ -230,9 +230,9 @@ export default function Home() {
       <Particles />
       <Navbar />
       <div ref={stageRef} className="home-guide-stage">
-        <div className="home-guide-float" aria-hidden="true">
+        <div className="home-guide-float">
           <div ref={guideTrackRef} className="home-guide-float-track">
-            <GuideMascot />
+            <GuideMascot greetingText="Hi!" />
           </div>
         </div>
 

@@ -7,9 +7,9 @@ import { siteNavigation } from "@/data/siteNavigation";
 import { useInView } from "@/hooks/useInView";
 import { fontWeights, typography } from "@/styles/typography";
 
-const BRAND_LOGO_SRC = "/logo/Logo.png";
-const BRAND_LOGO_FALLBACK = "/Logo.png";
-const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.png";
+const BRAND_LOGO_SRC = "/logo/Logo.svg";
+const BRAND_LOGO_FALLBACK = "/logo/Logo.svg";
+const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.svg";
 
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);

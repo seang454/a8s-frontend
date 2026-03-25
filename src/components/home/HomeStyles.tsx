@@ -22,6 +22,7 @@ export function HomeStyles() {
       @keyframes feature-wave-drift { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(28px,-10px,0) scale(1.015)} }
       @keyframes feature-wave-drift-reverse { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-20px,12px,0) scale(0.99)} }
       @keyframes hero-avatar-float { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-8px) rotate(-1.5deg)} }
+      @keyframes hero-bubble-pop { 0%{opacity:0;transform:translate3d(-8px, 10px, 0) scale(.82)} 100%{opacity:1;transform:translate3d(0, 0, 0) scale(1)} }
       @keyframes hero-eye-blink { 0%,44%,100%{transform:scaleY(1)} 46%,48%{transform:scaleY(.12)} }
       @keyframes hero-horn-glow { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-6px) rotate(-4deg)} }
 
@@ -33,7 +34,7 @@ export function HomeStyles() {
 
       .home-guide-stage { position:relative; max-width:1600px; margin:0 auto; overflow-x:clip; }
       .home-guide-float { position:fixed; top:0; left:50%; width:min(100vw, 1600px); height:0; transform:translateX(-50%); z-index:4; pointer-events:none; }
-      .home-guide-float-track { --guide-left-px:0px; --guide-top-px:0px; position:absolute; left:var(--guide-left-px); top:var(--guide-top-px); width:max-content; transform:translate3d(-50%, -50%, 0); }
+      .home-guide-float-track { --guide-left-px:0px; --guide-top-px:0px; position:absolute; left:var(--guide-left-px); top:var(--guide-top-px); width:max-content; transform:translate3d(-50%, -50%, 0); pointer-events:auto; }
       .home-guide-content { min-width:0; overflow-x:clip; }
       .home-guide-anchor-wrap { position:relative; overflow-x:clip; }
       .home-guide-section-anchor { position:absolute; top:108px; width:220px; height:220px; pointer-events:none; }
@@ -45,7 +46,11 @@ export function HomeStyles() {
       .hero-intro-row { position:relative; width:min(100%, 680px); min-height:232px; padding-left:212px; margin: 8px 0 36px; overflow-x:clip; }
       .hero-intro-copy { min-width:0; max-width:440px; }
       .guide-mascot-anchor { position:absolute; left:-136px; top:16px; width:220px; height:220px; pointer-events:none; }
-      .hero-avatar-shell { --avatar-parallax-x:0px; --avatar-parallax-y:0px; --avatar-glow-x:0px; --avatar-glow-y:0px; --avatar-scroll-y:0px; --avatar-scroll-rotate:0deg; position:relative; width:200px; min-width:200px; height:200px; display:flex; align-items:center; justify-content:center; }
+      .hero-avatar-shell { --avatar-parallax-x:0px; --avatar-parallax-y:0px; --avatar-glow-x:0px; --avatar-glow-y:0px; --avatar-scroll-y:0px; --avatar-scroll-rotate:0deg; position:relative; width:200px; min-width:200px; height:200px; display:flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; outline:none; }
+      .hero-avatar-shell:focus-visible { outline:2px solid rgb(var(--brand-primary-rgb) / .45); outline-offset:8px; border-radius:999px; }
+      .hero-avatar-greeting { position:absolute; top:-6px; right:0; padding:8px 14px; border-radius:999px; background:rgb(var(--app-surface-rgb) / .92); border:1px solid rgb(var(--brand-primary-rgb) / .28); color:var(--app-text); font-size:14px; font-weight:var(--font-weight-bold); line-height:1; letter-spacing:.01em; box-shadow:0 14px 30px rgb(var(--app-shadow-rgb) / .18); backdrop-filter:blur(16px); white-space:nowrap; opacity:0; transform:translate3d(-8px, 10px, 0) scale(.82); transition:opacity .2s ease, transform .24s ease; pointer-events:none; z-index:4; }
+      .hero-avatar-greeting::after { content:""; position:absolute; left:20px; bottom:-6px; width:12px; height:12px; background:rgb(var(--app-surface-rgb) / .92); border-right:1px solid rgb(var(--brand-primary-rgb) / .28); border-bottom:1px solid rgb(var(--brand-primary-rgb) / .28); transform:rotate(45deg); border-bottom-right-radius:3px; }
+      .hero-avatar-greeting-visible { opacity:1; transform:translate3d(0, 0, 0) scale(1); animation:hero-bubble-pop .34s cubic-bezier(.22, 1.2, .36, 1) both; }
       .hero-avatar-drift { transform:translate3d(0, var(--avatar-scroll-y), 0) rotate(var(--avatar-scroll-rotate)); transition:transform .18s ease-out; will-change:transform; }
       .hero-avatar-orb { position:relative; width:148px; height:148px; border-radius:50%; background:linear-gradient(135deg,var(--primary),color-mix(in srgb, var(--secondary) 65%, var(--primary))); box-shadow:0 24px 50px rgb(var(--brand-primary-rgb) / .22), inset 0 0 0 1px rgb(255 255 255 / .1); animation:hero-avatar-float 6.8s ease-in-out infinite; }
       .hero-avatar-orb-track { position:relative; width:100%; height:100%; transform:translate3d(var(--avatar-parallax-x), var(--avatar-parallax-y), 0); transition:transform .16s ease-out; will-change:transform; }
@@ -72,6 +77,7 @@ export function HomeStyles() {
         .hero-headline-block { width:100%; margin-bottom:24px; }
         .hero-intro-row { width:100%; min-height:0; padding-left:0; margin-top:0; }
         .hero-avatar-shell { width: 178px; min-width: 178px; height: 178px; }
+        .hero-avatar-greeting { top:-4px; right:6px; padding:7px 12px; font-size:13px; }
         .hero-avatar-orb { width: 136px; height: 136px; }
         .hero-avatar-horn { top: -82px; left: 27px; width: 80px; }
         .hero-avatar-horn-fallback { top: -88px; left: 24px; width: 86px; }
@@ -84,6 +90,7 @@ export function HomeStyles() {
       @media (max-width: 720px) {
         .hero-intro-row { margin-bottom: 28px; }
         .hero-avatar-shell { width: 156px; min-width: 156px; height: 156px; }
+        .hero-avatar-greeting { top:-2px; right:10px; padding:7px 11px; font-size:12px; }
         .hero-avatar-orb { width: 124px; height: 124px; }
         .hero-avatar-drift { transform:none; }
         .hero-avatar-horn { top: -74px; left: 24px; width: 72px; }

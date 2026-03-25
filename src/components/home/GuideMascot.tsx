@@ -10,6 +10,7 @@ import { withBrandOpacity } from "@/styles/colors";
 
 type GuideMascotProps = {
   className?: string;
+  greetingText?: string;
   style?: CSSProperties;
 };
 
@@ -85,13 +86,44 @@ function resetEyePosition(eye: HTMLDivElement | null) {
   eye.style.setProperty("--pupil-y", "0px");
 }
 
-export function GuideMascot({ className, style }: GuideMascotProps) {
+export function GuideMascot({
+  className,
+  greetingText,
+  style,
+}: GuideMascotProps) {
   const [hornVisible, setHornVisible] = useState(true);
+  const [isGreetingVisible, setIsGreetingVisible] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const leftEyeRef = useRef<HTMLDivElement>(null);
   const rightEyeRef = useRef<HTMLDivElement>(null);
+  const greetingTimeoutRef = useRef<number | null>(null);
   const hornFillId = useId();
   const hornAccentId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (greetingTimeoutRef.current !== null) {
+        window.clearTimeout(greetingTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const showGreeting = () => {
+    if (!greetingText) {
+      return;
+    }
+
+    setIsGreetingVisible(true);
+
+    if (greetingTimeoutRef.current !== null) {
+      window.clearTimeout(greetingTimeoutRef.current);
+    }
+
+    greetingTimeoutRef.current = window.setTimeout(() => {
+      setIsGreetingVisible(false);
+      greetingTimeoutRef.current = null;
+    }, 2400);
+  };
 
   useEffect(() => {
     let frameId = 0;
@@ -169,8 +201,31 @@ export function GuideMascot({ className, style }: GuideMascotProps) {
     <div
       ref={shellRef}
       className={className ? `hero-avatar-shell ${className}` : "hero-avatar-shell"}
+      role="button"
+      tabIndex={0}
+      aria-label="Show mascot greeting"
+      onClick={showGreeting}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          showGreeting();
+        }
+      }}
       style={style}
     >
+      {greetingText ? (
+        <div
+          aria-hidden={!isGreetingVisible}
+          className={
+            isGreetingVisible
+              ? "hero-avatar-greeting hero-avatar-greeting-visible"
+              : "hero-avatar-greeting"
+          }
+        >
+          {greetingText}
+        </div>
+      ) : null}
+
       <div
         style={{
           position: "absolute",
