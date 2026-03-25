@@ -1,5 +1,6 @@
 import Image from "next/image";
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -9,6 +10,9 @@ import {
 import { withBrandOpacity } from "@/styles/colors";
 
 type GuideMascotProps = {
+  autoHideMs?: number;
+  autoMessageKey?: string;
+  autoShowMessage?: boolean;
   className?: string;
   greetingText?: string;
   style?: CSSProperties;
@@ -149,43 +153,97 @@ function getRestingHornFlipOffsetY(node: HTMLDivElement | null) {
 }
 
 export function GuideMascot({
+  autoHideMs = 2400,
+  autoMessageKey,
+  autoShowMessage = false,
   className,
   greetingText,
   style,
 }: GuideMascotProps) {
+  const [displayedGreeting, setDisplayedGreeting] = useState("");
   const [hornVisible, setHornVisible] = useState(true);
   const [isGreetingVisible, setIsGreetingVisible] = useState(false);
+  const [isTypingGreeting, setIsTypingGreeting] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const leftEyeRef = useRef<HTMLDivElement>(null);
   const rightEyeRef = useRef<HTMLDivElement>(null);
   const greetingTimeoutRef = useRef<number | null>(null);
+  const greetingTypingRef = useRef<number | null>(null);
   const hornFillId = useId();
   const hornAccentId = useId();
 
   useEffect(() => {
     return () => {
+      if (greetingTypingRef.current !== null) {
+        window.clearInterval(greetingTypingRef.current);
+      }
+
       if (greetingTimeoutRef.current !== null) {
         window.clearTimeout(greetingTimeoutRef.current);
       }
     };
   }, []);
 
-  const showGreeting = () => {
+  const startGreeting = useCallback(() => {
     if (!greetingText) {
       return;
     }
 
     setIsGreetingVisible(true);
+    setIsTypingGreeting(true);
+    setDisplayedGreeting(greetingText.slice(0, 1));
+
+    if (greetingTypingRef.current !== null) {
+      window.clearInterval(greetingTypingRef.current);
+    }
 
     if (greetingTimeoutRef.current !== null) {
       window.clearTimeout(greetingTimeoutRef.current);
     }
 
+    let nextIndex = 1;
+
+    greetingTypingRef.current = window.setInterval(() => {
+      nextIndex += 1;
+      setDisplayedGreeting(greetingText.slice(0, nextIndex));
+
+      if (nextIndex >= greetingText.length) {
+        if (greetingTypingRef.current !== null) {
+          window.clearInterval(greetingTypingRef.current);
+          greetingTypingRef.current = null;
+        }
+
+        setIsTypingGreeting(false);
+      }
+    }, 28);
+
     greetingTimeoutRef.current = window.setTimeout(() => {
       setIsGreetingVisible(false);
+      setIsTypingGreeting(false);
+      setDisplayedGreeting("");
+
+      if (greetingTypingRef.current !== null) {
+        window.clearInterval(greetingTypingRef.current);
+        greetingTypingRef.current = null;
+      }
+
       greetingTimeoutRef.current = null;
-    }, 2400);
-  };
+    }, autoHideMs);
+  }, [autoHideMs, greetingText]);
+
+  useEffect(() => {
+    if (!autoShowMessage || !autoMessageKey || !greetingText) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      startGreeting();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [autoMessageKey, autoShowMessage, greetingText, startGreeting]);
 
   useEffect(() => {
     let frameId = 0;
@@ -280,11 +338,11 @@ export function GuideMascot({
       role="button"
       tabIndex={0}
       aria-label="Show mascot greeting"
-      onClick={showGreeting}
+      onClick={startGreeting}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          showGreeting();
+          startGreeting();
         }
       }}
       style={style}
@@ -298,7 +356,14 @@ export function GuideMascot({
               : "hero-avatar-greeting"
           }
         >
-          {greetingText}
+          <span className="hero-avatar-greeting-text">
+            {displayedGreeting || "\u00a0"}
+          </span>
+          <span className="hero-avatar-greeting-dots" aria-hidden="true">
+            <span className={isTypingGreeting ? "typing-dot-active" : ""} />
+            <span className={isTypingGreeting ? "typing-dot-active" : ""} />
+            <span className={isTypingGreeting ? "typing-dot-active" : ""} />
+          </span>
         </div>
       ) : null}
 

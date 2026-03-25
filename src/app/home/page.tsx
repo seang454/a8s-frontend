@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CursorGlow,
   Features,
@@ -29,6 +29,23 @@ const guideSectionNames = [
   "how-it-works",
   "steps",
 ] as const;
+type GuideSectionName = (typeof guideSectionNames)[number];
+
+const guideSectionMessages: Record<GuideSectionName, string> = {
+  hero: "Push your code. I handle the deploy.",
+  "tech-stack": "I support modern frameworks and databases.",
+  features: "Manage projects, deployments, logs, monitoring, and settings.",
+  "how-it-works": "This flow turns your repository into a live app.",
+  steps: "These four steps get your app live fast.",
+};
+
+const guideSectionTweaks: Record<GuideSectionName, { x: number; y: number }> = {
+  hero: { x: 0, y: 0 },
+  "tech-stack": { x: -18, y: -88 },
+  features: { x: 42, y: -24 },
+  "how-it-works": { x: -40, y: -28 },
+  steps: { x: 42, y: -20 },
+};
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -42,7 +59,9 @@ export default function Home() {
   const guideHasMeasuredRef = useRef(false);
   const guideCurrentRef = useRef({ x: 0, y: 0 });
   const guideTargetRef = useRef({ x: 0, y: 0 });
-  const guideSectionRef = useRef<(typeof guideSectionNames)[number]>("hero");
+  const guideSectionRef = useRef<GuideSectionName>("hero");
+  const [activeGuideSection, setActiveGuideSection] =
+    useState<GuideSectionName>("hero");
 
   useEffect(() => {
     let frameId = 0;
@@ -136,14 +155,16 @@ export default function Home() {
       const viewportProbe = window.scrollY + window.innerHeight * 0.48;
       const stops: GuideStop[] = anchors.map((anchor, index) => {
         const rect = anchor.getBoundingClientRect();
+        const sectionName = guideSectionNames[index] ?? "hero";
+        const tweak = guideSectionTweaks[sectionName];
         const safeLeftInset =
           index === 0 ? guideHalfWidth + 90 : guideHalfWidth + 28;
         const centerX = clamp(
-          rect.left + rect.width / 2 - stageRect.left,
+          rect.left + rect.width / 2 - stageRect.left + tweak.x,
           safeLeftInset,
           stageRect.width - safeRightInset,
         );
-        const centerY = rect.top + rect.height / 2;
+        const centerY = rect.top + rect.height / 2 + tweak.y;
 
         return {
           docY: window.scrollY + centerY,
@@ -199,7 +220,12 @@ export default function Home() {
         }
       }
 
-      guideSectionRef.current = guideSectionNames[nearestStopIndex] ?? "hero";
+      const nextGuideSection = guideSectionNames[nearestStopIndex] ?? "hero";
+
+      if (guideSectionRef.current !== nextGuideSection) {
+        guideSectionRef.current = nextGuideSection;
+        setActiveGuideSection(nextGuideSection);
+      }
 
       if (!guideHasMeasuredRef.current) {
         guideHasMeasuredRef.current = true;
@@ -258,7 +284,12 @@ export default function Home() {
       <div ref={stageRef} className="home-guide-stage">
         <div className="home-guide-float">
           <div ref={guideTrackRef} className="home-guide-float-track">
-            <GuideMascot greetingText="Hi!" />
+            <GuideMascot
+              autoMessageKey={activeGuideSection}
+              autoShowMessage
+              autoHideMs={3200}
+              greetingText={guideSectionMessages[activeGuideSection]}
+            />
           </div>
         </div>
 
@@ -266,12 +297,12 @@ export default function Home() {
           <Hero />
           <SectionDivider color={withBrandOpacity("primary", 0.35)} />
 
-          <div className="home-guide-anchor-wrap home-guide-anchor-left">
+          <div className="home-guide-anchor-wrap home-guide-anchor-left home-guide-anchor-tech-stack">
             <div
               ref={(node) => {
                 sectionAnchorRefs.current[0] = node;
               }}
-              className="home-guide-section-anchor"
+              className="home-guide-section-anchor home-guide-section-anchor-tech-stack"
               aria-hidden="true"
             />
             <TechStack />
