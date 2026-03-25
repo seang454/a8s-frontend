@@ -76,7 +76,7 @@ export function Steps() {
               gap: 16,
               padding:
                 index % 2 === 0 ? "20px 44px 20px 20px" : "20px 20px 20px 44px",
-              borderRadius: 16,
+              borderRadius: "var(--radius-md)",
               background:
                 activeStep === index
                   ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
@@ -85,7 +85,7 @@ export function Steps() {
               backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
-                  ? `0 20px 44px ${withThemeOpacity("shadow", 0.24)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
+                  ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`
                   : "none",
               opacity: inView ? 1 : 0,
               transform: inView
@@ -145,7 +145,7 @@ export function Steps() {
                   transition: "all 0.3s ease",
                   boxShadow:
                     activeStep === index
-                      ? `0 6px 20px ${withBrandOpacity("primary", 0.45)}`
+                      ? `0 4px 12px ${withBrandOpacity("primary", 0.24)}`
                       : "none",
                 }}
               >

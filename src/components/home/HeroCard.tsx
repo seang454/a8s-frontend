@@ -43,7 +43,7 @@ export function HeroCard({
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
           : `1px solid ${themeColors.border}`,
-        borderRadius: 24,
+        borderRadius: "var(--radius-xl)",
         padding: "22px 24px",
         cursor: "pointer",
         zIndex,
@@ -52,8 +52,8 @@ export function HeroCard({
         transformOrigin: "top center",
         backdropFilter: "blur(22px)",
         boxShadow: isActive
-          ? `0 30px 72px ${withThemeOpacity("shadow", 0.62)}, 0 0 0 1px ${withBrandOpacity("primary", 0.12)}, inset 0 1px 0 ${withThemeOpacity("text", 0.05)}`
-          : `0 12px 34px ${withThemeOpacity("shadow", 0.42)}`,
+          ? `0 16px 40px ${withThemeOpacity("shadow", 0.24)}, 0 0 0 1px ${withBrandOpacity("primary", 0.1)}, inset 0 1px 0 ${withThemeOpacity("text", 0.05)}`
+          : `0 8px 20px ${withThemeOpacity("shadow", 0.12)}`,
         transition: "all 0.55s cubic-bezier(0.34,1.15,0.64,1)",
         userSelect: "none",
       }}
@@ -90,7 +90,7 @@ export function HeroCard({
             style={{
               width: 38,
               height: 38,
-              borderRadius: 12,
+              borderRadius: "var(--radius-sm)",
               background: withThemeOpacity("text", 0.05),
               border: `1px solid ${withThemeOpacity("text", 0.09)}`,
               display: "flex",
@@ -113,7 +113,7 @@ export function HeroCard({
         <span
           style={{
             padding: "5px 11px",
-            borderRadius: 999,
+            borderRadius: "var(--radius-pill)",
             background: mixWithTransparent(card.badgeColor, 0.09),
             color: card.badgeColor,
             border: `1px solid ${mixWithTransparent(card.badgeColor, 0.25)}`,
@@ -131,7 +131,7 @@ export function HeroCard({
               borderRadius: "50%",
               background: card.badgeColor,
               display: "inline-block",
-              boxShadow: `0 0 6px ${mixWithTransparent(card.badgeColor, 0.45)}`,
+              boxShadow: `0 0 4px ${mixWithTransparent(card.badgeColor, 0.24)}`,
               animation: "pulse-dot 2s ease infinite",
             }}
           />
@@ -152,7 +152,7 @@ export function HeroCard({
           <div
             key={rowIndex}
             style={{
-              borderRadius: 18,
+              borderRadius: "var(--radius-lg)",
               padding: "14px 14px 12px",
               background: withThemeOpacity("text", 0.035),
               border: `1px solid ${withThemeOpacity("text", 0.07)}`,

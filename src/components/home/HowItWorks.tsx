@@ -70,7 +70,7 @@ export function HowItWorks() {
         style={{
           background: withThemeOpacity("surface", 0.95),
           border: `1px solid ${withBrandOpacity("primary", 0.15)}`,
-          borderRadius: 24,
+          borderRadius: "var(--radius-xl)",
           padding: "60px 40px",
           position: "relative",
           overflow: "hidden",
@@ -111,7 +111,7 @@ export function HowItWorks() {
               <div
                 style={{
                   padding: index === 0 ? "12px 24px" : "10px 20px",
-                  borderRadius: 12,
+                  borderRadius: "var(--radius-sm)",
                   background: mixWithTransparent(node.color, 0.09),
                   border: `2px solid ${step >= index ? node.color : mixWithTransparent(node.color, 0.27)}`,
                   color: step >= index ? node.color : mixWithTransparent(node.color, 0.53),
@@ -120,7 +120,7 @@ export function HowItWorks() {
                   whiteSpace: "nowrap",
                   boxShadow:
                     step >= index
-                      ? `0 0 24px ${mixWithTransparent(node.color, 0.25)}`
+                      ? `0 0 12px ${mixWithTransparent(node.color, 0.14)}`
                       : "none",
                   transition: "all 0.5s ease",
                   transform: step === index ? "scale(1.05)" : "scale(1)",
@@ -209,7 +209,7 @@ export function HowItWorks() {
                 key={version}
                 style={{
                   padding: "8px 18px",
-                  borderRadius: 9,
+                  borderRadius: "var(--radius-sm)",
                   background:
                     index === 0
                       ? brandGradients.diagonal
@@ -220,7 +220,7 @@ export function HowItWorks() {
                   fontWeight: 700,
                   boxShadow:
                     index === 0 && step >= 3
-                      ? `0 6px 20px ${withBrandOpacity("primary", 0.5)}`
+                      ? `0 4px 12px ${withBrandOpacity("primary", 0.22)}`
                       : "none",
                   transition: "all 0.4s ease",
                   opacity: step >= 3 ? 1 : 0.3,

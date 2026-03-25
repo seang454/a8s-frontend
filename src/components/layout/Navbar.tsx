@@ -47,10 +47,22 @@ export function Navbar() {
   const useCompactNavbar = viewportWidth < 1080;
   const showLanguage = viewportWidth >= 760;
   const showSignIn = viewportWidth >= 940;
+  const navGlassBlur = "blur(82px) saturate(220%)";
+  const dropdownGlassBlur = "blur(72px) saturate(210%)";
+  const navHoverBackground =
+    `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 50%, ${withBrandOpacity("secondary", 0.1)} 100%)`;
+  const navHoverBackgroundStrong =
+    `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
+  const navGlassBorder = "rgb(255 255 255 / 0.08)";
+  const navBrandBorder = withBrandOpacity("primary", 0.2);
+  const navBrandGlow = withBrandOpacity("primary", 0.12);
+  const navMenuTextColor = "rgb(255 255 255 / 0.9)";
+  const navMenuTextSoft = "rgb(255 255 255 / 0.72)";
 
+  // Updated with more transparent backgrounds to show blur effect
   const navPillBackground = scrolled
-    ? `linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.9)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`
-    : `linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.72)} 0%, ${withThemeOpacity("surface", 0.58)} 100%)`;
+    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.16)} 100%), linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.45)} 0%, ${withThemeOpacity("surface", 0.35)} 100%)`
+    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("navBackground", 0.35)} 0%, ${withThemeOpacity("surface", 0.25)} 100%)`;
 
   const openMenu = (label: string) => {
     if (closeDropdownTimerRef.current !== null) {
@@ -79,8 +91,8 @@ export function Navbar() {
     gap: 6,
     minHeight: useCompactNavbar ? 42 : 38,
     padding: useCompactNavbar ? "9px 13px" : "6px 14px",
-    borderRadius: 16,
-    color: themeColors.textMuted,
+    borderRadius: "var(--radius-md)",
+    color: navMenuTextColor,
     textDecoration: "none",
     whiteSpace: "nowrap" as const,
     ...typography.body,
@@ -121,25 +133,23 @@ export function Navbar() {
                 aria-expanded={isOpen}
                 style={{
                   ...baseNavLinkStyle,
-                  color: isOpen ? themeColors.text : themeColors.textMuted,
-                  background: isOpen
-                    ? withThemeOpacity("text", 0.08)
-                    : "transparent",
+                  color: isOpen ? "#ffffff" : navMenuTextColor,
+                  background: isOpen ? navHoverBackgroundStrong : "transparent",
                   animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
                 }}
                 onMouseEnter={(event) => {
                   openMenu(item.label);
-                  event.currentTarget.style.color = themeColors.text;
+                  event.currentTarget.style.color = "#ffffff";
                   event.currentTarget.style.background =
-                    withThemeOpacity("text", 0.08);
+                    navHoverBackgroundStrong;
                   event.currentTarget.style.transform = "translateY(-1px)";
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.style.color = isOpen
-                    ? themeColors.text
-                    : themeColors.textMuted;
+                    ? "#ffffff"
+                    : navMenuTextColor;
                   event.currentTarget.style.background = isOpen
-                    ? withThemeOpacity("text", 0.08)
+                    ? navHoverBackgroundStrong
                     : "transparent";
                   event.currentTarget.style.transform = "translateY(0)";
                 }}
@@ -177,12 +187,14 @@ export function Navbar() {
                   opacity: isOpen ? 1 : 0,
                   pointerEvents: isOpen ? "auto" : "none",
                   padding: 14,
-                  borderRadius: 28,
-                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.74)} 0%, ${withThemeOpacity("surface", 0.64)} 100%)`,
-                  backdropFilter: "blur(34px) saturate(170%)",
-                  border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                  borderRadius: "var(--radius-2xl)",
+                  background:
+                    `linear-gradient(135deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.15)} 100%), linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.64)} 100%)`,
+                  backdropFilter: dropdownGlassBlur,
+                  WebkitBackdropFilter: dropdownGlassBlur,
+                  border: `1px solid ${navBrandBorder}`,
                   boxShadow:
-                    `0 30px 68px ${withThemeOpacity("shadow", 0.28)}, inset 0 1px 0 ${withThemeOpacity("text", 0.16)}, inset 0 -1px 0 ${withBrandOpacity("primary", 0.08)}`,
+                    `0 16px 34px ${withThemeOpacity("shadow", 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
                   transition:
                     "opacity 0.34s cubic-bezier(.22, 1, .36, 1), transform 0.34s cubic-bezier(.22, 1, .36, 1), box-shadow 0.34s cubic-bezier(.22, 1, .36, 1)",
                   zIndex: 24,
@@ -197,7 +209,7 @@ export function Navbar() {
                     inset: 0,
                     pointerEvents: "none",
                     background:
-                      `linear-gradient(135deg, ${withThemeOpacity("text", 0.12)} 0%, transparent 32%), radial-gradient(circle at 18% 0%, ${withBrandOpacity("primary", 0.2)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 42%)`,
+                      `linear-gradient(135deg, rgb(255 255 255 / 0.06) 0%, transparent 28%), linear-gradient(180deg, rgb(255 255 255 / 0.03) 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 42%)`,
                   }}
                 />
                 <div
@@ -215,13 +227,14 @@ export function Navbar() {
                       style={{
                         display: "block",
                         padding: "14px 16px",
-                        borderRadius: 18,
+                        borderRadius: "var(--radius-lg)",
                         textDecoration: "none",
-                        background: `linear-gradient(180deg, ${withThemeOpacity("text", 0.06)} 0%, ${withThemeOpacity("text", 0.03)} 100%)`,
-                        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                        background:
+                          "linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, rgb(255 255 255 / 0.025) 100%)",
+                        border: "1px solid rgb(255 255 255 / 0.08)",
                         backdropFilter: "blur(20px)",
                         boxShadow:
-                          `inset 0 1px 0 ${withThemeOpacity("text", 0.08)}`,
+                          "inset 0 1px 0 rgb(255 255 255 / 0.06)",
                         transition:
                           "transform 0.28s cubic-bezier(.22, 1, .36, 1), background-color 0.28s cubic-bezier(.22, 1, .36, 1), border-color 0.28s cubic-bezier(.22, 1, .36, 1), box-shadow 0.28s cubic-bezier(.22, 1, .36, 1)",
                       }}
@@ -229,26 +242,26 @@ export function Navbar() {
                         event.currentTarget.style.transform =
                           "translateY(-2px)";
                         event.currentTarget.style.background =
-                          `linear-gradient(180deg, ${withBrandOpacity("primary", 0.18)} 0%, ${withThemeOpacity("text", 0.05)} 100%)`;
+                          `linear-gradient(180deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.05) 48%, ${withBrandOpacity("secondary", 0.12)} 100%)`;
                         event.currentTarget.style.borderColor =
-                          withBrandOpacity("primary", 0.26);
+                          withBrandOpacity("primary", 0.24);
                         event.currentTarget.style.boxShadow =
-                          `0 14px 28px ${withThemeOpacity("shadow", 0.18)}, inset 0 1px 0 ${withThemeOpacity("text", 0.12)}`;
+                          `0 8px 18px ${navBrandGlow}, inset 0 1px 0 rgb(255 255 255 / 0.1)`;
                       }}
                       onMouseLeave={(event) => {
                         event.currentTarget.style.transform = "translateY(0)";
                         event.currentTarget.style.background =
-                          `linear-gradient(180deg, ${withThemeOpacity("text", 0.06)} 0%, ${withThemeOpacity("text", 0.03)} 100%)`;
+                          "linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, rgb(255 255 255 / 0.025) 100%)";
                         event.currentTarget.style.borderColor =
-                          withThemeOpacity("text", 0.08);
+                          "rgb(255 255 255 / 0.08)";
                         event.currentTarget.style.boxShadow =
-                          `inset 0 1px 0 ${withThemeOpacity("text", 0.08)}`;
+                          "inset 0 1px 0 rgb(255 255 255 / 0.06)";
                       }}
                     >
                       <span
                         style={{
                           display: "block",
-                          color: themeColors.text,
+                          color: "#ffffff",
                           ...typography.body,
                           fontWeight: fontWeights.semibold,
                           marginBottom: 4,
@@ -259,7 +272,7 @@ export function Navbar() {
                       <span
                         style={{
                           display: "block",
-                          color: themeColors.textSoft,
+                          color: navMenuTextSoft,
                           ...typography.bodySm,
                         }}
                       >
@@ -282,15 +295,12 @@ export function Navbar() {
               animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.color = themeColors.text;
-              event.currentTarget.style.background = withThemeOpacity(
-                "text",
-                0.08,
-              );
+              event.currentTarget.style.color = "#ffffff";
+              event.currentTarget.style.background = navHoverBackground;
               event.currentTarget.style.transform = "translateY(-1px)";
             }}
             onMouseLeave={(event) => {
-              event.currentTarget.style.color = themeColors.textMuted;
+              event.currentTarget.style.color = navMenuTextColor;
               event.currentTarget.style.background = "transparent";
               event.currentTarget.style.transform = "translateY(0)";
             }}
@@ -319,22 +329,23 @@ export function Navbar() {
         style={{
           position: "relative",
           padding: useCompactNavbar ? "12px 14px 10px" : "8px 14px",
-          borderRadius: 999,
+          borderRadius: "var(--radius-2xl)",
           background: navPillBackground,
-          backdropFilter: "blur(28px)",
-          border: `1px solid ${scrolled ? withBrandOpacity("primary", 0.22) : withThemeOpacity("text", 0.08)}`,
+          backdropFilter: navGlassBlur,
+          WebkitBackdropFilter: navGlassBlur,
+          border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
           boxShadow:
-            `0 22px 60px ${withThemeOpacity("shadow", 0.16)}, inset 0 1px 0 ${withThemeOpacity("text", 0.1)}`,
+            `0 12px 26px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
         }}
       >
         <div
           style={{
             position: "absolute",
             inset: 0,
-            borderRadius: 999,
+            borderRadius: "var(--radius-2xl)",
             pointerEvents: "none",
             background:
-              `linear-gradient(120deg, ${withThemeOpacity("text", 0.08)} 0%, transparent 28%), radial-gradient(circle at 82% 20%, ${withBrandOpacity("primary", 0.12)} 0%, transparent 26%)`,
+              `linear-gradient(120deg, rgb(255 255 255 / 0.05) 0%, transparent 22%), linear-gradient(180deg, rgb(255 255 255 / 0.035) 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 30%)`,
           }}
         />
 
@@ -449,7 +460,7 @@ export function Navbar() {
                 style={{
                   minHeight: 40,
                   padding: useCompactNavbar ? "0 16px" : "0 18px",
-                  borderRadius: 18,
+                  borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
                   background: withThemeOpacity("surface", 0.18),
                   color: brandColors.primary,
@@ -491,7 +502,7 @@ export function Navbar() {
               style={{
                 minHeight: 40,
                 padding: useCompactNavbar ? "0 18px" : "0 21px",
-                borderRadius: 18,
+                borderRadius: "var(--radius-lg)",
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
@@ -500,18 +511,18 @@ export function Navbar() {
                 lineHeight: 1.1,
                 fontWeight: fontWeights.bold,
                 cursor: "pointer",
-                boxShadow: `0 12px 30px ${withBrandOpacity("primary", 0.34)}`,
+                boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
                 transition: "transform 0.2s ease, box-shadow 0.2s ease",
               }}
               onMouseEnter={(event) => {
                 event.currentTarget.style.transform = "translateY(-2px)";
                 event.currentTarget.style.boxShadow =
-                  `0 18px 38px ${withBrandOpacity("primary", 0.42)}`;
+                  `0 10px 22px ${withBrandOpacity("primary", 0.24)}`;
               }}
               onMouseLeave={(event) => {
                 event.currentTarget.style.transform = "translateY(0)";
                 event.currentTarget.style.boxShadow =
-                  `0 12px 30px ${withBrandOpacity("primary", 0.34)}`;
+                  `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
               }}
             >
               Get Started

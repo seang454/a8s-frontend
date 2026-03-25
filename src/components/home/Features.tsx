@@ -121,8 +121,8 @@ export function Features() {
                   transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
                   boxShadow:
                     hovered === index
-                      ? `0 24px 54px ${withThemeOpacity("shadow", 0.28)}`
-                      : `0 16px 36px ${withThemeOpacity("shadow", 0.18)}`,
+                      ? `0 14px 30px ${withThemeOpacity("shadow", 0.14)}`
+                      : `0 8px 20px ${withThemeOpacity("shadow", 0.08)}`,
                   cursor: "default",
                 }}
               >
@@ -165,7 +165,7 @@ export function Features() {
                         width: 48,
                         height: 48,
                         flexShrink: 0,
-                        borderRadius: 14,
+                        borderRadius: "var(--radius-md)",
                         background: mixWithTransparent(color, 0.1),
                         border: `1px solid ${mixWithTransparent(color, 0.95)}`,
                         display: "flex",
@@ -178,7 +178,7 @@ export function Features() {
                             : "translateY(0) scale(1)",
                         boxShadow:
                           hovered === index
-                            ? `0 0 24px ${mixWithTransparent(color, 0.24)}`
+                            ? `0 0 14px ${mixWithTransparent(color, 0.14)}`
                             : "none",
                       }}
                     >

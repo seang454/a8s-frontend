@@ -110,7 +110,7 @@ export function Hero() {
             gap: 8,
             background: withBrandOpacity("primary", 0.1),
             border: `1px solid ${withBrandOpacity("primary", 0.25)}`,
-            borderRadius: 20,
+            borderRadius: "var(--radius-lg)",
             padding: "5px 14px",
             marginBottom: 28,
             fontSize: 13,
@@ -130,6 +130,9 @@ export function Hero() {
               key={word}
               style={{
                 ...typography.display,
+                fontSize: "clamp(92px, 9.6vw, 146px)",
+                lineHeight: 0.94,
+                letterSpacing: "-3.6px",
                 display: "block",
                 opacity: mounted ? 1 : 0,
                 transform: mounted ? "translateX(0)" : "translateX(-40px)",
@@ -212,13 +215,13 @@ export function Hero() {
                   border: "none",
                   color: "white",
                   padding: "14px 28px",
-                  borderRadius: 12,
+                  borderRadius: "var(--radius-sm)",
                   ...typography.button,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: 9,
-                  boxShadow: `0 6px 24px ${withBrandOpacity("primary", 0.45)}`,
+                  boxShadow: `0 4px 14px ${withBrandOpacity("primary", 0.24)}`,
                   transition: "transform 0.2s, box-shadow 0.2s",
                   position: "relative",
                   overflow: "hidden",
@@ -227,12 +230,12 @@ export function Hero() {
                   event.currentTarget.style.transform =
                     "translateY(-3px) scale(1.02)";
                   event.currentTarget.style.boxShadow =
-                    `0 14px 36px ${withBrandOpacity("primary", 0.6)}`;
+                    `0 8px 18px ${withBrandOpacity("primary", 0.32)}`;
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.style.transform = "translateY(0) scale(1)";
                   event.currentTarget.style.boxShadow =
-                    `0 6px 24px ${withBrandOpacity("primary", 0.45)}`;
+                    `0 4px 14px ${withBrandOpacity("primary", 0.24)}`;
                 }}
               >
                 Get Started <ArrowRight size={15} />
@@ -243,7 +246,7 @@ export function Hero() {
                   border: `1px solid ${themeColors.borderStrong}`,
                   color: themeColors.text,
                   padding: "14px 26px",
-                  borderRadius: 12,
+                  borderRadius: "var(--radius-sm)",
                   ...typography.button,
                   fontWeight: fontWeights.semibold,
                   cursor: "pointer",
@@ -298,7 +301,7 @@ export function Hero() {
           style={{
             position: "absolute",
             inset: "16% 6% 12% 18%",
-            borderRadius: 34,
+            borderRadius: "var(--radius-2xl)",
             background: `radial-gradient(circle at 14% 18%, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), radial-gradient(circle at 84% 78%, ${withBrandOpacity("secondary", 0.18)} 0%, transparent 38%)`,
             filter: "blur(18px)",
             pointerEvents: "none",
@@ -339,7 +342,7 @@ export function Hero() {
               style={{
                 width: index === activeCard ? 26 : 8,
                 height: 8,
-                borderRadius: 4,
+                borderRadius: "var(--radius-pill)",
                 background:
                   index === activeCard
                     ? brandColors.primary

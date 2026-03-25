@@ -102,7 +102,7 @@ export function TechStack() {
                 className="tech-icon"
                 style={{
                   padding: 14,
-                  borderRadius: 16,
+                  borderRadius: "var(--radius-md)",
                   background: withThemeOpacity("text", 0.04),
                   border: `1px solid ${themeColors.border}`,
                   transition:
@@ -112,7 +112,7 @@ export function TechStack() {
                   event.currentTarget.style.transform =
                     "translateY(-8px) scale(1.1)";
                   event.currentTarget.style.boxShadow =
-                    `0 14px 32px ${withBrandOpacity("primary", 0.3)}`;
+                    `0 8px 18px ${withBrandOpacity("primary", 0.16)}`;
                   event.currentTarget.style.borderColor =
                     withBrandOpacity("primary", 0.5);
                 }}
