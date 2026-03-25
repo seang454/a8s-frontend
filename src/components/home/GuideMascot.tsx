@@ -243,74 +243,76 @@ export function GuideMascot({
       <div className="hero-avatar-drift">
         <div className="hero-avatar-orb">
           <div className="hero-avatar-orb-track">
-            {hornVisible ? (
-              <Image
-                src="/mascot/horn.png"
-                alt=""
-                width={92}
-                height={92}
-                sizes="(max-width: 720px) 80px, (max-width: 1100px) 84px, 92px"
-                className="hero-avatar-horn"
-                draggable={false}
-                onError={() => setHornVisible(false)}
-              />
-            ) : (
-              <svg
-                className="hero-avatar-horn-fallback"
-                viewBox="0 0 124 166"
-                fill="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient
-                    id={hornFillId}
-                    x1="30"
-                    y1="146"
-                    x2="92"
-                    y2="18"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0" stopColor="#ff3b14" />
-                    <stop offset="0.55" stopColor="#ff7021" />
-                    <stop offset="1" stopColor="#ffd4ad" />
-                  </linearGradient>
-                  <linearGradient
-                    id={hornAccentId}
-                    x1="24"
-                    y1="126"
-                    x2="86"
-                    y2="18"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
-                    <stop offset="1" stopColor="#ffffff" stopOpacity="0.08" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M59 158C59 126 54 100 44 81C34 62 31 42 39 23C44 12 52 3 63 0C58 18 62 34 77 47C96 64 105 85 102 108C99 130 84 144 75 157H59Z"
-                  fill={`url(#${hornFillId})`}
+            <div className="hero-avatar-horn-wrap" aria-hidden="true">
+              {hornVisible ? (
+                <Image
+                  src="/mascot/horn.svg"
+                  alt=""
+                  width={92}
+                  height={92}
+                  sizes="(max-width: 720px) 80px, (max-width: 1100px) 84px, 92px"
+                  className="hero-avatar-horn"
+                  draggable={false}
+                  onError={() => setHornVisible(false)}
                 />
-                <path
-                  d="M56 152C56 122 51 99 44 84C58 90 71 90 81 84C90 79 98 68 101 53C106 72 103 92 94 109C86 126 73 138 66 158"
-                  stroke={`url(#${hornAccentId})`}
-                  strokeWidth="10"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M48 80C59 84 70 83 79 76C87 70 92 61 93 49"
-                  stroke="white"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M58 34C64 45 73 51 84 54"
-                  stroke="white"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
+              ) : (
+                <svg
+                  className="hero-avatar-horn-fallback"
+                  viewBox="0 0 124 166"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient
+                      id={hornFillId}
+                      x1="30"
+                      y1="146"
+                      x2="92"
+                      y2="18"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0" stopColor="#ff3b14" />
+                      <stop offset="0.55" stopColor="#ff7021" />
+                      <stop offset="1" stopColor="#ffd4ad" />
+                    </linearGradient>
+                    <linearGradient
+                      id={hornAccentId}
+                      x1="24"
+                      y1="126"
+                      x2="86"
+                      y2="18"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
+                      <stop offset="1" stopColor="#ffffff" stopOpacity="0.08" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M59 158C59 126 54 100 44 81C34 62 31 42 39 23C44 12 52 3 63 0C58 18 62 34 77 47C96 64 105 85 102 108C99 130 84 144 75 157H59Z"
+                    fill={`url(#${hornFillId})`}
+                  />
+                  <path
+                    d="M56 152C56 122 51 99 44 84C58 90 71 90 81 84C90 79 98 68 101 53C106 72 103 92 94 109C86 126 73 138 66 158"
+                    stroke={`url(#${hornAccentId})`}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M48 80C59 84 70 83 79 76C87 70 92 61 93 49"
+                    stroke="white"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M58 34C64 45 73 51 84 54"
+                    stroke="white"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </div>
 
             <div
               ref={leftEyeRef}

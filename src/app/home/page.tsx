@@ -22,6 +22,14 @@ type GuideStop = {
   y: number;
 };
 
+const guideSectionNames = [
+  "hero",
+  "tech-stack",
+  "features",
+  "how-it-works",
+  "steps",
+] as const;
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
@@ -34,19 +42,25 @@ export default function Home() {
   const guideHasMeasuredRef = useRef(false);
   const guideCurrentRef = useRef({ x: 0, y: 0 });
   const guideTargetRef = useRef({ x: 0, y: 0 });
+  const guideSectionRef = useRef<(typeof guideSectionNames)[number]>("hero");
 
   useEffect(() => {
     let frameId = 0;
 
     const renderGuide = (point: { x: number; y: number }) => {
-      guideTrackRef.current?.style.setProperty(
-        "--guide-left-px",
-        `${point.x.toFixed(2)}px`,
-      );
-      guideTrackRef.current?.style.setProperty(
-        "--guide-top-px",
-        `${point.y.toFixed(2)}px`,
-      );
+      const track = guideTrackRef.current;
+
+      if (!track || !stageRef.current) {
+        return;
+      }
+
+      track.style.setProperty("--guide-left-px", `${point.x.toFixed(2)}px`);
+      track.style.setProperty("--guide-top-px", `${point.y.toFixed(2)}px`);
+      track.dataset.guideSide =
+        point.x >= stageRef.current.getBoundingClientRect().width * 0.54
+          ? "right"
+          : "left";
+      track.dataset.guideSection = guideSectionRef.current;
     };
 
     const animateGuide = () => {
@@ -139,6 +153,16 @@ export default function Home() {
       });
 
       let nextPoint = { x: stops[0].x, y: stops[0].y };
+      let nearestStopIndex = 0;
+
+      for (let index = 1; index < stops.length; index += 1) {
+        if (
+          Math.abs(stops[index].docY - viewportProbe) <
+          Math.abs(stops[nearestStopIndex].docY - viewportProbe)
+        ) {
+          nearestStopIndex = index;
+        }
+      }
 
       if (viewportProbe <= stops[0].docY) {
         nextPoint = { x: stops[0].x, y: stops[0].y };
@@ -174,6 +198,8 @@ export default function Home() {
           }
         }
       }
+
+      guideSectionRef.current = guideSectionNames[nearestStopIndex] ?? "hero";
 
       if (!guideHasMeasuredRef.current) {
         guideHasMeasuredRef.current = true;
