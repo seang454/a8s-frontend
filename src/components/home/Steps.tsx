@@ -69,6 +69,8 @@ export function Steps() {
             onMouseEnter={() => setActiveStep(index)}
             onMouseLeave={() => setActiveStep(null)}
             style={{
+              position: "relative",
+              overflow: "hidden",
               display: "flex",
               alignItems: "flex-start",
               gap: 16,
@@ -77,70 +79,104 @@ export function Steps() {
               borderRadius: 16,
               background:
                 activeStep === index
-                  ? withThemeOpacity("surfaceStrong", 0.8)
+                  ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
                   : "transparent",
-              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.3) : "transparent"}`,
+              border: `1px solid ${activeStep === index ? withThemeOpacity("text", 0.08) : "transparent"}`,
+              backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
+              boxShadow:
+                activeStep === index
+                  ? `0 20px 44px ${withThemeOpacity("shadow", 0.24)}`
+                  : "none",
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index
-                  ? "translateY(-3px)"
+                  ? "translateY(-6px)"
                   : "translateX(0)"
                 : `translateX(${index % 2 === 0 ? -40 : 40}px)`,
-              transition: `opacity 0.65s ease ${index * 0.13}s, transform 0.35s ease, background 0.3s, border-color 0.3s`,
+              transition: `opacity 0.65s ease ${index * 0.13}s, transform 0.35s ease, background 0.3s, border-color 0.3s, box-shadow 0.3s, backdrop-filter 0.3s`,
               cursor: "default",
             }}
           >
             <div
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: "50%",
-                background:
-                  activeStep === index
-                    ? brandGradients.diagonal
-                    : withBrandOpacity("primary", 0.15),
-                border: `2px solid ${activeStep === index ? "transparent" : withBrandOpacity("primary", 0.4)}`,
+                position: "absolute",
+                inset: 0,
+                background: `radial-gradient(circle at 86% 100%, ${withBrandOpacity("primary", activeStep === index ? 0.22 : 0)} 0%, transparent 40%)`,
+                pointerEvents: "none",
+                transition: "background 0.3s ease",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: `radial-gradient(circle at 18% 14%, ${withThemeOpacity("text", activeStep === index ? 0.06 : 0)} 0%, transparent 36%)`,
+                pointerEvents: "none",
+                transition: "background 0.3s ease",
+              }}
+            />
+
+            <div
+              style={{
+                position: "relative",
+                zIndex: 1,
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 16,
-                fontWeight: 900,
-                color: activeStep === index ? "white" : brandColors.primary,
-                flexShrink: 0,
-                transition: "all 0.3s ease",
-                boxShadow:
-                  activeStep === index
-                    ? `0 6px 20px ${withBrandOpacity("primary", 0.45)}`
-                    : "none",
+                alignItems: "flex-start",
+                gap: 16,
               }}
             >
-              {step.num}
-            </div>
-            <div>
-              <h3
+              <div
                 style={{
-                  color:
+                  width: 44,
+                  height: 44,
+                  borderRadius: "50%",
+                  background:
                     activeStep === index
-                      ? themeColors.text
-                      : withThemeOpacity("text", 0.85),
+                      ? brandGradients.diagonal
+                      : withBrandOpacity("primary", 0.15),
+                  border: `2px solid ${activeStep === index ? "transparent" : withBrandOpacity("primary", 0.4)}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                   fontSize: 16,
-                  fontWeight: 700,
-                  margin: "0 0 8px",
-                  transition: "color 0.2s",
+                  fontWeight: 900,
+                  color: activeStep === index ? "white" : brandColors.primary,
+                  flexShrink: 0,
+                  transition: "all 0.3s ease",
+                  boxShadow:
+                    activeStep === index
+                      ? `0 6px 20px ${withBrandOpacity("primary", 0.45)}`
+                      : "none",
                 }}
               >
-                {step.title}
-              </h3>
-              <p
-                style={{
-                  color: themeColors.textSoft,
-                  fontSize: 14,
-                  lineHeight: 1.75,
-                  margin: 0,
-                }}
-              >
-                {step.desc}
-              </p>
+                {step.num}
+              </div>
+              <div>
+                <h3
+                  style={{
+                    color:
+                      activeStep === index
+                        ? themeColors.text
+                        : withThemeOpacity("text", 0.85),
+                    fontSize: 16,
+                    fontWeight: 700,
+                    margin: "0 0 8px",
+                    transition: "color 0.2s",
+                  }}
+                >
+                  {step.title}
+                </h3>
+                <p
+                  style={{
+                    color: themeColors.textSoft,
+                    fontSize: 14,
+                    lineHeight: 1.75,
+                    margin: 0,
+                  }}
+                >
+                  {step.desc}
+                </p>
+              </div>
             </div>
           </div>
         ))}

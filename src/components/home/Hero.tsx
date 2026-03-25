@@ -182,7 +182,15 @@ export function Hero() {
                 maxWidth: "100%",
               }}
             >
-              <strong style={{ color: themeColors.text, fontWeight: 800 }}>
+              <strong
+                style={{
+                  fontWeight: 800,
+                  display: "inline-block",
+                  background: brandGradients.horizontal,
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
+              >
                 A8S
               </strong>{" "}
               automates your entire pipeline from git push to production in

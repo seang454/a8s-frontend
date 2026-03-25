@@ -123,7 +123,7 @@ export default function Home() {
       const stops: GuideStop[] = anchors.map((anchor, index) => {
         const rect = anchor.getBoundingClientRect();
         const safeLeftInset =
-          index === 0 ? guideHalfWidth + 16 : guideHalfWidth + 28;
+          index === 0 ? guideHalfWidth + 90 : guideHalfWidth + 28;
         const centerX = clamp(
           rect.left + rect.width / 2 - stageRect.left,
           safeLeftInset,
