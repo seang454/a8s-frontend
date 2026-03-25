@@ -58,7 +58,12 @@ export function Features() {
   const [hovered, setHovered] = useState<number | null>(null);
 
   return (
-    <section ref={sectionRef} className="features-section">
+    <section
+      id="features"
+      ref={sectionRef}
+      className="features-section"
+      style={{ scrollMarginTop: 96 }}
+    >
       <div style={{ textAlign: "center", marginBottom: 52 }}>
         <p
           style={{

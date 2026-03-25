@@ -33,6 +33,7 @@ export function Hero() {
 
   return (
     <section
+      id="about"
       style={{
         minHeight: "100vh",
         display: "flex",
@@ -42,6 +43,7 @@ export function Hero() {
         padding: "92px 88px 72px",
         position: "relative",
         overflow: "hidden",
+        scrollMarginTop: 96,
       }}
     >
       <div
@@ -279,19 +281,48 @@ export function Hero() {
 
       <div
         style={{
-          flex: "1 1 44%",
+          flex: "1 1 46%",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
           position: "relative",
           zIndex: 1,
-          minHeight: 580,
+          minHeight: 590,
           opacity: mounted ? 1 : 0,
           transform: mounted ? "translateX(0)" : "translateX(60px)",
           transition: "opacity 0.9s ease 0.4s, transform 0.9s ease 0.4s",
         }}
       >
-        <div style={{ position: "relative", width: 450, height: 450 }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: "16% 6% 12% 18%",
+            borderRadius: 34,
+            background: `radial-gradient(circle at 14% 18%, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), radial-gradient(circle at 84% 78%, ${withBrandOpacity("secondary", 0.18)} 0%, transparent 38%)`,
+            filter: "blur(18px)",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            width: 560,
+            height: 420,
+            borderRadius: 32,
+            border: `1px solid ${withThemeOpacity("text", 0.07)}`,
+            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.24)} 0%, transparent 100%)`,
+            boxShadow: `0 34px 84px ${withThemeOpacity("shadow", 0.3)}`,
+            transform: "translateY(16px) rotate(-4deg)",
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          style={{
+            position: "relative",
+            width: 560,
+            height: 460,
+          }}
+        >
           {heroCards.map((card, index) => (
             <HeroCard
               key={card.id}

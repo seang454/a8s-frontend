@@ -38,8 +38,9 @@ export function HowItWorks() {
 
   return (
     <section
+      id="how-it-works"
       ref={sectionRef}
-      style={{ padding: "80px 80px", textAlign: "center" }}
+      style={{ padding: "80px 80px", textAlign: "center", scrollMarginTop: 96 }}
     >
       <p
         style={{

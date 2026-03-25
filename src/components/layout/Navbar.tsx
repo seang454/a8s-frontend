@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronDown, SunMoon } from "lucide-react";
+import { SunMoon } from "lucide-react";
+import { siteNavigation } from "@/data/siteNavigation";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -67,21 +69,19 @@ export function Navbar() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-        {["Docs", "Features", "About", "Contact"].map((item, index) => (
-          <button
-            key={item}
+        {siteNavigation.navbar.map((item, index) => (
+          <Link
+            key={item.label}
+            href={item.href}
             style={{
-              background: "none",
-              border: "none",
               color: themeColors.textMuted,
               fontSize: 14,
               fontWeight: 500,
-              cursor: "pointer",
               padding: "8px 16px",
               borderRadius: 8,
               display: "flex",
               alignItems: "center",
-              gap: 4,
+              textDecoration: "none",
               transition: "color 0.2s, background 0.2s",
               animation: `nav-drop 0.5s ease ${0.1 + index * 0.07}s both`,
             }}
@@ -97,9 +97,8 @@ export function Navbar() {
               event.currentTarget.style.background = "none";
             }}
           >
-            {item}
-            {item === "Features" && <ChevronDown size={13} />}
-          </button>
+            {item.label}
+          </Link>
         ))}
       </div>
 

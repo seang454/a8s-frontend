@@ -6,6 +6,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { fontWeights, typography } from "@/styles/typography";
 
 type HeroCardProps = {
   card: HeroCardData;
@@ -26,38 +27,58 @@ export function HeroCard({
   const isActive = offset === 0;
   const isMid = offset === 1;
   const zIndex = isActive ? 3 : isMid ? 2 : 1;
-  const translateY = isActive ? 0 : isMid ? -58 : -110;
-  const translateX = isActive ? 0 : isMid ? 28 : 48;
-  const scale = isActive ? 1 : isMid ? 0.93 : 0.86;
-  const opacity = isActive ? 1 : isMid ? 0.5 : 0.25;
+  const translateY = isActive ? 0 : isMid ? -52 : -98;
+  const translateX = isActive ? 0 : isMid ? 22 : 42;
+  const scale = isActive ? 1 : isMid ? 0.94 : 0.88;
+  const opacity = isActive ? 1 : isMid ? 0.56 : 0.28;
 
   return (
     <div
       onClick={onClick}
       style={{
         position: "absolute",
-        width: 430,
-        background: withThemeOpacity("surface", 0.97),
+        width: 500,
+        overflow: "hidden",
+        background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.98)} 100%)`,
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
           : `1px solid ${themeColors.border}`,
-        borderRadius: 20,
-        padding: "24px 28px",
+        borderRadius: 24,
+        padding: "22px 24px",
         cursor: "pointer",
         zIndex,
         opacity,
         transform: `translateX(${translateX}px) translateY(${translateY}px) scale(${scale})`,
         transformOrigin: "top center",
-        backdropFilter: "blur(20px)",
+        backdropFilter: "blur(22px)",
         boxShadow: isActive
-          ? `0 28px 70px rgba(0,0,0,0.75), 0 0 0 1px ${withBrandOpacity("primary", 0.1)}, inset 0 1px 0 rgba(255,255,255,0.04)`
-          : "0 8px 32px rgba(0,0,0,0.5)",
+          ? `0 30px 72px ${withThemeOpacity("shadow", 0.62)}, 0 0 0 1px ${withBrandOpacity("primary", 0.12)}, inset 0 1px 0 ${withThemeOpacity("text", 0.05)}`
+          : `0 12px 34px ${withThemeOpacity("shadow", 0.42)}`,
         transition: "all 0.55s cubic-bezier(0.34,1.15,0.64,1)",
         userSelect: "none",
       }}
     >
       <div
         style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(circle at 84% 100%, ${withBrandOpacity("primary", isActive ? 0.18 : 0.1)} 0%, transparent 40%)`,
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(circle at 18% 16%, ${withThemeOpacity("text", 0.05)} 0%, transparent 36%)`,
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -67,9 +88,9 @@ export function HeroCard({
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
+              width: 38,
+              height: 38,
+              borderRadius: 12,
               background: withThemeOpacity("text", 0.05),
               border: `1px solid ${withThemeOpacity("text", 0.09)}`,
               display: "flex",
@@ -80,23 +101,27 @@ export function HeroCard({
             {card.icon}
           </div>
           <span
-            style={{ color: themeColors.text, fontSize: 15, fontWeight: 700 }}
+            style={{
+              color: themeColors.text,
+              ...typography.bodyStrong,
+              fontWeight: fontWeights.bold,
+            }}
           >
             {card.title}
           </span>
         </div>
         <span
           style={{
-            fontSize: 12,
-            fontWeight: 700,
-            padding: "4px 11px",
-            borderRadius: 20,
+            padding: "5px 11px",
+            borderRadius: 999,
             background: mixWithTransparent(card.badgeColor, 0.09),
             color: card.badgeColor,
             border: `1px solid ${mixWithTransparent(card.badgeColor, 0.25)}`,
             display: "flex",
             alignItems: "center",
-            gap: 5,
+            gap: 6,
+            ...typography.caption,
+            fontWeight: fontWeights.bold,
           }}
         >
           <span
@@ -113,37 +138,112 @@ export function HeroCard({
           {card.badge}
         </span>
       </div>
+
+      <div
+        style={{
+          position: "relative",
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 12,
+          marginBottom: 16,
+        }}
+      >
+        {card.rows.slice(0, 2).map((row, rowIndex) => (
+          <div
+            key={rowIndex}
+            style={{
+              borderRadius: 18,
+              padding: "14px 14px 12px",
+              background: withThemeOpacity("text", 0.035),
+              border: `1px solid ${withThemeOpacity("text", 0.07)}`,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {row.icon}
+                <span
+                  style={{
+                    color: themeColors.textSoft,
+                    ...typography.caption,
+                  }}
+                >
+                  {row.label}
+                </span>
+              </div>
+            </div>
+            <div
+              style={{
+                color: row.valueColor,
+                ...typography.bodyStrong,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              {row.value}
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div
         style={{
           height: 1,
-          background: withThemeOpacity("text", 0.05),
+          background: withThemeOpacity("text", 0.06),
           marginBottom: 14,
         }}
       />
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {card.rows.map((row, rowIndex) => (
+
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+        }}
+      >
+        {card.rows.slice(2).map((row, rowIndex) => (
           <div
             key={rowIndex}
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              gap: 12,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {row.icon}
-              <span style={{ color: themeColors.textSoft, fontSize: 14 }}>
+              <span
+                style={{
+                  color: themeColors.textSoft,
+                  ...typography.bodySm,
+                }}
+              >
                 {row.label}
               </span>
             </div>
             <span
-              style={{ color: row.valueColor, fontSize: 14, fontWeight: 600 }}
+              style={{
+                color: row.valueColor,
+                ...typography.bodySm,
+                fontWeight: fontWeights.semibold,
+              }}
             >
               {row.value}
             </span>
           </div>
         ))}
       </div>
+
       {isActive && (
         <div
           style={{
@@ -155,7 +255,7 @@ export function HeroCard({
             justifyContent: "center",
             gap: 6,
             color: themeColors.textSoft,
-            fontSize: 13,
+            ...typography.caption,
           }}
         >
           <span>Click cards to cycle</span>
