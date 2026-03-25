@@ -20,12 +20,65 @@ export function HomeStyles() {
       @keyframes shimmer       { 0%{transform:translateX(-100%)} 100%{transform:translateX(200%)} }
       @keyframes spin-slow     { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
       @keyframes fade-up       { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+      @keyframes feature-wave-drift { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(28px,-10px,0) scale(1.015)} }
+      @keyframes feature-wave-drift-reverse { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-20px,12px,0) scale(0.99)} }
+      @keyframes hero-avatar-float { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-8px) rotate(-1.5deg)} }
+      @keyframes hero-eye-blink { 0%,44%,100%{transform:scaleY(1)} 46%,48%{transform:scaleY(.12)} }
+      @keyframes hero-horn-glow { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-6px) rotate(-4deg)} }
 
       .marquee-track { display:flex; gap:40px; width:max-content; animation:marquee 26s linear infinite; }
       .marquee-track:hover { animation-play-state:paused; }
 
       .reveal { opacity:0; transform:translateY(28px); transition:opacity .65s ease, transform .65s ease; }
       .reveal.visible { opacity:1; transform:translateY(0); }
+
+      .hero-intro-row { display:flex; align-items:center; gap:28px; margin: 0 0 36px; }
+      .hero-intro-copy { flex:1; min-width:0; }
+      .hero-avatar-shell { --avatar-parallax-x:0px; --avatar-parallax-y:0px; --avatar-glow-x:0px; --avatar-glow-y:0px; position:relative; width:220px; min-width:220px; height:220px; display:flex; align-items:center; justify-content:center; }
+      .hero-avatar-orb { position:relative; width:160px; height:160px; border-radius:50%; background:linear-gradient(135deg,var(--primary),color-mix(in srgb, var(--secondary) 65%, var(--primary))); box-shadow:0 24px 50px rgb(var(--brand-primary-rgb) / .22), inset 0 0 0 1px rgb(255 255 255 / .1); animation:hero-avatar-float 6.8s ease-in-out infinite; }
+      .hero-avatar-orb-track { position:relative; width:100%; height:100%; transform:translate3d(var(--avatar-parallax-x), var(--avatar-parallax-y), 0); transition:transform .16s ease-out; will-change:transform; }
+      .hero-avatar-horn { position:absolute; top:-92px; left:42px; width:92px; height:auto; animation:hero-horn-glow 5.8s ease-in-out infinite; transform-origin:bottom center; filter:drop-shadow(0 12px 18px rgb(var(--brand-primary-rgb) / .18)); user-select:none; pointer-events:none; }
+      .hero-avatar-horn-fallback { position:absolute; top:-32px; left:56px; width:52px; height:52px; border-radius:22px 22px 14px 14px; background:linear-gradient(135deg,var(--primary),var(--secondary)); box-shadow:0 12px 24px rgb(var(--brand-primary-rgb) / .22); transform:rotate(-14deg); animation:hero-horn-glow 5.8s ease-in-out infinite; }
+      .hero-avatar-eye { --pupil-x:0px; --pupil-y:0px; position:absolute; top:62px; width:34px; height:46px; border-radius:999px; background:white; display:flex; align-items:center; justify-content:center; animation:hero-eye-blink 7s ease-in-out infinite; transform-origin:center; box-shadow:0 0 0 1px rgb(255 255 255 / .08); overflow:hidden; }
+      .hero-avatar-eye-left { left:36px; }
+      .hero-avatar-eye-right { right:36px; }
+      .hero-avatar-pupil { width:14px; height:18px; border-radius:999px; background:linear-gradient(180deg,var(--primary),var(--secondary)); box-shadow:0 0 12px rgb(var(--brand-primary-rgb) / .2); transform:translate3d(var(--pupil-x), var(--pupil-y), 0); transition:transform .14s ease-out; will-change:transform; }
+
+      .features-section { padding: 96px 80px 88px; position: relative; overflow: hidden; }
+      .features-stage { position: relative; max-width: 1120px; margin: 0 auto; }
+      .features-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+      .feature-card { position: relative; overflow: hidden; border-radius: 22px; padding: 24px 20px 22px; backdrop-filter: blur(18px); }
+      .features-wave { position: absolute; inset: 8px -240px -40px -240px; width: calc(100% + 480px); height: calc(100% + 40px); z-index: 0; pointer-events: none; overflow: visible; }
+      .features-wave-main { animation: feature-wave-drift 18s ease-in-out infinite; transform-origin: center; }
+      .features-wave-accent { animation: feature-wave-drift-reverse 22s ease-in-out infinite; transform-origin: center; filter: blur(6px); }
+
+      @media (max-width: 1100px) {
+        .hero-intro-row { gap: 22px; }
+        .hero-avatar-shell { width: 190px; min-width: 190px; height: 190px; }
+        .hero-avatar-orb { width: 144px; height: 144px; }
+        .hero-avatar-horn { top: -86px; left: 34px; width: 84px; }
+        .hero-avatar-horn-fallback { top: -28px; left: 48px; width: 46px; height: 46px; }
+        .features-section { padding: 88px 40px 80px; }
+        .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .feature-card { grid-column: auto !important; grid-row: auto !important; min-height: 168px !important; }
+        .features-wave { inset: 36px -160px -20px -160px; width: calc(100% + 320px); height: calc(100% + 20px); }
+      }
+
+      @media (max-width: 720px) {
+        .hero-intro-row { flex-direction: column; align-items: flex-start; gap: 18px; }
+        .hero-avatar-shell { width: 170px; min-width: 170px; height: 170px; }
+        .hero-avatar-orb { width: 136px; height: 136px; }
+        .hero-avatar-horn { top: -80px; left: 30px; width: 80px; }
+        .hero-avatar-horn-fallback { top: -26px; left: 44px; width: 42px; height: 42px; }
+        .hero-avatar-eye { top: 52px; width: 30px; height: 40px; }
+        .hero-avatar-eye-left { left: 30px; }
+        .hero-avatar-eye-right { right: 30px; }
+        .hero-avatar-pupil { width: 12px; height: 16px; }
+        .features-section { padding: 72px 24px; }
+        .features-grid { grid-template-columns: 1fr; }
+        .feature-card { min-height: auto !important; padding: 22px 18px 20px; }
+        .features-wave { inset: 48px -120px 10px -120px; width: calc(100% + 240px); opacity: .7; }
+      }
     `}</style>
   );
 }

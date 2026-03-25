@@ -5,8 +5,51 @@ import {
   brandColors,
   mixWithTransparent,
   themeColors,
+  withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+
+const featureCardLayout = [
+  { gridColumn: "1 / span 6", gridRow: "1", minHeight: 170 },
+  { gridColumn: "7 / span 6", gridRow: "1", minHeight: 170 },
+  { gridColumn: "1 / span 3", gridRow: "2", minHeight: 146 },
+  { gridColumn: "4 / span 3", gridRow: "2", minHeight: 146 },
+  { gridColumn: "7 / span 6", gridRow: "2", minHeight: 146 },
+  { gridColumn: "1 / span 6", gridRow: "3", minHeight: 146 },
+  { gridColumn: "7 / span 6", gridRow: "3", minHeight: 146 },
+] as const;
+
+function FeatureWaveBackground() {
+  return (
+    <svg
+      className="features-wave"
+      viewBox="0 0 1600 900"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <g
+        className="features-wave-main"
+        fill="none"
+        strokeLinecap="round"
+        stroke={withBrandOpacity("primary", 0.34)}
+      >
+        <path d="M-120 110 C 180 390, 520 430, 820 180 S 1310 0, 1720 250" strokeWidth="5" />
+        <path d="M-120 185 C 210 455, 555 500, 860 255 S 1320 70, 1720 335" strokeWidth="4.5" />
+        <path d="M-120 260 C 250 520, 590 565, 910 330 S 1350 155, 1720 430" strokeWidth="4" />
+        <path d="M-120 340 C 270 590, 625 635, 950 415 S 1380 255, 1720 535" strokeWidth="4" />
+      </g>
+      <g
+        className="features-wave-accent"
+        fill="none"
+        strokeLinecap="round"
+        stroke={withBrandOpacity("primary", 0.12)}
+      >
+        <path d="M-120 95 C 170 360, 500 405, 800 165 S 1290 -10, 1720 220" strokeWidth="14" />
+        <path d="M-120 310 C 250 555, 600 605, 930 390 S 1370 225, 1720 510" strokeWidth="12" />
+      </g>
+    </svg>
+  );
+}
 
 export function Features() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -14,7 +57,7 @@ export function Features() {
   const [hovered, setHovered] = useState<number | null>(null);
 
   return (
-    <section ref={sectionRef} style={{ padding: "80px 80px" }}>
+    <section ref={sectionRef} className="features-section">
       <div style={{ textAlign: "center", marginBottom: 52 }}>
         <p
           style={{
@@ -46,94 +89,128 @@ export function Features() {
         </h2>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
-          gap: 20,
-        }}
-      >
-        {features.map(({ Icon, title, desc, color }, index) => (
-          <div
-            key={title}
-            onMouseEnter={() => setHovered(index)}
-            onMouseLeave={() => setHovered(null)}
-            style={{
-              background:
-                hovered === index
-                  ? withThemeOpacity("surfaceStrong", 0.95)
-                  : withThemeOpacity("surface", 0.8),
-              border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.33) : themeColors.border}`,
-              borderRadius: 18,
-              padding: "26px",
-              opacity: inView ? 1 : 0,
-              transform: inView
-                ? hovered === index
-                  ? "translateY(-6px) scale(1.01)"
-                  : "translateY(0)"
-                : "translateY(36px)",
-              transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
-              boxShadow:
-                hovered === index
-                  ? `0 20px 48px rgba(0,0,0,0.5), 0 0 0 1px ${mixWithTransparent(color, 0.13)}`
-                  : "none",
-              cursor: "default",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                marginBottom: 14,
-              }}
-            >
+      <div className="features-stage">
+        <FeatureWaveBackground />
+
+        <div className="features-grid">
+          {features.map(({ Icon, title, desc, color }, index) => {
+            const layout = featureCardLayout[index];
+
+            return (
               <div
+                key={title}
+                className="feature-card"
+                onMouseEnter={() => setHovered(index)}
+                onMouseLeave={() => setHovered(null)}
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: mixWithTransparent(color, 0.09),
-                  border: `1px solid ${mixWithTransparent(color, 0.21)}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "transform 0.3s, box-shadow 0.3s",
-                  transform:
-                    hovered === index
-                      ? "rotate(-4deg) scale(1.1)"
-                      : "rotate(0deg) scale(1)",
+                  gridColumn: layout.gridColumn,
+                  gridRow: layout.gridRow,
+                  minHeight: layout.minHeight,
+                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.86)} 100%)`,
+                  border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.42) : themeColors.borderStrong}`,
+                  opacity: inView ? 1 : 0,
+                  transform: inView
+                    ? hovered === index
+                      ? "translateY(-8px)"
+                      : "translateY(0)"
+                    : "translateY(34px)",
+                  transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
                   boxShadow:
                     hovered === index
-                      ? `0 0 20px ${mixWithTransparent(color, 0.25)}`
-                      : "none",
+                      ? `0 24px 54px ${withThemeOpacity("shadow", 0.28)}`
+                      : `0 16px 36px ${withThemeOpacity("shadow", 0.18)}`,
+                  cursor: "default",
                 }}
               >
-                <Icon size={21} color={color} />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: `radial-gradient(circle at 80% 100%, ${withBrandOpacity("primary", hovered === index ? 0.24 : 0.14)} 0%, transparent 38%)`,
+                    pointerEvents: "none",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: `radial-gradient(circle at 18% 16%, ${withThemeOpacity("text", 0.05)} 0%, transparent 34%)`,
+                    pointerEvents: "none",
+                  }}
+                />
+
+                <div
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 16,
+                    height: "100%",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 18,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 48,
+                        height: 48,
+                        flexShrink: 0,
+                        borderRadius: 14,
+                        background: mixWithTransparent(color, 0.1),
+                        border: `1px solid ${mixWithTransparent(color, 0.95)}`,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        transition: "transform 0.3s, box-shadow 0.3s",
+                        transform:
+                          hovered === index
+                            ? "translateY(-2px) scale(1.06)"
+                            : "translateY(0) scale(1)",
+                        boxShadow:
+                          hovered === index
+                            ? `0 0 24px ${mixWithTransparent(color, 0.24)}`
+                            : "none",
+                      }}
+                    >
+                      <Icon size={22} color={color} />
+                    </div>
+
+                    <div style={{ minWidth: 0 }}>
+                      <h3
+                        style={{
+                          color: themeColors.text,
+                          fontSize: 18,
+                          fontWeight: 800,
+                          lineHeight: 1.25,
+                          margin: "2px 0 10px",
+                        }}
+                      >
+                        {title}
+                      </h3>
+                      <p
+                        style={{
+                          color: themeColors.textMuted,
+                          fontSize: 13,
+                          lineHeight: 1.55,
+                          margin: 0,
+                          maxWidth: 420,
+                        }}
+                      >
+                        {desc}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <h3
-                style={{
-                  color: themeColors.text,
-                  fontSize: 16,
-                  fontWeight: 700,
-                  margin: 0,
-                }}
-              >
-                {title}
-              </h3>
-            </div>
-            <p
-              style={{
-                color: themeColors.textSoft,
-                fontSize: 13,
-                lineHeight: 1.75,
-                margin: 0,
-              }}
-            >
-              {desc}
-            </p>
-          </div>
-        ))}
+            );
+          })}
+        </div>
       </div>
     </section>
   );
