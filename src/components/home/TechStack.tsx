@@ -1,6 +1,8 @@
+import Image from "next/image";
 import { useRef } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
   themeColors,
@@ -11,6 +13,7 @@ import {
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
+  const { theme } = useTheme();
   const items = [...techStack, ...techStack, ...techStack];
 
   return (
@@ -114,7 +117,22 @@ export function TechStack() {
                   event.currentTarget.style.borderColor = themeColors.border;
                 }}
               >
-                {item.logo}
+                <Image
+                  src={
+                    theme === "light"
+                      ? item.lightSrc ?? item.src
+                      : item.darkSrc ?? item.src
+                  }
+                  alt={`${item.name} logo`}
+                  width={44}
+                  height={44}
+                  sizes="44px"
+                  style={{
+                    width: 44,
+                    height: 44,
+                    objectFit: "contain",
+                  }}
+                />
               </div>
               <span
                 style={{

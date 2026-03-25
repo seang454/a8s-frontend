@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   CursorGlow,
   Features,
+  GuideMascot,
   Hero,
   HomeStyles,
   HowItWorks,
@@ -14,7 +16,196 @@ import {
 import { Footer, Navbar } from "@/components/layout";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
 
+type GuideStop = {
+  docY: number;
+  x: number;
+  y: number;
+};
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
 export default function Home() {
+  const guideTrackRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const sectionAnchorRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const guideAnimationRef = useRef<number | null>(null);
+  const guideHasMeasuredRef = useRef(false);
+  const guideCurrentRef = useRef({ x: 0, y: 0 });
+  const guideTargetRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    let frameId = 0;
+
+    const renderGuide = (point: { x: number; y: number }) => {
+      guideTrackRef.current?.style.setProperty(
+        "--guide-left-px",
+        `${point.x.toFixed(2)}px`,
+      );
+      guideTrackRef.current?.style.setProperty(
+        "--guide-top-px",
+        `${point.y.toFixed(2)}px`,
+      );
+    };
+
+    const animateGuide = () => {
+      const currentPoint = guideCurrentRef.current;
+      const targetPoint = guideTargetRef.current;
+      const deltaX = targetPoint.x - currentPoint.x;
+      const deltaY = targetPoint.y - currentPoint.y;
+
+      if (Math.abs(deltaX) < 0.2 && Math.abs(deltaY) < 0.2) {
+        guideCurrentRef.current = targetPoint;
+        renderGuide(targetPoint);
+        guideAnimationRef.current = null;
+        return;
+      }
+
+      guideCurrentRef.current = {
+        x: currentPoint.x + deltaX * 0.045,
+        y: currentPoint.y + deltaY * 0.06,
+      };
+
+      renderGuide(guideCurrentRef.current);
+      guideAnimationRef.current = window.requestAnimationFrame(animateGuide);
+    };
+
+    const ensureGuideAnimation = () => {
+      if (guideAnimationRef.current !== null) {
+        return;
+      }
+
+      guideAnimationRef.current = window.requestAnimationFrame(animateGuide);
+    };
+
+    const updateGuidePosition = () => {
+      frameId = 0;
+
+      const stage = stageRef.current;
+
+      if (!stage) {
+        return;
+      }
+
+      if (window.innerWidth <= 1100) {
+        return;
+      }
+
+      const heroAnchor = document.querySelector<HTMLElement>(
+        '[data-guide-anchor="hero"]',
+      );
+
+      if (!heroAnchor) {
+        return;
+      }
+
+      const anchors = [
+        heroAnchor,
+        ...sectionAnchorRefs.current.filter(
+          (node): node is HTMLDivElement => Boolean(node),
+        ),
+      ];
+
+      if (!anchors.length) {
+        return;
+      }
+
+      const stageRect = stage.getBoundingClientRect();
+      const safeHorizontalInset = 96;
+      const viewportProbe = window.scrollY + window.innerHeight * 0.48;
+      const stops: GuideStop[] = anchors.map((anchor) => {
+        const rect = anchor.getBoundingClientRect();
+        const centerX = clamp(
+          rect.left + rect.width / 2 - stageRect.left,
+          safeHorizontalInset,
+          stageRect.width - safeHorizontalInset,
+        );
+        const centerY = rect.top + rect.height / 2;
+
+        return {
+          docY: window.scrollY + centerY,
+          x: centerX,
+          y: centerY,
+        };
+      });
+
+      let nextPoint = { x: stops[0].x, y: stops[0].y };
+
+      if (viewportProbe <= stops[0].docY) {
+        nextPoint = { x: stops[0].x, y: stops[0].y };
+      } else if (viewportProbe >= stops[stops.length - 1].docY) {
+        nextPoint = {
+          x: stops[stops.length - 1].x,
+          y: stops[stops.length - 1].y,
+        };
+      } else {
+        for (let index = 0; index < stops.length - 1; index += 1) {
+          const current = stops[index];
+          const next = stops[index + 1];
+
+          if (viewportProbe >= current.docY && viewportProbe <= next.docY) {
+            const rawProgress =
+              (viewportProbe - current.docY) / (next.docY - current.docY || 1);
+            const easedProgress =
+              rawProgress * rawProgress * (3 - 2 * rawProgress);
+            const horizontalWindow = Math.min(
+              Math.max((rawProgress - 0.34) / 0.32, 0),
+              1,
+            );
+            const horizontalProgress =
+              horizontalWindow *
+              horizontalWindow *
+              (3 - 2 * horizontalWindow);
+
+            nextPoint = {
+              x: current.x + (next.x - current.x) * horizontalProgress,
+              y: current.y + (next.y - current.y) * easedProgress,
+            };
+            break;
+          }
+        }
+      }
+
+      if (!guideHasMeasuredRef.current) {
+        guideHasMeasuredRef.current = true;
+        guideCurrentRef.current = nextPoint;
+        guideTargetRef.current = nextPoint;
+        renderGuide(nextPoint);
+        return;
+      }
+
+      guideTargetRef.current = nextPoint;
+      ensureGuideAnimation();
+    };
+
+    const scheduleUpdate = () => {
+      if (frameId) {
+        return;
+      }
+
+      frameId = window.requestAnimationFrame(updateGuidePosition);
+    };
+
+    scheduleUpdate();
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      if (guideAnimationRef.current !== null) {
+        window.cancelAnimationFrame(guideAnimationRef.current);
+      }
+
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, []);
+
   return (
     <main
       style={{
@@ -30,15 +221,68 @@ export default function Home() {
       <CursorGlow />
       <Particles />
       <Navbar />
-      <Hero />
-      <SectionDivider color={withBrandOpacity("primary", 0.35)} />
-      <TechStack />
-      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
-      <Features />
-      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
-      <HowItWorks />
-      <SectionDivider color={withBrandOpacity("primary", 0.2)} />
-      <Steps />
+      <div ref={stageRef} className="home-guide-stage">
+        <div className="home-guide-float" aria-hidden="true">
+          <div ref={guideTrackRef} className="home-guide-float-track">
+            <GuideMascot />
+          </div>
+        </div>
+
+        <div className="home-guide-content">
+          <Hero />
+          <SectionDivider color={withBrandOpacity("primary", 0.35)} />
+
+          <div className="home-guide-anchor-wrap home-guide-anchor-left">
+            <div
+              ref={(node) => {
+                sectionAnchorRefs.current[0] = node;
+              }}
+              className="home-guide-section-anchor"
+              aria-hidden="true"
+            />
+            <TechStack />
+          </div>
+
+          <SectionDivider color={withBrandOpacity("primary", 0.2)} />
+
+          <div className="home-guide-anchor-wrap home-guide-anchor-right">
+            <div
+              ref={(node) => {
+                sectionAnchorRefs.current[1] = node;
+              }}
+              className="home-guide-section-anchor"
+              aria-hidden="true"
+            />
+            <Features />
+          </div>
+
+          <SectionDivider color={withBrandOpacity("primary", 0.2)} />
+
+          <div className="home-guide-anchor-wrap home-guide-anchor-left">
+            <div
+              ref={(node) => {
+                sectionAnchorRefs.current[2] = node;
+              }}
+              className="home-guide-section-anchor"
+              aria-hidden="true"
+            />
+            <HowItWorks />
+          </div>
+
+          <SectionDivider color={withBrandOpacity("primary", 0.2)} />
+
+          <div className="home-guide-anchor-wrap home-guide-anchor-right">
+            <div
+              ref={(node) => {
+                sectionAnchorRefs.current[3] = node;
+              }}
+              className="home-guide-section-anchor"
+              aria-hidden="true"
+            />
+            <Steps />
+          </div>
+        </div>
+      </div>
       <Footer />
     </main>
   );

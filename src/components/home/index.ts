@@ -1,5 +1,6 @@
 export { CursorGlow } from "./CursorGlow";
 export { Features } from "./Features";
+export { GuideMascot } from "./GuideMascot";
 export { Hero } from "./Hero";
 export { HomeStyles } from "./HomeStyles";
 export { HowItWorks } from "./HowItWorks";

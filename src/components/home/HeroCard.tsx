@@ -26,8 +26,8 @@ export function HeroCard({
   const isActive = offset === 0;
   const isMid = offset === 1;
   const zIndex = isActive ? 3 : isMid ? 2 : 1;
-  const translateY = isActive ? 0 : isMid ? -52 : -96;
-  const translateX = isActive ? 0 : isMid ? 22 : 40;
+  const translateY = isActive ? 0 : isMid ? -58 : -110;
+  const translateX = isActive ? 0 : isMid ? 28 : 48;
   const scale = isActive ? 1 : isMid ? 0.93 : 0.86;
   const opacity = isActive ? 1 : isMid ? 0.5 : 0.25;
 
@@ -36,13 +36,13 @@ export function HeroCard({
       onClick={onClick}
       style={{
         position: "absolute",
-        width: 360,
+        width: 430,
         background: withThemeOpacity("surface", 0.97),
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
           : `1px solid ${themeColors.border}`,
         borderRadius: 20,
-        padding: "22px 24px",
+        padding: "24px 28px",
         cursor: "pointer",
         zIndex,
         opacity,
@@ -80,16 +80,16 @@ export function HeroCard({
             {card.icon}
           </div>
           <span
-            style={{ color: themeColors.text, fontSize: 14, fontWeight: 700 }}
+            style={{ color: themeColors.text, fontSize: 15, fontWeight: 700 }}
           >
             {card.title}
           </span>
         </div>
         <span
           style={{
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
-            padding: "3px 10px",
+            padding: "4px 11px",
             borderRadius: 20,
             background: mixWithTransparent(card.badgeColor, 0.09),
             color: card.badgeColor,
@@ -132,12 +132,12 @@ export function HeroCard({
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {row.icon}
-              <span style={{ color: themeColors.textSoft, fontSize: 13 }}>
+              <span style={{ color: themeColors.textSoft, fontSize: 14 }}>
                 {row.label}
               </span>
             </div>
             <span
-              style={{ color: row.valueColor, fontSize: 13, fontWeight: 600 }}
+              style={{ color: row.valueColor, fontSize: 14, fontWeight: 600 }}
             >
               {row.value}
             </span>
@@ -155,7 +155,7 @@ export function HeroCard({
             justifyContent: "center",
             gap: 6,
             color: themeColors.textSoft,
-            fontSize: 12,
+            fontSize: 13,
           }}
         >
           <span>Click cards to cycle</span>
