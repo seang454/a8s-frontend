@@ -9,7 +9,8 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { typography } from "@/styles/typography";
-import { storyCards, type AboutStoryCard } from "../../data/aboutData";
+import { storyCards } from "@/data/aboutData";
+import type { AboutStoryCard } from "@/types/about";
 
 function StoryPanel({
   card,

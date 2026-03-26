@@ -6,7 +6,6 @@ import {
   Features,
   GuideMascot,
   Hero,
-  HomeI18nProvider,
   HomeStyles,
   HowItWorks,
   Particles,
@@ -14,24 +13,19 @@ import {
   Steps,
   TechStack,
 } from "@/components/home";
+import { I18nProvider } from "@/components/providers";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { Footer, Navbar } from "@/components/layout";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
+import type { GuideSectionName, GuideStop } from "@/types/homePage";
 
-type GuideStop = {
-  docY: number;
-  x: number;
-  y: number;
-};
-
-const guideSectionNames = [
+const guideSectionNames: GuideSectionName[] = [
   "hero",
   "tech-stack",
   "features",
   "how-it-works",
   "steps",
-] as const;
-type GuideSectionName = (typeof guideSectionNames)[number];
+];
 
 const guideSectionTweaks: Record<GuideSectionName, { x: number; y: number }> = {
   hero: { x: 0, y: 0 },
@@ -379,8 +373,8 @@ function HomePageContent() {
 
 export default function Home() {
   return (
-    <HomeI18nProvider>
+    <I18nProvider>
       <HomePageContent />
-    </HomeI18nProvider>
+    </I18nProvider>
   );
 }

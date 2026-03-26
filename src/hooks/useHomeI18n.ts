@@ -1,5 +1,5 @@
-import { useHomeI18nContext } from "@/components/home/HomeI18nProvider";
+import { useI18nContext } from "@/components/providers";
 
 export function useHomeI18n() {
-  return useHomeI18nContext();
+  return useI18nContext();
 }

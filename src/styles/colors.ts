@@ -1,13 +1,4 @@
-type BrandColor = "primary" | "secondary";
-type ThemeTone =
-  | "background"
-  | "surface"
-  | "surfaceStrong"
-  | "navBackground"
-  | "text"
-  | "textMuted"
-  | "textSoft"
-  | "shadow";
+import type { BrandColor, ThemeTone } from "@/types/styles";
 
 const brandColorRgbVars: Record<BrandColor, string> = {
   primary: "var(--primary-rgb)",

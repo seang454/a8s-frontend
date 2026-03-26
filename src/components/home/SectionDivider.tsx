@@ -1,6 +1,4 @@
-type SectionDividerProps = {
-  color: string;
-};
+import type { SectionDividerProps } from "@/types/components";
 
 export function SectionDivider({ color }: SectionDividerProps) {
   return (

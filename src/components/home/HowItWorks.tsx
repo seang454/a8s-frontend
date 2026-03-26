@@ -25,6 +25,12 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
+import type {
+  HowItWorksCopy,
+  MainNode,
+  PhaseKey,
+  SupportNode,
+} from "@/types/howItWorks";
 
 const BOARD_WIDTH = 1320;
 const BOARD_HEIGHT = 640;
@@ -39,71 +45,14 @@ const ROLLBACK_NODE_HEIGHT = 92;
 const DELIVERY_NODE_WIDTH = 196;
 const DELIVERY_NODE_HEIGHT = 78;
 
-const phaseOrder = [
+const phaseOrder: PhaseKey[] = [
   "trigger",
   "pipeline",
   "gitops",
   "argocd",
   "domain",
   "rollback",
-] as const;
-
-type PhaseKey = (typeof phaseOrder)[number];
-type MainNodeId = Exclude<PhaseKey, "rollback">;
-
-type MainNode = {
-  id: MainNodeId;
-  title: string;
-  Icon: LucideIcon;
-  color: string;
-  imageSrc?: string;
-  imageAlt?: string;
-  imageWidth?: number;
-  imageHeight?: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-type SupportNode = {
-  id: string;
-  title: string;
-  Icon: LucideIcon;
-  color: string;
-  imageSrc?: string;
-  imageAlt?: string;
-  imageWidth?: number;
-  imageHeight?: number;
-  x: number;
-  y: number;
-  size: number;
-  activatesAt: PhaseKey;
-};
-
-type HowItWorksCopy = {
-  boardEyebrow: string;
-  boardTitle: string;
-  rollbackTitleDesktop: string;
-  rollbackTitleMobile: string;
-  rollbackPreview: string;
-  activePrefix: string;
-  flowFallback: string;
-  deliveryLines: string[];
-  nodes: {
-    trigger: string;
-    pipeline: string;
-    gitops: string;
-    argocd: string;
-    domain: string;
-  };
-  supportNodes: {
-    detect: string;
-    dockerfile: string;
-    scan: string;
-    versions: string;
-  };
-};
+];
 
 function getMainNodes(copy: HowItWorksCopy["nodes"]): MainNode[] {
   return [

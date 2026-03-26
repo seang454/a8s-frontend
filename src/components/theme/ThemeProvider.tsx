@@ -8,16 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-
-export type ThemeMode = "light" | "dark";
+import type { ThemeContextValue, ThemeMode } from "@/types/theme";
 
 const THEME_STORAGE_KEY = "autonomous-theme";
-
-type ThemeContextValue = {
-  theme: ThemeMode;
-  setTheme: (theme: ThemeMode) => void;
-  toggleTheme: () => void;
-};
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 

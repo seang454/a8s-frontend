@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import type { HeroCardData } from "../../data/homeData";
 import { LocalizedText } from "@/components/LocalizedText";
+import type { HeroCardProps } from "@/types/components";
 import {
   mixWithTransparent,
   themeColors,
@@ -8,15 +8,6 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
-
-type HeroCardProps = {
-  card: HeroCardData;
-  index: number;
-  activeIndex: number;
-  total: number;
-  compact?: boolean;
-  onClick: () => void;
-};
 
 export function HeroCard({
   card,

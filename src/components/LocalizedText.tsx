@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import type { LocalizedTextProps } from "@/types/components";
 
 const TEXT_SEGMENT_PATTERN =
   /[\u1780-\u17ff]+|[A-Za-z0-9]+(?:[./:+#_-][A-Za-z0-9]+)*|[^A-Za-z0-9\u1780-\u17ff]+/g;
@@ -37,10 +38,6 @@ function getSegmentMeta(segment: string): {
 
   return {};
 }
-
-type LocalizedTextProps = {
-  text: string;
-};
 
 export function LocalizedText({ text }: LocalizedTextProps) {
   const segments = text.match(TEXT_SEGMENT_PATTERN) ?? [text];

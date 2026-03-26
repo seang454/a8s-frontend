@@ -5,19 +5,10 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { withBrandOpacity } from "@/styles/colors";
-
-type GuideMascotProps = {
-  autoHideMs?: number;
-  autoMessageKey?: string;
-  autoShowMessage?: boolean;
-  className?: string;
-  greetingText?: string;
-  style?: CSSProperties;
-};
+import type { GuideMascotProps } from "@/types/components";
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);

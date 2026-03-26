@@ -1,22 +1,9 @@
-import type { LucideIcon } from "lucide-react";
 import { BookOpenText, Rocket, Target } from "lucide-react";
-
-export type AboutPerson = {
-  name: string;
-  role: string;
-  accent: string;
-  imageSrc?: string;
-  shape?: "portrait" | "circle";
-};
-
-export type AboutStoryCard = {
-  title: string;
-  description: string;
-  detail: string;
-  Icon: LucideIcon;
-  accent: string;
-  reverse?: boolean;
-};
+import type {
+  AboutImpactStat,
+  AboutPerson,
+  AboutStoryCard,
+} from "@/types/about";
 
 export const spotlightMembers: AboutPerson[] = [
   {
@@ -157,12 +144,12 @@ export const teamMembers: AboutPerson[] = [
   },
 ];
 
-export const impactStats = [
+export const impactStats: AboutImpactStat[] = [
   { value: "10", label: "Core builders" },
   { value: "200K", label: "Events processed" },
   { value: "50K", label: "Build steps" },
   { value: "10min", label: "Fast setup" },
-] as const;
+];
 
 export const storyCards: AboutStoryCard[] = [
   {

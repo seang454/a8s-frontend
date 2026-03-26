@@ -12,7 +12,7 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
-import type { AboutPerson } from "../../data/aboutData";
+import type { AboutPerson } from "@/types/about";
 
 function getInitials(name: string) {
   return name

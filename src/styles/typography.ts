@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { FontWeightToken, TypographyToken } from "@/types/styles";
 
 export const fontFamilies = {
   body: "var(--font-body), Arial, Helvetica, sans-serif",
@@ -12,7 +13,7 @@ export const fontWeights = {
   bold: "var(--font-weight-bold)",
   extrabold: "var(--font-weight-extrabold)",
   black: "var(--font-weight-black)",
-} as const;
+} as const satisfies Record<FontWeightToken, string>;
 
 export const typography = {
   display: {
@@ -78,7 +79,6 @@ export const typography = {
     lineHeight: "var(--type-line-button)",
     fontWeight: "var(--type-weight-button)",
   },
-} as const satisfies Record<string, CSSProperties>;
+} as const satisfies Record<TypographyToken, CSSProperties>;
 
-export type TypographyToken = keyof typeof typography;
-export type FontWeightToken = keyof typeof fontWeights;
+export type { FontWeightToken, TypographyToken } from "@/types/styles";

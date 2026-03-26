@@ -1,12 +1,12 @@
 "use client";
 
-import { HomeI18nProvider } from "@/components/home";
 import { AboutPageContent } from "@/components/about";
+import { I18nProvider } from "@/components/providers";
 
 export default function AboutPage() {
   return (
-    <HomeI18nProvider>
+    <I18nProvider>
       <AboutPageContent />
-    </HomeI18nProvider>
+    </I18nProvider>
   );
 }

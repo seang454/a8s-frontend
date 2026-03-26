@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { Users, X } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
@@ -12,7 +12,8 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
-import { spotlightMembers, type AboutPerson } from "../../data/aboutData";
+import { spotlightMembers } from "@/data/aboutData";
+import type { AboutPerson } from "@/types/about";
 
 const memberSpotlightSummaries: Record<string, string> = {
   "DevOps Engineer":
@@ -273,11 +274,14 @@ export function AboutHero() {
   const isMobile = viewportWidth < 640;
   const isTablet = viewportWidth < 1024;
   const total = spotlightMembers.length;
-  const [activeMemberIndex, setActiveMemberIndex] = useState(0);
+  const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
+  const activeMemberPosition = activeMemberIndex ?? 0;
   const activeMember =
-    spotlightMembers[
-      Math.min(Math.max(activeMemberIndex, 0), spotlightMembers.length - 1)
-    ] ?? spotlightMembers[0];
+    activeMemberIndex === null
+      ? null
+      : (spotlightMembers[
+          Math.min(Math.max(activeMemberIndex, 0), spotlightMembers.length - 1)
+        ] ?? null);
 
   return (
     <section style={{ position: "relative", overflow: "hidden" }}>
@@ -329,11 +333,22 @@ export function AboutHero() {
         @keyframes about-editorial-spotlight-in {
           0% {
             opacity: 0;
-            transform: translateY(14px);
+            transform: translateY(18px) scale(0.985);
+            filter: blur(12px);
           }
           100% {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+          }
+        }
+
+        @keyframes about-editorial-spotlight-sheen {
+          0% {
+            background-position: 0% 50%;
+          }
+          100% {
+            background-position: 200% 50%;
           }
         }
 
@@ -448,7 +463,31 @@ export function AboutHero() {
         }
 
         .about-editorial-spotlight-panel {
-          animation: about-editorial-spotlight-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+          animation: about-editorial-spotlight-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+          transform-origin: top center;
+          will-change: transform, opacity, filter;
+        }
+
+        .about-editorial-spotlight-line {
+          background-size: 200% 100%;
+          animation: about-editorial-spotlight-sheen 3.8s linear infinite;
+        }
+
+        .about-editorial-close {
+          transition:
+            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 0.28s ease,
+            border-color 0.28s ease,
+            color 0.28s ease,
+            box-shadow 0.28s ease;
+        }
+
+        .about-editorial-close:hover {
+          transform: translateY(-2px) rotate(90deg);
+          background: ${withBrandOpacity("primary", 0.14)};
+          border-color: ${withBrandOpacity("primary", 0.32)};
+          color: ${brandColors.primary};
+          box-shadow: 0 10px 20px rgb(0 0 0 / 0.08);
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -692,7 +731,8 @@ export function AboutHero() {
               display: "flex",
               gap: isMobile ? 8 : 10,
               alignItems: "flex-end",
-              justifyContent: isTablet || viewportWidth < 1280 ? "flex-start" : "center",
+              justifyContent:
+                isTablet || viewportWidth < 1280 ? "flex-start" : "center",
               overflowX: isTablet || viewportWidth < 1280 ? "auto" : "visible",
               paddingBottom: 12,
             }}
@@ -705,7 +745,11 @@ export function AboutHero() {
                 isMobile={isMobile}
                 isTablet={isTablet}
                 isActive={activeMember?.name === person.name}
-                onSelect={() => setActiveMemberIndex(index)}
+                onSelect={() =>
+                  setActiveMemberIndex((current) =>
+                    current === index ? null : index,
+                  )
+                }
               />
             ))}
           </div>
@@ -746,13 +790,14 @@ export function AboutHero() {
               />
               <div
                 aria-hidden="true"
+                className="about-editorial-spotlight-line"
                 style={{
                   position: "absolute",
                   left: 18,
                   right: 18,
                   top: 0,
                   height: 2,
-                  background: `linear-gradient(90deg, transparent 0%, ${activeMember.accent} 22%, ${brandColors.primary} 72%, transparent 100%)`,
+                  background: `linear-gradient(90deg, transparent 0%, ${activeMember.accent} 18%, ${brandColors.primary} 52%, ${activeMember.accent} 82%, transparent 100%)`,
                   opacity: 0.9,
                 }}
               />
@@ -771,7 +816,7 @@ export function AboutHero() {
                   pointerEvents: "none",
                 }}
               >
-                <span lang="en">{String(activeMemberIndex + 1).padStart(2, "0")}</span>
+                <span lang="en">{String(activeMemberPosition + 1).padStart(2, "0")}</span>
               </div>
               <div
                 aria-hidden="true"
@@ -787,6 +832,33 @@ export function AboutHero() {
                   pointerEvents: "none",
                 }}
               />
+
+              <button
+                type="button"
+                className="about-editorial-close"
+                aria-label="Close member spotlight"
+                onClick={() => setActiveMemberIndex(null)}
+                style={{
+                  position: "absolute",
+                  right: isMobile ? 12 : 16,
+                  top: isMobile ? 12 : 16,
+                  zIndex: 2,
+                  width: isMobile ? 34 : 38,
+                  height: isMobile ? 34 : 38,
+                  borderRadius: "999px",
+                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                  background: withThemeOpacity("surfaceStrong", 0.66),
+                  color: withThemeOpacity("text", 0.68),
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                }}
+              >
+                <X size={isMobile ? 16 : 18} strokeWidth={2.2} />
+              </button>
 
               <div
                 style={{
@@ -905,7 +977,7 @@ export function AboutHero() {
                     {[
                       getMemberSpotlightLane(activeMember.role),
                       "A8S Core Team",
-                      `Member ${String(activeMemberIndex + 1).padStart(2, "0")}`,
+                      `Member ${String(activeMemberPosition + 1).padStart(2, "0")}`,
                     ].map((tag) => (
                       <span
                         key={tag}
@@ -916,7 +988,10 @@ export function AboutHero() {
                           borderRadius: "999px",
                           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                           background: withThemeOpacity("surface", 0.44),
-                          color: tag === "A8S Core Team" ? themeColors.textMuted : activeMember.accent,
+                          color:
+                            tag === "A8S Core Team"
+                              ? themeColors.textMuted
+                              : activeMember.accent,
                           ...typography.caption,
                           fontWeight: fontWeights.semibold,
                           letterSpacing: "0.08em",
@@ -955,7 +1030,7 @@ export function AboutHero() {
                       opacity: 0.92,
                     }}
                   >
-                      <span lang="en">{activeMember.role}</span>
+                    <span lang="en">{activeMember.role}</span>
                   </div>
 
                   <p
@@ -988,7 +1063,7 @@ export function AboutHero() {
                       },
                       {
                         label: "Selected",
-                        value: `${String(activeMemberIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+                        value: `${String(activeMemberPosition + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
                       },
                       {
                         label: "Interaction",
@@ -1027,8 +1102,11 @@ export function AboutHero() {
                             lineHeight: 1,
                             fontWeight: fontWeights.bold,
                             color:
-                              item.label === "Current Lane" ? activeMember.accent : themeColors.text,
-                            letterSpacing: item.label === "Selected" ? "-0.05em" : "-0.03em",
+                              item.label === "Current Lane"
+                                ? activeMember.accent
+                                : themeColors.text,
+                            letterSpacing:
+                              item.label === "Selected" ? "-0.05em" : "-0.03em",
                           }}
                         >
                           <span lang="en">{item.value}</span>
@@ -1069,7 +1147,7 @@ export function AboutHero() {
                       }}
                     >
                       <span lang="en">
-                        {String(activeMemberIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                        {String(activeMemberPosition + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
                       </span>
                     </div>
                   </div>

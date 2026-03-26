@@ -2,7 +2,7 @@
 
 import { LocalizedText } from "@/components/LocalizedText";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { impactStats } from "../../data/aboutData";
+import { impactStats } from "@/data/aboutData";
 import {
   brandColors,
   withBrandOpacity,

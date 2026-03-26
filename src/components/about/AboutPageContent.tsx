@@ -15,7 +15,7 @@ import { AboutHero } from "./AboutHero";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
-import { mentorMembers, teamMembers } from "../../data/aboutData";
+import { mentorMembers, teamMembers } from "@/data/aboutData";
 
 export function AboutPageContent() {
   const viewportWidth = useViewportWidth();
