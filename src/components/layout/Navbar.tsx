@@ -7,6 +7,7 @@ import {
   Archive,
   BarChart3,
   ChevronDown,
+  Languages,
   Menu,
   Rocket,
   SunMoon,
@@ -38,6 +39,7 @@ export function Navbar() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
+  const [activeLanguage, setActiveLanguage] = useState<"EN" | "KH">("EN");
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const { toggleTheme } = useTheme();
@@ -72,8 +74,10 @@ export function Navbar() {
 
   const useMobileMenu = viewportWidth < 900;
   const useCompactNavbar = viewportWidth < 1160;
-  const showLanguage = viewportWidth >= 760 && !useMobileMenu;
+  const useTinyNavbar = viewportWidth < 460;
+  const showLanguage = viewportWidth >= 360;
   const showSignIn = viewportWidth >= 940 && !useMobileMenu;
+  const navbarControlSize = useMobileMenu ? 38 : 40;
   const navGlassBlur = scrolled
     ? "blur(48px) saturate(180%) brightness(0.58)"
     : "blur(44px) saturate(175%) brightness(0.64)";
@@ -155,6 +159,56 @@ export function Navbar() {
     lineHeight: 1.2,
     fontWeight: fontWeights.semibold,
   };
+
+  const renderLanguageSwitcher = (mobile = false) => (
+    <button
+      type="button"
+      aria-label={`Switch language. Current language ${activeLanguage}`}
+      onClick={() =>
+        setActiveLanguage((current) => (current === "EN" ? "KH" : "EN"))
+      }
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        minHeight: navbarControlSize,
+        height: navbarControlSize,
+        minWidth: mobile ? 50 : 54,
+        padding: mobile ? "0 10px" : "0 10px",
+        borderRadius: "var(--radius-lg)",
+        border: `1px solid ${withThemeOpacity("text", 0.1)}`,
+        background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
+        color: "#ffffff",
+        cursor: "pointer",
+        boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.05)`,
+        transition:
+          "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
+      }}
+      onMouseEnter={(event) => {
+        event.currentTarget.style.transform = "translateY(-1px)";
+        event.currentTarget.style.borderColor = withBrandOpacity("primary", 0.26);
+      }}
+      onMouseLeave={(event) => {
+        event.currentTarget.style.transform = "translateY(0)";
+        event.currentTarget.style.borderColor = withThemeOpacity("text", 0.1);
+      }}
+    >
+      <Languages size={mobile ? 15 : 14} />
+      <span
+        style={{
+          ...typography.caption,
+          fontSize: mobile ? 11 : 11,
+          fontWeight: fontWeights.bold,
+          letterSpacing: "0.06em",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {activeLanguage}
+      </span>
+    </button>
+  );
 
   const renderNavLinks = () => (
     <div
@@ -509,14 +563,14 @@ export function Navbar() {
         );
       })}
 
-      <div
-        style={{
-          display: "grid",
-          gap: 10,
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          marginTop: 4,
-        }}
-      >
+          <div
+            style={{
+              display: "grid",
+              gap: 10,
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              marginTop: 4,
+            }}
+          >
         <button
           style={{
             minHeight: 44,
@@ -634,13 +688,19 @@ export function Navbar() {
             <Image
               src={BRAND_LOGO_SRC}
               alt="A8S logo"
-              width={useMobileMenu ? 68 : useCompactNavbar ? 74 : 80}
+              width={useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80}
               height={40}
               sizes={
-                useMobileMenu ? "68px" : useCompactNavbar ? "74px" : "80px"
+                useMobileMenu
+                  ? useTinyNavbar
+                    ? "60px"
+                    : "68px"
+                  : useCompactNavbar
+                    ? "74px"
+                    : "80px"
               }
               style={{
-                width: useMobileMenu ? 68 : useCompactNavbar ? 74 : 80,
+                width: useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80,
                 height: "auto",
                 objectFit: "contain",
               }}
@@ -654,7 +714,7 @@ export function Navbar() {
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
-              gap: useMobileMenu ? 8 : showLanguage ? 12 : 10,
+              gap: useMobileMenu ? 7 : showLanguage ? 10 : 10,
               marginLeft: "auto",
               flexShrink: 0,
             }}
@@ -663,9 +723,9 @@ export function Navbar() {
               aria-label="Toggle theme"
               onClick={toggleTheme}
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
+                width: navbarControlSize,
+                height: navbarControlSize,
+                borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                 background: withThemeOpacity("text", 0.04),
                 color: themeColors.text,
@@ -702,24 +762,7 @@ export function Navbar() {
               <SunMoon size={18} />
             </button>
 
-            {showLanguage ? (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "0 6px",
-                  color: themeColors.text,
-                  ...typography.body,
-                  fontSize: 13,
-                  fontWeight: fontWeights.medium,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span aria-hidden="true">🇬🇧</span>
-                EN
-              </span>
-            ) : null}
+            {showLanguage ? renderLanguageSwitcher() : null}
 
             {showSignIn ? (
               <button
@@ -801,8 +844,8 @@ export function Navbar() {
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((current) => !current)}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: navbarControlSize,
+                  height: navbarControlSize,
                   borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                   background: withThemeOpacity("surface", 0.2),
