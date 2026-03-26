@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { withBrandOpacity } from "@/styles/colors";
 
 type GuideMascotProps = {
@@ -357,7 +358,7 @@ export function GuideMascot({
           }
         >
           <span className="hero-avatar-greeting-text">
-            {displayedGreeting || "\u00a0"}
+            {displayedGreeting ? <LocalizedText text={displayedGreeting} /> : "\u00a0"}
           </span>
           <span className="hero-avatar-greeting-dots" aria-hidden="true">
             <span className={isTypingGreeting ? "typing-dot-active" : ""} />

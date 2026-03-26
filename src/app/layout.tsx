@@ -12,7 +12,7 @@ const poppins = Poppins({
 
 const kohSantepheap = Koh_Santepheap({
   variable: "--font-koh-santepheap",
-  subsets: ["khmer", "latin"],
+  subsets: ["khmer"],
   weight: ["300", "400", "700", "900"],
   display: "swap",
 });

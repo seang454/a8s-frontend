@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { HeroCardData } from "../../data/homeData";
+import { LocalizedText } from "@/components/LocalizedText";
 import {
   mixWithTransparent,
   themeColors,
@@ -112,7 +113,7 @@ export function HeroCard({
               fontSize: compact ? 15 : undefined,
             }}
           >
-            {card.title}
+            <LocalizedText text={card.title} />
           </span>
         </div>
         <span
@@ -141,7 +142,7 @@ export function HeroCard({
               animation: "pulse-dot 2s ease infinite",
             }}
           />
-          {card.badge}
+          <LocalizedText text={card.badge} />
         </span>
       </div>
 
@@ -183,8 +184,8 @@ export function HeroCard({
                     ...typography.caption,
                     fontSize: compact ? 11 : undefined,
                   }}
-                >
-                  {row.label}
+                  >
+                  <LocalizedText text={row.label} />
                 </span>
               </div>
             </div>
@@ -195,8 +196,8 @@ export function HeroCard({
                 fontWeight: fontWeights.bold,
                 fontSize: compact ? 15 : undefined,
               }}
-            >
-              {row.value}
+              >
+              <LocalizedText text={row.value} />
             </div>
           </div>
         ))}
@@ -236,8 +237,8 @@ export function HeroCard({
                 ...typography.bodySm,
                 fontSize: compact ? 12 : undefined,
               }}
-            >
-              {row.label}
+              >
+              <LocalizedText text={row.label} />
               </span>
             </div>
             <span
@@ -248,7 +249,7 @@ export function HeroCard({
                 fontSize: compact ? 12 : undefined,
               }}
             >
-              {row.value}
+              <LocalizedText text={row.value} />
             </span>
           </div>
         ))}

@@ -1,14 +1,14 @@
-# Design Tokens Quick Guide
+# Quick Guide
 
-This project uses shared color and typography tokens so you can keep the UI consistent.
+This project uses shared tokens for color, font, typography, and homepage translation.
 
-## Colors
+## Color
 
-Main color config:
+Main files:
 - `src/app/globals.css`
 - `src/styles/colors.ts`
 
-Change the brand colors in `src/app/globals.css`:
+Change brand colors in `src/app/globals.css`:
 
 ```css
 :root {
@@ -17,78 +17,65 @@ Change the brand colors in `src/app/globals.css`:
 }
 ```
 
-Use colors in React inline styles:
+Use in code:
 
 ```tsx
-import {
-  brandColors,
-  brandGradients,
-  themeColors,
-  withBrandOpacity,
-} from "@/styles/colors";
+import { brandColors, brandGradients, themeColors } from "@/styles/colors";
 
 color: brandColors.primary
 background: brandGradients.diagonal
 borderColor: themeColors.borderStrong
-boxShadow: `0 10px 30px ${withBrandOpacity("primary", 0.3)}`
 ```
 
-Use colors in class names:
+Use in class names:
 
 ```tsx
 className="text-primary bg-page border-line"
 className="bg-brand-gradient text-content"
 ```
 
-Useful color helpers:
-- `brandColors.primary`
-- `brandColors.secondary`
-- `brandGradients.diagonal`
-- `brandGradients.horizontal`
-- `themeColors.text`
-- `themeColors.textMuted`
-- `withBrandOpacity(color, opacity)`
-- `withThemeOpacity(color, opacity)`
+## Font
+
+Main files:
+- `src/app/layout.tsx`
+- `src/app/globals.css`
+
+Current setup:
+- English font: `Poppins`
+- Khmer font: `Koh Santepheap`
+
+The page switches font automatically by language.
+
+If you want to change font weights or language font behavior, edit:
+- `src/app/layout.tsx`
+- `src/app/globals.css`
 
 ## Typography
 
-Main typography config:
+Main files:
 - `src/app/globals.css`
 - `src/styles/typography.ts`
 
-Change the standard sizes and weights in `src/app/globals.css`:
-
-```css
-:root {
-  --type-size-title: clamp(30px, 3vw, 36px);
-  --type-size-body: 16px;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
-}
-```
-
-Use typography in React inline styles:
+Use in code:
 
 ```tsx
 import { fontWeights, typography } from "@/styles/typography";
 
-<h1 style={typography.display}>Hero Title</h1>
-<h2 style={typography.title}>Section Title</h2>
-<p style={typography.body}>Paragraph text</p>
+<h1 style={typography.display}>Title</h1>
+<p style={typography.body}>Paragraph</p>
 <span style={{ fontWeight: fontWeights.semibold }}>Label</span>
 ```
 
-Use typography in class names:
+Use in class names:
 
 ```tsx
 className="type-display"
 className="type-title"
 className="type-body"
-className="type-caption"
 className="weight-semibold"
 ```
 
-Available typography tokens:
+Main tokens:
 - `display`
 - `title`
 - `cardTitle`
@@ -100,7 +87,7 @@ Available typography tokens:
 - `eyebrow`
 - `button`
 
-Available weight tokens:
+Weight tokens:
 - `regular`
 - `medium`
 - `semibold`
@@ -108,10 +95,41 @@ Available weight tokens:
 - `extrabold`
 - `black`
 
+## Translation
+
+Homepage translation files:
+- `public/locales/en/home.json`
+- `public/locales/km/home.json`
+
+If you want to change homepage text:
+1. Edit English in `public/locales/en/home.json`
+2. Edit Khmer in `public/locales/km/home.json`
+
+The homepage language switch reads from those files.
+
+For text rendering:
+- Khmer text uses Khmer font
+- English text uses Poppins
+- mixed text is handled by `src/components/LocalizedText.tsx`
+
+Use `LocalizedText` for translated JSON text:
+
+```tsx
+import { LocalizedText } from "@/components/LocalizedText";
+
+<LocalizedText text={messages.hero.badge} />
+<LocalizedText text={messages.footer.tagline} />
+<LocalizedText text={item.label} />
+```
+
+Rule:
+- use `LocalizedText` for text coming from `home.json`
+- no need to use it for icons or non-text values
+
 ## Rule
 
-If you want global consistency:
-1. Edit the variables in `src/app/globals.css`
-2. Use `@/styles/colors` for color in inline styles
-3. Use `@/styles/typography` for text size and font weight in inline styles
-4. Use the utility classes when you prefer `className`
+For consistency:
+1. Change design tokens in `src/app/globals.css`
+2. Use `@/styles/colors` for color
+3. Use `@/styles/typography` for text
+4. Edit `public/locales/en/home.json` and `public/locales/km/home.json` for homepage translation

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import {
@@ -76,7 +77,7 @@ export function Features() {
             transition: "opacity 0.6s, transform 0.6s",
           }}
         >
-          {messages.featuresSection.eyebrow}
+          <LocalizedText text={messages.featuresSection.eyebrow} />
         </p>
         <h2
           style={{
@@ -88,7 +89,7 @@ export function Features() {
             transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
           }}
         >
-          {messages.featuresSection.title}
+          <LocalizedText text={messages.featuresSection.title} />
         </h2>
       </div>
 
@@ -194,7 +195,7 @@ export function Features() {
                           margin: "2px 0 10px",
                         }}
                       >
-                        {title}
+                        <LocalizedText text={title} />
                       </h3>
                       <p
                         style={{
@@ -204,7 +205,7 @@ export function Features() {
                           maxWidth: 420,
                         }}
                       >
-                        {desc}
+                        <LocalizedText text={desc} />
                       </p>
                     </div>
                   </div>

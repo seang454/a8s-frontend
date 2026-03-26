@@ -14,6 +14,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -264,7 +265,7 @@ export function Navbar() {
                   event.currentTarget.style.transform = "translateY(0)";
                 }}
               >
-                {item.label}
+                <LocalizedText text={item.label} />
                 <ChevronDown
                   size={14}
                   style={{
@@ -411,7 +412,7 @@ export function Navbar() {
                               marginBottom: 10,
                             }}
                           >
-                            {child.label}
+                            <LocalizedText text={child.label} />
                           </span>
                           <span
                             style={{
@@ -423,7 +424,9 @@ export function Navbar() {
                               maxWidth: 240,
                             }}
                           >
-                            {child.description}
+                            {child.description ? (
+                              <LocalizedText text={child.description} />
+                            ) : null}
                           </span>
                         </div>
                       </Link>
@@ -454,7 +457,7 @@ export function Navbar() {
               event.currentTarget.style.transform = "translateY(0)";
             }}
           >
-            {item.label}
+            <LocalizedText text={item.label} />
           </Link>
         );
       })}
@@ -487,7 +490,9 @@ export function Navbar() {
                   cursor: "pointer",
                 }}
               >
-                <span>{item.label}</span>
+                <span>
+                  <LocalizedText text={item.label} />
+                </span>
                 <ChevronDown
                   size={16}
                   style={{
@@ -527,7 +532,9 @@ export function Navbar() {
                     border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                   }}
                 >
-                  <span>{messages.navbar.allFeatures}</span>
+                  <span>
+                    <LocalizedText text={messages.navbar.allFeatures} />
+                  </span>
                 </Link>
 
                 {itemChildren?.map((child) => (
@@ -546,7 +553,9 @@ export function Navbar() {
                       background: withThemeOpacity("surface", 0.12),
                     }}
                   >
-                    <span>{child.label}</span>
+                    <span>
+                      <LocalizedText text={child.label} />
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -561,7 +570,9 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             style={baseMobilePanelButtonStyle}
           >
-            <span>{item.label}</span>
+            <span>
+              <LocalizedText text={item.label} />
+            </span>
           </Link>
         );
       })}
@@ -587,9 +598,9 @@ export function Navbar() {
             lineHeight: 1.1,
             cursor: "pointer",
           }}
-              >
-                {messages.navbar.signIn}
-              </button>
+        >
+          <LocalizedText text={messages.navbar.signIn} />
+        </button>
         <button
           style={{
             minHeight: 44,
@@ -605,7 +616,7 @@ export function Navbar() {
             cursor: "pointer",
           }}
         >
-          {messages.navbar.getStarted}
+          <LocalizedText text={messages.navbar.getStarted} />
         </button>
       </div>
     </div>
@@ -808,7 +819,7 @@ export function Navbar() {
                   );
                 }}
               >
-                {messages.navbar.signIn}
+                <LocalizedText text={messages.navbar.signIn} />
               </button>
             ) : null}
 
@@ -840,7 +851,7 @@ export function Navbar() {
                     `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
                 }}
               >
-                {messages.navbar.getStarted}
+                <LocalizedText text={messages.navbar.getStarted} />
               </button>
             ) : (
               <button

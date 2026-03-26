@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -97,7 +98,7 @@ export function TechStack() {
               marginBottom: 8,
             }}
           >
-            {messages.techStack.eyebrow}
+            <LocalizedText text={messages.techStack.eyebrow} />
           </p>
           <h2
             style={{
@@ -106,7 +107,7 @@ export function TechStack() {
               margin: 0,
             }}
           >
-            {messages.techStack.title}
+            <LocalizedText text={messages.techStack.title} />
           </h2>
         </div>
       </div>
@@ -200,7 +201,7 @@ export function TechStack() {
                   color: themeColors.textSoft,
                 }}
               >
-                {item.name}
+                <LocalizedText text={item.name} />
               </span>
             </div>
           ))}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import {
   CheckCircle2,
   Cpu,
@@ -625,7 +626,7 @@ function DesktopFlowDiagram({
                   whiteSpace: "nowrap",
                 }}
               >
-                {node.title}
+                <LocalizedText text={node.title} />
               </h3>
             </div>
           </div>
@@ -697,7 +698,7 @@ function DesktopFlowDiagram({
                   margin: 0,
                 }}
               >
-                {node.title}
+                <LocalizedText text={node.title} />
               </p>
             </div>
           </div>
@@ -766,7 +767,7 @@ function DesktopFlowDiagram({
                 margin: 0,
               }}
             >
-              {copy.rollbackTitleDesktop}
+              <LocalizedText text={copy.rollbackTitleDesktop} />
             </h3>
           </div>
         </div>
@@ -838,8 +839,12 @@ function DesktopFlowDiagram({
                 lineHeight: 1.1,
               }}
             >
-              <span style={{ display: "block" }}>{copy.deliveryLines[0]}</span>
-              <span style={{ display: "block" }}>{copy.deliveryLines[1]}</span>
+              <span style={{ display: "block" }}>
+                <LocalizedText text={copy.deliveryLines[0]} />
+              </span>
+              <span style={{ display: "block" }}>
+                <LocalizedText text={copy.deliveryLines[1]} />
+              </span>
             </h3>
           </div>
         </div>
@@ -962,9 +967,9 @@ function MobileFlowDiagram({
                       ...typography.bodyStrong,
                       margin: 0,
                     }}
-                  >
-                    {node.title}
-                  </h3>
+                    >
+                      <LocalizedText text={node.title} />
+                    </h3>
                 </div>
               </div>
             </div>
@@ -1037,9 +1042,9 @@ function MobileFlowDiagram({
                             fontWeight: fontWeights.bold,
                             margin: 0,
                           }}
-                        >
-                          {support.title}
-                        </p>
+                          >
+                            <LocalizedText text={support.title} />
+                          </p>
                       </div>
                     </div>
                   );
@@ -1096,8 +1101,12 @@ function MobileFlowDiagram({
             lineHeight: 1.1,
           }}
         >
-          <span style={{ display: "block" }}>{copy.deliveryLines[0]}</span>
-          <span style={{ display: "block" }}>{copy.deliveryLines[1]}</span>
+          <span style={{ display: "block" }}>
+            <LocalizedText text={copy.deliveryLines[0]} />
+          </span>
+          <span style={{ display: "block" }}>
+            <LocalizedText text={copy.deliveryLines[1]} />
+          </span>
         </h3>
       </div>
 
@@ -1145,7 +1154,7 @@ function MobileFlowDiagram({
                 margin: 0,
               }}
             >
-              {copy.rollbackTitleMobile}
+              <LocalizedText text={copy.rollbackTitleMobile} />
             </h3>
           </div>
         </div>
@@ -1202,7 +1211,7 @@ export function HowItWorks() {
           transition: "opacity 0.6s",
         }}
       >
-        {copy.eyebrow}
+        <LocalizedText text={copy.eyebrow} />
       </p>
       <h2
         style={{
@@ -1214,7 +1223,7 @@ export function HowItWorks() {
           transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
         }}
       >
-        {copy.title}
+        <LocalizedText text={copy.title} />
       </h2>
       <div
         style={{
@@ -1303,7 +1312,7 @@ export function HowItWorks() {
                 textTransform: "uppercase",
               }}
             >
-              {copy.boardEyebrow}
+              <LocalizedText text={copy.boardEyebrow} />
             </p>
             <h3
               style={{
@@ -1312,7 +1321,7 @@ export function HowItWorks() {
                 margin: 0,
               }}
             >
-              {copy.boardTitle}
+              <LocalizedText text={copy.boardTitle} />
             </h3>
           </div>
 
@@ -1338,11 +1347,18 @@ export function HowItWorks() {
             }}
           >
             {activePhase === "rollback"
-              ? copy.rollbackPreview
-              : `${copy.activePrefix}: ${
-                  mainNodes.find((node) => node.id === activePhase)?.title ??
-                  copy.flowFallback
-                }`}
+              ? <LocalizedText text={copy.rollbackPreview} />
+              : (
+                <>
+                  <LocalizedText text={copy.activePrefix} />:{" "}
+                  <LocalizedText
+                    text={
+                      mainNodes.find((node) => node.id === activePhase)?.title ??
+                      copy.flowFallback
+                    }
+                  />
+                </>
+              )}
           </div>
         </div>
 

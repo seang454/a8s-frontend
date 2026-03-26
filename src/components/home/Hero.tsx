@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { GuideMascot } from "./GuideMascot";
 import { HeroCard } from "./HeroCard";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
@@ -121,7 +122,7 @@ export function Hero() {
             transition: "opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s",
           }}
         >
-          <Zap size={13} fill={brandColors.primary} /> {messages.hero.badge}
+          <Zap size={13} fill={brandColors.primary} /> <LocalizedText text={messages.hero.badge} />
         </div>
 
         <div className="hero-headline-block">
@@ -146,7 +147,7 @@ export function Hero() {
                     }),
               }}
             >
-              {word}
+              <LocalizedText text={word} />
             </div>
           ))}
         </div>
@@ -188,7 +189,10 @@ export function Hero() {
               }}
             >
               <strong
+                lang="en"
                 style={{
+                  fontFamily:
+                    "var(--font-body-latin), Arial, Helvetica, sans-serif",
                   fontWeight: fontWeights.extrabold,
                   display: "inline-block",
                   background: brandGradients.horizontal,
@@ -198,7 +202,7 @@ export function Hero() {
               >
                 A8S
               </strong>{" "}
-              {messages.hero.descriptionAfterBrand}
+              <LocalizedText text={messages.hero.descriptionAfterBrand} />
             </p>
 
             <div
@@ -239,7 +243,7 @@ export function Hero() {
                     `0 4px 14px ${withBrandOpacity("primary", 0.24)}`;
                 }}
               >
-                {messages.hero.getStarted} <ArrowRight size={15} />
+                <LocalizedText text={messages.hero.getStarted} /> <ArrowRight size={15} />
               </button>
               <button
                 style={{
@@ -278,7 +282,7 @@ export function Hero() {
                   event.currentTarget.style.color = themeColors.text;
                 }}
               >
-                <BookOpen size={15} /> {messages.hero.viewDocs}
+                <BookOpen size={15} /> <LocalizedText text={messages.hero.viewDocs} />
               </button>
             </div>
           </div>

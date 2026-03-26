@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -61,7 +62,7 @@ export function Steps() {
           transition: "opacity 0.6s, transform 0.6s",
         }}
       >
-        {messages.stepsSection.lead}{" "}
+        <LocalizedText text={messages.stepsSection.lead} />{" "}
         <span
           style={{
             background: brandGradients.horizontal,
@@ -69,7 +70,7 @@ export function Steps() {
             WebkitTextFillColor: "transparent",
           }}
         >
-          {messages.stepsSection.accent}
+          <LocalizedText text={messages.stepsSection.accent} />
         </span>
       </h2>
 
@@ -205,7 +206,7 @@ export function Steps() {
                     transition: "color 0.2s",
                   }}
                 >
-                  {step.title}
+                  <LocalizedText text={step.title} />
                 </h3>
                 <p
                   style={{
@@ -216,7 +217,7 @@ export function Steps() {
                     margin: 0,
                   }}
                 >
-                  {step.desc}
+                  <LocalizedText text={step.desc} />
                 </p>
               </div>
             </div>

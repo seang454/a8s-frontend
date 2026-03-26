@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -107,7 +108,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              {messages.footer.tagline}
+              <LocalizedText text={messages.footer.tagline} />
             </p>
           </div>
 
@@ -121,7 +122,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              {messages.footer.explore}
+              <LocalizedText text={messages.footer.explore} />
             </h4>
 
             <ul
@@ -157,7 +158,7 @@ export function Footer() {
                       event.currentTarget.style.transform = "translateX(0)";
                     }}
                   >
-                    {item.label}
+                    <LocalizedText text={item.label} />
                   </Link>
                 </li>
               ))}
@@ -174,7 +175,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              {messages.footer.contact}
+              <LocalizedText text={messages.footer.contact} />
             </h4>
 
             <p
@@ -186,9 +187,9 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {messages.footer.contactAddressLines[0]}
+              <LocalizedText text={messages.footer.contactAddressLines[0]} />
               <br />
-              {messages.footer.contactAddressLines[1]}
+              <LocalizedText text={messages.footer.contactAddressLines[1]} />
             </p>
 
             <a
@@ -232,7 +233,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              {messages.footer.address}
+              <LocalizedText text={messages.footer.address} />
             </h4>
 
             {showSchoolLogo ? (
@@ -263,9 +264,9 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {messages.footer.schoolAddressLines[0]}
+              <LocalizedText text={messages.footer.schoolAddressLines[0]} />
               <br />
-              {messages.footer.schoolAddressLines[1]}
+              <LocalizedText text={messages.footer.schoolAddressLines[1]} />
             </p>
           </div>
         </div>
@@ -289,10 +290,10 @@ export function Footer() {
           }}
         >
           <p style={{ margin: "0 0 6px" }}>
-            © {currentYear} A8S. {messages.footer.rightsReserved}
+            © {currentYear} A8S. <LocalizedText text={messages.footer.rightsReserved} />
           </p>
           <p style={{ margin: 0 }}>
-            {messages.footer.builtBy}
+            <LocalizedText text={messages.footer.builtBy} />
           </p>
         </div>
       </div>
