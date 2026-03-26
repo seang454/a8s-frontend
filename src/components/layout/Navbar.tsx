@@ -7,9 +7,11 @@ import {
   Archive,
   BarChart3,
   ChevronDown,
+  Menu,
   Rocket,
   SunMoon,
   Terminal,
+  X,
 } from "lucide-react";
 import { siteNavigation } from "@/data/siteNavigation";
 import { useTheme } from "@/hooks/useTheme";
@@ -34,13 +36,23 @@ const featureMenuIconMap = {
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const { toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 18);
-    const handleResize = () => setViewportWidth(window.innerWidth);
+    const handleResize = () => {
+      const nextWidth = window.innerWidth;
+      setViewportWidth(nextWidth);
+
+      if (nextWidth >= 900) {
+        setMobileMenuOpen(false);
+        setMobileFeaturesOpen(false);
+      }
+    };
 
     handleScroll();
     handleResize();
@@ -58,9 +70,10 @@ export function Navbar() {
     };
   }, []);
 
-  const useCompactNavbar = viewportWidth < 1080;
-  const showLanguage = viewportWidth >= 760;
-  const showSignIn = viewportWidth >= 940;
+  const useMobileMenu = viewportWidth < 900;
+  const useCompactNavbar = viewportWidth < 1160;
+  const showLanguage = viewportWidth >= 760 && !useMobileMenu;
+  const showSignIn = viewportWidth >= 940 && !useMobileMenu;
   const navGlassBlur = scrolled
     ? "blur(48px) saturate(180%) brightness(0.58)"
     : "blur(44px) saturate(175%) brightness(0.64)";
@@ -122,6 +135,25 @@ export function Navbar() {
     fontWeight: fontWeights.semibold,
     transition:
       "color 0.22s ease, background-color 0.22s ease, transform 0.22s ease",
+  };
+
+  const baseMobilePanelButtonStyle = {
+    width: "100%",
+    minHeight: 48,
+    padding: "12px 14px",
+    borderRadius: "var(--radius-lg)",
+    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+    background: withThemeOpacity("surface", 0.18),
+    color: "#ffffff",
+    textDecoration: "none",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    ...typography.body,
+    fontSize: 14,
+    lineHeight: 1.2,
+    fontWeight: fontWeights.semibold,
   };
 
   const renderNavLinks = () => (
@@ -372,6 +404,156 @@ export function Navbar() {
     </div>
   );
 
+  const renderMobileMenu = () => (
+    <div
+      style={{
+        position: "relative",
+        marginTop: 12,
+        paddingTop: 12,
+        borderTop: `1px solid ${withThemeOpacity("text", 0.08)}`,
+        display: "grid",
+        gap: 10,
+      }}
+    >
+      {siteNavigation.navbar.map((item) => {
+        const itemChildren = "children" in item ? item.children : undefined;
+        const hasChildren = Boolean(itemChildren?.length);
+
+        if (hasChildren) {
+          return (
+            <div key={item.label} style={{ display: "grid", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setMobileFeaturesOpen((current) => !current)}
+                style={{
+                  ...baseMobilePanelButtonStyle,
+                  cursor: "pointer",
+                }}
+              >
+                <span>{item.label}</span>
+                <ChevronDown
+                  size={16}
+                  style={{
+                    transform: mobileFeaturesOpen
+                      ? "rotate(180deg)"
+                      : "rotate(0deg)",
+                    transition:
+                      "transform 0.28s cubic-bezier(.22, 1, .36, 1)",
+                  }}
+                />
+              </button>
+
+              <div
+                style={{
+                  display: "grid",
+                  gap: 8,
+                  paddingLeft: 10,
+                  maxHeight: mobileFeaturesOpen ? 420 : 0,
+                  opacity: mobileFeaturesOpen ? 1 : 0,
+                  overflow: "hidden",
+                  transition:
+                    "max-height 0.34s cubic-bezier(.22, 1, .36, 1), opacity 0.24s ease",
+                }}
+              >
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setMobileFeaturesOpen(false);
+                  }}
+                  style={{
+                    ...baseMobilePanelButtonStyle,
+                    minHeight: 44,
+                    padding: "10px 12px",
+                    fontSize: 13,
+                    background: withBrandOpacity("primary", 0.08),
+                    border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                  }}
+                >
+                  <span>All Features</span>
+                </Link>
+
+                {itemChildren?.map((child) => (
+                  <Link
+                    key={child.label}
+                    href={child.href}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setMobileFeaturesOpen(false);
+                    }}
+                    style={{
+                      ...baseMobilePanelButtonStyle,
+                      minHeight: 44,
+                      padding: "10px 12px",
+                      fontSize: 13,
+                      background: withThemeOpacity("surface", 0.12),
+                    }}
+                  >
+                    <span>{child.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <Link
+            key={item.label}
+            href={item.href}
+            onClick={() => setMobileMenuOpen(false)}
+            style={baseMobilePanelButtonStyle}
+          >
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+
+      <div
+        style={{
+          display: "grid",
+          gap: 10,
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          marginTop: 4,
+        }}
+      >
+        <button
+          style={{
+            minHeight: 44,
+            padding: "0 14px",
+            borderRadius: "var(--radius-lg)",
+            border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
+            background: withThemeOpacity("surface", 0.18),
+            color: brandColors.primary,
+            ...typography.button,
+            fontSize: 13,
+            lineHeight: 1.1,
+            cursor: "pointer",
+          }}
+        >
+          Sign in
+        </button>
+        <button
+          style={{
+            minHeight: 44,
+            padding: "0 14px",
+            borderRadius: "var(--radius-lg)",
+            border: "none",
+            background: brandGradients.diagonal,
+            color: "#ffffff",
+            ...typography.button,
+            fontSize: 13,
+            lineHeight: 1.1,
+            fontWeight: fontWeights.bold,
+            cursor: "pointer",
+          }}
+        >
+          Get Started
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <nav
       style={{
@@ -379,7 +561,11 @@ export function Navbar() {
         top: 18,
         left: 0,
         right: 0,
-        width: useCompactNavbar ? "calc(100vw - 20px)" : "80%",
+        width: useMobileMenu
+          ? "calc(100vw - 16px)"
+          : useCompactNavbar
+            ? "min(92vw, 1080px)"
+            : "80%",
         margin: "0 auto",
         zIndex: 200,
         animation: "nav-drop 0.5s ease both",
@@ -388,7 +574,11 @@ export function Navbar() {
       <div
         style={{
           position: "relative",
-          padding: useCompactNavbar ? "12px 14px 10px" : "8px 14px",
+          padding: useMobileMenu
+            ? "10px 12px 12px"
+            : useCompactNavbar
+              ? "12px 14px 10px"
+              : "8px 14px",
           borderRadius: "var(--radius-2xl)",
           background: navPillBackground,
           backdropFilter: navGlassBlur,
@@ -429,7 +619,7 @@ export function Navbar() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: useCompactNavbar ? 14 : 12,
+            gap: useMobileMenu ? 10 : useCompactNavbar ? 14 : 12,
           }}
         >
           <Link
@@ -444,25 +634,27 @@ export function Navbar() {
             <Image
               src={BRAND_LOGO_SRC}
               alt="A8S logo"
-              width={useCompactNavbar ? 74 : 80}
+              width={useMobileMenu ? 68 : useCompactNavbar ? 74 : 80}
               height={40}
-              sizes={useCompactNavbar ? "74px" : "80px"}
+              sizes={
+                useMobileMenu ? "68px" : useCompactNavbar ? "74px" : "80px"
+              }
               style={{
-                width: useCompactNavbar ? 74 : 80,
+                width: useMobileMenu ? 68 : useCompactNavbar ? 74 : 80,
                 height: "auto",
                 objectFit: "contain",
               }}
             />
           </Link>
 
-          {!useCompactNavbar ? renderNavLinks() : null}
+          {!useMobileMenu ? renderNavLinks() : null}
 
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
-              gap: showLanguage ? 12 : 10,
+              gap: useMobileMenu ? 8 : showLanguage ? 12 : 10,
               marginLeft: "auto",
               flexShrink: 0,
             }}
@@ -572,50 +764,62 @@ export function Navbar() {
               </button>
             ) : null}
 
-            <button
-              style={{
-                minHeight: 40,
-                padding: useCompactNavbar ? "0 18px" : "0 21px",
-                borderRadius: "var(--radius-lg)",
-                border: "none",
-                background: brandGradients.diagonal,
-                color: "#ffffff",
-                ...typography.button,
-                fontSize: 13,
-                lineHeight: 1.1,
-                fontWeight: fontWeights.bold,
-                cursor: "pointer",
-                boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
-                transition: "transform 0.2s ease, box-shadow 0.2s ease",
-              }}
-              onMouseEnter={(event) => {
-                event.currentTarget.style.transform = "translateY(-2px)";
-                event.currentTarget.style.boxShadow =
-                  `0 10px 22px ${withBrandOpacity("primary", 0.24)}`;
-              }}
-              onMouseLeave={(event) => {
-                event.currentTarget.style.transform = "translateY(0)";
-                event.currentTarget.style.boxShadow =
-                  `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
-              }}
-            >
-              Get Started
-            </button>
+            {!useMobileMenu ? (
+              <button
+                style={{
+                  minHeight: 40,
+                  padding: useCompactNavbar ? "0 18px" : "0 21px",
+                  borderRadius: "var(--radius-lg)",
+                  border: "none",
+                  background: brandGradients.diagonal,
+                  color: "#ffffff",
+                  ...typography.button,
+                  fontSize: 13,
+                  lineHeight: 1.1,
+                  fontWeight: fontWeights.bold,
+                  cursor: "pointer",
+                  boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
+                  transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                }}
+                onMouseEnter={(event) => {
+                  event.currentTarget.style.transform = "translateY(-2px)";
+                  event.currentTarget.style.boxShadow =
+                    `0 10px 22px ${withBrandOpacity("primary", 0.24)}`;
+                }}
+                onMouseLeave={(event) => {
+                  event.currentTarget.style.transform = "translateY(0)";
+                  event.currentTarget.style.boxShadow =
+                    `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
+                }}
+              >
+                Get Started
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((current) => !current)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "var(--radius-lg)",
+                  border: `1px solid ${withThemeOpacity("text", 0.1)}`,
+                  background: withThemeOpacity("surface", 0.2),
+                  color: "#ffffff",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            )}
           </div>
         </div>
 
-        {useCompactNavbar ? (
-          <div
-            style={{
-              position: "relative",
-              marginTop: 12,
-              paddingTop: 10,
-              borderTop: `1px solid ${withThemeOpacity("text", 0.08)}`,
-            }}
-          >
-            {renderNavLinks()}
-          </div>
-        ) : null}
+        {useMobileMenu && mobileMenuOpen ? renderMobileMenu() : null}
       </div>
     </nav>
   );

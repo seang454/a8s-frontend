@@ -111,6 +111,7 @@ export function HomeStyles() {
       }
 
       @media (max-width: 720px) {
+        .marquee-track { gap: 28px; }
         .hero-intro-row { margin-bottom: 28px; }
         .guide-mascot-inline-mobile { justify-content:center; margin-bottom:14px; }
         .hero-avatar-shell { --avatar-shell-size:150px; --avatar-orb-size:120px; --avatar-horn-top:-60px; --avatar-horn-left:28px; --avatar-horn-width:70px; --avatar-eye-top:46px; --avatar-eye-width:27px; --avatar-eye-height:34px; --avatar-eye-side:27px; --avatar-pupil-width:10px; --avatar-pupil-height:13px; }
@@ -131,6 +132,7 @@ export function HomeStyles() {
       }
 
       @media (max-width: 420px) {
+        .marquee-track { gap: 22px; }
         .guide-mascot-inline-mobile { margin-bottom:12px; }
         .hero-avatar-shell { --avatar-shell-size:118px; --avatar-orb-size:94px; --avatar-horn-top:-48px; --avatar-horn-left:20px; --avatar-horn-width:54px; --avatar-eye-top:35px; --avatar-eye-width:21px; --avatar-eye-height:28px; --avatar-eye-side:21px; --avatar-pupil-width:8px; --avatar-pupil-height:11px; }
         .hero-avatar-greeting { max-width:min(144px, calc(100vw - 20px)); padding:6px 10px; font-size:10px; }

@@ -33,9 +33,9 @@ export function Hero() {
       ? "clamp(70px, 11vw, 108px)"
       : "clamp(92px, 9.6vw, 146px)";
   const heroVisualWidth = isMobile
-    ? Math.max(300, Math.min(360, viewportWidth - 40))
+    ? Math.min(360, Math.max(260, viewportWidth - 40))
     : isTablet
-      ? Math.max(380, Math.min(500, viewportWidth - 96))
+      ? Math.min(500, Math.max(360, viewportWidth - 96))
       : 560;
   const heroVisualHeight = isMobile ? 332 : isTablet ? 404 : 460;
 
@@ -70,23 +70,6 @@ export function Hero() {
         scrollMarginTop: 96,
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          bottom: isMobile ? -168 : isTablet ? -196 : -240,
-          left: isMobile ? "-12%" : isTablet ? "0%" : "12%",
-          width: isMobile ? "122%" : isTablet ? "104%" : "76%",
-          height: isMobile ? 236 : isTablet ? 286 : 360,
-          borderRadius: "50%",
-          border: `${isMobile ? 10 : 16}px solid ${withBrandOpacity("primary", 0.2)}`,
-          borderTopColor: "transparent",
-          borderLeftColor: withBrandOpacity("secondary", 0.14),
-          borderRightColor: withBrandOpacity("primary", 0.16),
-          borderBottomColor: withBrandOpacity("primary", 0.34),
-          opacity: 0.95,
-          pointerEvents: "none",
-        }}
-      />
       <div
         style={{
           position: "absolute",
