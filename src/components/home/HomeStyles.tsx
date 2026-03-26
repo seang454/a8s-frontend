@@ -27,9 +27,9 @@ export function HomeStyles() {
       @keyframes hero-bubble-dot { 0%,80%,100%{opacity:.3;transform:translateY(0) scale(.85)} 40%{opacity:1;transform:translateY(-2px) scale(1)} }
       @keyframes hero-eye-blink { 0%,44%,100%{transform:scaleY(1)} 46%,48%{transform:scaleY(.12)} }
       @keyframes hero-horn-glow { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-6px) rotate(-4deg)} }
-      @keyframes flow-stroke { from{stroke-dashoffset:260} to{stroke-dashoffset:0} }
-      @keyframes flow-orb-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-      @keyframes flow-halo { 0%,100%{opacity:.28;transform:scale(.97)} 50%{opacity:.58;transform:scale(1.03)} }
+      @keyframes flow-stroke { 0%{stroke-dashoffset:260;opacity:.18} 18%{opacity:.92} 100%{stroke-dashoffset:0;opacity:.34} }
+      @keyframes flow-orb-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+      @keyframes flow-halo { 0%,100%{opacity:.24;transform:scale(.985)} 50%{opacity:.48;transform:scale(1.018)} }
 
       .marquee-track { display:flex; gap:40px; width:max-content; animation:marquee 26s linear infinite; }
       .marquee-track:hover { animation-play-state:paused; }

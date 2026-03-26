@@ -293,7 +293,7 @@ function FlowConnector({
           strokeDasharray={dashed ? "24 120" : "32 180"}
           strokeDashoffset={220}
           strokeLinecap="round"
-          style={{ animation: "flow-stroke 3.4s linear infinite" }}
+          style={{ animation: "flow-stroke 4.8s linear infinite" }}
         />
       )}
     </>
@@ -542,7 +542,7 @@ function DesktopFlowDiagram({
                   )} 0%, transparent 68%)`,
                   filter: "blur(12px)",
                   opacity: 0.7,
-                  animation: "flow-halo 3.4s ease-in-out infinite",
+                  animation: "flow-halo 4.6s ease-in-out infinite",
                   pointerEvents: "none",
                 }}
               />
@@ -639,7 +639,7 @@ function DesktopFlowDiagram({
                 boxShadow: active
                   ? `0 12px 22px ${withThemeOpacity("shadow", 0.12)}`
                   : `0 6px 12px ${withThemeOpacity("shadow", 0.06)}`,
-                animation: active ? "flow-orb-float 6.2s ease-in-out infinite" : undefined,
+                animation: active ? "flow-orb-float 7.8s ease-in-out infinite" : undefined,
               }}
             >
               <FlowNodeGraphic
@@ -1121,7 +1121,7 @@ export function HowItWorks() {
 
     const intervalId = window.setInterval(() => {
       setFrame((currentFrame) => (currentFrame + 1) % phaseOrder.length);
-    }, 2200);
+    }, 3200);
 
     return () => window.clearInterval(intervalId);
   }, [inView]);
