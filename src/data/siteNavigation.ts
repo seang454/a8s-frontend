@@ -2,6 +2,7 @@ export type SiteMenuItem = {
   label: string;
   href: string;
   description?: string;
+  icon?: string;
   children?: SiteMenuItem[];
 };
 
@@ -13,39 +14,30 @@ export const siteNavigation = {
       href: "/home#features",
       children: [
         {
-          label: "Project management",
-          href: "/home#feature-project-management",
-          description: "Projects and rollout controls",
-        },
-        {
           label: "Deployment",
           href: "/home#feature-deployment",
-          description: "Track live and failed deploys",
-        },
-        {
-          label: "Logs",
-          href: "/home#feature-logs",
-          description: "Search build and runtime logs",
+          description:
+            "List and search/filter all active deployments, including failed ones.",
+          icon: "deployment",
         },
         {
           label: "Monitoring",
           href: "/home#feature-monitoring",
-          description: "Usage, alerts, and health",
+          description: "Visualize project usage and display alerts.",
+          icon: "monitoring",
         },
         {
-          label: "Guide Page",
-          href: "/home#feature-guide-page",
-          description: "Setup docs and walkthroughs",
+          label: "CLI",
+          href: "/home#how-it-works",
+          description:
+            "Control the full platform from the terminal using the platform CLI.",
+          icon: "cli",
         },
         {
-          label: "User Profile",
-          href: "/home#feature-user-profile",
-          description: "Manage account details",
-        },
-        {
-          label: "Settings",
-          href: "/home#feature-settings",
-          description: "Channels, theme, language",
+          label: "Artifact Registry",
+          href: "/home#how-it-works",
+          description: "Every build pushes a versioned Docker image to goHarbor.",
+          icon: "artifact-registry",
         },
       ],
     },

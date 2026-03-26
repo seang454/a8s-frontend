@@ -3,7 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, SunMoon } from "lucide-react";
+import {
+  Archive,
+  BarChart3,
+  ChevronDown,
+  Rocket,
+  SunMoon,
+  Terminal,
+} from "lucide-react";
 import { siteNavigation } from "@/data/siteNavigation";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -16,6 +23,13 @@ import {
 import { fontWeights, typography } from "@/styles/typography";
 
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
+
+const featureMenuIconMap = {
+  deployment: Rocket,
+  monitoring: BarChart3,
+  cli: Terminal,
+  "artifact-registry": Archive,
+} as const;
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -57,9 +71,7 @@ export function Navbar() {
     `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
   const navGlassBorder = "rgb(255 255 255 / 0.08)";
   const navBrandBorder = withBrandOpacity("primary", 0.2);
-  const navBrandGlow = withBrandOpacity("primary", 0.12);
   const navMenuTextColor = "rgb(255 255 255 / 0.9)";
-  const navMenuTextSoft = "rgb(255 255 255 / 0.72)";
 
   const navPillBackground = scrolled
     ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.74)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
@@ -188,14 +200,15 @@ export function Navbar() {
                 style={{
                   position: "absolute",
                   top: "calc(100% + 10px)",
-                  left: "50%",
-                  minWidth: 420,
+                  left: 0,
+                  minWidth: 620,
+                  width: 620,
                   transform: isOpen
-                    ? "translateX(-50%) translateY(0) scale(1)"
-                    : "translateX(-50%) translateY(14px) scale(0.97)",
+                    ? "translateY(0) scale(1)"
+                    : "translateY(14px) scale(0.97)",
                   opacity: isOpen ? 1 : 0,
                   pointerEvents: isOpen ? "auto" : "none",
-                  padding: 14,
+                  padding: 8,
                   borderRadius: "var(--radius-2xl)",
                   background: dropdownGlassBackground,
                   backdropFilter: dropdownGlassBlur,
@@ -208,7 +221,7 @@ export function Navbar() {
                   zIndex: 24,
                   overflow: "hidden",
                   isolation: "isolate",
-                  transformOrigin: "top center",
+                  transformOrigin: "top left",
                 }}
               >
                 <div
@@ -238,69 +251,95 @@ export function Navbar() {
                     position: "relative",
                     display: "grid",
                     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                    gap: 10,
+                    gap: 0,
                   }}
                 >
-                  {itemChildren?.map((child) => (
-                    <Link
-                      key={child.label}
-                      href={child.href}
-                      style={{
-                        display: "block",
-                        padding: "14px 16px",
-                        borderRadius: "var(--radius-lg)",
-                        textDecoration: "none",
-                        background:
-                          "linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, rgb(255 255 255 / 0.025) 100%)",
-                        border: "1px solid rgb(255 255 255 / 0.08)",
-                        backdropFilter: "blur(20px)",
-                        boxShadow:
-                          "inset 0 1px 0 rgb(255 255 255 / 0.06)",
-                        transition:
-                          "transform 0.28s cubic-bezier(.22, 1, .36, 1), background-color 0.28s cubic-bezier(.22, 1, .36, 1), border-color 0.28s cubic-bezier(.22, 1, .36, 1), box-shadow 0.28s cubic-bezier(.22, 1, .36, 1)",
-                      }}
-                      onMouseEnter={(event) => {
-                        event.currentTarget.style.transform =
-                          "translateY(-2px)";
-                        event.currentTarget.style.background =
-                          `linear-gradient(180deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.05) 48%, ${withBrandOpacity("secondary", 0.12)} 100%)`;
-                        event.currentTarget.style.borderColor =
-                          withBrandOpacity("primary", 0.24);
-                        event.currentTarget.style.boxShadow =
-                          `0 8px 18px ${navBrandGlow}, inset 0 1px 0 rgb(255 255 255 / 0.1)`;
-                      }}
-                      onMouseLeave={(event) => {
-                        event.currentTarget.style.transform = "translateY(0)";
-                        event.currentTarget.style.background =
-                          "linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, rgb(255 255 255 / 0.025) 100%)";
-                        event.currentTarget.style.borderColor =
-                          "rgb(255 255 255 / 0.08)";
-                        event.currentTarget.style.boxShadow =
-                          "inset 0 1px 0 rgb(255 255 255 / 0.06)";
-                      }}
-                    >
-                      <span
+                  {itemChildren?.map((child, childIndex) => {
+                    const DropdownIcon =
+                      child.icon && child.icon in featureMenuIconMap
+                        ? featureMenuIconMap[
+                            child.icon as keyof typeof featureMenuIconMap
+                          ]
+                        : Rocket;
+
+                    const isTopRow = childIndex < 2;
+
+                    return (
+                      <Link
+                        key={child.label}
+                        href={child.href}
                         style={{
-                          display: "block",
-                          color: "#ffffff",
-                          ...typography.body,
-                          fontWeight: fontWeights.semibold,
-                          marginBottom: 4,
+                          display: "grid",
+                          gridTemplateColumns: "72px minmax(0, 1fr)",
+                          alignItems: "start",
+                          gap: 18,
+                          padding: "16px 18px 18px",
+                          minHeight: 112,
+                          textDecoration: "none",
+                          borderBottom: isTopRow
+                            ? `1px solid ${withThemeOpacity("text", 0.08)}`
+                            : "1px solid transparent",
+                          transition:
+                            "background-color 0.26s ease, transform 0.26s ease",
+                        }}
+                        onMouseEnter={(event) => {
+                          event.currentTarget.style.transform =
+                            "translateY(-1px)";
+                          event.currentTarget.style.background =
+                            withBrandOpacity("primary", 0.08);
+                        }}
+                        onMouseLeave={(event) => {
+                          event.currentTarget.style.transform = "translateY(0)";
+                          event.currentTarget.style.background = "transparent";
                         }}
                       >
-                        {child.label}
-                      </span>
-                      <span
-                        style={{
-                          display: "block",
-                          color: navMenuTextSoft,
-                          ...typography.bodySm,
-                        }}
-                      >
-                        {child.description}
-                      </span>
-                    </Link>
-                  ))}
+                        <div
+                          style={{
+                            width: 52,
+                            height: 52,
+                            borderRadius: "var(--radius-lg)",
+                            border: `1px solid ${withBrandOpacity("primary", 0.72)}`,
+                            background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.14)} 100%)`,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            color: brandColors.primary,
+                            boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
+                          }}
+                          >
+                            <DropdownIcon size={22} strokeWidth={1.9} />
+                          </div>
+
+                        <div>
+                          <span
+                            style={{
+                              display: "block",
+                              color: brandColors.primary,
+                              ...typography.body,
+                              fontSize: 13,
+                              lineHeight: 1.15,
+                              fontWeight: fontWeights.semibold,
+                              marginBottom: 10,
+                            }}
+                          >
+                            {child.label}
+                          </span>
+                          <span
+                            style={{
+                              display: "block",
+                              color: "rgb(255 255 255 / 0.58)",
+                              ...typography.body,
+                              fontSize: 14,
+                              lineHeight: 1.4,
+                              maxWidth: 240,
+                            }}
+                          >
+                            {child.description}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -357,7 +396,7 @@ export function Navbar() {
           border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
           boxShadow:
             `0 12px 26px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
-          overflow: "hidden",
+          overflow: "visible",
           isolation: "isolate",
         }}
       >
