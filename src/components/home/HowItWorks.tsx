@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useInView } from "../../hooks/useInView";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
@@ -79,133 +80,161 @@ type SupportNode = {
   activatesAt: PhaseKey;
 };
 
-const mainNodes: MainNode[] = [
-  {
-    id: "trigger",
-    title: "Git push",
-    Icon: GitBranch,
-    color: "#60a5fa",
-    imageSrc: "/how_it_work/GitHub_light_dark/GitHub_dark.svg",
-    imageAlt: "GitHub",
-    imageWidth: 24,
-    imageHeight: 24,
-    x: 72,
-    y: 150,
-    width: MAIN_NODE_WIDTH,
-    height: MAIN_NODE_HEIGHT,
-  },
-  {
-    id: "pipeline",
-    title: "A8S Pipeline",
-    Icon: Cpu,
-    color: brandColors.primary,
-    imageSrc: "/how_it_work/jenkins-svgrepo-com.svg",
-    imageAlt: "Jenkins",
-    imageWidth: 24,
-    imageHeight: 24,
-    x: 316,
-    y: 150,
-    width: MAIN_NODE_WIDTH,
-    height: MAIN_NODE_HEIGHT,
-  },
-  {
-    id: "gitops",
-    title: "Update GitOps",
-    Icon: GitPullRequest,
-    color: "#a78bfa",
-    imageSrc: "/how_it_work/git.svg",
-    imageAlt: "Git",
-    imageWidth: 24,
-    imageHeight: 24,
-    x: 560,
-    y: 150,
-    width: GITOPS_NODE_WIDTH,
-    height: MAIN_NODE_HEIGHT,
-  },
-  {
-    id: "argocd",
-    title: "ArgoCD Sync",
-    Icon: Rocket,
-    color: brandColors.secondary,
-    imageSrc: "/how_it_work/Argo%20CD.svg",
-    imageAlt: "Argo CD",
-    imageWidth: 28,
-    imageHeight: 28,
-    x: 820,
-    y: 150,
-    width: MAIN_NODE_WIDTH,
-    height: MAIN_NODE_HEIGHT,
-  },
-  {
-    id: "domain",
-    title: "Custom Domain",
-    Icon: Globe,
-    color: "#2dd4bf",
-    imageSrc: "/how_it_work/cloudflare.svg",
-    imageAlt: "Cloudflare",
-    imageWidth: 30,
-    imageHeight: 22,
-    x: 1064,
-    y: 150,
-    width: DOMAIN_NODE_WIDTH,
-    height: MAIN_NODE_HEIGHT,
-  },
-];
+type HowItWorksCopy = {
+  boardEyebrow: string;
+  boardTitle: string;
+  rollbackTitleDesktop: string;
+  rollbackTitleMobile: string;
+  rollbackPreview: string;
+  activePrefix: string;
+  flowFallback: string;
+  deliveryLines: string[];
+  nodes: {
+    trigger: string;
+    pipeline: string;
+    gitops: string;
+    argocd: string;
+    domain: string;
+  };
+  supportNodes: {
+    detect: string;
+    dockerfile: string;
+    scan: string;
+    versions: string;
+  };
+};
 
-const supportNodes: SupportNode[] = [
-  {
-    id: "detect",
-    title: "Detect stack",
-    Icon: Cpu,
-    color: "#34d399",
-    x: 340,
-    y: 380,
-    size: SUPPORT_NODE_SIZE,
-    activatesAt: "pipeline",
-  },
-  {
-    id: "dockerfile",
-    title: "Dockerfile",
-    Icon: FileCode,
-    color: "#f59e0b",
-    imageSrc: "/how_it_work/docker.svg",
-    imageAlt: "Docker",
-    imageWidth: 28,
-    imageHeight: 28,
-    x: 460,
-    y: 380,
-    size: SUPPORT_NODE_SIZE,
-    activatesAt: "pipeline",
-  },
-  {
-    id: "scan",
-    title: "Trivy scan",
-    Icon: ShieldCheck,
-    color: brandColors.primary,
-    imageSrc: "/how_it_work/trivy.png",
-    imageAlt: "Trivy",
-    imageWidth: 32,
-    imageHeight: 32,
-    x: 580,
-    y: 380,
-    size: SUPPORT_NODE_SIZE,
-    activatesAt: "pipeline",
-  },
-  {
-    id: "versions",
-    title: "Registry + DB",
-    Icon: Database,
-    color: "#c084fc",
-    imageSrc: "/how_it_work/gohabor.png",
-    imageAlt: "Harbor",
-    imageWidth: 34,
-    imageHeight: 34,
-    x: 718,
-    y: 380,
-    size: SUPPORT_NODE_SIZE,
-    activatesAt: "gitops",
-  },
-];
+function getMainNodes(copy: HowItWorksCopy["nodes"]): MainNode[] {
+  return [
+    {
+      id: "trigger",
+      title: copy.trigger,
+      Icon: GitBranch,
+      color: "#60a5fa",
+      imageSrc: "/how_it_work/GitHub_light_dark/GitHub_dark.svg",
+      imageAlt: "GitHub",
+      imageWidth: 24,
+      imageHeight: 24,
+      x: 72,
+      y: 150,
+      width: MAIN_NODE_WIDTH,
+      height: MAIN_NODE_HEIGHT,
+    },
+    {
+      id: "pipeline",
+      title: copy.pipeline,
+      Icon: Cpu,
+      color: brandColors.primary,
+      imageSrc: "/how_it_work/jenkins-svgrepo-com.svg",
+      imageAlt: "Jenkins",
+      imageWidth: 24,
+      imageHeight: 24,
+      x: 316,
+      y: 150,
+      width: MAIN_NODE_WIDTH,
+      height: MAIN_NODE_HEIGHT,
+    },
+    {
+      id: "gitops",
+      title: copy.gitops,
+      Icon: GitPullRequest,
+      color: "#a78bfa",
+      imageSrc: "/how_it_work/git.svg",
+      imageAlt: "Git",
+      imageWidth: 24,
+      imageHeight: 24,
+      x: 560,
+      y: 150,
+      width: GITOPS_NODE_WIDTH,
+      height: MAIN_NODE_HEIGHT,
+    },
+    {
+      id: "argocd",
+      title: copy.argocd,
+      Icon: Rocket,
+      color: brandColors.secondary,
+      imageSrc: "/how_it_work/Argo%20CD.svg",
+      imageAlt: "Argo CD",
+      imageWidth: 28,
+      imageHeight: 28,
+      x: 820,
+      y: 150,
+      width: MAIN_NODE_WIDTH,
+      height: MAIN_NODE_HEIGHT,
+    },
+    {
+      id: "domain",
+      title: copy.domain,
+      Icon: Globe,
+      color: "#2dd4bf",
+      imageSrc: "/how_it_work/cloudflare.svg",
+      imageAlt: "Cloudflare",
+      imageWidth: 30,
+      imageHeight: 22,
+      x: 1064,
+      y: 150,
+      width: DOMAIN_NODE_WIDTH,
+      height: MAIN_NODE_HEIGHT,
+    },
+  ];
+}
+
+function getSupportNodes(copy: HowItWorksCopy["supportNodes"]): SupportNode[] {
+  return [
+    {
+      id: "detect",
+      title: copy.detect,
+      Icon: Cpu,
+      color: "#34d399",
+      x: 340,
+      y: 380,
+      size: SUPPORT_NODE_SIZE,
+      activatesAt: "pipeline",
+    },
+    {
+      id: "dockerfile",
+      title: copy.dockerfile,
+      Icon: FileCode,
+      color: "#f59e0b",
+      imageSrc: "/how_it_work/docker.svg",
+      imageAlt: "Docker",
+      imageWidth: 28,
+      imageHeight: 28,
+      x: 460,
+      y: 380,
+      size: SUPPORT_NODE_SIZE,
+      activatesAt: "pipeline",
+    },
+    {
+      id: "scan",
+      title: copy.scan,
+      Icon: ShieldCheck,
+      color: brandColors.primary,
+      imageSrc: "/how_it_work/trivy.png",
+      imageAlt: "Trivy",
+      imageWidth: 32,
+      imageHeight: 32,
+      x: 580,
+      y: 380,
+      size: SUPPORT_NODE_SIZE,
+      activatesAt: "pipeline",
+    },
+    {
+      id: "versions",
+      title: copy.versions,
+      Icon: Database,
+      color: "#c084fc",
+      imageSrc: "/how_it_work/gohabor.png",
+      imageAlt: "Harbor",
+      imageWidth: 34,
+      imageHeight: 34,
+      x: 718,
+      y: 380,
+      size: SUPPORT_NODE_SIZE,
+      activatesAt: "gitops",
+    },
+  ];
+}
 
 function FlowNodeGraphic({
   title,
@@ -304,9 +333,15 @@ function FlowConnector({
 function DesktopFlowDiagram({
   activePhase,
   inView,
+  copy,
+  mainNodes,
+  supportNodes,
 }: {
   activePhase: PhaseKey;
   inView: boolean;
+  copy: HowItWorksCopy;
+  mainNodes: MainNode[];
+  supportNodes: SupportNode[];
 }) {
   const rollbackActive = activePhase === "rollback";
   const deliveryActive = activePhase === "domain";
@@ -731,7 +766,7 @@ function DesktopFlowDiagram({
                 margin: 0,
               }}
             >
-              Restore any saved image
+              {copy.rollbackTitleDesktop}
             </h3>
           </div>
         </div>
@@ -803,8 +838,8 @@ function DesktopFlowDiagram({
                 lineHeight: 1.1,
               }}
             >
-              <span style={{ display: "block" }}>Delivery</span>
-              <span style={{ display: "block" }}>Success</span>
+              <span style={{ display: "block" }}>{copy.deliveryLines[0]}</span>
+              <span style={{ display: "block" }}>{copy.deliveryLines[1]}</span>
             </h3>
           </div>
         </div>
@@ -817,10 +852,16 @@ function MobileFlowDiagram({
   activePhase,
   inView,
   singleColumnSupport,
+  copy,
+  mainNodes,
+  supportNodes,
 }: {
   activePhase: PhaseKey;
   inView: boolean;
   singleColumnSupport: boolean;
+  copy: HowItWorksCopy;
+  mainNodes: MainNode[];
+  supportNodes: SupportNode[];
 }) {
   const rollbackActive = activePhase === "rollback";
   const deliveryActive = activePhase === "domain";
@@ -1055,8 +1096,8 @@ function MobileFlowDiagram({
             lineHeight: 1.1,
           }}
         >
-          <span style={{ display: "block" }}>Delivery</span>
-          <span style={{ display: "block" }}>Success</span>
+          <span style={{ display: "block" }}>{copy.deliveryLines[0]}</span>
+          <span style={{ display: "block" }}>{copy.deliveryLines[1]}</span>
         </h3>
       </div>
 
@@ -1104,7 +1145,7 @@ function MobileFlowDiagram({
                 margin: 0,
               }}
             >
-              Restore a previous image
+              {copy.rollbackTitleMobile}
             </h3>
           </div>
         </div>
@@ -1117,9 +1158,16 @@ export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, 0.2);
   const [frame, setFrame] = useState(0);
+  const { messages } = useHomeI18n();
   const viewportWidth = useViewportWidth();
   const compactLayout = viewportWidth < 1040;
   const isMobile = viewportWidth < 640;
+  const copy = messages.howItWorks;
+  const mainNodes = useMemo(() => getMainNodes(copy.nodes), [copy.nodes]);
+  const supportNodes = useMemo(
+    () => getSupportNodes(copy.supportNodes),
+    [copy.supportNodes],
+  );
 
   useEffect(() => {
     if (!inView) {
@@ -1154,7 +1202,7 @@ export function HowItWorks() {
           transition: "opacity 0.6s",
         }}
       >
-        Architecture
+        {copy.eyebrow}
       </p>
       <h2
         style={{
@@ -1166,7 +1214,7 @@ export function HowItWorks() {
           transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
         }}
       >
-        How A8S works
+        {copy.title}
       </h2>
       <div
         style={{
@@ -1255,7 +1303,7 @@ export function HowItWorks() {
                 textTransform: "uppercase",
               }}
             >
-              Flow Diagram
+              {copy.boardEyebrow}
             </p>
             <h3
               style={{
@@ -1264,7 +1312,7 @@ export function HowItWorks() {
                 margin: 0,
               }}
             >
-              CI to CD with built-in rollback
+              {copy.boardTitle}
             </h3>
           </div>
 
@@ -1290,9 +1338,10 @@ export function HowItWorks() {
             }}
           >
             {activePhase === "rollback"
-              ? "Rollback preview"
-              : `Active: ${
-                  mainNodes.find((node) => node.id === activePhase)?.title ?? "Flow"
+              ? copy.rollbackPreview
+              : `${copy.activePrefix}: ${
+                  mainNodes.find((node) => node.id === activePhase)?.title ??
+                  copy.flowFallback
                 }`}
           </div>
         </div>
@@ -1303,9 +1352,18 @@ export function HowItWorks() {
               activePhase={activePhase}
               inView={inView}
               singleColumnSupport={viewportWidth < 560}
+              copy={copy}
+              mainNodes={mainNodes}
+              supportNodes={supportNodes}
             />
           ) : (
-            <DesktopFlowDiagram activePhase={activePhase} inView={inView} />
+            <DesktopFlowDiagram
+              activePhase={activePhase}
+              inView={inView}
+              copy={copy}
+              mainNodes={mainNodes}
+              supportNodes={supportNodes}
+            />
           )}
         </div>
       </div>

@@ -14,7 +14,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
-import { siteNavigation } from "@/data/siteNavigation";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -39,9 +39,9 @@ export function Navbar() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
-  const [activeLanguage, setActiveLanguage] = useState<"EN" | "KH">("EN");
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
+  const { locale, messages, navigation, toggleLocale } = useHomeI18n();
   const { toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -168,10 +168,8 @@ export function Navbar() {
   const renderLanguageSwitcher = (mobile = false) => (
     <button
       type="button"
-      aria-label={`Switch language. Current language ${activeLanguage}`}
-      onClick={() =>
-        setActiveLanguage((current) => (current === "EN" ? "KH" : "EN"))
-      }
+      aria-label={`${messages.locale.switchLabel}. Current language ${locale}`}
+      onClick={toggleLocale}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -210,7 +208,7 @@ export function Navbar() {
           whiteSpace: "nowrap",
         }}
       >
-        {activeLanguage}
+        {locale}
       </span>
     </button>
   );
@@ -226,7 +224,7 @@ export function Navbar() {
         scrollbarWidth: "none",
       }}
     >
-      {siteNavigation.navbar.map((item, index) => {
+      {navigation.navbar.map((item, index) => {
         const itemChildren = "children" in item ? item.children : undefined;
         const hasDropdown = Boolean(itemChildren?.length) && !useCompactNavbar;
         const isOpen = openDropdown === item.label;
@@ -474,7 +472,7 @@ export function Navbar() {
         gap: 10,
       }}
     >
-      {siteNavigation.navbar.map((item) => {
+      {navigation.navbar.map((item) => {
         const itemChildren = "children" in item ? item.children : undefined;
         const hasChildren = Boolean(itemChildren?.length);
 
@@ -529,7 +527,7 @@ export function Navbar() {
                     border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                   }}
                 >
-                  <span>All Features</span>
+                  <span>{messages.navbar.allFeatures}</span>
                 </Link>
 
                 {itemChildren?.map((child) => (
@@ -589,9 +587,9 @@ export function Navbar() {
             lineHeight: 1.1,
             cursor: "pointer",
           }}
-        >
-          Sign in
-        </button>
+              >
+                {messages.navbar.signIn}
+              </button>
         <button
           style={{
             minHeight: 44,
@@ -607,7 +605,7 @@ export function Navbar() {
             cursor: "pointer",
           }}
         >
-          Get Started
+          {messages.navbar.getStarted}
         </button>
       </div>
     </div>
@@ -810,7 +808,7 @@ export function Navbar() {
                   );
                 }}
               >
-                Sign in
+                {messages.navbar.signIn}
               </button>
             ) : null}
 
@@ -842,7 +840,7 @@ export function Navbar() {
                     `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
                 }}
               >
-                Get Started
+                {messages.navbar.getStarted}
               </button>
             ) : (
               <button

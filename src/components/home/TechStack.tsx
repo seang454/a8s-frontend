@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
@@ -15,6 +16,7 @@ import { typography } from "@/styles/typography";
 export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
+  const { messages } = useHomeI18n();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const [themeAssetsReady, setThemeAssetsReady] = useState(false);
@@ -95,7 +97,7 @@ export function TechStack() {
               marginBottom: 8,
             }}
           >
-            The Technology
+            {messages.techStack.eyebrow}
           </p>
           <h2
             style={{
@@ -104,7 +106,7 @@ export function TechStack() {
               margin: 0,
             }}
           >
-            Support to Deploy
+            {messages.techStack.title}
           </h2>
         </div>
       </div>

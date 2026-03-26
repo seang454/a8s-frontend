@@ -6,6 +6,7 @@ import {
   Features,
   GuideMascot,
   Hero,
+  HomeI18nProvider,
   HomeStyles,
   HowItWorks,
   Particles,
@@ -13,6 +14,7 @@ import {
   Steps,
   TechStack,
 } from "@/components/home";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { Footer, Navbar } from "@/components/layout";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
 
@@ -31,14 +33,6 @@ const guideSectionNames = [
 ] as const;
 type GuideSectionName = (typeof guideSectionNames)[number];
 
-const guideSectionMessages: Record<GuideSectionName, string> = {
-  hero: "Push your code. I handle the deploy.",
-  "tech-stack": "I support modern frameworks and databases.",
-  features: "Manage projects, deployments, logs, monitoring, and settings.",
-  "how-it-works": "This flow turns your repository into a live app.",
-  steps: "These four steps get your app live fast.",
-};
-
 const guideSectionTweaks: Record<GuideSectionName, { x: number; y: number }> = {
   hero: { x: 0, y: 0 },
   "tech-stack": { x: -18, y: -88 },
@@ -51,7 +45,9 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-export default function Home() {
+function HomePageContent() {
+  const { messages } = useHomeI18n();
+  const guideSectionMessages = messages.guideMessages;
   const guideTrackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sectionAnchorRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -378,5 +374,13 @@ export default function Home() {
         <Footer />
       </div>
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <HomeI18nProvider>
+      <HomePageContent />
+    </HomeI18nProvider>
   );
 }

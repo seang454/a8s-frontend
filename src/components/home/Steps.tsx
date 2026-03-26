@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { steps } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
@@ -15,6 +15,7 @@ export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const [activeStep, setActiveStep] = useState<number | null>(null);
+  const { messages, steps } = useHomeI18n();
   const viewportWidth = useViewportWidth();
   const isTablet = viewportWidth < 900;
   const isMobile = viewportWidth < 640;
@@ -60,7 +61,7 @@ export function Steps() {
           transition: "opacity 0.6s, transform 0.6s",
         }}
       >
-        From push to production{" "}
+        {messages.stepsSection.lead}{" "}
         <span
           style={{
             background: brandGradients.horizontal,
@@ -68,7 +69,7 @@ export function Steps() {
             WebkitTextFillColor: "transparent",
           }}
         >
-          in four steps
+          {messages.stepsSection.accent}
         </span>
       </h2>
 

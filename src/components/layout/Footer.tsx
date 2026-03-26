@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { siteNavigation } from "@/data/siteNavigation";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { fontWeights, typography } from "@/styles/typography";
@@ -16,6 +16,7 @@ export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const inView = useInView(footerRef, 0.1);
   const viewportWidth = useViewportWidth();
+  const { messages, navigation } = useHomeI18n();
   const [brandLogoSrc, setBrandLogoSrc] = useState(BRAND_LOGO_SRC);
   const [showSchoolLogo, setShowSchoolLogo] = useState(true);
   const currentYear = new Date().getFullYear();
@@ -106,7 +107,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              From code to production in one click.
+              {messages.footer.tagline}
             </p>
           </div>
 
@@ -120,7 +121,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              Explore
+              {messages.footer.explore}
             </h4>
 
             <ul
@@ -132,7 +133,7 @@ export function Footer() {
                 gap: 16,
               }}
             >
-              {siteNavigation.footer.map((item) => (
+              {navigation.footer.map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
@@ -173,7 +174,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              Contact
+              {messages.footer.contact}
             </h4>
 
             <p
@@ -185,9 +186,9 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              Village 13, House No. 40, Street 273,
+              {messages.footer.contactAddressLines[0]}
               <br />
-              Phnom Penh 12151, Cambodia
+              {messages.footer.contactAddressLines[1]}
             </p>
 
             <a
@@ -231,7 +232,7 @@ export function Footer() {
                 fontWeight: fontWeights.bold,
               }}
             >
-              Address
+              {messages.footer.address}
             </h4>
 
             {showSchoolLogo ? (
@@ -262,9 +263,9 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              Village 13, House No. 40, Street 273,
+              {messages.footer.schoolAddressLines[0]}
               <br />
-              Phnom Penh 12151, Cambodia
+              {messages.footer.schoolAddressLines[1]}
             </p>
           </div>
         </div>
@@ -288,10 +289,10 @@ export function Footer() {
           }}
         >
           <p style={{ margin: "0 0 6px" }}>
-            © {currentYear} A8S. All rights reserved.
+            © {currentYear} A8S. {messages.footer.rightsReserved}
           </p>
           <p style={{ margin: 0 }}>
-            Built by student · Sponsored by ISTAD Cambodia
+            {messages.footer.builtBy}
           </p>
         </div>
       </div>

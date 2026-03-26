@@ -1,0 +1,189 @@
+{
+  "locale": {
+    "switchLabel": "Switch language"
+  },
+  "navbar": {
+    "signIn": "Sign in",
+    "getStarted": "Get Started",
+    "allFeatures": "All Features"
+  },
+  "hero": {
+    "badge": "Zero-config deployment platform",
+    "headline": ["Push.", "Deploy.", "Done."],
+    "descriptionAfterBrand": "automates your entire pipeline from git push to production in under 20 seconds. Zero config. Intelligent rollback. Built for teams who ship.",
+    "getStarted": "Get Started",
+    "viewDocs": "View Docs",
+    "mascotGreeting": "Hi!"
+  },
+  "guideMessages": {
+    "hero": "Push your code. I handle the deploy.",
+    "tech-stack": "I support modern frameworks and databases.",
+    "features": "Manage projects, deployments, logs, monitoring, and settings.",
+    "how-it-works": "This flow turns your repository into a live app.",
+    "steps": "These four steps get your app live fast."
+  },
+  "techStack": {
+    "eyebrow": "The Technology",
+    "title": "Support to Deploy"
+  },
+  "featuresSection": {
+    "eyebrow": "Features",
+    "title": "Everything you need to ship"
+  },
+  "stepsSection": {
+    "lead": "From push to production",
+    "accent": "in four steps"
+  },
+  "footer": {
+    "tagline": "From code to production in one click.",
+    "explore": "Explore",
+    "contact": "Contact",
+    "address": "Address",
+    "contactAddressLines": [
+      "Village 13, House No. 40, Street 273,",
+      "Phnom Penh 12151, Cambodia"
+    ],
+    "schoolAddressLines": [
+      "Village 13, House No. 40, Street 273,",
+      "Phnom Penh 12151, Cambodia"
+    ],
+    "rightsReserved": "All rights reserved.",
+    "builtBy": "Built by student · Sponsored by ISTAD Cambodia"
+  },
+  "siteNavigation": {
+    "navbar": {
+      "docs": "Docs",
+      "features": "Features",
+      "about": "About",
+      "contact": "Contact",
+      "deployment": {
+        "label": "Deployment",
+        "description": "List and search/filter all active deployments, including failed ones."
+      },
+      "monitoring": {
+        "label": "Monitoring",
+        "description": "Visualize project usage and display alerts."
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "Control the full platform from the terminal using the platform CLI."
+      },
+      "artifactRegistry": {
+        "label": "Artifact Registry",
+        "description": "Every build pushes a versioned Docker image to goHarbor."
+      }
+    },
+    "footer": {
+      "home": "Home",
+      "features": "Features",
+      "doc": "Doc",
+      "aboutUs": "About Us",
+      "contact": "Contact"
+    }
+  },
+  "heroCards": {
+    "projectDashboard": {
+      "title": "Project Dashboard",
+      "badge": "Live",
+      "rows": {
+        "main": { "label": "main", "value": "deployed" },
+        "build": { "label": "build", "value": "passed" },
+        "lastPush": { "label": "last push", "value": "2m ago" },
+        "domain": { "label": "domain", "value": "myapp.a8s.io" }
+      }
+    },
+    "deploymentLogs": {
+      "title": "Deployment Logs",
+      "badge": "Building",
+      "rows": {
+        "install": { "label": "npm install", "value": "done" },
+        "build": { "label": "npm run build", "value": "done" },
+        "deploying": { "label": "deploying", "value": "78%" },
+        "ssl": { "label": "ssl cert", "value": "pending" }
+      }
+    },
+    "monitoring": {
+      "title": "Monitoring",
+      "badge": "Healthy",
+      "rows": {
+        "uptime": { "label": "uptime", "value": "99.98%" },
+        "alerts": { "label": "alerts", "value": "0 active" },
+        "memory": { "label": "memory", "value": "312 MB" },
+        "response": { "label": "response", "value": "42 ms" }
+      }
+    }
+  },
+  "features": {
+    "projectManagement": {
+      "title": "Project management",
+      "desc": "Create, list, and filter projects. Access Rollback, Redeploy, View Logs, Deploy Version, Repository, and Environment/Domain setup."
+    },
+    "deployment": {
+      "title": "Deployment",
+      "desc": "List and search/filter all active deployments, including failed ones."
+    },
+    "logs": {
+      "title": "Logs",
+      "desc": "View, search, and filter logs across all projects."
+    },
+    "monitoring": {
+      "title": "Monitoring",
+      "desc": "Visualize project usage and display alerts."
+    },
+    "guidePage": {
+      "title": "Guide Page",
+      "desc": "Step-by-step guides for setting up Domain, Environment, Alerts, and more."
+    },
+    "userProfile": {
+      "title": "User Profile",
+      "desc": "Click to edit and update personal account information."
+    },
+    "settings": {
+      "title": "Settings",
+      "desc": "Configure alert channels (Telegram, Gmail), themes, and language."
+    }
+  },
+  "steps": {
+    "connectRepo": {
+      "title": "Connect your repo",
+      "desc": "Link GitHub or GitLab. A8S reads your project structure automatically."
+    },
+    "configuration": {
+      "title": "Configuration",
+      "desc": "Set your environment, secrets, and deploy targets. Most frameworks need zero config."
+    },
+    "pushAndDeploy": {
+      "title": "Push and deploy",
+      "desc": "Every git push triggers a pipeline. Watch it build, test, and deploy in real time."
+    },
+    "goLive": {
+      "title": "Go live",
+      "desc": "Your app is live on a global edge network with a custom domain, SSL, and CDN included."
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "Architecture",
+    "title": "How A8S works",
+    "boardEyebrow": "Flow Diagram",
+    "boardTitle": "CI to CD with built-in rollback",
+    "rollbackTitleDesktop": "Restore any saved image",
+    "rollbackTitleMobile": "Restore a previous image",
+    "rollbackPreview": "Rollback preview",
+    "activePrefix": "Active",
+    "flowFallback": "Flow",
+    "deliveryLines": ["Delivery", "Success"],
+    "nodes": {
+      "trigger": "Git push",
+      "pipeline": "A8S Pipeline",
+      "gitops": "Update GitOps",
+      "argocd": "ArgoCD Sync",
+      "domain": "Custom Domain"
+    },
+    "supportNodes": {
+      "detect": "Detect stack",
+      "dockerfile": "Dockerfile",
+      "scan": "Trivy scan",
+      "versions": "Registry + DB"
+    }
+  }
+}

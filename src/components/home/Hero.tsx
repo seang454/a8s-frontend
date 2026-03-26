@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
-import { heroCards } from "../../data/homeData";
 import { GuideMascot } from "./GuideMascot";
 import { HeroCard } from "./HeroCard";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
@@ -16,6 +16,7 @@ import { fontWeights, typography } from "@/styles/typography";
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
   const [mounted, setMounted] = useState(false);
+  const { heroCards, messages } = useHomeI18n();
   const viewportWidth = useViewportWidth();
   const isTablet = viewportWidth < 1100;
   const isMobile = viewportWidth < 720;
@@ -52,7 +53,7 @@ export function Hero() {
     );
 
     return () => window.clearInterval(intervalId);
-  }, []);
+  }, [heroCards.length]);
 
   return (
     <section
@@ -120,11 +121,11 @@ export function Hero() {
             transition: "opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s",
           }}
         >
-          <Zap size={13} fill={brandColors.primary} /> Zero-config deployment platform
+          <Zap size={13} fill={brandColors.primary} /> {messages.hero.badge}
         </div>
 
         <div className="hero-headline-block">
-          {["Push.", "Deploy.", "Done."].map((word, index) => (
+          {messages.hero.headline.map((word, index) => (
             <div
               key={word}
               style={{
@@ -159,7 +160,7 @@ export function Hero() {
 
           <div className="guide-mascot-inline-mobile">
             <GuideMascot
-              greetingText="Hi!"
+              greetingText={messages.hero.mascotGreeting}
               style={{
                 opacity: mounted ? 1 : 0,
                 transform: mounted ? "translateY(0)" : "translateY(24px)",
@@ -197,9 +198,7 @@ export function Hero() {
               >
                 A8S
               </strong>{" "}
-              automates your entire pipeline from git push to production in
-              under 20 seconds. Zero config. Intelligent rollback. Built for
-              teams who ship.
+              {messages.hero.descriptionAfterBrand}
             </p>
 
             <div
@@ -240,7 +239,7 @@ export function Hero() {
                     `0 4px 14px ${withBrandOpacity("primary", 0.24)}`;
                 }}
               >
-                Get Started <ArrowRight size={15} />
+                {messages.hero.getStarted} <ArrowRight size={15} />
               </button>
               <button
                 style={{
@@ -279,7 +278,7 @@ export function Hero() {
                   event.currentTarget.style.color = themeColors.text;
                 }}
               >
-                <BookOpen size={15} /> View Docs
+                <BookOpen size={15} /> {messages.hero.viewDocs}
               </button>
             </div>
           </div>

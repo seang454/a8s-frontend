@@ -1,0 +1,189 @@
+{
+  "locale": {
+    "switchLabel": "ប្ដូរភាសា"
+  },
+  "navbar": {
+    "signIn": "ចូលគណនី",
+    "getStarted": "ចាប់ផ្តើម",
+    "allFeatures": "មុខងារទាំងអស់"
+  },
+  "hero": {
+    "badge": "វេទិកា deploy ដោយមិនចាំបាច់កំណត់ស្មុគស្មាញ",
+    "headline": ["Push.", "Deploy.", "Done."],
+    "descriptionAfterBrand": "ស្វ័យប្រវត្តិកម្ម pipeline ទាំងមូលរបស់អ្នក ចាប់ពី git push ដល់ production ក្នុងរយៈពេលតិចជាង 20 វិនាទី មិនចាំបាច់កំណត់ស្មុគស្មាញ អាច rollback ឆ្លាតវៃ បង្កើតសម្រាប់ក្រុមដែល ship លឿន",
+    "getStarted": "ចាប់ផ្តើម",
+    "viewDocs": "មើលឯកសារ",
+    "mascotGreeting": "សួស្តី!"
+  },
+  "guideMessages": {
+    "hero": "Push code របស់អ្នក ខ្ញុំជួយ deploy ឲ្យ",
+    "tech-stack": "ខ្ញុំគាំទ្រ frameworks និង databases ទំនើបៗ",
+    "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings បាននៅទីតាំងតែមួយ",
+    "how-it-works": "Flow នេះបម្លែង repository របស់អ្នកទៅជាកម្មវិធីដែលអាចប្រើបានពិត",
+    "steps": "៤ ជំហាននេះជួយឲ្យកម្មវិធីរបស់អ្នក live បានលឿន"
+  },
+  "techStack": {
+    "eyebrow": "បច្ចេកវិទ្យា",
+    "title": "គាំទ្រសម្រាប់ Deploy"
+  },
+  "featuresSection": {
+    "eyebrow": "មុខងារ",
+    "title": "អ្វីគ្រប់យ៉ាងដែលអ្នកត្រូវការដើម្បី ship"
+  },
+  "stepsSection": {
+    "lead": "ពី push ទៅ production",
+    "accent": "ក្នុង ៤ ជំហាន"
+  },
+  "footer": {
+    "tagline": "ពី code ទៅ production ដោយចុចតែម្តង",
+    "explore": "ស្វែងរក",
+    "contact": "ទំនាក់ទំនង",
+    "address": "អាសយដ្ឋាន",
+    "contactAddressLines": [
+      "Village 13, House No. 40, Street 273,",
+      "Phnom Penh 12151, Cambodia"
+    ],
+    "schoolAddressLines": [
+      "Village 13, House No. 40, Street 273,",
+      "Phnom Penh 12151, Cambodia"
+    ],
+    "rightsReserved": "រក្សាសិទ្ធិគ្រប់យ៉ាង",
+    "builtBy": "បង្កើតដោយនិស្សិត · គាំទ្រដោយ ISTAD Cambodia"
+  },
+  "siteNavigation": {
+    "navbar": {
+      "docs": "ឯកសារ",
+      "features": "មុខងារ",
+      "about": "អំពី",
+      "contact": "ទំនាក់ទំនង",
+      "deployment": {
+        "label": "ការដាក់ដំណើរការ",
+        "description": "មើល ស្វែងរក និងត្រង deployments ទាំងអស់ រួមទាំង deployments ដែលបរាជ័យ"
+      },
+      "monitoring": {
+        "label": "ការត្រួតពិនិត្យ",
+        "description": "មើលទិន្នន័យប្រើប្រាស់ project និងបង្ហាញសារ alert"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI"
+      },
+      "artifactRegistry": {
+        "label": "ឃ្លាំង Artifact",
+        "description": "រាល់ build នឹង push Docker image ជា version ទៅ goHarbor"
+      }
+    },
+    "footer": {
+      "home": "ទំព័រដើម",
+      "features": "មុខងារ",
+      "doc": "ឯកសារ",
+      "aboutUs": "អំពីយើង",
+      "contact": "ទំនាក់ទំនង"
+    }
+  },
+  "heroCards": {
+    "projectDashboard": {
+      "title": "ផ្ទាំងគ្រប់គ្រង Project",
+      "badge": "កំពុងដំណើរការ",
+      "rows": {
+        "main": { "label": "main", "value": "បាន deploy" },
+        "build": { "label": "build", "value": "ជោគជ័យ" },
+        "lastPush": { "label": "push ចុងក្រោយ", "value": "2 នាទីមុន" },
+        "domain": { "label": "domain", "value": "myapp.a8s.io" }
+      }
+    },
+    "deploymentLogs": {
+      "title": "កំណត់ហេតុ Deploy",
+      "badge": "កំពុង build",
+      "rows": {
+        "install": { "label": "npm install", "value": "រួចរាល់" },
+        "build": { "label": "npm run build", "value": "រួចរាល់" },
+        "deploying": { "label": "កំពុង deploy", "value": "78%" },
+        "ssl": { "label": "វិញ្ញាបនបត្រ SSL", "value": "រង់ចាំ" }
+      }
+    },
+    "monitoring": {
+      "title": "ការត្រួតពិនិត្យ",
+      "badge": "ស្ថានភាពល្អ",
+      "rows": {
+        "uptime": { "label": "uptime", "value": "99.98%" },
+        "alerts": { "label": "alerts", "value": "0 សកម្ម" },
+        "memory": { "label": "memory", "value": "312 MB" },
+        "response": { "label": "response", "value": "42 ms" }
+      }
+    }
+  },
+  "features": {
+    "projectManagement": {
+      "title": "គ្រប់គ្រង Project",
+      "desc": "បង្កើត មើល និងត្រង projects ចូលទៅ Rollback, Redeploy, View Logs, Deploy Version, Repository និងកំណត់ Environment/Domain បាន"
+    },
+    "deployment": {
+      "title": "ការដាក់ដំណើរការ",
+      "desc": "មើល និងស្វែងរក deployments ទាំងអស់ រួមទាំង deployments ដែលបរាជ័យ"
+    },
+    "logs": {
+      "title": "កំណត់ហេតុ",
+      "desc": "មើល ស្វែងរក និងត្រង logs នៅគ្រប់ project ទាំងអស់"
+    },
+    "monitoring": {
+      "title": "ការត្រួតពិនិត្យ",
+      "desc": "មើលទិន្នន័យប្រើប្រាស់ project និងបង្ហាញសារ alert"
+    },
+    "guidePage": {
+      "title": "ទំព័រណែនាំ",
+      "desc": "ការណែនាំជាជំហានៗ សម្រាប់ Domain, Environment, Alerts និងអ្វីផ្សេងទៀត"
+    },
+    "userProfile": {
+      "title": "ប្រវត្តិរូបអ្នកប្រើ",
+      "desc": "ចុចដើម្បីកែប្រែ និងអាប់ដេតព័ត៌មានគណនីផ្ទាល់ខ្លួន"
+    },
+    "settings": {
+      "title": "ការកំណត់",
+      "desc": "កំណត់ alert channels (Telegram, Gmail), themes និងភាសា"
+    }
+  },
+  "steps": {
+    "connectRepo": {
+      "title": "ភ្ជាប់ repo របស់អ្នក",
+      "desc": "ភ្ជាប់ GitHub ឬ GitLab A8S អាចអានរចនាសម្ព័ន្ធ project របស់អ្នកដោយស្វ័យប្រវត្តិ"
+    },
+    "configuration": {
+      "title": "ការកំណត់",
+      "desc": "កំណត់ environment, secrets និង deploy targets របស់អ្នក Frameworks ភាគច្រើនមិនត្រូវការកំណត់ច្រើនទេ"
+    },
+    "pushAndDeploy": {
+      "title": "Push និង Deploy",
+      "desc": "រាល់ git push នឹងបើក pipeline មួយ មើលការងារ build, test និង deploy បានភ្លាមៗ"
+    },
+    "goLive": {
+      "title": "ដំណើរការពិត",
+      "desc": "កម្មវិធីរបស់អ្នកនឹង live លើ global edge network ជាមួយ custom domain, SSL និង CDN រួចជាស្រេច"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "ស្ថាបត្យកម្ម",
+    "title": "របៀបដែល A8S ដំណើរការ",
+    "boardEyebrow": "ដ្យាក្រាមលំហូរ",
+    "boardTitle": "CI ទៅ CD ជាមួយ rollback ក្នុងខ្លួន",
+    "rollbackTitleDesktop": "ស្តាររូបភាពដែលបានរក្សាទុក",
+    "rollbackTitleMobile": "ស្តាររូបភាពមុន",
+    "rollbackPreview": "មើលជាមុន Rollback",
+    "activePrefix": "កំពុងដំណើរការ",
+    "flowFallback": "Flow",
+    "deliveryLines": ["ការដាក់", "ជោគជ័យ"],
+    "nodes": {
+      "trigger": "Git push",
+      "pipeline": "A8S Pipeline",
+      "gitops": "Update GitOps",
+      "argocd": "ArgoCD Sync",
+      "domain": "Custom Domain"
+    },
+    "supportNodes": {
+      "detect": "Detect stack",
+      "dockerfile": "Dockerfile",
+      "scan": "Trivy scan",
+      "versions": "Registry + DB"
+    }
+  }
+}

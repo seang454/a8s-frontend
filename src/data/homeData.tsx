@@ -57,107 +57,142 @@ export type HeroCardData = {
   rows: HeroCardRow[];
 };
 
-export const heroCards: HeroCardData[] = [
-  {
-    id: 1,
-    title: "Project Dashboard",
-    badge: "Live",
-    badgeColor: "#22c55e",
-    icon: <FolderKanban size={18} color={brandColors.primary} />,
-    rows: [
-      {
-        icon: <GitBranch size={13} color="#6b7280" />,
-        label: "main",
-        value: "deployed",
-        valueColor: "#22c55e",
-      },
-      {
-        icon: <CheckCircle2 size={13} color="#6b7280" />,
-        label: "build",
-        value: "passed",
-        valueColor: "#22c55e",
-      },
-      {
-        icon: <RefreshCw size={13} color="#6b7280" />,
-        label: "last push",
-        value: "2m ago",
-        valueColor: "#9ca3af",
-      },
-      {
-        icon: <Globe size={13} color="#6b7280" />,
-        label: "domain",
-        value: "myapp.a8s.io",
-        valueColor: "#60a5fa",
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: "Deployment Logs",
-    badge: "Building",
-    badgeColor: brandColors.primary,
-    icon: <Terminal size={18} color="#22c55e" />,
-    rows: [
-      {
-        icon: <Zap size={13} color="#22c55e" />,
-        label: "npm install",
-        value: "done",
-        valueColor: "#22c55e",
-      },
-      {
-        icon: <Zap size={13} color="#22c55e" />,
-        label: "npm run build",
-        value: "done",
-        valueColor: "#22c55e",
-      },
-      {
-        icon: <RefreshCw size={13} color={brandColors.primary} />,
-        label: "deploying",
-        value: "78%",
-        valueColor: brandColors.primary,
-      },
-      {
-        icon: <Lock size={13} color="#6b7280" />,
-        label: "ssl cert",
-        value: "pending",
-        valueColor: "#9ca3af",
-      },
-    ],
-  },
-  {
-    id: 3,
-    title: "Monitoring",
-    badge: "Healthy",
-    badgeColor: "#22c55e",
-    icon: <BarChart2 size={18} color="#3b82f6" />,
-    rows: [
-      {
-        icon: <Eye size={13} color="#6b7280" />,
-        label: "uptime",
-        value: "99.98%",
-        valueColor: "#22c55e",
-      },
-      {
-        icon: <Bell size={13} color="#6b7280" />,
-        label: "alerts",
-        value: "0 active",
-        valueColor: "#9ca3af",
-      },
-      {
-        icon: <Database size={13} color="#6b7280" />,
-        label: "memory",
-        value: "312 MB",
-        valueColor: "#60a5fa",
-      },
-      {
-        icon: <Zap size={13} color="#6b7280" />,
-        label: "response",
-        value: "42 ms",
-        valueColor: "#22c55e",
-      },
-    ],
-  },
-];
+export type HeroCardsCopy = {
+  projectDashboard: {
+    title: string;
+    badge: string;
+    rows: {
+      main: { label: string; value: string };
+      build: { label: string; value: string };
+      lastPush: { label: string; value: string };
+      domain: { label: string; value: string };
+    };
+  };
+  deploymentLogs: {
+    title: string;
+    badge: string;
+    rows: {
+      install: { label: string; value: string };
+      build: { label: string; value: string };
+      deploying: { label: string; value: string };
+      ssl: { label: string; value: string };
+    };
+  };
+  monitoring: {
+    title: string;
+    badge: string;
+    rows: {
+      uptime: { label: string; value: string };
+      alerts: { label: string; value: string };
+      memory: { label: string; value: string };
+      response: { label: string; value: string };
+    };
+  };
+};
+
+export function getHeroCards(copy: HeroCardsCopy): HeroCardData[] {
+  return [
+    {
+      id: 1,
+      title: copy.projectDashboard.title,
+      badge: copy.projectDashboard.badge,
+      badgeColor: "#22c55e",
+      icon: <FolderKanban size={18} color={brandColors.primary} />,
+      rows: [
+        {
+          icon: <GitBranch size={13} color="#6b7280" />,
+          label: copy.projectDashboard.rows.main.label,
+          value: copy.projectDashboard.rows.main.value,
+          valueColor: "#22c55e",
+        },
+        {
+          icon: <CheckCircle2 size={13} color="#6b7280" />,
+          label: copy.projectDashboard.rows.build.label,
+          value: copy.projectDashboard.rows.build.value,
+          valueColor: "#22c55e",
+        },
+        {
+          icon: <RefreshCw size={13} color="#6b7280" />,
+          label: copy.projectDashboard.rows.lastPush.label,
+          value: copy.projectDashboard.rows.lastPush.value,
+          valueColor: "#9ca3af",
+        },
+        {
+          icon: <Globe size={13} color="#6b7280" />,
+          label: copy.projectDashboard.rows.domain.label,
+          value: copy.projectDashboard.rows.domain.value,
+          valueColor: "#60a5fa",
+        },
+      ],
+    },
+    {
+      id: 2,
+      title: copy.deploymentLogs.title,
+      badge: copy.deploymentLogs.badge,
+      badgeColor: brandColors.primary,
+      icon: <Terminal size={18} color="#22c55e" />,
+      rows: [
+        {
+          icon: <Zap size={13} color="#22c55e" />,
+          label: copy.deploymentLogs.rows.install.label,
+          value: copy.deploymentLogs.rows.install.value,
+          valueColor: "#22c55e",
+        },
+        {
+          icon: <Zap size={13} color="#22c55e" />,
+          label: copy.deploymentLogs.rows.build.label,
+          value: copy.deploymentLogs.rows.build.value,
+          valueColor: "#22c55e",
+        },
+        {
+          icon: <RefreshCw size={13} color={brandColors.primary} />,
+          label: copy.deploymentLogs.rows.deploying.label,
+          value: copy.deploymentLogs.rows.deploying.value,
+          valueColor: brandColors.primary,
+        },
+        {
+          icon: <Lock size={13} color="#6b7280" />,
+          label: copy.deploymentLogs.rows.ssl.label,
+          value: copy.deploymentLogs.rows.ssl.value,
+          valueColor: "#9ca3af",
+        },
+      ],
+    },
+    {
+      id: 3,
+      title: copy.monitoring.title,
+      badge: copy.monitoring.badge,
+      badgeColor: "#22c55e",
+      icon: <BarChart2 size={18} color="#3b82f6" />,
+      rows: [
+        {
+          icon: <Eye size={13} color="#6b7280" />,
+          label: copy.monitoring.rows.uptime.label,
+          value: copy.monitoring.rows.uptime.value,
+          valueColor: "#22c55e",
+        },
+        {
+          icon: <Bell size={13} color="#6b7280" />,
+          label: copy.monitoring.rows.alerts.label,
+          value: copy.monitoring.rows.alerts.value,
+          valueColor: "#9ca3af",
+        },
+        {
+          icon: <Database size={13} color="#6b7280" />,
+          label: copy.monitoring.rows.memory.label,
+          value: copy.monitoring.rows.memory.value,
+          valueColor: "#60a5fa",
+        },
+        {
+          icon: <Zap size={13} color="#6b7280" />,
+          label: copy.monitoring.rows.response.label,
+          value: copy.monitoring.rows.response.value,
+          valueColor: "#22c55e",
+        },
+      ],
+    },
+  ];
+}
 
 export type FeatureData = {
   id: string;
@@ -167,57 +202,90 @@ export type FeatureData = {
   color: string;
 };
 
-export const features: FeatureData[] = [
-  {
-    id: "feature-project-management",
-    Icon: FolderKanban,
-    title: "Project management",
-    desc: "Create, list, and filter projects. Access Rollback, Redeploy, View Logs, Deploy Version, Repository, and Environment/Domain setup.",
-    color: brandColors.primary,
-  },
-  {
-    id: "feature-deployment",
-    Icon: Rocket,
-    title: "Deployment",
-    desc: "List and search/filter all active deployments, including failed ones.",
-    color: "#ef4444",
-  },
-  {
-    id: "feature-logs",
-    Icon: ScrollText,
-    title: "Logs",
-    desc: "View, search, and filter logs across all projects.",
-    color: brandColors.primary,
-  },
-  {
-    id: "feature-monitoring",
-    Icon: BarChart2,
-    title: "Monitoring",
-    desc: "Visualize project usage and display alerts.",
-    color: "#22c55e",
-  },
-  {
-    id: "feature-guide-page",
-    Icon: BookOpen,
-    title: "Guide Page",
-    desc: "Step-by-step guides for setting up Domain, Environment, Alerts, and more.",
-    color: "#3b82f6",
-  },
-  {
-    id: "feature-user-profile",
-    Icon: UserCircle,
-    title: "User Profile",
-    desc: "Click to edit and update personal account information.",
-    color: brandColors.primary,
-  },
-  {
-    id: "feature-settings",
-    Icon: Settings2,
-    title: "Settings",
-    desc: "Configure alert channels (Telegram, Gmail), themes, and language.",
-    color: "#8b5cf6",
-  },
-];
+export type FeatureCopy = {
+  projectManagement: {
+    title: string;
+    desc: string;
+  };
+  deployment: {
+    title: string;
+    desc: string;
+  };
+  logs: {
+    title: string;
+    desc: string;
+  };
+  monitoring: {
+    title: string;
+    desc: string;
+  };
+  guidePage: {
+    title: string;
+    desc: string;
+  };
+  userProfile: {
+    title: string;
+    desc: string;
+  };
+  settings: {
+    title: string;
+    desc: string;
+  };
+};
+
+export function getFeatures(copy: FeatureCopy): FeatureData[] {
+  return [
+    {
+      id: "feature-project-management",
+      Icon: FolderKanban,
+      title: copy.projectManagement.title,
+      desc: copy.projectManagement.desc,
+      color: brandColors.primary,
+    },
+    {
+      id: "feature-deployment",
+      Icon: Rocket,
+      title: copy.deployment.title,
+      desc: copy.deployment.desc,
+      color: "#ef4444",
+    },
+    {
+      id: "feature-logs",
+      Icon: ScrollText,
+      title: copy.logs.title,
+      desc: copy.logs.desc,
+      color: brandColors.primary,
+    },
+    {
+      id: "feature-monitoring",
+      Icon: BarChart2,
+      title: copy.monitoring.title,
+      desc: copy.monitoring.desc,
+      color: "#22c55e",
+    },
+    {
+      id: "feature-guide-page",
+      Icon: BookOpen,
+      title: copy.guidePage.title,
+      desc: copy.guidePage.desc,
+      color: "#3b82f6",
+    },
+    {
+      id: "feature-user-profile",
+      Icon: UserCircle,
+      title: copy.userProfile.title,
+      desc: copy.userProfile.desc,
+      color: brandColors.primary,
+    },
+    {
+      id: "feature-settings",
+      Icon: Settings2,
+      title: copy.settings.title,
+      desc: copy.settings.desc,
+      color: "#8b5cf6",
+    },
+  ];
+}
 
 export type StepData = {
   num: number;
@@ -225,25 +293,46 @@ export type StepData = {
   desc: string;
 };
 
-export const steps: StepData[] = [
-  {
-    num: 1,
-    title: "Connect your repo",
-    desc: "Link GitHub or GitLab. A8S reads your project structure automatically.",
-  },
-  {
-    num: 2,
-    title: "Configuration",
-    desc: "Set your environment, secrets, and deploy targets. Most frameworks need zero config.",
-  },
-  {
-    num: 3,
-    title: "Push and deploy",
-    desc: "Every git push triggers a pipeline. Watch it build, test, and deploy in real time.",
-  },
-  {
-    num: 4,
-    title: "Go live",
-    desc: "Your app is live on a global edge network with a custom domain, SSL, and CDN included.",
-  },
-];
+export type StepsCopy = {
+  connectRepo: {
+    title: string;
+    desc: string;
+  };
+  configuration: {
+    title: string;
+    desc: string;
+  };
+  pushAndDeploy: {
+    title: string;
+    desc: string;
+  };
+  goLive: {
+    title: string;
+    desc: string;
+  };
+};
+
+export function getSteps(copy: StepsCopy): StepData[] {
+  return [
+    {
+      num: 1,
+      title: copy.connectRepo.title,
+      desc: copy.connectRepo.desc,
+    },
+    {
+      num: 2,
+      title: copy.configuration.title,
+      desc: copy.configuration.desc,
+    },
+    {
+      num: 3,
+      title: copy.pushAndDeploy.title,
+      desc: copy.pushAndDeploy.desc,
+    },
+    {
+      num: 4,
+      title: copy.goLive.title,
+      desc: copy.goLive.desc,
+    },
+  ];
+}

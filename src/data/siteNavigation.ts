@@ -6,52 +6,137 @@ export type SiteMenuItem = {
   children?: SiteMenuItem[];
 };
 
-export const siteNavigation = {
+export type SiteNavigationCopy = {
+  navbar: {
+    docs: string;
+    features: string;
+    about: string;
+    contact: string;
+    deployment: {
+      label: string;
+      description: string;
+    };
+    monitoring: {
+      label: string;
+      description: string;
+    };
+    cli: {
+      label: string;
+      description: string;
+    };
+    artifactRegistry: {
+      label: string;
+      description: string;
+    };
+  };
+  footer: {
+    home: string;
+    features: string;
+    doc: string;
+    aboutUs: string;
+    contact: string;
+  };
+};
+
+const siteNavigationConfig = {
   navbar: [
-    { label: "Docs", href: "/home#how-it-works" },
+    { key: "docs", href: "/home#how-it-works" },
     {
-      label: "Features",
+      key: "features",
       href: "/home#features",
       children: [
         {
-          label: "Deployment",
+          key: "deployment",
           href: "/home#feature-deployment",
-          description:
-            "List and search/filter all active deployments, including failed ones.",
           icon: "deployment",
         },
         {
-          label: "Monitoring",
+          key: "monitoring",
           href: "/home#feature-monitoring",
-          description: "Visualize project usage and display alerts.",
           icon: "monitoring",
         },
         {
-          label: "CLI",
+          key: "cli",
           href: "/home#how-it-works",
-          description:
-            "Control the full platform from the terminal using the platform CLI.",
           icon: "cli",
         },
         {
-          label: "Artifact Registry",
+          key: "artifactRegistry",
           href: "/home#how-it-works",
-          description: "Every build pushes a versioned Docker image to goHarbor.",
           icon: "artifact-registry",
         },
       ],
     },
-    { label: "About", href: "/home#about" },
-    { label: "Contact", href: "/home#contact" },
+    { key: "about", href: "/home#about" },
+    { key: "contact", href: "/home#contact" },
   ],
   footer: [
-    { label: "Home", href: "/home" },
-    { label: "Features", href: "/home#features" },
-    { label: "Doc", href: "/home#how-it-works" },
-    { label: "About Us", href: "/home#about" },
-    { label: "Contact", href: "/home#contact" },
+    { key: "home", href: "/home" },
+    { key: "features", href: "/home#features" },
+    { key: "doc", href: "/home#how-it-works" },
+    { key: "aboutUs", href: "/home#about" },
+    { key: "contact", href: "/home#contact" },
   ],
-} as const satisfies {
-  navbar: SiteMenuItem[];
-  footer: SiteMenuItem[];
-};
+} as const;
+
+export function getSiteNavigation(copy: SiteNavigationCopy) {
+  return {
+    navbar: [
+      { label: copy.navbar.docs, href: siteNavigationConfig.navbar[0].href },
+      {
+        label: copy.navbar.features,
+        href: siteNavigationConfig.navbar[1].href,
+        children: [
+          {
+            label: copy.navbar.deployment.label,
+            href: siteNavigationConfig.navbar[1].children[0].href,
+            description: copy.navbar.deployment.description,
+            icon: siteNavigationConfig.navbar[1].children[0].icon,
+          },
+          {
+            label: copy.navbar.monitoring.label,
+            href: siteNavigationConfig.navbar[1].children[1].href,
+            description: copy.navbar.monitoring.description,
+            icon: siteNavigationConfig.navbar[1].children[1].icon,
+          },
+          {
+            label: copy.navbar.cli.label,
+            href: siteNavigationConfig.navbar[1].children[2].href,
+            description: copy.navbar.cli.description,
+            icon: siteNavigationConfig.navbar[1].children[2].icon,
+          },
+          {
+            label: copy.navbar.artifactRegistry.label,
+            href: siteNavigationConfig.navbar[1].children[3].href,
+            description: copy.navbar.artifactRegistry.description,
+            icon: siteNavigationConfig.navbar[1].children[3].icon,
+          },
+        ],
+      },
+      { label: copy.navbar.about, href: siteNavigationConfig.navbar[2].href },
+      {
+        label: copy.navbar.contact,
+        href: siteNavigationConfig.navbar[3].href,
+      },
+    ],
+    footer: [
+      { label: copy.footer.home, href: siteNavigationConfig.footer[0].href },
+      {
+        label: copy.footer.features,
+        href: siteNavigationConfig.footer[1].href,
+      },
+      { label: copy.footer.doc, href: siteNavigationConfig.footer[2].href },
+      {
+        label: copy.footer.aboutUs,
+        href: siteNavigationConfig.footer[3].href,
+      },
+      {
+        label: copy.footer.contact,
+        href: siteNavigationConfig.footer[4].href,
+      },
+    ],
+  } satisfies {
+    navbar: SiteMenuItem[];
+    footer: SiteMenuItem[];
+  };
+}

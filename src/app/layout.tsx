@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Poppins } from "next/font/google";
+import { Geist_Mono, Koh_Santepheap, Poppins } from "next/font/google";
 import { ThemeProvider, ThemeScript } from "@/components/theme";
 import "./globals.css";
 
@@ -7,6 +7,13 @@ const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
+});
+
+const kohSantepheap = Koh_Santepheap({
+  variable: "--font-koh-santepheap",
+  subsets: ["khmer", "latin"],
+  weight: ["300", "400", "700", "900"],
   display: "swap",
 });
 
@@ -31,7 +38,7 @@ export default function RootLayout({
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <ThemeScript />

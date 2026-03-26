@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { features } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { useHomeI18n } from "@/hooks/useHomeI18n";
 import {
   brandColors,
   mixWithTransparent,
@@ -56,6 +56,7 @@ export function Features() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const [hovered, setHovered] = useState<number | null>(null);
+  const { features, messages } = useHomeI18n();
 
   return (
     <section
@@ -75,7 +76,7 @@ export function Features() {
             transition: "opacity 0.6s, transform 0.6s",
           }}
         >
-          Features
+          {messages.featuresSection.eyebrow}
         </p>
         <h2
           style={{
@@ -87,7 +88,7 @@ export function Features() {
             transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
           }}
         >
-          Everything you need to ship
+          {messages.featuresSection.title}
         </h2>
       </div>
 
