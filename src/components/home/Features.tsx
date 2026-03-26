@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
+import { renderHomeIcon } from "./homeIcons";
 import {
   brandColors,
   mixWithTransparent,
@@ -97,7 +98,7 @@ export function Features() {
         <FeatureWaveBackground />
 
         <div className="features-grid">
-          {features.map(({ id, Icon, title, desc, color }, index) => {
+          {features.map(({ id, iconKey, title, desc, color }, index) => {
             const layout = featureCardLayout[index];
 
             return (
@@ -184,7 +185,7 @@ export function Features() {
                             : "none",
                       }}
                     >
-                      <Icon size={22} color={color} />
+                      {renderHomeIcon(iconKey, { size: 22, color })}
                     </div>
 
                     <div style={{ minWidth: 0 }}>

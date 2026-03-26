@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
-import { useHomeI18n } from "@/hooks/useHomeI18n";
+import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -42,7 +42,7 @@ export function Navbar() {
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
-  const { locale, messages, navigation, toggleLocale } = useHomeI18n();
+  const { locale, messages, navigation, toggleLocale } = useSiteI18n();
   const { toggleTheme } = useTheme();
 
   useEffect(() => {

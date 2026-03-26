@@ -65,3 +65,34 @@ export type HowItWorksCopy = {
     versions: string;
   };
 };
+
+export type FlowNodeGraphicProps = {
+  title: string;
+  Icon: LucideIcon;
+  imageSrc?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  iconSize: number;
+};
+
+export type FlowConnectorProps = {
+  d: string;
+  active: boolean;
+  accent: string;
+  dashed?: boolean;
+};
+
+export type BaseFlowDiagramProps = {
+  activePhase: PhaseKey;
+  inView: boolean;
+  copy: HowItWorksCopy;
+  mainNodes: MainNode[];
+  supportNodes: SupportNode[];
+};
+
+export type DesktopFlowDiagramProps = BaseFlowDiagramProps;
+
+export type MobileFlowDiagramProps = BaseFlowDiagramProps & {
+  singleColumnSupport: boolean;
+};

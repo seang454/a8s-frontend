@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import { useHomeI18n } from "@/hooks/useHomeI18n";
+import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { fontWeights, typography } from "@/styles/typography";
@@ -17,7 +17,7 @@ export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const inView = useInView(footerRef, 0.1);
   const viewportWidth = useViewportWidth();
-  const { messages, navigation } = useHomeI18n();
+  const { messages, navigation } = useSiteI18n();
   const [brandLogoSrc, setBrandLogoSrc] = useState(BRAND_LOGO_SRC);
   const [showSchoolLogo, setShowSchoolLogo] = useState(true);
   const currentYear = new Date().getFullYear();

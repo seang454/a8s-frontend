@@ -1,4 +1,3 @@
-import { BookOpenText, Rocket, Target } from "lucide-react";
 import type {
   AboutImpactStat,
   AboutPerson,
@@ -9,6 +8,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Porkeat",
     role: "DevOps Engineer",
+    lane: "DevOps",
+    summary:
+      "Keeps release automation, platform reliability, and production flow moving smoothly across A8S.",
     accent: "#ff8a3d",
     imageSrc: "/members/porkeat.JPG",
     shape: "portrait",
@@ -16,6 +18,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Eric",
     role: "Frontend Engineer",
+    lane: "Frontend",
+    summary:
+      "Shapes the product experience so every workflow feels faster, clearer, and easier to trust.",
     accent: "#f97316",
     imageSrc: "/members/eric.JPG",
     shape: "portrait",
@@ -23,6 +28,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Hong",
     role: "Backend Engineer",
+    lane: "Backend",
+    summary:
+      "Builds the service layer that keeps A8S stable, fast, and ready for real delivery traffic.",
     accent: "#fb7185",
     imageSrc: "/members/hong.jpg",
     shape: "portrait",
@@ -30,6 +38,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Piseth",
     role: "Full-Stack Engineer",
+    lane: "Full-Stack",
+    summary:
+      "Connects product and platform work into one smooth path from interface to production system.",
     accent: "#f59e0b",
     imageSrc: "/members/piseth.jpg",
     shape: "portrait",
@@ -37,6 +48,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Ratana",
     role: "QA Engineer",
+    lane: "QA",
+    summary:
+      "Protects release quality with careful validation, testing confidence, and cleaner launch checks.",
     accent: "#22c55e",
     imageSrc: "/members/ratana.JPG",
     shape: "portrait",
@@ -44,6 +58,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Marineth",
     role: "UI/UX Designer",
+    lane: "UI/UX",
+    summary:
+      "Crafts the visual language and product flow so the platform feels modern and easy to use.",
     accent: "#ff7a3d",
     imageSrc: "/members/marineth.JPG",
     shape: "portrait",
@@ -51,6 +68,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Peng Seang",
     role: "Platform Engineer",
+    lane: "Platform",
+    summary:
+      "Improves the internal foundation that powers builds, deployment orchestration, and team scale.",
     accent: "#fb923c",
     imageSrc: "/members/peng_seang.JPG",
     shape: "portrait",
@@ -58,6 +78,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Taing An",
     role: "Product Designer",
+    lane: "Product",
+    summary:
+      "Turns product goals into clearer interactions, stronger structure, and more confident user journeys.",
     accent: "#fb7185",
     imageSrc: "/members/taingAn.jpg",
     shape: "portrait",
@@ -65,6 +88,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Vith",
     role: "Cloud Engineer",
+    lane: "Cloud",
+    summary:
+      "Works on infrastructure and environment readiness so delivery remains reliable at every stage.",
     accent: "#38bdf8",
     imageSrc: "/members/vith.JPG",
     shape: "portrait",
@@ -72,6 +98,9 @@ export const spotlightMembers: AboutPerson[] = [
   {
     name: "Vuthy",
     role: "Software Engineer",
+    lane: "Software",
+    summary:
+      "Supports core platform features and helps turn delivery ideas into working product experiences.",
     accent: "#a78bfa",
     imageSrc: "/members/vuthy.JPG",
     shape: "portrait",
@@ -158,7 +187,7 @@ export const storyCards: AboutStoryCard[] = [
       "A8S started as a student-built platform for simplifying deployment work.",
     detail:
       "We turned repetitive release setup into one cleaner path from code to production.",
-    Icon: BookOpenText,
+    iconKey: "history",
     accent: "#f97316",
   },
   {
@@ -167,7 +196,7 @@ export const storyCards: AboutStoryCard[] = [
       "We want DevOps to feel accessible, modern, and easier to adopt for every team.",
     detail:
       "The goal is a delivery platform that feels simple on day one and reliable at scale.",
-    Icon: Target,
+    iconKey: "vision",
     accent: "#fb923c",
     reverse: true,
   },
@@ -177,7 +206,7 @@ export const storyCards: AboutStoryCard[] = [
       "We build automation that helps teams ship faster with visibility and rollback confidence.",
     detail:
       "Every A8S flow is designed to reduce manual work and make releases feel safer.",
-    Icon: Rocket,
+    iconKey: "mission",
     accent: "#ff6b2c",
   },
 ];

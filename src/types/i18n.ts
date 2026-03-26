@@ -9,7 +9,13 @@ import type {
 import type { HowItWorksCopy } from "@/types/howItWorks";
 import type { SiteMenuItem, SiteNavigationCopy } from "@/types/navigation";
 
-export type HomeLocale = "EN" | "KH";
+export type AppLocale = "EN" | "KH";
+
+export type LocaleContextValue = {
+  locale: AppLocale;
+  setLocale: (locale: AppLocale) => void;
+  toggleLocale: () => void;
+};
 
 export type GuideSectionMessages = {
   hero: string;
@@ -19,7 +25,7 @@ export type GuideSectionMessages = {
   steps: string;
 };
 
-export type HomeMessages = {
+export type SiteMessages = {
   locale: {
     switchLabel: string;
   };
@@ -28,6 +34,20 @@ export type HomeMessages = {
     getStarted: string;
     allFeatures: string;
   };
+  footer: {
+    tagline: string;
+    explore: string;
+    contact: string;
+    address: string;
+    contactAddressLines: string[];
+    schoolAddressLines: string[];
+    rightsReserved: string;
+    builtBy: string;
+  };
+  siteNavigation: SiteNavigationCopy;
+};
+
+export type HomePageMessages = {
   hero: {
     badge: string;
     headline: string[];
@@ -49,32 +69,24 @@ export type HomeMessages = {
     lead: string;
     accent: string;
   };
-  footer: {
-    tagline: string;
-    explore: string;
-    contact: string;
-    address: string;
-    contactAddressLines: string[];
-    schoolAddressLines: string[];
-    rightsReserved: string;
-    builtBy: string;
-  };
-  siteNavigation: SiteNavigationCopy;
   heroCards: HeroCardsCopy;
   features: FeatureCopy;
   steps: StepsCopy;
   howItWorks: HowItWorksCopy;
 };
 
-export type HomeI18nContextValue = {
-  locale: HomeLocale;
-  setLocale: (locale: HomeLocale) => void;
-  toggleLocale: () => void;
-  messages: HomeMessages;
+export type HomePageCopy = SiteMessages & HomePageMessages;
+
+export type SiteI18nValue = LocaleContextValue & {
+  messages: HomePageCopy;
   navigation: {
     navbar: SiteMenuItem[];
     footer: SiteMenuItem[];
   };
+};
+
+export type HomeI18nValue = SiteI18nValue & {
+  messages: HomePageCopy;
   heroCards: HeroCardData[];
   features: FeatureData[];
   steps: StepData[];

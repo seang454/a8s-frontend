@@ -2,6 +2,7 @@
 
 import { LocalizedText } from "@/components/LocalizedText";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { AboutStoryIcon } from "./aboutIcons";
 import {
   brandColors,
   themeColors,
@@ -19,8 +20,6 @@ function StoryPanel({
   card: AboutStoryCard;
   compact: boolean;
 }) {
-  const Icon = card.Icon;
-
   const illustration = (
     <div
       style={{
@@ -34,8 +33,8 @@ function StoryPanel({
         alignItems: "center",
         justifyContent: "center",
       }}
-    >
-      <div
+      >
+        <div
         style={{
           position: "absolute",
           width: compact ? 126 : 156,
@@ -57,9 +56,13 @@ function StoryPanel({
           alignItems: "center",
           justifyContent: "center",
         }}
-      >
-        <Icon size={compact ? 42 : 48} color={card.accent} />
-      </div>
+        >
+          <AboutStoryIcon
+            iconKey={card.iconKey}
+            size={compact ? 42 : 48}
+            color={card.accent}
+          />
+        </div>
       <div
         style={{
           position: "absolute",

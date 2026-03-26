@@ -1,12 +1,12 @@
 "use client";
 
 import { AboutPageContent } from "@/components/about";
-import { I18nProvider } from "@/components/providers";
+import { LocaleProvider } from "@/components/providers";
 
 export default function AboutPage() {
   return (
-    <I18nProvider>
+    <LocaleProvider>
       <AboutPageContent />
-    </I18nProvider>
+    </LocaleProvider>
   );
 }

@@ -2,6 +2,7 @@ export { CursorGlow } from "./CursorGlow";
 export { Features } from "./Features";
 export { GuideMascot } from "./GuideMascot";
 export { Hero } from "./Hero";
+export { HomePageContent } from "./HomePageContent";
 export { HomeStyles } from "./HomeStyles";
 export { HowItWorks } from "./HowItWorks";
 export { Particles } from "./Particles";

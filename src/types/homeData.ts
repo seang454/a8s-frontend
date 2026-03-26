@@ -1,6 +1,3 @@
-import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-
 export type TechStackItem = {
   name: string;
   src: string;
@@ -8,8 +5,27 @@ export type TechStackItem = {
   darkSrc?: string;
 };
 
+export type HomeIconKey =
+  | "folder-kanban"
+  | "git-branch"
+  | "check-circle"
+  | "refresh"
+  | "globe"
+  | "terminal"
+  | "zap"
+  | "lock"
+  | "bar-chart"
+  | "eye"
+  | "bell"
+  | "database"
+  | "rocket"
+  | "scroll-text"
+  | "book-open"
+  | "user-circle"
+  | "settings";
+
 export type HeroCardRow = {
-  icon: ReactNode;
+  iconKey: HomeIconKey;
   label: string;
   value: string;
   valueColor: string;
@@ -20,7 +36,7 @@ export type HeroCardData = {
   title: string;
   badge: string;
   badgeColor: string;
-  icon: ReactNode;
+  iconKey: HomeIconKey;
   rows: HeroCardRow[];
 };
 
@@ -59,7 +75,7 @@ export type HeroCardsCopy = {
 
 export type FeatureData = {
   id: string;
-  Icon: LucideIcon;
+  iconKey: HomeIconKey;
   title: string;
   desc: string;
   color: string;

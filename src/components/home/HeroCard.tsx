@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import type { HeroCardProps } from "@/types/components";
+import { renderHomeIcon } from "./homeIcons";
 import {
   mixWithTransparent,
   themeColors,
@@ -94,7 +95,10 @@ export function HeroCard({
               justifyContent: "center",
             }}
           >
-            {card.icon}
+            {renderHomeIcon(card.iconKey, {
+              size: 18,
+              color: card.id === 1 ? "var(--primary)" : card.id === 2 ? "#22c55e" : "#3b82f6",
+            })}
           </div>
           <span
             style={{
@@ -168,7 +172,7 @@ export function HeroCard({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {row.icon}
+                {renderHomeIcon(row.iconKey, { size: 13, color: "#6b7280" })}
                 <span
                   style={{
                     color: themeColors.textSoft,
@@ -221,7 +225,7 @@ export function HeroCard({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {row.icon}
+              {renderHomeIcon(row.iconKey, { size: 13, color: "#6b7280" })}
               <span
                 style={{
                 color: themeColors.textSoft,
