@@ -49,39 +49,30 @@ export function Hero() {
       <div
         style={{
           position: "absolute",
-          top: -100,
-          right: -100,
-          width: 600,
-          height: 600,
+          bottom: -240,
+          left: "12%",
+          width: "76%",
+          height: 360,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.2)} 0%, transparent 68%)`,
-          animation: "orb-float-a 9s ease-in-out infinite",
+          border: `16px solid ${withBrandOpacity("primary", 0.2)}`,
+          borderTopColor: "transparent",
+          borderLeftColor: withBrandOpacity("secondary", 0.14),
+          borderRightColor: withBrandOpacity("primary", 0.16),
+          borderBottomColor: withBrandOpacity("primary", 0.34),
+          opacity: 0.95,
           pointerEvents: "none",
         }}
       />
       <div
         style={{
           position: "absolute",
-          bottom: -50,
-          left: "20%",
-          width: 400,
-          height: 400,
-          borderRadius: "50%",
-          background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.13)} 0%, transparent 70%)`,
-          animation: "orb-float-b 12s ease-in-out infinite",
-          pointerEvents: "none",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: "40%",
-          left: "10%",
-          width: 200,
-          height: 200,
-          borderRadius: "50%",
-          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.07)} 0%, transparent 70%)`,
-          animation: "orb-float-a 15s ease-in-out 2s infinite",
+          bottom: -22,
+          left: "52%",
+          width: 500,
+          height: 94,
+          transform: "translateX(-8%)",
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.22)} 0%, ${withBrandOpacity("secondary", 0.12)} 38%, transparent 74%)`,
+          filter: "blur(24px)",
           pointerEvents: "none",
         }}
       />

@@ -16,13 +16,36 @@ export function Steps() {
   const [activeStep, setActiveStep] = useState<number | null>(null);
 
   return (
-    <section ref={sectionRef} style={{ padding: "80px 80px 200px" }}>
+    <section
+      ref={sectionRef}
+      style={{
+        padding: "80px 80px 200px",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 76,
+          right: 52,
+          width: 260,
+          height: 260,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
+          filter: "blur(12px)",
+          pointerEvents: "none",
+        }}
+      />
       <h2
         style={{
           color: themeColors.text,
           ...typography.title,
           margin: "0 0 60px",
           maxWidth: 380,
+          position: "relative",
+          zIndex: 1,
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(24px)",
           transition: "opacity 0.6s, transform 0.6s",
@@ -46,6 +69,7 @@ export function Steps() {
           gridTemplateColumns: "repeat(2,1fr)",
           gap: 28,
           position: "relative",
+          zIndex: 1,
         }}
       >
         <div
@@ -80,13 +104,13 @@ export function Steps() {
               background:
                 activeStep === index
                   ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
-                  : "transparent",
-              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.5) : "transparent"}`,
+                  : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.18)} 0%, ${withThemeOpacity("surface", 0.1)} 100%)`,
+              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.5) : withThemeOpacity("text", 0.05)}`,
               backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
                   ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`
-                  : "none",
+                  : `0 6px 16px ${withThemeOpacity("shadow", 0.06)}`,
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index

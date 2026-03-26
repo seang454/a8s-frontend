@@ -29,9 +29,42 @@ export function TechStack() {
   return (
     <section
       ref={sectionRef}
-      style={{ padding: "80px 0", textAlign: "center", overflow: "hidden" }}
+      style={{
+        padding: "84px 0",
+        textAlign: "center",
+        overflow: "hidden",
+        position: "relative",
+      }}
     >
-      <div style={{ padding: "0 80px", marginBottom: 48 }}>
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 44,
+          left: "-4%",
+          width: 260,
+          height: 260,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.09)} 0%, transparent 72%)`,
+          filter: "blur(10px)",
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          right: "-2%",
+          bottom: 8,
+          width: 280,
+          height: 280,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.07)} 0%, transparent 74%)`,
+          filter: "blur(12px)",
+          pointerEvents: "none",
+        }}
+      />
+      <div style={{ padding: "0 80px", marginBottom: 48, position: "relative", zIndex: 1 }}>
         <div
           style={{
             opacity: inView ? 1 : 0,
@@ -60,7 +93,7 @@ export function TechStack() {
         </div>
       </div>
 
-      <div style={{ position: "relative" }}>
+      <div style={{ position: "relative", zIndex: 1 }}>
         <div
           style={{
             position: "absolute",
@@ -103,7 +136,7 @@ export function TechStack() {
                 style={{
                   padding: 14,
                   borderRadius: "var(--radius-md)",
-                  background: withThemeOpacity("text", 0.04),
+                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.42)} 0%, ${withThemeOpacity("surface", 0.26)} 100%)`,
                   border: `1px solid ${themeColors.border}`,
                   transition:
                     "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
