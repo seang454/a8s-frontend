@@ -13,6 +13,7 @@ type HeroCardProps = {
   index: number;
   activeIndex: number;
   total: number;
+  compact?: boolean;
   onClick: () => void;
 };
 
@@ -21,30 +22,31 @@ export function HeroCard({
   index,
   activeIndex,
   total,
+  compact = false,
   onClick,
 }: HeroCardProps) {
   const offset = (index - activeIndex + total) % total;
   const isActive = offset === 0;
   const isMid = offset === 1;
   const zIndex = isActive ? 3 : isMid ? 2 : 1;
-  const translateY = isActive ? 0 : isMid ? -52 : -98;
-  const translateX = isActive ? 0 : isMid ? 22 : 42;
-  const scale = isActive ? 1 : isMid ? 0.94 : 0.88;
-  const opacity = isActive ? 1 : isMid ? 0.56 : 0.28;
+  const translateY = compact ? (isActive ? 0 : isMid ? -28 : -56) : isActive ? 0 : isMid ? -52 : -98;
+  const translateX = compact ? (isActive ? 0 : isMid ? 10 : 22) : isActive ? 0 : isMid ? 22 : 42;
+  const scale = compact ? (isActive ? 1 : isMid ? 0.97 : 0.93) : isActive ? 1 : isMid ? 0.94 : 0.88;
+  const opacity = compact ? (isActive ? 1 : isMid ? 0.62 : 0.22) : isActive ? 1 : isMid ? 0.56 : 0.28;
 
   return (
     <div
       onClick={onClick}
       style={{
         position: "absolute",
-        width: 500,
+        width: "100%",
         overflow: "hidden",
         background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.98)} 100%)`,
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
           : `1px solid ${themeColors.border}`,
         borderRadius: "var(--radius-xl)",
-        padding: "22px 24px",
+        padding: compact ? "18px 18px" : "22px 24px",
         cursor: "pointer",
         zIndex,
         opacity,
@@ -82,7 +84,9 @@ export function HeroCard({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 16,
+          gap: 12,
+          flexWrap: compact ? "wrap" : "nowrap",
+          marginBottom: compact ? 14 : 16,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -105,6 +109,7 @@ export function HeroCard({
               color: themeColors.text,
               ...typography.bodyStrong,
               fontWeight: fontWeights.bold,
+              fontSize: compact ? 15 : undefined,
             }}
           >
             {card.title}
@@ -122,6 +127,7 @@ export function HeroCard({
             gap: 6,
             ...typography.caption,
             fontWeight: fontWeights.bold,
+            fontSize: compact ? 11 : undefined,
           }}
         >
           <span
@@ -143,9 +149,9 @@ export function HeroCard({
         style={{
           position: "relative",
           display: "grid",
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: 12,
-          marginBottom: 16,
+          gridTemplateColumns: compact ? "1fr" : "repeat(2, minmax(0, 1fr))",
+          gap: compact ? 10 : 12,
+          marginBottom: compact ? 14 : 16,
         }}
       >
         {card.rows.slice(0, 2).map((row, rowIndex) => (
@@ -153,7 +159,7 @@ export function HeroCard({
             key={rowIndex}
             style={{
               borderRadius: "var(--radius-lg)",
-              padding: "14px 14px 12px",
+              padding: compact ? "12px 12px 11px" : "14px 14px 12px",
               background: withThemeOpacity("text", 0.035),
               border: `1px solid ${withThemeOpacity("text", 0.07)}`,
               display: "flex",
@@ -175,6 +181,7 @@ export function HeroCard({
                   style={{
                     color: themeColors.textSoft,
                     ...typography.caption,
+                    fontSize: compact ? 11 : undefined,
                   }}
                 >
                   {row.label}
@@ -186,6 +193,7 @@ export function HeroCard({
                 color: row.valueColor,
                 ...typography.bodyStrong,
                 fontWeight: fontWeights.bold,
+                fontSize: compact ? 15 : undefined,
               }}
             >
               {row.value}
@@ -198,7 +206,7 @@ export function HeroCard({
         style={{
           height: 1,
           background: withThemeOpacity("text", 0.06),
-          marginBottom: 14,
+          marginBottom: compact ? 12 : 14,
         }}
       />
 
@@ -207,7 +215,7 @@ export function HeroCard({
           position: "relative",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: compact ? 10 : 12,
         }}
       >
         {card.rows.slice(2).map((row, rowIndex) => (
@@ -224,11 +232,12 @@ export function HeroCard({
               {row.icon}
               <span
                 style={{
-                  color: themeColors.textSoft,
-                  ...typography.bodySm,
-                }}
-              >
-                {row.label}
+                color: themeColors.textSoft,
+                ...typography.bodySm,
+                fontSize: compact ? 12 : undefined,
+              }}
+            >
+              {row.label}
               </span>
             </div>
             <span
@@ -236,6 +245,7 @@ export function HeroCard({
                 color: row.valueColor,
                 ...typography.bodySm,
                 fontWeight: fontWeights.semibold,
+                fontSize: compact ? 12 : undefined,
               }}
             >
               {row.value}
@@ -248,7 +258,7 @@ export function HeroCard({
         <div
           style={{
             marginTop: 16,
-            paddingTop: 13,
+            paddingTop: compact ? 11 : 13,
             borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
             display: "flex",
             alignItems: "center",
@@ -256,6 +266,7 @@ export function HeroCard({
             gap: 6,
             color: themeColors.textSoft,
             ...typography.caption,
+            fontSize: compact ? 11 : undefined,
           }}
         >
           <span>Click cards to cycle</span>

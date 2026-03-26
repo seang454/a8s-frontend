@@ -8,7 +8,7 @@ export function SectionDivider({ color }: SectionDividerProps) {
       style={{
         height: 1,
         background: `linear-gradient(90deg,transparent,${color},transparent)`,
-        margin: "0 80px",
+        margin: "0 clamp(20px, 6vw, 80px)",
       }}
     />
   );

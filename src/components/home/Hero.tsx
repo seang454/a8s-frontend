@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Zap } from "lucide-react";
 import { heroCards } from "../../data/homeData";
 import { GuideMascot } from "./GuideMascot";
 import { HeroCard } from "./HeroCard";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   brandGradients,
@@ -15,6 +16,28 @@ import { fontWeights, typography } from "@/styles/typography";
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
   const [mounted, setMounted] = useState(false);
+  const viewportWidth = useViewportWidth();
+  const isTablet = viewportWidth < 1100;
+  const isMobile = viewportWidth < 720;
+  const isCompactCard = viewportWidth < 640;
+  const heroPadding = isMobile
+    ? "108px 20px 56px"
+    : isTablet
+      ? "116px 32px 64px"
+      : viewportWidth < 1320
+        ? "118px 48px 68px"
+        : "120px 88px 72px";
+  const heroHeadlineSize = isMobile
+    ? "clamp(54px, 17vw, 78px)"
+    : isTablet
+      ? "clamp(70px, 11vw, 108px)"
+      : "clamp(92px, 9.6vw, 146px)";
+  const heroVisualWidth = isMobile
+    ? Math.max(300, Math.min(360, viewportWidth - 40))
+    : isTablet
+      ? Math.max(380, Math.min(500, viewportWidth - 96))
+      : 560;
+  const heroVisualHeight = isMobile ? 332 : isTablet ? 404 : 460;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setMounted(true), 100);
@@ -35,12 +58,13 @@ export function Hero() {
     <section
       id="about"
       style={{
-        minHeight: "100vh",
+        minHeight: isTablet ? "auto" : "100vh",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 56,
-        padding: "120px 88px 72px",
+        flexDirection: isTablet ? "column" : "row",
+        alignItems: isTablet ? "stretch" : "center",
+        justifyContent: isTablet ? "flex-start" : "space-between",
+        gap: isMobile ? 34 : isTablet ? 42 : 56,
+        padding: heroPadding,
         position: "relative",
         overflow: "hidden",
         scrollMarginTop: 96,
@@ -49,12 +73,12 @@ export function Hero() {
       <div
         style={{
           position: "absolute",
-          bottom: -240,
-          left: "12%",
-          width: "76%",
-          height: 360,
+          bottom: isMobile ? -168 : isTablet ? -196 : -240,
+          left: isMobile ? "-12%" : isTablet ? "0%" : "12%",
+          width: isMobile ? "122%" : isTablet ? "104%" : "76%",
+          height: isMobile ? 236 : isTablet ? 286 : 360,
           borderRadius: "50%",
-          border: `16px solid ${withBrandOpacity("primary", 0.2)}`,
+          border: `${isMobile ? 10 : 16}px solid ${withBrandOpacity("primary", 0.2)}`,
           borderTopColor: "transparent",
           borderLeftColor: withBrandOpacity("secondary", 0.14),
           borderRightColor: withBrandOpacity("primary", 0.16),
@@ -66,10 +90,10 @@ export function Hero() {
       <div
         style={{
           position: "absolute",
-          bottom: -22,
+          bottom: isMobile ? -16 : -22,
           left: "52%",
-          width: 500,
-          height: 94,
+          width: isMobile ? 280 : isTablet ? 380 : 500,
+          height: isMobile ? 74 : 94,
           transform: "translateX(-8%)",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.22)} 0%, ${withBrandOpacity("secondary", 0.12)} 38%, transparent 74%)`,
           filter: "blur(24px)",
@@ -84,13 +108,14 @@ export function Hero() {
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.03)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.03)} 1px, transparent 1px)`,
           backgroundSize: "60px 60px",
           pointerEvents: "none",
+          opacity: isMobile ? 0.72 : 1,
         }}
       />
 
       <div
         style={{
-          flex: "1 1 56%",
-          maxWidth: 820,
+          flex: isTablet ? "1 1 auto" : "1 1 56%",
+          maxWidth: isTablet ? "100%" : 820,
           zIndex: 1,
         }}
       >
@@ -102,9 +127,9 @@ export function Hero() {
             background: withBrandOpacity("primary", 0.1),
             border: `1px solid ${withBrandOpacity("primary", 0.25)}`,
             borderRadius: "var(--radius-lg)",
-            padding: "5px 14px",
-            marginBottom: 28,
-            fontSize: 13,
+            padding: isMobile ? "5px 12px" : "5px 14px",
+            marginBottom: isMobile ? 22 : 28,
+            fontSize: isMobile ? 12 : 13,
             color: brandColors.primary,
             fontWeight: fontWeights.semibold,
             opacity: mounted ? 1 : 0,
@@ -121,9 +146,9 @@ export function Hero() {
               key={word}
               style={{
                 ...typography.display,
-                fontSize: "clamp(92px, 9.6vw, 146px)",
+                fontSize: heroHeadlineSize,
                 lineHeight: 0.94,
-                letterSpacing: "-3.6px",
+                letterSpacing: isMobile ? "-2px" : "-3.6px",
                 display: "block",
                 opacity: mounted ? 1 : 0,
                 transform: mounted ? "translateX(0)" : "translateX(-40px)",
@@ -174,6 +199,8 @@ export function Hero() {
                 ...typography.bodyLg,
                 margin: "0 0 22px",
                 maxWidth: "100%",
+                fontSize: isMobile ? 15 : undefined,
+                lineHeight: isMobile ? 1.7 : undefined,
               }}
             >
               <strong
@@ -195,7 +222,7 @@ export function Hero() {
             <div
               style={{
                 display: "flex",
-                gap: 12,
+                gap: isMobile ? 10 : 12,
                 flexWrap: "wrap",
                 alignItems: "center",
               }}
@@ -205,9 +232,10 @@ export function Hero() {
                   background: brandGradients.diagonal,
                   border: "none",
                   color: "white",
-                  padding: "14px 28px",
+                  padding: isMobile ? "12px 22px" : "14px 28px",
                   borderRadius: "var(--radius-sm)",
                   ...typography.button,
+                  fontSize: isMobile ? 13 : undefined,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -236,9 +264,10 @@ export function Hero() {
                   background: withThemeOpacity("surface", 0.72),
                   border: `1px solid ${themeColors.borderStrong}`,
                   color: themeColors.text,
-                  padding: "14px 26px",
+                  padding: isMobile ? "12px 20px" : "14px 26px",
                   borderRadius: "var(--radius-sm)",
                   ...typography.button,
+                  fontSize: isMobile ? 13 : undefined,
                   fontWeight: fontWeights.semibold,
                   cursor: "pointer",
                   display: "flex",
@@ -276,22 +305,31 @@ export function Hero() {
 
       <div
         style={{
-          flex: "1 1 46%",
+          flex: isTablet ? "1 1 auto" : "1 1 46%",
+          width: "100%",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
           position: "relative",
           zIndex: 1,
-          minHeight: 590,
+          minHeight: isMobile ? 320 : isTablet ? 404 : 590,
           opacity: mounted ? 1 : 0,
-          transform: mounted ? "translateX(0)" : "translateX(60px)",
+          transform: mounted
+            ? "translateX(0)"
+            : isTablet
+              ? "translateY(48px)"
+              : "translateX(60px)",
           transition: "opacity 0.9s ease 0.4s, transform 0.9s ease 0.4s",
         }}
       >
         <div
           style={{
             position: "absolute",
-            inset: "16% 6% 12% 18%",
+            inset: isMobile
+              ? "12% 2% 10% 8%"
+              : isTablet
+                ? "14% 4% 10% 12%"
+                : "16% 6% 12% 18%",
             borderRadius: "var(--radius-2xl)",
             background: `radial-gradient(circle at 14% 18%, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), radial-gradient(circle at 84% 78%, ${withBrandOpacity("secondary", 0.18)} 0%, transparent 38%)`,
             filter: "blur(18px)",
@@ -301,8 +339,9 @@ export function Hero() {
         <div
           style={{
             position: "relative",
-            width: 560,
-            height: 460,
+            width: heroVisualWidth,
+            maxWidth: "100%",
+            height: heroVisualHeight,
           }}
         >
           {heroCards.map((card, index) => (
@@ -312,6 +351,7 @@ export function Hero() {
               index={index}
               activeIndex={activeCard}
               total={heroCards.length}
+              compact={isCompactCard}
               onClick={() => setActiveCard(index)}
             />
           ))}

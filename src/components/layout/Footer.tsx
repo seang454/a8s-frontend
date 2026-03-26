@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { siteNavigation } from "@/data/siteNavigation";
 import { useInView } from "@/hooks/useInView";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { fontWeights, typography } from "@/styles/typography";
 
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
@@ -14,9 +15,19 @@ const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.svg";
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const inView = useInView(footerRef, 0.1);
+  const viewportWidth = useViewportWidth();
   const [brandLogoSrc, setBrandLogoSrc] = useState(BRAND_LOGO_SRC);
   const [showSchoolLogo, setShowSchoolLogo] = useState(true);
   const currentYear = new Date().getFullYear();
+  const isTablet = viewportWidth < 960;
+  const isMobile = viewportWidth < 640;
+  const footerPadding = isMobile
+    ? "44px 20px 22px"
+    : isTablet
+      ? "52px 28px 26px"
+      : "56px 36px 28px";
+  const brandLogoWidth = isMobile ? 92 : 112;
+  const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
 
   const columnTransition = (index: number) => ({
     opacity: inView ? 1 : 0,
@@ -31,7 +42,7 @@ export function Footer() {
       style={{
         position: "relative",
         overflow: "hidden",
-        padding: "56px 36px 28px",
+        padding: footerPadding,
         color: "#ffffff",
         background:
           "linear-gradient(110deg, #b30c00 0%, #ec2007 44%, #ff6d1b 100%)",
@@ -58,7 +69,7 @@ export function Footer() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 36,
+            gap: isMobile ? 28 : 36,
             alignItems: "start",
           }}
         >
@@ -67,11 +78,11 @@ export function Footer() {
               <Image
                 src={brandLogoSrc}
                 alt="A8S logo"
-                width={112}
+                width={brandLogoWidth}
                 height={48}
-                sizes="112px"
+                sizes={`${brandLogoWidth}px`}
                 style={{
-                  width: 112,
+                  width: brandLogoWidth,
                   height: "auto",
                   objectFit: "contain",
                   objectPosition: "left center",
@@ -90,7 +101,7 @@ export function Footer() {
                 maxWidth: 250,
                 color: "#ffffff",
                 ...typography.bodyStrong,
-                fontSize: 18,
+                fontSize: isMobile ? 16 : 18,
                 lineHeight: 1.45,
                 fontWeight: fontWeights.bold,
               }}
@@ -171,6 +182,7 @@ export function Footer() {
                 color: "rgba(255,255,255,0.96)",
                 ...typography.body,
                 fontWeight: fontWeights.medium,
+                fontSize: isMobile ? 14 : undefined,
               }}
             >
               Village 13, House No. 40, Street 273,
@@ -187,6 +199,7 @@ export function Footer() {
                 textDecoration: "none",
                 ...typography.body,
                 fontWeight: fontWeights.medium,
+                fontSize: isMobile ? 14 : undefined,
               }}
             >
               info.istad@gmail.com
@@ -201,6 +214,7 @@ export function Footer() {
                 textDecoration: "none",
                 ...typography.body,
                 fontWeight: fontWeights.medium,
+                fontSize: isMobile ? 14 : undefined,
               }}
             >
               (+855) 95-990-910
@@ -225,11 +239,11 @@ export function Footer() {
                 <Image
                   src={SCHOOL_LOGO_SRC}
                   alt="ISTAD logo"
-                  width={176}
+                  width={schoolLogoWidth}
                   height={68}
-                  sizes="176px"
+                  sizes={`${schoolLogoWidth}px`}
                   style={{
-                    width: 176,
+                    width: schoolLogoWidth,
                     height: "auto",
                     objectFit: "contain",
                     objectPosition: "left center",
@@ -245,6 +259,7 @@ export function Footer() {
                 color: "rgba(255,255,255,0.96)",
                 ...typography.body,
                 fontWeight: fontWeights.medium,
+                fontSize: isMobile ? 14 : undefined,
               }}
             >
               Village 13, House No. 40, Street 273,
@@ -258,7 +273,7 @@ export function Footer() {
           style={{
             width: "min(100%, 1068px)",
             height: 1,
-            margin: "50px auto 20px",
+            margin: isMobile ? "34px auto 18px" : "50px auto 20px",
             background: "rgba(255,255,255,0.56)",
           }}
         />
@@ -269,6 +284,7 @@ export function Footer() {
             color: "rgba(255,255,255,0.96)",
             ...typography.body,
             fontWeight: fontWeights.medium,
+            fontSize: isMobile ? 13 : undefined,
           }}
         >
           <p style={{ margin: "0 0 6px" }}>

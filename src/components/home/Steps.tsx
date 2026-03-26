@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { steps } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   brandGradients,
@@ -14,12 +15,20 @@ export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const [activeStep, setActiveStep] = useState<number | null>(null);
+  const viewportWidth = useViewportWidth();
+  const isTablet = viewportWidth < 900;
+  const isMobile = viewportWidth < 640;
+  const sectionPadding = isMobile
+    ? "72px 20px 160px"
+    : isTablet
+      ? "76px 32px 180px"
+      : "80px 80px 200px";
 
   return (
     <section
       ref={sectionRef}
       style={{
-        padding: "80px 80px 200px",
+        padding: sectionPadding,
         position: "relative",
         overflow: "hidden",
       }}
@@ -30,8 +39,8 @@ export function Steps() {
           position: "absolute",
           top: 76,
           right: 52,
-          width: 260,
-          height: 260,
+          width: isMobile ? 180 : 260,
+          height: isMobile ? 180 : 260,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
           filter: "blur(12px)",
@@ -42,8 +51,8 @@ export function Steps() {
         style={{
           color: themeColors.text,
           ...typography.title,
-          margin: "0 0 60px",
-          maxWidth: 380,
+          margin: isMobile ? "0 0 36px" : "0 0 60px",
+          maxWidth: isTablet ? "100%" : 380,
           position: "relative",
           zIndex: 1,
           opacity: inView ? 1 : 0,
@@ -66,26 +75,28 @@ export function Steps() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(2,1fr)",
-          gap: 28,
+          gridTemplateColumns: isTablet ? "1fr" : "repeat(2, minmax(0, 1fr))",
+          gap: isMobile ? 18 : 28,
           position: "relative",
           zIndex: 1,
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: 0,
-            bottom: 0,
-          width: 1,
-          transform: "translateX(-50%)",
-          background:
-              `linear-gradient(180deg, transparent, ${withBrandOpacity("primary", 0.3)} 20%, ${withBrandOpacity("primary", 0.3)} 80%, transparent)`,
-            opacity: inView ? 1 : 0,
-            transition: "opacity 0.8s 0.3s",
-          }}
-        />
+        {!isTablet ? (
+          <div
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: 0,
+              bottom: 0,
+              width: 1,
+              transform: "translateX(-50%)",
+              background:
+                `linear-gradient(180deg, transparent, ${withBrandOpacity("primary", 0.3)} 20%, ${withBrandOpacity("primary", 0.3)} 80%, transparent)`,
+              opacity: inView ? 1 : 0,
+              transition: "opacity 0.8s 0.3s",
+            }}
+          />
+        ) : null}
 
         {steps.map((step, index) => (
           <div
@@ -99,7 +110,13 @@ export function Steps() {
               alignItems: "flex-start",
               gap: 16,
               padding:
-                index % 2 === 0 ? "20px 44px 20px 20px" : "20px 20px 20px 44px",
+                isTablet
+                  ? isMobile
+                    ? "18px"
+                    : "20px 22px"
+                  : index % 2 === 0
+                    ? "20px 44px 20px 20px"
+                    : "20px 20px 20px 44px",
               borderRadius: "var(--radius-md)",
               background:
                 activeStep === index
@@ -194,6 +211,7 @@ export function Steps() {
                     color: themeColors.textSoft,
                     ...typography.bodySm,
                     lineHeight: 1.75,
+                    fontSize: isMobile ? 13 : undefined,
                     margin: 0,
                   }}
                 >

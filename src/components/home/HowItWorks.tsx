@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useInView } from "../../hooks/useInView";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   mixWithTransparent,
@@ -815,9 +816,11 @@ function DesktopFlowDiagram({
 function MobileFlowDiagram({
   activePhase,
   inView,
+  singleColumnSupport,
 }: {
   activePhase: PhaseKey;
   inView: boolean;
+  singleColumnSupport: boolean;
 }) {
   const rollbackActive = activePhase === "rollback";
   const deliveryActive = activePhase === "domain";
@@ -928,9 +931,11 @@ function MobileFlowDiagram({
             {node.id === "pipeline" && (
               <div
                 style={{
-                  margin: "14px 0 0 42px",
+                  margin: singleColumnSupport ? "12px 0 0 28px" : "14px 0 0 42px",
                   display: "grid",
-                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  gridTemplateColumns: singleColumnSupport
+                    ? "1fr"
+                    : "repeat(2, minmax(0, 1fr))",
                   gap: 10,
                 }}
               >
@@ -1112,7 +1117,9 @@ export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, 0.2);
   const [frame, setFrame] = useState(0);
-  const [compactLayout, setCompactLayout] = useState(false);
+  const viewportWidth = useViewportWidth();
+  const compactLayout = viewportWidth < 1040;
+  const isMobile = viewportWidth < 640;
 
   useEffect(() => {
     if (!inView) {
@@ -1126,22 +1133,17 @@ export function HowItWorks() {
     return () => window.clearInterval(intervalId);
   }, [inView]);
 
-  useEffect(() => {
-    const updateLayout = () => setCompactLayout(window.innerWidth < 1040);
-
-    updateLayout();
-    window.addEventListener("resize", updateLayout);
-
-    return () => window.removeEventListener("resize", updateLayout);
-  }, []);
-
   const activePhase = phaseOrder[frame];
 
   return (
     <section
       id="how-it-works"
       ref={sectionRef}
-      style={{ padding: "80px 80px", textAlign: "center", scrollMarginTop: 96 }}
+      style={{
+        padding: isMobile ? "72px 20px" : compactLayout ? "76px 32px" : "80px 80px",
+        textAlign: "center",
+        scrollMarginTop: 96,
+      }}
     >
       <p
         style={{
@@ -1205,10 +1207,10 @@ export function HowItWorks() {
           aria-hidden="true"
           style={{
             position: "absolute",
-            top: -86,
-            left: -28,
-            width: 260,
-            height: 260,
+            top: isMobile ? -54 : -86,
+            left: isMobile ? -36 : -28,
+            width: isMobile ? 180 : 260,
+            height: isMobile ? 180 : 260,
             borderRadius: "50%",
             background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
             filter: "blur(14px)",
@@ -1219,10 +1221,10 @@ export function HowItWorks() {
           aria-hidden="true"
           style={{
             position: "absolute",
-            right: -72,
-            bottom: -92,
-            width: 320,
-            height: 320,
+            right: isMobile ? -48 : -72,
+            bottom: isMobile ? -62 : -92,
+            width: isMobile ? 220 : 320,
+            height: isMobile ? 220 : 320,
             borderRadius: "50%",
             background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 72%)`,
             filter: "blur(16px)",
@@ -1238,7 +1240,7 @@ export function HowItWorks() {
             justifyContent: "space-between",
             alignItems: compactLayout ? "flex-start" : "center",
             flexDirection: compactLayout ? "column" : "row",
-            gap: 12,
+            gap: compactLayout ? 10 : 12,
             marginBottom: compactLayout ? 16 : 18,
           }}
         >
@@ -1297,7 +1299,11 @@ export function HowItWorks() {
 
         <div style={{ position: "relative", zIndex: 1 }}>
           {compactLayout ? (
-            <MobileFlowDiagram activePhase={activePhase} inView={inView} />
+            <MobileFlowDiagram
+              activePhase={activePhase}
+              inView={inView}
+              singleColumnSupport={viewportWidth < 560}
+            />
           ) : (
             <DesktopFlowDiagram activePhase={activePhase} inView={inView} />
           )}

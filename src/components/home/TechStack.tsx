@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { techStack } from "../../data/homeData";
 import { useInView } from "../../hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   themeColors,
@@ -15,8 +16,16 @@ export function TechStack() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const { theme } = useTheme();
+  const viewportWidth = useViewportWidth();
   const [themeAssetsReady, setThemeAssetsReady] = useState(false);
   const items = [...techStack, ...techStack, ...techStack];
+  const isTablet = viewportWidth < 1100;
+  const isMobile = viewportWidth < 720;
+  const sectionPadding = isMobile ? "68px 0" : isTablet ? "76px 0" : "84px 0";
+  const headingPadding = isMobile ? "0 20px" : isTablet ? "0 32px" : "0 80px";
+  const edgeFadeWidth = isMobile ? 72 : isTablet ? 112 : 160;
+  const iconBoxPadding = isMobile ? 10 : 14;
+  const iconSize = isMobile ? 36 : 44;
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -30,7 +39,7 @@ export function TechStack() {
     <section
       ref={sectionRef}
       style={{
-        padding: "84px 0",
+        padding: sectionPadding,
         textAlign: "center",
         overflow: "hidden",
         position: "relative",
@@ -42,8 +51,8 @@ export function TechStack() {
           position: "absolute",
           top: 44,
           left: "-4%",
-          width: 260,
-          height: 260,
+          width: isMobile ? 180 : 260,
+          height: isMobile ? 180 : 260,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.09)} 0%, transparent 72%)`,
           filter: "blur(10px)",
@@ -56,15 +65,22 @@ export function TechStack() {
           position: "absolute",
           right: "-2%",
           bottom: 8,
-          width: 280,
-          height: 280,
+          width: isMobile ? 190 : 280,
+          height: isMobile ? 190 : 280,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.07)} 0%, transparent 74%)`,
           filter: "blur(12px)",
           pointerEvents: "none",
         }}
       />
-      <div style={{ padding: "0 80px", marginBottom: 48, position: "relative", zIndex: 1 }}>
+      <div
+        style={{
+          padding: headingPadding,
+          marginBottom: isMobile ? 34 : 48,
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
         <div
           style={{
             opacity: inView ? 1 : 0,
@@ -100,7 +116,7 @@ export function TechStack() {
             left: 0,
             top: 0,
             bottom: 0,
-            width: 160,
+            width: edgeFadeWidth,
             zIndex: 2,
             background: `linear-gradient(90deg, ${themeColors.background}, transparent)`,
             pointerEvents: "none",
@@ -112,7 +128,7 @@ export function TechStack() {
             right: 0,
             top: 0,
             bottom: 0,
-            width: 160,
+            width: edgeFadeWidth,
             zIndex: 2,
             background: `linear-gradient(270deg, ${themeColors.background}, transparent)`,
             pointerEvents: "none",
@@ -134,7 +150,7 @@ export function TechStack() {
               <div
                 className="tech-icon"
                 style={{
-                  padding: 14,
+                  padding: iconBoxPadding,
                   borderRadius: "var(--radius-md)",
                   background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.42)} 0%, ${withThemeOpacity("surface", 0.26)} 100%)`,
                   border: `1px solid ${themeColors.border}`,
@@ -165,12 +181,12 @@ export function TechStack() {
                       : item.darkSrc ?? item.src
                   }
                   alt={`${item.name} logo`}
-                  width={44}
-                  height={44}
-                  sizes="44px"
+                  width={iconSize}
+                  height={iconSize}
+                  sizes={`${iconSize}px`}
                   style={{
-                    width: 44,
-                    height: 44,
+                    width: iconSize,
+                    height: iconSize,
                     objectFit: "contain",
                   }}
                 />
@@ -178,7 +194,7 @@ export function TechStack() {
               <span
                 style={{
                   ...typography.caption,
-                  fontSize: 12,
+                  fontSize: isMobile ? 11 : 12,
                   color: themeColors.textSoft,
                 }}
               >
