@@ -17,8 +17,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Eric",
-    role: "Frontend Engineer",
-    lane: "Frontend",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Shapes the product experience so every workflow feels faster, clearer, and easier to trust.",
     accent: "#f97316",
@@ -27,8 +27,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Hong",
-    role: "Backend Engineer",
-    lane: "Backend",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Builds the service layer that keeps A8S stable, fast, and ready for real delivery traffic.",
     accent: "#fb7185",
@@ -37,8 +37,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Piseth",
-    role: "Full-Stack Engineer",
-    lane: "Full-Stack",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Connects product and platform work into one smooth path from interface to production system.",
     accent: "#f59e0b",
@@ -47,8 +47,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Ratana",
-    role: "QA Engineer",
-    lane: "QA",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Protects release quality with careful validation, testing confidence, and cleaner launch checks.",
     accent: "#22c55e",
@@ -57,8 +57,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Marineth",
-    role: "UI/UX Designer",
-    lane: "UI/UX",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Crafts the visual language and product flow so the platform feels modern and easy to use.",
     accent: "#ff7a3d",
@@ -67,8 +67,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Peng Seang",
-    role: "Platform Engineer",
-    lane: "Platform",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Improves the internal foundation that powers builds, deployment orchestration, and team scale.",
     accent: "#fb923c",
@@ -77,8 +77,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Taing An",
-    role: "Product Designer",
-    lane: "Product",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Turns product goals into clearer interactions, stronger structure, and more confident user journeys.",
     accent: "#fb7185",
@@ -87,8 +87,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Vith",
-    role: "Cloud Engineer",
-    lane: "Cloud",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Works on infrastructure and environment readiness so delivery remains reliable at every stage.",
     accent: "#38bdf8",
@@ -97,8 +97,8 @@ export const spotlightMembers: AboutPerson[] = [
   },
   {
     name: "Vuthy",
-    role: "Software Engineer",
-    lane: "Software",
+    role: "DevOps Engineer",
+    lane: "DevOps",
     summary:
       "Supports core platform features and helps turn delivery ideas into working product experiences.",
     accent: "#a78bfa",
@@ -174,28 +174,28 @@ export const teamMembers: AboutPerson[] = [
 ];
 
 export const impactStats: AboutImpactStat[] = [
-  { value: "10", label: "Core builders" },
-  { value: "200K", label: "Events processed" },
-  { value: "50K", label: "Build steps" },
-  { value: "10min", label: "Fast setup" },
+  { value: "10", label: "Team Members" },
+  { value: "200K", label: "Active Users" },
+  { value: "50K", label: "Automated Pipelines" },
+  { value: "<10min", label: "Time to Production" },
 ];
 
 export const storyCards: AboutStoryCard[] = [
   {
     title: "Our History",
     description:
-      "A8S started as a student-built platform for simplifying deployment work.",
+      "We built A8S because we felt that pain deep in our souls and knew there had to be a better way.",
     detail:
-      "We turned repetitive release setup into one cleaner path from code to production.",
+      'We poured months into grinding out integrations with ArgoCD and Vault just to create a vibe where everything finally clicks, taking you from "it\'s broken" to "it\'s live" in under 5 minutes.',
     iconKey: "history",
     accent: "#f97316",
   },
   {
     title: "Our Vision",
     description:
-      "We want DevOps to feel accessible, modern, and easier to adopt for every team.",
+      "At A8S, we envision a world where the boundary between development and deployment is invisible.",
     detail:
-      "The goal is a delivery platform that feels simple on day one and reliable at scale.",
+      "Our goal is to create a future where every developer, regardless of infrastructure expertise, can launch complex, secure, and high-availability applications with a single click.",
     iconKey: "vision",
     accent: "#fb923c",
     reverse: true,
@@ -203,9 +203,9 @@ export const storyCards: AboutStoryCard[] = [
   {
     title: "Our Mission",
     description:
-      "We build automation that helps teams ship faster with visibility and rollback confidence.",
+      "To empower developers by removing the friction between code and production.",
     detail:
-      "Every A8S flow is designed to reduce manual work and make releases feel safer.",
+      "We strive to provide a unified, automated ecosystem where complex infrastructure, from Kubernetes orchestration to secure secret management, is handled seamlessly, allowing teams to focus entirely on building and scaling great software.",
     iconKey: "mission",
     accent: "#ff6b2c",
   },

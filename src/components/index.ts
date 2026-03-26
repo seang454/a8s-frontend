@@ -1,3 +1,4 @@
+export { default as ScrollStack, ScrollStackItem } from "./ScrollStack";
 export * from "./home";
 export * from "./layout";
 export * from "./about";

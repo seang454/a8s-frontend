@@ -1,9 +1,11 @@
 "use client";
 
 import { HeartHandshake, Sparkles, Users } from "lucide-react";
+import { useRef } from "react";
 import { CursorGlow, Particles } from "@/components/home";
 import { LocalizedText } from "@/components/LocalizedText";
 import { Footer, Navbar } from "@/components/layout";
+import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   themeColors,
@@ -12,6 +14,7 @@ import {
 } from "@/styles/colors";
 import { typography } from "@/styles/typography";
 import { AboutHero } from "./AboutHero";
+import { AboutPageStyles } from "./AboutPageStyles";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
@@ -21,6 +24,8 @@ export function AboutPageContent() {
   const viewportWidth = useViewportWidth();
   const isTablet = viewportWidth < 1024;
   const isMobile = viewportWidth < 640;
+  const footerBadgeRef = useRef<HTMLDivElement>(null);
+  const footerBadgeInView = useInView(footerBadgeRef, 0.2);
 
   return (
     <main
@@ -32,6 +37,7 @@ export function AboutPageContent() {
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.03)} 20%, ${themeColors.background} 48%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
       }}
     >
+      <AboutPageStyles />
       <CursorGlow />
       <Particles />
       <Navbar />
@@ -109,10 +115,13 @@ export function AboutPageContent() {
         />
 
         <div
+          ref={footerBadgeRef}
+          className={footerBadgeInView ? "about-page-reveal is-visible" : "about-page-reveal"}
           style={{
-            marginTop: isMobile ? 38 : 54,
+            marginTop: isMobile ? 54 : 80,
             display: "flex",
             justifyContent: "center",
+            ["--about-reveal-delay" as string]: "120ms",
           }}
         >
           <div

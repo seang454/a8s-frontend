@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { HeroCardData } from "@/types/homeData";
 
 export type LocalizedTextProps = {
@@ -25,4 +25,28 @@ export type GuideMascotProps = {
   className?: string;
   greetingText?: string;
   style?: CSSProperties;
+};
+
+export type ScrollStackItemProps = {
+  children: ReactNode;
+  itemClassName?: string;
+  itemStyle?: CSSProperties;
+};
+
+export type ScrollStackProps = {
+  children: ReactNode;
+  className?: string;
+  itemDistance?: number;
+  itemScale?: number;
+  itemStackDistance?: number;
+  stackPosition?: string | number;
+  scaleEndPosition?: string | number;
+  baseScale?: number;
+  rotationAmount?: number;
+  blurAmount?: number;
+  useWindowScroll?: boolean;
+  topPadding?: string;
+  bottomPadding?: string;
+  sidePadding?: string;
+  onStackComplete?: () => void;
 };

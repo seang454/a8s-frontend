@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import { X } from "lucide-react";
+import { GuideMascot } from "@/components/home";
 import type { AboutHeroSpotlightPanelProps } from "@/types/about";
 import { brandColors, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 import {
+  getAboutHeroGreeting,
   getAboutHeroInitials,
   getAboutHeroLane,
   getAboutHeroSummary,
@@ -21,6 +23,86 @@ export function AboutHeroSpotlightPanel({
 }: AboutHeroSpotlightPanelProps) {
   const lane = getAboutHeroLane(person);
   const summary = getAboutHeroSummary(person);
+  const greetingText = getAboutHeroGreeting(person);
+  const spotlightImageWidth = isMobile ? 108 : isTablet ? 140 : 184;
+  const mascotCard = (
+    <div
+      className="about-editorial-mascot-card"
+      style={{
+        padding: isMobile ? "14px 12px 12px" : "16px 14px 14px",
+        borderRadius: "var(--radius-lg)",
+        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+        background: `linear-gradient(180deg, ${withThemeOpacity("surface", 0.52)} 0%, ${withBrandOpacity("primary", 0.06)} 100%)`,
+        minHeight: isMobile ? 186 : 214,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        <div
+          style={{
+            ...typography.caption,
+            fontWeight: fontWeights.semibold,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            color: withThemeOpacity("text", 0.54),
+          }}
+        >
+          <span lang="en">Mascot intro</span>
+        </div>
+        <div
+          style={{
+            ...typography.caption,
+            fontWeight: fontWeights.semibold,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: person.accent,
+          }}
+        >
+          <span lang="en">{person.role}</span>
+        </div>
+      </div>
+
+      <div className="about-editorial-mascot-stage">
+        <div className="about-editorial-mascot-pop-wrap">
+          <div className="about-editorial-mascot-bomb" aria-hidden="true">
+            <span className="about-editorial-mascot-bomb-core" />
+            <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-left" />
+            <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-center" />
+            <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-right" />
+            <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-far-left" />
+            <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-far-right" />
+            <span className="about-editorial-mascot-ring" />
+          </div>
+          <GuideMascot
+            autoHideMs={4200}
+            autoMessageKey={person.name}
+            autoShowMessage
+            className="about-spotlight-mascot"
+            greetingText={greetingText}
+          />
+        </div>
+      </div>
+
+      <div
+        style={{
+          marginTop: 4,
+          color: withThemeOpacity("text", 0.58),
+          ...typography.caption,
+          fontWeight: fontWeights.medium,
+          letterSpacing: "0.04em",
+          textAlign: "center",
+        }}
+      >
+        <span lang="en">Click the mascot to replay the intro.</span>
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -98,15 +180,15 @@ export function AboutHeroSpotlightPanel({
         onClick={onClose}
         style={{
           position: "absolute",
-          right: isMobile ? 12 : 16,
-          top: isMobile ? 12 : 16,
+          right: isMobile ? 8 : 10,
+          top: isMobile ? 8 : 10,
           zIndex: 2,
-          width: isMobile ? 34 : 38,
-          height: isMobile ? 34 : 38,
+          width: isMobile ? 30 : 32,
+          height: isMobile ? 30 : 32,
           borderRadius: "999px",
           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-          background: withThemeOpacity("surfaceStrong", 0.66),
-          color: withThemeOpacity("text", 0.68),
+          background: withThemeOpacity("surfaceStrong", 0.58),
+          color: withThemeOpacity("text", 0.58),
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -115,7 +197,7 @@ export function AboutHeroSpotlightPanel({
           WebkitBackdropFilter: "blur(12px)",
         }}
       >
-        <X size={isMobile ? 16 : 18} strokeWidth={2.2} />
+        <X size={isMobile ? 14 : 15} strokeWidth={2.2} />
       </button>
 
       <div
@@ -124,10 +206,10 @@ export function AboutHeroSpotlightPanel({
           zIndex: 1,
           display: "grid",
           gridTemplateColumns: isMobile
-            ? "94px minmax(0, 1fr)"
+            ? `${spotlightImageWidth}px minmax(0, 1fr)`
             : isTablet
-              ? "120px minmax(0, 1fr)"
-              : "156px minmax(0, 1.35fr) minmax(200px, 0.9fr)",
+              ? `${spotlightImageWidth}px minmax(0, 1fr)`
+              : `${spotlightImageWidth}px minmax(0, 1.25fr) minmax(210px, 0.92fr)`,
           gap: isMobile ? 14 : isTablet ? 18 : 24,
           alignItems: "stretch",
         }}
@@ -135,7 +217,7 @@ export function AboutHeroSpotlightPanel({
         <div
           style={{
             position: "relative",
-            width: isMobile ? 94 : isTablet ? 120 : 156,
+            width: spotlightImageWidth,
             aspectRatio: "0.76 / 1",
             overflow: "hidden",
             background: withThemeOpacity("surface", 0.72),
@@ -159,7 +241,7 @@ export function AboutHeroSpotlightPanel({
               fill
               src={person.imageSrc}
               alt={person.name}
-              sizes={isMobile ? "94px" : isTablet ? "120px" : "156px"}
+              sizes={`${spotlightImageWidth}px`}
               style={{ objectFit: "cover" }}
             />
           ) : (
@@ -232,7 +314,7 @@ export function AboutHeroSpotlightPanel({
               gap: 8,
             }}
           >
-            {[lane, "A8S Core Team", `Member ${String(position + 1).padStart(2, "0")}`].map(
+            {[person.role, "A8S Core Team", `Member ${String(position + 1).padStart(2, "0")}`].map(
               (tag) => (
                 <span
                   key={tag}
@@ -262,7 +344,7 @@ export function AboutHeroSpotlightPanel({
               color: themeColors.text,
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 26 : isTablet ? 34 : 42,
-              lineHeight: 0.92,
+              lineHeight: 1.02,
               fontWeight: fontWeights.black,
               letterSpacing: "-0.05em",
             }}
@@ -272,11 +354,11 @@ export function AboutHeroSpotlightPanel({
 
           <div
             style={{
-              marginTop: 6,
+              marginTop: 8,
               color: "#ffffff",
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 12 : 13,
-              lineHeight: 1.2,
+              lineHeight: 1.35,
               fontWeight: fontWeights.semibold,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
@@ -298,6 +380,16 @@ export function AboutHeroSpotlightPanel({
           >
             <span lang="en">{summary}</span>
           </p>
+
+          {isMobile ? (
+            <div
+              style={{
+                marginTop: 16,
+              }}
+            >
+              {mascotCard}
+            </div>
+          ) : null}
         </div>
 
         {!isMobile ? (
@@ -309,13 +401,16 @@ export function AboutHeroSpotlightPanel({
               alignContent: "start",
             }}
           >
+            {mascotCard}
             {[
-              { label: "Current Lane", value: lane },
+              { label: "Role", value: person.role },
+              ...(lane && lane !== person.role
+                ? [{ label: "Current Lane", value: lane }]
+                : []),
               {
                 label: "Selected",
                 value: `${String(position + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
               },
-              { label: "Interaction", value: "Click portraits" },
             ].map((item) => (
               <div
                 key={item.label}

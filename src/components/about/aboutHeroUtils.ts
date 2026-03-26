@@ -20,6 +20,10 @@ export function getAboutHeroSummary(person: AboutPerson) {
   );
 }
 
+export function getAboutHeroGreeting(person: AboutPerson) {
+  return `Meet ${person.name}. ${person.role}.`;
+}
+
 export function getAboutHeroCardMetrics(
   index: number,
   isMobile: boolean,

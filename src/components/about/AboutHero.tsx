@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -17,21 +17,141 @@ export function AboutHero() {
   const isTablet = viewportWidth < 1024;
   const total = spotlightMembers.length;
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
+  const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
+  const ignoreScrollCloseUntilRef = useRef(0);
+  const lastScrollYRef = useRef(0);
+  const closeTimeoutRef = useRef<number | null>(null);
+  const visibleMemberIndex =
+    activeMemberIndex !== null ? activeMemberIndex : closingMemberIndex;
   const activeMember =
     activeMemberIndex === null
       ? null
       : (spotlightMembers[
           Math.min(Math.max(activeMemberIndex, 0), spotlightMembers.length - 1)
         ] ?? null);
+  const spotlightMember =
+    visibleMemberIndex === null
+      ? null
+      : (spotlightMembers[
+          Math.min(Math.max(visibleMemberIndex, 0), spotlightMembers.length - 1)
+        ] ?? null);
+  const isSpotlightClosing =
+    activeMemberIndex === null && closingMemberIndex !== null;
+  const hasVisibleSpotlight = spotlightMember !== null;
+
+  const clearCloseTimeout = useCallback(() => {
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+  }, []);
+
+  const requestCloseSpotlight = useCallback(() => {
+    if (visibleMemberIndex === null || isSpotlightClosing) {
+      return;
+    }
+
+    clearCloseTimeout();
+    setActiveMemberIndex(null);
+    setClosingMemberIndex(visibleMemberIndex);
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setClosingMemberIndex(null);
+      closeTimeoutRef.current = null;
+    }, 320);
+  }, [clearCloseTimeout, isSpotlightClosing, visibleMemberIndex]);
+
+  const handleSelectMember = useCallback((index: number) => {
+    if (activeMemberIndex === index && !isSpotlightClosing) {
+      requestCloseSpotlight();
+      return;
+    }
+
+    clearCloseTimeout();
+    setClosingMemberIndex(null);
+    setActiveMemberIndex(index);
+  }, [
+    activeMemberIndex,
+    clearCloseTimeout,
+    isSpotlightClosing,
+    requestCloseSpotlight,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimeout();
+    };
+  }, [clearCloseTimeout]);
+
+  useEffect(() => {
+    if (!activeMember || !spotlightRef.current) {
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    lastScrollYRef.current = window.scrollY;
+    ignoreScrollCloseUntilRef.current =
+      performance.now() + (prefersReducedMotion ? 160 : 950);
+
+    const frameId = window.requestAnimationFrame(() => {
+      spotlightRef.current?.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "center",
+        inline: "nearest",
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [activeMember]);
+
+  useEffect(() => {
+    if (!activeMember) {
+      return;
+    }
+
+    const handleScroll = () => {
+      const nextScrollY = window.scrollY;
+
+      if (performance.now() < ignoreScrollCloseUntilRef.current) {
+        lastScrollYRef.current = nextScrollY;
+        return;
+      }
+
+      if (nextScrollY > lastScrollYRef.current + 8) {
+        requestCloseSpotlight();
+      }
+
+      lastScrollYRef.current = nextScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [activeMember, requestCloseSpotlight]);
 
   return (
-    <section style={{ position: "relative", overflow: "hidden" }}>
+    <section
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        width: "100vw",
+        marginLeft: "calc(50% - 50vw)",
+        marginRight: "calc(50% - 50vw)",
+      }}
+    >
       <AboutHeroStyles />
 
       <div
         style={{
           position: "relative",
           paddingBottom: isMobile ? 42 : 58,
+          paddingInline: isMobile ? 20 : isTablet ? 32 : 48,
         }}
       >
         <div
@@ -94,6 +214,12 @@ export function AboutHero() {
             maxWidth: 860,
             margin: "0 auto",
             textAlign: "center",
+            filter: hasVisibleSpotlight ? "blur(10px)" : "none",
+            opacity: hasVisibleSpotlight ? 0.26 : 1,
+            transform: hasVisibleSpotlight ? "scale(0.99)" : "scale(1)",
+            transition:
+              "filter 0.28s ease, opacity 0.28s ease, transform 0.28s ease",
+            pointerEvents: hasVisibleSpotlight ? "none" : "auto",
           }}
         >
           <div
@@ -234,9 +360,16 @@ export function AboutHero() {
             position: "relative",
             zIndex: 1,
             marginTop: isMobile ? 42 : 58,
-            width: isMobile ? "100%" : "90%",
+            width: "100%",
             marginInline: "auto",
+            maxWidth: 1680,
             paddingInline: isMobile ? 2 : 0,
+            filter: hasVisibleSpotlight ? "blur(12px)" : "none",
+            opacity: hasVisibleSpotlight ? 0.24 : 1,
+            transform: hasVisibleSpotlight ? "scale(0.986)" : "scale(1)",
+            transition:
+              "filter 0.28s ease, opacity 0.28s ease, transform 0.28s ease",
+            pointerEvents: hasVisibleSpotlight ? "none" : "auto",
           }}
         >
           <div
@@ -258,35 +391,60 @@ export function AboutHero() {
                 index={index}
                 isMobile={isMobile}
                 isTablet={isTablet}
-                isActive={activeMember?.name === person.name}
-                onSelect={() =>
-                  setActiveMemberIndex((current) =>
-                    current === index ? null : index,
-                  )
-                }
+                isActive={spotlightMember?.name === person.name}
+                onSelect={() => handleSelectMember(index)}
               />
             ))}
           </div>
         </div>
 
-        {activeMember ? (
-          <div
-            style={{
-              position: "relative",
-              zIndex: 1,
-              width: isMobile ? "100%" : "90%",
-              margin: `${isMobile ? 18 : 24}px auto 0`,
-            }}
-          >
-            <AboutHeroSpotlightPanel
-              person={activeMember}
-              position={activeMemberIndex ?? 0}
-              total={total}
-              isMobile={isMobile}
-              isTablet={isTablet}
-              onClose={() => setActiveMemberIndex(null)}
+        {spotlightMember ? (
+          <>
+            <button
+              type="button"
+              className={
+                isSpotlightClosing
+                  ? "about-editorial-spotlight-backdrop is-exiting"
+                  : "about-editorial-spotlight-backdrop"
+              }
+              aria-label="Close member spotlight"
+              onClick={requestCloseSpotlight}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 20,
+                border: 0,
+                padding: 0,
+                margin: 0,
+                cursor: "pointer",
+              }}
             />
-          </div>
+            <div
+              ref={spotlightRef}
+              className={
+                isSpotlightClosing
+                  ? "about-editorial-spotlight-wrap is-exiting"
+                  : "about-editorial-spotlight-wrap"
+              }
+              style={{
+                position: "relative",
+                zIndex: 21,
+                width: "100%",
+                maxWidth: 1680,
+                margin: `${isMobile ? 18 : 24}px auto 0`,
+              }}
+            >
+              <AboutHeroSpotlightPanel
+                key={`${spotlightMember.name}-${isSpotlightClosing ? "closing" : "open"}`}
+                person={spotlightMember}
+                position={visibleMemberIndex ?? 0}
+                total={total}
+                isMobile={isMobile}
+                isTablet={isTablet}
+                onClose={requestCloseSpotlight}
+              />
+            </div>
+          </>
         ) : null}
       </div>
     </section>

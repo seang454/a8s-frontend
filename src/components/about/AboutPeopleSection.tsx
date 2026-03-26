@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
@@ -23,16 +24,28 @@ function getInitials(name: string) {
     .join("");
 }
 
-function CircleAvatar({ person, size }: { person: AboutPerson; size: number }) {
+function CircleAvatar({
+  person,
+  size,
+  inView,
+  index,
+}: {
+  person: AboutPerson;
+  size: number;
+  inView: boolean;
+  index: number;
+}) {
   const [imageFailed, setImageFailed] = useState(false);
   const initials = getInitials(person.name);
 
   return (
     <div
+      className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
       style={{
         display: "grid",
         justifyItems: "center",
         gap: 10,
+        ["--about-reveal-delay" as string]: `${index * 80}ms`,
       }}
     >
       <div
@@ -130,16 +143,20 @@ export function AboutPeopleSection({
   const isTablet = viewportWidth < 1024;
   const isMobile = viewportWidth < 640;
   const avatarSize = isMobile ? 78 : isTablet ? 90 : 98;
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, 0.16);
 
   return (
-    <section style={{ marginTop: isMobile ? 46 : 64 }}>
+    <section ref={sectionRef} style={{ marginTop: isMobile ? 56 : 80 }}>
       <div
+        className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
         style={{
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
           gap: 10,
           marginBottom: 22,
+          ["--about-reveal-delay" as string]: "60ms",
         }}
       >
         <Icon size={18} color={brandColors.primary} />
@@ -166,8 +183,14 @@ export function AboutPeopleSection({
           justifyItems: "center",
         }}
       >
-        {people.map((person) => (
-          <CircleAvatar key={person.name} person={person} size={avatarSize} />
+        {people.map((person, index) => (
+          <CircleAvatar
+            key={person.name}
+            person={person}
+            size={avatarSize}
+            inView={inView}
+            index={index}
+          />
         ))}
       </div>
     </section>
