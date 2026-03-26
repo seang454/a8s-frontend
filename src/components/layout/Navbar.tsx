@@ -78,6 +78,11 @@ export function Navbar() {
   const showLanguage = viewportWidth >= 360;
   const showSignIn = viewportWidth >= 940 && !useMobileMenu;
   const navbarControlSize = useMobileMenu ? 38 : 40;
+  const restingNavbarWidth = useMobileMenu
+    ? "calc(100vw - 16px)"
+    : useCompactNavbar
+      ? "min(92vw, 1080px)"
+      : "80%";
   const navGlassBlur = scrolled
     ? "blur(48px) saturate(180%) brightness(0.58)"
     : "blur(44px) saturate(175%) brightness(0.64)";
@@ -612,17 +617,15 @@ export function Navbar() {
     <nav
       style={{
         position: "fixed",
-        top: 18,
+        top: scrolled ? 0 : 18,
         left: 0,
         right: 0,
-        width: useMobileMenu
-          ? "calc(100vw - 16px)"
-          : useCompactNavbar
-            ? "min(92vw, 1080px)"
-            : "80%",
+        width: scrolled ? "100%" : restingNavbarWidth,
         margin: "0 auto",
         zIndex: 200,
         animation: "nav-drop 0.5s ease both",
+        transition:
+          "top 0.34s cubic-bezier(.22, 1, .36, 1), width 0.34s cubic-bezier(.22, 1, .36, 1)",
       }}
     >
       <div
@@ -633,7 +636,7 @@ export function Navbar() {
             : useCompactNavbar
               ? "12px 14px 10px"
               : "8px 14px",
-          borderRadius: "var(--radius-2xl)",
+          borderRadius: scrolled ? 0 : "var(--radius-2xl)",
           background: navPillBackground,
           backdropFilter: navGlassBlur,
           WebkitBackdropFilter: navGlassBlur,
@@ -642,6 +645,8 @@ export function Navbar() {
             `0 12px 26px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
           overflow: "visible",
           isolation: "isolate",
+          transition:
+            "border-radius 0.34s cubic-bezier(.22, 1, .36, 1), padding 0.34s cubic-bezier(.22, 1, .36, 1), border-color 0.34s ease, box-shadow 0.34s ease",
         }}
       >
         <div
@@ -649,21 +654,23 @@ export function Navbar() {
           style={{
             position: "absolute",
             inset: 0,
-            borderRadius: "var(--radius-2xl)",
+            borderRadius: scrolled ? 0 : "var(--radius-2xl)",
             pointerEvents: "none",
             background: navBackdropLayerBackground,
             backdropFilter: navGlassBlur,
             WebkitBackdropFilter: navGlassBlur,
+            transition: "border-radius 0.34s cubic-bezier(.22, 1, .36, 1)",
           }}
         />
         <div
           style={{
             position: "absolute",
             inset: 0,
-            borderRadius: "var(--radius-2xl)",
+            borderRadius: scrolled ? 0 : "var(--radius-2xl)",
             pointerEvents: "none",
             background:
               `linear-gradient(120deg, rgb(255 255 255 / 0.04) 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("background", 0.18)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.12)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 30%)`,
+            transition: "border-radius 0.34s cubic-bezier(.22, 1, .36, 1)",
           }}
         />
 
