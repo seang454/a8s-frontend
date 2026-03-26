@@ -14,6 +14,29 @@ import {
 import { fontWeights, typography } from "@/styles/typography";
 import { spotlightMembers, type AboutPerson } from "../../data/aboutData";
 
+const memberSpotlightSummaries: Record<string, string> = {
+  "DevOps Engineer":
+    "Keeps release automation, platform reliability, and production flow moving smoothly across A8S.",
+  "Frontend Engineer":
+    "Shapes the product experience so every workflow feels faster, clearer, and easier to trust.",
+  "Backend Engineer":
+    "Builds the service layer that keeps A8S stable, fast, and ready for real delivery traffic.",
+  "Full-Stack Engineer":
+    "Connects product and platform work into one smooth path from interface to production system.",
+  "QA Engineer":
+    "Protects release quality with careful validation, testing confidence, and cleaner launch checks.",
+  "UI/UX Designer":
+    "Crafts the visual language and product flow so the platform feels modern and easy to use.",
+  "Platform Engineer":
+    "Improves the internal foundation that powers builds, deployment orchestration, and team scale.",
+  "Product Designer":
+    "Turns product goals into clearer interactions, stronger structure, and more confident user journeys.",
+  "Cloud Engineer":
+    "Works on infrastructure and environment readiness so delivery remains reliable at every stage.",
+  "Software Engineer":
+    "Supports core platform features and helps turn delivery ideas into working product experiences.",
+};
+
 function getInitials(name: string) {
   return name
     .split(" ")
@@ -23,17 +46,28 @@ function getInitials(name: string) {
     .join("");
 }
 
+function getMemberSpotlightSummary(person: AboutPerson) {
+  return (
+    memberSpotlightSummaries[person.role] ??
+    `${person.name} helps drive ${person.role.toLowerCase()} work across the A8S team.`
+  );
+}
+
+function getMemberSpotlightLane(role: string) {
+  return role.replace(/\s+(Engineer|Designer)$/i, "");
+}
+
 function getCardMetrics(index: number, isMobile: boolean, isTablet: boolean) {
-  const desktopHeights = [296, 258, 318, 244, 288, 268, 312, 238, 282, 252];
-  const tabletHeights = [268, 236, 288, 226, 258, 244, 282, 222, 252, 232];
-  const mobileHeights = [238, 214, 252, 206, 232, 220, 246, 202, 228, 212];
+  const desktopHeights = [338, 296, 362, 284, 328, 304, 354, 276, 322, 292];
+  const tabletHeights = [294, 258, 316, 248, 286, 268, 308, 242, 280, 254];
+  const mobileHeights = [252, 228, 270, 218, 244, 232, 264, 212, 240, 224];
 
   const desktopShifts = [0, 36, 8, 44, 12, 34, 6, 46, 18, 30];
   const tabletShifts = [0, 28, 6, 34, 10, 24, 4, 36, 12, 20];
   const mobileShifts = [0, 18, 4, 22, 8, 16, 4, 20, 8, 14];
 
   return {
-    width: isMobile ? 118 : isTablet ? 126 : 98,
+    width: isMobile ? 126 : isTablet ? 144 : 106,
     height: isMobile
       ? mobileHeights[index % mobileHeights.length]
       : isTablet
@@ -52,21 +86,28 @@ function HeroMemberCard({
   index,
   isMobile,
   isTablet,
+  isActive,
+  onSelect,
 }: {
   person: AboutPerson;
   index: number;
   isMobile: boolean;
   isTablet: boolean;
+  isActive: boolean;
+  onSelect: () => void;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const initials = getInitials(person.name);
   const { width, height, shift } = getCardMetrics(index, isMobile, isTablet);
 
   return (
-    <article
-      className="about-editorial-card"
+    <button
+      type="button"
+      className={`about-editorial-card${isActive ? " is-active" : ""}`}
       aria-label={`${person.name} ${person.role}`}
+      aria-pressed={isActive}
       title={person.name}
+      onClick={onSelect}
       style={{
         position: "relative",
         flex: "0 0 auto",
@@ -77,6 +118,11 @@ function HeroMemberCard({
         background: withThemeOpacity("surfaceStrong", 0.92),
         animationDelay: `${index * 80}ms`,
         ["--about-editorial-shift" as string]: `${shift}px`,
+        appearance: "none",
+        border: 0,
+        padding: 0,
+        textAlign: "left",
+        cursor: "pointer",
       }}
     >
       {person.imageSrc && !imageFailed ? (
@@ -86,10 +132,10 @@ function HeroMemberCard({
           alt={person.name}
           sizes={
             isMobile
-              ? "118px"
+              ? "126px"
               : isTablet
-                ? "126px"
-                : "(max-width: 1440px) 98px, 98px"
+                ? "144px"
+                : "(max-width: 1440px) 106px, 106px"
           }
           className="about-editorial-image"
           style={{
@@ -178,11 +224,11 @@ function HeroMemberCard({
         className="about-editorial-copy"
         style={{
           position: "absolute",
-          left: 12,
-          right: 12,
-          bottom: 14,
+          left: 14,
+          right: 14,
+          bottom: 16,
           opacity: 0,
-          transform: "translateY(14px)",
+          transform: "translateY(18px)",
           pointerEvents: "none",
         }}
       >
@@ -190,11 +236,11 @@ function HeroMemberCard({
           style={{
             color: "#ffffff",
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-            fontSize: Math.max(12, width * 0.13),
-            lineHeight: 1.08,
-            fontWeight: fontWeights.semibold,
+            fontSize: Math.max(13, width * 0.135),
+            lineHeight: 1.02,
+            fontWeight: fontWeights.bold,
             letterSpacing: "-0.02em",
-            textShadow: "0 4px 16px rgb(0 0 0 / 0.28)",
+            textShadow: "0 6px 18px rgb(0 0 0 / 0.34)",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -204,21 +250,21 @@ function HeroMemberCard({
         </div>
         <div
           style={{
-            marginTop: 4,
+            marginTop: 5,
             color: person.accent,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-            fontSize: Math.max(9, width * 0.09),
-            lineHeight: 1.2,
+            fontSize: Math.max(10, width * 0.092),
+            lineHeight: 1.15,
             fontWeight: fontWeights.semibold,
-            letterSpacing: "0.1em",
+            letterSpacing: "0.12em",
             textTransform: "uppercase",
-            textShadow: "0 3px 12px rgb(0 0 0 / 0.2)",
+            textShadow: "0 4px 14px rgb(0 0 0 / 0.24)",
           }}
         >
           <span lang="en">{person.role}</span>
         </div>
       </div>
-    </article>
+    </button>
   );
 }
 
@@ -227,6 +273,11 @@ export function AboutHero() {
   const isMobile = viewportWidth < 640;
   const isTablet = viewportWidth < 1024;
   const total = spotlightMembers.length;
+  const [activeMemberIndex, setActiveMemberIndex] = useState(0);
+  const activeMember =
+    spotlightMembers[
+      Math.min(Math.max(activeMemberIndex, 0), spotlightMembers.length - 1)
+    ] ?? spotlightMembers[0];
 
   return (
     <section style={{ position: "relative", overflow: "hidden" }}>
@@ -275,6 +326,17 @@ export function AboutHero() {
           }
         }
 
+        @keyframes about-editorial-spotlight-in {
+          0% {
+            opacity: 0;
+            transform: translateY(14px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
         .about-editorial-badge {
           opacity: 0;
           animation: about-editorial-badge-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
@@ -310,6 +372,7 @@ export function AboutHero() {
           opacity: 0;
           animation: about-editorial-card-in 0.86s cubic-bezier(0.22, 1, 0.36, 1) forwards;
           box-shadow: 0 12px 24px rgb(0 0 0 / 0.08);
+          outline: none;
         }
 
         .about-editorial-strip {
@@ -321,35 +384,43 @@ export function AboutHero() {
         }
 
         @media (hover: hover) and (pointer: fine) {
-          .about-editorial-card:hover {
+          .about-editorial-card:hover,
+          .about-editorial-card.is-active {
             z-index: 2;
             transform: translateY(calc(var(--about-editorial-shift, 0px) - 12px)) scale(1.022);
             box-shadow: 0 18px 30px rgb(0 0 0 / 0.14);
           }
 
-          .about-editorial-card:hover .about-editorial-image {
+          .about-editorial-card:hover .about-editorial-image,
+          .about-editorial-card.is-active .about-editorial-image {
             transform: scale(1.09);
             filter: saturate(1.02) brightness(0.88) contrast(1.06);
           }
 
-          .about-editorial-card:hover .about-editorial-overlay {
+          .about-editorial-card:hover .about-editorial-overlay,
+          .about-editorial-card.is-active .about-editorial-overlay {
             opacity: 0.68;
           }
 
-          .about-editorial-card:hover .about-editorial-bottom-glow {
+          .about-editorial-card:hover .about-editorial-bottom-glow,
+          .about-editorial-card.is-active .about-editorial-bottom-glow {
             opacity: 0.9;
           }
 
           .about-editorial-card:hover .about-editorial-accent,
-          .about-editorial-card:hover .about-editorial-copy {
+          .about-editorial-card:hover .about-editorial-copy,
+          .about-editorial-card.is-active .about-editorial-accent,
+          .about-editorial-card.is-active .about-editorial-copy {
             opacity: 1;
           }
 
-          .about-editorial-card:hover .about-editorial-copy {
+          .about-editorial-card:hover .about-editorial-copy,
+          .about-editorial-card.is-active .about-editorial-copy {
             transform: translateY(0);
           }
 
-          .about-editorial-card:hover .about-editorial-index {
+          .about-editorial-card:hover .about-editorial-index,
+          .about-editorial-card.is-active .about-editorial-index {
             opacity: 0;
             transform: translateY(-6px);
           }
@@ -370,12 +441,23 @@ export function AboutHero() {
           }
         }
 
+        .about-editorial-card:focus-visible {
+          box-shadow:
+            0 0 0 2px ${withBrandOpacity("primary", 0.72)},
+            0 16px 28px rgb(0 0 0 / 0.12);
+        }
+
+        .about-editorial-spotlight-panel {
+          animation: about-editorial-spotlight-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .about-editorial-badge,
           .about-editorial-title-word,
           .about-editorial-sub,
           .about-editorial-count,
-          .about-editorial-card {
+          .about-editorial-card,
+          .about-editorial-spotlight-panel {
             animation: none !important;
             opacity: 1 !important;
             transform: none !important;
@@ -599,6 +681,8 @@ export function AboutHero() {
             position: "relative",
             zIndex: 1,
             marginTop: isMobile ? 42 : 58,
+            width: isMobile ? "100%" : "90%",
+            marginInline: "auto",
             paddingInline: isMobile ? 2 : 0,
           }}
         >
@@ -608,8 +692,8 @@ export function AboutHero() {
               display: "flex",
               gap: isMobile ? 8 : 10,
               alignItems: "flex-end",
-              justifyContent: isTablet ? "flex-start" : "center",
-              overflowX: isTablet ? "auto" : "visible",
+              justifyContent: isTablet || viewportWidth < 1280 ? "flex-start" : "center",
+              overflowX: isTablet || viewportWidth < 1280 ? "auto" : "visible",
               paddingBottom: 12,
             }}
           >
@@ -620,10 +704,380 @@ export function AboutHero() {
                 index={index}
                 isMobile={isMobile}
                 isTablet={isTablet}
+                isActive={activeMember?.name === person.name}
+                onSelect={() => setActiveMemberIndex(index)}
               />
             ))}
           </div>
         </div>
+
+        {activeMember ? (
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              width: isMobile ? "100%" : "90%",
+              margin: `${isMobile ? 18 : 24}px auto 0`,
+            }}
+          >
+            <div
+              key={activeMember.name}
+              className="about-editorial-spotlight-panel"
+              style={{
+                position: "relative",
+                overflow: "hidden",
+                padding: isMobile ? "16px" : isTablet ? "18px 20px" : "22px 24px",
+                borderRadius: "var(--radius-2xl)",
+                border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withBrandOpacity("primary", 0.08)} 48%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
+                boxShadow: `0 16px 34px ${withThemeOpacity("shadow", 0.08)}`,
+                backdropFilter: "blur(18px)",
+                WebkitBackdropFilter: "blur(18px)",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.05)} 100%)`,
+                  pointerEvents: "none",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: 18,
+                  right: 18,
+                  top: 0,
+                  height: 2,
+                  background: `linear-gradient(90deg, transparent 0%, ${activeMember.accent} 22%, ${brandColors.primary} 72%, transparent 100%)`,
+                  opacity: 0.9,
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  right: isMobile ? 12 : 20,
+                  top: isMobile ? 12 : 14,
+                  fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                  fontSize: isMobile ? 58 : isTablet ? 78 : 110,
+                  lineHeight: 0.88,
+                  fontWeight: fontWeights.black,
+                  letterSpacing: "-0.08em",
+                  color: withThemeOpacity("text", 0.045),
+                  pointerEvents: "none",
+                }}
+              >
+                <span lang="en">{String(activeMemberIndex + 1).padStart(2, "0")}</span>
+              </div>
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: isMobile ? -34 : -22,
+                  bottom: isMobile ? -48 : -72,
+                  width: isMobile ? 140 : 220,
+                  height: isMobile ? 140 : 220,
+                  borderRadius: "50%",
+                  background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.16)} 0%, transparent 68%)`,
+                  filter: "blur(12px)",
+                  pointerEvents: "none",
+                }}
+              />
+
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  display: "grid",
+                  gridTemplateColumns: isMobile
+                    ? "94px minmax(0, 1fr)"
+                    : isTablet
+                      ? "120px minmax(0, 1fr)"
+                      : "156px minmax(0, 1.35fr) minmax(200px, 0.9fr)",
+                  gap: isMobile ? 14 : isTablet ? 18 : 24,
+                  alignItems: "stretch",
+                }}
+              >
+                <div
+                  style={{
+                    position: "relative",
+                    width: isMobile ? 94 : isTablet ? 120 : 156,
+                    aspectRatio: "0.76 / 1",
+                    overflow: "hidden",
+                    background: withThemeOpacity("surface", 0.72),
+                    borderRadius: "var(--radius-lg)",
+                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                    boxShadow: `0 14px 24px ${withThemeOpacity("shadow", 0.08)}`,
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: `linear-gradient(180deg, transparent 12%, ${withBrandOpacity("primary", 0.04)} 100%)`,
+                      zIndex: 1,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  {activeMember.imageSrc ? (
+                    <Image
+                      fill
+                      src={activeMember.imageSrc}
+                      alt={activeMember.name}
+                      sizes={isMobile ? "94px" : isTablet ? "120px" : "156px"}
+                      style={{ objectFit: "cover" }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: withThemeOpacity("text", 0.32),
+                        fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                        fontSize: isMobile ? 24 : 30,
+                        fontWeight: fontWeights.black,
+                        letterSpacing: "-0.04em",
+                        background: `linear-gradient(160deg, ${activeMember.accent}40 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 100%)`,
+                      }}
+                    >
+                      <span lang="en">{getInitials(activeMember.name)}</span>
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: 10,
+                      right: 10,
+                      bottom: 10,
+                      zIndex: 2,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    <span
+                      style={{
+                        padding: "5px 8px",
+                        borderRadius: "999px",
+                        background: withThemeOpacity("surfaceStrong", 0.76),
+                        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                        color: "#ffffff",
+                        ...typography.caption,
+                        fontWeight: fontWeights.semibold,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        backdropFilter: "blur(10px)",
+                        WebkitBackdropFilter: "blur(10px)",
+                      }}
+                    >
+                      <span lang="en">Selected</span>
+                    </span>
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        background: activeMember.accent,
+                        boxShadow: `0 0 0 5px ${withBrandOpacity("primary", 0.16)}`,
+                        flexShrink: 0,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 8,
+                    }}
+                  >
+                    {[
+                      getMemberSpotlightLane(activeMember.role),
+                      "A8S Core Team",
+                      `Member ${String(activeMemberIndex + 1).padStart(2, "0")}`,
+                    ].map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          padding: "6px 10px",
+                          borderRadius: "999px",
+                          border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                          background: withThemeOpacity("surface", 0.44),
+                          color: tag === "A8S Core Team" ? themeColors.textMuted : activeMember.accent,
+                          ...typography.caption,
+                          fontWeight: fontWeights.semibold,
+                          letterSpacing: "0.08em",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        <span lang="en">{tag}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: isMobile ? 12 : 16,
+                      color: themeColors.text,
+                      fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                      fontSize: isMobile ? 26 : isTablet ? 34 : 42,
+                      lineHeight: 0.92,
+                      fontWeight: fontWeights.black,
+                      letterSpacing: "-0.05em",
+                    }}
+                  >
+                    <span lang="en">{activeMember.name}</span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 6,
+                      color: "#ffffff",
+                      fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                      fontSize: isMobile ? 12 : 13,
+                      lineHeight: 1.2,
+                      fontWeight: fontWeights.semibold,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      opacity: 0.92,
+                    }}
+                  >
+                      <span lang="en">{activeMember.role}</span>
+                  </div>
+
+                  <p
+                    style={{
+                      margin: "14px 0 0",
+                      maxWidth: 580,
+                      color: themeColors.textMuted,
+                      ...typography.body,
+                      fontSize: isMobile ? 14 : 15,
+                      lineHeight: 1.72,
+                    }}
+                  >
+                    <span lang="en">{getMemberSpotlightSummary(activeMember)}</span>
+                  </p>
+                </div>
+
+                {!isMobile ? (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr",
+                      gap: 10,
+                      alignContent: "start",
+                    }}
+                  >
+                    {[
+                      {
+                        label: "Current Lane",
+                        value: getMemberSpotlightLane(activeMember.role),
+                      },
+                      {
+                        label: "Selected",
+                        value: `${String(activeMemberIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+                      },
+                      {
+                        label: "Interaction",
+                        value: "Click portraits",
+                      },
+                    ].map((item) => (
+                      <div
+                        key={item.label}
+                        style={{
+                          padding: "12px 14px",
+                          borderRadius: "var(--radius-lg)",
+                          border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                          background: withThemeOpacity("surface", 0.4),
+                          minHeight: 74,
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "space-between",
+                        }}
+                      >
+                        <div
+                          style={{
+                            ...typography.caption,
+                            fontWeight: fontWeights.semibold,
+                            letterSpacing: "0.12em",
+                            textTransform: "uppercase",
+                            color: withThemeOpacity("text", 0.54),
+                          }}
+                        >
+                          <span lang="en">{item.label}</span>
+                        </div>
+                        <div
+                          style={{
+                            marginTop: 8,
+                            fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                            fontSize: item.label === "Selected" ? 24 : 18,
+                            lineHeight: 1,
+                            fontWeight: fontWeights.bold,
+                            color:
+                              item.label === "Current Lane" ? activeMember.accent : themeColors.text,
+                            letterSpacing: item.label === "Selected" ? "-0.05em" : "-0.03em",
+                          }}
+                        >
+                          <span lang="en">{item.value}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      gridColumn: "1 / -1",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      paddingTop: 4,
+                    }}
+                  >
+                    <div
+                      style={{
+                        ...typography.caption,
+                        fontWeight: fontWeights.semibold,
+                        letterSpacing: "0.12em",
+                        textTransform: "uppercase",
+                        color: withThemeOpacity("text", 0.54),
+                      }}
+                    >
+                      <span lang="en">Tap portraits to switch</span>
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                        fontSize: 20,
+                        lineHeight: 1,
+                        fontWeight: fontWeights.bold,
+                        color: themeColors.text,
+                        letterSpacing: "-0.04em",
+                      }}
+                    >
+                      <span lang="en">
+                        {String(activeMemberIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );
