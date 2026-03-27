@@ -592,7 +592,7 @@ export function AboutPeopleSection({
   }, [clearCloseTimeout]);
 
   useEffect(() => {
-    if (variant !== "mentors" || !activeMentor || !spotlightRef.current) {
+    if (variant !== "mentors" || !activeMentor) {
       return;
     }
 
@@ -602,31 +602,7 @@ export function AboutPeopleSection({
     lastScrollYRef.current = window.scrollY;
     ignoreScrollCloseUntilRef.current =
       performance.now() + (prefersReducedMotion ? 180 : 950);
-
-    let frameOne = 0;
-    let frameTwo = 0;
-    const scrollToSpotlight = () => {
-      spotlightRef.current?.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: isMobile ? "start" : "center",
-        inline: "nearest",
-      });
-    };
-
-    frameOne = window.requestAnimationFrame(() => {
-      frameTwo = window.requestAnimationFrame(scrollToSpotlight);
-    });
-    const timeoutId = window.setTimeout(
-      scrollToSpotlight,
-      prefersReducedMotion ? 0 : 220,
-    );
-
-    return () => {
-      window.cancelAnimationFrame(frameOne);
-      window.cancelAnimationFrame(frameTwo);
-      window.clearTimeout(timeoutId);
-    };
-  }, [activeMentor, isMobile, variant]);
+  }, [activeMentor, variant]);
 
   useEffect(() => {
     if (variant !== "mentors" || !activeMentor) {
@@ -760,11 +736,15 @@ export function AboutPeopleSection({
                 : "about-mentor-spotlight-wrap"
             }
             style={{
-              position: "relative",
+              position: "fixed",
+              left: "50%",
+              top: "50%",
+              transform: "translate(-50%, -50%)",
               zIndex: 21,
-              width: "100%",
-              maxWidth,
-              margin: `${isMobile ? 18 : 24}px auto 0`,
+              width: `min(calc(100vw - ${isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 960 : 1240}px)`,
+              maxHeight: "calc(100vh - 88px)",
+              overflow: "auto",
+              paddingInline: isMobile ? 0 : 4,
             }}
           >
             <AboutMentorSpotlightPanel
