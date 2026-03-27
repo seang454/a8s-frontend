@@ -365,6 +365,190 @@ export function AboutPageStyles() {
         box-shadow: 0 0 0 4px rgb(var(--brand-primary-rgb) / .10);
       }
 
+      .about-mentor-card {
+        transition:
+          transform .48s cubic-bezier(.22, 1, .36, 1),
+          border-color .34s ease,
+          box-shadow .34s ease,
+          background .34s ease;
+      }
+
+      .about-mentor-card.is-active {
+        border-color: rgb(var(--brand-primary-rgb) / .18) !important;
+        box-shadow: 0 20px 42px rgb(var(--app-shadow-rgb) / .1);
+        background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .99) 0%, rgb(var(--app-surface-rgb) / .95) 58%, rgb(var(--brand-primary-rgb) / .08) 100%) !important;
+      }
+
+      .about-mentor-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 84% 14%, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 28%),
+          radial-gradient(circle at 0% 100%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 28%),
+          linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 28%, transparent 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .about-mentor-card::after {
+        content: "";
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        bottom: -18px;
+        height: 84px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgb(var(--brand-secondary-rgb) / .08) 0%, rgb(var(--brand-primary-rgb) / .18) 50%, rgb(var(--brand-secondary-rgb) / .08) 100%);
+        filter: blur(18px);
+        opacity: .78;
+        pointer-events: none;
+        z-index: 0;
+        transition: opacity .34s ease, transform .48s cubic-bezier(.22, 1, .36, 1);
+      }
+
+      .about-mentor-card-sheen,
+      .about-mentor-card-media,
+      .about-mentor-card-content,
+      .about-mentor-card-tag,
+      .about-mentor-card-chip,
+      .about-mentor-card-accent-line,
+      .about-mentor-card-index,
+      .about-mentor-card-media-glow,
+      .about-mentor-card-image {
+        transition:
+          transform .56s cubic-bezier(.22, 1, .36, 1),
+          opacity .34s ease,
+          border-color .34s ease,
+          filter .34s ease,
+          background .34s ease,
+          box-shadow .34s ease;
+      }
+
+      .about-mentor-card-sheen {
+        position: absolute;
+        inset: -24% -14%;
+        background: linear-gradient(112deg, transparent 30%, rgb(255 255 255 / .11) 48%, transparent 64%);
+        opacity: .24;
+        transform: translate3d(-112%, 0, 0) rotate(10deg);
+        pointer-events: none;
+        z-index: 0;
+        mix-blend-mode: screen;
+      }
+
+      @keyframes about-mentor-spotlight-in {
+        0% {
+          opacity: 0;
+          transform: translateY(18px) scale(.985);
+          filter: blur(12px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes about-mentor-spotlight-sheen {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
+      }
+
+      .about-mentor-spotlight-panel {
+        animation: about-mentor-spotlight-in .46s cubic-bezier(.22, 1, .36, 1);
+        transform-origin: top center;
+        will-change: transform, opacity, filter;
+      }
+
+      .about-mentor-spotlight-wrap {
+        transform-origin: top center;
+      }
+
+      .about-mentor-spotlight-wrap.is-exiting .about-mentor-spotlight-panel {
+        animation: about-editorial-spotlight-out 0.3s ease forwards;
+      }
+
+      .about-mentor-spotlight-backdrop {
+        background: rgb(4 4 10 / 0.18);
+        backdrop-filter: blur(14px) saturate(130%);
+        -webkit-backdrop-filter: blur(14px) saturate(130%);
+        animation: about-editorial-backdrop-in 0.26s ease forwards;
+      }
+
+      .about-mentor-spotlight-backdrop.is-exiting {
+        animation: about-editorial-backdrop-out 0.26s ease forwards;
+      }
+
+      .about-mentor-spotlight-line {
+        background-size: 200% 100%;
+        animation: about-mentor-spotlight-sheen 3.8s linear infinite;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .about-mentor-card:hover,
+        .about-mentor-card.is-active {
+          transform: translateY(-8px);
+          border-color: rgb(var(--brand-primary-rgb) / .2) !important;
+          box-shadow: 0 22px 46px rgb(var(--app-shadow-rgb) / .12);
+          background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .99) 0%, rgb(var(--app-surface-rgb) / .95) 58%, rgb(var(--brand-primary-rgb) / .08) 100%) !important;
+        }
+
+        .about-mentor-card:hover::after,
+        .about-mentor-card.is-active::after {
+          opacity: .98;
+          transform: scale(1.04) translateY(-6px);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-sheen,
+        .about-mentor-card.is-active .about-mentor-card-sheen {
+          opacity: .54;
+          transform: translate3d(96%, 0, 0) rotate(10deg);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-media,
+        .about-mentor-card.is-active .about-mentor-card-media {
+          transform: translateY(-2px);
+          border-color: rgb(var(--brand-primary-rgb) / .16);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-image,
+        .about-mentor-card.is-active .about-mentor-card-image {
+          transform: scale(1.05);
+          filter: saturate(1.04) brightness(1.04);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-media-glow,
+        .about-mentor-card.is-active .about-mentor-card-media-glow {
+          transform: scale(1.06) translateY(-2px);
+          opacity: 1;
+        }
+
+        .about-mentor-card:hover .about-mentor-card-content,
+        .about-mentor-card.is-active .about-mentor-card-content {
+          transform: translateY(-2px);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-tag,
+        .about-mentor-card:hover .about-mentor-card-chip,
+        .about-mentor-card.is-active .about-mentor-card-tag,
+        .about-mentor-card.is-active .about-mentor-card-chip {
+          border-color: rgb(var(--brand-primary-rgb) / .2);
+          background: rgb(var(--app-surface-strong-rgb) / .62);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-accent-line,
+        .about-mentor-card.is-active .about-mentor-card-accent-line {
+          width: 64px !important;
+          box-shadow: 0 0 16px rgb(var(--brand-primary-rgb) / .24);
+        }
+
+        .about-mentor-card:hover .about-mentor-card-index,
+        .about-mentor-card.is-active .about-mentor-card-index {
+          transform: translateY(-2px);
+          color: rgb(var(--app-text-rgb) / .44) !important;
+        }
+      }
+
       @media (hover: hover) and (pointer: fine) {
         .about-stat-card:hover {
           transform: translateY(-8px) scale(1.01);
@@ -513,6 +697,24 @@ export function AboutPageStyles() {
 
         .about-stat-card {
           transition: none !important;
+        }
+
+        .about-mentor-card,
+        .about-mentor-card-sheen,
+        .about-mentor-card-media,
+        .about-mentor-card-content,
+        .about-mentor-card-tag,
+        .about-mentor-card-chip,
+        .about-mentor-card-accent-line,
+        .about-mentor-card-index,
+        .about-mentor-card-media-glow,
+        .about-mentor-card-image,
+        .about-mentor-spotlight-wrap,
+        .about-mentor-spotlight-backdrop,
+        .about-mentor-spotlight-panel,
+        .about-mentor-spotlight-line {
+          transition: none !important;
+          animation: none !important;
         }
 
         .about-stat-card-sheen,

@@ -109,15 +109,33 @@ export const spotlightMembers: AboutPerson[] = [
 
 export const mentorMembers: AboutPerson[] = [
   {
-    name: "Academic Mentor",
+    name: "Sokcheat Srorng",
     role: "Mentor",
+    lane: "Frontend",
+    summary:
+      "Helps the team shape stronger decisions, clearer structure, and more confident product direction across A8S.",
+    socials: [
+      { platform: "facebook", label: "Facebook", href: "https://facebook.com" },
+      { platform: "git", label: "Git", href: "https://github.com" },
+      { platform: "telegram", label: "Telegram", href: "https://t.me" },
+    ],
     accent: "#f97316",
+    imageSrc: "/mentors/teacher_cheat.jpg",
     shape: "circle",
   },
   {
-    name: "Industry Mentor",
+    name: "Kay Keo",
     role: "Mentor",
-    accent: "#fb923c",
+    lane: "DevOps",
+    summary:
+      "Brings practical technical support that sharpens execution, delivery discipline, and platform thinking for the team.",
+    socials: [
+      { platform: "facebook", label: "Facebook", href: "https://facebook.com" },
+      { platform: "git", label: "Git", href: "https://github.com" },
+      { platform: "telegram", label: "Telegram", href: "https://t.me" },
+    ],
+    accent: "#fb7185",
+    imageSrc: "/mentors/teacher_keo.jpg",
     shape: "circle",
   },
 ];

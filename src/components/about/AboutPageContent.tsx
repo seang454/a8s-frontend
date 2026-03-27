@@ -87,13 +87,12 @@ export function AboutPageContent() {
         style={{
           position: "relative",
           zIndex: 1,
-          maxWidth: 1320,
-          margin: "0 auto",
+          width: "100%",
           padding: isMobile
-            ? "118px 20px 80px"
+            ? "118px 22px 80px"
             : isTablet
-              ? "126px 32px 92px"
-              : "136px 88px 108px",
+              ? "126px 40px 92px"
+              : "136px 64px 108px",
         }}
       >
         <AboutHero />
@@ -103,15 +102,17 @@ export function AboutPageContent() {
           title="Our Mentors"
           Icon={HeartHandshake}
           people={mentorMembers}
-          maxWidth={360}
+          maxWidth={1400}
           desktopColumns={2}
+          variant="mentors"
         />
         <AboutPeopleSection
           title="Our Team"
           Icon={Users}
           people={teamMembers}
-          maxWidth={720}
+          maxWidth={920}
           desktopColumns={4}
+          variant="team"
         />
 
         <div

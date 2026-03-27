@@ -95,16 +95,28 @@ export function AboutHero() {
     ignoreScrollCloseUntilRef.current =
       performance.now() + (prefersReducedMotion ? 160 : 950);
 
-    const frameId = window.requestAnimationFrame(() => {
+    let frameOne = 0;
+    let frameTwo = 0;
+    const scrollToSpotlight = () => {
       spotlightRef.current?.scrollIntoView({
         behavior: prefersReducedMotion ? "auto" : "smooth",
         block: "center",
         inline: "nearest",
       });
+    };
+
+    frameOne = window.requestAnimationFrame(() => {
+      frameTwo = window.requestAnimationFrame(scrollToSpotlight);
     });
+    const timeoutId = window.setTimeout(
+      scrollToSpotlight,
+      prefersReducedMotion ? 0 : 220,
+    );
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(frameOne);
+      window.cancelAnimationFrame(frameTwo);
+      window.clearTimeout(timeoutId);
     };
   }, [activeMember]);
 

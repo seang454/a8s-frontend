@@ -30,8 +30,7 @@ export function AboutStats() {
     >
       <div
         style={{
-          maxWidth: 1180,
-          margin: "0 auto",
+          width: "100%",
           display: "grid",
           gap: isMobile ? 52 : 72,
         }}

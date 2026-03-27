@@ -1,8 +1,17 @@
+export type AboutPersonSocialPlatform = "facebook" | "git" | "telegram";
+
+export type AboutPersonSocial = {
+  platform: AboutPersonSocialPlatform;
+  label: string;
+  href?: string;
+};
+
 export type AboutPerson = {
   name: string;
   role: string;
   lane?: string;
   summary?: string;
+  socials?: AboutPersonSocial[];
   accent: string;
   imageSrc?: string;
   shape?: "portrait" | "circle";
