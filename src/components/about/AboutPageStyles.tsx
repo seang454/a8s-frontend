@@ -484,6 +484,26 @@ export function AboutPageStyles() {
         animation: about-mentor-spotlight-sheen 3.8s linear infinite;
       }
 
+      .about-mentor-spotlight-mascot .hero-avatar-greeting {
+        top: -68px;
+        left: 50%;
+        right: auto;
+        max-width: min(220px, calc(100vw - 96px));
+        transform: translate3d(-50%, 10px, 0) scale(.82);
+        transform-origin: center bottom;
+      }
+
+      .about-mentor-spotlight-mascot .hero-avatar-greeting::after {
+        left: 50%;
+        right: auto;
+        bottom: -6px;
+        transform: translateX(-50%) rotate(45deg);
+      }
+
+      .about-mentor-spotlight-mascot .hero-avatar-greeting-visible {
+        transform: translate3d(-50%, 0, 0) scale(1);
+      }
+
       @media (hover: hover) and (pointer: fine) {
         .about-mentor-card:hover,
         .about-mentor-card.is-active {
@@ -739,6 +759,15 @@ export function AboutPageStyles() {
         .about-story-feature-window,
         .about-story-feature-orb {
           animation: none !important;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .about-mentor-spotlight-mascot .hero-avatar-greeting {
+          top: -58px;
+          max-width: min(168px, calc(100vw - 56px));
+          padding: 8px 12px 8px 13px;
+          font-size: 11px;
         }
       }
     `}</style>

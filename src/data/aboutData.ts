@@ -120,7 +120,7 @@ export const mentorMembers: AboutPerson[] = [
       { platform: "telegram", label: "Telegram", href: "https://t.me" },
     ],
     accent: "#f97316",
-    imageSrc: "/mentors/teacher_cheat.jpg",
+    imageSrc: "/mentors/teacher_cheatV2.jpg",
     shape: "circle",
   },
   {

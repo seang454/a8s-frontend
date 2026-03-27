@@ -204,12 +204,12 @@ function MentorFeatureCard({
         gridTemplateColumns: isMobile
           ? "1fr"
           : reverse
-            ? "minmax(0, 1.08fr) minmax(280px, .92fr)"
-            : "minmax(280px, .92fr) minmax(0, 1.08fr)",
+            ? "minmax(0, 1.04fr) minmax(252px, .9fr)"
+            : "minmax(252px, .9fr) minmax(0, 1.04fr)",
         width: "100%",
-        minHeight: isMobile ? 456 : 390,
-        padding: isMobile ? 16 : 18,
-        gap: isMobile ? 16 : 18,
+        minHeight: isMobile ? 418 : 350,
+        padding: isMobile ? 14 : 16,
+        gap: isMobile ? 14 : 16,
         borderRadius: "var(--radius-2xl)",
         border: `1px solid ${withThemeOpacity("text", 0.09)}`,
         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 56%, ${withBrandOpacity("primary", 0.08)} 100%)`,
@@ -228,7 +228,7 @@ function MentorFeatureCard({
         style={{
           order: reverse ? 1 : 0,
           position: "relative",
-          minHeight: isMobile ? 260 : "100%",
+          minHeight: isMobile ? 230 : "100%",
           borderRadius: "calc(var(--radius-2xl) - 10px)",
           overflow: "hidden",
           background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.2)} 0%, ${withThemeOpacity("surfaceStrong", 0.86)} 100%)`,
@@ -319,11 +319,11 @@ function MentorFeatureCard({
           zIndex: 2,
           display: "grid",
           alignContent: "space-between",
-          gap: 18,
-          padding: isMobile ? "2px 4px 6px" : "8px 12px 10px",
+          gap: 16,
+          padding: isMobile ? "2px 4px 4px" : "6px 10px 8px",
         }}
       >
-        <div style={{ display: "grid", gap: 14 }}>
+        <div style={{ display: "grid", gap: 12 }}>
           <div
             style={{
               display: "flex",
@@ -345,7 +345,7 @@ function MentorFeatureCard({
                 background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
                 color: brandColors.primary,
                 ...typography.eyebrow,
-                fontSize: 11,
+                fontSize: 10,
               }}
             >
               <span
@@ -364,7 +364,7 @@ function MentorFeatureCard({
               style={{
                 color: withThemeOpacity("text", 0.36),
                 ...typography.caption,
-                fontSize: 11,
+                fontSize: 10,
                 letterSpacing: "0.18em",
                 textTransform: "uppercase",
               }}
@@ -373,7 +373,7 @@ function MentorFeatureCard({
             </span>
           </div>
 
-          <div style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gap: 8 }}>
             <h3
               style={{
                 margin: 0,
@@ -382,12 +382,12 @@ function MentorFeatureCard({
                 overflow: "hidden",
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 2,
-                minHeight: isMobile ? "2.1em" : "2.2em",
+                minHeight: isMobile ? "2em" : "2.08em",
                 color: themeColors.text,
                 ...typography.title,
-                fontSize: isMobile ? "clamp(24px, 7vw, 30px)" : "clamp(26px, 2.4vw, 32px)",
-                lineHeight: 1.04,
-                letterSpacing: "-0.03em",
+                fontSize: isMobile ? "clamp(22px, 6.5vw, 28px)" : "clamp(24px, 2.1vw, 29px)",
+                lineHeight: 1.02,
+                letterSpacing: "-0.025em",
               }}
             >
               <LocalizedText text={person.name} />
@@ -400,7 +400,7 @@ function MentorFeatureCard({
                 gap: 10,
                 color: brandColors.primary,
                 ...typography.bodyStrong,
-                fontSize: isMobile ? 15 : 16,
+                fontSize: isMobile ? 14 : 15,
               }}
             >
               <span
@@ -419,11 +419,11 @@ function MentorFeatureCard({
           <p
             style={{
               margin: 0,
-              maxWidth: 420,
+              maxWidth: 380,
               color: themeColors.textMuted,
               ...typography.body,
-              fontSize: isMobile ? 14 : 15,
-              lineHeight: 1.7,
+              fontSize: isMobile ? 13 : 14,
+              lineHeight: 1.65,
             }}
           >
             <LocalizedText
@@ -440,7 +440,7 @@ function MentorFeatureCard({
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: 10,
+            gap: 8,
           }}
         >
           {socials.map((social) => (
@@ -459,8 +459,8 @@ function MentorFeatureCard({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                 background: withThemeOpacity("surfaceStrong", 0.44),
@@ -471,8 +471,8 @@ function MentorFeatureCard({
             >
               <span
                 style={{
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   borderRadius: "50%",
                   display: "inline-flex",
                   alignItems: "center",
@@ -649,7 +649,10 @@ export function AboutPeopleSection({
           style={{
             margin: 0,
             color: brandColors.primary,
-            ...typography.cardTitle,
+            ...(variant === "mentors" ? typography.title : typography.cardTitle),
+            fontSize: variant === "mentors" ? (isMobile ? 28 : 36) : undefined,
+            lineHeight: variant === "mentors" ? 1 : undefined,
+            letterSpacing: variant === "mentors" ? "-0.03em" : undefined,
           }}
         >
           <LocalizedText text={title} />
@@ -741,7 +744,7 @@ export function AboutPeopleSection({
               top: "50%",
               transform: "translate(-50%, -50%)",
               zIndex: 21,
-              width: `min(calc(100vw - ${isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 960 : 1240}px)`,
+              width: `min(calc(100vw - ${isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 1040 : 1320}px)`,
               maxHeight: "calc(100vh - 88px)",
               overflow: "auto",
               paddingInline: isMobile ? 0 : 4,

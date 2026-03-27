@@ -39,7 +39,7 @@ export function AboutMentorSpotlightPanel({
   isTablet: boolean;
   onClose: () => void;
 }) {
-  const portraitWidth = isMobile ? 122 : isTablet ? 156 : 188;
+  const portraitWidth = isMobile ? 132 : isTablet ? 172 : 216;
   const greetingText = getMentorGreeting(person);
 
   return (
@@ -48,7 +48,7 @@ export function AboutMentorSpotlightPanel({
       style={{
         position: "relative",
         overflow: "hidden",
-        padding: isMobile ? "16px" : isTablet ? "18px 20px" : "22px 24px",
+        padding: isMobile ? "18px" : isTablet ? "22px 24px" : "26px 30px",
         borderRadius: "var(--radius-2xl)",
         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withBrandOpacity("primary", 0.08)} 54%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
@@ -132,8 +132,8 @@ export function AboutMentorSpotlightPanel({
             ? "1fr"
             : isTablet
               ? `${portraitWidth}px minmax(0, 1fr)`
-              : `${portraitWidth}px minmax(0, 1.1fr) minmax(230px, 0.96fr)`,
-          gap: isMobile ? 16 : isTablet ? 18 : 24,
+              : `${portraitWidth}px minmax(0, 1.08fr) minmax(280px, 1fr)`,
+          gap: isMobile ? 20 : isTablet ? 26 : 34,
           alignItems: "stretch",
         }}
       >
@@ -141,7 +141,7 @@ export function AboutMentorSpotlightPanel({
           style={{
             position: "relative",
             width: isMobile ? "100%" : portraitWidth,
-            maxWidth: isMobile ? 164 : portraitWidth,
+            maxWidth: isMobile ? 176 : portraitWidth,
             aspectRatio: "0.78 / 1",
             margin: isMobile ? "0 auto" : 0,
             overflow: "hidden",
@@ -196,7 +196,8 @@ export function AboutMentorSpotlightPanel({
             minWidth: 0,
             display: "grid",
             alignContent: "center",
-            gap: 14,
+            gap: 18,
+            paddingInline: isMobile ? 0 : 6,
           }}
         >
           <div
@@ -236,7 +237,7 @@ export function AboutMentorSpotlightPanel({
                 margin: 0,
                 color: themeColors.text,
                 ...typography.title,
-                fontSize: isMobile ? 28 : isTablet ? 34 : 40,
+                fontSize: isMobile ? 30 : isTablet ? 38 : 44,
                 lineHeight: 1,
                 letterSpacing: "-0.04em",
               }}
@@ -250,7 +251,7 @@ export function AboutMentorSpotlightPanel({
                 gap: 10,
                 color: brandColors.primary,
                 ...typography.bodyStrong,
-                fontSize: isMobile ? 14 : 16,
+                fontSize: isMobile ? 15 : 17,
               }}
             >
               <span
@@ -268,11 +269,11 @@ export function AboutMentorSpotlightPanel({
           <p
             style={{
               margin: 0,
-              maxWidth: 560,
+              maxWidth: 620,
               color: themeColors.textMuted,
               ...typography.body,
               fontSize: isMobile ? 14 : 16,
-              lineHeight: 1.72,
+              lineHeight: 1.75,
             }}
           >
             <LocalizedText
@@ -292,11 +293,11 @@ export function AboutMentorSpotlightPanel({
         >
           <div
             style={{
-              padding: isMobile ? "14px 12px 12px" : "16px 14px 14px",
+              padding: isMobile ? "16px 14px 14px" : "18px 16px 16px",
               borderRadius: "var(--radius-lg)",
               border: `1px solid ${withThemeOpacity("text", 0.08)}`,
               background: `linear-gradient(180deg, ${withThemeOpacity("surface", 0.54)} 0%, ${withBrandOpacity("primary", 0.06)} 100%)`,
-              minHeight: isMobile ? 190 : 220,
+              minHeight: isMobile ? 212 : 250,
             }}
           >
             <div
@@ -342,7 +343,7 @@ export function AboutMentorSpotlightPanel({
                 autoHideMs={4200}
                 autoMessageKey={`mentor-${person.name}`}
                 autoShowMessage
-                className="about-spotlight-mascot"
+                className="about-mentor-spotlight-mascot"
                 greetingText={greetingText}
               />
             </div>
