@@ -1,6 +1,5 @@
 "use client";
 
-import { HeartHandshake, Users } from "lucide-react";
 import { CursorGlow, Particles } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -93,7 +92,6 @@ export function AboutPageContent() {
         <AboutStorySection />
         <AboutPeopleSection
           title="Our Mentors"
-          Icon={HeartHandshake}
           people={mentorMembers}
           maxWidth={1400}
           desktopColumns={2}
@@ -101,7 +99,6 @@ export function AboutPageContent() {
         />
         <AboutPeopleSection
           title="Our Team"
-          Icon={Users}
           people={teamMembers}
           maxWidth={1260}
           desktopColumns={4}

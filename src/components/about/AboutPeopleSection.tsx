@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LucideIcon } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { GuideMascot } from "@/components/home";
 import { useInView } from "@/hooks/useInView";
@@ -221,9 +220,6 @@ function getTeamHoverGreeting(person: AboutPerson) {
 }
 
 type TeamHoverMascotPosition = {
-  left: number;
-  top: number;
-  side: "left" | "right";
   vertical: "top" | "bottom";
 };
 
@@ -244,7 +240,7 @@ function TeamMemberCard({
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
-  const [hoverPopupPosition, setHoverPopupPosition] =
+  const [hoverPopupPlacement, setHoverPopupPlacement] =
     useState<TeamHoverMascotPosition | null>(null);
   const cardShellRef = useRef<HTMLDivElement>(null);
   const initials = getInitials(person.name);
@@ -256,7 +252,7 @@ function TeamMemberCard({
   const hoverGreeting = getTeamHoverGreeting(person);
   const showHoverMascot = !isMobile && isHovering;
 
-  const updateHoverPopupPosition = useCallback(() => {
+  const updateHoverPopupPlacement = useCallback(() => {
     if (isMobile || !cardShellRef.current) {
       return;
     }
@@ -265,49 +261,18 @@ function TeamMemberCard({
       (cardShellRef.current.querySelector(".about-team-card") as HTMLElement | null) ??
       cardShellRef.current;
     const cardBounds = cardElement.getBoundingClientRect();
-    const flyoutWidth = featured ? 176 : 160;
     const flyoutHeight = featured ? 166 : 150;
-    const bubbleOverflow = featured ? 184 : 176;
     const viewportPadding = 20;
-    const gap = featured ? 4 : 2;
     const availableBelow = window.innerHeight - viewportPadding - cardBounds.bottom;
-    const canPlaceRight =
-      cardBounds.right + gap + flyoutWidth + bubbleOverflow <=
-      window.innerWidth - viewportPadding;
-    const canPlaceLeft =
-      cardBounds.left - gap - flyoutWidth - bubbleOverflow >= viewportPadding;
-    const side: "left" | "right" =
-      canPlaceRight || !canPlaceLeft ? "right" : "left";
-    const left =
-      side === "right"
-        ? Math.min(
-            cardBounds.right + gap,
-            window.innerWidth - flyoutWidth - bubbleOverflow - viewportPadding,
-          )
-        : Math.max(
-            cardBounds.left - flyoutWidth - gap,
-            viewportPadding + bubbleOverflow,
-          );
     const vertical: "top" | "bottom" =
-      availableBelow < 90 || cardBounds.bottom > window.innerHeight * 0.72
+      availableBelow < flyoutHeight * 0.34 ||
+      cardBounds.bottom > window.innerHeight * 0.74
         ? "bottom"
         : "top";
-    const idealTop =
-      vertical === "bottom"
-        ? cardBounds.bottom - flyoutHeight - (featured ? 12 : 10)
-        : cardBounds.top + (featured ? 10 : 8);
 
-    const top = Math.min(
-      Math.max(idealTop, viewportPadding),
-      window.innerHeight - flyoutHeight - viewportPadding,
+    setHoverPopupPlacement((current) =>
+      current?.vertical === vertical ? current : { vertical },
     );
-
-    setHoverPopupPosition({
-      left: Math.round(left),
-      top: Math.round(top),
-      side,
-      vertical,
-    });
   }, [featured, isMobile]);
 
   useEffect(() => {
@@ -315,11 +280,11 @@ function TeamMemberCard({
       return;
     }
 
-    const settleTimeoutOne = window.setTimeout(updateHoverPopupPosition, 90);
-    const settleTimeoutTwo = window.setTimeout(updateHoverPopupPosition, 220);
+    const settleTimeoutOne = window.setTimeout(updateHoverPopupPlacement, 90);
+    const settleTimeoutTwo = window.setTimeout(updateHoverPopupPlacement, 220);
 
     const handleViewportChange = () => {
-      updateHoverPopupPosition();
+      updateHoverPopupPlacement();
     };
 
     window.addEventListener("resize", handleViewportChange);
@@ -331,7 +296,7 @@ function TeamMemberCard({
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("scroll", handleViewportChange);
     };
-  }, [showHoverMascot, updateHoverPopupPosition]);
+  }, [showHoverMascot, updateHoverPopupPlacement]);
 
   return (
     <div
@@ -345,13 +310,13 @@ function TeamMemberCard({
       }}
       onMouseEnter={() => {
         if (!isMobile) {
-          updateHoverPopupPosition();
+          updateHoverPopupPlacement();
           setIsHovering(true);
         }
       }}
       onMouseLeave={() => {
         setIsHovering(false);
-        setHoverPopupPosition(null);
+        setHoverPopupPlacement(null);
       }}
     >
       <article
@@ -666,17 +631,10 @@ function TeamMemberCard({
         </div>
       </article>
 
-      {showHoverMascot && hoverPopupPosition ? (
+      {showHoverMascot && hoverPopupPlacement ? (
         <div
-          className={`about-team-card-flyout is-${hoverPopupPosition.side} is-${hoverPopupPosition.vertical}${featured ? " is-featured" : ""}`}
+          className={`about-team-card-flyout is-${hoverPopupPlacement.vertical}${featured ? " is-featured" : ""}`}
           aria-hidden="true"
-          style={{
-            position: "fixed",
-            left: hoverPopupPosition.left,
-            top: hoverPopupPosition.top,
-            zIndex: 48,
-            pointerEvents: "none",
-          }}
         >
           <div className="about-team-card-flyout-bomb">
             <span className="about-team-card-flyout-bomb-core" />
@@ -690,7 +648,7 @@ function TeamMemberCard({
               autoHideMs={3400}
               autoMessageKey={`${person.name}-hover`}
               autoShowMessage
-              className={`about-team-card-flyout-mascot is-${hoverPopupPosition.side}`}
+              className="about-team-card-flyout-mascot"
               greetingText={hoverGreeting}
               style={{ transform: `scale(${featured ? 0.84 : 0.74})` }}
             />
@@ -1041,14 +999,12 @@ function MentorFeatureCard({
 
 export function AboutPeopleSection({
   title,
-  Icon,
   people,
   maxWidth,
   desktopColumns,
   variant = "team",
 }: {
   title: string;
-  Icon: LucideIcon;
   people: AboutPerson[];
   maxWidth: number;
   desktopColumns: number;
@@ -1207,12 +1163,10 @@ export function AboutPeopleSection({
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          gap: 10,
           marginBottom: 22,
           ["--about-reveal-delay" as string]: "60ms",
         }}
       >
-        <Icon size={18} color={brandColors.primary} />
         <h2
           style={{
             margin: 0,

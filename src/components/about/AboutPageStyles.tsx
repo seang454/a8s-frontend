@@ -648,27 +648,33 @@ export function AboutPageStyles() {
       }
 
       .about-team-card-flyout {
+        position: absolute;
+        right: 8px;
+        top: 8px;
         width: 160px;
         height: 150px;
-        transform-origin: center bottom;
+        z-index: 6;
+        pointer-events: none;
+        transform-origin: right top;
         filter: drop-shadow(0 14px 24px rgb(var(--app-shadow-rgb) / .16));
-        transition:
-          left .16s cubic-bezier(.22, 1, .36, 1),
-          top .16s cubic-bezier(.22, 1, .36, 1);
-        will-change: left, top, transform;
+        will-change: transform, opacity;
       }
 
       .about-team-card-flyout.is-featured {
+        right: 10px;
+        top: 10px;
         width: 176px;
         height: 166px;
       }
 
-      .about-team-card-flyout.is-left {
-        transform-origin: right center;
+      .about-team-card-flyout.is-bottom {
+        top: auto;
+        bottom: 8px;
+        transform-origin: right bottom;
       }
 
-      .about-team-card-flyout.is-right {
-        transform-origin: left center;
+      .about-team-card-flyout.is-featured.is-bottom {
+        bottom: 10px;
       }
 
       .about-team-card-flyout-mascot-wrap {
@@ -755,25 +761,13 @@ export function AboutPageStyles() {
         pointer-events: none;
       }
 
-      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting,
-      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting {
+      .about-team-card-flyout-mascot .hero-avatar-greeting {
         top: 8px;
         min-width: 132px;
         max-width: 176px;
         padding: 8px 12px 8px 13px;
         font-size: 11px;
         line-height: 1.35;
-      }
-
-      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting {
-        left: calc(100% + 2px);
-        right: auto;
-        text-align: left;
-        transform: translate3d(-10px, 10px, 0) scale(.82);
-        transform-origin: left center;
-      }
-
-      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting {
         left: auto;
         right: calc(100% + 2px);
         text-align: right;
@@ -781,29 +775,15 @@ export function AboutPageStyles() {
         transform-origin: right center;
       }
 
-      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting::after,
-      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting::after {
+      .about-team-card-flyout-mascot .hero-avatar-greeting::after {
         top: 50%;
         bottom: auto;
-      }
-
-      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting::after {
-        left: -6px;
-        right: auto;
-        transform: translateY(-50%) rotate(45deg);
-      }
-
-      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting::after {
         left: auto;
         right: -6px;
         transform: translateY(-50%) rotate(45deg);
       }
 
-      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting-visible {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-
-      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting-visible {
+      .about-team-card-flyout-mascot .hero-avatar-greeting-visible {
         transform: translate3d(0, 0, 0) scale(1);
       }
 
