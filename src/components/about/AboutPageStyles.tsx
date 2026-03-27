@@ -436,6 +436,79 @@ export function AboutPageStyles() {
         mix-blend-mode: screen;
       }
 
+      .about-team-card {
+        transition:
+          transform .46s cubic-bezier(.22, 1, .36, 1),
+          border-color .34s ease,
+          box-shadow .34s ease,
+          background .34s ease;
+      }
+
+      .about-team-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 84% 14%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 28%),
+          radial-gradient(circle at 12% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 26%),
+          linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 28%, transparent 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .about-team-card::after {
+        content: "";
+        position: absolute;
+        left: 22px;
+        right: 22px;
+        bottom: -16px;
+        height: 74px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgb(var(--brand-secondary-rgb) / .06) 0%, rgb(var(--brand-primary-rgb) / .14) 50%, rgb(var(--brand-secondary-rgb) / .06) 100%);
+        filter: blur(18px);
+        opacity: .74;
+        pointer-events: none;
+        z-index: 0;
+        transition: opacity .34s ease, transform .46s cubic-bezier(.22, 1, .36, 1);
+      }
+
+      .about-team-card-sheen,
+      .about-team-card-image,
+      .about-team-card-copy,
+      .about-team-card-tag,
+      .about-team-card-line,
+      .about-team-card-ghost,
+      .about-team-card-accent,
+      .about-team-card-socials a {
+        transition:
+          transform .52s cubic-bezier(.22, 1, .36, 1),
+          opacity .34s ease,
+          border-color .34s ease,
+          filter .34s ease,
+          background .34s ease,
+          box-shadow .34s ease;
+      }
+
+      .about-team-card-sheen {
+        position: absolute;
+        inset: -24% -14%;
+        background: linear-gradient(112deg, transparent 28%, rgb(255 255 255 / .11) 48%, transparent 66%);
+        opacity: .22;
+        transform: translate3d(-112%, 0, 0) rotate(10deg);
+        pointer-events: none;
+        z-index: 0;
+        mix-blend-mode: screen;
+      }
+
+      .about-team-card-socials a {
+        transition:
+          transform .42s cubic-bezier(.22, 1, .36, 1),
+          border-color .32s ease,
+          background .32s ease,
+          box-shadow .32s ease,
+          color .32s ease;
+      }
+
       @keyframes about-mentor-spotlight-in {
         0% {
           opacity: 0;
@@ -505,6 +578,59 @@ export function AboutPageStyles() {
       }
 
       @media (hover: hover) and (pointer: fine) {
+        .about-team-card:hover {
+          transform: translateY(-8px);
+          border-color: rgb(var(--brand-primary-rgb) / .2) !important;
+          box-shadow: 0 22px 42px rgb(var(--app-shadow-rgb) / .12);
+          background: linear-gradient(155deg, rgb(var(--app-surface-strong-rgb) / .99) 0%, rgb(var(--app-surface-rgb) / .94) 64%, rgb(var(--brand-primary-rgb) / .08) 100%) !important;
+        }
+
+        .about-team-card:hover::after {
+          opacity: .95;
+          transform: scale(1.04) translateY(-6px);
+        }
+
+        .about-team-card:hover .about-team-card-sheen {
+          opacity: .54;
+          transform: translate3d(96%, 0, 0) rotate(10deg);
+        }
+
+        .about-team-card:hover .about-team-card-image {
+          transform: scale(1.05);
+          filter: saturate(.98) brightness(.88) contrast(1.05) !important;
+        }
+
+        .about-team-card:hover .about-team-card-copy {
+          transform: translateY(-2px);
+        }
+
+        .about-team-card:hover .about-team-card-tag {
+          border-color: rgb(var(--brand-primary-rgb) / .2);
+          background: rgb(var(--app-surface-strong-rgb) / .62);
+        }
+
+        .about-team-card:hover .about-team-card-line {
+          transform: scale(1.12);
+          box-shadow: 0 0 14px rgb(var(--brand-primary-rgb) / .22);
+        }
+
+        .about-team-card:hover .about-team-card-accent {
+          transform: scaleX(1.04);
+          box-shadow: 0 0 18px rgb(var(--brand-primary-rgb) / .28);
+        }
+
+        .about-team-card:hover .about-team-card-socials a {
+          transform: translateY(-2px);
+          border-color: rgb(var(--brand-primary-rgb) / .18);
+          background: rgb(var(--app-surface-strong-rgb) / .64);
+          box-shadow: 0 14px 24px rgb(var(--app-shadow-rgb) / .12);
+        }
+
+        .about-team-card:hover .about-team-card-ghost {
+          transform: translateY(-4px);
+          color: rgb(var(--app-text-rgb) / .08) !important;
+        }
+
         .about-mentor-card:hover,
         .about-mentor-card.is-active {
           transform: translateY(-8px);
@@ -720,6 +846,15 @@ export function AboutPageStyles() {
         }
 
         .about-mentor-card,
+        .about-team-card,
+        .about-team-card-sheen,
+        .about-team-card-image,
+        .about-team-card-copy,
+        .about-team-card-tag,
+        .about-team-card-line,
+        .about-team-card-ghost,
+        .about-team-card-accent,
+        .about-team-card-socials a,
         .about-mentor-card-sheen,
         .about-mentor-card-media,
         .about-mentor-card-content,

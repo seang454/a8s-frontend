@@ -110,7 +110,7 @@ export function AboutPageContent() {
           title="Our Team"
           Icon={Users}
           people={teamMembers}
-          maxWidth={920}
+          maxWidth={1260}
           desktopColumns={4}
           variant="team"
         />

@@ -1,4 +1,4 @@
-export type AboutPersonSocialPlatform = "facebook" | "git" | "telegram";
+export type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin";
 
 export type AboutPersonSocial = {
   platform: AboutPersonSocialPlatform;

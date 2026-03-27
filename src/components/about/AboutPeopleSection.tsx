@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GitBranch, SendHorizontal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useInView } from "@/hooks/useInView";
@@ -30,32 +29,64 @@ function getInitials(name: string) {
     .join("");
 }
 
-function MentorSocialIcon({
+function PersonSocialIcon({
   platform,
 }: {
   platform: AboutPersonSocialPlatform;
 }) {
   if (platform === "git") {
-    return <GitBranch size={12} strokeWidth={2} />;
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="12"
+        height="12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 19c-4.5 1.4-4.5-2.4-6.5-3" />
+        <path d="M15 22v-3.9a3.35 3.35 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-6 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.35 3.35 0 0 0 9 18.1V22" />
+      </svg>
+    );
   }
 
-  if (platform === "telegram") {
-    return <SendHorizontal size={12} strokeWidth={2} />;
+  if (platform === "linkedin") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="12"
+        height="12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" />
+        <path d="M2 9h4v12H2z" />
+        <path d="M4 4.5a2 2 0 1 1 0 .01" />
+      </svg>
+    );
   }
 
   return (
-    <span
-      lang="en"
-      style={{
-        fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-        fontSize: 12,
-        fontWeight: fontWeights.black,
-        lineHeight: 1,
-        textTransform: "lowercase",
-      }}
+    <svg
+      viewBox="0 0 24 24"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      f
-    </span>
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
   );
 }
 
@@ -158,6 +189,295 @@ function CircleAvatar({
         </div>
       </div>
     </div>
+  );
+}
+
+function TeamMemberCard({
+  person,
+  inView,
+  index,
+  isMobile,
+  featured,
+}: {
+  person: AboutPerson;
+  inView: boolean;
+  index: number;
+  isMobile: boolean;
+  featured?: boolean;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = getInitials(person.name);
+  const socials: AboutPersonSocial[] = person.socials ?? [];
+
+  return (
+    <article
+      className={
+        inView
+          ? "about-page-reveal about-team-card is-visible"
+          : "about-page-reveal about-team-card"
+      }
+      style={{
+        position: "relative",
+        width: "100%",
+        minHeight: featured
+          ? isMobile
+            ? 320
+            : 420
+          : isMobile
+            ? 260
+            : 320,
+        padding: 0,
+        borderRadius: "var(--radius-xl)",
+        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+        background: `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 64%, ${withBrandOpacity("primary", 0.08)} 100%)`,
+        boxShadow: `0 16px 30px ${withThemeOpacity("shadow", 0.08)}`,
+        overflow: "hidden",
+        isolation: "isolate",
+        ["--about-reveal-delay" as string]: `${index * 70}ms`,
+      }}
+    >
+      <div className="about-team-card-sheen" aria-hidden="true" />
+      <div
+        className="about-team-card-accent"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: "0 auto auto 0",
+          width: "100%",
+          height: featured ? 4 : 3,
+          background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
+          opacity: 0.95,
+          zIndex: 2,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="about-team-card-ghost"
+        style={{
+          position: "absolute",
+          right: isMobile ? 12 : 16,
+          top: isMobile ? 14 : 18,
+          fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+          fontSize: featured ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
+          lineHeight: 0.88,
+          fontWeight: fontWeights.black,
+          letterSpacing: "-0.08em",
+          color: withThemeOpacity("text", 0.06),
+          pointerEvents: "none",
+          zIndex: 2,
+        }}
+      >
+        <span lang="en">{initials}</span>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 0,
+        }}
+      >
+        {person.imageSrc && !imageFailed ? (
+          <Image
+            fill
+            src={person.imageSrc}
+            alt={person.name}
+            sizes={
+              featured
+                ? isMobile
+                  ? "100vw"
+                  : "(max-width: 1100px) 50vw, 42vw"
+                : isMobile
+                  ? "50vw"
+                  : "(max-width: 1100px) 33vw, 22vw"
+            }
+            className="about-team-card-image"
+            style={{
+              objectFit: "cover",
+              objectPosition: "center",
+              filter: "saturate(.86) brightness(.76) contrast(1.04)",
+            }}
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div
+            className="about-team-card-image"
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
+              color: "#ffffff",
+              fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+              fontSize: featured ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
+              fontWeight: fontWeights.black,
+              letterSpacing: "-0.04em",
+            }}
+          >
+            <span lang="en">{initials}</span>
+          </div>
+        )}
+
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`,
+          }}
+        />
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          zIndex: 3,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: featured
+            ? isMobile
+              ? "16px"
+              : "20px"
+            : isMobile
+              ? "14px"
+              : "16px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+          <span
+            className="about-team-card-tag"
+            aria-hidden="true"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              minHeight: 28,
+              padding: "7px 10px",
+              borderRadius: "var(--radius-pill)",
+              border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+              background: withThemeOpacity("surfaceStrong", 0.34),
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+            }}
+          >
+            <span
+              className="about-team-card-line"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: brandColors.primary,
+                boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.1)}`,
+              }}
+            />
+            <span
+              className="about-team-card-line"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: brandColors.secondary,
+                boxShadow: `0 0 0 4px ${withBrandOpacity("secondary", 0.08)}`,
+              }}
+            />
+            <span
+              className="about-team-card-line"
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: "999px",
+                background: withThemeOpacity("text", 0.56),
+              }}
+            />
+          </span>
+
+          <span
+            style={{
+              color: withThemeOpacity("text", 0.48),
+              ...typography.caption,
+              fontSize: 11,
+              letterSpacing: "0.18em",
+              textTransform: "uppercase",
+            }}
+            lang="en"
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
+        </div>
+
+        <div
+          className="about-team-card-copy"
+          style={{
+            minWidth: 0,
+            display: "grid",
+            gap: featured ? 14 : 12,
+            alignSelf: "stretch",
+          }}
+        >
+          <h3
+            style={{
+              margin: 0,
+              maxWidth: featured ? "72%" : "100%",
+              color: "#ffffff",
+              ...typography.title,
+              fontSize: featured
+                ? isMobile
+                  ? 26
+                  : 34
+                : isMobile
+                  ? 18
+                  : 22,
+              lineHeight: 0.98,
+              letterSpacing: "-0.04em",
+              textShadow: `0 12px 30px ${withThemeOpacity("shadow", 0.38)}`,
+            }}
+          >
+            <LocalizedText text={person.name} />
+          </h3>
+
+          <div
+            className="about-team-card-socials"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            {socials.map((social) => (
+              <a
+                key={`${person.name}-${social.platform}`}
+                aria-label={social.label}
+                title={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: featured ? (isMobile ? 34 : 38) : 34,
+                  height: featured ? (isMobile ? 34 : 38) : 34,
+                  borderRadius: "999px",
+                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                  background: withThemeOpacity("surfaceStrong", 0.42),
+                  color: themeColors.text,
+                  textDecoration: "none",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                  boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
+                }}
+              >
+                <PersonSocialIcon platform={social.platform} />
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -483,7 +803,7 @@ function MentorFeatureCard({
                   flexShrink: 0,
                 }}
               >
-                <MentorSocialIcon platform={social.platform} />
+                <PersonSocialIcon platform={social.platform} />
               </span>
             </a>
           ))}
@@ -537,6 +857,8 @@ export function AboutPeopleSection({
   const isMentorSpotlightClosing =
     activeMentorIndex === null && closingMentorIndex !== null;
   const hasVisibleMentorSpotlight = spotlightMentor !== null;
+  const featuredTeamMembers = variant === "team" ? people.slice(0, 2) : [];
+  const remainingTeamMembers = variant === "team" ? people.slice(2) : [];
 
   const clearCloseTimeout = useCallback(() => {
     if (closeTimeoutRef.current !== null) {
@@ -669,45 +991,97 @@ export function AboutPeopleSection({
           pointerEvents: hasVisibleMentorSpotlight ? "none" : "auto",
         }}
       >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              variant === "mentors"
-                ? isMobile
-                  ? "1fr"
-                  : "repeat(2, minmax(0, 1fr))"
-                : isMobile
-                  ? "repeat(2, minmax(0, 1fr))"
-                  : `repeat(${desktopColumns}, minmax(0, 1fr))`,
-            gap: variant === "mentors" ? (isMobile ? 18 : 24) : isMobile ? 18 : 22,
-            maxWidth,
-            margin: "0 auto",
-            justifyItems: variant === "mentors" ? "stretch" : "center",
-          }}
-        >
-          {variant === "mentors"
-            ? people.map((person, index) => (
-                <MentorFeatureCard
+        {variant === "team" ? (
+          <div
+            style={{
+              maxWidth,
+              margin: "0 auto",
+              display: "grid",
+              gap: isMobile ? 18 : 24,
+            }}
+          >
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))",
+                gap: isMobile ? 18 : 24,
+              }}
+            >
+              {featuredTeamMembers.map((person, index) => (
+                <TeamMemberCard
                   key={person.name}
                   person={person}
-                  index={index}
                   inView={inView}
+                  index={index}
                   isMobile={isMobile}
-                  isActive={spotlightMentor?.name === person.name}
-                  onSelect={() => handleSelectMentor(index)}
-                />
-              ))
-            : people.map((person, index) => (
-                <CircleAvatar
-                  key={person.name}
-                  person={person}
-                  size={avatarSize}
-                  inView={inView}
-                  index={index}
+                  featured
                 />
               ))}
-        </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: isMobile
+                  ? "repeat(2, minmax(0, 1fr))"
+                  : isTablet
+                    ? "repeat(3, minmax(0, 1fr))"
+                    : `repeat(${desktopColumns}, minmax(0, 1fr))`,
+                gap: isMobile ? 16 : 20,
+              }}
+            >
+              {remainingTeamMembers.map((person, index) => (
+                <TeamMemberCard
+                  key={person.name}
+                  person={person}
+                  inView={inView}
+                  index={index + featuredTeamMembers.length}
+                  isMobile={isMobile}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                variant === "mentors"
+                  ? isMobile
+                    ? "1fr"
+                    : "repeat(2, minmax(0, 1fr))"
+                  : isMobile
+                    ? "repeat(2, minmax(0, 1fr))"
+                    : `repeat(${desktopColumns}, minmax(0, 1fr))`,
+              gap: variant === "mentors" ? (isMobile ? 18 : 24) : isMobile ? 18 : 22,
+              maxWidth,
+              margin: "0 auto",
+              justifyItems: variant === "mentors" ? "stretch" : "center",
+            }}
+          >
+            {variant === "mentors"
+              ? people.map((person, index) => (
+                  <MentorFeatureCard
+                    key={person.name}
+                    person={person}
+                    index={index}
+                    inView={inView}
+                    isMobile={isMobile}
+                    isActive={spotlightMentor?.name === person.name}
+                    onSelect={() => handleSelectMentor(index)}
+                  />
+                ))
+              : people.map((person, index) => (
+                  <CircleAvatar
+                    key={person.name}
+                    person={person}
+                    size={avatarSize}
+                    inView={inView}
+                    index={index}
+                  />
+                ))}
+          </div>
+        )}
       </div>
 
       {variant === "mentors" && spotlightMentor ? (
