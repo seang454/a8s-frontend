@@ -17,7 +17,7 @@
   },
   "guideMessages": {
     "hero": "Push your code. I handle the deploy.",
-    "tech-stack": "I support modern frameworks and databases.",
+    "tech-stack": "This stack powers release automation, GitOps, and live monitoring with Prometheus and Grafana.",
     "features": "Manage projects, deployments, logs, monitoring, and settings.",
     "how-it-works": "This flow turns your repository into a live app.",
     "steps": "These four steps get your app live fast."

@@ -14,16 +14,90 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 
+const poweredBoardCircuitPaths = [
+  {
+    d: "M600 84 V126 H165 V196",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0s, 0s",
+  },
+  {
+    d: "M600 84 V126 H600 V196",
+    accent: "neutral",
+    baseStroke: "rgba(255,255,255,0.09)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.24s, 0.12s",
+  },
+  {
+    d: "M600 84 V126 H1035 V196",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2.2,
+    delay: "0.4s, 0.2s",
+  },
+  {
+    d: "M600 84 V306 H140 V390",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.56s, 0.28s",
+  },
+  {
+    d: "M600 84 V306 H430 V390",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.76s, 0.38s",
+  },
+  {
+    d: "M600 84 V306 H725 V390",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.98s, 0.49s",
+  },
+  {
+    d: "M600 84 V306 H1055 V390",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.18s, 0.59s",
+  },
+] as const;
+
+const poweredBoardCircuitNodes = [
+  [600, 84],
+  [165, 196],
+  [600, 196],
+  [1035, 196],
+  [140, 390],
+  [430, 390],
+  [725, 390],
+  [1055, 390],
+] as const;
+
 function TechStackMark({
   name,
   src,
+  srcGroup,
   symbol,
+  symbolGroup,
   accent,
   size,
 }: {
   name: string;
   src?: string;
+  srcGroup?: { src: string; alt: string }[];
   symbol?: string;
+  symbolGroup?: { label: string; accent: string }[];
   accent: string;
   size: number;
 }) {
@@ -41,6 +115,102 @@ function TechStackMark({
           objectFit: "contain",
         }}
       />
+    );
+  }
+
+  if (srcGroup?.length) {
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          position: "relative",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minWidth: size + 12,
+          height: size,
+          paddingInline: 4,
+        }}
+      >
+        {srcGroup.map((entry, index) => {
+          const badgeSize = Math.max(24, Math.round(size * 0.74));
+
+          return (
+            <span
+              key={`${name}-${entry.alt}`}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: badgeSize,
+                height: badgeSize,
+                marginLeft: index === 0 ? 0 : -Math.round(size * 0.18),
+                borderRadius: "50%",
+                border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
+                boxShadow: `0 8px 18px ${withThemeOpacity("shadow", 0.08)}`,
+                overflow: "hidden",
+              }}
+            >
+              <Image
+                src={entry.src}
+                alt={`${entry.alt} logo`}
+                width={Math.round(badgeSize * 0.64)}
+                height={Math.round(badgeSize * 0.64)}
+                sizes={`${Math.round(badgeSize * 0.64)}px`}
+                style={{
+                  width: Math.round(badgeSize * 0.64),
+                  height: Math.round(badgeSize * 0.64),
+                  objectFit: "contain",
+                }}
+              />
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+
+  if (symbolGroup?.length) {
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          position: "relative",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minWidth: size + 8,
+          height: size,
+          paddingInline: 4,
+        }}
+      >
+        {symbolGroup.map((entry, index) => (
+          <span
+            key={`${name}-${entry.label}`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: Math.max(24, Math.round(size * 0.74)),
+              height: Math.max(24, Math.round(size * 0.74)),
+              marginLeft: index === 0 ? 0 : -Math.round(size * 0.18),
+              borderRadius: "50%",
+              border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+              background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
+              color: entry.accent,
+              fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+              fontSize: Math.max(14, Math.round(size * 0.28)),
+              lineHeight: 1,
+              fontWeight: fontWeights.black,
+              letterSpacing: "-0.04em",
+              boxShadow: `0 8px 18px ${withThemeOpacity("shadow", 0.08)}`,
+            }}
+          >
+            <span lang="en">{entry.label}</span>
+          </span>
+        ))}
+      </span>
     );
   }
 
@@ -97,12 +267,12 @@ export function TechStack() {
         ? "0 32px"
         : "0 80px";
   const boardPadding = isPhone
-    ? "88px 14px 16px"
+    ? "96px 20px 20px"
     : isMobile
-      ? "98px 18px 18px"
+      ? "106px 24px 22px"
       : isTablet
-        ? "108px 24px 22px"
-        : "122px 34px 28px";
+        ? "116px 32px 26px"
+        : "132px 44px 34px";
   const iconSize = isPhone ? 34 : isMobile ? 40 : 48;
   const marqueeHeadingPadding = isPhone
     ? "0 14px"
@@ -142,12 +312,65 @@ export function TechStack() {
           }
         }
 
+        @keyframes home-tech-core-float {
+          0%, 100% {
+            transform: translateX(-50%) translateY(0);
+          }
+          50% {
+            transform: translateX(-50%) translateY(-4px);
+          }
+        }
+
         @keyframes home-tech-circuit-flow {
           0% {
             stroke-dashoffset: 0;
           }
           100% {
             stroke-dashoffset: -28;
+          }
+        }
+
+        @keyframes home-tech-circuit-flicker {
+          0%, 100% {
+            opacity: .32;
+            filter: brightness(.92);
+          }
+          50% {
+            opacity: .94;
+            filter: brightness(1.16);
+          }
+        }
+
+        @keyframes home-tech-node-pulse {
+          0%, 100% {
+            opacity: .4;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.28);
+          }
+        }
+
+        @keyframes home-tech-card-rise {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 30px, 0) scale(.96);
+            filter: blur(10px);
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            filter: blur(0);
+          }
+        }
+
+        @keyframes home-tech-pin-flicker {
+          0%, 100% {
+            opacity: .42;
+          }
+          50% {
+            opacity: .92;
           }
         }
 
@@ -175,7 +398,10 @@ export function TechStack() {
           background:
             radial-gradient(circle at 12% 18%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 24%),
             radial-gradient(circle at 86% 78%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 24%),
-            linear-gradient(180deg, rgb(255 255 255 / .025) 0%, transparent 24%, transparent 100%);
+            linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 24%, transparent 100%),
+            linear-gradient(90deg, rgb(255 255 255 / .016) 1px, transparent 1px),
+            linear-gradient(180deg, rgb(255 255 255 / .012) 1px, transparent 1px);
+          background-size: auto, auto, auto, 88px 88px, 88px 88px;
           pointer-events: none;
           z-index: 0;
         }
@@ -191,11 +417,131 @@ export function TechStack() {
         }
 
         .home-tech-powered-core {
-          animation: home-tech-core-pulse 3.6s ease-in-out infinite;
+          animation:
+            home-tech-core-pulse 3.6s ease-in-out infinite,
+            home-tech-core-float 4.8s ease-in-out infinite;
+        }
+
+        .home-tech-powered-core-pin-row,
+        .home-tech-powered-core-pin-column {
+          position: absolute;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          pointer-events: none;
+        }
+
+        .home-tech-powered-core-pin-row.is-top {
+          top: -12px;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+
+        .home-tech-powered-core-pin-row.is-bottom {
+          bottom: -12px;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+
+        .home-tech-powered-core-pin-column {
+          flex-direction: column;
+          gap: 7px;
+        }
+
+        .home-tech-powered-core-pin-column.is-left {
+          left: -12px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .home-tech-powered-core-pin-column.is-right {
+          right: -12px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .home-tech-powered-core-pin {
+          width: 8px;
+          height: 18px;
+          border-radius: 999px;
+          border: 1px solid rgb(255 255 255 / .08);
+          background: linear-gradient(180deg, rgb(255 255 255 / .7) 0%, rgb(255 255 255 / .18) 100%);
+          box-shadow: 0 0 10px rgb(var(--brand-primary-rgb) / .12);
+          animation: home-tech-pin-flicker 2.8s ease-in-out infinite;
+        }
+
+        .home-tech-powered-core-pin-column .home-tech-powered-core-pin {
+          width: 18px;
+          height: 8px;
+        }
+
+        .home-tech-powered-core-connector {
+          position: absolute;
+          left: 50%;
+          top: calc(100% - 2px);
+          width: 22px;
+          height: 118px;
+          transform: translateX(-50%);
+          pointer-events: none;
+          z-index: -1;
+        }
+
+        .home-tech-powered-core-connector::before {
+          content: "";
+          position: absolute;
+          left: 50%;
+          top: 0;
+          width: 2px;
+          height: 94px;
+          transform: translateX(-50%);
+          background: linear-gradient(
+            180deg,
+            rgb(var(--brand-primary-rgb) / .68) 0%,
+            rgb(var(--brand-secondary-rgb) / .52) 48%,
+            rgb(255 255 255 / .08) 100%
+          );
+          box-shadow: 0 0 12px rgb(var(--brand-primary-rgb) / .24);
+        }
+
+        .home-tech-powered-core-connector::after {
+          content: "";
+          position: absolute;
+          left: 50%;
+          top: 84px;
+          width: 16px;
+          height: 16px;
+          transform: translateX(-50%);
+          border-radius: 999px;
+          background: linear-gradient(
+            180deg,
+            rgb(var(--brand-primary-rgb) / .82) 0%,
+            rgb(var(--brand-secondary-rgb) / .7) 100%
+          );
+          box-shadow:
+            0 0 0 4px rgb(var(--brand-primary-rgb) / .08),
+            0 0 16px rgb(var(--brand-primary-rgb) / .24);
         }
 
         .home-tech-powered-circuit path.is-active {
-          animation: home-tech-circuit-flow 2.8s linear infinite;
+          animation:
+            home-tech-circuit-flow 2.8s linear infinite,
+            home-tech-circuit-flicker 2.1s ease-in-out infinite;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+
+        .home-tech-powered-circuit-node {
+          animation: home-tech-node-pulse 2.6s ease-in-out infinite;
+          transform-origin: center;
+        }
+
+        .home-tech-powered-card-wrap {
+          opacity: 0;
+        }
+
+        .home-tech-powered-board.is-visible .home-tech-powered-card-wrap {
+          animation: home-tech-card-rise .72s cubic-bezier(.22, 1, .36, 1) forwards;
         }
 
         .home-tech-powered-card {
@@ -280,16 +626,23 @@ export function TechStack() {
             color: var(--tech-accent-color, var(--primary)) !important;
             opacity: .96;
           }
+
+          .home-tech-powered-card:hover .home-tech-powered-card-title {
+            letter-spacing: -0.05em;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
           .home-tech-powered-board,
+          .home-tech-powered-card-wrap,
           .home-tech-powered-card,
           .home-tech-powered-card::after,
           .home-tech-powered-icon-shell,
           .home-tech-powered-card-accent,
           .home-tech-powered-arrow,
           .home-tech-powered-core,
+          .home-tech-powered-core-connector,
+          .home-tech-powered-core-pin,
           .home-tech-powered-circuit path.is-active {
             animation: none !important;
             transition: none !important;
@@ -332,7 +685,7 @@ export function TechStack() {
         style={{
           maxWidth: isDesktopBoard ? 1380 : isTablet ? 1200 : 960,
           margin: "0 auto",
-          paddingInline: isPhone ? 2 : 0,
+          paddingInline: isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52,
           position: "relative",
           zIndex: 1,
         }}
@@ -497,15 +850,6 @@ export function TechStack() {
                 color: themeColors.text,
                 ...typography.title,
                 margin: 0,
-                fontSize: isPhone
-                  ? "clamp(28px, 9vw, 34px)"
-                  : isMobile
-                    ? "clamp(34px, 7vw, 42px)"
-                    : isTablet
-                      ? "clamp(42px, 4vw, 50px)"
-                      : "clamp(50px, 3.4vw, 60px)",
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.05em",
                 maxWidth: isPhone ? 360 : 980,
                 marginInline: "auto",
                 textWrap: "balance",
@@ -523,10 +867,10 @@ export function TechStack() {
             padding: boardPadding,
             borderRadius: "var(--radius-2xl)",
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`,
-            boxShadow: `0 20px 44px ${withThemeOpacity("shadow", 0.1)}`,
+            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.88)} 100%)`,
+            boxShadow: `0 28px 74px ${withThemeOpacity("shadow", 0.14)}`,
             overflow: "hidden",
-            minHeight: isPhone ? 0 : isMobile ? 0 : 560,
+            minHeight: isPhone ? 0 : isMobile ? 0 : 590,
           }}
         >
           {!isMobile ? (
@@ -544,98 +888,64 @@ export function TechStack() {
                 zIndex: 0,
               }}
             >
-              <path
-                d="M600 84 V126 H165 V196"
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V126 H600 V196"
-                fill="none"
-                stroke="rgba(255,255,255,0.09)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V126 H1035 V196"
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V306 H140 V390"
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V306 H430 V390"
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V306 H725 V390"
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M600 84 V306 H1055 V390"
-                fill="none"
-                stroke="rgba(255,255,255,0.06)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                className="is-active"
-                d="M600 84 V126 H1035 V196"
-                fill="none"
-                stroke={withBrandOpacity("secondary", 0.75)}
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="10 14"
-              />
-              <path
-                className="is-active"
-                d="M600 84 V306 H430 V390"
-                fill="none"
-                stroke={withBrandOpacity("primary", 0.7)}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="10 14"
-              />
-              {[
-                [600, 84],
-                [165, 196],
-                [600, 196],
-                [1035, 196],
-                [140, 390],
-                [430, 390],
-                [725, 390],
-                [1055, 390],
-              ].map(([x, y]) => (
+              <defs>
+                <filter id="home-tech-circuit-glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="2.4" result="blur" />
+                  <feColorMatrix
+                    in="blur"
+                    type="matrix"
+                    values="1 0 0 0 0
+                            0 1 0 0 0
+                            0 0 1 0 0
+                            0 0 0 1 0"
+                  />
+                </filter>
+              </defs>
+              {poweredBoardCircuitPaths.map((path) => (
+                <path
+                  key={`base-${path.d}`}
+                  d={path.d}
+                  fill="none"
+                  stroke={path.baseStroke}
+                  strokeWidth={path.baseWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+              {poweredBoardCircuitPaths.map((path) => (
+                <path
+                  key={`active-${path.d}`}
+                  className="is-active"
+                  d={path.d}
+                  fill="none"
+                  stroke={
+                    path.accent === "secondary"
+                      ? withBrandOpacity("secondary", 0.82)
+                      : path.accent === "primary"
+                        ? withBrandOpacity("primary", 0.76)
+                        : withThemeOpacity("text", 0.55)
+                  }
+                  strokeWidth={path.activeWidth}
+                  strokeDasharray="10 14"
+                  filter="url(#home-tech-circuit-glow)"
+                  style={{
+                    animationDelay: path.delay,
+                  }}
+                />
+              ))}
+              {poweredBoardCircuitNodes.map(([x, y], index) => (
                 <circle
                   key={`${x}-${y}`}
+                  className="home-tech-powered-circuit-node"
                   cx={x}
                   cy={y}
                   r="4"
-                  fill="rgba(255,255,255,0.08)"
+                  fill={
+                    index < 3
+                      ? withBrandOpacity("primary", 0.58)
+                      : withBrandOpacity("secondary", 0.58)
+                  }
+                  style={{ animationDelay: `${index * 0.18}s` }}
                 />
               ))}
             </svg>
@@ -647,7 +957,6 @@ export function TechStack() {
               position: "absolute",
               left: "50%",
               top: isPhone ? 18 : isMobile ? 22 : isTablet ? 26 : 30,
-              transform: "translateX(-50%)",
               minWidth: isPhone ? 156 : isMobile ? 170 : 198,
               padding: isPhone ? "12px 18px" : isMobile ? "13px 20px" : "15px 26px",
               borderRadius: "var(--radius-xl)",
@@ -660,9 +969,46 @@ export function TechStack() {
               gap: 12,
               zIndex: 1,
             }}
-            >
-              <span
-                aria-hidden="true"
+          >
+            <div className="home-tech-powered-core-pin-row is-top" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <span
+                  key={`core-pin-top-${index}`}
+                  className="home-tech-powered-core-pin"
+                  style={{ animationDelay: `${index * 0.18}s` }}
+                />
+              ))}
+            </div>
+            <div className="home-tech-powered-core-pin-row is-bottom" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <span
+                  key={`core-pin-bottom-${index}`}
+                  className="home-tech-powered-core-pin"
+                  style={{ animationDelay: `${0.6 + index * 0.16}s` }}
+                />
+              ))}
+            </div>
+            <div className="home-tech-powered-core-pin-column is-left" aria-hidden="true">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <span
+                  key={`core-pin-left-${index}`}
+                  className="home-tech-powered-core-pin"
+                  style={{ animationDelay: `${0.3 + index * 0.14}s` }}
+                />
+              ))}
+            </div>
+            <div className="home-tech-powered-core-pin-column is-right" aria-hidden="true">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <span
+                  key={`core-pin-right-${index}`}
+                  className="home-tech-powered-core-pin"
+                  style={{ animationDelay: `${0.9 + index * 0.14}s` }}
+                />
+              ))}
+            </div>
+            <div className="home-tech-powered-core-connector" aria-hidden="true" />
+            <span
+              aria-hidden="true"
               style={{
                 width: isPhone ? 10 : 12,
                 height: isPhone ? 10 : 12,
@@ -698,116 +1044,122 @@ export function TechStack() {
               paddingTop: isDesktopBoard ? 126 : isTablet ? 108 : isMobile ? 98 : 86,
             }}
           >
-            {poweredTechStack.map((item) => (
-              <article
+            {poweredTechStack.map((item, index) => (
+              <div
                 key={item.name}
-                className="home-tech-powered-card"
+                className="home-tech-powered-card-wrap"
                 style={{
-                  ["--tech-accent-color" as string]: item.accent,
-                  ["--tech-accent-soft" as string]: `${item.accent}22`,
-                  ["--tech-accent-border" as string]: `${item.accent}66`,
-                  ["--tech-accent-shadow" as string]: `${item.accent}55`,
                   gridColumn: isDesktopBoard ? item.desktopColumn : undefined,
                   gridRow: isDesktopBoard ? item.desktopRow : undefined,
-                  minHeight: isPhone ? 176 : isMobile ? 190 : isTablet ? 204 : 220,
-                  padding: isPhone ? "16px 14px 14px" : isMobile ? "18px 16px 16px" : "22px 20px 18px",
-                  borderRadius: "var(--radius-xl)",
-                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
-                  boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.08)}`,
-                  display: "grid",
-                  alignContent: "space-between",
-                  gap: isPhone ? 18 : 22,
+                  animationDelay: `${0.16 + index * 0.08}s`,
                 }}
               >
-                <div
-                  className="home-tech-powered-card-accent"
-                  aria-hidden="true"
+                <article
+                  className="home-tech-powered-card"
                   style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: 3,
-                    background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
-                    opacity: 0.96,
-                  }}
-                />
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "space-between",
-                    gap: 12,
+                    ["--tech-accent-color" as string]: item.accent,
+                    ["--tech-accent-soft" as string]: `${item.accent}22`,
+                    ["--tech-accent-border" as string]: `${item.accent}66`,
+                    ["--tech-accent-shadow" as string]: `${item.accent}55`,
+                    minHeight: isPhone ? 170 : isMobile ? 182 : isTablet ? 196 : 210,
+                    padding: isPhone ? "15px 13px 13px" : isMobile ? "16px 15px 14px" : "21px 20px 18px",
+                    borderRadius: "var(--radius-xl)",
+                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                    background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
+                    boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.08)}`,
+                    display: "grid",
+                    alignContent: "space-between",
+                    gap: isPhone ? 14 : 18,
                   }}
                 >
                   <div
-                    className="home-tech-powered-icon-shell"
+                    className="home-tech-powered-card-accent"
+                    aria-hidden="true"
                     style={{
-                      width: isPhone ? 58 : isMobile ? 66 : 74,
-                      height: isPhone ? 58 : isMobile ? 66 : 74,
-                      borderRadius: isPhone ? 18 : 22,
-                      border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                      background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "100%",
+                      height: 3,
+                      background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
+                      opacity: 0.96,
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: 12,
                     }}
                   >
+                    <div
+                      className="home-tech-powered-icon-shell"
+                      style={{
+                        width: isPhone ? 58 : isMobile ? 66 : 74,
+                        height: isPhone ? 58 : isMobile ? 66 : 74,
+                        borderRadius: isPhone ? 18 : 22,
+                        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                        background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
+                      }}
+                    >
                     <TechStackMark
                       name={item.name}
                       src={item.src}
+                      srcGroup={item.srcGroup}
                       symbol={item.symbol}
+                      symbolGroup={item.symbolGroup}
                       accent={item.accent}
-                      size={iconSize}
-                    />
+                        size={iconSize}
+                      />
+                    </div>
+
+                    <span
+                      className="home-tech-powered-arrow"
+                      aria-hidden="true"
+                      style={{
+                        color: withThemeOpacity("text", 0.36),
+                        ...typography.bodyStrong,
+                        fontSize: isPhone ? 18 : 20,
+                        lineHeight: 1,
+                        opacity: 0.82,
+                      }}
+                    >
+                      <span lang="en">↗</span>
+                    </span>
                   </div>
 
-                  <span
-                    className="home-tech-powered-arrow"
-                    aria-hidden="true"
-                    style={{
-                      color: withThemeOpacity("text", 0.36),
-                      ...typography.bodyStrong,
-                      fontSize: isPhone ? 18 : 20,
-                      lineHeight: 1,
-                      opacity: 0.82,
-                    }}
-                  >
-                    <span lang="en">↗</span>
-                  </span>
-                </div>
-
-                <div style={{ display: "grid", gap: isPhone ? 8 : 10 }}>
-                  <h3
-                    style={{
-                      margin: 0,
-                      color: themeColors.text,
-                      ...typography.title,
-                      fontSize: isPhone ? 22 : isMobile ? 24 : 28,
-                      lineHeight: 1.02,
-                      letterSpacing: "-0.04em",
-                    }}
-                  >
-                    <LocalizedText text={item.name} />
-                  </h3>
-                  <p
-                    style={{
-                      margin: 0,
-                      color: withThemeOpacity("text", 0.62),
-                      ...typography.body,
-                      fontSize: isPhone ? 13 : isMobile ? 14 : 15,
-                      lineHeight: 1.65,
-                      maxWidth: isDesktopBoard ? 360 : "100%",
-                      textWrap: "pretty",
-                    }}
-                  >
-                    <LocalizedText text={item.description} />
-                  </p>
-                </div>
-              </article>
+                  <div style={{ display: "grid", gap: isPhone ? 8 : 10 }}>
+                    <h3
+                      className="home-tech-powered-card-title"
+                      style={{
+                        margin: 0,
+                        color: themeColors.text,
+                        ...typography.cardTitle,
+                        transition: "letter-spacing .28s ease",
+                      }}
+                    >
+                      <LocalizedText text={item.name} />
+                    </h3>
+                    <p
+                      style={{
+                        margin: 0,
+                        color: themeColors.textMuted,
+                        ...typography.caption,
+                        maxWidth: isDesktopBoard ? 360 : "100%",
+                        textWrap: "pretty",
+                      }}
+                    >
+                      <LocalizedText text={item.description} />
+                    </p>
+                  </div>
+                </article>
+              </div>
             ))}
           </div>
         </div>

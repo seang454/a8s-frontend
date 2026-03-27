@@ -9,7 +9,9 @@ export type PoweredStackItem = {
   name: string;
   description: string;
   src?: string;
+  srcGroup?: { src: string; alt: string }[];
   symbol?: string;
+  symbolGroup?: { label: string; accent: string }[];
   accent: string;
   desktopColumn?: string;
   desktopRow?: string;

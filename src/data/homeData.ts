@@ -41,7 +41,7 @@ export const techStack: TechStackItem[] = [
 export const poweredTechStack: PoweredStackItem[] = [
   {
     name: "Kubernetes",
-    symbol: "K8s",
+    src: "/deploy_icon/kubernetes.svg",
     description: "Container orchestration that keeps services resilient and scalable.",
     accent: "#60a5fa",
     desktopColumn: "1 / span 4",
@@ -73,17 +73,20 @@ export const poweredTechStack: PoweredStackItem[] = [
   },
   {
     name: "Next.js",
-    symbol: "N",
+    src: "/deploy_icon/nextjs_icon_dark.svg",
     description: "Frontend delivery for dashboards, docs, and release workflows.",
     accent: "#f8fafc",
     desktopColumn: "4 / span 3",
     desktopRow: "2",
   },
   {
-    name: "Go",
-    symbol: "Go",
-    description: "Fast platform services for infrastructure control and APIs.",
-    accent: "#22d3ee",
+    name: "Prometheus + Grafana",
+    srcGroup: [
+      { src: "/deploy_icon/prometheus.svg", alt: "Prometheus" },
+      { src: "/deploy_icon/grafana.svg", alt: "Grafana" },
+    ],
+    description: "Metrics, dashboards, and live production visibility for every release.",
+    accent: "#f59e0b",
     desktopColumn: "7 / span 3",
     desktopRow: "2",
   },

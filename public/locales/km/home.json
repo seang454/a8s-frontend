@@ -17,7 +17,7 @@
   },
   "guideMessages": {
     "hero": "Push code របស់អ្នក ខ្ញុំជួយ deploy ឲ្យ",
-    "tech-stack": "ខ្ញុំគាំទ្រ frameworks និង databases ទំនើបៗ",
+    "tech-stack": "Stack នេះជាថាមពលសម្រាប់ release automation, GitOps និង live monitoring ដោយ Prometheus និង Grafana។",
     "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings បាននៅទីតាំងតែមួយ",
     "how-it-works": "Flow នេះបម្លែង repository របស់អ្នកទៅជាកម្មវិធីដែលអាចប្រើបានពិត",
     "steps": "៤ ជំហាននេះជួយឲ្យកម្មវិធីរបស់អ្នក live បានលឿន"

@@ -48,7 +48,7 @@ export function HomeStyles() {
       .home-guide-section-anchor { position:absolute; top:108px; width:220px; height:220px; pointer-events:none; }
       .home-guide-anchor-left .home-guide-section-anchor { left:-36px; }
       .home-guide-anchor-right .home-guide-section-anchor { right:-36px; }
-      .home-guide-anchor-tech-stack .home-guide-section-anchor-tech-stack { top:22px; left:-132px; }
+      .home-guide-anchor-tech-stack .home-guide-section-anchor-tech-stack { top:-24px; left:-196px; }
       .guide-mascot-inline-mobile { display:none; margin-bottom:18px; }
 
       .hero-headline-block { width:min(100%, 760px); margin-bottom:24px; }

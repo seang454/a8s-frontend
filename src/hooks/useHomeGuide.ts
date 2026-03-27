@@ -11,7 +11,7 @@ const guideSectionNames: GuideSectionName[] = [
 
 const guideSectionTweaks: Record<GuideSectionName, { x: number; y: number }> = {
   hero: { x: 0, y: 0 },
-  "tech-stack": { x: -18, y: -88 },
+  "tech-stack": { x: -104, y: -132 },
   features: { x: 42, y: -24 },
   "how-it-works": { x: -40, y: -28 },
   steps: { x: 42, y: -20 },
@@ -139,7 +139,11 @@ export function useHomeGuide() {
         const sectionName = guideSectionNames[index] ?? "hero";
         const tweak = guideSectionTweaks[sectionName];
         const safeLeftInset =
-          index === 0 ? guideHalfWidth + 90 : guideHalfWidth + 28;
+          index === 0
+            ? guideHalfWidth + 90
+            : sectionName === "tech-stack"
+              ? guideHalfWidth + 6
+              : guideHalfWidth + 28;
         const centerX = clamp(
           rect.left + rect.width / 2 - stageRect.left + tweak.x,
           safeLeftInset,
@@ -183,10 +187,12 @@ export function useHomeGuide() {
               (viewportProbe - current.docY) / (next.docY - current.docY || 1);
             const easedProgress =
               rawProgress * rawProgress * (3 - 2 * rawProgress);
-            const horizontalWindow = Math.min(
-              Math.max((rawProgress - 0.34) / 0.32, 0),
-              1,
-            );
+            const isTechStackBridge =
+              guideSectionNames[index] === "tech-stack" &&
+              guideSectionNames[index + 1] === "features";
+            const horizontalWindow = isTechStackBridge
+              ? Math.min(Math.max((rawProgress - 0.08) / 0.18, 0), 1)
+              : Math.min(Math.max((rawProgress - 0.34) / 0.32, 0), 1);
             const horizontalProgress =
               horizontalWindow *
               horizontalWindow *
