@@ -26,6 +26,10 @@
     "eyebrow": "The Technology",
     "title": "Support to Deploy"
   },
+  "poweredStack": {
+    "eyebrow": "Powered By",
+    "title": "Built on a foundation of fast, production-grade tooling"
+  },
   "featuresSection": {
     "eyebrow": "Features",
     "title": "Everything you need to ship"

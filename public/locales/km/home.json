@@ -26,6 +26,10 @@
     "eyebrow": "បច្ចេកវិទ្យា",
     "title": "គាំទ្រសម្រាប់ Deploy"
   },
+  "poweredStack": {
+    "eyebrow": "Powered By",
+    "title": "សាងសង់លើមូលដ្ឋាននៃឧបករណ៍លឿន និងត្រៀមខ្លួនសម្រាប់ production"
+  },
   "featuresSection": {
     "eyebrow": "មុខងារ",
     "title": "អ្វីគ្រប់យ៉ាងដែលអ្នកត្រូវការដើម្បី ship"

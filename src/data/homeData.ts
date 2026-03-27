@@ -4,6 +4,7 @@ import type {
   FeatureData,
   HeroCardData,
   HeroCardsCopy,
+  PoweredStackItem,
   StepData,
   StepsCopy,
   TechStackItem,
@@ -35,6 +36,65 @@ export const techStack: TechStackItem[] = [
     darkSrc: "/deploy_icon/React_light_dark/React_dark.svg",
   },
   { name: "Spring", src: "/deploy_icon/spring.svg" },
+];
+
+export const poweredTechStack: PoweredStackItem[] = [
+  {
+    name: "Kubernetes",
+    symbol: "K8s",
+    description: "Container orchestration that keeps services resilient and scalable.",
+    accent: "#60a5fa",
+    desktopColumn: "1 / span 4",
+    desktopRow: "1",
+  },
+  {
+    name: "Jenkins",
+    src: "/how_it_work/jenkins-svgrepo-com.svg",
+    description: "Automation engine for builds, tests, and release pipelines.",
+    accent: brandColors.primary,
+    desktopColumn: "5 / span 4",
+    desktopRow: "1",
+  },
+  {
+    name: "Argo CD",
+    src: "/how_it_work/Argo%20CD.svg",
+    description: "GitOps delivery that keeps production in sync with source control.",
+    accent: "#f59e0b",
+    desktopColumn: "9 / span 4",
+    desktopRow: "1",
+  },
+  {
+    name: "Spring",
+    src: "/deploy_icon/spring.svg",
+    description: "Production-ready Java services for APIs, jobs, and automation.",
+    accent: "#84cc16",
+    desktopColumn: "1 / span 3",
+    desktopRow: "2",
+  },
+  {
+    name: "Next.js",
+    symbol: "N",
+    description: "Frontend delivery for dashboards, docs, and release workflows.",
+    accent: "#f8fafc",
+    desktopColumn: "4 / span 3",
+    desktopRow: "2",
+  },
+  {
+    name: "Go",
+    symbol: "Go",
+    description: "Fast platform services for infrastructure control and APIs.",
+    accent: "#22d3ee",
+    desktopColumn: "7 / span 3",
+    desktopRow: "2",
+  },
+  {
+    name: "Harbor",
+    src: "/how_it_work/gohabor.png",
+    description: "Versioned image registry for secure release storage and rollback.",
+    accent: "#a78bfa",
+    desktopColumn: "10 / span 3",
+    desktopRow: "2",
+  },
 ];
 
 export function getHeroCards(copy: HeroCardsCopy): HeroCardData[] {

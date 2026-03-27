@@ -61,6 +61,10 @@ export type HomePageMessages = {
     eyebrow: string;
     title: string;
   };
+  poweredStack: {
+    eyebrow: string;
+    title: string;
+  };
   featuresSection: {
     eyebrow: string;
     title: string;

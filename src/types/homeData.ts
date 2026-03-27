@@ -5,6 +5,16 @@ export type TechStackItem = {
   darkSrc?: string;
 };
 
+export type PoweredStackItem = {
+  name: string;
+  description: string;
+  src?: string;
+  symbol?: string;
+  accent: string;
+  desktopColumn?: string;
+  desktopRow?: string;
+};
+
 export type HomeIconKey =
   | "folder-kanban"
   | "git-branch"
