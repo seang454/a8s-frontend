@@ -442,6 +442,7 @@ export function AboutPageStyles() {
           border-color .34s ease,
           box-shadow .34s ease,
           background .34s ease;
+        transform-style: preserve-3d;
       }
 
       .about-team-card::before {
@@ -449,8 +450,8 @@ export function AboutPageStyles() {
         position: absolute;
         inset: 0;
         background:
-          radial-gradient(circle at 84% 14%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 28%),
-          radial-gradient(circle at 12% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 26%),
+          radial-gradient(circle at 84% 14%, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 28%),
+          radial-gradient(circle at 0% 100%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 28%),
           linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 28%, transparent 100%);
         pointer-events: none;
         z-index: 0;
@@ -459,22 +460,66 @@ export function AboutPageStyles() {
       .about-team-card::after {
         content: "";
         position: absolute;
-        left: 22px;
-        right: 22px;
-        bottom: -16px;
-        height: 74px;
+        left: 28px;
+        right: 28px;
+        bottom: -18px;
+        height: 84px;
         border-radius: 999px;
-        background: linear-gradient(90deg, rgb(var(--brand-secondary-rgb) / .06) 0%, rgb(var(--brand-primary-rgb) / .14) 50%, rgb(var(--brand-secondary-rgb) / .06) 100%);
+        background: linear-gradient(90deg, rgb(var(--brand-secondary-rgb) / .08) 0%, rgb(var(--brand-primary-rgb) / .18) 50%, rgb(var(--brand-secondary-rgb) / .08) 100%);
         filter: blur(18px);
-        opacity: .74;
+        opacity: .78;
         pointer-events: none;
         z-index: 0;
         transition: opacity .34s ease, transform .46s cubic-bezier(.22, 1, .36, 1);
       }
 
+      .about-team-card-frame {
+        position: absolute;
+        inset: 14px;
+        border-radius: calc(var(--radius-2xl) - 8px);
+        background:
+          linear-gradient(90deg, rgb(var(--brand-primary-rgb) / .2), rgb(var(--brand-primary-rgb) / .2)) left 22px top 0 / 44px 1px no-repeat,
+          linear-gradient(180deg, rgb(var(--brand-primary-rgb) / .2), rgb(var(--brand-primary-rgb) / .2)) left 0 top 22px / 1px 44px no-repeat,
+          linear-gradient(90deg, rgb(var(--app-text-rgb) / .12), rgb(var(--app-text-rgb) / .12)) right 22px bottom 0 / 44px 1px no-repeat,
+          linear-gradient(180deg, rgb(var(--app-text-rgb) / .12), rgb(var(--app-text-rgb) / .12)) right 0 bottom 22px / 1px 44px no-repeat;
+        opacity: .42;
+        pointer-events: none;
+        z-index: 1;
+        transition: opacity .34s ease, transform .52s cubic-bezier(.22, 1, .36, 1);
+      }
+
+      .about-team-card-orbit {
+        position: absolute;
+        right: -18px;
+        top: -14px;
+        width: 110px;
+        height: 110px;
+        border-radius: 999px;
+        border: 1px solid rgb(var(--brand-primary-rgb) / .1);
+        background:
+          radial-gradient(circle at 34% 34%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 58%);
+        opacity: .56;
+        pointer-events: none;
+        z-index: 1;
+        transition:
+          transform .52s cubic-bezier(.22, 1, .36, 1),
+          opacity .34s ease,
+          border-color .34s ease;
+      }
+
+      .about-team-card-orbit::after {
+        content: "";
+        position: absolute;
+        inset: 18px;
+        border-radius: inherit;
+        border: 1px solid rgb(var(--brand-secondary-rgb) / .12);
+      }
+
       .about-team-card-sheen,
       .about-team-card-image,
+      .about-team-card-media-glow,
       .about-team-card-copy,
+      .about-team-card-footer,
       .about-team-card-tag,
       .about-team-card-line,
       .about-team-card-ghost,
@@ -500,6 +545,27 @@ export function AboutPageStyles() {
         mix-blend-mode: screen;
       }
 
+      .about-team-card-footer {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .about-team-card-footer::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .09) 0%, transparent 34%, transparent 100%),
+          radial-gradient(circle at 88% 12%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 32%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .about-team-card-footer > * {
+        position: relative;
+        z-index: 1;
+      }
+
       .about-team-card-socials a {
         transition:
           transform .42s cubic-bezier(.22, 1, .36, 1),
@@ -507,6 +573,234 @@ export function AboutPageStyles() {
           background .32s ease,
           box-shadow .32s ease,
           color .32s ease;
+      }
+
+      @keyframes about-team-card-mascot-pop-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 14px, 0) scale(.62) rotate(-5deg);
+        }
+        62% {
+          opacity: 1;
+          transform: translate3d(0, -4px, 0) scale(1.04) rotate(1deg);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        }
+      }
+
+      @keyframes about-team-card-smoke-rise {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 12px, 0) scale(.2);
+          filter: blur(2px);
+        }
+        16% {
+          opacity: .82;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--team-smoke-drift-x, 0px), -34px, 0) scale(1.7);
+          filter: blur(18px);
+        }
+      }
+
+      @keyframes about-team-card-bomb-core {
+        0% {
+          opacity: 0;
+          transform: translate3d(-50%, 10px, 0) scale(.14);
+          filter: blur(2px);
+        }
+        18% {
+          opacity: .92;
+          transform: translate3d(-50%, 0, 0) scale(.82);
+          filter: blur(4px);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(-50%, -8px, 0) scale(2.4);
+          filter: blur(18px);
+        }
+      }
+
+      @keyframes about-team-card-ring-burst {
+        0% {
+          opacity: 0;
+          transform: translate3d(-50%, 0, 0) scale(.24);
+        }
+        24% {
+          opacity: .42;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(-50%, -6px, 0) scale(1.45);
+        }
+      }
+
+      .about-team-card-shell {
+        position: relative;
+        overflow: visible;
+      }
+
+      .about-team-card-shell.is-hovering {
+        z-index: 8;
+      }
+
+      .about-team-card-flyout {
+        width: 160px;
+        height: 150px;
+        transform-origin: center bottom;
+        filter: drop-shadow(0 14px 24px rgb(var(--app-shadow-rgb) / .16));
+      }
+
+      .about-team-card-flyout.is-featured {
+        width: 176px;
+        height: 166px;
+      }
+
+      .about-team-card-flyout.is-left {
+        transform-origin: right center;
+      }
+
+      .about-team-card-flyout.is-right {
+        transform-origin: left center;
+      }
+
+      .about-team-card-flyout-mascot-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: flex-end;
+        justify-content: center;
+        animation: about-team-card-mascot-pop-in .64s cubic-bezier(.22, 1.16, .36, 1) .12s both;
+        will-change: transform, opacity;
+        filter: drop-shadow(0 12px 18px rgb(var(--app-shadow-rgb) / .14));
+      }
+
+      .about-team-card-flyout-bomb {
+        position: absolute;
+        left: 50%;
+        bottom: 14px;
+        width: 96px;
+        height: 72px;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .about-team-card-flyout-bomb-core,
+      .about-team-card-flyout-ring,
+      .about-team-card-flyout-smoke {
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .about-team-card-flyout-bomb-core {
+        left: 50%;
+        bottom: 14px;
+        width: 38px;
+        height: 38px;
+        background:
+          radial-gradient(circle at 45% 45%, rgb(255 255 255 / .46) 0%, rgb(var(--brand-primary-rgb) / .4) 34%, rgb(var(--brand-secondary-rgb) / .2) 60%, transparent 78%);
+        animation: about-team-card-bomb-core .62s ease-out both;
+      }
+
+      .about-team-card-flyout-ring {
+        left: 50%;
+        bottom: 20px;
+        width: 48px;
+        height: 18px;
+        border: 1px solid rgb(var(--brand-primary-rgb) / .24);
+        box-shadow: 0 0 8px rgb(var(--brand-primary-rgb) / .1);
+        animation: about-team-card-ring-burst .68s ease-out .04s both;
+      }
+
+      .about-team-card-flyout-smoke {
+        bottom: 16px;
+        width: 24px;
+        height: 24px;
+        background:
+          radial-gradient(circle at 40% 40%, rgb(255 255 255 / .2) 0%, rgb(var(--brand-primary-rgb) / .14) 36%, rgb(var(--brand-secondary-rgb) / .1) 56%, transparent 82%);
+        opacity: 0;
+        mix-blend-mode: screen;
+        filter: blur(.5px);
+        animation: about-team-card-smoke-rise .86s ease-out .02s both;
+      }
+
+      .about-team-card-flyout-smoke-left {
+        left: 18px;
+        --team-smoke-drift-x: -14px;
+      }
+
+      .about-team-card-flyout-smoke-center {
+        left: 50%;
+        width: 32px;
+        height: 32px;
+        transform: translateX(-50%);
+        --team-smoke-drift-x: 0px;
+        animation-delay: .05s;
+      }
+
+      .about-team-card-flyout-smoke-right {
+        right: 18px;
+        --team-smoke-drift-x: 14px;
+        animation-delay: .08s;
+      }
+
+      .about-team-card-flyout-mascot {
+        pointer-events: none;
+      }
+
+      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting,
+      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting {
+        top: 8px;
+        min-width: 132px;
+        max-width: 176px;
+        padding: 8px 12px 8px 13px;
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting {
+        left: calc(100% + 6px);
+        right: auto;
+        text-align: left;
+        transform: translate3d(-10px, 10px, 0) scale(.82);
+        transform-origin: left center;
+      }
+
+      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting {
+        left: auto;
+        right: calc(100% + 6px);
+        text-align: right;
+        transform: translate3d(10px, 10px, 0) scale(.82);
+        transform-origin: right center;
+      }
+
+      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting::after,
+      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting::after {
+        top: 50%;
+        bottom: auto;
+      }
+
+      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting::after {
+        left: -6px;
+        right: auto;
+        transform: translateY(-50%) rotate(45deg);
+      }
+
+      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting::after {
+        left: auto;
+        right: -6px;
+        transform: translateY(-50%) rotate(45deg);
+      }
+
+      .about-team-card-flyout-mascot.is-right .hero-avatar-greeting-visible {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      .about-team-card-flyout-mascot.is-left .hero-avatar-greeting-visible {
+        transform: translate3d(0, 0, 0) scale(1);
       }
 
       @keyframes about-mentor-spotlight-in {
@@ -580,13 +874,13 @@ export function AboutPageStyles() {
       @media (hover: hover) and (pointer: fine) {
         .about-team-card:hover {
           transform: translateY(-8px);
-          border-color: rgb(var(--brand-primary-rgb) / .2) !important;
-          box-shadow: 0 22px 42px rgb(var(--app-shadow-rgb) / .12);
-          background: linear-gradient(155deg, rgb(var(--app-surface-strong-rgb) / .99) 0%, rgb(var(--app-surface-rgb) / .94) 64%, rgb(var(--brand-primary-rgb) / .08) 100%) !important;
+          border-color: rgb(var(--brand-primary-rgb) / .22) !important;
+          box-shadow: 0 22px 46px rgb(var(--app-shadow-rgb) / .12);
+          background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .99) 0%, rgb(var(--app-surface-rgb) / .95) 58%, rgb(var(--brand-primary-rgb) / .08) 100%) !important;
         }
 
         .about-team-card:hover::after {
-          opacity: .95;
+          opacity: .98;
           transform: scale(1.04) translateY(-6px);
         }
 
@@ -595,13 +889,30 @@ export function AboutPageStyles() {
           transform: translate3d(96%, 0, 0) rotate(10deg);
         }
 
+        .about-team-card:hover .about-team-card-frame {
+          opacity: .62;
+          transform: scale(1.005);
+        }
+
         .about-team-card:hover .about-team-card-image {
-          transform: scale(1.05);
+          transform: scale(var(--about-team-card-image-hover-scale, 1.05));
           filter: saturate(.98) brightness(.88) contrast(1.05) !important;
+        }
+
+        .about-team-card:hover .about-team-card-media-glow {
+          transform: scale(1.06) translateY(-2px);
+          opacity: 1;
         }
 
         .about-team-card:hover .about-team-card-copy {
           transform: translateY(-2px);
+        }
+
+        .about-team-card:hover .about-team-card-footer {
+          transform: translateY(-2px);
+          border-color: rgb(var(--brand-primary-rgb) / .14);
+          background: rgb(var(--app-surface-strong-rgb) / .5) !important;
+          box-shadow: 0 14px 24px rgb(var(--app-shadow-rgb) / .12);
         }
 
         .about-team-card:hover .about-team-card-tag {
@@ -615,15 +926,22 @@ export function AboutPageStyles() {
         }
 
         .about-team-card:hover .about-team-card-accent {
-          transform: scaleX(1.04);
+          transform: scaleX(1.03);
           box-shadow: 0 0 18px rgb(var(--brand-primary-rgb) / .28);
+        }
+
+        .about-team-card:hover .about-team-card-orbit {
+          transform: translate3d(-3px, 2px, 0);
+          opacity: .72;
+          border-color: rgb(var(--brand-primary-rgb) / .14);
         }
 
         .about-team-card:hover .about-team-card-socials a {
           transform: translateY(-2px);
           border-color: rgb(var(--brand-primary-rgb) / .18);
           background: rgb(var(--app-surface-strong-rgb) / .64);
-          box-shadow: 0 14px 24px rgb(var(--app-shadow-rgb) / .12);
+          box-shadow: 0 10px 18px rgb(var(--app-shadow-rgb) / .1);
+          color: var(--primary);
         }
 
         .about-team-card:hover .about-team-card-ghost {
@@ -659,7 +977,7 @@ export function AboutPageStyles() {
 
         .about-mentor-card:hover .about-mentor-card-image,
         .about-mentor-card.is-active .about-mentor-card-image {
-          transform: scale(1.05);
+          transform: scale(var(--about-mentor-card-image-hover-scale, 1.05));
           filter: saturate(1.04) brightness(1.04);
         }
 
@@ -849,12 +1167,20 @@ export function AboutPageStyles() {
         .about-team-card,
         .about-team-card-sheen,
         .about-team-card-image,
+        .about-team-card-media-glow,
         .about-team-card-copy,
+        .about-team-card-footer,
         .about-team-card-tag,
         .about-team-card-line,
         .about-team-card-ghost,
         .about-team-card-accent,
+        .about-team-card-frame,
+        .about-team-card-orbit,
         .about-team-card-socials a,
+        .about-team-card-flyout-mascot-wrap,
+        .about-team-card-flyout-bomb-core,
+        .about-team-card-flyout-ring,
+        .about-team-card-flyout-smoke,
         .about-mentor-card-sheen,
         .about-mentor-card-media,
         .about-mentor-card-content,

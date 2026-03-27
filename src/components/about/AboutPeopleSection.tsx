@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { GuideMascot } from "@/components/home";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
@@ -141,7 +142,11 @@ function CircleAvatar({
               src={person.imageSrc}
               alt={person.name}
               sizes={`${size}px`}
-              style={{ objectFit: "cover" }}
+              style={{
+                objectFit: "cover",
+                objectPosition: person.imagePosition ?? "center",
+                transform: `scale(${person.imageScale ?? 1})`,
+              }}
               onError={() => setImageFailed(true)}
             />
           ) : (
@@ -192,292 +197,491 @@ function CircleAvatar({
   );
 }
 
+function getSharedTeamFooterWidth(people: AboutPerson[], isMobile: boolean) {
+  const longestName = people.reduce((currentLongest, person) => {
+    return person.name.trim().length > currentLongest.trim().length
+      ? person.name.trim()
+      : currentLongest;
+  }, "");
+
+  const longestNameLength = longestName.length;
+  const extraDockWidth = isMobile ? 44 : 100;
+  const estimatedWidth =
+    longestNameLength * (isMobile ? 10.2 : 11.4) +
+    (isMobile ? 138 : 166) +
+    extraDockWidth;
+
+  return Math.round(
+    Math.max(isMobile ? 280 : 388, Math.min(estimatedWidth, isMobile ? 330 : 436)),
+  );
+}
+
+function getTeamHoverGreeting(person: AboutPerson) {
+  return `Meet ${person.name}. ${person.role} at A8S.`;
+}
+
+type TeamHoverMascotPosition = {
+  left: number;
+  top: number;
+  side: "left" | "right";
+};
+
 function TeamMemberCard({
   person,
   inView,
   index,
   isMobile,
   featured,
+  footerWidth,
 }: {
   person: AboutPerson;
   inView: boolean;
   index: number;
   isMobile: boolean;
   featured?: boolean;
+  footerWidth: number;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
+  const [hoverPopupPosition, setHoverPopupPosition] =
+    useState<TeamHoverMascotPosition | null>(null);
+  const cardShellRef = useRef<HTMLDivElement>(null);
   const initials = getInitials(person.name);
   const socials: AboutPersonSocial[] = person.socials ?? [];
+  const imageBaseScale = person.imageScale ?? 1;
+  const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
+  const resolvedFooterWidth =
+    footerWidth + (featured ? (isMobile ? 18 : 32) : 0);
+  const hoverGreeting = getTeamHoverGreeting(person);
+  const showHoverMascot = !isMobile && isHovering;
+
+  const updateHoverPopupPosition = useCallback(() => {
+    if (isMobile || !cardShellRef.current) {
+      return;
+    }
+
+    const cardElement =
+      (cardShellRef.current.querySelector(".about-team-card") as HTMLElement | null) ??
+      cardShellRef.current;
+    const cardBounds = cardElement.getBoundingClientRect();
+    const flyoutWidth = featured ? 176 : 160;
+    const flyoutHeight = featured ? 166 : 150;
+    const viewportPadding = 20;
+    const gap = featured ? 10 : 8;
+    const canPlaceRight =
+      cardBounds.right + gap + flyoutWidth <=
+      window.innerWidth - viewportPadding;
+    const canPlaceLeft =
+      cardBounds.left - gap - flyoutWidth >= viewportPadding;
+    const side: "left" | "right" =
+      canPlaceRight || !canPlaceLeft ? "right" : "left";
+    const left =
+      side === "right"
+        ? Math.min(
+            cardBounds.right + gap,
+            window.innerWidth - flyoutWidth - viewportPadding,
+          )
+        : Math.max(cardBounds.left - flyoutWidth - gap, viewportPadding);
+    const top = Math.min(
+      Math.max(cardBounds.top + cardBounds.height * 0.24, viewportPadding),
+      window.innerHeight - flyoutHeight - viewportPadding,
+    );
+
+    setHoverPopupPosition({
+      left: Math.round(left),
+      top: Math.round(top),
+      side,
+    });
+  }, [featured, isMobile]);
+
+  useEffect(() => {
+    if (!showHoverMascot) {
+      return;
+    }
+
+    const settleTimeoutOne = window.setTimeout(updateHoverPopupPosition, 90);
+    const settleTimeoutTwo = window.setTimeout(updateHoverPopupPosition, 220);
+
+    const handleViewportChange = () => {
+      updateHoverPopupPosition();
+    };
+
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, { passive: true });
+
+    return () => {
+      window.clearTimeout(settleTimeoutOne);
+      window.clearTimeout(settleTimeoutTwo);
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange);
+    };
+  }, [showHoverMascot, updateHoverPopupPosition]);
 
   return (
-    <article
-      className={
-        inView
-          ? "about-page-reveal about-team-card is-visible"
-          : "about-page-reveal about-team-card"
-      }
+    <div
+      ref={cardShellRef}
+      className={`about-team-card-shell${showHoverMascot ? " is-hovering" : ""}`}
       style={{
         position: "relative",
         width: "100%",
-        minHeight: featured
-          ? isMobile
-            ? 320
-            : 420
-          : isMobile
-            ? 260
-            : 320,
-        padding: 0,
-        borderRadius: "var(--radius-xl)",
-        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-        background: `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 64%, ${withBrandOpacity("primary", 0.08)} 100%)`,
-        boxShadow: `0 16px 30px ${withThemeOpacity("shadow", 0.08)}`,
-        overflow: "hidden",
-        isolation: "isolate",
-        ["--about-reveal-delay" as string]: `${index * 70}ms`,
+        overflow: "visible",
+        zIndex: showHoverMascot ? 8 : 1,
+      }}
+      onMouseEnter={() => {
+        if (!isMobile) {
+          updateHoverPopupPosition();
+          setIsHovering(true);
+        }
+      }}
+      onMouseLeave={() => {
+        setIsHovering(false);
+        setHoverPopupPosition(null);
       }}
     >
-      <div className="about-team-card-sheen" aria-hidden="true" />
-      <div
-        className="about-team-card-accent"
-        aria-hidden="true"
+      <article
+        className={
+          inView
+            ? `about-page-reveal about-team-card${featured ? " is-featured" : ""} is-visible`
+            : `about-page-reveal about-team-card${featured ? " is-featured" : ""}`
+        }
         style={{
-          position: "absolute",
-          inset: "0 auto auto 0",
+          position: "relative",
           width: "100%",
-          height: featured ? 4 : 3,
-          background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
-          opacity: 0.95,
-          zIndex: 2,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="about-team-card-ghost"
-        style={{
-          position: "absolute",
-          right: isMobile ? 12 : 16,
-          top: isMobile ? 14 : 18,
-          fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-          fontSize: featured ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
-          lineHeight: 0.88,
-          fontWeight: fontWeights.black,
-          letterSpacing: "-0.08em",
-          color: withThemeOpacity("text", 0.06),
-          pointerEvents: "none",
-          zIndex: 2,
+          minHeight: featured
+            ? isMobile
+              ? 332
+              : 396
+            : isMobile
+              ? 248
+              : 292,
+          padding: 0,
+          borderRadius: "var(--radius-2xl)",
+          border: `1px solid ${withThemeOpacity("text", 0.09)}`,
+          background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 56%, ${withBrandOpacity("primary", 0.08)} 100%)`,
+          boxShadow: `0 18px 36px ${withThemeOpacity("shadow", 0.08)}`,
+          overflow: "hidden",
+          isolation: "isolate",
+          cursor: "default",
+          ["--about-reveal-delay" as string]: `${index * 70}ms`,
         }}
       >
-        <span lang="en">{initials}</span>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 0,
-        }}
-      >
-        {person.imageSrc && !imageFailed ? (
-          <Image
-            fill
-            src={person.imageSrc}
-            alt={person.name}
-            sizes={
-              featured
-                ? isMobile
-                  ? "100vw"
-                  : "(max-width: 1100px) 50vw, 42vw"
-                : isMobile
-                  ? "50vw"
-                  : "(max-width: 1100px) 33vw, 22vw"
-            }
-            className="about-team-card-image"
-            style={{
-              objectFit: "cover",
-              objectPosition: "center",
-              filter: "saturate(.86) brightness(.76) contrast(1.04)",
-            }}
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div
-            className="about-team-card-image"
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
-              color: "#ffffff",
-              fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-              fontSize: featured ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
-              fontWeight: fontWeights.black,
-              letterSpacing: "-0.04em",
-            }}
-          >
-            <span lang="en">{initials}</span>
-          </div>
-        )}
+        <div className="about-team-card-sheen" aria-hidden="true" />
+        <div className="about-team-card-frame" aria-hidden="true" />
+        <div className="about-team-card-orbit" aria-hidden="true" />
+        <div
+          className="about-team-card-accent"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: "0 auto auto 0",
+            width: "100%",
+            height: featured ? 4 : 3,
+            background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
+            opacity: 0.95,
+            zIndex: 2,
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="about-team-card-ghost"
+          style={{
+            position: "absolute",
+            right: isMobile ? 12 : 16,
+            top: isMobile ? 14 : 18,
+            fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+            fontSize: featured ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
+            lineHeight: 0.88,
+            fontWeight: fontWeights.black,
+            letterSpacing: "-0.08em",
+            color: withThemeOpacity("text", 0.06),
+            pointerEvents: "none",
+            zIndex: 2,
+          }}
+        >
+          <span lang="en">{initials}</span>
+        </div>
 
         <div
           style={{
             position: "absolute",
             inset: 0,
-            background: `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`,
+            zIndex: 0,
           }}
-        />
-      </div>
+        >
+          {person.imageSrc && !imageFailed ? (
+            <Image
+              fill
+              src={person.imageSrc}
+              alt={person.name}
+              sizes={
+                featured
+                  ? isMobile
+                    ? "100vw"
+                    : "(max-width: 1100px) 50vw, 42vw"
+                  : isMobile
+                    ? "50vw"
+                    : "(max-width: 1100px) 33vw, 22vw"
+              }
+              className="about-team-card-image"
+              style={{
+                objectFit: "cover",
+                objectPosition: person.imagePosition ?? "center",
+                filter: "saturate(.86) brightness(.76) contrast(1.04)",
+                transform: `scale(${imageBaseScale})`,
+                ["--about-team-card-image-hover-scale" as string]: String(
+                  imageHoverScale,
+                ),
+              }}
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <div
+              className="about-team-card-image"
+              style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
+                color: "#ffffff",
+                fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                fontSize: featured ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
+                fontWeight: fontWeights.black,
+                letterSpacing: "-0.04em",
+              }}
+            >
+              <span lang="en">{initials}</span>
+            </div>
+          )}
 
-      <div
-        style={{
-          position: "relative",
-          zIndex: 3,
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: featured
-            ? isMobile
-              ? "16px"
-              : "20px"
-            : isMobile
-              ? "14px"
-              : "16px",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-          <span
-            className="about-team-card-tag"
-            aria-hidden="true"
+          <div
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              minHeight: 28,
-              padding: "7px 10px",
-              borderRadius: "var(--radius-pill)",
-              border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-              background: withThemeOpacity("surfaceStrong", 0.34),
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
+              position: "absolute",
+              inset: 0,
+              background: `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`,
             }}
-          >
-            <span
-              className="about-team-card-line"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: brandColors.primary,
-                boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.1)}`,
-              }}
-            />
-            <span
-              className="about-team-card-line"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "50%",
-                background: brandColors.secondary,
-                boxShadow: `0 0 0 4px ${withBrandOpacity("secondary", 0.08)}`,
-              }}
-            />
-            <span
-              className="about-team-card-line"
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: "999px",
-                background: withThemeOpacity("text", 0.56),
-              }}
-            />
-          </span>
+          />
 
-          <span
+          <div
+            className="about-team-card-media-glow"
             style={{
-              color: withThemeOpacity("text", 0.48),
-              ...typography.caption,
-              fontSize: 11,
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
+              position: "absolute",
+              inset: "auto 18px 18px 18px",
+              height: featured ? 78 : 64,
+              borderRadius: "999px",
+              background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.12)} 0%, ${withBrandOpacity("primary", 0.22)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
+              filter: "blur(18px)",
+              opacity: 0.92,
+              zIndex: 1,
             }}
-            lang="en"
-          >
-            {String(index + 1).padStart(2, "0")}
-          </span>
+          />
         </div>
 
         <div
-          className="about-team-card-copy"
           style={{
-            minWidth: 0,
-            display: "grid",
-            gap: featured ? 14 : 12,
-            alignSelf: "stretch",
+            position: "absolute",
+            inset: 0,
+            zIndex: 3,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: featured
+              ? isMobile
+                ? "16px"
+                : "20px"
+              : isMobile
+                ? "14px"
+                : "16px",
           }}
         >
-          <h3
-            style={{
-              margin: 0,
-              maxWidth: featured ? "72%" : "100%",
-              color: "#ffffff",
-              ...typography.title,
-              fontSize: featured
-                ? isMobile
-                  ? 26
-                  : 34
-                : isMobile
-                  ? 18
-                  : 22,
-              lineHeight: 0.98,
-              letterSpacing: "-0.04em",
-              textShadow: `0 12px 30px ${withThemeOpacity("shadow", 0.38)}`,
-            }}
+          <div
+            style={{ display: "flex", justifyContent: "space-between", gap: 12 }}
           >
-            <LocalizedText text={person.name} />
-          </h3>
+            <span
+              className="about-team-card-tag"
+              aria-hidden="true"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                minHeight: 28,
+                padding: "7px 10px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                background: withThemeOpacity("surfaceStrong", 0.34),
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            >
+              <span
+                className="about-team-card-line"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.1)}`,
+                }}
+              />
+              <span
+                className="about-team-card-line"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.secondary,
+                  boxShadow: `0 0 0 4px ${withBrandOpacity("secondary", 0.08)}`,
+                }}
+              />
+              <span
+                className="about-team-card-line"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "999px",
+                  background: withThemeOpacity("text", 0.56),
+                }}
+              />
+            </span>
+
+            <span
+              style={{
+                color: withThemeOpacity("text", 0.48),
+                ...typography.caption,
+                fontSize: 11,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+              }}
+              lang="en"
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          </div>
 
           <div
-            className="about-team-card-socials"
+            className="about-team-card-copy"
             style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 8,
+              minWidth: 0,
+              display: "grid",
+              gap: featured ? 12 : 10,
+              alignSelf: "end",
+              justifyItems: "end",
             }}
           >
-            {socials.map((social) => (
-              <a
-                key={`${person.name}-${social.platform}`}
-                aria-label={social.label}
-                title={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noreferrer"
+            <div
+              className="about-team-card-footer"
+              style={{
+                display: "grid",
+                gap: isMobile ? 10 : 12,
+                width: `min(100%, ${resolvedFooterWidth}px)`,
+                padding: isMobile ? "10px 10px 9px" : "12px 12px 11px",
+                borderRadius: isMobile ? "16px" : "18px",
+                border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                background: withThemeOpacity("surfaceStrong", featured ? 0.48 : 0.42),
+                backdropFilter: "blur(14px)",
+                WebkitBackdropFilter: "blur(14px)",
+                boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.14)}`,
+              }}
+            >
+              <h3
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: featured ? (isMobile ? 34 : 38) : 34,
-                  height: featured ? (isMobile ? 34 : 38) : 34,
-                  borderRadius: "999px",
-                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                  background: withThemeOpacity("surfaceStrong", 0.42),
-                  color: themeColors.text,
-                  textDecoration: "none",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
-                  boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
+                  margin: 0,
+                  maxWidth: "100%",
+                  color: "#ffffff",
+                  ...typography.title,
+                  fontSize: featured
+                    ? isMobile
+                      ? 22
+                      : 26
+                    : isMobile
+                      ? 16
+                      : 18,
+                  lineHeight: 1,
+                  letterSpacing: "-0.04em",
+                  textShadow: `0 12px 30px ${withThemeOpacity("shadow", 0.38)}`,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
-                <PersonSocialIcon platform={social.platform} />
-              </a>
-            ))}
+                <LocalizedText text={person.name} />
+              </h3>
+
+              <div
+                className="about-team-card-socials"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                {socials.map((social) => (
+                  <a
+                    key={`${person.name}-${social.platform}`}
+                    aria-label={social.label}
+                    title={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: isMobile ? 30 : featured ? 32 : 30,
+                      height: isMobile ? 30 : featured ? 32 : 30,
+                      borderRadius: "999px",
+                      border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                      background: withThemeOpacity("surfaceStrong", 0.42),
+                      color: themeColors.text,
+                      textDecoration: "none",
+                      backdropFilter: "blur(12px)",
+                      WebkitBackdropFilter: "blur(12px)",
+                      boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
+                    }}
+                  >
+                    <PersonSocialIcon platform={social.platform} />
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </article>
+      </article>
+
+      {showHoverMascot && hoverPopupPosition ? (
+        <div
+          className={`about-team-card-flyout is-${hoverPopupPosition.side}${featured ? " is-featured" : ""}`}
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            left: hoverPopupPosition.left,
+            top: hoverPopupPosition.top,
+            zIndex: 48,
+            pointerEvents: "none",
+          }}
+        >
+          <div className="about-team-card-flyout-bomb">
+            <span className="about-team-card-flyout-bomb-core" />
+            <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-left" />
+            <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-center" />
+            <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-right" />
+            <span className="about-team-card-flyout-ring" />
+          </div>
+          <div className="about-team-card-flyout-mascot-wrap">
+            <GuideMascot
+              autoHideMs={3400}
+              autoMessageKey={`${person.name}-hover`}
+              autoShowMessage
+              className={`about-team-card-flyout-mascot is-${hoverPopupPosition.side}`}
+              greetingText={hoverGreeting}
+              style={{ transform: `scale(${featured ? 0.84 : 0.74})` }}
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -500,6 +704,8 @@ function MentorFeatureCard({
   const initials = getInitials(person.name);
   const reverse = !isMobile && index % 2 === 1;
   const socials: AboutPersonSocial[] = person.socials ?? [];
+  const imageBaseScale = person.imageScale ?? 1;
+  const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
 
   return (
     <article
@@ -574,7 +780,11 @@ function MentorFeatureCard({
             className="about-mentor-card-image"
             style={{
               objectFit: "cover",
-              objectPosition: "center",
+              objectPosition: person.imagePosition ?? "center",
+              transform: `scale(${imageBaseScale})`,
+              ["--about-mentor-card-image-hover-scale" as string]: String(
+                imageHoverScale,
+              ),
             }}
             onError={() => setImageFailed(true)}
           />
@@ -859,6 +1069,8 @@ export function AboutPeopleSection({
   const hasVisibleMentorSpotlight = spotlightMentor !== null;
   const featuredTeamMembers = variant === "team" ? people.slice(0, 2) : [];
   const remainingTeamMembers = variant === "team" ? people.slice(2) : [];
+  const sharedTeamFooterWidth =
+    variant === "team" ? getSharedTeamFooterWidth(people, isMobile) : 0;
 
   const clearCloseTimeout = useCallback(() => {
     if (closeTimeoutRef.current !== null) {
@@ -954,7 +1166,19 @@ export function AboutPeopleSection({
   }, [activeMentor, requestCloseMentorSpotlight, variant]);
 
   return (
-    <section ref={sectionRef} style={{ marginTop: isMobile ? 56 : 80 }}>
+    <section
+      ref={sectionRef}
+      style={{
+        marginTop:
+          variant === "team"
+            ? isMobile
+              ? 72
+              : 108
+            : isMobile
+              ? 56
+              : 80,
+      }}
+    >
       <div
         className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
         style={{
@@ -971,10 +1195,10 @@ export function AboutPeopleSection({
           style={{
             margin: 0,
             color: brandColors.primary,
-            ...(variant === "mentors" ? typography.title : typography.cardTitle),
-            fontSize: variant === "mentors" ? (isMobile ? 28 : 36) : undefined,
-            lineHeight: variant === "mentors" ? 1 : undefined,
-            letterSpacing: variant === "mentors" ? "-0.03em" : undefined,
+            ...typography.title,
+            fontSize: isMobile ? 28 : 36,
+            lineHeight: 1,
+            letterSpacing: "-0.03em",
           }}
         >
           <LocalizedText text={title} />
@@ -1015,6 +1239,7 @@ export function AboutPeopleSection({
                   index={index}
                   isMobile={isMobile}
                   featured
+                  footerWidth={sharedTeamFooterWidth}
                 />
               ))}
             </div>
@@ -1037,6 +1262,7 @@ export function AboutPeopleSection({
                   inView={inView}
                   index={index + featuredTeamMembers.length}
                   isMobile={isMobile}
+                  footerWidth={sharedTeamFooterWidth}
                 />
               ))}
             </div>

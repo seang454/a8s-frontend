@@ -14,6 +14,8 @@ export type AboutPerson = {
   socials?: AboutPersonSocial[];
   accent: string;
   imageSrc?: string;
+  imagePosition?: string;
+  imageScale?: number;
   shape?: "portrait" | "circle";
 };
 

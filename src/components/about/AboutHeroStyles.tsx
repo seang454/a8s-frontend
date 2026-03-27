@@ -220,7 +220,7 @@ export function AboutHeroStyles() {
 
         .about-editorial-card:hover .about-editorial-image,
         .about-editorial-card.is-active .about-editorial-image {
-          transform: scale(1.09);
+          transform: scale(var(--about-editorial-image-hover-scale, 1.09));
           filter: saturate(1.02) brightness(0.88) contrast(1.06);
         }
 

@@ -157,7 +157,11 @@ export function AboutMentorSpotlightPanel({
               src={person.imageSrc}
               alt={person.name}
               sizes={isMobile ? "164px" : `${portraitWidth}px`}
-              style={{ objectFit: "cover", objectPosition: "center" }}
+              style={{
+                objectFit: "cover",
+                objectPosition: person.imagePosition ?? "center",
+                transform: `scale(${person.imageScale ?? 1})`,
+              }}
             />
           ) : (
             <div

@@ -242,7 +242,11 @@ export function AboutHeroSpotlightPanel({
               src={person.imageSrc}
               alt={person.name}
               sizes={`${spotlightImageWidth}px`}
-              style={{ objectFit: "cover" }}
+              style={{
+                objectFit: "cover",
+                objectPosition: person.imagePosition ?? "center",
+                transform: `scale(${person.imageScale ?? 1})`,
+              }}
             />
           ) : (
             <div

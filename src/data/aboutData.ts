@@ -13,6 +13,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Keeps release automation, platform reliability, and production flow moving smoothly across A8S.",
     accent: "#ff8a3d",
     imageSrc: "/members/porkeat.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -23,6 +25,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Shapes the product experience so every workflow feels faster, clearer, and easier to trust.",
     accent: "#f97316",
     imageSrc: "/members/eric.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -33,6 +37,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Builds the service layer that keeps A8S stable, fast, and ready for real delivery traffic.",
     accent: "#fb7185",
     imageSrc: "/members/hong.jpg",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -43,6 +49,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Connects product and platform work into one smooth path from interface to production system.",
     accent: "#f59e0b",
     imageSrc: "/members/piseth.jpg",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -53,6 +61,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Protects release quality with careful validation, testing confidence, and cleaner launch checks.",
     accent: "#22c55e",
     imageSrc: "/members/ratana.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -63,6 +73,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Crafts the visual language and product flow so the platform feels modern and easy to use.",
     accent: "#ff7a3d",
     imageSrc: "/members/marineth.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -73,6 +85,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Improves the internal foundation that powers builds, deployment orchestration, and team scale.",
     accent: "#fb923c",
     imageSrc: "/members/peng_seang.JPG",
+    imagePosition: "center 75%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -83,6 +97,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Turns product goals into clearer interactions, stronger structure, and more confident user journeys.",
     accent: "#fb7185",
     imageSrc: "/members/taingAn.jpg",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -93,6 +109,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Works on infrastructure and environment readiness so delivery remains reliable at every stage.",
     accent: "#38bdf8",
     imageSrc: "/members/vith.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
   {
@@ -103,6 +121,8 @@ export const spotlightMembers: AboutPerson[] = [
       "Supports core platform features and helps turn delivery ideas into working product experiences.",
     accent: "#a78bfa",
     imageSrc: "/members/vuthy.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "portrait",
   },
 ];
@@ -121,6 +141,8 @@ export const mentorMembers: AboutPerson[] = [
     ],
     accent: "#f97316",
     imageSrc: "/mentors/teacher_cheatV2.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
   {
@@ -136,13 +158,15 @@ export const mentorMembers: AboutPerson[] = [
     ],
     accent: "#fb7185",
     imageSrc: "/mentors/teacher_keo.jpg",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
 ];
 
 export const teamMembers: AboutPerson[] = [
   {
-    name: "Porkeat",
+    name: "Seng Porkeat",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -152,10 +176,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#f97316",
     imageSrc: "/members/porkeat.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Peng Seang",
+    name: "Sim PengSeang",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -165,10 +191,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#fb923c",
     imageSrc: "/members/peng_seang.JPG",
+    imagePosition: "center 75%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Eric",
+    name: "Va Eric",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -178,10 +206,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#fb7185",
     imageSrc: "/members/eric.JPG",
+    imagePosition: "center 40%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Hong",
+    name: "Leng SengHong",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -191,10 +221,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#38bdf8",
     imageSrc: "/members/hong.jpg",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Piseth",
+    name: "Mao Piseth",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -204,10 +236,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#2dd4bf",
     imageSrc: "/members/piseth.jpg",
+    imagePosition: "center 80%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Ratana",
+    name: "Toch Ratana",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -217,10 +251,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#f59e0b",
     imageSrc: "/members/ratana.JPG",
+    imagePosition: "center 30%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Marineth",
+    name: "Sorn Sophamarinet",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -230,10 +266,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#a78bfa",
     imageSrc: "/members/marineth.JPG",
+    imagePosition: "center 75%",
+    imageScale: 1.6,
     shape: "circle",
   },
   {
-    name: "Taing An",
+    name: "Korm TaingAn",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -243,10 +281,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#f97316",
     imageSrc: "/members/taingAn.jpg",
+    imagePosition: "center 15%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Vith",
+    name: "Cheng Devith",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -256,10 +296,12 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#38bdf8",
     imageSrc: "/members/vith.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
   {
-    name: "Vuthy",
+    name: "Tourn Vuthy",
     role: "DevOps Engineer",
     lane: "DevOps",
     socials: [
@@ -269,6 +311,8 @@ export const teamMembers: AboutPerson[] = [
     ],
     accent: "#ff7a3d",
     imageSrc: "/members/vuthy.JPG",
+    imagePosition: "center 50%",
+    imageScale: 1,
     shape: "circle",
   },
 ];

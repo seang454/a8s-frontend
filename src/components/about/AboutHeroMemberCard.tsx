@@ -20,6 +20,8 @@ export function AboutHeroMemberCard({
 }: AboutHeroMemberCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const initials = getAboutHeroInitials(person.name);
+  const imageBaseScale = person.imageScale ?? 1.03;
+  const imageHoverScale = Number((imageBaseScale + 0.06).toFixed(3));
   const { width, height, shift } = getAboutHeroCardMetrics(
     index,
     isMobile,
@@ -66,8 +68,12 @@ export function AboutHeroMemberCard({
           className="about-editorial-image"
           style={{
             objectFit: "cover",
+            objectPosition: person.imagePosition ?? "center",
             filter: "saturate(0.76) brightness(0.76) contrast(1.04)",
-            transform: "scale(1.03)",
+            transform: `scale(${imageBaseScale})`,
+            ["--about-editorial-image-hover-scale" as string]: String(
+              imageHoverScale,
+            ),
           }}
           onError={() => setImageFailed(true)}
         />

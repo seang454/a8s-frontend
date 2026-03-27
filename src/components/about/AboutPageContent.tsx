@@ -1,18 +1,13 @@
 "use client";
 
-import { HeartHandshake, Sparkles, Users } from "lucide-react";
-import { useRef } from "react";
+import { HeartHandshake, Users } from "lucide-react";
 import { CursorGlow, Particles } from "@/components/home";
-import { LocalizedText } from "@/components/LocalizedText";
 import { Footer, Navbar } from "@/components/layout";
-import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   themeColors,
   withBrandOpacity,
-  withThemeOpacity,
 } from "@/styles/colors";
-import { typography } from "@/styles/typography";
 import { AboutHero } from "./AboutHero";
 import { AboutPageStyles } from "./AboutPageStyles";
 import { AboutPeopleSection } from "./AboutPeopleSection";
@@ -24,8 +19,6 @@ export function AboutPageContent() {
   const viewportWidth = useViewportWidth();
   const isTablet = viewportWidth < 1024;
   const isMobile = viewportWidth < 640;
-  const footerBadgeRef = useRef<HTMLDivElement>(null);
-  const footerBadgeInView = useInView(footerBadgeRef, 0.2);
 
   return (
     <main
@@ -114,34 +107,6 @@ export function AboutPageContent() {
           desktopColumns={4}
           variant="team"
         />
-
-        <div
-          ref={footerBadgeRef}
-          className={footerBadgeInView ? "about-page-reveal is-visible" : "about-page-reveal"}
-          style={{
-            marginTop: isMobile ? 54 : 80,
-            display: "flex",
-            justifyContent: "center",
-            ["--about-reveal-delay" as string]: "120ms",
-          }}
-        >
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "10px 18px",
-              borderRadius: "var(--radius-pill)",
-              background: withThemeOpacity("surface", 0.42),
-              border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-              color: withThemeOpacity("text", 0.58),
-              ...typography.caption,
-            }}
-          >
-            <Sparkles size={14} color={withBrandOpacity("primary", 1)} />
-            <LocalizedText text="From code to production in one click." />
-          </div>
-        </div>
       </section>
 
       <div style={{ position: "relative", zIndex: 1 }}>
