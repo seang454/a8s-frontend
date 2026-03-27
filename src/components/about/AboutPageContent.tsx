@@ -16,8 +16,10 @@ import { mentorMembers, teamMembers } from "@/data/aboutData";
 
 export function AboutPageContent() {
   const viewportWidth = useViewportWidth();
+  const isPhone = viewportWidth < 480;
   const isTablet = viewportWidth < 1024;
   const isMobile = viewportWidth < 640;
+  const isCompactDesktop = viewportWidth < 1280;
 
   return (
     <main
@@ -40,7 +42,13 @@ export function AboutPageContent() {
           position: "absolute",
           inset: 0,
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.045)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.045)} 1px, transparent 1px)`,
-          backgroundSize: isMobile ? "40px 40px" : "64px 64px",
+          backgroundSize: isPhone
+            ? "30px 30px"
+            : isMobile
+              ? "40px 40px"
+              : isTablet
+                ? "52px 52px"
+                : "64px 64px",
           opacity: 0.16,
           pointerEvents: "none",
         }}
@@ -52,8 +60,8 @@ export function AboutPageContent() {
           top: -160,
           left: "50%",
           transform: "translateX(-50%)",
-          width: isMobile ? 320 : 620,
-          height: isMobile ? 320 : 620,
+          width: isPhone ? 240 : isMobile ? 320 : isCompactDesktop ? 520 : 620,
+          height: isPhone ? 240 : isMobile ? 320 : isCompactDesktop ? 520 : 620,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.24)} 0%, transparent 62%)`,
           filter: "blur(18px)",
@@ -66,8 +74,8 @@ export function AboutPageContent() {
           position: "absolute",
           top: 280,
           right: -120,
-          width: isMobile ? 180 : 320,
-          height: isMobile ? 180 : 320,
+          width: isPhone ? 140 : isMobile ? 180 : 320,
+          height: isPhone ? 140 : isMobile ? 180 : 320,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 68%)`,
           filter: "blur(16px)",
@@ -80,11 +88,15 @@ export function AboutPageContent() {
           position: "relative",
           zIndex: 1,
           width: "100%",
-          padding: isMobile
-            ? "118px 22px 80px"
-            : isTablet
-              ? "126px 40px 92px"
-              : "136px 64px 108px",
+          padding: isPhone
+            ? "106px 14px 72px"
+            : isMobile
+              ? "118px 20px 80px"
+              : isTablet
+                ? "126px 30px 92px"
+                : isCompactDesktop
+                  ? "136px 44px 104px"
+                  : "136px 64px 108px",
         }}
       >
         <AboutHero />

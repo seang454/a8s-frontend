@@ -15,6 +15,8 @@ import { fontWeights, typography } from "@/styles/typography";
 
 export function AboutStats() {
   const viewportWidth = useViewportWidth();
+  const isPhone = viewportWidth < 480;
+  const isTablet = viewportWidth < 960;
   const isMobile = viewportWidth < 640;
   const sectionRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, 0.18);
@@ -23,22 +25,22 @@ export function AboutStats() {
     <section
       ref={sectionRef}
       style={{
-        marginTop: isMobile ? 68 : 108,
+        marginTop: isPhone ? 56 : isMobile ? 68 : isTablet ? 88 : 108,
         paddingTop: isMobile ? 8 : 12,
-        paddingBottom: isMobile ? 76 : 128,
+        paddingBottom: isPhone ? 64 : isMobile ? 76 : isTablet ? 104 : 128,
       }}
     >
       <div
         style={{
           width: "100%",
           display: "grid",
-          gap: isMobile ? 52 : 72,
+          gap: isPhone ? 44 : isMobile ? 52 : isTablet ? 60 : 72,
         }}
       >
         <div
           className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
           style={{
-            maxWidth: 760,
+            maxWidth: isPhone ? "100%" : 760,
             margin: "0 auto",
             textAlign: "center",
             ["--about-reveal-delay" as string]: "40ms",
@@ -52,8 +54,8 @@ export function AboutStats() {
               backgroundClip: "text",
               color: "transparent",
               ...typography.title,
-              fontSize: isMobile ? 34 : 52,
-              lineHeight: isMobile ? 1.02 : 0.98,
+              fontSize: isPhone ? 30 : isMobile ? 34 : isTablet ? 44 : 52,
+              lineHeight: isPhone ? 1.06 : isMobile ? 1.02 : 0.98,
               letterSpacing: "-0.05em",
               fontWeight: fontWeights.black,
             }}
@@ -62,11 +64,11 @@ export function AboutStats() {
           </h2>
           <p
             style={{
-              margin: isMobile ? "14px auto 0" : "18px auto 0",
-              maxWidth: 720,
+              margin: isPhone ? "12px auto 0" : isMobile ? "14px auto 0" : "18px auto 0",
+              maxWidth: isPhone ? "100%" : 720,
               color: withThemeOpacity("text", 0.58),
               ...typography.body,
-              fontSize: isMobile ? 15 : 17,
+              fontSize: isPhone ? 14 : isMobile ? 15 : isTablet ? 16 : 17,
               lineHeight: 1.65,
             }}
           >
@@ -77,10 +79,12 @@ export function AboutStats() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: isMobile
-              ? "repeat(2, minmax(0, 1fr))"
+            gridTemplateColumns: isPhone
+              ? "1fr"
+              : isMobile || isTablet
+                ? "repeat(2, minmax(0, 1fr))"
               : "repeat(4, minmax(0, 1fr))",
-            gap: isMobile ? 12 : 18,
+            gap: isPhone ? 10 : isMobile ? 12 : isTablet ? 16 : 18,
           }}
         >
           {impactStats.map((stat, index) => (
@@ -92,8 +96,14 @@ export function AboutStats() {
                   : "about-page-reveal about-stat-card"
               }
               style={{
-                minHeight: isMobile ? 132 : 176,
-                padding: isMobile ? "18px 12px" : "24px 20px",
+                minHeight: isPhone ? 120 : isMobile ? 132 : isTablet ? 154 : 176,
+                padding: isPhone
+                  ? "16px 12px"
+                  : isMobile
+                    ? "18px 12px"
+                    : isTablet
+                      ? "20px 16px"
+                      : "24px 20px",
                 borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
                 background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.88)} 100%)`,
@@ -130,10 +140,10 @@ export function AboutStats() {
                 <div
                   className="about-stat-card-value"
                   style={{
-                    marginTop: isMobile ? 14 : 18,
-                    marginBottom: isMobile ? 10 : 12,
+                    marginTop: isPhone ? 12 : isMobile ? 14 : 18,
+                    marginBottom: isPhone ? 8 : isMobile ? 10 : 12,
                     ...typography.title,
-                    fontSize: isMobile ? 36 : 56,
+                    fontSize: isPhone ? 34 : isMobile ? 36 : isTablet ? 48 : 56,
                     lineHeight: 1,
                     letterSpacing: "-0.05em",
                   }}
@@ -146,7 +156,7 @@ export function AboutStats() {
                 style={{
                   color: withThemeOpacity("text", 0.58),
                   ...typography.bodyStrong,
-                  fontSize: isMobile ? 13 : 17,
+                  fontSize: isPhone ? 14 : isMobile ? 13 : isTablet ? 15 : 17,
                 }}
               >
                 <span className="about-stat-card-badge" aria-hidden="true">

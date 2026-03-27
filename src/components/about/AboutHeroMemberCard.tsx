@@ -51,6 +51,7 @@ export function AboutHeroMemberCard({
         padding: 0,
         textAlign: "left",
         cursor: "pointer",
+        scrollSnapAlign: isMobile ? "center" : isTablet ? "start" : "unset",
       }}
     >
       {person.imageSrc && !imageFailed ? (

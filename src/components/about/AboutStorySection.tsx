@@ -20,16 +20,18 @@ import { AboutStoryIcon } from "./aboutIcons";
 function HistoryFeatureVisual({
   card,
   compact,
+  isPhone,
 }: {
   card: AboutStoryCard;
   compact: boolean;
+  isPhone: boolean;
 }) {
   return (
     <div
       className="about-story-feature-visual"
       style={{
         position: "relative",
-        minHeight: compact ? 280 : 420,
+        minHeight: isPhone ? 232 : compact ? 280 : 420,
         borderRadius: "var(--radius-2xl)",
         overflow: "hidden",
         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.86)} 100%)`,
@@ -48,10 +50,10 @@ function HistoryFeatureVisual({
         className="about-story-feature-window"
         style={{
           position: "absolute",
-          left: compact ? 18 : 30,
-          top: compact ? 18 : 28,
-          width: compact ? "68%" : "60%",
-          height: compact ? 168 : 232,
+          left: isPhone ? 14 : compact ? 18 : 30,
+          top: isPhone ? 14 : compact ? 18 : 28,
+          width: isPhone ? "74%" : compact ? "68%" : "60%",
+          height: isPhone ? 144 : compact ? 168 : 232,
           borderRadius: "var(--radius-xl)",
           border: `1px solid ${withThemeOpacity("text", 0.16)}`,
           background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.66)} 100%)`,
@@ -64,7 +66,11 @@ function HistoryFeatureVisual({
             display: "flex",
             alignItems: "center",
             gap: 7,
-            padding: compact ? "12px 14px 10px" : "14px 18px 12px",
+            padding: isPhone
+              ? "10px 12px 9px"
+              : compact
+                ? "12px 14px 10px"
+                : "14px 18px 12px",
           }}
         >
           {[0, 1, 2].map((dot) => (
@@ -85,7 +91,11 @@ function HistoryFeatureVisual({
           aria-hidden="true"
           style={{
             position: "absolute",
-            inset: compact ? "42px 12px 12px" : "50px 16px 16px",
+            inset: isPhone
+              ? "36px 10px 10px"
+              : compact
+                ? "42px 12px 12px"
+                : "50px 16px 16px",
             width: "calc(100% - 24px)",
             height: "calc(100% - 58px)",
           }}
@@ -120,10 +130,10 @@ function HistoryFeatureVisual({
         className="about-story-feature-console"
         style={{
           position: "absolute",
-          right: compact ? 16 : 26,
-          bottom: compact ? 18 : 30,
-          width: compact ? 138 : 188,
-          height: compact ? 128 : 162,
+          right: isPhone ? 14 : compact ? 16 : 26,
+          bottom: isPhone ? 14 : compact ? 18 : 30,
+          width: isPhone ? 122 : compact ? 138 : 188,
+          height: isPhone ? 108 : compact ? 128 : 162,
           borderRadius: "var(--radius-xl)",
           border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
           background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.74)} 100%)`,
@@ -133,16 +143,16 @@ function HistoryFeatureVisual({
         <div
           style={{
             position: "absolute",
-            top: compact ? 16 : 22,
-            left: compact ? 14 : 18,
-            right: compact ? 14 : 18,
+            top: isPhone ? 12 : compact ? 16 : 22,
+            left: isPhone ? 12 : compact ? 14 : 18,
+            right: isPhone ? 12 : compact ? 14 : 18,
             display: "grid",
-            gap: 10,
+            gap: isPhone ? 8 : 10,
           }}
         >
           <div
             style={{
-              width: compact ? 48 : 64,
+              width: isPhone ? 42 : compact ? 48 : 64,
               height: 6,
               borderRadius: 999,
               background: withBrandOpacity("primary", 0.94),
@@ -179,10 +189,10 @@ function HistoryFeatureVisual({
         className="about-story-feature-orb"
         style={{
           position: "absolute",
-          right: compact ? 76 : 116,
-          top: compact ? 112 : 136,
-          width: compact ? 84 : 110,
-          height: compact ? 84 : 110,
+          right: isPhone ? 64 : compact ? 76 : 116,
+          top: isPhone ? 100 : compact ? 112 : 136,
+          width: isPhone ? 76 : compact ? 84 : 110,
+          height: isPhone ? 76 : compact ? 84 : 110,
           borderRadius: "50%",
           background: `radial-gradient(circle at 34% 30%, ${withBrandOpacity("primary", 0.24)} 0%, ${withThemeOpacity("surfaceStrong", 0.96)} 62%, ${withThemeOpacity("surface", 0.82)} 100%)`,
           border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
@@ -194,7 +204,7 @@ function HistoryFeatureVisual({
       >
         <AboutStoryIcon
           iconKey={card.iconKey}
-          size={compact ? 34 : 46}
+          size={isPhone ? 30 : compact ? 34 : 46}
           color={card.accent}
         />
       </div>
@@ -205,16 +215,18 @@ function HistoryFeatureVisual({
 function SupportFeatureVisual({
   card,
   compact,
+  isPhone,
 }: {
   card: AboutStoryCard;
   compact: boolean;
+  isPhone: boolean;
 }) {
   return (
     <div
       className="about-story-support-visual"
       style={{
         position: "relative",
-        minHeight: compact ? 280 : 420,
+        minHeight: isPhone ? 232 : compact ? 280 : 420,
         borderRadius: "var(--radius-2xl)",
         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`,
         border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
@@ -235,10 +247,10 @@ function SupportFeatureVisual({
       <div
         style={{
           position: "absolute",
-          top: compact ? 26 : 38,
-          [card.reverse ? "right" : "left"]: compact ? 22 : 30,
-          width: compact ? "56%" : "48%",
-          height: compact ? 144 : 184,
+          top: isPhone ? 20 : compact ? 26 : 38,
+          [card.reverse ? "right" : "left"]: isPhone ? 18 : compact ? 22 : 30,
+          width: isPhone ? "60%" : compact ? "56%" : "48%",
+          height: isPhone ? 126 : compact ? 144 : 184,
           borderRadius: "var(--radius-xl)",
           border: `1px solid ${withThemeOpacity("text", 0.1)}`,
           background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.82)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`,
@@ -249,10 +261,10 @@ function SupportFeatureVisual({
       <div
         style={{
           position: "absolute",
-          bottom: compact ? 24 : 34,
-          [card.reverse ? "left" : "right"]: compact ? 22 : 30,
-          width: compact ? "52%" : "42%",
-          height: compact ? 120 : 148,
+          bottom: isPhone ? 18 : compact ? 24 : 34,
+          [card.reverse ? "left" : "right"]: isPhone ? 18 : compact ? 22 : 30,
+          width: isPhone ? "56%" : compact ? "52%" : "42%",
+          height: isPhone ? 102 : compact ? 120 : 148,
           borderRadius: "var(--radius-xl)",
           border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
           background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.88)} 0%, ${withThemeOpacity("surface", 0.68)} 100%)`,
@@ -263,16 +275,16 @@ function SupportFeatureVisual({
         <div
           style={{
             position: "absolute",
-            top: compact ? 16 : 18,
-            left: compact ? 14 : 16,
-            right: compact ? 14 : 16,
+            top: isPhone ? 12 : compact ? 16 : 18,
+            left: isPhone ? 12 : compact ? 14 : 16,
+            right: isPhone ? 12 : compact ? 14 : 16,
             display: "grid",
             gap: 9,
           }}
         >
           <div
             style={{
-              width: compact ? 46 : 58,
+              width: isPhone ? 40 : compact ? 46 : 58,
               height: 5,
               borderRadius: 999,
               background: withBrandOpacity("primary", 0.96),
@@ -299,8 +311,8 @@ function SupportFeatureVisual({
       <div
         style={{
           position: "absolute",
-          width: compact ? 194 : 244,
-          height: compact ? 194 : 244,
+          width: isPhone ? 164 : compact ? 194 : 244,
+          height: isPhone ? 164 : compact ? 194 : 244,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.18)} 0%, transparent 66%)`,
           filter: "blur(4px)",
@@ -309,8 +321,8 @@ function SupportFeatureVisual({
       <div
         style={{
           position: "relative",
-          width: compact ? 146 : 186,
-          height: compact ? 146 : 186,
+          width: isPhone ? 124 : compact ? 146 : 186,
+          height: isPhone ? 124 : compact ? 146 : 186,
           borderRadius: "50%",
           border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
           background: `radial-gradient(circle at 50% 32%, ${withBrandOpacity("primary", 0.18)} 0%, ${withThemeOpacity("surfaceStrong", 0.96)} 62%, ${withThemeOpacity("surface", 0.82)} 100%)`,
@@ -322,7 +334,7 @@ function SupportFeatureVisual({
       >
         <AboutStoryIcon
           iconKey={card.iconKey}
-          size={compact ? 58 : 78}
+          size={isPhone ? 48 : compact ? 58 : 78}
           color={card.accent}
         />
       </div>
@@ -345,15 +357,17 @@ function SupportFeatureVisual({
 function FeatureStoryVisual({
   card,
   compact,
+  isPhone,
 }: {
   card: AboutStoryCard;
   compact: boolean;
+  isPhone: boolean;
 }) {
   if (card.iconKey === "history") {
-    return <HistoryFeatureVisual card={card} compact={compact} />;
+    return <HistoryFeatureVisual card={card} compact={compact} isPhone={isPhone} />;
   }
 
-  return <SupportFeatureVisual card={card} compact={compact} />;
+  return <SupportFeatureVisual card={card} compact={compact} isPhone={isPhone} />;
 }
 
 const storyFeatureMeta: Record<
@@ -377,11 +391,13 @@ const storyFeatureMeta: Record<
 function StoryPanel({
   card,
   compact,
+  isPhone,
   inView,
   index,
 }: {
   card: AboutStoryCard;
   compact: boolean;
+  isPhone: boolean;
   inView: boolean;
   index: number;
 }) {
@@ -403,9 +419,13 @@ function StoryPanel({
           : card.reverse
             ? "minmax(460px, 1fr) minmax(400px, 1.02fr)"
             : "minmax(400px, 1.02fr) minmax(460px, 1fr)",
-        gap: compact ? 30 : 56,
+        gap: compact ? (isPhone ? 22 : 30) : 56,
         alignItems: "center",
-        padding: compact ? "28px 20px 26px" : "44px 48px",
+        padding: compact
+          ? isPhone
+            ? "22px 16px 20px"
+            : "28px 20px 26px"
+          : "44px 48px",
         borderRadius: "var(--radius-2xl)",
         minHeight: compact ? undefined : 520,
         border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
@@ -423,7 +443,7 @@ function StoryPanel({
       />
 
       {compact || !card.reverse ? (
-        <FeatureStoryVisual card={card} compact={compact} />
+        <FeatureStoryVisual card={card} compact={compact} isPhone={isPhone} />
       ) : null}
 
       <div
@@ -469,7 +489,7 @@ function StoryPanel({
             backgroundClip: "text",
             color: "transparent",
             ...typography.title,
-            fontSize: compact ? 36 : 60,
+            fontSize: compact ? (isPhone ? 30 : 36) : 60,
             lineHeight: compact ? 1.02 : 0.95,
             letterSpacing: "-0.05em",
             fontWeight: fontWeights.black,
@@ -483,9 +503,9 @@ function StoryPanel({
             margin: compact ? "18px 0 0" : "22px 0 0",
             color: themeColors.textMuted,
             ...typography.body,
-            fontSize: compact ? 15 : 18,
+            fontSize: compact ? (isPhone ? 14 : 15) : 18,
             lineHeight: 1.6,
-            maxWidth: 620,
+            maxWidth: compact ? "100%" : 620,
             textWrap: "balance",
           }}
         >
@@ -497,9 +517,9 @@ function StoryPanel({
             margin: compact ? "14px 0 0" : "18px 0 0",
             color: withThemeOpacity("text", 0.64),
             ...typography.body,
-            fontSize: compact ? 15 : 18,
+            fontSize: compact ? (isPhone ? 14 : 15) : 18,
             lineHeight: 1.6,
-            maxWidth: 620,
+            maxWidth: compact ? "100%" : 620,
             textWrap: "pretty",
           }}
         >
@@ -527,7 +547,7 @@ function StoryPanel({
       </div>
 
       {!compact && card.reverse ? (
-        <FeatureStoryVisual card={card} compact={compact} />
+        <FeatureStoryVisual card={card} compact={compact} isPhone={false} />
       ) : null}
     </article>
   );
@@ -535,8 +555,9 @@ function StoryPanel({
 
 export function AboutStorySection() {
   const viewportWidth = useViewportWidth();
-  const useStack = viewportWidth >= 960;
-  const compact = viewportWidth < 960;
+  const isPhone = viewportWidth < 560;
+  const useStack = viewportWidth >= 1200;
+  const compact = viewportWidth < 1200;
   const sectionRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, 0.14);
 
@@ -544,9 +565,9 @@ export function AboutStorySection() {
     <div
       ref={sectionRef}
       style={{
-        marginTop: compact ? 52 : 72,
+        marginTop: isPhone ? 44 : compact ? 52 : 72,
         display: "grid",
-        gap: compact ? 24 : 30,
+        gap: isPhone ? 20 : compact ? 24 : 30,
       }}
     >
       {useStack ? (
@@ -573,6 +594,7 @@ export function AboutStorySection() {
               <StoryPanel
                 card={card}
                 compact={false}
+                isPhone={false}
                 inView={inView}
                 index={index}
               />
@@ -586,6 +608,7 @@ export function AboutStorySection() {
               key={card.title}
               card={card}
               compact={compact}
+              isPhone={isPhone}
               inView={inView}
               index={index}
             />

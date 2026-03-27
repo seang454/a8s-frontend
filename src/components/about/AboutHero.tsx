@@ -13,8 +13,10 @@ import { AboutHeroStyles } from "./AboutHeroStyles";
 
 export function AboutHero() {
   const viewportWidth = useViewportWidth();
+  const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 640;
   const isTablet = viewportWidth < 1024;
+  const isCompactDesktop = viewportWidth < 1280;
   const total = spotlightMembers.length;
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
   const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
@@ -138,8 +140,8 @@ export function AboutHero() {
       <div
         style={{
           position: "relative",
-          paddingBottom: isMobile ? 42 : 58,
-          paddingInline: isMobile ? 20 : isTablet ? 32 : 48,
+          paddingBottom: isPhone ? 34 : isMobile ? 42 : isTablet ? 50 : 58,
+          paddingInline: isPhone ? 14 : isMobile ? 20 : isTablet ? 32 : 48,
         }}
       >
         <div
@@ -199,7 +201,7 @@ export function AboutHero() {
           style={{
             position: "relative",
             zIndex: 1,
-            maxWidth: 860,
+            maxWidth: isTablet ? 720 : 860,
             margin: "0 auto",
             textAlign: "center",
             filter: hasVisibleSpotlight ? "blur(10px)" : "none",
@@ -257,11 +259,13 @@ export function AboutHero() {
               fontWeight: fontWeights.black,
               lineHeight: 0.9,
               letterSpacing: "-0.06em",
-              fontSize: isMobile
-                ? "clamp(50px, 14vw, 72px)"
-                : isTablet
-                  ? "clamp(72px, 10vw, 94px)"
-                  : "clamp(84px, 7vw, 108px)",
+              fontSize: isPhone
+                ? "clamp(42px, 13vw, 56px)"
+                : isMobile
+                  ? "clamp(50px, 14vw, 72px)"
+                  : isTablet
+                    ? "clamp(72px, 10vw, 94px)"
+                    : "clamp(84px, 7vw, 108px)",
             }}
           >
             <span
@@ -290,11 +294,11 @@ export function AboutHero() {
           <p
             className="about-editorial-sub"
             style={{
-              margin: isMobile ? "18px auto 0" : "22px auto 0",
-              maxWidth: 520,
+              margin: isPhone ? "16px auto 0" : isMobile ? "18px auto 0" : "22px auto 0",
+              maxWidth: isPhone ? 360 : 520,
               color: themeColors.textMuted,
               ...typography.body,
-              fontSize: isMobile ? 15 : 17,
+              fontSize: isPhone ? 14 : isMobile ? 15 : 17,
               lineHeight: 1.7,
               animationDelay: "0.46s",
             }}
@@ -347,11 +351,11 @@ export function AboutHero() {
           style={{
             position: "relative",
             zIndex: 1,
-            marginTop: isMobile ? 42 : 58,
+            marginTop: isPhone ? 34 : isMobile ? 42 : 58,
             width: "100%",
             marginInline: "auto",
-            maxWidth: 1680,
-            paddingInline: isMobile ? 2 : 0,
+            maxWidth: isCompactDesktop ? 1480 : 1680,
+            paddingInline: isPhone ? 4 : isMobile ? 2 : isCompactDesktop ? 12 : 0,
             filter: hasVisibleSpotlight ? "blur(12px)" : "none",
             opacity: hasVisibleSpotlight ? 0.24 : 1,
             transform: hasVisibleSpotlight ? "scale(0.986)" : "scale(1)",
@@ -364,12 +368,13 @@ export function AboutHero() {
             className="about-editorial-strip"
             style={{
               display: "flex",
-              gap: isMobile ? 8 : 10,
+              gap: isPhone ? 6 : isMobile ? 8 : 10,
               alignItems: "flex-end",
-              justifyContent:
-                isTablet || viewportWidth < 1280 ? "flex-start" : "center",
-              overflowX: isTablet || viewportWidth < 1280 ? "auto" : "visible",
+              justifyContent: isCompactDesktop ? "flex-start" : "center",
+              overflowX: isCompactDesktop ? "auto" : "visible",
               paddingBottom: 12,
+              scrollSnapType: isCompactDesktop ? "x proximity" : "none",
+              scrollPaddingInline: isPhone ? 18 : 28,
             }}
           >
             {spotlightMembers.map((person, index) => (
@@ -420,8 +425,8 @@ export function AboutHero() {
                 top: "50%",
                 transform: "translate(-50%, -50%)",
                 zIndex: 21,
-                width: `min(calc(100vw - ${isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 920 : 1180}px)`,
-                maxHeight: "calc(100vh - 88px)",
+                width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 920 : 1180}px)`,
+                maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
                 overflow: "auto",
                 paddingInline: isMobile ? 0 : 4,
               }}

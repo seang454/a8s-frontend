@@ -1012,9 +1012,11 @@ export function AboutPeopleSection({
   variant?: "mentors" | "team";
 }) {
   const viewportWidth = useViewportWidth();
-  const isTablet = viewportWidth < 1024;
+  const isPhone = viewportWidth < 520;
+  const isCompactTablet = viewportWidth < 880;
+  const isTablet = viewportWidth < 1100;
   const isMobile = viewportWidth < 640;
-  const avatarSize = isMobile ? 78 : isTablet ? 90 : 98;
+  const avatarSize = isPhone ? 70 : isMobile ? 78 : isTablet ? 90 : 98;
   const sectionRef = useRef<HTMLElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<number | null>(null);
@@ -1144,17 +1146,29 @@ export function AboutPeopleSection({
       style={{
         marginTop:
           variant === "team"
-            ? isMobile
-              ? 72
-              : 108
-            : isMobile
-              ? 56
-              : 80,
+            ? isPhone
+              ? 64
+              : isMobile
+                ? 72
+                : isTablet
+                  ? 92
+                  : 108
+            : isPhone
+              ? 48
+              : isMobile
+                ? 56
+                : isCompactTablet
+                  ? 72
+                  : 80,
         marginBottom:
           variant === "team"
-            ? isMobile
-              ? 72
-              : 120
+            ? isPhone
+              ? 84
+              : isMobile
+                ? 96
+                : isTablet
+                  ? 112
+                  : 120
             : 0,
       }}
     >
@@ -1173,7 +1187,7 @@ export function AboutPeopleSection({
             margin: 0,
             color: brandColors.primary,
             ...typography.title,
-            fontSize: isMobile ? 28 : 36,
+            fontSize: isPhone ? 26 : isMobile ? 28 : isTablet ? 32 : 36,
             lineHeight: 1,
             letterSpacing: "-0.03em",
           }}
@@ -1198,14 +1212,16 @@ export function AboutPeopleSection({
               maxWidth,
               margin: "0 auto",
               display: "grid",
-              gap: isMobile ? 18 : 24,
+              gap: isPhone ? 16 : isMobile ? 18 : 24,
             }}
           >
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))",
-                gap: isMobile ? 18 : 24,
+                gridTemplateColumns: isCompactTablet
+                  ? "1fr"
+                  : "repeat(2, minmax(0, 1fr))",
+                gap: isPhone ? 16 : isMobile ? 18 : 24,
               }}
             >
               {featuredTeamMembers.map((person, index) => (
@@ -1224,12 +1240,16 @@ export function AboutPeopleSection({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobile
-                  ? "repeat(2, minmax(0, 1fr))"
-                  : isTablet
-                    ? "repeat(3, minmax(0, 1fr))"
-                    : `repeat(${desktopColumns}, minmax(0, 1fr))`,
-                gap: isMobile ? 16 : 20,
+                gridTemplateColumns: isPhone
+                  ? "1fr"
+                  : isMobile
+                    ? "repeat(2, minmax(0, 1fr))"
+                    : isCompactTablet
+                      ? "repeat(2, minmax(0, 1fr))"
+                      : isTablet
+                        ? "repeat(3, minmax(0, 1fr))"
+                        : `repeat(${desktopColumns}, minmax(0, 1fr))`,
+                gap: isPhone ? 14 : isMobile ? 16 : 20,
               }}
             >
               {remainingTeamMembers.map((person, index) => (
@@ -1250,13 +1270,25 @@ export function AboutPeopleSection({
               display: "grid",
               gridTemplateColumns:
                 variant === "mentors"
-                  ? isMobile
+                  ? isCompactTablet
                     ? "1fr"
                     : "repeat(2, minmax(0, 1fr))"
-                  : isMobile
+                  : isPhone
+                    ? "1fr"
+                    : isMobile
                     ? "repeat(2, minmax(0, 1fr))"
                     : `repeat(${desktopColumns}, minmax(0, 1fr))`,
-              gap: variant === "mentors" ? (isMobile ? 18 : 24) : isMobile ? 18 : 22,
+              gap: variant === "mentors"
+                ? isPhone
+                  ? 16
+                  : isMobile
+                    ? 18
+                    : 24
+                : isPhone
+                  ? 16
+                  : isMobile
+                    ? 18
+                    : 22,
               maxWidth,
               margin: "0 auto",
               justifyItems: variant === "mentors" ? "stretch" : "center",
@@ -1321,8 +1353,8 @@ export function AboutPeopleSection({
               top: "50%",
               transform: "translate(-50%, -50%)",
               zIndex: 21,
-              width: `min(calc(100vw - ${isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 1040 : 1320}px)`,
-              maxHeight: "calc(100vh - 88px)",
+              width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 36 : 72}px), ${isTablet ? 960 : 1320}px)`,
+              maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
               overflow: "auto",
               paddingInline: isMobile ? 0 : 4,
             }}

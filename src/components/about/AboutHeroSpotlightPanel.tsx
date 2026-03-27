@@ -24,7 +24,7 @@ export function AboutHeroSpotlightPanel({
   const lane = getAboutHeroLane(person);
   const summary = getAboutHeroSummary(person);
   const greetingText = getAboutHeroGreeting(person);
-  const spotlightImageWidth = isMobile ? 108 : isTablet ? 140 : 184;
+  const spotlightImageWidth = isMobile ? 132 : isTablet ? 140 : 184;
   const mascotCard = (
     <div
       className="about-editorial-mascot-card"
@@ -206,7 +206,7 @@ export function AboutHeroSpotlightPanel({
           zIndex: 1,
           display: "grid",
           gridTemplateColumns: isMobile
-            ? `${spotlightImageWidth}px minmax(0, 1fr)`
+            ? "1fr"
             : isTablet
               ? `${spotlightImageWidth}px minmax(0, 1fr)`
               : `${spotlightImageWidth}px minmax(0, 1.25fr) minmax(210px, 0.92fr)`,
@@ -217,13 +217,14 @@ export function AboutHeroSpotlightPanel({
         <div
           style={{
             position: "relative",
-            width: spotlightImageWidth,
+            width: isMobile ? "min(100%, 148px)" : spotlightImageWidth,
             aspectRatio: "0.76 / 1",
             overflow: "hidden",
             background: withThemeOpacity("surface", 0.72),
             borderRadius: "var(--radius-lg)",
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
             boxShadow: `0 14px 24px ${withThemeOpacity("shadow", 0.08)}`,
+            margin: isMobile ? "0 auto" : 0,
           }}
         >
           <div
