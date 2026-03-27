@@ -527,6 +527,7 @@ function TeamMemberCard({
             </span>
 
             <span
+              className="about-team-card-index-badge"
               style={{
                 color: withThemeOpacity("text", 0.48),
                 ...typography.caption,

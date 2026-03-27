@@ -649,36 +649,39 @@ export function AboutPageStyles() {
 
       .about-team-card-flyout {
         position: absolute;
-        right: 8px;
-        top: 8px;
-        width: 160px;
-        height: 150px;
+        right: -78px;
+        top: -70px;
+        width: 0;
+        height: 0;
         z-index: 6;
         pointer-events: none;
         transform-origin: right top;
+        transform: none;
         filter: drop-shadow(0 14px 24px rgb(var(--app-shadow-rgb) / .16));
         will-change: transform, opacity;
       }
 
       .about-team-card-flyout.is-featured {
-        right: 10px;
-        top: 10px;
-        width: 176px;
-        height: 166px;
+        right: -78px;
+        top: -70px;
       }
 
       .about-team-card-flyout.is-bottom {
-        top: auto;
-        bottom: 8px;
-        transform-origin: right bottom;
+        top: -70px;
+        bottom: auto;
+        transform-origin: right top;
+        transform: none;
       }
 
       .about-team-card-flyout.is-featured.is-bottom {
-        bottom: 10px;
+        top: 16px;
+        bottom: auto;
       }
 
       .about-team-card-flyout-mascot-wrap {
-        position: relative;
+        position: absolute;
+        right: 0;
+        top: 0;
         display: inline-flex;
         align-items: flex-end;
         justify-content: center;
@@ -689,11 +692,10 @@ export function AboutPageStyles() {
 
       .about-team-card-flyout-bomb {
         position: absolute;
-        left: 50%;
-        bottom: 14px;
+        right: -78px;
+        top: -70px;
         width: 96px;
         height: 72px;
-        transform: translateX(-50%);
         pointer-events: none;
       }
 
@@ -785,6 +787,17 @@ export function AboutPageStyles() {
 
       .about-team-card-flyout-mascot .hero-avatar-greeting-visible {
         transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      .about-team-card-index-badge {
+        transition:
+          opacity .24s ease,
+          transform .24s cubic-bezier(.22, 1, .36, 1);
+      }
+
+      .about-team-card-shell.is-hovering .about-team-card-index-badge {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
       }
 
       @keyframes about-mentor-spotlight-in {
