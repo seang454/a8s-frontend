@@ -224,6 +224,7 @@ type TeamHoverMascotPosition = {
   left: number;
   top: number;
   side: "left" | "right";
+  vertical: "top" | "bottom";
 };
 
 function TeamMemberCard({
@@ -266,24 +267,38 @@ function TeamMemberCard({
     const cardBounds = cardElement.getBoundingClientRect();
     const flyoutWidth = featured ? 176 : 160;
     const flyoutHeight = featured ? 166 : 150;
+    const bubbleOverflow = featured ? 184 : 176;
     const viewportPadding = 20;
-    const gap = featured ? 10 : 8;
+    const gap = featured ? 4 : 2;
+    const availableBelow = window.innerHeight - viewportPadding - cardBounds.bottom;
     const canPlaceRight =
-      cardBounds.right + gap + flyoutWidth <=
+      cardBounds.right + gap + flyoutWidth + bubbleOverflow <=
       window.innerWidth - viewportPadding;
     const canPlaceLeft =
-      cardBounds.left - gap - flyoutWidth >= viewportPadding;
+      cardBounds.left - gap - flyoutWidth - bubbleOverflow >= viewportPadding;
     const side: "left" | "right" =
       canPlaceRight || !canPlaceLeft ? "right" : "left";
     const left =
       side === "right"
         ? Math.min(
             cardBounds.right + gap,
-            window.innerWidth - flyoutWidth - viewportPadding,
+            window.innerWidth - flyoutWidth - bubbleOverflow - viewportPadding,
           )
-        : Math.max(cardBounds.left - flyoutWidth - gap, viewportPadding);
+        : Math.max(
+            cardBounds.left - flyoutWidth - gap,
+            viewportPadding + bubbleOverflow,
+          );
+    const vertical: "top" | "bottom" =
+      availableBelow < 90 || cardBounds.bottom > window.innerHeight * 0.72
+        ? "bottom"
+        : "top";
+    const idealTop =
+      vertical === "bottom"
+        ? cardBounds.bottom - flyoutHeight - (featured ? 12 : 10)
+        : cardBounds.top + (featured ? 10 : 8);
+
     const top = Math.min(
-      Math.max(cardBounds.top + cardBounds.height * 0.24, viewportPadding),
+      Math.max(idealTop, viewportPadding),
       window.innerHeight - flyoutHeight - viewportPadding,
     );
 
@@ -291,6 +306,7 @@ function TeamMemberCard({
       left: Math.round(left),
       top: Math.round(top),
       side,
+      vertical,
     });
   }, [featured, isMobile]);
 
@@ -652,7 +668,7 @@ function TeamMemberCard({
 
       {showHoverMascot && hoverPopupPosition ? (
         <div
-          className={`about-team-card-flyout is-${hoverPopupPosition.side}${featured ? " is-featured" : ""}`}
+          className={`about-team-card-flyout is-${hoverPopupPosition.side} is-${hoverPopupPosition.vertical}${featured ? " is-featured" : ""}`}
           aria-hidden="true"
           style={{
             position: "fixed",
@@ -1177,6 +1193,12 @@ export function AboutPeopleSection({
             : isMobile
               ? 56
               : 80,
+        marginBottom:
+          variant === "team"
+            ? isMobile
+              ? 72
+              : 120
+            : 0,
       }}
     >
       <div

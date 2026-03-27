@@ -652,6 +652,10 @@ export function AboutPageStyles() {
         height: 150px;
         transform-origin: center bottom;
         filter: drop-shadow(0 14px 24px rgb(var(--app-shadow-rgb) / .16));
+        transition:
+          left .16s cubic-bezier(.22, 1, .36, 1),
+          top .16s cubic-bezier(.22, 1, .36, 1);
+        will-change: left, top, transform;
       }
 
       .about-team-card-flyout.is-featured {
@@ -762,7 +766,7 @@ export function AboutPageStyles() {
       }
 
       .about-team-card-flyout-mascot.is-right .hero-avatar-greeting {
-        left: calc(100% + 6px);
+        left: calc(100% + 2px);
         right: auto;
         text-align: left;
         transform: translate3d(-10px, 10px, 0) scale(.82);
@@ -771,7 +775,7 @@ export function AboutPageStyles() {
 
       .about-team-card-flyout-mascot.is-left .hero-avatar-greeting {
         left: auto;
-        right: calc(100% + 6px);
+        right: calc(100% + 2px);
         text-align: right;
         transform: translate3d(10px, 10px, 0) scale(.82);
         transform-origin: right center;
