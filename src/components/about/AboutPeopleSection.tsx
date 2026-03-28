@@ -680,9 +680,14 @@ function TeamMemberCard({
             <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-left" />
             <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-center" />
             <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-right" />
+            <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-far-left" />
+            <span className="about-team-card-flyout-smoke about-team-card-flyout-smoke-far-right" />
             <span className="about-team-card-flyout-ring" />
           </div>
-          <div className="about-team-card-flyout-mascot-wrap">
+          <div
+            className="about-team-card-flyout-mascot-wrap"
+            data-guide-side="right"
+          >
             <GuideMascot
               autoHideMs={3400}
               autoMessageKey={`${person.name}-hover`}

@@ -21,7 +21,7 @@ function getGuideSide(node: HTMLDivElement | null) {
     return "left";
   }
 
-  const guideTrack = node.closest(".home-guide-float-track");
+  const guideTrack = node.closest("[data-guide-side]");
 
   return guideTrack instanceof HTMLElement && guideTrack.dataset.guideSide === "right"
     ? "right"

@@ -1,6 +1,10 @@
 "use client";
 
-import { CursorGlow, Particles } from "@/components/home";
+import {
+  CursorGlow,
+  Particles,
+  ScrollToTopButton,
+} from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -24,6 +28,7 @@ export function AboutPageContent() {
 
   return (
     <main
+      className="about-page-shell"
       style={{
         minHeight: "100vh",
         position: "relative",
@@ -38,6 +43,7 @@ export function AboutPageContent() {
       <Navbar />
 
       <div
+        className="about-page-grid"
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -55,6 +61,7 @@ export function AboutPageContent() {
         }}
       />
       <div
+        className="about-page-orb about-page-orb-primary"
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -70,6 +77,7 @@ export function AboutPageContent() {
         }}
       />
       <div
+        className="about-page-orb about-page-orb-secondary"
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -85,6 +93,7 @@ export function AboutPageContent() {
       />
 
       <section
+        className="about-page-stage"
         style={{
           position: "relative",
           zIndex: 1,
@@ -119,9 +128,13 @@ export function AboutPageContent() {
         />
       </section>
 
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div
+        className="about-page-footer-wrap"
+        style={{ position: "relative", zIndex: 1 }}
+      >
         <Footer />
       </div>
+      <ScrollToTopButton />
     </main>
   );
 }

@@ -348,17 +348,27 @@ export function AboutMentorSpotlightPanel({
             <div
               style={{
                 marginTop: 12,
-                display: "grid",
-                justifyItems: "center",
               }}
+              className="about-editorial-mascot-stage about-mentor-spotlight-mascot-stage"
             >
-              <GuideMascot
-                autoHideMs={4200}
-                autoMessageKey={`mentor-${person.name}`}
-                autoShowMessage
-                className="about-mentor-spotlight-mascot"
-                greetingText={greetingText}
-              />
+              <div className="about-editorial-mascot-pop-wrap">
+                <div className="about-editorial-mascot-bomb" aria-hidden="true">
+                  <span className="about-editorial-mascot-bomb-core" />
+                  <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-left" />
+                  <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-center" />
+                  <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-right" />
+                  <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-far-left" />
+                  <span className="about-editorial-mascot-smoke about-editorial-mascot-smoke-far-right" />
+                  <span className="about-editorial-mascot-ring" />
+                </div>
+                <GuideMascot
+                  autoHideMs={4200}
+                  autoMessageKey={`mentor-${person.name}`}
+                  autoShowMessage
+                  className="about-mentor-spotlight-mascot"
+                  greetingText={greetingText}
+                />
+              </div>
             </div>
 
             <div

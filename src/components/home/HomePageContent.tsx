@@ -7,6 +7,7 @@ import { Hero } from "./Hero";
 import { HomeStyles } from "./HomeStyles";
 import { HowItWorks } from "./HowItWorks";
 import { Particles } from "./Particles";
+import { ScrollToTopButton } from "./ScrollToTopButton";
 import { SectionDivider } from "./SectionDivider";
 import { Steps } from "./Steps";
 import { TechStack } from "./TechStack";
@@ -131,6 +132,7 @@ export function HomePageContent() {
       <div style={{ position: "relative", zIndex: 1 }}>
         <Footer />
       </div>
+      <ScrollToTopButton />
     </main>
   );
 }

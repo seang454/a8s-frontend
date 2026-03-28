@@ -1,6 +1,104 @@
 export function AboutPageStyles() {
   return (
     <style>{`
+      @keyframes about-page-shell-in {
+        0% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes about-page-grid-in {
+        0% {
+          opacity: 0;
+          transform: scale(1.035);
+          filter: blur(12px);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes about-page-orb-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 34px, 0) scale(.88);
+          filter: blur(30px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: blur(16px);
+        }
+      }
+
+      @keyframes about-page-stage-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 44px, 0) scale(.985);
+          filter: blur(18px);
+        }
+        55% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes about-page-footer-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 26px, 0);
+          filter: blur(14px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+          filter: blur(0);
+        }
+      }
+
+      .about-page-shell {
+        animation: about-page-shell-in .36s ease-out both;
+      }
+
+      .about-page-grid {
+        animation: about-page-grid-in .92s cubic-bezier(.22, 1, .36, 1) .04s both;
+        transform-origin: center top;
+        will-change: opacity, transform, filter;
+      }
+
+      .about-page-orb {
+        animation: about-page-orb-in 1s cubic-bezier(.22, 1, .36, 1) both;
+        will-change: opacity, transform, filter;
+      }
+
+      .about-page-orb-primary {
+        animation-delay: .08s;
+      }
+
+      .about-page-orb-secondary {
+        animation-delay: .18s;
+      }
+
+      .about-page-stage {
+        animation: about-page-stage-in .96s cubic-bezier(.22, 1, .36, 1) .08s both;
+        transform-origin: center top;
+        will-change: opacity, transform, filter;
+      }
+
+      .about-page-footer-wrap {
+        animation: about-page-footer-in .76s cubic-bezier(.22, 1, .36, 1) .22s both;
+        will-change: opacity, transform, filter;
+      }
+
       .about-page-reveal {
         opacity: 0;
         transform: translate3d(0, 30px, 0) scale(.985);
@@ -578,11 +676,11 @@ export function AboutPageStyles() {
       @keyframes about-team-card-mascot-pop-in {
         0% {
           opacity: 0;
-          transform: translate3d(0, 14px, 0) scale(.62) rotate(-5deg);
+          transform: translate3d(0, -14px, 0) scale(.66) rotate(-5deg);
         }
-        62% {
+        68% {
           opacity: 1;
-          transform: translate3d(0, -4px, 0) scale(1.04) rotate(1deg);
+          transform: translate3d(0, 6px, 0) scale(1.04) rotate(1deg);
         }
         100% {
           opacity: 1;
@@ -593,34 +691,34 @@ export function AboutPageStyles() {
       @keyframes about-team-card-smoke-rise {
         0% {
           opacity: 0;
-          transform: translate3d(0, 12px, 0) scale(.2);
+          transform: translate3d(0, 14px, 0) scale(.24);
           filter: blur(2px);
         }
-        16% {
-          opacity: .82;
+        18% {
+          opacity: .88;
         }
         100% {
           opacity: 0;
-          transform: translate3d(var(--team-smoke-drift-x, 0px), -34px, 0) scale(1.7);
-          filter: blur(18px);
+          transform: translate3d(var(--team-smoke-drift-x, 0px), -40px, 0) scale(1.9);
+          filter: blur(20px);
         }
       }
 
       @keyframes about-team-card-bomb-core {
         0% {
           opacity: 0;
-          transform: translate3d(-50%, 10px, 0) scale(.14);
+          transform: translate3d(-50%, 10px, 0) scale(.16);
           filter: blur(2px);
         }
         18% {
-          opacity: .92;
-          transform: translate3d(-50%, 0, 0) scale(.82);
+          opacity: .95;
+          transform: translate3d(-50%, 0, 0) scale(.8);
           filter: blur(4px);
         }
         100% {
           opacity: 0;
-          transform: translate3d(-50%, -8px, 0) scale(2.4);
-          filter: blur(18px);
+          transform: translate3d(-50%, -8px, 0) scale(2.65);
+          filter: blur(24px);
         }
       }
 
@@ -634,7 +732,7 @@ export function AboutPageStyles() {
         }
         100% {
           opacity: 0;
-          transform: translate3d(-50%, -6px, 0) scale(1.45);
+          transform: translate3d(-50%, -8px, 0) scale(1.55);
         }
       }
 
@@ -648,33 +746,43 @@ export function AboutPageStyles() {
       }
 
       .about-team-card-flyout {
+        --team-flyout-width: 188px;
+        --team-flyout-height: 176px;
+        --team-flyout-right: -66px;
+        --team-flyout-top: -88px;
+        --team-bomb-left: 26px;
+        --team-bomb-top: 88px;
         position: absolute;
-        right: -78px;
-        top: -70px;
-        width: 0;
-        height: 0;
+        right: var(--team-flyout-right);
+        top: var(--team-flyout-top);
+        width: var(--team-flyout-width);
+        height: var(--team-flyout-height);
         z-index: 6;
         pointer-events: none;
         transform-origin: right top;
         transform: none;
-        filter: drop-shadow(0 14px 24px rgb(var(--app-shadow-rgb) / .16));
+        filter: drop-shadow(0 18px 34px rgb(var(--app-shadow-rgb) / .18));
         will-change: transform, opacity;
       }
 
       .about-team-card-flyout.is-featured {
-        right: -78px;
-        top: -70px;
+        --team-flyout-width: 198px;
+        --team-flyout-height: 184px;
+        --team-flyout-right: -72px;
+        --team-flyout-top: -92px;
+        --team-bomb-left: 30px;
+        --team-bomb-top: 92px;
       }
 
       .about-team-card-flyout.is-bottom {
-        top: -70px;
+        top: 0;
         bottom: auto;
-        transform-origin: right top;
+        transform-origin: right bottom;
         transform: none;
       }
 
       .about-team-card-flyout.is-featured.is-bottom {
-        top: 16px;
+        top: 8px;
         bottom: auto;
       }
 
@@ -685,17 +793,21 @@ export function AboutPageStyles() {
         display: inline-flex;
         align-items: flex-end;
         justify-content: center;
-        animation: about-team-card-mascot-pop-in .64s cubic-bezier(.22, 1.16, .36, 1) .12s both;
+        animation: about-team-card-mascot-pop-in .48s cubic-bezier(.22, 1.18, .36, 1) .1s both;
         will-change: transform, opacity;
-        filter: drop-shadow(0 12px 18px rgb(var(--app-shadow-rgb) / .14));
+        filter: drop-shadow(0 16px 24px rgb(var(--app-shadow-rgb) / .16));
+      }
+
+      .about-team-card-flyout-mascot-wrap[data-guide-side="right"] .hero-avatar-shell {
+        --hero-horn-base-shift-x: -14px;
       }
 
       .about-team-card-flyout-bomb {
         position: absolute;
-        right: -78px;
-        top: -70px;
-        width: 96px;
-        height: 72px;
+        left: var(--team-bomb-left);
+        top: var(--team-bomb-top);
+        width: 144px;
+        height: 104px;
         pointer-events: none;
       }
 
@@ -709,54 +821,74 @@ export function AboutPageStyles() {
 
       .about-team-card-flyout-bomb-core {
         left: 50%;
-        bottom: 14px;
-        width: 38px;
-        height: 38px;
+        bottom: 16px;
+        width: 52px;
+        height: 52px;
         background:
-          radial-gradient(circle at 45% 45%, rgb(255 255 255 / .46) 0%, rgb(var(--brand-primary-rgb) / .4) 34%, rgb(var(--brand-secondary-rgb) / .2) 60%, transparent 78%);
-        animation: about-team-card-bomb-core .62s ease-out both;
+          radial-gradient(circle at 45% 45%, rgb(255 255 255 / .46) 0%, rgb(var(--brand-primary-rgb) / .44) 34%, rgb(var(--brand-secondary-rgb) / .24) 60%, transparent 78%);
+        animation: about-team-card-bomb-core .52s ease-out both;
       }
 
       .about-team-card-flyout-ring {
         left: 50%;
-        bottom: 20px;
-        width: 48px;
-        height: 18px;
-        border: 1px solid rgb(var(--brand-primary-rgb) / .24);
-        box-shadow: 0 0 8px rgb(var(--brand-primary-rgb) / .1);
-        animation: about-team-card-ring-burst .68s ease-out .04s both;
+        bottom: 24px;
+        width: 62px;
+        height: 24px;
+        border: 1px solid rgb(var(--brand-primary-rgb) / .32);
+        box-shadow: 0 0 12px rgb(var(--brand-primary-rgb) / .12);
+        animation: about-team-card-ring-burst .56s ease-out .03s both;
       }
 
       .about-team-card-flyout-smoke {
-        bottom: 16px;
-        width: 24px;
-        height: 24px;
+        bottom: 20px;
+        width: 36px;
+        height: 36px;
         background:
-          radial-gradient(circle at 40% 40%, rgb(255 255 255 / .2) 0%, rgb(var(--brand-primary-rgb) / .14) 36%, rgb(var(--brand-secondary-rgb) / .1) 56%, transparent 82%);
+          radial-gradient(circle at 40% 40%, rgb(255 255 255 / .24) 0%, rgb(var(--brand-primary-rgb) / .18) 36%, rgb(var(--brand-secondary-rgb) / .12) 56%, transparent 82%);
         opacity: 0;
         mix-blend-mode: screen;
-        filter: blur(.5px);
-        animation: about-team-card-smoke-rise .86s ease-out .02s both;
+        animation: about-team-card-smoke-rise .66s ease-out .01s both;
       }
 
       .about-team-card-flyout-smoke-left {
-        left: 18px;
-        --team-smoke-drift-x: -14px;
+        left: 16px;
+        bottom: 26px;
+        --team-smoke-drift-x: -30px;
       }
 
       .about-team-card-flyout-smoke-center {
         left: 50%;
-        width: 32px;
-        height: 32px;
+        bottom: 14px;
+        width: 48px;
+        height: 48px;
         transform: translateX(-50%);
         --team-smoke-drift-x: 0px;
         animation-delay: .05s;
       }
 
       .about-team-card-flyout-smoke-right {
-        right: 18px;
-        --team-smoke-drift-x: 14px;
+        right: 16px;
+        bottom: 24px;
+        --team-smoke-drift-x: 30px;
         animation-delay: .08s;
+      }
+
+      .about-team-card-flyout-smoke-far-left {
+        left: 2px;
+        bottom: 16px;
+        width: 28px;
+        height: 28px;
+        --team-smoke-drift-x: -46px;
+        animation-delay: .1s;
+      }
+
+      .about-team-card-flyout-smoke-far-right {
+        right: 2px;
+        bottom: 14px;
+        width: 28px;
+        height: 28px;
+        --team-smoke-drift-x: 46px;
+        animation-delay: .14s;
       }
 
       .about-team-card-flyout-mascot {
@@ -846,6 +978,25 @@ export function AboutPageStyles() {
       .about-mentor-spotlight-line {
         background-size: 200% 100%;
         animation: about-mentor-spotlight-sheen 3.8s linear infinite;
+      }
+
+      .about-mentor-spotlight-mascot-stage {
+        min-height: 168px;
+        padding-top: 18px;
+      }
+
+      .about-mentor-spotlight-mascot {
+        --avatar-shell-size: 142px;
+        --avatar-orb-size: 108px;
+        --avatar-horn-top: -56px;
+        --avatar-horn-left: 26px;
+        --avatar-horn-width: 64px;
+        --avatar-eye-top: 42px;
+        --avatar-eye-width: 24px;
+        --avatar-eye-height: 31px;
+        --avatar-eye-side: 23px;
+        --avatar-pupil-width: 9px;
+        --avatar-pupil-height: 12px;
       }
 
       .about-mentor-spotlight-mascot .hero-avatar-greeting {
@@ -1149,11 +1300,17 @@ export function AboutPageStyles() {
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .about-page-shell,
+        .about-page-grid,
+        .about-page-orb,
+        .about-page-stage,
+        .about-page-footer-wrap,
         .about-page-reveal {
           opacity: 1 !important;
           transform: none !important;
           filter: none !important;
           transition: none !important;
+          animation: none !important;
         }
 
         .about-stat-card {
@@ -1221,6 +1378,11 @@ export function AboutPageStyles() {
       }
 
       @media (max-width: 720px) {
+        .about-mentor-spotlight-mascot-stage {
+          min-height: 154px;
+          padding-top: 14px;
+        }
+
         .about-mentor-spotlight-mascot .hero-avatar-greeting {
           top: -58px;
           max-width: min(168px, calc(100vw - 56px));

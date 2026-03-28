@@ -6,6 +6,7 @@ export { HomePageContent } from "./HomePageContent";
 export { HomeStyles } from "./HomeStyles";
 export { HowItWorks } from "./HowItWorks";
 export { Particles } from "./Particles";
+export { ScrollToTopButton } from "./ScrollToTopButton";
 export { SectionDivider } from "./SectionDivider";
 export { Steps } from "./Steps";
 export { TechStack } from "./TechStack";
