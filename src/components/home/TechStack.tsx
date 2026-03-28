@@ -281,7 +281,15 @@ export function TechStack() {
       : isTablet
         ? "0 32px"
         : "0 80px";
-  const edgeFadeWidth = isPhone ? 56 : isMobile ? 72 : isTablet ? 112 : 160;
+  const marqueeLanePadding = isPhone
+    ? 18
+    : isMobile
+      ? 28
+      : isTablet
+        ? 52
+        : 86;
+  const marqueeLaneVerticalPadding = isPhone ? 18 : isMobile ? 22 : isTablet ? 28 : 34;
+  const edgeFadeWidth = isPhone ? 108 : isMobile ? 136 : isTablet ? 196 : 260;
   const marqueeIconPadding = isMobile ? 10 : 14;
   const marqueeIconSize = isMobile ? 36 : 44;
 
@@ -683,7 +691,7 @@ export function TechStack() {
 
       <div
         style={{
-          maxWidth: isDesktopBoard ? 1380 : isTablet ? 1200 : 960,
+          maxWidth: isDesktopBoard ? 1460 : isTablet ? 1200 : 960,
           margin: "0 auto",
           paddingInline: isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52,
           position: "relative",
@@ -725,7 +733,31 @@ export function TechStack() {
           </div>
         </div>
 
-        <div style={{ position: "relative", zIndex: 1 }}>
+        <div
+          style={{
+            position: "relative",
+            zIndex: 1,
+            marginLeft: "calc(50% - 50vw)",
+            marginRight: "calc(50% - 50vw)",
+            width: "100vw",
+            overflow: "hidden",
+            padding: `${marqueeLaneVerticalPadding}px 0`,
+            borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
+            borderBottom: `1px solid ${withThemeOpacity("text", 0.05)}`,
+            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.2)} 0%, ${withThemeOpacity("surface", 0.44)} 14%, ${withThemeOpacity("background", 0.82)} 50%, ${withThemeOpacity("surface", 0.44)} 86%, ${withThemeOpacity("surfaceStrong", 0.2)} 100%)`,
+            boxShadow: `inset 0 46px 110px ${withThemeOpacity("background", 0.72)}, inset 0 -46px 110px ${withThemeOpacity("background", 0.72)}`,
+          }}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.07)} 0%, transparent 18%, transparent 82%, ${withBrandOpacity("secondary", 0.07)} 100%), linear-gradient(180deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px), linear-gradient(90deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px)`,
+              backgroundSize: "auto, 100% 42px, 92px 100%",
+              pointerEvents: "none",
+            }}
+          />
           <div
             style={{
               position: "absolute",
@@ -734,7 +766,7 @@ export function TechStack() {
               bottom: 0,
               width: edgeFadeWidth,
               zIndex: 2,
-              background: `linear-gradient(90deg, ${themeColors.background}, transparent)`,
+              background: `linear-gradient(90deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
               pointerEvents: "none",
             }}
           />
@@ -746,78 +778,86 @@ export function TechStack() {
               bottom: 0,
               width: edgeFadeWidth,
               zIndex: 2,
-              background: `linear-gradient(270deg, ${themeColors.background}, transparent)`,
+              background: `linear-gradient(270deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
               pointerEvents: "none",
             }}
           />
-          <div className="marquee-track">
-            {items.map((item, index) => (
-              <div
-                key={`${item.name}-${index}`}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 10,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                }}
-              >
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              paddingInline: marqueeLanePadding,
+            }}
+          >
+            <div className="marquee-track">
+              {items.map((item, index) => (
                 <div
-                  className="tech-icon"
+                  key={`${item.name}-${index}`}
                   style={{
-                    padding: marqueeIconPadding,
-                    borderRadius: "var(--radius-md)",
-                    background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.42)} 0%, ${withThemeOpacity("surface", 0.26)} 100%)`,
-                    border: `1px solid ${themeColors.border}`,
-                    transition:
-                      "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
-                  }}
-                  onMouseEnter={(event) => {
-                    event.currentTarget.style.transform =
-                      "translateY(-8px) scale(1.1)";
-                    event.currentTarget.style.boxShadow =
-                      `0 8px 18px ${withBrandOpacity("primary", 0.16)}`;
-                    event.currentTarget.style.borderColor =
-                      withBrandOpacity("primary", 0.5);
-                  }}
-                  onMouseLeave={(event) => {
-                    event.currentTarget.style.transform =
-                      "translateY(0) scale(1)";
-                    event.currentTarget.style.boxShadow = "none";
-                    event.currentTarget.style.borderColor = themeColors.border;
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 10,
+                    cursor: "pointer",
+                    flexShrink: 0,
                   }}
                 >
-                  <Image
-                    src={
-                      !themeAssetsReady
-                        ? item.src
-                        : theme === "light"
-                          ? item.lightSrc ?? item.src
-                          : item.darkSrc ?? item.src
-                    }
-                    alt={`${item.name} logo`}
-                    width={marqueeIconSize}
-                    height={marqueeIconSize}
-                    sizes={`${marqueeIconSize}px`}
+                  <div
+                    className="tech-icon"
                     style={{
-                      width: marqueeIconSize,
-                      height: marqueeIconSize,
-                      objectFit: "contain",
+                      padding: marqueeIconPadding,
+                      borderRadius: "var(--radius-md)",
+                      background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.42)} 0%, ${withThemeOpacity("surface", 0.26)} 100%)`,
+                      border: `1px solid ${themeColors.border}`,
+                      transition:
+                        "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
                     }}
-                  />
+                    onMouseEnter={(event) => {
+                      event.currentTarget.style.transform =
+                        "translateY(-8px) scale(1.1)";
+                      event.currentTarget.style.boxShadow =
+                        `0 8px 18px ${withBrandOpacity("primary", 0.16)}`;
+                      event.currentTarget.style.borderColor =
+                        withBrandOpacity("primary", 0.5);
+                    }}
+                    onMouseLeave={(event) => {
+                      event.currentTarget.style.transform =
+                        "translateY(0) scale(1)";
+                      event.currentTarget.style.boxShadow = "none";
+                      event.currentTarget.style.borderColor = themeColors.border;
+                    }}
+                  >
+                    <Image
+                      src={
+                        !themeAssetsReady
+                          ? item.src
+                          : theme === "light"
+                            ? item.lightSrc ?? item.src
+                            : item.darkSrc ?? item.src
+                      }
+                      alt={`${item.name} logo`}
+                      width={marqueeIconSize}
+                      height={marqueeIconSize}
+                      sizes={`${marqueeIconSize}px`}
+                      style={{
+                        width: marqueeIconSize,
+                        height: marqueeIconSize,
+                        objectFit: "contain",
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      fontSize: isMobile ? 11 : 12,
+                      color: themeColors.textSoft,
+                    }}
+                  >
+                    <LocalizedText text={item.name} />
+                  </span>
                 </div>
-                <span
-                  style={{
-                    ...typography.caption,
-                    fontSize: isMobile ? 11 : 12,
-                    color: themeColors.textSoft,
-                  }}
-                >
-                  <LocalizedText text={item.name} />
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1040,7 +1080,7 @@ export function TechStack() {
                   : isMobile
                     ? "repeat(2, minmax(0, 1fr))"
                     : "1fr",
-              gap: isPhone ? 14 : isMobile ? 16 : isTablet ? 18 : 22,
+              gap: isPhone ? 14 : isMobile ? 16 : isTablet ? 18 : 18,
               paddingTop: isDesktopBoard ? 126 : isTablet ? 108 : isMobile ? 98 : 86,
             }}
           >
