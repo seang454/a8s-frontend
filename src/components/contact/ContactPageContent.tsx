@@ -83,6 +83,7 @@ function ContactMascotMark({
       autoShowMessage={autoShowMessage}
       className="contact-form-mascot"
       greetingText={greetingText}
+      showGreetingOnHover
       style={{
         ["--avatar-shell-size" as string]: "206px",
         ["--avatar-orb-size" as string]: "154px",
@@ -413,6 +414,13 @@ export function ContactPageContent() {
   const answerPanelBackground = isLightTheme
     ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
     : `linear-gradient(160deg, ${withThemeOpacity("surfaceStrong", 0.72)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`;
+  const faqListPanelBackground = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.84)} 0%, ${withThemeOpacity("surface", 0.72)} 100%)`
+    : "linear-gradient(180deg, rgb(40 39 42 / .78) 0%, rgb(28 28 30 / .7) 100%)";
+  const faqDesktopAnswerBackground = isLightTheme
+    ? `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`
+    : "linear-gradient(155deg, rgb(54 52 57 / .8) 0%, rgb(36 36 38 / .72) 100%)";
+  const faqMutedAccent = isLightTheme ? "#315f97" : "#214d84";
   const formShellBackground = isLightTheme
     ? `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.95)} 72%, ${withBrandOpacity("secondary", 0.04)} 100%)`
     : `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.8)} 72%, ${withBrandOpacity("secondary", 0.05)} 100%)`;
@@ -1232,11 +1240,11 @@ export function ContactPageContent() {
             className="contact-faq-shell"
             style={{
               marginTop: faqTitleToPanelGap,
-              padding: isPhone ? "16px" : isMobile ? "18px" : "22px",
+              padding: isMobile ? (isPhone ? "16px" : "18px") : 0,
               borderRadius: "30px",
-              border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-              background: pagePanelBackground,
-              boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.1)}`,
+              border: isMobile ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
+              background: isMobile ? pagePanelBackground : "transparent",
+              boxShadow: isMobile ? `0 20px 38px ${withThemeOpacity("shadow", 0.1)}` : "none",
             }}
           >
             {isMobile ? (
@@ -1277,14 +1285,31 @@ export function ContactPageContent() {
                         }}
                       >
                         <span
+                          className="contact-faq-trigger-copy"
                           style={{
-                            ...typography.bodyStrong,
-                            fontSize: 15,
-                            lineHeight: 1.45,
-                            fontWeight: fontWeights.semibold,
+                            minWidth: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 14,
+                            flex: 1,
                           }}
                         >
-                          <LocalizedText text={item.question} />
+                          <span
+                            className="contact-faq-dot"
+                            style={{
+                              background: isActive ? brandColors.primary : faqMutedAccent,
+                            }}
+                          />
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              fontSize: 15,
+                              lineHeight: 1.45,
+                              fontWeight: fontWeights.semibold,
+                            }}
+                          >
+                            <LocalizedText text={item.question} />
+                          </span>
                         </span>
                         <ChevronRight
                           className="contact-faq-chevron"
@@ -1292,7 +1317,7 @@ export function ContactPageContent() {
                           strokeWidth={2.2}
                           style={{
                             transform: isActive ? "rotate(90deg)" : "rotate(0deg)",
-                            color: isActive ? brandColors.primary : themeColors.textMuted,
+                            color: isActive ? brandColors.primary : faqMutedAccent,
                           }}
                         />
                       </button>
@@ -1320,19 +1345,36 @@ export function ContactPageContent() {
               </div>
             ) : (
               <div
+                className="contact-faq-desktop-layout"
                 style={{
                   position: "relative",
                   zIndex: 1,
                   display: "grid",
-                  gridTemplateColumns: "minmax(0, 0.95fr) minmax(320px, 0.85fr)",
-                  gap: 18,
-                  alignItems: "start",
+                  width: "min(100%, 1120px)",
+                  margin: "0 auto",
+                  gridTemplateColumns: isTablet
+                    ? "minmax(0, 0.96fr) minmax(340px, 0.96fr)"
+                    : "minmax(0, 560px) minmax(460px, 1fr)",
+                  gap: 0,
+                  alignItems: "center",
+                  minHeight: isTablet ? 388 : 458,
                 }}
               >
                 <div
+                  className="contact-faq-list-panel"
                   style={{
                     display: "grid",
-                    gap: 10,
+                    gap: 8,
+                    alignSelf: "center",
+                    marginTop: isTablet ? 0 : 8,
+                    padding: isTablet ? "14px" : "18px",
+                    paddingRight: isTablet ? 48 : 72,
+                    borderRadius: isTablet ? "26px" : "30px",
+                    border: `1px solid ${withThemeOpacity("text", 0.1)}`,
+                    background: faqListPanelBackground,
+                    backdropFilter: "blur(22px)",
+                    minHeight: isTablet ? 302 : 350,
+                    boxShadow: `0 20px 42px ${withThemeOpacity("shadow", 0.08)}`,
                   }}
                 >
                   {contact.faq.items.map((item, index) => {
@@ -1352,31 +1394,52 @@ export function ContactPageContent() {
                           alignItems: "center",
                           justifyContent: "space-between",
                           gap: 16,
-                          padding: "16px 18px",
+                          padding: isTablet ? "16px 16px" : "18px 18px",
                           borderRadius: "18px",
-                          border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                          background: withThemeOpacity("surface", 0.5),
+                          border: isActive
+                            ? `1px solid ${withBrandOpacity("primary", 0.74)}`
+                            : "1px solid transparent",
+                          background: isActive
+                            ? withThemeOpacity("surfaceStrong", isLightTheme ? 0.22 : 0.14)
+                            : "transparent",
                           color: themeColors.text,
                           cursor: "pointer",
                           textAlign: "left",
                         }}
                       >
                         <span
+                          className="contact-faq-trigger-copy"
                           style={{
-                            ...typography.bodyStrong,
-                            fontSize: 16,
-                            lineHeight: 1.45,
-                            fontWeight: fontWeights.semibold,
+                            minWidth: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: isTablet ? 14 : 16,
+                            flex: 1,
                           }}
                         >
-                          <LocalizedText text={item.question} />
+                          <span
+                            className="contact-faq-dot"
+                            style={{
+                              background: isActive ? brandColors.primary : faqMutedAccent,
+                            }}
+                          />
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              fontSize: isTablet ? 15 : 16,
+                              lineHeight: 1.45,
+                              fontWeight: fontWeights.semibold,
+                            }}
+                          >
+                            <LocalizedText text={item.question} />
+                          </span>
                         </span>
                         <ChevronRight
                           className="contact-faq-chevron"
                           size={18}
                           strokeWidth={2.2}
                           style={{
-                            color: isActive ? brandColors.primary : themeColors.textMuted,
+                            color: isActive ? brandColors.primary : faqMutedAccent,
                           }}
                         />
                       </button>
@@ -1387,53 +1450,39 @@ export function ContactPageContent() {
                 <div
                   className="contact-faq-answer-panel"
                   style={{
-                    minHeight: 260,
-                    padding: "24px 24px 22px",
-                    borderRadius: "24px",
-                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                    background: answerPanelBackground,
-                    boxShadow: `0 18px 36px ${withThemeOpacity("shadow", 0.1)}`,
+                    alignSelf: "center",
+                    minHeight: isTablet ? 392 : 468,
+                    marginLeft: isTablet ? -20 : -42,
+                    marginTop: 0,
+                    padding: isTablet ? "38px 30px" : "54px 42px",
+                    borderRadius: isTablet ? "26px" : "28px",
+                    border: `1px solid ${withThemeOpacity("text", 0.12)}`,
+                    background: faqDesktopAnswerBackground,
+                    boxShadow: `0 28px 54px ${withThemeOpacity("shadow", 0.12)}`,
+                    backdropFilter: "blur(24px)",
+                    display: "flex",
+                    alignItems: "center",
                   }}
                 >
                   <div
+                    className="contact-faq-answer-copy"
                     style={{
                       position: "relative",
                       zIndex: 1,
                       display: "grid",
-                      gap: 16,
+                      gap: 22,
+                      width: "100%",
+                      alignContent: "center",
                     }}
                   >
                     <div
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 10,
-                        color: brandColors.primary,
-                        ...typography.caption,
-                        fontWeight: fontWeights.bold,
-                        letterSpacing: "0.12em",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: "999px",
-                          background: brandGradients.horizontal,
-                          boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
-                        }}
-                      />
-                      <span lang="en">FAQ</span>
-                    </div>
-
-                    <div
-                      style={{
                         color: themeColors.text,
                         ...typography.cardTitle,
-                        fontSize: 28,
-                        lineHeight: 1.12,
+                        fontSize: isTablet ? 28 : 36,
+                        lineHeight: isTablet ? 1.16 : 1.12,
                         fontWeight: fontWeights.extrabold,
+                        maxWidth: isTablet ? "100%" : 460,
                       }}
                     >
                       <LocalizedText text={activeFaq.question} />
@@ -1444,8 +1493,9 @@ export function ContactPageContent() {
                         margin: 0,
                         color: themeColors.textMuted,
                         ...typography.body,
-                        fontSize: 15,
-                        lineHeight: 1.74,
+                        fontSize: isTablet ? 15 : 17,
+                        lineHeight: isTablet ? 1.8 : 1.72,
+                        maxWidth: isTablet ? "100%" : 440,
                       }}
                     >
                       <LocalizedText text={activeFaq.answer} />

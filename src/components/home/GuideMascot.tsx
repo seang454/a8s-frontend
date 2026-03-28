@@ -152,6 +152,7 @@ export function GuideMascot({
   autoShowMessage = false,
   className,
   greetingText,
+  showGreetingOnHover = false,
   style,
 }: GuideMascotProps) {
   const [displayedGreeting, setDisplayedGreeting] = useState("");
@@ -333,6 +334,16 @@ export function GuideMascot({
       tabIndex={0}
       aria-label="Show mascot greeting"
       onClick={startGreeting}
+      onMouseEnter={() => {
+        if (showGreetingOnHover) {
+          startGreeting();
+        }
+      }}
+      onFocus={() => {
+        if (showGreetingOnHover) {
+          startGreeting();
+        }
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();

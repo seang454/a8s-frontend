@@ -24,6 +24,7 @@ type GuideMascotProps = {
   autoShowMessage?: boolean;
   className?: string;
   greetingText?: string;
+  showGreetingOnHover?: boolean;
   style?: CSSProperties;
 };
 
