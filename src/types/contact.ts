@@ -31,11 +31,19 @@ type ContactPageFormPlaceholdersCopy = {
   address: string;
 };
 
+type ContactPageFormValidationCopy = {
+  and: string;
+  invalidEmail: string;
+  missingPrefix: string;
+  missingSuffix: string;
+};
+
 type ContactPageFormCopy = {
   title: string;
   description: string;
   fields: ContactPageFormFieldsCopy;
   placeholders: ContactPageFormPlaceholdersCopy;
+  validation: ContactPageFormValidationCopy;
   send: string;
   privacy: string;
   mailSubject: string;
@@ -67,5 +75,6 @@ export type {
   ContactPageFormCopy,
   ContactPageFormFieldsCopy,
   ContactPageFormPlaceholdersCopy,
+  ContactPageFormValidationCopy,
   ContactPageHeroCopy,
 };

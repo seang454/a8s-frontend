@@ -1,15 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import {
   ChevronRight,
   Mail,
   MapPin,
   Phone,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   CursorGlow,
+  GuideMascot,
   Particles,
   ScrollToTopButton,
 } from "@/components/home";
@@ -32,26 +37,58 @@ import {
 import { fontWeights, typography } from "@/styles/typography";
 import { ContactPageStyles } from "./ContactPageStyles";
 
-function ContactMascotMark() {
+type ContactFormFieldKey = "firstName" | "lastName" | "email" | "address";
+
+const REQUIRED_CONTACT_FORM_FIELDS: readonly ContactFormFieldKey[] = [
+  "firstName",
+  "email",
+  "address",
+];
+
+const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function formatValidationFieldList(labels: string[], andWord: string) {
+  if (labels.length <= 1) {
+    return labels[0] ?? "";
+  }
+
+  if (labels.length === 2) {
+    return `${labels[0]} ${andWord} ${labels[1]}`;
+  }
+
+  return `${labels.slice(0, -1).join(", ")}, ${andWord} ${labels.at(-1) ?? ""}`;
+}
+
+function ContactMascotMark({
+  autoMessageKey,
+  autoShowMessage,
+  greetingText,
+}: {
+  autoMessageKey?: string;
+  autoShowMessage?: boolean;
+  greetingText: string;
+}) {
   return (
-    <div className="contact-mascot-mark" aria-hidden="true">
-      <div className="contact-mascot-back-orb" />
-      <div className="contact-mascot-front-orb" />
-      <div className="contact-mascot-core" />
-      <div className="contact-mascot-eye contact-mascot-eye-left">
-        <span className="contact-mascot-pupil" />
-      </div>
-      <div className="contact-mascot-eye contact-mascot-eye-right">
-        <span className="contact-mascot-pupil" />
-      </div>
-      <Image
-        src="/mascot/horn.svg"
-        alt=""
-        width={88}
-        height={88}
-        className="contact-mascot-horn"
-      />
-    </div>
+    <GuideMascot
+      autoHideMs={3200}
+      autoMessageKey={autoMessageKey}
+      autoShowMessage={autoShowMessage}
+      className="contact-form-mascot"
+      greetingText={greetingText}
+      style={{
+        ["--avatar-shell-size" as string]: "206px",
+        ["--avatar-orb-size" as string]: "154px",
+        ["--avatar-horn-top" as string]: "-72px",
+        ["--avatar-horn-left" as string]: "40px",
+        ["--avatar-horn-width" as string]: "90px",
+        ["--avatar-eye-top" as string]: "59px",
+        ["--avatar-eye-width" as string]: "32px",
+        ["--avatar-eye-height" as string]: "42px",
+        ["--avatar-eye-side" as string]: "35px",
+        ["--avatar-pupil-width" as string]: "13px",
+        ["--avatar-pupil-height" as string]: "17px",
+      }}
+    />
   );
 }
 
@@ -323,12 +360,21 @@ export function ContactPageContent() {
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
+  const [fieldErrors, setFieldErrors] = useState<Record<ContactFormFieldKey, boolean>>({
+    firstName: false,
+    lastName: false,
+    email: false,
+    address: false,
+  });
   const [formValues, setFormValues] = useState({
     firstName: "",
     lastName: "",
     email: "",
     address: "",
   });
+  const [mascotMessage, setMascotMessage] = useState<string | null>(null);
+  const [mascotMessageKey, setMascotMessageKey] = useState(0);
+  const mascotMessageResetRef = useRef<number | null>(null);
 
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 700;
@@ -339,6 +385,10 @@ export function ContactPageContent() {
   const heroCardsColumns =
     viewportWidth < 920 ? "1fr" : "repeat(3, minmax(0, 1fr))";
   const heroAccentColor = isLightTheme ? brandColors.primary : "#ff9a7a";
+  const heroToCardsGap = isPhone ? 38 : isMobile ? 48 : 56;
+  const cardsToFormGap = isPhone ? 56 : isMobile ? 72 : isTablet ? 92 : 112;
+  const formToFaqGap = isPhone ? 52 : isMobile ? 64 : isTablet ? 78 : 92;
+  const faqTitleToPanelGap = isPhone ? 22 : isMobile ? 26 : 30;
   const stagePadding = isPhone
     ? "104px 14px 72px"
     : isMobile
@@ -354,6 +404,9 @@ export function ContactPageContent() {
   const answerPanelBackground = isLightTheme
     ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
     : `linear-gradient(160deg, ${withThemeOpacity("surfaceStrong", 0.72)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`;
+  const formShellBackground = isLightTheme
+    ? `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.95)} 72%, ${withBrandOpacity("secondary", 0.04)} 100%)`
+    : `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.8)} 72%, ${withBrandOpacity("secondary", 0.05)} 100%)`;
   const infoCards = [
     {
       key: "message",
@@ -383,22 +436,127 @@ export function ContactPageContent() {
       delay: 260,
     },
   ] as const;
+  const formMetaItems = [
+    {
+      key: "email",
+      title: contact.cards.message.title,
+      value: CONTACT_EMAIL,
+      Icon: Mail,
+    },
+    {
+      key: "phone",
+      title: contact.cards.call.title,
+      value: CONTACT_PHONE_DISPLAY,
+      Icon: Phone,
+    },
+    {
+      key: "address",
+      title: contact.cards.address.title,
+      value: messages.footer.contactAddressLines.join(", "),
+      Icon: MapPin,
+    },
+  ] as const;
   const activeFaq = contact.faq.items[activeFaqIndex] ?? contact.faq.items[0];
 
+  useEffect(() => {
+    return () => {
+      if (mascotMessageResetRef.current !== null) {
+        window.clearTimeout(mascotMessageResetRef.current);
+      }
+    };
+  }, []);
+
+  const triggerMascotMessage = (message: string) => {
+    setMascotMessage(message);
+    setMascotMessageKey((current) => current + 1);
+
+    if (mascotMessageResetRef.current !== null) {
+      window.clearTimeout(mascotMessageResetRef.current);
+    }
+
+    mascotMessageResetRef.current = window.setTimeout(() => {
+      setMascotMessage(null);
+      mascotMessageResetRef.current = null;
+    }, 3200);
+  };
+
   const setFormField = (
-    field: "firstName" | "lastName" | "email" | "address",
+    field: ContactFormFieldKey,
     value: string,
   ) => {
     setFormValues((current) => ({
       ...current,
       [field]: value,
     }));
+
+    setFieldErrors((current) =>
+      current[field]
+        ? {
+            ...current,
+            [field]: false,
+          }
+        : current,
+    );
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const fullName = [formValues.firstName, formValues.lastName]
+    const trimmedValues = {
+      firstName: formValues.firstName.trim(),
+      lastName: formValues.lastName.trim(),
+      email: formValues.email.trim(),
+      address: formValues.address.trim(),
+    };
+    const missingFields = REQUIRED_CONTACT_FORM_FIELDS.filter(
+      (field) => !trimmedValues[field],
+    );
+    const hasInvalidEmail =
+      Boolean(trimmedValues.email) &&
+      !CONTACT_EMAIL_PATTERN.test(trimmedValues.email);
+
+    if (missingFields.length > 0 || hasInvalidEmail) {
+      const nextFieldErrors: Record<ContactFormFieldKey, boolean> = {
+        firstName: missingFields.includes("firstName"),
+        lastName: false,
+        email: missingFields.includes("email") || hasInvalidEmail,
+        address: missingFields.includes("address"),
+      };
+      const firstInvalidField =
+        missingFields[0] ?? (hasInvalidEmail ? "email" : null);
+
+      setFieldErrors(nextFieldErrors);
+
+      if (firstInvalidField) {
+        const targetField = event.currentTarget.querySelector<
+          HTMLInputElement | HTMLTextAreaElement
+        >(`[name="${firstInvalidField}"]`);
+
+        targetField?.focus();
+      }
+
+      if (hasInvalidEmail) {
+        triggerMascotMessage(contact.form.validation.invalidEmail);
+        return;
+      }
+
+      triggerMascotMessage(
+        `${contact.form.validation.missingPrefix} ${formatValidationFieldList(
+          missingFields.map((field) => contact.form.fields[field]),
+          contact.form.validation.and,
+        )} ${contact.form.validation.missingSuffix}`,
+      );
+      return;
+    }
+
+    setFieldErrors({
+      firstName: false,
+      lastName: false,
+      email: false,
+      address: false,
+    });
+
+    const fullName = [trimmedValues.firstName, trimmedValues.lastName]
       .filter(Boolean)
       .join(" ")
       .trim();
@@ -406,10 +564,10 @@ export function ContactPageContent() {
       ? `${contact.form.mailSubject} - ${fullName}`
       : contact.form.mailSubject;
     const body = [
-      `${contact.form.fields.firstName}: ${formValues.firstName || "-"}`,
-      `${contact.form.fields.lastName}: ${formValues.lastName || "-"}`,
-      `${contact.form.fields.email}: ${formValues.email || "-"}`,
-      `${contact.form.fields.address}: ${formValues.address || "-"}`,
+      `${contact.form.fields.firstName}: ${trimmedValues.firstName || "-"}`,
+      `${contact.form.fields.lastName}: ${trimmedValues.lastName || "-"}`,
+      `${contact.form.fields.email}: ${trimmedValues.email || "-"}`,
+      `${contact.form.fields.address}: ${trimmedValues.address || "-"}`,
     ].join("\n");
 
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -585,7 +743,7 @@ export function ContactPageContent() {
               display: "grid",
               gridTemplateColumns: heroCardsColumns,
               gap: isMobile ? 14 : 24,
-              marginTop: isPhone ? 30 : 40,
+              marginTop: heroToCardsGap,
             }}
           >
             {infoCards.map((card) => (
@@ -607,38 +765,65 @@ export function ContactPageContent() {
           style={{
             ["--contact-reveal-delay" as string]: "320ms",
             maxWidth: 1320,
-            margin: isMobile ? "22px auto 0" : "28px auto 0",
+            margin: `${cardsToFormGap}px auto 0`,
             padding: isPhone
-              ? "18px 16px"
+              ? "18px"
               : isMobile
-                ? "22px 18px"
+                ? "22px"
                 : isTablet
-                  ? "26px 24px"
-                  : "28px 28px 30px",
-            borderRadius: "30px",
-            border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
-            background: pagePanelBackground,
-            boxShadow: `0 22px 42px ${withThemeOpacity("shadow", 0.1)}`,
+                  ? "24px"
+                  : "28px 30px",
+            borderRadius: "36px",
+            border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+            background: formShellBackground,
+            boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.09)}`,
           }}
         >
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: isTablet ? "1fr" : "minmax(260px, 0.9fr) minmax(0, 1.1fr)",
-              gap: isMobile ? 18 : 28,
-              alignItems: "center",
+              gridTemplateColumns: isTablet ? "1fr" : "minmax(300px, 0.82fr) minmax(0, 1.18fr)",
+              gap: isPhone ? 18 : isMobile ? 22 : 30,
+              alignItems: "stretch",
             }}
           >
             <div
+              className="contact-form-side-panel"
               style={{
                 position: "relative",
                 zIndex: 1,
                 display: "grid",
-                justifyItems: isTablet ? "center" : "start",
+                gridTemplateRows: "auto auto auto 1fr",
                 alignContent: "start",
-                gap: 14,
+                justifyItems: isTablet ? "center" : "start",
+                gap: 18,
+                padding: isPhone
+                  ? "4px 2px 6px"
+                  : isMobile
+                    ? "6px 4px 8px"
+                    : isTablet
+                      ? "8px 6px 10px"
+                      : "10px 8px 12px 2px",
               }}
             >
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 34,
+                  padding: "8px 14px",
+                  borderRadius: "999px",
+                  background: brandGradients.diagonal,
+                  color: "#ffffff",
+                  ...typography.caption,
+                  fontWeight: fontWeights.bold,
+                  letterSpacing: "0.01em",
+                }}
+              >
+                <LocalizedText text={contact.hero.badge} />
+              </div>
+
               <div
                 style={{
                   color: themeColors.text,
@@ -666,191 +851,333 @@ export function ContactPageContent() {
                 <LocalizedText text={contact.form.description} />
               </p>
 
-              <ContactMascotMark />
+              <div
+                style={{
+                  display: "grid",
+                  gap: 8,
+                  width: "100%",
+                  marginTop: 4,
+                }}
+              >
+                {formMetaItems.map(({ key, title, value, Icon }, index) => (
+                  <div
+                    key={key}
+                    className="contact-form-meta-chip"
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "42px minmax(0, 1fr)",
+                      alignItems: "center",
+                      gap: 12,
+                      padding: "12px 12px",
+                      borderRadius: "18px",
+                      border: "1px solid transparent",
+                      borderBottom: index === formMetaItems.length - 1 ? "1px solid transparent" : `1px solid ${withThemeOpacity("text", 0.08)}`,
+                      background: "transparent",
+                    }}
+                  >
+                    <span
+                      className="contact-form-meta-chip-icon"
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: "14px",
+                        display: "grid",
+                        placeItems: "center",
+                        background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
+                        color: heroAccentColor,
+                        boxShadow: `inset 0 1px 0 ${withThemeOpacity("text", 0.04)}`,
+                      }}
+                    >
+                      <Icon size={19} strokeWidth={2.1} />
+                    </span>
+
+                    <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                      <span
+                        style={{
+                          color: themeColors.textMuted,
+                          ...typography.caption,
+                          fontWeight: fontWeights.semibold,
+                          letterSpacing: "0.08em",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        <LocalizedText text={title} />
+                      </span>
+                      <span
+                        style={{
+                          color: themeColors.text,
+                          ...typography.bodyStrong,
+                          fontSize: 14,
+                          lineHeight: 1.45,
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        <LocalizedText text={value} />
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  justifySelf: isTablet ? "center" : "start",
+                  alignSelf: "end",
+                  marginTop: isTablet ? 12 : 22,
+                }}
+              >
+                <ContactMascotMark
+                  autoMessageKey={
+                    mascotMessage ? `contact-form-message-${mascotMessageKey}` : undefined
+                  }
+                  autoShowMessage={Boolean(mascotMessage)}
+                  greetingText={mascotMessage ?? contact.form.title}
+                />
+              </div>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
+            <div
+              className="contact-form-main-panel"
               style={{
                 position: "relative",
                 zIndex: 1,
                 display: "grid",
-                gap: 16,
+                alignContent: "start",
+                gap: 18,
+                padding: isPhone
+                  ? "18px 2px 2px"
+                  : isMobile
+                    ? "22px 4px 4px"
+                    : isTablet
+                      ? "24px 6px 6px"
+                      : "4px 2px 4px 28px",
+                borderLeft: isTablet ? "none" : `1px solid ${withThemeOpacity("text", 0.08)}`,
+                borderTop: isTablet ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
               }}
             >
               <div
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
-                  gap: 14,
+                  width: 62,
+                  height: 4,
+                  borderRadius: "999px",
+                  background: brandGradients.horizontal,
+                  boxShadow: `0 0 14px ${withBrandOpacity("primary", 0.16)}`,
                 }}
-              >
-                <label style={{ display: "grid", gap: 8 }}>
-                  <span
-                    style={{
-                      color: themeColors.textMuted,
-                      ...typography.caption,
-                      fontWeight: fontWeights.semibold,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    <LocalizedText text={contact.form.fields.firstName} />
-                  </span>
-                  <input
-                    className="contact-form-input"
-                    type="text"
-                    required
-                    value={formValues.firstName}
-                    placeholder={contact.form.placeholders.firstName}
-                    onChange={(event) => {
-                      setFormField("firstName", event.target.value);
-                    }}
-                    style={{
-                      minHeight: 52,
-                      padding: "0 14px",
-                      ...typography.body,
-                    }}
-                  />
-                </label>
+              />
 
-                <label style={{ display: "grid", gap: 8 }}>
-                  <span
-                    style={{
-                      color: themeColors.textMuted,
-                      ...typography.caption,
-                      fontWeight: fontWeights.semibold,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    <LocalizedText text={contact.form.fields.lastName} />
-                  </span>
-                  <input
-                    className="contact-form-input"
-                    type="text"
-                    value={formValues.lastName}
-                    placeholder={contact.form.placeholders.lastName}
-                    onChange={(event) => {
-                      setFormField("lastName", event.target.value);
-                    }}
-                    style={{
-                      minHeight: 52,
-                      padding: "0 14px",
-                      ...typography.body,
-                    }}
-                  />
-                </label>
-              </div>
-
-              <label style={{ display: "grid", gap: 8 }}>
-                <span
-                  style={{
-                    color: themeColors.textMuted,
-                    ...typography.caption,
-                    fontWeight: fontWeights.semibold,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  <LocalizedText text={contact.form.fields.email} />
-                </span>
-                <input
-                  className="contact-form-input"
-                  type="email"
-                  required
-                  value={formValues.email}
-                  placeholder={contact.form.placeholders.email}
-                  onChange={(event) => {
-                    setFormField("email", event.target.value);
-                  }}
-                  style={{
-                    minHeight: 52,
-                    padding: "0 14px",
-                    ...typography.body,
-                  }}
-                />
-              </label>
-
-              <label style={{ display: "grid", gap: 8 }}>
-                <span
-                  style={{
-                    color: themeColors.textMuted,
-                    ...typography.caption,
-                    fontWeight: fontWeights.semibold,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  <LocalizedText text={contact.form.fields.address} />
-                </span>
-                <textarea
-                  className="contact-form-textarea"
-                  rows={4}
-                  value={formValues.address}
-                  placeholder={contact.form.placeholders.address}
-                  onChange={(event) => {
-                    setFormField("address", event.target.value);
-                  }}
-                  style={{
-                    padding: "14px",
-                    resize: "vertical",
-                    minHeight: 128,
-                    ...typography.body,
-                  }}
-                />
-              </label>
-
-              <div
+              <form
+                noValidate
+                onSubmit={handleSubmit}
                 style={{
-                  display: "flex",
-                  flexDirection: isPhone ? "column" : "row",
-                  alignItems: isPhone ? "stretch" : "center",
-                  justifyContent: "space-between",
-                  gap: 14,
-                  paddingTop: 6,
+                  position: "relative",
+                  zIndex: 1,
+                  display: "grid",
+                  gap: 18,
                 }}
               >
-                <p
+                <div
                   style={{
-                    margin: 0,
-                    color: themeColors.textMuted,
-                    ...typography.bodySm,
-                    fontSize: 13,
-                    lineHeight: 1.6,
+                    display: "grid",
+                    gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
+                    gap: 14,
                   }}
                 >
-                  <LocalizedText text={contact.form.privacy} />
-                </p>
+                  <label style={{ display: "grid", gap: 8 }}>
+                    <span
+                      style={{
+                        color: themeColors.textMuted,
+                        ...typography.caption,
+                        fontWeight: fontWeights.semibold,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      <LocalizedText text={contact.form.fields.firstName} />
+                    </span>
+                    <input
+                      aria-invalid={fieldErrors.firstName || undefined}
+                      className="contact-form-input"
+                      name="firstName"
+                      type="text"
+                      required
+                      value={formValues.firstName}
+                      placeholder={contact.form.placeholders.firstName}
+                      onChange={(event) => {
+                        setFormField("firstName", event.target.value);
+                      }}
+                      style={{
+                        minHeight: 54,
+                        padding: "0 14px",
+                        borderColor: fieldErrors.firstName
+                          ? withBrandOpacity("primary", 0.44)
+                          : undefined,
+                        boxShadow: fieldErrors.firstName
+                          ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
+                          : undefined,
+                        ...typography.body,
+                      }}
+                    />
+                  </label>
 
-                <button
-                  className="contact-submit-button"
-                  type="submit"
+                  <label style={{ display: "grid", gap: 8 }}>
+                    <span
+                      style={{
+                        color: themeColors.textMuted,
+                        ...typography.caption,
+                        fontWeight: fontWeights.semibold,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      <LocalizedText text={contact.form.fields.lastName} />
+                    </span>
+                    <input
+                      aria-invalid={fieldErrors.lastName || undefined}
+                      className="contact-form-input"
+                      name="lastName"
+                      type="text"
+                      value={formValues.lastName}
+                      placeholder={contact.form.placeholders.lastName}
+                      onChange={(event) => {
+                        setFormField("lastName", event.target.value);
+                      }}
+                      style={{
+                        minHeight: 54,
+                        padding: "0 14px",
+                        ...typography.body,
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <label style={{ display: "grid", gap: 8 }}>
+                  <span
+                    style={{
+                      color: themeColors.textMuted,
+                      ...typography.caption,
+                      fontWeight: fontWeights.semibold,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    <LocalizedText text={contact.form.fields.email} />
+                  </span>
+                    <input
+                    aria-invalid={fieldErrors.email || undefined}
+                    className="contact-form-input"
+                    name="email"
+                    type="email"
+                    required
+                    value={formValues.email}
+                    placeholder={contact.form.placeholders.email}
+                    onChange={(event) => {
+                      setFormField("email", event.target.value);
+                    }}
+                    style={{
+                      minHeight: 54,
+                      padding: "0 14px",
+                      borderColor: fieldErrors.email
+                        ? withBrandOpacity("primary", 0.44)
+                        : undefined,
+                      boxShadow: fieldErrors.email
+                        ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
+                        : undefined,
+                      ...typography.body,
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: "grid", gap: 8 }}>
+                  <span
+                    style={{
+                      color: themeColors.textMuted,
+                      ...typography.caption,
+                      fontWeight: fontWeights.semibold,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    <LocalizedText text={contact.form.fields.address} />
+                  </span>
+                  <textarea
+                    aria-invalid={fieldErrors.address || undefined}
+                    className="contact-form-textarea"
+                    name="address"
+                    rows={4}
+                    required
+                    value={formValues.address}
+                    placeholder={contact.form.placeholders.address}
+                    onChange={(event) => {
+                      setFormField("address", event.target.value);
+                    }}
+                    style={{
+                      padding: "14px",
+                      resize: "vertical",
+                      minHeight: 142,
+                      borderColor: fieldErrors.address
+                        ? withBrandOpacity("primary", 0.44)
+                        : undefined,
+                      boxShadow: fieldErrors.address
+                        ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
+                        : undefined,
+                      ...typography.body,
+                    }}
+                  />
+                </label>
+
+                <div
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
-                    minWidth: isPhone ? "100%" : 168,
-                    minHeight: 50,
-                    padding: "0 18px",
-                    border: "none",
-                    borderRadius: "14px",
-                    background: brandGradients.horizontal,
-                    color: "#ffffff",
-                    cursor: "pointer",
-                    ...typography.button,
-                    fontSize: 14,
-                    fontWeight: fontWeights.bold,
-                    letterSpacing: "0.02em",
-                    boxShadow: `0 14px 24px ${withBrandOpacity("primary", 0.2)}`,
+                    display: "flex",
+                    flexDirection: isPhone ? "column" : "row",
+                    alignItems: isPhone ? "stretch" : "center",
+                    justifyContent: "space-between",
+                    gap: 14,
+                    paddingTop: 10,
+                    marginTop: 2,
                   }}
                 >
-                  <LocalizedText text={contact.form.send} />
-                  <ChevronRight size={18} strokeWidth={2.2} />
-                </button>
-              </div>
-            </form>
+                  <p
+                    className="contact-form-note"
+                    style={{
+                      margin: 0,
+                      color: themeColors.textMuted,
+                      ...typography.bodySm,
+                      fontSize: 13,
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    <LocalizedText text={contact.form.privacy} />
+                  </p>
+
+                  <button
+                    className="contact-submit-button"
+                    type="submit"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      minWidth: isPhone ? "100%" : 176,
+                      minHeight: 52,
+                      padding: "0 18px",
+                      border: "none",
+                      borderRadius: "14px",
+                      background: brandGradients.horizontal,
+                      color: "#ffffff",
+                      cursor: "pointer",
+                      ...typography.button,
+                      fontSize: 14,
+                      fontWeight: fontWeights.bold,
+                      letterSpacing: "0.02em",
+                      boxShadow: `0 14px 24px ${withBrandOpacity("primary", 0.2)}`,
+                    }}
+                  >
+                    <LocalizedText text={contact.form.send} />
+                    <ChevronRight size={18} strokeWidth={2.2} />
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
 
@@ -859,7 +1186,7 @@ export function ContactPageContent() {
           style={{
             ["--contact-reveal-delay" as string]: "420ms",
             maxWidth: 1320,
-            margin: isMobile ? "30px auto 0" : "40px auto 0",
+            margin: `${formToFaqGap}px auto 0`,
           }}
         >
           <div
@@ -877,7 +1204,7 @@ export function ContactPageContent() {
           <div
             className="contact-faq-shell"
             style={{
-              marginTop: isMobile ? 18 : 22,
+              marginTop: faqTitleToPanelGap,
               padding: isPhone ? "16px" : isMobile ? "18px" : "22px",
               borderRadius: "30px",
               border: `1px solid ${withThemeOpacity("text", 0.08)}`,

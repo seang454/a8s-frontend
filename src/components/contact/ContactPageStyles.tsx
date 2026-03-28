@@ -58,24 +58,36 @@ export function ContactPageStyles() {
         }
       }
 
-      @keyframes contact-mascot-bob {
-        0%, 100% {
-          transform: translateY(0);
-        }
-        50% {
-          transform: translateY(-8px);
-        }
+      @keyframes hero-avatar-float {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-8px) rotate(-1.5deg); }
       }
 
-      @keyframes contact-mascot-glow {
-        0%, 100% {
-          opacity: .76;
-          transform: scale(1);
-        }
-        50% {
-          opacity: 1;
-          transform: scale(1.06);
-        }
+      @keyframes hero-bubble-pop {
+        0% { opacity: 0; transform: translate3d(-8px, 10px, 0) scale(.82); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+
+      @keyframes hero-bubble-talk {
+        0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+        25% { transform: translate3d(0, -1px, 0) scale(1.012, .992); }
+        50% { transform: translate3d(0, 0, 0) scale(.996, 1.008); }
+        75% { transform: translate3d(0, -2px, 0) scale(1.008, .994); }
+      }
+
+      @keyframes hero-bubble-dot {
+        0%, 80%, 100% { opacity: .3; transform: translateY(0) scale(.85); }
+        40% { opacity: 1; transform: translateY(-2px) scale(1); }
+      }
+
+      @keyframes hero-eye-blink {
+        0%, 44%, 100% { transform: scaleY(1); }
+        46%, 48% { transform: scaleY(.12); }
+      }
+
+      @keyframes hero-horn-glow {
+        0%, 100% { transform: translateY(0) rotate(-8deg); }
+        50% { transform: translateY(-6px) rotate(-4deg); }
       }
 
       .contact-page-shell {
@@ -173,8 +185,69 @@ export function ContactPageStyles() {
       }
 
       .contact-form-shell:hover {
-        border-color: rgb(var(--brand-primary-rgb) / .28) !important;
-        box-shadow: 0 22px 42px rgb(var(--app-shadow-rgb) / .12);
+        border-color: rgb(var(--brand-primary-rgb) / .18) !important;
+        box-shadow: 0 22px 40px rgb(var(--app-shadow-rgb) / .11);
+      }
+
+      .contact-form-side-panel,
+      .contact-form-main-panel,
+      .contact-form-meta-chip {
+        position: relative;
+        min-width: 0;
+      }
+
+      .contact-form-shell::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 0% 0%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 26%),
+          radial-gradient(circle at 100% 0%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 22%),
+          linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 26%);
+        opacity: .9;
+      }
+
+      .contact-form-meta-chip {
+        transition:
+          border-color .22s ease,
+          background .22s ease,
+          color .22s ease;
+      }
+
+      .contact-form-meta-chip::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(135deg, rgb(var(--brand-primary-rgb) / .05) 0%, transparent 62%);
+        opacity: 0;
+        transition: opacity .22s ease;
+      }
+
+      .contact-form-meta-chip:hover {
+        border-color: rgb(var(--brand-primary-rgb) / .12) !important;
+        background: rgb(var(--brand-primary-rgb) / .03) !important;
+      }
+
+      .contact-form-meta-chip:hover::before {
+        opacity: 1;
+      }
+
+      .contact-form-meta-chip-icon {
+        transition:
+          transform .24s cubic-bezier(.22, 1, .36, 1),
+          box-shadow .22s ease;
+      }
+
+      .contact-form-meta-chip:hover .contact-form-meta-chip-icon {
+        transform: scale(1.04);
+        box-shadow: 0 8px 18px rgb(var(--brand-primary-rgb) / .1);
+      }
+
+      .contact-form-note {
+        max-width: 360px;
       }
 
       .contact-form-input,
@@ -246,100 +319,295 @@ export function ContactPageStyles() {
         transform: translateX(4px);
       }
 
-      .contact-mascot-mark {
+      .contact-form-mascot.hero-avatar-shell {
+        --avatar-parallax-x: 0px;
+        --avatar-parallax-y: 0px;
+        --avatar-glow-x: 0px;
+        --avatar-glow-y: 0px;
+        --avatar-scroll-y: 0px;
+        --avatar-scroll-rotate: 0deg;
+        --hero-horn-base-shift-x: 10px;
+        --hero-horn-look-shift-x: 0px;
+        --hero-horn-look-rotate: 0deg;
+        --hero-horn-flip: 1;
+        --hero-horn-flip-offset-x: 6px;
+        --hero-horn-flip-offset-y: 0px;
         position: relative;
-        width: min(100%, 280px);
-        aspect-ratio: 1 / 1;
-        display: grid;
-        place-items: center;
-        animation: contact-mascot-bob 6.6s ease-in-out infinite;
+        width: var(--avatar-shell-size);
+        min-width: var(--avatar-shell-size);
+        height: var(--avatar-shell-size);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        pointer-events: auto;
+        outline: none;
       }
 
-      .contact-mascot-mark::before {
+      .contact-form-mascot.hero-avatar-shell:focus-visible {
+        outline: 2px solid rgb(var(--brand-primary-rgb) / .45);
+        outline-offset: 8px;
+        border-radius: 999px;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting {
+        position: absolute;
+        top: -10px;
+        left: calc(100% - 10px);
+        right: auto;
+        width: max-content;
+        max-width: min(210px, calc(100vw - 48px));
+        padding: 10px 14px 10px 16px;
+        border-radius: var(--radius-lg);
+        background: rgb(var(--app-surface-rgb) / .92);
+        border: 1px solid rgb(var(--brand-primary-rgb) / .28);
+        color: var(--app-text);
+        font-size: 14px;
+        font-weight: var(--font-weight-bold);
+        line-height: 1.32;
+        letter-spacing: .01em;
+        box-shadow: 0 8px 18px rgb(var(--app-shadow-rgb) / .12);
+        backdrop-filter: blur(16px);
+        white-space: normal;
+        opacity: 0;
+        transform: translate3d(-8px, 10px, 0) scale(.82);
+        transition: opacity .2s ease, transform .24s ease;
+        pointer-events: none;
+        z-index: 4;
+        transform-origin: left bottom;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting::after {
         content: "";
         position: absolute;
-        inset: 20% 12% 0;
+        left: 16px;
+        bottom: -6px;
+        width: 12px;
+        height: 12px;
+        background: rgb(var(--app-surface-rgb) / .92);
+        border-right: 1px solid rgb(var(--brand-primary-rgb) / .28);
+        border-bottom: 1px solid rgb(var(--brand-primary-rgb) / .28);
+        transform: rotate(45deg);
+        border-bottom-right-radius: 3px;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-text {
+        display: block;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 8px;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-dots span {
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgb(var(--brand-primary-rgb) / .55);
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-dots .typing-dot-active {
+        animation: hero-bubble-dot 1.15s ease-in-out infinite;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-dots span:nth-child(2) {
+        animation-delay: .15s;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-dots span:nth-child(3) {
+        animation-delay: .3s;
+      }
+
+      .contact-form-mascot .hero-avatar-greeting-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        animation:
+          hero-bubble-pop .34s cubic-bezier(.22, 1.2, .36, 1) both,
+          hero-bubble-talk 1.8s ease-in-out .34s infinite;
+      }
+
+      .contact-form-mascot .hero-avatar-drift {
+        transform: translate3d(0, var(--avatar-scroll-y), 0) rotate(var(--avatar-scroll-rotate));
+        transition: transform .18s ease-out;
+        will-change: transform;
+      }
+
+      .contact-form-mascot .hero-avatar-orb {
+        position: relative;
+        width: var(--avatar-orb-size);
+        height: var(--avatar-orb-size);
         border-radius: 50%;
-        background: radial-gradient(circle, rgb(var(--brand-primary-rgb) / .26) 0%, transparent 68%);
-        filter: blur(22px);
-        animation: contact-mascot-glow 5.2s ease-in-out infinite;
-      }
-
-      .contact-mascot-back-orb,
-      .contact-mascot-front-orb,
-      .contact-mascot-core {
-        position: absolute;
-        border-radius: 50%;
-      }
-
-      .contact-mascot-back-orb {
-        left: 12%;
-        bottom: 16%;
-        width: 34%;
-        height: 34%;
-        background: linear-gradient(145deg, rgb(var(--brand-primary-rgb) / .82) 0%, rgb(var(--brand-secondary-rgb) / .7) 100%);
-        filter: saturate(1.06);
-      }
-
-      .contact-mascot-front-orb {
-        right: 10%;
-        bottom: 10%;
-        width: 58%;
-        height: 58%;
-        background: linear-gradient(145deg, rgb(var(--brand-secondary-rgb) / .98) 0%, rgb(var(--brand-primary-rgb) / .92) 100%);
+        background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--secondary) 65%, var(--primary)));
         box-shadow:
-          inset 0 1px 0 rgb(255 255 255 / .16),
-          0 20px 34px rgb(var(--app-shadow-rgb) / .18);
+          0 12px 24px rgb(var(--brand-primary-rgb) / .12),
+          inset 0 0 0 1px rgb(255 255 255 / .1);
+        animation: hero-avatar-float 6.8s ease-in-out infinite;
       }
 
-      .contact-mascot-core {
-        right: 24%;
-        bottom: 24%;
-        width: 18%;
-        height: 18%;
-        background: rgb(255 255 255 / .94);
-        box-shadow: 0 0 0 8px rgb(var(--brand-primary-rgb) / .12);
+      .contact-form-mascot .hero-avatar-orb-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform: translate3d(var(--avatar-parallax-x), var(--avatar-parallax-y), 0);
+        transition: transform .16s ease-out;
+        will-change: transform;
       }
 
-      .contact-mascot-eye {
+      .contact-form-mascot .hero-avatar-horn-wrap {
         position: absolute;
-        bottom: 31%;
-        width: 10%;
-        height: 14%;
-        border-radius: 999px;
-        background: rgb(255 255 255 / .94);
-        display: grid;
-        place-items: center;
+        top: var(--avatar-horn-top);
+        left: var(--avatar-horn-left);
+        width: var(--avatar-horn-width);
+        transform:
+          translateX(calc(var(--hero-horn-base-shift-x) + var(--hero-horn-flip-offset-x) + var(--hero-horn-look-shift-x)))
+          translateY(var(--hero-horn-flip-offset-y))
+          rotate(var(--hero-horn-look-rotate))
+          scaleX(var(--hero-horn-flip));
+        transform-origin: bottom center;
+        transition: transform .28s cubic-bezier(.34, 1.15, .64, 1);
+        pointer-events: none;
+        z-index: 2;
       }
 
-      .contact-mascot-eye-left {
-        left: 49%;
-      }
-
-      .contact-mascot-eye-right {
-        right: 19%;
-      }
-
-      .contact-mascot-pupil {
-        width: 42%;
-        height: 42%;
-        border-radius: 999px;
-        background: linear-gradient(180deg, var(--secondary) 0%, var(--primary) 100%);
-      }
-
-      .contact-mascot-horn {
-        position: absolute;
-        right: 20%;
-        top: 8%;
-        width: 30%;
+      .contact-form-mascot .hero-avatar-horn,
+      .contact-form-mascot .hero-avatar-horn-fallback {
+        display: block;
+        width: 100%;
         height: auto;
-        filter: drop-shadow(0 10px 14px rgb(var(--brand-primary-rgb) / .18));
+        animation: hero-horn-glow 5.8s ease-in-out infinite;
+        transform-origin: bottom center;
+        filter: drop-shadow(0 6px 10px rgb(var(--brand-primary-rgb) / .12));
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .contact-form-mascot .hero-avatar-eye {
+        --pupil-x: 0px;
+        --pupil-y: 0px;
+        position: absolute;
+        top: var(--avatar-eye-top);
+        width: var(--avatar-eye-width);
+        height: var(--avatar-eye-height);
+        border-radius: 999px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: hero-eye-blink 7s ease-in-out infinite;
+        transform-origin: center;
+        box-shadow: 0 0 0 1px rgb(255 255 255 / .08);
+        overflow: hidden;
+      }
+
+      .contact-form-mascot .hero-avatar-eye-left {
+        left: var(--avatar-eye-side);
+      }
+
+      .contact-form-mascot .hero-avatar-eye-right {
+        right: var(--avatar-eye-side);
+      }
+
+      .contact-form-mascot .hero-avatar-pupil {
+        width: var(--avatar-pupil-width);
+        height: var(--avatar-pupil-height);
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--primary), var(--secondary));
+        box-shadow: 0 0 6px rgb(var(--brand-primary-rgb) / .12);
+        transform: translate3d(var(--pupil-x), var(--pupil-y), 0);
+        transition: transform .14s ease-out;
+        will-change: transform;
+      }
+
+      @media (max-width: 1100px) {
+        .contact-form-mascot.hero-avatar-shell {
+          --avatar-shell-size: 186px !important;
+          --avatar-orb-size: 138px !important;
+          --avatar-horn-top: -66px !important;
+          --avatar-horn-left: 34px !important;
+          --avatar-horn-width: 80px !important;
+          --avatar-eye-top: 52px !important;
+          --avatar-eye-width: 29px !important;
+          --avatar-eye-height: 38px !important;
+          --avatar-eye-side: 31px !important;
+          --avatar-pupil-width: 11px !important;
+          --avatar-pupil-height: 15px !important;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .contact-form-mascot.hero-avatar-shell {
+          --avatar-shell-size: 152px !important;
+          --avatar-orb-size: 120px !important;
+          --avatar-horn-top: -60px !important;
+          --avatar-horn-left: 28px !important;
+          --avatar-horn-width: 70px !important;
+          --avatar-eye-top: 46px !important;
+          --avatar-eye-width: 27px !important;
+          --avatar-eye-height: 34px !important;
+          --avatar-eye-side: 27px !important;
+          --avatar-pupil-width: 10px !important;
+          --avatar-pupil-height: 13px !important;
+        }
+
+        .contact-form-mascot .hero-avatar-greeting {
+          top: -16px;
+          left: 50%;
+          right: auto;
+          max-width: min(176px, calc(100vw - 32px));
+          padding: 8px 12px 8px 13px;
+          font-size: 12px;
+          transform: translate3d(-50%, 10px, 0) scale(.82);
+          transform-origin: center bottom;
+        }
+
+        .contact-form-mascot .hero-avatar-greeting::after {
+          left: 50%;
+          right: auto;
+          border-left: none;
+          border-top: none;
+          border-right: 1px solid rgb(var(--brand-primary-rgb) / .28);
+          border-bottom: 1px solid rgb(var(--brand-primary-rgb) / .28);
+          transform: translateX(-50%) rotate(45deg);
+        }
+
+        .contact-form-mascot .hero-avatar-drift {
+          transform: none;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .contact-form-mascot.hero-avatar-shell {
+          --avatar-shell-size: 122px !important;
+          --avatar-orb-size: 96px !important;
+          --avatar-horn-top: -48px !important;
+          --avatar-horn-left: 20px !important;
+          --avatar-horn-width: 56px !important;
+          --avatar-eye-top: 36px !important;
+          --avatar-eye-width: 21px !important;
+          --avatar-eye-height: 28px !important;
+          --avatar-eye-side: 21px !important;
+          --avatar-pupil-width: 8px !important;
+          --avatar-pupil-height: 11px !important;
+        }
+
+        .contact-form-mascot .hero-avatar-greeting {
+          max-width: min(144px, calc(100vw - 20px));
+          padding: 6px 10px;
+          font-size: 10px;
+        }
       }
 
       @media (max-width: 900px) {
         .contact-info-card:hover,
         .contact-form-shell:hover,
         .contact-faq-trigger:hover {
+          transform: none;
+        }
+
+        .contact-form-meta-chip:hover {
           transform: none;
         }
       }
@@ -350,8 +618,13 @@ export function ContactPageStyles() {
         .contact-page-orb,
         .contact-page-stage,
         .contact-page-reveal,
-        .contact-mascot-mark,
-        .contact-mascot-mark::before {
+        .contact-form-mascot .hero-avatar-drift,
+        .contact-form-mascot .hero-avatar-orb,
+        .contact-form-mascot .hero-avatar-horn,
+        .contact-form-mascot .hero-avatar-horn-fallback,
+        .contact-form-mascot .hero-avatar-eye,
+        .contact-form-mascot .hero-avatar-greeting-visible,
+        .contact-form-mascot .hero-avatar-greeting-dots .typing-dot-active {
           animation: none !important;
           opacity: 1 !important;
           transform: none !important;

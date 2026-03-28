@@ -35,6 +35,12 @@
       "email": "dara@example.com",
       "address": "Phnom Penh, Cambodia"
     },
+    "validation": {
+      "and": "and",
+      "invalidEmail": "Please enter a valid email address first.",
+      "missingPrefix": "Please complete",
+      "missingSuffix": "before sending."
+    },
     "send": "Send Message",
     "privacy": "By submitting, I acknowledge that I consent and agree to the Privacy Policy.",
     "mailSubject": "A8S Contact Request"
