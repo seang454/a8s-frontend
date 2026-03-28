@@ -50,12 +50,10 @@
     "contact": "Contact",
     "address": "Address",
     "contactAddressLines": [
-      "Village 13, House No. 40, Street 273,",
-      "Phnom Penh 12151, Cambodia"
+      "Street 273, Phnom Penh, Cambodia"
     ],
     "schoolAddressLines": [
-      "Village 13, House No. 40, Street 273,",
-      "Phnom Penh 12151, Cambodia"
+      "Street 273, Phnom Penh, Cambodia"
     ],
     "rightsReserved": "All rights reserved.",
     "builtBy": "Built by student · Sponsored by ISTAD Cambodia"

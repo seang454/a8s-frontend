@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { HeroCardData } from "@/types/homeData";
 
 export type LocalizedTextProps = {
-  text: string;
+  text?: string | null;
 };
 
 export type SectionDividerProps = {

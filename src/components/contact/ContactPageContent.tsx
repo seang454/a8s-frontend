@@ -18,7 +18,6 @@ import { LocalizedText } from "@/components/LocalizedText";
 import {
   CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
-  CONTACT_PHONE_HREF,
 } from "@/data/contactDetails";
 import { useContactI18n } from "@/hooks/useContactI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -107,9 +106,9 @@ function ContactMessageIllustration() {
         d="M32 28C39 22 48 20 60 21C51 22 42 27 36 34Z"
         fill="rgba(255,255,255,0.14)"
       />
-      <circle cx="43" cy="60" r="6.8" fill="#ffb7a4" />
-      <circle cx="62" cy="60" r="6.8" fill="#ffd8ca" />
-      <circle cx="81" cy="60" r="6.8" fill="#ffffff" />
+      <circle cx="38" cy="60" r="6.8" fill="#ffb7a4" />
+      <circle cx="56" cy="60" r="6.8" fill="#ffd8ca" />
+      <circle cx="74" cy="60" r="6.8" fill="#ffffff" />
     </svg>
   );
 }
@@ -221,7 +220,6 @@ function ContactInfoCard({
   description,
   detailLines,
   detailIcon,
-  href,
   visual,
   delay,
 }: {
@@ -229,18 +227,14 @@ function ContactInfoCard({
   description: string;
   detailLines: readonly string[];
   detailIcon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-  href: string;
   visual: ReactNode;
   delay: number;
 }) {
   const DetailIcon = detailIcon;
 
   return (
-    <a
+    <div
       className="contact-page-reveal contact-info-card"
-      href={href}
-      target={href.startsWith("http") ? "_blank" : undefined}
-      rel={href.startsWith("http") ? "noreferrer" : undefined}
       style={{
         ["--contact-reveal-delay" as string]: `${delay}ms`,
         display: "grid",
@@ -255,17 +249,17 @@ function ContactInfoCard({
         color: themeColors.text,
       }}
     >
-        <div
-          style={{
-            position: "relative",
-            zIndex: 1,
-            width: 104,
-            height: 82,
-            display: "grid",
-            placeItems: "center",
-          }}
-        >
-          {visual}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          width: 104,
+          height: 82,
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        {visual}
       </div>
 
       <div style={{ position: "relative", zIndex: 1 }}>
@@ -320,7 +314,7 @@ function ContactInfoCard({
           ))}
         </div>
       </div>
-    </a>
+    </div>
   );
 }
 
@@ -363,7 +357,6 @@ export function ContactPageContent() {
   const heroSectionBackdrop = isLightTheme
     ? `radial-gradient(circle at 0% 0%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 36%), linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.32)} 0%, transparent 100%)`
     : `radial-gradient(circle at 0% 2%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 32%), radial-gradient(circle at 82% 0%, ${withBrandOpacity("primary", 0.08)} 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, transparent 100%)`;
-  const addressQuery = encodeURIComponent(messages.footer.contactAddressLines.join(" "));
   const infoCards = [
     {
       key: "message",
@@ -371,7 +364,6 @@ export function ContactPageContent() {
       description: contact.cards.message.description,
       detailLines: [CONTACT_EMAIL],
       detailIcon: Mail,
-      href: `mailto:${CONTACT_EMAIL}`,
       visual: <ContactMessageIllustration />,
       delay: 120,
     },
@@ -381,7 +373,6 @@ export function ContactPageContent() {
       description: contact.cards.call.description,
       detailLines: [CONTACT_PHONE_DISPLAY],
       detailIcon: Phone,
-      href: `tel:${CONTACT_PHONE_HREF}`,
       visual: <ContactPhoneIllustration />,
       delay: 190,
     },
@@ -391,7 +382,6 @@ export function ContactPageContent() {
       description: contact.cards.address.description,
       detailLines: [messages.footer.contactAddressLines.join(", ")],
       detailIcon: MapPin,
-      href: `https://www.google.com/maps/search/?api=1&query=${addressQuery}`,
       visual: <ContactPinIllustration />,
       delay: 260,
     },
@@ -618,7 +608,6 @@ export function ContactPageContent() {
                 description={card.description}
                 detailLines={card.detailLines}
                 detailIcon={card.detailIcon}
-                href={card.href}
                 visual={card.visual}
                 delay={card.delay}
               />

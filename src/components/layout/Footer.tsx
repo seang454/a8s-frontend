@@ -192,9 +192,14 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              <LocalizedText text={messages.footer.contactAddressLines[0]} />
-              <br />
-              <LocalizedText text={messages.footer.contactAddressLines[1]} />
+              {messages.footer.contactAddressLines
+                .filter(Boolean)
+                .map((line, index) => (
+                  <span key={`${line}-${index}`}>
+                    {index > 0 ? <br /> : null}
+                    <LocalizedText text={line} />
+                  </span>
+                ))}
             </p>
 
             <a
@@ -269,9 +274,14 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              <LocalizedText text={messages.footer.schoolAddressLines[0]} />
-              <br />
-              <LocalizedText text={messages.footer.schoolAddressLines[1]} />
+              {messages.footer.schoolAddressLines
+                .filter(Boolean)
+                .map((line, index) => (
+                  <span key={`${line}-${index}`}>
+                    {index > 0 ? <br /> : null}
+                    <LocalizedText text={line} />
+                  </span>
+                ))}
             </p>
           </div>
         </div>

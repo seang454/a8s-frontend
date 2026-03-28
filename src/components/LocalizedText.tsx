@@ -40,6 +40,10 @@ function getSegmentMeta(segment: string): {
 }
 
 export function LocalizedText({ text }: LocalizedTextProps) {
+  if (!text) {
+    return null;
+  }
+
   const segments = text.match(TEXT_SEGMENT_PATTERN) ?? [text];
 
   return (
