@@ -33,9 +33,11 @@ type ContactPageFormPlaceholdersCopy = {
 
 type ContactPageFormValidationCopy = {
   and: string;
+  idle: string;
   invalidEmail: string;
   missingPrefix: string;
   missingSuffix: string;
+  readyToSend: string;
 };
 
 type ContactPageFormCopy = {

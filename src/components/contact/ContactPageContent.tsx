@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import {
   type ReactNode,
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -44,6 +46,12 @@ const REQUIRED_CONTACT_FORM_FIELDS: readonly ContactFormFieldKey[] = [
   "email",
   "address",
 ];
+const EMPTY_CONTACT_FORM_ERRORS: Record<ContactFormFieldKey, boolean> = {
+  firstName: false,
+  lastName: false,
+  email: false,
+  address: false,
+};
 
 const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -360,20 +368,16 @@ export function ContactPageContent() {
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
-  const [fieldErrors, setFieldErrors] = useState<Record<ContactFormFieldKey, boolean>>({
-    firstName: false,
-    lastName: false,
-    email: false,
-    address: false,
-  });
   const [formValues, setFormValues] = useState({
     firstName: "",
     lastName: "",
     email: "",
     address: "",
   });
+  const [isLiveValidationEnabled, setIsLiveValidationEnabled] = useState(false);
   const [mascotMessage, setMascotMessage] = useState<string | null>(null);
   const [mascotMessageKey, setMascotMessageKey] = useState(0);
+  const liveValidationMessageRef = useRef<string | null>(null);
   const mascotMessageResetRef = useRef<number | null>(null);
 
   const isPhone = viewportWidth < 480;
@@ -458,13 +462,52 @@ export function ContactPageContent() {
   ] as const;
   const activeFaq = contact.faq.items[activeFaqIndex] ?? contact.faq.items[0];
 
-  useEffect(() => {
-    return () => {
-      if (mascotMessageResetRef.current !== null) {
-        window.clearTimeout(mascotMessageResetRef.current);
-      }
+  const getContactFormValidationState = useCallback((
+    values: typeof formValues,
+  ) => {
+    const trimmedValues = {
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      email: values.email.trim(),
+      address: values.address.trim(),
     };
-  }, []);
+    const missingFields = REQUIRED_CONTACT_FORM_FIELDS.filter(
+      (field) => !trimmedValues[field],
+    );
+    const hasInvalidEmail =
+      Boolean(trimmedValues.email) &&
+      !CONTACT_EMAIL_PATTERN.test(trimmedValues.email);
+
+    return {
+      trimmedValues,
+      missingFields,
+      hasInvalidEmail,
+      isValid: missingFields.length === 0 && !hasInvalidEmail,
+      message: hasInvalidEmail
+        ? contact.form.validation.invalidEmail
+        : missingFields.length > 0
+          ? `${contact.form.validation.missingPrefix} ${formatValidationFieldList(
+              missingFields.map((field) => contact.form.fields[field]),
+              contact.form.validation.and,
+            )} ${contact.form.validation.missingSuffix}`
+          : contact.form.validation.readyToSend,
+      nextFieldErrors: {
+        firstName: missingFields.includes("firstName"),
+        lastName: false,
+        email: missingFields.includes("email") || hasInvalidEmail,
+        address: missingFields.includes("address"),
+      } satisfies Record<ContactFormFieldKey, boolean>,
+      firstInvalidField:
+        missingFields[0] ?? (hasInvalidEmail ? "email" : null),
+    };
+  }, [contact.form.fields, contact.form.validation]);
+  const liveValidationState = useMemo(
+    () => getContactFormValidationState(formValues),
+    [formValues, getContactFormValidationState],
+  );
+  const displayedFieldErrors = isLiveValidationEnabled
+    ? liveValidationState.nextFieldErrors
+    : EMPTY_CONTACT_FORM_ERRORS;
 
   const triggerMascotMessage = (message: string) => {
     setMascotMessage(message);
@@ -480,83 +523,62 @@ export function ContactPageContent() {
     }, 3200);
   };
 
+  useEffect(() => {
+    return () => {
+      if (mascotMessageResetRef.current !== null) {
+        window.clearTimeout(mascotMessageResetRef.current);
+      }
+    };
+  }, []);
+
   const setFormField = (
     field: ContactFormFieldKey,
     value: string,
   ) => {
-    setFormValues((current) => ({
-      ...current,
+    const nextFormValues = {
+      ...formValues,
       [field]: value,
-    }));
+    };
 
-    setFieldErrors((current) =>
-      current[field]
-        ? {
-            ...current,
-            [field]: false,
-          }
-        : current,
-    );
+    setIsLiveValidationEnabled(true);
+    setFormValues(nextFormValues);
+
+    const nextValidationState = getContactFormValidationState(nextFormValues);
+
+    if (liveValidationMessageRef.current !== nextValidationState.message) {
+      triggerMascotMessage(nextValidationState.message);
+      liveValidationMessageRef.current = nextValidationState.message;
+    }
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const validationState = liveValidationState;
 
-    const trimmedValues = {
-      firstName: formValues.firstName.trim(),
-      lastName: formValues.lastName.trim(),
-      email: formValues.email.trim(),
-      address: formValues.address.trim(),
-    };
-    const missingFields = REQUIRED_CONTACT_FORM_FIELDS.filter(
-      (field) => !trimmedValues[field],
-    );
-    const hasInvalidEmail =
-      Boolean(trimmedValues.email) &&
-      !CONTACT_EMAIL_PATTERN.test(trimmedValues.email);
+    if (!validationState.isValid) {
+      setIsLiveValidationEnabled(true);
 
-    if (missingFields.length > 0 || hasInvalidEmail) {
-      const nextFieldErrors: Record<ContactFormFieldKey, boolean> = {
-        firstName: missingFields.includes("firstName"),
-        lastName: false,
-        email: missingFields.includes("email") || hasInvalidEmail,
-        address: missingFields.includes("address"),
-      };
-      const firstInvalidField =
-        missingFields[0] ?? (hasInvalidEmail ? "email" : null);
-
-      setFieldErrors(nextFieldErrors);
-
-      if (firstInvalidField) {
+      if (validationState.firstInvalidField) {
         const targetField = event.currentTarget.querySelector<
           HTMLInputElement | HTMLTextAreaElement
-        >(`[name="${firstInvalidField}"]`);
+        >(`[name="${validationState.firstInvalidField}"]`);
 
         targetField?.focus();
       }
 
-      if (hasInvalidEmail) {
-        triggerMascotMessage(contact.form.validation.invalidEmail);
-        return;
+      if (liveValidationMessageRef.current !== validationState.message) {
+        triggerMascotMessage(validationState.message);
+        liveValidationMessageRef.current = validationState.message;
       }
 
-      triggerMascotMessage(
-        `${contact.form.validation.missingPrefix} ${formatValidationFieldList(
-          missingFields.map((field) => contact.form.fields[field]),
-          contact.form.validation.and,
-        )} ${contact.form.validation.missingSuffix}`,
-      );
       return;
     }
 
-    setFieldErrors({
-      firstName: false,
-      lastName: false,
-      email: false,
-      address: false,
-    });
+    setIsLiveValidationEnabled(false);
+    liveValidationMessageRef.current = null;
+    setMascotMessage(null);
 
-    const fullName = [trimmedValues.firstName, trimmedValues.lastName]
+    const fullName = [validationState.trimmedValues.firstName, validationState.trimmedValues.lastName]
       .filter(Boolean)
       .join(" ")
       .trim();
@@ -564,10 +586,10 @@ export function ContactPageContent() {
       ? `${contact.form.mailSubject} - ${fullName}`
       : contact.form.mailSubject;
     const body = [
-      `${contact.form.fields.firstName}: ${trimmedValues.firstName || "-"}`,
-      `${contact.form.fields.lastName}: ${trimmedValues.lastName || "-"}`,
-      `${contact.form.fields.email}: ${trimmedValues.email || "-"}`,
-      `${contact.form.fields.address}: ${trimmedValues.address || "-"}`,
+      `${contact.form.fields.firstName}: ${validationState.trimmedValues.firstName || "-"}`,
+      `${contact.form.fields.lastName}: ${validationState.trimmedValues.lastName || "-"}`,
+      `${contact.form.fields.email}: ${validationState.trimmedValues.email || "-"}`,
+      `${contact.form.fields.address}: ${validationState.trimmedValues.address || "-"}`,
     ].join("\n");
 
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -931,7 +953,7 @@ export function ContactPageContent() {
                     mascotMessage ? `contact-form-message-${mascotMessageKey}` : undefined
                   }
                   autoShowMessage={Boolean(mascotMessage)}
-                  greetingText={mascotMessage ?? contact.form.title}
+                  greetingText={mascotMessage ?? contact.form.validation.idle}
                 />
               </div>
             </div>
@@ -995,7 +1017,7 @@ export function ContactPageContent() {
                       <LocalizedText text={contact.form.fields.firstName} />
                     </span>
                     <input
-                      aria-invalid={fieldErrors.firstName || undefined}
+                      aria-invalid={displayedFieldErrors.firstName || undefined}
                       className="contact-form-input"
                       name="firstName"
                       type="text"
@@ -1008,10 +1030,10 @@ export function ContactPageContent() {
                       style={{
                         minHeight: 54,
                         padding: "0 14px",
-                        borderColor: fieldErrors.firstName
+                        borderColor: displayedFieldErrors.firstName
                           ? withBrandOpacity("primary", 0.44)
                           : undefined,
-                        boxShadow: fieldErrors.firstName
+                        boxShadow: displayedFieldErrors.firstName
                           ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                           : undefined,
                         ...typography.body,
@@ -1032,7 +1054,7 @@ export function ContactPageContent() {
                       <LocalizedText text={contact.form.fields.lastName} />
                     </span>
                     <input
-                      aria-invalid={fieldErrors.lastName || undefined}
+                      aria-invalid={displayedFieldErrors.lastName || undefined}
                       className="contact-form-input"
                       name="lastName"
                       type="text"
@@ -1063,7 +1085,7 @@ export function ContactPageContent() {
                     <LocalizedText text={contact.form.fields.email} />
                   </span>
                     <input
-                    aria-invalid={fieldErrors.email || undefined}
+                    aria-invalid={displayedFieldErrors.email || undefined}
                     className="contact-form-input"
                     name="email"
                     type="email"
@@ -1076,10 +1098,10 @@ export function ContactPageContent() {
                     style={{
                       minHeight: 54,
                       padding: "0 14px",
-                      borderColor: fieldErrors.email
+                      borderColor: displayedFieldErrors.email
                         ? withBrandOpacity("primary", 0.44)
                         : undefined,
-                      boxShadow: fieldErrors.email
+                      boxShadow: displayedFieldErrors.email
                         ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                         : undefined,
                       ...typography.body,
@@ -1100,7 +1122,7 @@ export function ContactPageContent() {
                     <LocalizedText text={contact.form.fields.address} />
                   </span>
                   <textarea
-                    aria-invalid={fieldErrors.address || undefined}
+                    aria-invalid={displayedFieldErrors.address || undefined}
                     className="contact-form-textarea"
                     name="address"
                     rows={4}
@@ -1114,10 +1136,10 @@ export function ContactPageContent() {
                       padding: "14px",
                       resize: "vertical",
                       minHeight: 142,
-                      borderColor: fieldErrors.address
+                      borderColor: displayedFieldErrors.address
                         ? withBrandOpacity("primary", 0.44)
                         : undefined,
-                      boxShadow: fieldErrors.address
+                      boxShadow: displayedFieldErrors.address
                         ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                         : undefined,
                       ...typography.body,

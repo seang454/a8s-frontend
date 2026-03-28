@@ -37,9 +37,11 @@
     },
     "validation": {
       "and": "and",
-      "invalidEmail": "Please enter a valid email address first.",
-      "missingPrefix": "Please complete",
-      "missingSuffix": "before sending."
+      "idle": "Hi hi, tell me a little about you.",
+      "invalidEmail": "Oopsie, that email looks a little off. Can you check it for me?",
+      "missingPrefix": "A tiny bit left. I still need",
+      "missingSuffix": "before we can send your message.",
+      "readyToSend": "Yay, everything looks good now. Send it when you're ready!"
     },
     "send": "Send Message",
     "privacy": "By submitting, I acknowledge that I consent and agree to the Privacy Policy.",
