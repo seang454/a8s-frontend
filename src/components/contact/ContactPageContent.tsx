@@ -398,6 +398,7 @@ export function ContactPageContent() {
   const heroToCardsGap = isPhone ? 38 : isMobile ? 48 : 56;
   const cardsToFormGap = isPhone ? 56 : isMobile ? 72 : isTablet ? 92 : 112;
   const formToFaqGap = isPhone ? 52 : isMobile ? 64 : isTablet ? 78 : 92;
+  const faqToFooterGap = isPhone ? 52 : isMobile ? 66 : isTablet ? 80 : 96;
   const faqTitleToPanelGap = isPhone ? 22 : isMobile ? 26 : 30;
   const stagePadding = isPhone
     ? "104px 14px 72px"
@@ -1235,7 +1236,7 @@ export function ContactPageContent() {
           style={{
             ["--contact-reveal-delay" as string]: "420ms",
             maxWidth: 1320,
-            margin: `${formToFaqGap}px auto 0`,
+            margin: `${formToFaqGap}px auto ${faqToFooterGap}px`,
           }}
         >
           <div
