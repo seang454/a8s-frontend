@@ -8,6 +8,9 @@ import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   brandGradients,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -124,14 +127,26 @@ export function Steps() {
               borderRadius: "var(--radius-md)",
               background:
                 activeStep === index
-                  ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
-                  : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.18)} 0%, ${withThemeOpacity("surface", 0.1)} 100%)`,
-              border: `1px solid ${activeStep === index ? withBrandOpacity("primary", 0.5) : withThemeOpacity("text", 0.05)}`,
+                  ? createGlassSurface({
+                      angle: 156,
+                      strongOpacity: 0.94,
+                      surfaceOpacity: 0.86,
+                      accentOpacity: 0.1,
+                    })
+                  : createGlassSurface({
+                      angle: 156,
+                      strongOpacity: 0.76,
+                      surfaceOpacity: 0.48,
+                      accentOpacity: 0.03,
+                    }),
+              border: activeStep === index
+                ? `1px solid ${withBrandOpacity("primary", 0.5)}`
+                : createGlassBorder(0.08),
               backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
                   ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`
-                  : `0 6px 16px ${withThemeOpacity("shadow", 0.06)}`,
+                  : createGlassShadow(0.06),
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index

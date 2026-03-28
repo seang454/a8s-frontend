@@ -39,6 +39,32 @@ export const brandGradients = {
   footer: `linear-gradient(135deg, ${brandColors.secondary} 0%, ${brandColors.primary} 50%, ${brandColors.secondary} 100%)`,
 } as const;
 
+export function createGlassSurface({
+  angle = 155,
+  strongOpacity = 0.96,
+  surfaceOpacity = 0.88,
+  accent = "primary",
+  accentOpacity = 0.08,
+  accentStop = 100,
+}: {
+  angle?: number;
+  strongOpacity?: number;
+  surfaceOpacity?: number;
+  accent?: BrandColor;
+  accentOpacity?: number;
+  accentStop?: number;
+} = {}) {
+  return `linear-gradient(${angle}deg, ${withThemeOpacity("surfaceStrong", strongOpacity)} 0%, ${withThemeOpacity("surface", surfaceOpacity)} 72%, ${withBrandOpacity(accent, accentOpacity)} ${accentStop}%)`;
+}
+
+export function createGlassBorder(opacity = 0.16) {
+  return `1px solid ${withBrandOpacity("primary", opacity)}`;
+}
+
+export function createGlassShadow(opacity = 0.12) {
+  return `0 20px 44px ${withThemeOpacity("shadow", opacity)}`;
+}
+
 export function withBrandOpacity(color: BrandColor, opacity: number) {
   return `rgb(${brandColorRgbVars[color]} / ${opacity})`;
 }

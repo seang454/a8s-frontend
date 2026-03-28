@@ -3,6 +3,9 @@ import { LocalizedText } from "@/components/LocalizedText";
 import type { HeroCardProps } from "@/types/components";
 import { renderHomeIcon } from "./homeIcons";
 import {
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   mixWithTransparent,
   themeColors,
   withBrandOpacity,
@@ -34,10 +37,15 @@ export function HeroCard({
         position: "absolute",
         width: "100%",
         overflow: "hidden",
-        background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.98)} 100%)`,
+        background: createGlassSurface({
+          angle: 156,
+          strongOpacity: 0.97,
+          surfaceOpacity: 0.92,
+          accentOpacity: 0.08,
+        }),
         border: isActive
           ? `1px solid ${withBrandOpacity("primary", 0.55)}`
-          : `1px solid ${themeColors.border}`,
+          : createGlassBorder(0.12),
         borderRadius: "var(--radius-xl)",
         padding: compact ? "18px 18px" : "22px 24px",
         cursor: "pointer",
@@ -48,7 +56,7 @@ export function HeroCard({
         backdropFilter: "blur(22px)",
         boxShadow: isActive
           ? `0 16px 40px ${withThemeOpacity("shadow", 0.24)}, 0 0 0 1px ${withBrandOpacity("primary", 0.1)}, inset 0 1px 0 ${withThemeOpacity("text", 0.05)}`
-          : `0 8px 20px ${withThemeOpacity("shadow", 0.12)}`,
+          : createGlassShadow(0.1),
         transition: "all 0.55s cubic-bezier(0.34,1.15,0.64,1)",
         userSelect: "none",
       }}

@@ -7,6 +7,9 @@ import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { renderHomeIcon } from "./homeIcons";
 import {
   brandColors,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   mixWithTransparent,
   themeColors,
   withBrandOpacity,
@@ -115,7 +118,12 @@ export function Features() {
                   gridRow: layout.gridRow,
                   minHeight: layout.minHeight,
                   scrollMarginTop: 126,
-                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.86)} 100%)`,
+                  background: createGlassSurface({
+                    angle: 156,
+                    strongOpacity: 0.95,
+                    surfaceOpacity: 0.87,
+                    accentOpacity: hovered === index ? 0.1 : 0.07,
+                  }),
                   border: `1px solid ${hovered === index ? mixWithTransparent(color, 0.42) : themeColors.borderStrong}`,
                   opacity: inView ? 1 : 0,
                   transform: inView
@@ -127,7 +135,7 @@ export function Features() {
                   boxShadow:
                     hovered === index
                       ? `0 14px 30px ${withThemeOpacity("shadow", 0.14)}`
-                      : `0 8px 20px ${withThemeOpacity("shadow", 0.08)}`,
+                      : createGlassShadow(0.08),
                   cursor: "default",
                 }}
               >
@@ -171,8 +179,15 @@ export function Features() {
                         height: 48,
                         flexShrink: 0,
                         borderRadius: "var(--radius-md)",
-                        background: mixWithTransparent(color, 0.1),
-                        border: `1px solid ${mixWithTransparent(color, 0.95)}`,
+                        background: createGlassSurface({
+                          angle: 145,
+                          strongOpacity: 0.82,
+                          surfaceOpacity: 0.66,
+                          accentOpacity: 0.12,
+                        }),
+                        border: hovered === index
+                          ? `1px solid ${mixWithTransparent(color, 0.95)}`
+                          : createGlassBorder(0.12),
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",

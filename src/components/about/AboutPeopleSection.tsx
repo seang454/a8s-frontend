@@ -11,6 +11,8 @@ import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { formatCopy } from "@/lib/i18n/formatCopy";
 import {
   brandColors,
+  createGlassShadow,
+  createGlassSurface,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -126,8 +128,14 @@ function CircleAvatar({
           height: size,
           borderRadius: "50%",
           padding: 4,
-          background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.34)} 0%, ${withThemeOpacity("surfaceStrong", 0.18)} 38%, ${withBrandOpacity("secondary", 0.18)} 100%)`,
-          boxShadow: `0 12px 28px ${withThemeOpacity("shadow", 0.08)}`,
+          background: createGlassSurface({
+            angle: 180,
+            strongOpacity: 0.28,
+            surfaceOpacity: 0.18,
+            accent: "secondary",
+            accentOpacity: 0.14,
+          }),
+          boxShadow: createGlassShadow(0.08),
         }}
       >
         <div
@@ -137,7 +145,12 @@ function CircleAvatar({
             height: "100%",
             borderRadius: "50%",
             overflow: "hidden",
-            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
+            background: createGlassSurface({
+              angle: 180,
+              strongOpacity: 0.98,
+              surfaceOpacity: 0.92,
+              accentOpacity: 0.04,
+            }),
           }}
         >
           {person.imageSrc && !imageFailed ? (
@@ -410,6 +423,7 @@ function TeamMemberCard({
         </div>
 
         <div
+          className="about-team-card-media-stage"
           style={{
             position: "absolute",
             inset: 0,
@@ -487,6 +501,7 @@ function TeamMemberCard({
         </div>
 
         <div
+          className="about-team-card-content-stage"
           style={{
             position: "absolute",
             inset: 0,

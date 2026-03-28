@@ -10,6 +10,9 @@ import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   withBrandOpacity,
   withThemeOpacity,
   themeColors,
@@ -81,14 +84,20 @@ export function HowItWorks() {
       <div
         style={{
           position: "relative",
-          background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
-          border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
+          background: createGlassSurface({
+            angle: 156,
+            strongOpacity: 0.96,
+            surfaceOpacity: 0.9,
+            accentOpacity: 0.08,
+          }),
+          border: createGlassBorder(0.16),
           borderRadius: "var(--radius-xl)",
           padding: compactLayout ? "22px 14px 18px" : "24px 24px 20px",
           overflow: "hidden",
           opacity: inView ? 1 : 0,
           transform: inView ? "scale(1)" : "scale(0.98)",
-          transition: "opacity 0.7s 0.2s, transform 0.7s 0.2s",
+          transition: "opacity 0.56s cubic-bezier(.16, 1, .3, 1) 0.14s, transform 0.56s cubic-bezier(.16, 1, .3, 1) 0.14s",
+          boxShadow: createGlassShadow(0.12),
         }}
       >
         <div

@@ -8,7 +8,9 @@ import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { useInView } from "@/hooks/useInView";
 import {
   brandGradients,
-  withBrandOpacity,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
@@ -109,12 +111,18 @@ export function AboutStats() {
                       ? "20px 16px"
                       : "24px 20px",
                 borderRadius: "var(--radius-lg)",
-                border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
-                background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.88)} 100%)`,
+                border: createGlassBorder(0.14),
+                background: createGlassSurface({
+                  angle: 156,
+                  strongOpacity: 0.95,
+                  surfaceOpacity: 0.88,
+                  accentOpacity: 0.08,
+                }),
                 textAlign: "center",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
+                boxShadow: createGlassShadow(0.1),
                 ["--about-reveal-delay" as string]: `${120 + index * 90}ms`,
               }}
             >

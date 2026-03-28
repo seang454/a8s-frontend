@@ -37,6 +37,24 @@ export function HomeStyles() {
       .reveal { opacity:0; transform:translateY(28px); transition:opacity .65s ease, transform .65s ease; }
       .reveal.visible { opacity:1; transform:translateY(0); }
 
+      .home-page-reveal {
+        opacity: 0;
+        transform: translate3d(0, 20px, 0) scale(.992);
+        filter: blur(7px);
+        transition:
+          opacity .54s cubic-bezier(.16, 1, .3, 1),
+          transform .54s cubic-bezier(.16, 1, .3, 1),
+          filter .54s cubic-bezier(.16, 1, .3, 1);
+        transition-delay: var(--home-reveal-delay, 0ms);
+        will-change: opacity, transform, filter;
+      }
+
+      .home-page-reveal.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0);
+      }
+
       .home-guide-stage { position:relative; max-width:1600px; margin:0 auto; overflow-x:clip; }
       .home-guide-float { position:fixed; top:0; left:50%; width:min(100vw, 1600px); height:0; transform:translateX(-50%); z-index:4; pointer-events:none; }
       .home-guide-float-track { --guide-left-px:0px; --guide-top-px:0px; position:absolute; left:var(--guide-left-px); top:var(--guide-top-px); width:max-content; transform:translate3d(-50%, -50%, 0); pointer-events:auto; }
@@ -137,6 +155,15 @@ export function HomeStyles() {
         .hero-avatar-shell { --avatar-shell-size:118px; --avatar-orb-size:94px; --avatar-horn-top:-48px; --avatar-horn-left:20px; --avatar-horn-width:54px; --avatar-eye-top:35px; --avatar-eye-width:21px; --avatar-eye-height:28px; --avatar-eye-side:21px; --avatar-pupil-width:8px; --avatar-pupil-height:11px; }
         .hero-avatar-greeting { max-width:min(144px, calc(100vw - 20px)); padding:6px 10px; font-size:10px; }
         .hero-avatar-greeting::after { width:10px; height:10px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .home-page-reveal {
+          opacity: 1;
+          transform: none;
+          filter: none;
+          transition: none;
+        }
       }
     `}</style>
   );

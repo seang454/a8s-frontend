@@ -70,13 +70,13 @@ export function AboutPageStyles() {
       }
 
       .about-page-grid {
-        animation: about-page-grid-in .92s cubic-bezier(.22, 1, .36, 1) .04s both;
+        animation: about-page-grid-in .72s cubic-bezier(.16, 1, .3, 1) .03s both;
         transform-origin: center top;
         will-change: opacity, transform, filter;
       }
 
       .about-page-orb {
-        animation: about-page-orb-in 1s cubic-bezier(.22, 1, .36, 1) both;
+        animation: about-page-orb-in .78s cubic-bezier(.16, 1, .3, 1) both;
         will-change: opacity, transform, filter;
       }
 
@@ -89,24 +89,24 @@ export function AboutPageStyles() {
       }
 
       .about-page-stage {
-        animation: about-page-stage-in .96s cubic-bezier(.22, 1, .36, 1) .08s both;
+        animation: about-page-stage-in .72s cubic-bezier(.16, 1, .3, 1) .05s both;
         transform-origin: center top;
         will-change: opacity, transform, filter;
       }
 
       .about-page-footer-wrap {
-        animation: about-page-footer-in .76s cubic-bezier(.22, 1, .36, 1) .22s both;
+        animation: about-page-footer-in .56s cubic-bezier(.16, 1, .3, 1) .12s both;
         will-change: opacity, transform, filter;
       }
 
       .about-page-reveal {
         opacity: 0;
-        transform: translate3d(0, 30px, 0) scale(.985);
-        filter: blur(10px);
+        transform: translate3d(0, 22px, 0) scale(.992);
+        filter: blur(8px);
         transition:
-          opacity .78s cubic-bezier(.22, 1, .36, 1),
-          transform .78s cubic-bezier(.22, 1, .36, 1),
-          filter .78s cubic-bezier(.22, 1, .36, 1);
+          opacity .56s cubic-bezier(.16, 1, .3, 1),
+          transform .56s cubic-bezier(.16, 1, .3, 1),
+          filter .56s cubic-bezier(.16, 1, .3, 1);
         transition-delay: var(--about-reveal-delay, 0ms);
         will-change: opacity, transform, filter;
       }
@@ -614,6 +614,8 @@ export function AboutPageStyles() {
       }
 
       .about-team-card-sheen,
+      .about-team-card-media-stage,
+      .about-team-card-content-stage,
       .about-team-card-image,
       .about-team-card-media-glow,
       .about-team-card-copy,
@@ -641,6 +643,31 @@ export function AboutPageStyles() {
         pointer-events: none;
         z-index: 0;
         mix-blend-mode: screen;
+      }
+
+      .about-team-card-media-stage,
+      .about-team-card-content-stage {
+        transition:
+          transform .56s cubic-bezier(.16, 1, .3, 1),
+          opacity .4s ease;
+        will-change: transform, opacity;
+      }
+
+      .about-team-card:not(.is-visible) .about-team-card-media-stage {
+        opacity: 0;
+        transform: translate3d(0, 28px, 0) scale(.96);
+      }
+
+      .about-team-card:not(.is-visible) .about-team-card-content-stage {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(.985);
+      }
+
+      .about-team-card:not(.is-visible) .about-team-card-frame,
+      .about-team-card:not(.is-visible) .about-team-card-orbit,
+      .about-team-card:not(.is-visible) .about-team-card-ghost {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(.94);
       }
 
       .about-team-card-footer {
@@ -1019,6 +1046,23 @@ export function AboutPageStyles() {
         transform: translate3d(-50%, 0, 0) scale(1);
       }
 
+      .about-mentor-card:not(.is-visible) .about-mentor-card-media {
+        opacity: 0;
+        transform: translate3d(0, 28px, 0) scale(.96);
+      }
+
+      .about-mentor-card:not(.is-visible) .about-mentor-card-content {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(.985);
+      }
+
+      .about-mentor-card:not(.is-visible) .about-mentor-card-sheen,
+      .about-mentor-card:not(.is-visible) .about-mentor-card-media-glow,
+      .about-mentor-card:not(.is-visible) .about-mentor-card-index {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(.94);
+      }
+
       @media (hover: hover) and (pointer: fine) {
         .about-team-card:hover {
           transform: translateY(-8px);
@@ -1320,6 +1364,8 @@ export function AboutPageStyles() {
         .about-mentor-card,
         .about-team-card,
         .about-team-card-sheen,
+        .about-team-card-media-stage,
+        .about-team-card-content-stage,
         .about-team-card-image,
         .about-team-card-media-glow,
         .about-team-card-copy,

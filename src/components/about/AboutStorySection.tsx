@@ -10,6 +10,9 @@ import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   brandGradients,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -35,8 +38,14 @@ function HistoryFeatureVisual({
         minHeight: isPhone ? 232 : compact ? 280 : 420,
         borderRadius: "var(--radius-2xl)",
         overflow: "hidden",
-        background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.86)} 100%)`,
-        border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
+        background: createGlassSurface({
+          angle: 148,
+          strongOpacity: 0.96,
+          surfaceOpacity: 0.86,
+          accentOpacity: 0.08,
+        }),
+        border: createGlassBorder(0.16),
+        boxShadow: createGlassShadow(0.12),
       }}
     >
       <div
@@ -56,9 +65,14 @@ function HistoryFeatureVisual({
           width: isPhone ? "74%" : compact ? "68%" : "60%",
           height: isPhone ? 144 : compact ? 168 : 232,
           borderRadius: "var(--radius-xl)",
-          border: `1px solid ${withThemeOpacity("text", 0.16)}`,
-          background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.66)} 100%)`,
-          boxShadow: `0 18px 38px ${withThemeOpacity("shadow", 0.12)}`,
+          border: createGlassBorder(0.1),
+          background: createGlassSurface({
+            angle: 160,
+            strongOpacity: 0.9,
+            surfaceOpacity: 0.68,
+            accentOpacity: 0.04,
+          }),
+          boxShadow: createGlassShadow(0.12),
           overflow: "hidden",
         }}
       >
@@ -136,9 +150,14 @@ function HistoryFeatureVisual({
           width: isPhone ? 122 : compact ? 138 : 188,
           height: isPhone ? 108 : compact ? 128 : 162,
           borderRadius: "var(--radius-xl)",
-          border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
-          background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.74)} 100%)`,
-          boxShadow: `0 16px 36px ${withThemeOpacity("shadow", 0.12)}`,
+          border: createGlassBorder(0.18),
+          background: createGlassSurface({
+            angle: 160,
+            strongOpacity: 0.94,
+            surfaceOpacity: 0.76,
+            accentOpacity: 0.06,
+          }),
+          boxShadow: createGlassShadow(0.12),
         }}
       >
         <div

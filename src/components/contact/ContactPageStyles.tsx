@@ -58,6 +58,32 @@ export function ContactPageStyles() {
         }
       }
 
+      @keyframes contact-card-visual-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 18px, 0) scale(.9) rotate(-4deg);
+          filter: blur(10px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes contact-title-accent-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 18px, 0) scale(.94);
+          filter: blur(10px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: blur(0);
+        }
+      }
+
       @keyframes hero-avatar-float {
         0%, 100% { transform: translateY(0) rotate(0deg); }
         50% { transform: translateY(-8px) rotate(-1.5deg); }
@@ -95,13 +121,13 @@ export function ContactPageStyles() {
       }
 
       .contact-page-grid {
-        animation: contact-page-grid-in .9s cubic-bezier(.22, 1, .36, 1) .04s both;
+        animation: contact-page-grid-in .72s cubic-bezier(.16, 1, .3, 1) .03s both;
         transform-origin: center top;
         will-change: opacity, transform, filter;
       }
 
       .contact-page-orb {
-        animation: contact-page-orb-in 1s cubic-bezier(.22, 1, .36, 1) both;
+        animation: contact-page-orb-in .78s cubic-bezier(.16, 1, .3, 1) both;
         will-change: opacity, transform, filter;
       }
 
@@ -114,15 +140,27 @@ export function ContactPageStyles() {
       }
 
       .contact-page-stage {
-        animation: contact-page-stage-in .94s cubic-bezier(.22, 1, .36, 1) .08s both;
+        animation: contact-page-stage-in .72s cubic-bezier(.16, 1, .3, 1) .05s both;
         transform-origin: center top;
         will-change: opacity, transform, filter;
       }
 
       .contact-page-reveal {
-        animation: contact-page-reveal .78s cubic-bezier(.22, 1, .36, 1) both;
-        animation-delay: var(--contact-reveal-delay, 0ms);
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(.992);
+        filter: blur(8px);
+        transition:
+          opacity .56s cubic-bezier(.16, 1, .3, 1),
+          transform .56s cubic-bezier(.16, 1, .3, 1),
+          filter .56s cubic-bezier(.16, 1, .3, 1);
+        transition-delay: var(--contact-reveal-delay, 0ms);
         will-change: opacity, transform, filter;
+      }
+
+      .contact-page-reveal.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        filter: blur(0);
       }
 
       .contact-hero-stars {
@@ -157,6 +195,10 @@ export function ContactPageStyles() {
         color: transparent !important;
         -webkit-text-fill-color: transparent;
         filter: drop-shadow(0 10px 18px rgb(var(--brand-primary-rgb) / .14));
+      }
+
+      .contact-page-reveal.is-visible .contact-hero-title-accent {
+        animation: contact-title-accent-in .54s cubic-bezier(.16, 1, .3, 1) calc(var(--contact-reveal-delay, 0ms) + 110ms) both;
       }
 
       .contact-info-card,
@@ -242,6 +284,15 @@ export function ContactPageStyles() {
         transform: translateY(-2px);
         border-top-color: rgb(var(--brand-primary-rgb) / .18) !important;
         color: var(--app-text) !important;
+      }
+
+      .contact-info-card .contact-info-card-visual {
+        opacity: 0;
+      }
+
+      .contact-info-card.is-visible .contact-info-card-visual {
+        opacity: 1;
+        animation: contact-card-visual-in .44s cubic-bezier(.16, 1, .3, 1) calc(var(--contact-reveal-delay, 0ms) + 70ms) both;
       }
 
       .contact-form-shell {
@@ -801,6 +852,8 @@ export function ContactPageStyles() {
         .contact-page-orb,
         .contact-page-stage,
         .contact-page-reveal,
+        .contact-hero-title-accent,
+        .contact-info-card .contact-info-card-visual,
         .contact-form-mascot .hero-avatar-drift,
         .contact-form-mascot .hero-avatar-orb,
         .contact-form-mascot .hero-avatar-horn,
@@ -812,6 +865,10 @@ export function ContactPageStyles() {
           opacity: 1 !important;
           transform: none !important;
           filter: none !important;
+        }
+
+        .contact-info-card .contact-info-card-visual {
+          opacity: 1 !important;
         }
 
         .contact-info-card,

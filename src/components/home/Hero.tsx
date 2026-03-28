@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useInView } from "@/hooks/useInView";
 import { GuideMascot } from "./GuideMascot";
 import { HeroCard } from "./HeroCard";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
@@ -19,11 +20,14 @@ import { fontWeights, typography } from "@/styles/typography";
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
   const [mounted, setMounted] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const { heroCards, messages } = useHomeI18n();
+  const heroInView = useInView(sectionRef, 0.2);
   const viewportWidth = useViewportWidth();
   const isTablet = viewportWidth < 1100;
   const isMobile = viewportWidth < 720;
   const isCompactCard = viewportWidth < 640;
+  const heroVisible = mounted && heroInView;
   const heroPadding = isMobile
     ? "108px 20px 56px"
     : isTablet
@@ -60,6 +64,7 @@ export function Hero() {
 
   return (
     <section
+      ref={sectionRef}
       id="about"
       style={{
         minHeight: isTablet ? "auto" : "100vh",
@@ -107,6 +112,7 @@ export function Hero() {
         }}
       >
         <div
+          className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -119,9 +125,7 @@ export function Hero() {
             fontSize: isMobile ? 12 : 13,
             color: brandColors.primary,
             fontWeight: fontWeights.semibold,
-            opacity: mounted ? 1 : 0,
-            transform: mounted ? "translateY(0)" : "translateY(20px)",
-            transition: "opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s",
+            ["--home-reveal-delay" as string]: "80ms",
           }}
         >
           <Zap size={13} fill={brandColors.primary} /> <LocalizedText text={messages.hero.badge} />
@@ -131,15 +135,14 @@ export function Hero() {
           {messages.hero.headline.map((word, index) => (
             <div
               key={word}
+              className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
               style={{
                 ...typography.display,
                 fontSize: heroHeadlineSize,
                 lineHeight: 0.94,
                 letterSpacing: isMobile ? "-2px" : "-3.6px",
                 display: "block",
-                opacity: mounted ? 1 : 0,
-                transform: mounted ? "translateX(0)" : "translateX(-40px)",
-                transition: `opacity 0.7s ease ${0.2 + index * 0.12}s, transform 0.7s ease ${0.2 + index * 0.12}s`,
+                ["--home-reveal-delay" as string]: `${180 + index * 110}ms`,
                 ...(index < 2
                   ? { color: themeColors.text }
                   : {
@@ -161,23 +164,21 @@ export function Hero() {
             aria-hidden="true"
           />
 
-          <div className="guide-mascot-inline-mobile">
+          <div
+            className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} guide-mascot-inline-mobile`}
+            style={{
+              ["--home-reveal-delay" as string]: "520ms",
+            }}
+          >
             <GuideMascot
               greetingText={messages.hero.mascotGreeting}
-              style={{
-                opacity: mounted ? 1 : 0,
-                transform: mounted ? "translateY(0)" : "translateY(24px)",
-                transition: "opacity 0.7s ease 0.58s, transform 0.7s ease 0.58s",
-              }}
             />
           </div>
 
           <div
-            className="hero-intro-copy"
+            className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} hero-intro-copy`}
             style={{
-              opacity: mounted ? 1 : 0,
-              transform: mounted ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.7s ease 0.64s, transform 0.7s ease 0.64s",
+              ["--home-reveal-delay" as string]: "620ms",
             }}
           >
             <p
@@ -292,6 +293,7 @@ export function Hero() {
       </div>
 
       <div
+        className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 46%",
           width: "100%",
@@ -301,13 +303,7 @@ export function Hero() {
           position: "relative",
           zIndex: 1,
           minHeight: isMobile ? 320 : isTablet ? 404 : 590,
-          opacity: mounted ? 1 : 0,
-          transform: mounted
-            ? "translateX(0)"
-            : isTablet
-              ? "translateY(48px)"
-              : "translateX(60px)",
-          transition: "opacity 0.9s ease 0.4s, transform 0.9s ease 0.4s",
+          ["--home-reveal-delay" as string]: "360ms",
         }}
       >
         <div

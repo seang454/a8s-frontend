@@ -27,11 +27,15 @@ import {
   CONTACT_PHONE_DISPLAY,
 } from "@/data/contactDetails";
 import { useContactI18n } from "@/hooks/useContactI18n";
+import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   brandGradients,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -268,6 +272,7 @@ function ContactInfoCard({
   detailIcon,
   visual,
   delay,
+  isVisible,
 }: {
   title: string;
   description: string;
@@ -275,12 +280,15 @@ function ContactInfoCard({
   detailIcon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
   visual: ReactNode;
   delay: number;
+  isVisible: boolean;
 }) {
   const DetailIcon = detailIcon;
 
   return (
     <div
-      className="contact-page-reveal contact-info-card"
+      className={isVisible
+        ? "contact-page-reveal contact-info-card is-visible"
+        : "contact-page-reveal contact-info-card"}
       style={{
         ["--contact-reveal-delay" as string]: `${delay}ms`,
         display: "grid",
@@ -288,9 +296,14 @@ function ContactInfoCard({
         minHeight: 284,
         padding: "28px 30px 22px",
         borderRadius: "24px",
-        border: `1px solid ${withBrandOpacity("primary", 0.34)}`,
-        background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
-        boxShadow: `0 22px 44px ${withThemeOpacity("shadow", 0.14)}`,
+        border: createGlassBorder(0.22),
+        background: createGlassSurface({
+          angle: 154,
+          strongOpacity: 0.96,
+          surfaceOpacity: 0.9,
+          accentOpacity: 0.08,
+        }),
+        boxShadow: createGlassShadow(0.14),
         textDecoration: "none",
         color: themeColors.text,
       }}
@@ -385,12 +398,20 @@ export function ContactPageContent() {
   const [mascotMessageKey, setMascotMessageKey] = useState(0);
   const liveValidationMessageRef = useRef<string | null>(null);
   const mascotMessageResetRef = useRef<number | null>(null);
+  const heroIntroRef = useRef<HTMLDivElement>(null);
+  const heroCardsRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const faqRef = useRef<HTMLDivElement>(null);
 
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 700;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
   const isLightTheme = theme === "light";
+  const heroIntroInView = useInView(heroIntroRef, 0.2);
+  const heroCardsInView = useInView(heroCardsRef, 0.12);
+  const formInView = useInView(formRef, 0.14);
+  const faqInView = useInView(faqRef, 0.14);
   const heroSectionMaxWidth = isCompactDesktop ? 1180 : 1240;
   const heroCardsColumns =
     viewportWidth < 920 ? "1fr" : "repeat(3, minmax(0, 1fr))";
@@ -409,24 +430,42 @@ export function ContactPageContent() {
         : isCompactDesktop
           ? "136px 44px 108px"
           : "138px 64px 116px";
-  const pagePanelBackground = isLightTheme
-    ? `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 54%, ${withBrandOpacity("primary", 0.08)} 100%)`
-    : `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withThemeOpacity("surface", 0.84)} 58%, ${withBrandOpacity("primary", 0.08)} 100%)`;
-  const answerPanelBackground = isLightTheme
-    ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
-    : `linear-gradient(160deg, ${withThemeOpacity("surfaceStrong", 0.72)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`;
-  const faqListPanelBackground = isLightTheme
-    ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.76)} 0%, ${withThemeOpacity("surface", 0.64)} 100%)`
-    : "linear-gradient(180deg, rgb(40 39 42 / .68) 0%, rgb(27 27 30 / .58) 100%)";
-  const faqDesktopAnswerBackground = isLightTheme
-    ? `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`
-    : "linear-gradient(155deg, rgb(54 52 57 / .9) 0%, rgb(34 34 38 / .82) 100%)";
+  const pagePanelBackground = createGlassSurface({
+    angle: 148,
+    strongOpacity: isLightTheme ? 0.97 : 0.94,
+    surfaceOpacity: isLightTheme ? 0.9 : 0.84,
+    accentOpacity: 0.08,
+  });
+  const answerPanelBackground = createGlassSurface({
+    angle: 160,
+    strongOpacity: isLightTheme ? 0.96 : 0.9,
+    surfaceOpacity: isLightTheme ? 0.88 : 0.78,
+    accent: "secondary",
+    accentOpacity: 0.05,
+  });
+  const faqListPanelBackground = createGlassSurface({
+    angle: 180,
+    strongOpacity: isLightTheme ? 0.88 : 0.82,
+    surfaceOpacity: isLightTheme ? 0.74 : 0.68,
+    accentOpacity: 0.04,
+  });
+  const faqDesktopAnswerBackground = createGlassSurface({
+    angle: 154,
+    strongOpacity: isLightTheme ? 0.94 : 0.9,
+    surfaceOpacity: isLightTheme ? 0.86 : 0.8,
+    accent: "secondary",
+    accentOpacity: 0.05,
+  });
   const faqMutedAccent = isLightTheme
     ? "color-mix(in srgb, var(--primary) 36%, var(--app-text-muted) 64%)"
     : "color-mix(in srgb, var(--primary) 44%, var(--app-text-muted) 56%)";
-  const formShellBackground = isLightTheme
-    ? `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.95)} 72%, ${withBrandOpacity("secondary", 0.04)} 100%)`
-    : `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.8)} 72%, ${withBrandOpacity("secondary", 0.05)} 100%)`;
+  const formShellBackground = createGlassSurface({
+    angle: 150,
+    strongOpacity: isLightTheme ? 0.98 : 0.92,
+    surfaceOpacity: isLightTheme ? 0.93 : 0.84,
+    accent: "secondary",
+    accentOpacity: 0.06,
+  });
   const infoCards = [
     {
       key: "message",
@@ -704,7 +743,8 @@ export function ContactPageContent() {
           />
 
           <div
-            className="contact-page-reveal"
+            ref={heroIntroRef}
+            className={heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"}
             style={{
               ["--contact-reveal-delay" as string]: "40ms",
               position: "relative",
@@ -787,6 +827,7 @@ export function ContactPageContent() {
           </div>
 
           <div
+            ref={heroCardsRef}
             style={{
               position: "relative",
               zIndex: 1,
@@ -805,13 +846,17 @@ export function ContactPageContent() {
                 detailIcon={card.detailIcon}
                 visual={card.visual}
                 delay={card.delay}
+                isVisible={heroCardsInView}
               />
             ))}
           </div>
         </div>
 
         <div
-          className="contact-page-reveal contact-form-shell"
+          ref={formRef}
+          className={formInView
+            ? "contact-page-reveal contact-form-shell is-visible"
+            : "contact-page-reveal contact-form-shell"}
           style={{
             ["--contact-reveal-delay" as string]: "320ms",
             maxWidth: 1320,
@@ -838,8 +883,11 @@ export function ContactPageContent() {
             }}
           >
             <div
-              className="contact-form-side-panel"
+              className={formInView
+                ? "contact-page-reveal contact-form-side-panel is-visible"
+                : "contact-page-reveal contact-form-side-panel"}
               style={{
+                ["--contact-reveal-delay" as string]: "400ms",
                 position: "relative",
                 zIndex: 1,
                 display: "grid",
@@ -987,8 +1035,11 @@ export function ContactPageContent() {
             </div>
 
             <div
-              className="contact-form-main-panel"
+              className={formInView
+                ? "contact-page-reveal contact-form-main-panel is-visible"
+                : "contact-page-reveal contact-form-main-panel"}
               style={{
+                ["--contact-reveal-delay" as string]: "480ms",
                 position: "relative",
                 zIndex: 1,
                 display: "grid",
@@ -1232,7 +1283,8 @@ export function ContactPageContent() {
         </div>
 
         <div
-          className="contact-page-reveal"
+          ref={faqRef}
+          className={faqInView ? "contact-page-reveal is-visible" : "contact-page-reveal"}
           style={{
             ["--contact-reveal-delay" as string]: "420ms",
             maxWidth: 1320,
@@ -1376,8 +1428,11 @@ export function ContactPageContent() {
                 }}
               >
                 <div
-                  className="contact-faq-list-panel"
+                  className={faqInView
+                    ? "contact-page-reveal contact-faq-list-panel is-visible"
+                    : "contact-page-reveal contact-faq-list-panel"}
                   style={{
+                    ["--contact-reveal-delay" as string]: "500ms",
                     display: "grid",
                     gap: 8,
                     alignSelf: "center",
@@ -1463,8 +1518,11 @@ export function ContactPageContent() {
                 </div>
 
                 <div
-                  className="contact-faq-answer-panel"
+                  className={faqInView
+                    ? "contact-page-reveal contact-faq-answer-panel is-visible"
+                    : "contact-page-reveal contact-faq-answer-panel"}
                   style={{
+                    ["--contact-reveal-delay" as string]: "580ms",
                     alignSelf: "center",
                     minHeight: isTablet ? 392 : 468,
                     marginLeft: isTablet ? -8 : -16,

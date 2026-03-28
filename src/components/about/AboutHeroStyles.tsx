@@ -166,19 +166,19 @@ export function AboutHeroStyles() {
 
       .about-editorial-badge {
         opacity: 0;
-        animation: about-editorial-badge-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+        animation: about-editorial-badge-in 0.44s cubic-bezier(.16, 1, .3, 1) 0.04s forwards;
       }
 
       .about-editorial-title-word {
         display: inline-block;
         opacity: 0;
-        animation: about-editorial-word-in 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: about-editorial-word-in 0.56s cubic-bezier(.16, 1, .3, 1) forwards;
       }
 
       .about-editorial-sub,
       .about-editorial-count {
         opacity: 0;
-        animation: about-editorial-sub-in 0.72s ease forwards;
+        animation: about-editorial-sub-in 0.48s cubic-bezier(.16, 1, .3, 1) forwards;
       }
 
       .about-editorial-card,
@@ -197,7 +197,7 @@ export function AboutHeroStyles() {
 
       .about-editorial-card {
         opacity: 0;
-        animation: about-editorial-card-in 0.86s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: about-editorial-card-in 0.62s cubic-bezier(.16, 1, .3, 1) forwards;
         box-shadow: 0 12px 24px rgb(0 0 0 / 0.08);
         outline: none;
       }
