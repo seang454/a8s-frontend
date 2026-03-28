@@ -43,7 +43,7 @@ export function Navbar() {
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const { locale, messages, navigation, toggleLocale } = useSiteI18n();
-  const { toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 18);
@@ -79,34 +79,64 @@ export function Navbar() {
   const showLanguage = viewportWidth >= 360;
   const showSignIn = viewportWidth >= 940 && !useMobileMenu;
   const navbarControlSize = useMobileMenu ? 38 : 40;
+  const isLightTheme = theme === "light";
   const restingNavbarWidth = useMobileMenu
     ? "calc(100vw - 16px)"
     : useCompactNavbar
       ? "min(92vw, 1080px)"
       : "80%";
-  const navGlassBlur = scrolled
-    ? "blur(48px) saturate(180%) brightness(0.58)"
-    : "blur(44px) saturate(175%) brightness(0.64)";
-  const dropdownGlassBlur = "blur(42px) saturate(175%) brightness(0.64)";
-  const navHoverBackground =
-    `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 50%, ${withBrandOpacity("secondary", 0.1)} 100%)`;
-  const navHoverBackgroundStrong =
-    `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
-  const navGlassBorder = "rgb(255 255 255 / 0.08)";
-  const navBrandBorder = withBrandOpacity("primary", 0.2);
-  const navMenuTextColor = "rgb(255 255 255 / 0.9)";
+  const navGlassBlur = isLightTheme
+    ? scrolled
+      ? "blur(42px) saturate(165%)"
+      : "blur(38px) saturate(160%)"
+    : scrolled
+      ? "blur(48px) saturate(180%) brightness(0.58)"
+      : "blur(44px) saturate(175%) brightness(0.64)";
+  const dropdownGlassBlur = isLightTheme
+    ? "blur(38px) saturate(160%)"
+    : "blur(42px) saturate(175%) brightness(0.64)";
+  const navHoverBackground = isLightTheme
+    ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.92)} 50%, ${withBrandOpacity("secondary", 0.11)} 100%)`
+    : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 50%, ${withBrandOpacity("secondary", 0.1)} 100%)`;
+  const navHoverBackgroundStrong = isLightTheme
+    ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.15)} 100%)`
+    : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
+  const navGlassBorder = isLightTheme
+    ? withThemeOpacity("text", 0.08)
+    : "rgb(255 255 255 / 0.08)";
+  const navBrandBorder = withBrandOpacity("primary", isLightTheme ? 0.24 : 0.2);
+  const navMenuTextColor = isLightTheme
+    ? themeColors.text
+    : "rgb(255 255 255 / 0.9)";
+  const navActiveTextColor = isLightTheme ? themeColors.text : "#ffffff";
+  const navMutedTextColor = isLightTheme
+    ? withThemeOpacity("text", 0.62)
+    : "rgb(255 255 255 / 0.58)";
+  const navInsetHighlight = isLightTheme
+    ? `inset 0 1px 0 ${withThemeOpacity("surface", 0.92)}`
+    : "inset 0 1px 0 rgb(255 255 255 / 0.08)";
 
   const navPillBackground = scrolled
-    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.74)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
-    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.66)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`;
+    ? isLightTheme
+      ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.96)} 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 100%)`
+      : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.74)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
+    : isLightTheme
+      ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surface", 0.94)} 48%, ${withBrandOpacity("secondary", 0.08)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.9)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
+      : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.66)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`;
 
-  const dropdownGlassBackground =
-    `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`;
+  const dropdownGlassBackground = isLightTheme
+    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.95)} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 100%)`
+    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`;
   const navBackdropLayerBackground = scrolled
-    ? `linear-gradient(180deg, ${withThemeOpacity("background", 0.56)} 0%, ${withThemeOpacity("surfaceStrong", 0.5)} 100%)`
-    : `linear-gradient(180deg, ${withThemeOpacity("background", 0.48)} 0%, ${withThemeOpacity("surfaceStrong", 0.44)} 100%)`;
-  const dropdownBackdropLayerBackground =
-    `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
+    ? isLightTheme
+      ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.76)} 0%, ${withThemeOpacity("surfaceStrong", 0.68)} 100%)`
+      : `linear-gradient(180deg, ${withThemeOpacity("background", 0.56)} 0%, ${withThemeOpacity("surfaceStrong", 0.5)} 100%)`
+    : isLightTheme
+      ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.7)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`
+      : `linear-gradient(180deg, ${withThemeOpacity("background", 0.48)} 0%, ${withThemeOpacity("surfaceStrong", 0.44)} 100%)`;
+  const dropdownBackdropLayerBackground = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
+    : `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
 
   const openMenu = (label: string) => {
     if (closeDropdownTimerRef.current !== null) {
@@ -153,8 +183,10 @@ export function Navbar() {
     padding: "12px 14px",
     borderRadius: "var(--radius-lg)",
     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-    background: withThemeOpacity("surface", 0.18),
-    color: "#ffffff",
+    background: isLightTheme
+      ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
+      : withThemeOpacity("surface", 0.18),
+    color: isLightTheme ? themeColors.text : "#ffffff",
     textDecoration: "none",
     display: "flex",
     alignItems: "center",
@@ -182,10 +214,14 @@ export function Navbar() {
         padding: mobile ? "0 10px" : "0 10px",
         borderRadius: "var(--radius-lg)",
         border: `1px solid ${withThemeOpacity("text", 0.1)}`,
-        background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
-        color: "#ffffff",
+        background: isLightTheme
+          ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.94)} 52%, ${withBrandOpacity("secondary", 0.1)} 100%)`
+          : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
+        color: isLightTheme ? themeColors.text : "#ffffff",
         cursor: "pointer",
-        boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.05)`,
+        boxShadow: isLightTheme
+          ? `0 8px 18px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
+          : `inset 0 1px 0 rgb(255 255 255 / 0.05)`,
         transition:
           "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
       }}
@@ -244,20 +280,20 @@ export function Navbar() {
                 aria-expanded={isOpen}
                 style={{
                   ...baseNavLinkStyle,
-                  color: isOpen ? "#ffffff" : navMenuTextColor,
+                  color: isOpen ? navActiveTextColor : navMenuTextColor,
                   background: isOpen ? navHoverBackgroundStrong : "transparent",
                   animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
                 }}
                 onMouseEnter={(event) => {
                   openMenu(item.label);
-                  event.currentTarget.style.color = "#ffffff";
+                  event.currentTarget.style.color = navActiveTextColor;
                   event.currentTarget.style.background =
                     navHoverBackgroundStrong;
                   event.currentTarget.style.transform = "translateY(-1px)";
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.style.color = isOpen
-                    ? "#ffffff"
+                    ? navActiveTextColor
                     : navMenuTextColor;
                   event.currentTarget.style.background = isOpen
                     ? navHoverBackgroundStrong
@@ -305,7 +341,7 @@ export function Navbar() {
                   WebkitBackdropFilter: dropdownGlassBlur,
                   border: `1px solid ${navBrandBorder}`,
                   boxShadow:
-                    `0 16px 34px ${withThemeOpacity("shadow", 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
+                    `0 16px 34px ${withThemeOpacity("shadow", isLightTheme ? 0.12 : 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, ${navInsetHighlight}`,
                   transition:
                     "opacity 0.34s cubic-bezier(.22, 1, .36, 1), transform 0.34s cubic-bezier(.22, 1, .36, 1), box-shadow 0.34s cubic-bezier(.22, 1, .36, 1)",
                   zIndex: 24,
@@ -333,7 +369,9 @@ export function Navbar() {
                     inset: 0,
                     pointerEvents: "none",
                     background:
-                      `linear-gradient(135deg, rgb(255 255 255 / 0.04) 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.16)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 42%)`,
+                      isLightTheme
+                        ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.74)} 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.2)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 42%)`
+                        : `linear-gradient(135deg, rgb(255 255 255 / 0.04) 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.16)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 42%)`,
                   }}
                 />
                 <div
@@ -394,7 +432,9 @@ export function Navbar() {
                             alignItems: "center",
                             justifyContent: "center",
                             color: brandColors.primary,
-                            boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
+                            boxShadow: isLightTheme
+                              ? `0 8px 16px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
+                              : `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
                           }}
                           >
                             <DropdownIcon size={22} strokeWidth={1.9} />
@@ -417,7 +457,7 @@ export function Navbar() {
                           <span
                             style={{
                               display: "block",
-                              color: "rgb(255 255 255 / 0.58)",
+                              color: navMutedTextColor,
                               ...typography.body,
                               fontSize: 14,
                               lineHeight: 1.4,
@@ -447,7 +487,7 @@ export function Navbar() {
               animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.color = "#ffffff";
+              event.currentTarget.style.color = navActiveTextColor;
               event.currentTarget.style.background = navHoverBackground;
               event.currentTarget.style.transform = "translateY(-1px)";
             }}
@@ -591,7 +631,9 @@ export function Navbar() {
             padding: "0 14px",
             borderRadius: "var(--radius-lg)",
             border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
-            background: withThemeOpacity("surface", 0.18),
+            background: isLightTheme
+              ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
+              : withThemeOpacity("surface", 0.18),
             color: brandColors.primary,
             ...typography.button,
             fontSize: 13,
@@ -651,7 +693,7 @@ export function Navbar() {
           WebkitBackdropFilter: navGlassBlur,
           border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
           boxShadow:
-            `0 12px 26px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`,
+            `0 12px 26px ${withThemeOpacity("shadow", isLightTheme ? 0.08 : 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, ${navInsetHighlight}`,
           overflow: "visible",
           isolation: "isolate",
           transition:
@@ -678,7 +720,9 @@ export function Navbar() {
             borderRadius: scrolled ? 0 : "var(--radius-2xl)",
             pointerEvents: "none",
             background:
-              `linear-gradient(120deg, rgb(255 255 255 / 0.04) 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("background", 0.18)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.12)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 30%)`,
+              isLightTheme
+                ? `linear-gradient(120deg, ${withThemeOpacity("surface", 0.76)} 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.24)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 30%)`
+                : `linear-gradient(120deg, rgb(255 255 255 / 0.04) 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("background", 0.18)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.12)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 30%)`,
             transition: "border-radius 0.34s cubic-bezier(.22, 1, .36, 1)",
           }}
         />
@@ -743,7 +787,9 @@ export function Navbar() {
                 height: navbarControlSize,
                 borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withThemeOpacity("text", 0.1)}`,
-                background: withThemeOpacity("text", 0.04),
+                background: isLightTheme
+                  ? withThemeOpacity("surface", 0.88)
+                  : withThemeOpacity("text", 0.04),
                 color: themeColors.text,
                 cursor: "pointer",
                 display: "inline-flex",
@@ -766,8 +812,8 @@ export function Navbar() {
               onMouseLeave={(event) => {
                 event.currentTarget.style.transform = "translateY(0)";
                 event.currentTarget.style.background = withThemeOpacity(
-                  "text",
-                  0.04,
+                  isLightTheme ? "surface" : "text",
+                  isLightTheme ? 0.88 : 0.04,
                 );
                 event.currentTarget.style.borderColor = withThemeOpacity(
                   "text",
@@ -787,7 +833,9 @@ export function Navbar() {
                   padding: useCompactNavbar ? "0 16px" : "0 18px",
                   borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
-                  background: withThemeOpacity("surface", 0.18),
+                  background: isLightTheme
+                    ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.8)} 100%)`
+                    : withThemeOpacity("surface", 0.18),
                   color: brandColors.primary,
                   ...typography.button,
                   fontSize: 13,
@@ -810,8 +858,8 @@ export function Navbar() {
                 onMouseLeave={(event) => {
                   event.currentTarget.style.transform = "translateY(0)";
                   event.currentTarget.style.background = withThemeOpacity(
-                    "surface",
-                    0.18,
+                    isLightTheme ? "surfaceStrong" : "surface",
+                    isLightTheme ? 0.8 : 0.18,
                   );
                   event.currentTarget.style.borderColor = withBrandOpacity(
                     "primary",
@@ -868,8 +916,10 @@ export function Navbar() {
                   height: navbarControlSize,
                   borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withThemeOpacity("text", 0.1)}`,
-                  background: withThemeOpacity("surface", 0.2),
-                  color: "#ffffff",
+                  background: isLightTheme
+                    ? withThemeOpacity("surface", 0.9)
+                    : withThemeOpacity("surface", 0.2),
+                  color: isLightTheme ? themeColors.text : "#ffffff",
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",

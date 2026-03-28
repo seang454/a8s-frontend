@@ -471,9 +471,12 @@ function StoryPanel({
             color: "transparent",
             ...typography.title,
             fontSize: compact ? (isPhone ? 30 : 36) : 60,
-            lineHeight: compact ? 1.16 : 1.08,
+            lineHeight: compact ? 1.24 : 1.16,
             letterSpacing: "-0.05em",
             fontWeight: fontWeights.black,
+            paddingTop: "0.06em",
+            paddingBottom: "0.12em",
+            minHeight: compact ? "1.42em" : "1.3em",
           }}
         >
           <LocalizedText text={card.title} />

@@ -289,7 +289,11 @@ export function AboutHero() {
               className="about-editorial-title-word"
               style={{
                 animationDelay: "0.32s",
+                display: "inline-flex",
+                justifyContent: "center",
                 marginLeft: "0.22em",
+                minWidth: isPhone ? "1.78em" : isMobile ? "1.9em" : "2.02em",
+                paddingInline: isPhone ? "0.02em" : "0.04em",
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 paddingTop: isKhmer ? "0.06em" : 0,
                 paddingBottom: isKhmer ? "0.08em" : 0,

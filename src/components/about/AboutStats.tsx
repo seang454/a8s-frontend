@@ -56,9 +56,12 @@ export function AboutStats() {
               color: "transparent",
               ...typography.title,
               fontSize: isPhone ? 30 : isMobile ? 34 : isTablet ? 44 : 52,
-              lineHeight: isPhone ? 1.18 : isMobile ? 1.14 : isTablet ? 1.1 : 1.06,
+              lineHeight: isPhone ? 1.26 : isMobile ? 1.22 : isTablet ? 1.16 : 1.12,
               letterSpacing: "-0.05em",
               fontWeight: fontWeights.black,
+              paddingTop: "0.06em",
+              paddingBottom: "0.14em",
+              minHeight: isPhone ? "1.46em" : isMobile ? "1.4em" : "1.34em",
             }}
           >
             <LocalizedText text={about.stats.heading} />
