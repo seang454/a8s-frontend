@@ -9,14 +9,14 @@
   },
   "hero": {
     "badge": "Zero-config deployment platform",
-    "headline": ["Push.", "Deploy.", "Done."],
+    "headline": ["Push", "Deploy", "Done"],
     "descriptionAfterBrand": "automates your entire pipeline from git push to production in under 20 seconds. Zero config. Intelligent rollback. Built for teams who ship.",
     "getStarted": "Get Started",
     "viewDocs": "View Docs",
-    "mascotGreeting": "Hi!"
+    "mascotGreeting": "Hi I'm Kon Neak"
   },
   "guideMessages": {
-    "hero": "Push your code. I handle the deploy.",
+    "hero": "Hi I'm Kon Neak. Push code I handle the deploy.",
     "tech-stack": "This stack powers release automation, GitOps, and live monitoring with Prometheus and Grafana.",
     "features": "Manage projects, deployments, logs, monitoring, and settings.",
     "how-it-works": "This flow turns your repository into a live app.",
@@ -28,7 +28,7 @@
   },
   "poweredStack": {
     "eyebrow": "Powered By",
-    "title": "Built on a foundation of fast, production-grade tooling"
+    "title": "Production-grade tooling"
   },
   "featuresSection": {
     "eyebrow": "Features",
