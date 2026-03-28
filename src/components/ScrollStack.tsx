@@ -300,6 +300,19 @@ export default function ScrollStack({
       lastTransformsRef.current.clear();
       updateCardTransforms();
     };
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            handleResize();
+          })
+        : null;
+
+    if (resizeObserver) {
+      resizeObserver.observe(root);
+      cardsRef.current.forEach((card) => {
+        resizeObserver.observe(card);
+      });
+    }
 
     if (useWindowScroll) {
       window.addEventListener("resize", handleResize);
@@ -316,6 +329,7 @@ export default function ScrollStack({
         window.removeEventListener("resize", handleResize);
       }
 
+      resizeObserver?.disconnect();
       lenis.destroy();
       lenisRef.current = null;
       cardsRef.current = [];

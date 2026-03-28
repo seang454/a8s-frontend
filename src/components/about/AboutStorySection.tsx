@@ -5,6 +5,7 @@ import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
+import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
@@ -535,6 +536,7 @@ function StoryPanel({
 
 export function AboutStorySection() {
   const { about } = useAboutI18n();
+  const { locale } = useLocale();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 560;
   const useStack = viewportWidth >= 1200;
@@ -553,6 +555,7 @@ export function AboutStorySection() {
     >
       {useStack ? (
         <ScrollStack
+          key={`about-story-stack-${locale}`}
           className="about-story-scroll-stack"
           useWindowScroll
           itemDistance={116}
