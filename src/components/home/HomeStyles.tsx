@@ -70,7 +70,7 @@ export function HomeStyles() {
       .guide-mascot-inline-mobile { display:none; margin-bottom:18px; }
 
       .hero-headline-block { width:min(100%, 760px); margin-bottom:24px; }
-      .hero-intro-row { position:relative; width:min(100%, 680px); min-height:232px; padding-left:212px; margin: 8px 0 36px; overflow-x:clip; }
+      .hero-intro-row { position:relative; width:min(100%, 680px); min-height:232px; padding-left:212px; margin: 8px 0 16px; overflow-x:clip; }
       .hero-intro-copy { min-width:0; max-width:440px; }
       .guide-mascot-anchor { position:absolute; left:-136px; top:16px; width:220px; height:220px; pointer-events:none; }
       .hero-avatar-shell { --avatar-parallax-x:0px; --avatar-parallax-y:0px; --avatar-glow-x:0px; --avatar-glow-y:0px; --avatar-scroll-y:0px; --avatar-scroll-rotate:0deg; --hero-horn-base-shift-x:0px; --hero-horn-look-shift-x:0px; --hero-horn-look-rotate:0deg; --hero-horn-flip:1; --hero-horn-flip-offset-x:6px; --hero-horn-flip-offset-y:0px; --avatar-shell-size:200px; --avatar-orb-size:148px; --avatar-horn-top:-70px; --avatar-horn-left:38px; --avatar-horn-width:88px; --avatar-eye-top:57px; --avatar-eye-width:32px; --avatar-eye-height:42px; --avatar-eye-side:34px; --avatar-pupil-width:13px; --avatar-pupil-height:17px; position:relative; width:var(--avatar-shell-size); min-width:var(--avatar-shell-size); height:var(--avatar-shell-size); display:flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; outline:none; }
@@ -130,7 +130,7 @@ export function HomeStyles() {
 
       @media (max-width: 720px) {
         .marquee-track { gap: 28px; }
-        .hero-intro-row { margin-bottom: 28px; }
+        .hero-intro-row { margin-bottom: 14px; }
         .guide-mascot-inline-mobile { justify-content:center; margin-bottom:14px; }
         .hero-avatar-shell { --avatar-shell-size:150px; --avatar-orb-size:120px; --avatar-horn-top:-60px; --avatar-horn-left:28px; --avatar-horn-width:70px; --avatar-eye-top:46px; --avatar-eye-width:27px; --avatar-eye-height:34px; --avatar-eye-side:27px; --avatar-pupil-width:10px; --avatar-pupil-height:13px; }
         .hero-avatar-greeting { top:-16px; left:50%; right:auto; width:auto; max-width:min(176px, calc(100vw - 32px)); padding:8px 12px 8px 13px; font-size:12px; transform:translate3d(-50%, 10px, 0) scale(.82); }

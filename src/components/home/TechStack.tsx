@@ -707,6 +707,7 @@ export function TechStack({
   const viewportWidth = useViewportWidth();
   const [themeAssetsReady, setThemeAssetsReady] = useState(false);
   const items = [...techStack, ...techStack, ...techStack];
+  const isLightTheme = theme === "light";
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 720;
   const isTablet = viewportWidth < 1100;
@@ -756,10 +757,42 @@ export function TechStack({
   const serviceCardGap = isPhone ? 16 : isMobile ? 18 : 22;
   const serviceVisualHeight = isPhone ? 176 : isMobile ? 188 : 206;
   const serviceSectionGap = isPhone ? 44 : isMobile ? 54 : isTablet ? 64 : 76;
-  const serviceCardBackground =
-    theme === "light"
-      ? "linear-gradient(180deg, rgba(26, 25, 34, 0.95) 0%, rgba(11, 11, 18, 0.98) 100%)"
-      : "linear-gradient(180deg, rgba(16, 16, 26, 0.96) 0%, rgba(8, 8, 14, 0.98) 100%)";
+  const serviceCardBackground = isLightTheme
+    ? "linear-gradient(180deg, rgb(255 255 255 / .44) 0%, rgb(255 255 255 / .28) 100%)"
+    : "linear-gradient(180deg, rgba(16, 16, 26, 0.96) 0%, rgba(8, 8, 14, 0.98) 100%)";
+  const serviceCardShadow = isLightTheme
+    ? "none"
+    : "0 18px 42px rgb(0 0 0 / .34)";
+  const serviceCardHoverBackground = isLightTheme
+    ? "linear-gradient(180deg, rgb(255 255 255 / .58) 0%, rgb(255 255 255 / .4) 100%)"
+    : "linear-gradient(180deg, rgb(22 22 32 / .98) 0%, rgb(10 10 17 / .99) 100%)";
+  const serviceCardHoverShadow = isLightTheme
+    ? `0 12px 26px ${withThemeOpacity("shadow", 0.08)}, 0 0 0 1px color-mix(in srgb, var(--service-accent) 10%, transparent)`
+    : "0 30px 68px rgb(0 0 0 / .48), 0 0 0 1px color-mix(in srgb, var(--service-accent) 12%, transparent)";
+  const serviceCardInnerBorder = isLightTheme
+    ? "rgb(255 255 255 / .64)"
+    : "rgb(255 255 255 / .05)";
+  const serviceCardTopHighlight = isLightTheme
+    ? "rgb(255 255 255 / .16)"
+    : "rgb(255 255 255 / .04)";
+  const serviceStageBackground = isLightTheme
+    ? "linear-gradient(180deg, rgb(255 255 255 / .18) 0%, rgb(255 255 255 / .06) 100%)"
+    : "linear-gradient(180deg, rgb(255 255 255 / .025) 0%, rgb(255 255 255 / .008) 100%)";
+  const serviceStageShadow = isLightTheme
+    ? "none"
+    : "none";
+  const serviceStageHoverShadow = isLightTheme
+    ? `0 10px 20px color-mix(in srgb, var(--service-accent) 8%, transparent), inset 0 1px 0 rgb(255 255 255 / .5)`
+    : "0 22px 40px color-mix(in srgb, var(--service-accent) 14%, transparent), inset 0 1px 0 rgb(255 255 255 / .04)";
+  const serviceCardOverlayOpacity = isLightTheme ? "0.34" : "1";
+  const serviceTitleColor = isLightTheme ? themeColors.text : "rgb(255 255 255 / .96)";
+  const serviceCopyColor = isLightTheme ? themeColors.textSoft : "rgb(255 255 255 / .72)";
+  const serviceHoverTitleColor = isLightTheme
+    ? themeColors.text
+    : "color-mix(in srgb, white 92%, var(--service-accent) 8%)";
+  const serviceHoverCopyColor = isLightTheme
+    ? themeColors.textMuted
+    : "rgb(255 255 255 / .82)";
   const serviceCards = [
     {
       ...serviceCardMeta[0],
@@ -985,7 +1018,8 @@ export function TechStack({
             opacity .58s cubic-bezier(.22, 1, .36, 1),
             transform .58s cubic-bezier(.22, 1, .36, 1),
             border-color .3s ease,
-            box-shadow .3s ease;
+            box-shadow .3s ease,
+            background .34s ease;
         }
 
         .home-tech-services-shell.is-visible .home-tech-service-card {
@@ -1017,9 +1051,14 @@ export function TechStack({
           background:
             radial-gradient(circle at 84% 0%, color-mix(in srgb, var(--service-accent) 22%, transparent) 0%, transparent 42%),
             radial-gradient(circle at 12% 100%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 34%),
-            linear-gradient(180deg, rgb(255 255 255 / .04) 0%, transparent 24%, transparent 100%);
+            linear-gradient(180deg, var(--service-card-top-highlight) 0%, transparent 24%, transparent 100%);
+          opacity: var(--service-card-overlay-opacity);
           pointer-events: none;
           z-index: 0;
+          transition:
+            transform .44s cubic-bezier(.22, 1, .36, 1),
+            opacity .32s ease,
+            filter .32s ease;
         }
 
         .home-tech-service-card::after {
@@ -1027,14 +1066,31 @@ export function TechStack({
           position: absolute;
           inset: 1px;
           border-radius: calc(var(--radius-2xl) - 1px);
-          border: 1px solid rgb(255 255 255 / .05);
+          border: 1px solid var(--service-card-inner-border);
           pointer-events: none;
           z-index: 0;
+          opacity: .84;
+          transition:
+            inset .34s cubic-bezier(.22, 1, .36, 1),
+            border-color .28s ease,
+            opacity .28s ease;
         }
 
         .home-tech-service-card > * {
           position: relative;
           z-index: 1;
+        }
+
+        .home-tech-service-card-meta,
+        .home-tech-service-card-dot,
+        .home-tech-service-card-line,
+        .home-tech-service-body {
+          transition:
+            transform .34s cubic-bezier(.22, 1, .36, 1),
+            opacity .28s ease,
+            box-shadow .28s ease,
+            background .28s ease,
+            color .28s ease;
         }
 
         .home-tech-service-visual-float {
@@ -1060,24 +1116,59 @@ export function TechStack({
 
         @media (hover: hover) and (pointer: fine) {
           .home-tech-service-card:hover {
-            transform: translateY(-8px);
+            transform: translateY(-10px) scale(1.012);
             border-color: color-mix(in srgb, var(--service-accent) 36%, transparent) !important;
-            box-shadow: 0 26px 54px rgb(0 0 0 / .42);
+            background: var(--service-card-hover-background) !important;
+            box-shadow: var(--service-card-hover-shadow);
+          }
+
+          .home-tech-service-card:hover::before {
+            transform: scale(1.04);
+            opacity: .98;
+            filter: saturate(1.08) brightness(1.08);
+          }
+
+          .home-tech-service-card:hover::after {
+            inset: 8px;
+            border-color: color-mix(in srgb, var(--service-accent) 18%, rgb(255 255 255 / .08));
+            opacity: 1;
+          }
+
+          .home-tech-service-card:hover .home-tech-service-card-meta {
+            transform: translateX(2px);
+          }
+
+          .home-tech-service-card:hover .home-tech-service-card-dot {
+            transform: scale(1.12);
+            box-shadow:
+              0 0 0 9px color-mix(in srgb, var(--service-accent) 12%, transparent),
+              0 0 24px color-mix(in srgb, var(--service-accent) 28%, transparent);
+          }
+
+          .home-tech-service-card:hover .home-tech-service-card-line {
+            transform: scaleX(1.14);
+            transform-origin: left center;
+            opacity: 1;
           }
 
           .home-tech-service-card:hover .home-tech-service-visual-stage {
-            transform: translateY(-4px) scale(1.02);
+            transform: translateY(-6px) scale(1.022);
             border-color: color-mix(in srgb, var(--service-accent) 26%, transparent);
-            box-shadow: 0 18px 34px color-mix(in srgb, var(--service-accent) 12%, transparent);
+            box-shadow: var(--service-stage-hover-shadow);
+            filter: saturate(1.08) brightness(1.04);
           }
 
           .home-tech-service-card:hover .home-tech-service-title {
-            color: color-mix(in srgb, white 92%, var(--service-accent) 8%);
+            color: var(--service-hover-title-color);
             letter-spacing: -0.05em;
           }
 
           .home-tech-service-card:hover .home-tech-service-copy {
-            color: rgb(255 255 255 / .82);
+            color: var(--service-hover-copy-color);
+          }
+
+          .home-tech-service-card:hover .home-tech-service-body {
+            transform: translateY(-2px);
           }
         }
 
@@ -1933,7 +2024,7 @@ export function TechStack({
             aria-hidden="true"
             style={{
               position: "absolute",
-              top: isPhone ? 0 : isMobile ? 0 : 132,
+              top: isPhone ? 0 : isMobile ? 0 : 288,
               right: isPhone ? 0 : isMobile ? 0 : 48,
               width: 220,
               height: 220,
@@ -1997,27 +2088,72 @@ export function TechStack({
                 aria-hidden={index >= serviceCards.length ? true : undefined}
                 style={{
                   ["--service-accent" as string]: card.accent,
+                  ["--service-card-top-highlight" as string]: serviceCardTopHighlight,
+                  ["--service-card-overlay-opacity" as string]: serviceCardOverlayOpacity,
+                  ["--service-card-inner-border" as string]: serviceCardInnerBorder,
+                  ["--service-card-hover-background" as string]: serviceCardHoverBackground,
+                  ["--service-card-hover-shadow" as string]: serviceCardHoverShadow,
+                  ["--service-stage-hover-shadow" as string]: serviceStageHoverShadow,
+                  ["--service-hover-title-color" as string]: serviceHoverTitleColor,
+                  ["--service-hover-copy-color" as string]: serviceHoverCopyColor,
                   width: serviceCardWidth,
                   minWidth: serviceCardWidth,
                   borderRadius: "var(--radius-2xl)",
-                  border: `1px solid ${mixWithTransparent(card.accent, 0.18)}`,
+                  border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.14 : 0.18)}`,
                   background: serviceCardBackground,
-                  boxShadow: "0 18px 42px rgb(0 0 0 / .34)",
+                  boxShadow: serviceCardShadow,
+                  backdropFilter: isLightTheme ? "blur(10px) saturate(1.02)" : undefined,
+                  WebkitBackdropFilter: isLightTheme ? "blur(10px) saturate(1.02)" : undefined,
                   padding: isPhone ? "18px 18px 20px" : isMobile ? "20px 20px 22px" : "24px 24px 26px",
                 }}
               >
+                <div
+                  className="home-tech-service-card-meta"
+                  aria-hidden="true"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    marginBottom: isPhone ? 14 : 16,
+                  }}
+                >
+                  <span
+                    className="home-tech-service-card-dot"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      background: "var(--service-accent)",
+                      boxShadow:
+                        "0 0 0 7px color-mix(in srgb, var(--service-accent) 10%, transparent), 0 0 18px color-mix(in srgb, var(--service-accent) 18%, transparent)",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span
+                    className="home-tech-service-card-line"
+                    style={{
+                      width: isPhone ? 52 : 72,
+                      height: 2,
+                      borderRadius: 999,
+                      background:
+                        "linear-gradient(90deg, color-mix(in srgb, var(--service-accent) 72%, white 6%) 0%, color-mix(in srgb, var(--service-accent) 12%, transparent) 100%)",
+                      opacity: 0.82,
+                    }}
+                  />
+                </div>
+
                 <div
                   className="home-tech-service-visual-stage"
                   style={{
                     height: serviceVisualHeight,
                     marginBottom: isPhone ? 18 : 22,
                     borderRadius: isPhone ? 22 : 26,
-                    border: `1px solid ${mixWithTransparent(card.accent, 0.12)}`,
-                    background:
-                      "linear-gradient(180deg, rgb(255 255 255 / .025) 0%, rgb(255 255 255 / .008) 100%)",
+                    border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.16 : 0.12)}`,
+                    background: serviceStageBackground,
                     overflow: "hidden",
+                    boxShadow: serviceStageShadow,
                     transition:
-                      "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease",
+                      "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease, filter .28s ease",
                   }}
                 >
                   <TechServiceVisual
@@ -2028,12 +2164,15 @@ export function TechStack({
                   />
                 </div>
 
-                <div style={{ display: "grid", gap: isPhone ? 10 : 12 }}>
+                <div
+                  className="home-tech-service-body"
+                  style={{ display: "grid", gap: isPhone ? 10 : 12 }}
+                >
                   <h3
                     className="home-tech-service-title"
                     style={{
                       margin: 0,
-                      color: "rgb(255 255 255 / .96)",
+                      color: serviceTitleColor,
                       ...typography.cardTitle,
                       fontSize: isPhone ? 24 : isMobile ? 28 : 32,
                       lineHeight: isPhone ? 1.18 : 1.14,
@@ -2048,7 +2187,7 @@ export function TechStack({
                     className="home-tech-service-copy"
                     style={{
                       margin: 0,
-                      color: "rgb(255 255 255 / .72)",
+                      color: serviceCopyColor,
                       ...typography.body,
                       fontSize: isPhone ? 15 : undefined,
                       textWrap: "pretty",

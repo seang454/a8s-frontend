@@ -79,6 +79,7 @@ type HomePageMessages = {
     title: string;
   };
   stepsSection: {
+    eyebrow: string;
     lead: string;
     accent: string;
   };

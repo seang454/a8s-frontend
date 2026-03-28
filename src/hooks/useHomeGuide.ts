@@ -32,6 +32,7 @@ export function useHomeGuide() {
   const guideCurrentRef = useRef({ x: 0, y: 0 });
   const guideTargetRef = useRef({ x: 0, y: 0 });
   const guideSectionRef = useRef<GuideSectionName>("hero");
+  const lastViewportProbeRef = useRef(0);
   const [activeGuideSection, setActiveGuideSection] =
     useState<GuideSectionName>("hero");
   const setTechStackAnchorRef = useCallback((node: HTMLDivElement | null) => {
@@ -140,6 +141,8 @@ export function useHomeGuide() {
       const guideHalfWidth = guideWidth / 2;
       const safeRightInset = guideHalfWidth + 40;
       const viewportProbe = window.scrollY + window.innerHeight * 0.48;
+      const isScrollingDown = viewportProbe >= lastViewportProbeRef.current;
+      let nextGuideSectionName = guideSectionRef.current;
       const stops: GuideStop[] = anchors.map((anchor, index) => {
         const rect = anchor.getBoundingClientRect();
         const sectionName = guideSectionNames[index] ?? "hero";
@@ -165,24 +168,17 @@ export function useHomeGuide() {
       });
 
       let nextPoint = { x: stops[0].x, y: stops[0].y };
-      let nearestStopIndex = 0;
-
-      for (let index = 1; index < stops.length; index += 1) {
-        if (
-          Math.abs(stops[index].docY - viewportProbe) <
-          Math.abs(stops[nearestStopIndex].docY - viewportProbe)
-        ) {
-          nearestStopIndex = index;
-        }
-      }
 
       if (viewportProbe <= stops[0].docY) {
         nextPoint = { x: stops[0].x, y: stops[0].y };
+        nextGuideSectionName = guideSectionNames[0] ?? "hero";
       } else if (viewportProbe >= stops[stops.length - 1].docY) {
         nextPoint = {
           x: stops[stops.length - 1].x,
           y: stops[stops.length - 1].y,
         };
+        nextGuideSectionName =
+          guideSectionNames[stops.length - 1] ?? guideSectionNames[0] ?? "hero";
       } else {
         for (let index = 0; index < stops.length - 1; index += 1) {
           const current = stops[index];
@@ -196,6 +192,11 @@ export function useHomeGuide() {
             const isTechStackBridge =
               guideSectionNames[index] === "tech-stack" &&
               guideSectionNames[index + 1] === "services";
+            const currentSectionName = guideSectionNames[index] ?? "hero";
+            const nextSectionName =
+              guideSectionNames[index + 1] ?? currentSectionName;
+            const forwardThreshold = isTechStackBridge ? 0.84 : 0.72;
+            const backwardThreshold = isTechStackBridge ? 0.34 : 0.42;
             const horizontalWindow = isTechStackBridge
               ? Math.min(Math.max((rawProgress - 0.08) / 0.18, 0), 1)
               : Math.min(Math.max((rawProgress - 0.34) / 0.32, 0), 1);
@@ -208,16 +209,23 @@ export function useHomeGuide() {
               x: current.x + (next.x - current.x) * horizontalProgress,
               y: current.y + (next.y - current.y) * easedProgress,
             };
+            nextGuideSectionName = isScrollingDown
+              ? rawProgress >= forwardThreshold
+                ? nextSectionName
+                : currentSectionName
+              : rawProgress <= backwardThreshold
+                ? currentSectionName
+                : nextSectionName;
             break;
           }
         }
       }
 
-      const nextGuideSection = guideSectionNames[nearestStopIndex] ?? "hero";
+      lastViewportProbeRef.current = viewportProbe;
 
-      if (guideSectionRef.current !== nextGuideSection) {
-        guideSectionRef.current = nextGuideSection;
-        setActiveGuideSection(nextGuideSection);
+      if (guideSectionRef.current !== nextGuideSectionName) {
+        guideSectionRef.current = nextGuideSectionName;
+        setActiveGuideSection(nextGuideSectionName);
       }
 
       if (!guideHasMeasuredRef.current) {

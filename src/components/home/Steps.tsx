@@ -54,12 +54,29 @@ export function Steps() {
           pointerEvents: "none",
         }}
       />
+      <p
+        style={{
+          color: brandColors.primary,
+          ...typography.eyebrow,
+          margin: "0 auto 10px",
+          maxWidth: isTablet ? "100%" : 560,
+          textAlign: "center",
+          position: "relative",
+          zIndex: 1,
+          opacity: inView ? 1 : 0,
+          transform: inView ? "translateY(0)" : "translateY(16px)",
+          transition: "opacity 0.6s, transform 0.6s",
+        }}
+      >
+        <LocalizedText text={messages.stepsSection.eyebrow} />
+      </p>
       <h2
         style={{
           color: themeColors.text,
           ...typography.title,
-          margin: isMobile ? "0 0 36px" : "0 0 60px",
-          maxWidth: isTablet ? "100%" : 380,
+          margin: isMobile ? "0 auto 36px" : "0 auto 60px",
+          maxWidth: isTablet ? "100%" : 560,
+          textAlign: "center",
           position: "relative",
           zIndex: 1,
           opacity: inView ? 1 : 0,

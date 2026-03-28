@@ -29,12 +29,12 @@ export function Hero() {
   const isCompactCard = viewportWidth < 640;
   const heroVisible = mounted && heroInView;
   const heroPadding = isMobile
-    ? "108px 20px 56px"
+    ? "108px 20px 24px"
     : isTablet
-      ? "116px 32px 64px"
+      ? "116px 32px 28px"
       : viewportWidth < 1320
-        ? "118px 48px 68px"
-        : "120px 88px 72px";
+        ? "118px 48px 30px"
+        : "120px 88px 34px";
   const heroHeadlineSize = isMobile
     ? "clamp(54px, 17vw, 78px)"
     : isTablet

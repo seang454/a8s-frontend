@@ -65,7 +65,8 @@
     "title": "អ្វីគ្រប់យ៉ាងដែលអ្នកត្រូវការដើម្បី ship"
   },
   "stepsSection": {
-    "lead": "ពី push ទៅ production",
+    "eyebrow": "លំហូរការងារ",
+    "lead": "បញ្ចេញកម្មវិធីឲ្យលឿន",
     "accent": "ក្នុង ៤ ជំហាន"
   },
   "footer": {
