@@ -4,6 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_PHONE_HREF,
+} from "@/data/contactDetails";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -193,7 +198,7 @@ export function Footer() {
             </p>
 
             <a
-              href="mailto:info.istad@gmail.com"
+              href={`mailto:${CONTACT_EMAIL}`}
               style={{
                 display: "inline-block",
                 margin: "0 0 18px",
@@ -204,11 +209,11 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              info.istad@gmail.com
+              {CONTACT_EMAIL}
             </a>
 
             <a
-              href="tel:+85595990910"
+              href={`tel:${CONTACT_PHONE_HREF}`}
               style={{
                 display: "inline-block",
                 margin: 0,
@@ -219,7 +224,7 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              (+855) 95-990-910
+              {CONTACT_PHONE_DISPLAY}
             </a>
           </div>
 

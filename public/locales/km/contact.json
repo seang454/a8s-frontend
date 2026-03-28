@@ -1,0 +1,67 @@
+{
+  "hero": {
+    "badge": "ទំព័រទំនាក់ទំនង",
+    "titleLineOne": "ទាក់ទងមក",
+    "titleLineTwo": "ក្រុមយើង",
+    "titleAccent": "ថ្ងៃនេះ",
+    "description": "ជួយឲ្យ developer សរសេរ code បានល្អ ship បានលឿន និងដំណើរការបានឆ្លាតជាងមុន ចាប់ពី commit ដំបូងដល់ deploy ចុងក្រោយ។"
+  },
+  "cards": {
+    "message": {
+      "title": "ផ្ញើសារមកយើង",
+      "description": "បើអ្នកត្រូវការជំនួយអំពី A8S ការណែនាំពីផលិតផល ឬសំណួរអំពី deployment យើងរីករាយជួយ។"
+    },
+    "call": {
+      "title": "ហៅមកយើង",
+      "description": "និយាយផ្ទាល់ជាមួយក្រុមរបស់យើងសម្រាប់ការណែនាំលឿន ការចាប់ផ្តើមប្រើប្រាស់ និងជំនួយបច្ចេកទេស។"
+    },
+    "address": {
+      "title": "អាសយដ្ឋាន",
+      "description": "មកជួបក្រុមយើង ពិភាក្សាអំពី workflow របស់អ្នក និងស្វែងយល់ថា A8S អាចជួយការដឹកជញ្ជូន software របស់អ្នកបានដូចម្តេច។"
+    }
+  },
+  "form": {
+    "title": "ទាក់ទងមកយើង",
+    "description": "ប្រាប់ព័ត៌មានខ្លីៗអំពីអ្នក ហើយក្រុមរបស់យើងនឹងទាក់ទងត្រឡប់ជាមួយជំហានបន្ទាប់ដែលសមស្របបំផុត។",
+    "fields": {
+      "firstName": "នាមខ្លួន",
+      "lastName": "នាមត្រកូល",
+      "email": "អ៊ីមែល",
+      "address": "អាសយដ្ឋាន"
+    },
+    "placeholders": {
+      "firstName": "ដារ៉ា",
+      "lastName": "គឹម",
+      "email": "dara@example.com",
+      "address": "ភ្នំពេញ កម្ពុជា"
+    },
+    "send": "ផ្ញើសារ",
+    "privacy": "ដោយការបញ្ជូននេះ ខ្ញុំទទួលស្គាល់ និងយល់ព្រមតាមគោលការណ៍ឯកជនភាព។",
+    "mailSubject": "សំណើទំនាក់ទំនង A8S"
+  },
+  "faq": {
+    "title": "សំណួរដែលគេសួរញឹកញាប់",
+    "items": [
+      {
+        "question": "A8S (Autonomous) គឺជាអ្វី?",
+        "answer": "A8S ជា DevOps platform ដែលជួយឲ្យក្រុមអាច build, deploy និងគ្រប់គ្រងកម្មវិធីដោយស្វ័យប្រវត្តិ ជាមួយការងារដោយដៃតិចជាងមុន។"
+      },
+      {
+        "question": "A8S ជួយឲ្យ deployment ងាយស្រួលដូចម្តេច?",
+        "answer": "វាជួយសម្រួលផ្លូវពី repository ទៅ production ដោយមាន build steps ស្វ័យប្រវត្តិ លំហូរ release ច្បាស់លាស់ GitOps-friendly delivery និង visibility ល្អជាងមុនលើ deployments។"
+      },
+      {
+        "question": "តើខ្ញុំត្រូវមានបទពិសោធន៍ DevOps ដើម្បីប្រើ A8S ទេ?",
+        "answer": "មិនចាំបាច់ទេ។ A8S ត្រូវបានរចនាសម្រាប់ developers និង product teams ដែលចង់បាន guided setup, environments ស្ថិរភាព និងបញ្ហា infrastructure តិចជាងមុន។"
+      },
+      {
+        "question": "តើ A8S អាចជួយ scale application បានទេ?",
+        "answer": "A8S ជួយឲ្យក្រុមត្រៀម release workflows ដែលទុកចិត្តបាន observability និង platform readiness ដើម្បីឲ្យ applications scale បានដោយទំនុកចិត្តកាន់តែច្រើន។"
+      },
+      {
+        "question": "តើ A8S ធានា reliability របស់ប្រព័ន្ធដូចម្តេច?",
+        "answer": "វាគាំទ្រ delivery ដែលធ្វើឡើងម្តងហើយអាចធ្វើឡើងវិញបាន monitoring workflows ដែលងាយ rollback និង production visibility ដែលកាត់បន្ថយកំហុសដោយដៃ និងបង្កើនទំនុកចិត្តពេល release។"
+      }
+    ]
+  }
+}

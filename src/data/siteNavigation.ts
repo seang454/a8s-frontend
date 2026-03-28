@@ -30,14 +30,14 @@ const siteNavigationConfig = {
       ],
     },
     { key: "about", href: "/about" },
-    { key: "contact", href: "/home#contact" },
+    { key: "contact", href: "/contact" },
   ],
   footer: [
     { key: "home", href: "/home" },
     { key: "features", href: "/home#features" },
     { key: "doc", href: "/home#how-it-works" },
     { key: "aboutUs", href: "/about" },
-    { key: "contact", href: "/home#contact" },
+    { key: "contact", href: "/contact" },
   ],
 } as const;
 

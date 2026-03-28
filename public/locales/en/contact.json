@@ -1,0 +1,67 @@
+{
+  "hero": {
+    "badge": "Contact Page",
+    "titleLineOne": "Get in Touch",
+    "titleLineTwo": "With us",
+    "titleAccent": "Today",
+    "description": "Empowering developers to write better code, ship faster, and perform smarter. From first commit to final deploy."
+  },
+  "cards": {
+    "message": {
+      "title": "Message Us",
+      "description": "Reach out for help with A8S, product guidance, or deployment questions whenever you need support."
+    },
+    "call": {
+      "title": "Call Us",
+      "description": "Speak directly with our team for faster onboarding help, technical direction, or partnership discussions."
+    },
+    "address": {
+      "title": "Address",
+      "description": "Visit our team, talk through your workflow, and explore how A8S can improve your delivery process."
+    }
+  },
+  "form": {
+    "title": "Contact Us",
+    "description": "Share a few details and our team will follow up with the best next step for your project.",
+    "fields": {
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "email": "Email",
+      "address": "Address"
+    },
+    "placeholders": {
+      "firstName": "Dara",
+      "lastName": "Kim",
+      "email": "dara@example.com",
+      "address": "Phnom Penh, Cambodia"
+    },
+    "send": "Send Message",
+    "privacy": "By submitting, I acknowledge that I consent and agree to the Privacy Policy.",
+    "mailSubject": "A8S Contact Request"
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "items": [
+      {
+        "question": "What is A8S (Autonomous)?",
+        "answer": "A8S is a DevOps platform that helps teams automatically build, deploy, and manage applications with far less manual work."
+      },
+      {
+        "question": "How does A8S simplify deployment?",
+        "answer": "It streamlines the path from repository to production with automated build steps, clearer release flow, GitOps-friendly delivery, and better visibility across deployments."
+      },
+      {
+        "question": "Do I need DevOps experience to use A8S?",
+        "answer": "No. A8S is designed for developers and product teams who want guided setup, consistent environments, and less infrastructure friction."
+      },
+      {
+        "question": "Can A8S scale my application automatically?",
+        "answer": "A8S helps teams prepare reliable release workflows, observability, and platform readiness so applications can scale with much more confidence."
+      },
+      {
+        "question": "How does A8S ensure system reliability?",
+        "answer": "It supports repeatable delivery, monitoring, rollback-friendly workflows, and production visibility that reduce manual mistakes and improve release confidence."
+      }
+    ]
+  }
+}
