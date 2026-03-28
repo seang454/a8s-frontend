@@ -4,6 +4,7 @@ import type { GuideSectionName, GuideStop } from "@/types/homePage";
 const guideSectionNames: GuideSectionName[] = [
   "hero",
   "tech-stack",
+  "services",
   "features",
   "how-it-works",
   "steps",
@@ -12,6 +13,7 @@ const guideSectionNames: GuideSectionName[] = [
 const guideSectionTweaks: Record<GuideSectionName, { x: number; y: number }> = {
   hero: { x: 0, y: 0 },
   "tech-stack": { x: -104, y: -132 },
+  services: { x: 38, y: -26 },
   features: { x: 42, y: -24 },
   "how-it-works": { x: -40, y: -28 },
   steps: { x: 42, y: -20 },
@@ -37,15 +39,19 @@ export function useHomeGuide() {
   }, []);
 
   const setFeaturesAnchorRef = useCallback((node: HTMLDivElement | null) => {
+    sectionAnchorRefs.current[2] = node;
+  }, []);
+
+  const setServicesAnchorRef = useCallback((node: HTMLDivElement | null) => {
     sectionAnchorRefs.current[1] = node;
   }, []);
 
   const setHowItWorksAnchorRef = useCallback((node: HTMLDivElement | null) => {
-    sectionAnchorRefs.current[2] = node;
+    sectionAnchorRefs.current[3] = node;
   }, []);
 
   const setStepsAnchorRef = useCallback((node: HTMLDivElement | null) => {
-    sectionAnchorRefs.current[3] = node;
+    sectionAnchorRefs.current[4] = node;
   }, []);
 
   useEffect(() => {
@@ -189,7 +195,7 @@ export function useHomeGuide() {
               rawProgress * rawProgress * (3 - 2 * rawProgress);
             const isTechStackBridge =
               guideSectionNames[index] === "tech-stack" &&
-              guideSectionNames[index + 1] === "features";
+              guideSectionNames[index + 1] === "services";
             const horizontalWindow = isTechStackBridge
               ? Math.min(Math.max((rawProgress - 0.08) / 0.18, 0), 1)
               : Math.min(Math.max((rawProgress - 0.34) / 0.32, 0), 1);
@@ -257,6 +263,7 @@ export function useHomeGuide() {
     activeGuideSection,
     guideTrackRef,
     setFeaturesAnchorRef,
+    setServicesAnchorRef,
     setHowItWorksAnchorRef,
     setStepsAnchorRef,
     setTechStackAnchorRef,

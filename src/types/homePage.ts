@@ -7,6 +7,7 @@ type GuideStop = {
 type GuideSectionName =
   | "hero"
   | "tech-stack"
+  | "services"
   | "features"
   | "how-it-works"
   | "steps";

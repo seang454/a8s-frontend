@@ -23,7 +23,8 @@
   },
   "guideMessages": {
     "hero": "Hi I'm Kon Neak. Push code I handle the deploy.",
-    "tech-stack": "This stack powers release automation, GitOps, and live monitoring with Prometheus and Grafana.",
+    "tech-stack": "This part shows the support-to-deploy flow and the production tooling behind A8S.",
+    "services": "This service section shows how we help with setup, CI/CD delivery, monitoring, and rollback support.",
     "features": "Manage projects, deployments, logs, monitoring, and settings.",
     "how-it-works": "This flow turns your repository into a live app.",
     "steps": "These four steps get your app live fast."
@@ -35,6 +36,29 @@
   "poweredStack": {
     "eyebrow": "Powered By",
     "title": "Production-grade tooling"
+  },
+  "servicesSection": {
+    "eyebrow": "Our Services",
+    "title": "Hands-on support around the stack",
+    "description": "We pair production-grade tooling with real delivery help so your team can launch faster, stabilize releases, and scale without adding DevOps drag.",
+    "cards": {
+      "platformSetup": {
+        "title": "Platform setup & migration",
+        "desc": "We onboard repositories, environments, domains, and secrets so your team can move from local builds to a production-ready release path with less operational friction."
+      },
+      "pipelineAutomation": {
+        "title": "CI/CD delivery automation",
+        "desc": "We design build, test, deploy, and rollback flows that turn every push into a clean, repeatable release pipeline."
+      },
+      "observability": {
+        "title": "Monitoring & release visibility",
+        "desc": "We configure dashboards, logs, and alerting so issues surface early and every deployment is easier to understand."
+      },
+      "recoverySupport": {
+        "title": "Security & rollback readiness",
+        "desc": "We help harden release workflows, organize image history, and keep recovery paths ready before production gets noisy."
+      }
+    }
   },
   "featuresSection": {
     "eyebrow": "Features",

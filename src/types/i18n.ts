@@ -3,6 +3,7 @@ import type {
   FeatureData,
   HeroCardData,
   HeroCardsCopy,
+  ServicesSectionCopy,
   StepData,
   StepsCopy,
 } from "@/types/homeData";
@@ -20,6 +21,7 @@ type LocaleContextValue = {
 type GuideSectionMessages = {
   hero: string;
   "tech-stack": string;
+  services: string;
   features: string;
   "how-it-works": string;
   steps: string;
@@ -71,6 +73,7 @@ type HomePageMessages = {
     eyebrow: string;
     title: string;
   };
+  servicesSection: ServicesSectionCopy;
   featuresSection: {
     eyebrow: string;
     title: string;

@@ -13,6 +13,7 @@ import {
   createGlassBorder,
   createGlassShadow,
   createGlassSurface,
+  mixWithTransparent,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -88,6 +89,446 @@ const poweredBoardCircuitNodes = [
   [725, 390],
   [1055, 390],
 ] as const;
+
+type ServiceVisualVariant = "stack" | "flow" | "observability" | "shield";
+
+const serviceCardMeta = [
+  {
+    key: "platformSetup",
+    accent: "#7c8cff",
+    variant: "stack",
+  },
+  {
+    key: "pipelineAutomation",
+    accent: brandColors.primary,
+    variant: "flow",
+  },
+  {
+    key: "observability",
+    accent: "#60a5fa",
+    variant: "observability",
+  },
+  {
+    key: "recoverySupport",
+    accent: "#a78bfa",
+    variant: "shield",
+  },
+] as const satisfies readonly {
+  key: "platformSetup" | "pipelineAutomation" | "observability" | "recoverySupport";
+  accent: string;
+  variant: ServiceVisualVariant;
+}[];
+
+function TechServiceVisual({
+  accent,
+  isPhone,
+  isMobile,
+  variant,
+}: {
+  accent: string;
+  isPhone: boolean;
+  isMobile: boolean;
+  variant: ServiceVisualVariant;
+}) {
+  const iconSize = isPhone ? 72 : isMobile ? 80 : 90;
+  const orbSize = isPhone ? 88 : isMobile ? 100 : 114;
+
+  if (variant === "stack") {
+    return (
+      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: "12% 14% 18%",
+            background: `radial-gradient(circle at 50% 26%, ${mixWithTransparent(accent, 0.22)} 0%, transparent 54%)`,
+            filter: "blur(10px)",
+          }}
+        />
+        {[0, 1, 2, 3].map((layer) => (
+          <div
+            key={`stack-layer-${layer}`}
+            style={{
+              position: "absolute",
+              left: "50%",
+              bottom: `${8 + layer * 18}px`,
+              width: `${88 - layer * 11}%`,
+              height: isPhone ? 18 : 20,
+              transform: "translateX(-50%) perspective(180px) rotateX(62deg)",
+              borderRadius: 999,
+              border: `1px solid ${mixWithTransparent(accent, 0.14)}`,
+              background: `linear-gradient(180deg, rgb(255 255 255 / ${0.02 + layer * 0.01}) 0%, transparent 100%)`,
+              boxShadow: layer === 3 ? `0 0 26px ${mixWithTransparent(accent, 0.32)}` : "none",
+            }}
+          />
+        ))}
+        <div
+          className="home-tech-service-visual-flicker"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: isPhone ? "33%" : "31%",
+            width: isPhone ? 136 : 164,
+            height: isPhone ? 18 : 20,
+            transform: "translateX(-50%)",
+            borderRadius: 999,
+            border: `2px solid ${mixWithTransparent(accent, 0.76)}`,
+            background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.24)} 0%, transparent 72%)`,
+            boxShadow: `0 0 30px ${mixWithTransparent(accent, 0.36)}`,
+          }}
+        />
+        <div
+          className="home-tech-service-visual-float"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: isPhone ? "10%" : "8%",
+            width: iconSize,
+            height: iconSize,
+            transform: "translateX(-50%)",
+            clipPath: "polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%)",
+            background: `linear-gradient(160deg, ${mixWithTransparent(accent, 0.9)} 0%, ${accent} 56%, ${mixWithTransparent(accent, 0.34)} 100%)`,
+            boxShadow: `0 14px 36px ${mixWithTransparent(accent, 0.32)}`,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <span
+              style={{
+                position: "relative",
+                display: "block",
+                width: isPhone ? 36 : 42,
+                height: isPhone ? 36 : 42,
+              }}
+            >
+              {[["50%", "18%"], ["20%", "64%"], ["80%", "64%"]].map(([left, top], index) => (
+                <span
+                  key={`stack-node-${index}`}
+                  style={{
+                    position: "absolute",
+                    left,
+                    top,
+                    width: isPhone ? 7 : 8,
+                    height: isPhone ? 7 : 8,
+                    transform: "translate(-50%, -50%)",
+                    borderRadius: "50%",
+                    background: "rgb(255 255 255 / .94)",
+                    boxShadow: "0 0 10px rgb(255 255 255 / .3)",
+                  }}
+                />
+              ))}
+              {[
+                { left: "50%", top: "30%", width: 2, height: isPhone ? 16 : 18, rotate: 0 },
+                { left: "34%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: -27 },
+                { left: "66%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: 27 },
+              ].map((line, index) => (
+                <span
+                  key={`stack-line-${index}`}
+                  style={{
+                    position: "absolute",
+                    left: line.left,
+                    top: line.top,
+                    width: line.width,
+                    height: line.height,
+                    transform: `translate(-50%, -50%) rotate(${line.rotate}deg)`,
+                    borderRadius: 999,
+                    background: "rgb(255 255 255 / .78)",
+                  }}
+                />
+              ))}
+            </span>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "flow") {
+    return (
+      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: "0 0 auto auto",
+            width: isPhone ? 120 : 164,
+            height: isPhone ? 88 : 110,
+            borderRadius: "0 0 0 100%",
+            background: `radial-gradient(circle at 10% 100%, ${mixWithTransparent(accent, 0.24)} 0%, transparent 70%)`,
+            filter: "blur(4px)",
+          }}
+        />
+        <svg
+          viewBox="0 0 320 170"
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+          }}
+        >
+          <path
+            d="M-12 120 C42 108, 78 130, 128 102 S226 62, 336 72"
+            fill="none"
+            stroke={mixWithTransparent(accent, 0.54)}
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="home-tech-service-visual-path"
+          />
+          <path
+            d="M-18 84 C34 74, 74 92, 124 74 S220 38, 334 46"
+            fill="none"
+            stroke={mixWithTransparent("#8b5cf6", 0.72)}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            className="home-tech-service-visual-path"
+            style={{ animationDelay: "0.35s" }}
+          />
+          {[
+            { cx: 146, cy: 97 },
+            { cx: 244, cy: 43 },
+          ].map((node, index) => (
+            <g key={`flow-node-${index}`} className="home-tech-service-visual-node">
+              <circle cx={node.cx} cy={node.cy} r="9" fill={mixWithTransparent(accent, 0.34)} />
+              <circle cx={node.cx} cy={node.cy} r="3.6" fill="rgb(255 255 255 / .92)" />
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  }
+
+  if (variant === "observability") {
+    return (
+      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+        <div
+          className="home-tech-service-visual-float"
+          style={{
+            position: "absolute",
+            left: "7%",
+            top: "14%",
+            width: "58%",
+            height: "62%",
+            borderRadius: isPhone ? 22 : 26,
+            border: `1px solid ${mixWithTransparent(accent, 0.18)}`,
+            background: `linear-gradient(180deg, rgb(255 255 255 / .035) 0%, rgb(255 255 255 / .01) 100%)`,
+            boxShadow: `0 18px 32px ${mixWithTransparent(accent, 0.1)}`,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              height: isPhone ? 24 : 28,
+              borderBottom: `1px solid ${mixWithTransparent(accent, 0.12)}`,
+              background: "rgb(255 255 255 / .02)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 12,
+              top: 10,
+              display: "flex",
+              gap: 6,
+            }}
+          >
+            {["#ef4444", "#f59e0b", "#22c55e"].map((dot) => (
+              <span
+                key={dot}
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: dot,
+                }}
+              />
+            ))}
+          </div>
+          <svg
+            viewBox="0 0 180 110"
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: isPhone ? "28px 12px 12px" : "32px 16px 16px",
+              width: "calc(100% - 32px)",
+              height: "calc(100% - 48px)",
+            }}
+          >
+            <path
+              d="M4 82 L40 68 L66 72 L94 34 L128 44 L170 18"
+              fill="none"
+              stroke={accent}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="home-tech-service-visual-path"
+            />
+            {[
+              [40, 68],
+              [94, 34],
+              [170, 18],
+            ].map(([cx, cy], index) => (
+              <g key={`observe-node-${index}`} className="home-tech-service-visual-node">
+                <circle cx={cx} cy={cy} r="7.5" fill={mixWithTransparent(accent, 0.28)} />
+                <circle cx={cx} cy={cy} r="3.2" fill="rgb(255 255 255 / .94)" />
+              </g>
+            ))}
+          </svg>
+        </div>
+        <div
+          className="home-tech-service-visual-pulse"
+          style={{
+            position: "absolute",
+            right: "8%",
+            top: "18%",
+            width: orbSize,
+            height: orbSize,
+            borderRadius: "50%",
+            background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.32)} 0%, transparent 68%)`,
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              width: "100%",
+              height: "100%",
+              borderRadius: "50%",
+              border: `1px solid ${mixWithTransparent(accent, 0.22)}`,
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              width: "72%",
+              height: "72%",
+              borderRadius: "50%",
+              border: `1px solid ${mixWithTransparent(accent, 0.3)}`,
+            }}
+          />
+          <span
+            style={{
+              width: isPhone ? 10 : 12,
+              height: isPhone ? 10 : 12,
+              borderRadius: "50%",
+              background: accent,
+              boxShadow: `0 0 18px ${mixWithTransparent(accent, 0.42)}`,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: "7%",
+          top: "16%",
+          width: "50%",
+          height: "58%",
+          borderRadius: isPhone ? 24 : 28,
+          border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
+          background: `linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 100%)`,
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            height: isPhone ? 24 : 28,
+            borderBottom: `1px solid ${mixWithTransparent(accent, 0.1)}`,
+            background: "rgb(255 255 255 / .015)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: isPhone ? "44px 18px 18px" : "50px 22px 22px",
+            borderLeft: `1px solid ${mixWithTransparent(accent, 0.14)}`,
+            borderRight: `1px solid ${mixWithTransparent(accent, 0.08)}`,
+          }}
+        />
+      </div>
+      <div
+        className="home-tech-service-visual-float"
+        style={{
+          position: "absolute",
+          right: "8%",
+          top: "8%",
+          width: isPhone ? 122 : 142,
+          height: isPhone ? 122 : 142,
+          borderRadius: "50%",
+          background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.12)} 0%, transparent 72%)`,
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        <span
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+            borderRadius: "50%",
+            border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
+          }}
+        />
+        <span
+          style={{
+            position: "absolute",
+            width: "72%",
+            height: "72%",
+            borderRadius: "50%",
+            border: `2px solid ${mixWithTransparent(accent, 0.28)}`,
+            boxShadow: `0 0 24px ${mixWithTransparent(accent, 0.14)}`,
+          }}
+        />
+        <span
+          style={{
+            position: "relative",
+            width: isPhone ? 50 : 58,
+            height: isPhone ? 60 : 68,
+            clipPath: "polygon(50% 0%, 86% 17%, 86% 54%, 50% 100%, 14% 54%, 14% 17%)",
+            background: `linear-gradient(180deg, ${mixWithTransparent(accent, 0.92)} 0%, ${mixWithTransparent(accent, 0.34)} 100%)`,
+            boxShadow: `0 0 18px ${mixWithTransparent(accent, 0.28)}`,
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              width: isPhone ? 14 : 16,
+              height: isPhone ? 18 : 20,
+              transform: "translate(-50%, -50%)",
+              borderRadius: 999,
+              border: "2px solid rgb(255 255 255 / .88)",
+            }}
+          />
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function TechStackMark({
   name,
@@ -254,7 +695,11 @@ function TechStackMark({
   );
 }
 
-export function TechStack() {
+export function TechStack({
+  servicesAnchorRef,
+}: {
+  servicesAnchorRef?: (node: HTMLDivElement | null) => void;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, 0.18);
   const { messages } = useHomeI18n();
@@ -307,6 +752,33 @@ export function TechStack() {
   const edgeFadeWidth = isPhone ? 108 : isMobile ? 136 : isTablet ? 196 : 260;
   const marqueeIconPadding = isMobile ? 10 : 14;
   const marqueeIconSize = isMobile ? 36 : 44;
+  const serviceCardWidth = isPhone ? 286 : isMobile ? 320 : isTablet ? 352 : 378;
+  const serviceCardGap = isPhone ? 16 : isMobile ? 18 : 22;
+  const serviceVisualHeight = isPhone ? 176 : isMobile ? 188 : 206;
+  const serviceSectionGap = isPhone ? 44 : isMobile ? 54 : isTablet ? 64 : 76;
+  const serviceCardBackground =
+    theme === "light"
+      ? "linear-gradient(180deg, rgba(26, 25, 34, 0.95) 0%, rgba(11, 11, 18, 0.98) 100%)"
+      : "linear-gradient(180deg, rgba(16, 16, 26, 0.96) 0%, rgba(8, 8, 14, 0.98) 100%)";
+  const serviceCards = [
+    {
+      ...serviceCardMeta[0],
+      ...messages.servicesSection.cards.platformSetup,
+    },
+    {
+      ...serviceCardMeta[1],
+      ...messages.servicesSection.cards.pipelineAutomation,
+    },
+    {
+      ...serviceCardMeta[2],
+      ...messages.servicesSection.cards.observability,
+    },
+    {
+      ...serviceCardMeta[3],
+      ...messages.servicesSection.cards.recoverySupport,
+    },
+  ];
+  const serviceItems = [...serviceCards, ...serviceCards, ...serviceCards];
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -394,6 +866,218 @@ export function TechStack() {
           }
           50% {
             opacity: .92;
+          }
+        }
+
+        @keyframes home-tech-service-float {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-6px);
+          }
+        }
+
+        @keyframes home-tech-service-pulse {
+          0%, 100% {
+            opacity: .56;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.04);
+          }
+        }
+
+        @keyframes home-tech-service-flicker {
+          0%, 100% {
+            opacity: .52;
+            filter: brightness(.94);
+          }
+          50% {
+            opacity: 1;
+            filter: brightness(1.14);
+          }
+        }
+
+        @keyframes home-tech-service-path-shift {
+          0% {
+            stroke-dashoffset: 0;
+          }
+          100% {
+            stroke-dashoffset: -36;
+          }
+        }
+
+        @keyframes home-tech-services-marquee {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-33.333%);
+          }
+        }
+
+        .home-tech-services-shell {
+          opacity: 0;
+          transform: translate3d(0, 24px, 0) scale(.988);
+          filter: blur(10px);
+          transition:
+            opacity .68s cubic-bezier(.22, 1, .36, 1),
+            transform .68s cubic-bezier(.22, 1, .36, 1),
+            filter .68s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .home-tech-services-shell.is-visible {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: blur(0);
+        }
+
+        .home-tech-services-marquee {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .home-tech-services-track {
+          display: flex;
+          align-items: stretch;
+          gap: 22px;
+          width: max-content;
+          animation: home-tech-services-marquee 34s linear infinite;
+        }
+
+        .home-tech-services-marquee:hover .home-tech-services-track {
+          animation-play-state: paused;
+        }
+
+        .home-tech-services-marquee::before,
+        .home-tech-services-marquee::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          width: 48px;
+          z-index: 2;
+          pointer-events: none;
+        }
+
+        .home-tech-services-marquee::before {
+          left: 0;
+          background: linear-gradient(90deg, ${withThemeOpacity("background", 0.96)} 0%, transparent 100%);
+        }
+
+        .home-tech-services-marquee::after {
+          right: 0;
+          background: linear-gradient(270deg, ${withThemeOpacity("background", 0.96)} 0%, transparent 100%);
+        }
+
+        .home-tech-service-card {
+          position: relative;
+          flex: 0 0 auto;
+          scroll-snap-align: start;
+          scroll-snap-stop: always;
+          overflow: hidden;
+          isolation: isolate;
+          opacity: 0;
+          transform: translate3d(0, 24px, 0) scale(.975);
+          transition:
+            opacity .58s cubic-bezier(.22, 1, .36, 1),
+            transform .58s cubic-bezier(.22, 1, .36, 1),
+            border-color .3s ease,
+            box-shadow .3s ease;
+        }
+
+        .home-tech-services-shell.is-visible .home-tech-service-card {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .home-tech-services-shell.is-visible .home-tech-service-card:nth-child(1) {
+          transition-delay: .08s;
+        }
+
+        .home-tech-services-shell.is-visible .home-tech-service-card:nth-child(2) {
+          transition-delay: .14s;
+        }
+
+        .home-tech-services-shell.is-visible .home-tech-service-card:nth-child(3) {
+          transition-delay: .2s;
+        }
+
+        .home-tech-services-shell.is-visible .home-tech-service-card:nth-child(4) {
+          transition-delay: .26s;
+        }
+
+        .home-tech-service-card::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background:
+            radial-gradient(circle at 84% 0%, color-mix(in srgb, var(--service-accent) 22%, transparent) 0%, transparent 42%),
+            radial-gradient(circle at 12% 100%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 34%),
+            linear-gradient(180deg, rgb(255 255 255 / .04) 0%, transparent 24%, transparent 100%);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .home-tech-service-card::after {
+          content: "";
+          position: absolute;
+          inset: 1px;
+          border-radius: calc(var(--radius-2xl) - 1px);
+          border: 1px solid rgb(255 255 255 / .05);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .home-tech-service-card > * {
+          position: relative;
+          z-index: 1;
+        }
+
+        .home-tech-service-visual-float {
+          animation: home-tech-service-float 4.8s ease-in-out infinite;
+        }
+
+        .home-tech-service-visual-pulse,
+        .home-tech-service-visual-node {
+          animation: home-tech-service-pulse 3.4s ease-in-out infinite;
+          transform-origin: center;
+        }
+
+        .home-tech-service-visual-flicker {
+          animation: home-tech-service-flicker 3.8s ease-in-out infinite;
+        }
+
+        .home-tech-service-visual-path {
+          stroke-dasharray: 10 14;
+          animation:
+            home-tech-service-path-shift 5.2s linear infinite,
+            home-tech-service-flicker 3.8s ease-in-out infinite;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          .home-tech-service-card:hover {
+            transform: translateY(-8px);
+            border-color: color-mix(in srgb, var(--service-accent) 36%, transparent) !important;
+            box-shadow: 0 26px 54px rgb(0 0 0 / .42);
+          }
+
+          .home-tech-service-card:hover .home-tech-service-visual-stage {
+            transform: translateY(-4px) scale(1.02);
+            border-color: color-mix(in srgb, var(--service-accent) 26%, transparent);
+            box-shadow: 0 18px 34px color-mix(in srgb, var(--service-accent) 12%, transparent);
+          }
+
+          .home-tech-service-card:hover .home-tech-service-title {
+            color: color-mix(in srgb, white 92%, var(--service-accent) 8%);
+            letter-spacing: -0.05em;
+          }
+
+          .home-tech-service-card:hover .home-tech-service-copy {
+            color: rgb(255 255 255 / .82);
           }
         }
 
@@ -656,6 +1340,14 @@ export function TechStack() {
         }
 
         @media (prefers-reduced-motion: reduce) {
+          .home-tech-services-shell,
+          .home-tech-services-track,
+          .home-tech-service-card,
+          .home-tech-service-visual-float,
+          .home-tech-service-visual-pulse,
+          .home-tech-service-visual-node,
+          .home-tech-service-visual-flicker,
+          .home-tech-service-visual-path,
           .home-tech-powered-board,
           .home-tech-powered-card-wrap,
           .home-tech-powered-card,
@@ -880,7 +1572,7 @@ export function TechStack() {
           style={{
             padding: headingPadding,
             marginTop: isPhone ? 54 : isMobile ? 62 : isTablet ? 74 : 86,
-            marginBottom: isPhone ? 28 : isMobile ? 36 : 44,
+            marginBottom: isPhone ? 22 : isMobile ? 28 : 34,
             textAlign: "center",
           }}
         >
@@ -1226,6 +1918,149 @@ export function TechStack() {
                 </article>
               </div>
             ))}
+          </div>
+        </div>
+
+        <div
+          className={`home-tech-services-shell${inView ? " is-visible" : ""}`}
+          style={{
+            marginTop: serviceSectionGap,
+            position: "relative",
+          }}
+        >
+          <div
+            ref={servicesAnchorRef}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: isPhone ? 0 : isMobile ? 0 : 132,
+              right: isPhone ? 0 : isMobile ? 0 : 48,
+              width: 220,
+              height: 220,
+              pointerEvents: "none",
+              opacity: 0,
+            }}
+          />
+          <div
+            style={{
+              padding: headingPadding,
+              marginBottom: isPhone ? 22 : isMobile ? 26 : 30,
+              display: "grid",
+              gap: 12,
+              maxWidth: isPhone ? "100%" : 760,
+              marginInline: "auto",
+              textAlign: "center",
+              justifyItems: "center",
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                color: brandColors.primary,
+                ...typography.eyebrow,
+              }}
+            >
+              <LocalizedText text={messages.servicesSection.eyebrow} />
+            </p>
+            <h3
+              style={{
+                margin: 0,
+                color: themeColors.text,
+                ...typography.cardTitle,
+                fontSize: isPhone ? 26 : isMobile ? 30 : 38,
+                lineHeight: isPhone ? 1.18 : 1.12,
+                letterSpacing: "-0.04em",
+                textWrap: "balance",
+              }}
+            >
+              <LocalizedText text={messages.servicesSection.title} />
+            </h3>
+          </div>
+
+          <div
+            className="home-tech-services-marquee"
+            style={{
+              padding: "8px 0",
+            }}
+          >
+            <div
+              className="home-tech-services-track"
+              style={{
+                gap: serviceCardGap,
+                paddingInline: isPhone ? 6 : 10,
+              }}
+            >
+              {serviceItems.map((card, index) => (
+              <article
+                key={`${card.key}-${index}`}
+                className="home-tech-service-card"
+                aria-hidden={index >= serviceCards.length ? true : undefined}
+                style={{
+                  ["--service-accent" as string]: card.accent,
+                  width: serviceCardWidth,
+                  minWidth: serviceCardWidth,
+                  borderRadius: "var(--radius-2xl)",
+                  border: `1px solid ${mixWithTransparent(card.accent, 0.18)}`,
+                  background: serviceCardBackground,
+                  boxShadow: "0 18px 42px rgb(0 0 0 / .34)",
+                  padding: isPhone ? "18px 18px 20px" : isMobile ? "20px 20px 22px" : "24px 24px 26px",
+                }}
+              >
+                <div
+                  className="home-tech-service-visual-stage"
+                  style={{
+                    height: serviceVisualHeight,
+                    marginBottom: isPhone ? 18 : 22,
+                    borderRadius: isPhone ? 22 : 26,
+                    border: `1px solid ${mixWithTransparent(card.accent, 0.12)}`,
+                    background:
+                      "linear-gradient(180deg, rgb(255 255 255 / .025) 0%, rgb(255 255 255 / .008) 100%)",
+                    overflow: "hidden",
+                    transition:
+                      "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease",
+                  }}
+                >
+                  <TechServiceVisual
+                    accent={card.accent}
+                    isPhone={isPhone}
+                    isMobile={isMobile}
+                    variant={card.variant}
+                  />
+                </div>
+
+                <div style={{ display: "grid", gap: isPhone ? 10 : 12 }}>
+                  <h3
+                    className="home-tech-service-title"
+                    style={{
+                      margin: 0,
+                      color: "rgb(255 255 255 / .96)",
+                      ...typography.cardTitle,
+                      fontSize: isPhone ? 24 : isMobile ? 28 : 32,
+                      lineHeight: isPhone ? 1.18 : 1.14,
+                      letterSpacing: "-0.045em",
+                      textWrap: "balance",
+                      transition: "color .28s ease, letter-spacing .28s ease",
+                    }}
+                  >
+                    <LocalizedText text={card.title} />
+                  </h3>
+                  <p
+                    className="home-tech-service-copy"
+                    style={{
+                      margin: 0,
+                      color: "rgb(255 255 255 / .72)",
+                      ...typography.body,
+                      fontSize: isPhone ? 15 : undefined,
+                      textWrap: "pretty",
+                      transition: "color .28s ease",
+                    }}
+                  >
+                    <LocalizedText text={card.desc} />
+                  </p>
+                </div>
+              </article>
+              ))}
+            </div>
           </div>
         </div>
       </div>

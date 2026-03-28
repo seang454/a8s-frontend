@@ -23,6 +23,7 @@ export function HomePageContent() {
     activeGuideSection,
     guideTrackRef,
     setFeaturesAnchorRef,
+    setServicesAnchorRef,
     setHowItWorksAnchorRef,
     setStepsAnchorRef,
     setTechStackAnchorRef,
@@ -92,7 +93,7 @@ export function HomePageContent() {
               className="home-guide-section-anchor home-guide-section-anchor-tech-stack"
               aria-hidden="true"
             />
-            <TechStack />
+            <TechStack servicesAnchorRef={setServicesAnchorRef} />
           </div>
 
           <SectionDivider color={withBrandOpacity("primary", 0.2)} />

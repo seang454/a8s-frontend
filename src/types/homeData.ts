@@ -17,6 +17,23 @@ type PoweredStackItem = {
   desktopRow?: string;
 };
 
+type ServiceCardCopy = {
+  title: string;
+  desc: string;
+};
+
+type ServicesSectionCopy = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  cards: {
+    platformSetup: ServiceCardCopy;
+    pipelineAutomation: ServiceCardCopy;
+    observability: ServiceCardCopy;
+    recoverySupport: ServiceCardCopy;
+  };
+};
+
 type HomeIconKey =
   | "folder-kanban"
   | "git-branch"
@@ -157,6 +174,8 @@ export type {
   HeroCardsCopy,
   HomeIconKey,
   PoweredStackItem,
+  ServiceCardCopy,
+  ServicesSectionCopy,
   StepData,
   StepsCopy,
   TechStackItem,

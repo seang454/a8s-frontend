@@ -23,7 +23,8 @@
   },
   "guideMessages": {
     "hero": "សួស្តី ខ្ញុំឈ្មោះ Kon Neak។ Push code មក ខ្ញុំជួយ deploy ឲ្យ។",
-    "tech-stack": "Stack នេះជាថាមពលសម្រាប់ release automation, GitOps និង live monitoring ដោយ Prometheus និង Grafana។",
+    "tech-stack": "ផ្នែកនេះបង្ហាញពី flow គាំទ្រដល់ deploy និងឧបករណ៍ production ដែលនៅពីក្រោយ A8S។",
+    "services": "ផ្នែកសេវាកម្មនេះបង្ហាញពីរបៀបដែលយើងជួយលើ setup, CI/CD delivery, monitoring និង rollback support។",
     "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings បាននៅទីតាំងតែមួយ",
     "how-it-works": "Flow នេះបម្លែង repository របស់អ្នកទៅជាកម្មវិធីដែលអាចប្រើបានពិត",
     "steps": "៤ ជំហាននេះជួយឲ្យកម្មវិធីរបស់អ្នក live បានលឿន"
@@ -35,6 +36,29 @@
   "poweredStack": {
     "eyebrow": "Powered By",
     "title": "សាងសង់លើមូលដ្ឋាននៃឧបករណ៍លឿន និងត្រៀមខ្លួនសម្រាប់ production"
+  },
+  "servicesSection": {
+    "eyebrow": "សេវាកម្មរបស់យើង",
+    "title": "ការគាំទ្រដោយដៃជុំវិញ stack ទាំងមូល",
+    "description": "យើងភ្ជាប់ឧបករណ៍សម្រាប់ production ជាមួយការគាំទ្រការដាក់ដំណើរការពិត ដើម្បីឲ្យក្រុមរបស់អ្នក launch លឿន ស្ថេរភាពកាន់តែល្អ និងអាច scale បានដោយមិនបន្ថែមបន្ទុក DevOps ច្រើន។",
+    "cards": {
+      "platformSetup": {
+        "title": "រៀបចំ Platform និងផ្លាស់ទីប្រព័ន្ធ",
+        "desc": "យើងជួយភ្ជាប់ repository, environment, domain និង secret ដើម្បីឲ្យក្រុមរបស់អ្នកចេញពី local build ទៅកាន់ផ្លូវ deploy សម្រាប់ production បានរលូនជាងមុន។"
+      },
+      "pipelineAutomation": {
+        "title": "ស្វ័យប្រវត្តិកម្ម CI/CD",
+        "desc": "យើងរៀបចំ flow សម្រាប់ build, test, deploy និង rollback ដើម្បីឲ្យរាល់ push ក្លាយជាការចេញ release ដែលស្អាត និងអាចធ្វើម្តងហើយម្តងទៀតបាន។"
+      },
+      "observability": {
+        "title": "Monitoring និងមើលឃើញ release",
+        "desc": "យើងកំណត់ dashboard, logs និង alerting ដើម្បីឲ្យបញ្ហាត្រូវបានឃើញឆាប់ និងការដាក់ដំណើរការនីមួយៗងាយស្រួលតាមដាន។"
+      },
+      "recoverySupport": {
+        "title": "សុវត្ថិភាព និងការត្រៀម rollback",
+        "desc": "យើងជួយពង្រឹង workflow សម្រាប់ release រៀបចំ image history ឲ្យមានរបៀប និងត្រៀមផ្លូវស្ដារឡើងវិញមុនពេល production មានបញ្ហា។"
+      }
+    }
   },
   "featuresSection": {
     "eyebrow": "មុខងារ",
