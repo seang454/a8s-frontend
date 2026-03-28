@@ -8,43 +8,37 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  getLocaleHtmlLang,
+  LOCALE_COOKIE_KEY,
+  LOCALE_STORAGE_KEY,
+} from "@/lib/appPreferences";
 import type { AppLocale, LocaleContextValue } from "@/types/i18n";
-
-const LOCALE_STORAGE_KEY = "autonomous-locale";
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function applyLocale(locale: AppLocale) {
-  document.documentElement.lang = locale === "KH" ? "km" : "en";
+  document.documentElement.lang = getLocaleHtmlLang(locale);
+  document.documentElement.dataset.locale = locale;
 }
 
-function isLocale(value: string | null): value is AppLocale {
-  return value === "EN" || value === "KH";
+function persistLocale(locale: AppLocale) {
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  document.cookie = `${LOCALE_COOKIE_KEY}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<AppLocale>("EN");
-
-  useEffect(() => {
-    const storedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    let frameId = 0;
-
-    if (isLocale(storedLocale)) {
-      frameId = window.requestAnimationFrame(() => {
-        setLocaleState(storedLocale);
-      });
-    }
-
-    return () => {
-      if (frameId) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
-  }, []);
+export function LocaleProvider({
+  children,
+  initialLocale = "EN",
+}: {
+  children: ReactNode;
+  initialLocale?: AppLocale;
+}) {
+  const [locale, setLocaleState] = useState<AppLocale>(initialLocale);
 
   useEffect(() => {
     applyLocale(locale);
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    persistLocale(locale);
   }, [locale]);
 
   const value = useMemo<LocaleContextValue>(

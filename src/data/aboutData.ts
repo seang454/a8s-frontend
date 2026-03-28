@@ -327,6 +327,8 @@ export const impactStats: AboutImpactStat[] = [
 export const storyCards: AboutStoryCard[] = [
   {
     title: "Our History",
+    eyebrow: "Origin Story",
+    chips: ["Student-built", "From pain to platform"],
     description:
       "We built A8S because we felt that pain deep in our souls and knew there had to be a better way.",
     detail:
@@ -336,6 +338,8 @@ export const storyCards: AboutStoryCard[] = [
   },
   {
     title: "Our Vision",
+    eyebrow: "Future Flow",
+    chips: ["Invisible boundary", "Single-click launch"],
     description:
       "At A8S, we envision a world where the boundary between development and deployment is invisible.",
     detail:
@@ -346,6 +350,8 @@ export const storyCards: AboutStoryCard[] = [
   },
   {
     title: "Our Mission",
+    eyebrow: "Core Purpose",
+    chips: ["Automation-first", "Built to scale"],
     description:
       "To empower developers by removing the friction between code and production.",
     detail:

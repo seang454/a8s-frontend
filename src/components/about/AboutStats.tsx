@@ -3,8 +3,8 @@
 import { useRef } from "react";
 import { Sparkles } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { impactStats } from "@/data/aboutData";
 import { useInView } from "@/hooks/useInView";
 import {
   brandGradients,
@@ -14,6 +14,7 @@ import {
 import { fontWeights, typography } from "@/styles/typography";
 
 export function AboutStats() {
+  const { about } = useAboutI18n();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
   const isTablet = viewportWidth < 960;
@@ -55,12 +56,12 @@ export function AboutStats() {
               color: "transparent",
               ...typography.title,
               fontSize: isPhone ? 30 : isMobile ? 34 : isTablet ? 44 : 52,
-              lineHeight: isPhone ? 1.06 : isMobile ? 1.02 : 0.98,
+              lineHeight: isPhone ? 1.18 : isMobile ? 1.14 : isTablet ? 1.1 : 1.06,
               letterSpacing: "-0.05em",
               fontWeight: fontWeights.black,
             }}
           >
-            <LocalizedText text="Hey There! We're A8S" />
+            <LocalizedText text={about.stats.heading} />
           </h2>
           <p
             style={{
@@ -72,7 +73,7 @@ export function AboutStats() {
               lineHeight: 1.65,
             }}
           >
-            <LocalizedText text="the next generation of cloud-native development. We believe that developers should spend their time building world-changing applications, not wrestling with infrastructure. Our platform bridges the gap between code and production, providing a fully automated, self-service environment that empowers teams to deploy with confidence and scale without limits." />
+            <LocalizedText text={about.stats.description} />
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export function AboutStats() {
             gap: isPhone ? 10 : isMobile ? 12 : isTablet ? 16 : 18,
           }}
         >
-          {impactStats.map((stat, index) => (
+          {about.impactStats.map((stat, index) => (
             <div
               key={stat.label}
               className={

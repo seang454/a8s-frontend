@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
+import { useTheme } from "@/hooks/useTheme";
 import type { AboutHeroMemberCardProps } from "@/types/about";
-import { withThemeOpacity } from "@/styles/colors";
+import { themeColors, withThemeOpacity } from "@/styles/colors";
 import { fontWeights } from "@/styles/typography";
 import {
   getAboutHeroCardMetrics,
@@ -19,9 +21,24 @@ export function AboutHeroMemberCard({
   onSelect,
 }: AboutHeroMemberCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { theme } = useTheme();
   const initials = getAboutHeroInitials(person.name);
   const imageBaseScale = person.imageScale ?? 1.03;
   const imageHoverScale = Number((imageBaseScale + 0.06).toFixed(3));
+  const isLightTheme = theme === "light";
+  const imageFilter = isLightTheme
+    ? "saturate(0.86) brightness(0.9) contrast(1.02)"
+    : "saturate(0.76) brightness(0.76) contrast(1.04)";
+  const overlayBackground = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0)} 0%, ${withThemeOpacity("surface", 0.04)} 40%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`
+    : "linear-gradient(180deg, rgb(8 8 14 / 0.12) 0%, rgb(8 8 14 / 0.28) 42%, rgb(8 8 14 / 0.84) 100%)";
+  const nameColor = isLightTheme ? themeColors.text : "#ffffff";
+  const nameShadow = isLightTheme
+    ? `0 8px 18px ${withThemeOpacity("shadow", 0.08)}`
+    : "0 6px 18px rgb(0 0 0 / 0.34)";
+  const roleShadow = isLightTheme
+    ? `0 6px 14px ${withThemeOpacity("shadow", 0.06)}`
+    : "0 4px 14px rgb(0 0 0 / 0.24)";
   const { width, height, shift } = getAboutHeroCardMetrics(
     index,
     isMobile,
@@ -70,7 +87,7 @@ export function AboutHeroMemberCard({
           style={{
             objectFit: "cover",
             objectPosition: person.imagePosition ?? "center",
-            filter: "saturate(0.76) brightness(0.76) contrast(1.04)",
+            filter: imageFilter,
             transform: `scale(${imageBaseScale})`,
             ["--about-editorial-image-hover-scale" as string]: String(
               imageHoverScale,
@@ -104,8 +121,7 @@ export function AboutHeroMemberCard({
         style={{
           position: "absolute",
           inset: 0,
-          background:
-            "linear-gradient(180deg, rgb(8 8 14 / 0.12) 0%, rgb(8 8 14 / 0.28) 42%, rgb(8 8 14 / 0.84) 100%)",
+          background: overlayBackground,
           pointerEvents: "none",
         }}
       />
@@ -167,19 +183,22 @@ export function AboutHeroMemberCard({
       >
         <div
           style={{
-            color: "#ffffff",
+            color: nameColor,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: Math.max(13, width * 0.135),
-            lineHeight: 1.02,
+            lineHeight: 1.14,
             fontWeight: fontWeights.bold,
             letterSpacing: "-0.02em",
-            textShadow: "0 6px 18px rgb(0 0 0 / 0.34)",
-            whiteSpace: "nowrap",
+            textShadow: nameShadow,
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: 2,
+            minHeight: "2.28em",
             overflow: "hidden",
-            textOverflow: "ellipsis",
+            textWrap: "balance",
           }}
         >
-          <span lang="en">{person.name}</span>
+          <LocalizedText text={person.name} />
         </div>
         <div
           style={{
@@ -191,10 +210,10 @@ export function AboutHeroMemberCard({
             fontWeight: fontWeights.semibold,
             letterSpacing: "0.12em",
             textTransform: "uppercase",
-            textShadow: "0 4px 14px rgb(0 0 0 / 0.24)",
+            textShadow: roleShadow,
           }}
         >
-          <span lang="en">{person.role}</span>
+          <LocalizedText text={person.role} />
         </div>
       </div>
     </button>

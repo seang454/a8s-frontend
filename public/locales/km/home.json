@@ -1,22 +1,28 @@
 {
   "locale": {
-    "switchLabel": "ប្ដូរភាសា"
+    "switchLabel": "ប្ដូរភាសា",
+    "currentLabel": "ភាសាបច្ចុប្បន្ន"
+  },
+  "theme": {
+    "toggleLabel": "ប្ដូរ Light និង Dark mode"
   },
   "navbar": {
     "signIn": "ចូលគណនី",
     "getStarted": "ចាប់ផ្តើម",
-    "allFeatures": "មុខងារទាំងអស់"
+    "allFeatures": "មុខងារទាំងអស់",
+    "openMenu": "បើកម៉ឺនុយរុករក",
+    "closeMenu": "បិទម៉ឺនុយរុករក"
   },
   "hero": {
     "badge": "វេទិកា deploy ដោយមិនចាំបាច់កំណត់ស្មុគស្មាញ",
-    "headline": ["Push.", "Deploy.", "Done."],
+    "headline": ["Push", "Deploy", "Done"],
     "descriptionAfterBrand": "ស្វ័យប្រវត្តិកម្ម pipeline ទាំងមូលរបស់អ្នក ចាប់ពី git push ដល់ production ក្នុងរយៈពេលតិចជាង 20 វិនាទី មិនចាំបាច់កំណត់ស្មុគស្មាញ អាច rollback ឆ្លាតវៃ បង្កើតសម្រាប់ក្រុមដែល ship លឿន",
     "getStarted": "ចាប់ផ្តើម",
     "viewDocs": "មើលឯកសារ",
-    "mascotGreeting": "សួស្តី!"
+    "mascotGreeting": "សួស្តី ខ្ញុំឈ្មោះ Kon Neak"
   },
   "guideMessages": {
-    "hero": "Push code របស់អ្នក ខ្ញុំជួយ deploy ឲ្យ",
+    "hero": "សួស្តី ខ្ញុំឈ្មោះ Kon Neak។ Push code មក ខ្ញុំជួយ deploy ឲ្យ។",
     "tech-stack": "Stack នេះជាថាមពលសម្រាប់ release automation, GitOps និង live monitoring ដោយ Prometheus និង Grafana។",
     "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings បាននៅទីតាំងតែមួយ",
     "how-it-works": "Flow នេះបម្លែង repository របស់អ្នកទៅជាកម្មវិធីដែលអាចប្រើបានពិត",

@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, Zap } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";

@@ -3,14 +3,20 @@
 import Image from "next/image";
 import { X } from "lucide-react";
 import { GuideMascot } from "@/components/home";
+import { LocalizedText } from "@/components/LocalizedText";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
+import { useTheme } from "@/hooks/useTheme";
+import { formatCopy } from "@/lib/i18n/formatCopy";
 import type { AboutHeroSpotlightPanelProps } from "@/types/about";
-import { brandColors, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import {
+  brandColors,
+  themeColors,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 import {
-  getAboutHeroGreeting,
   getAboutHeroInitials,
-  getAboutHeroLane,
-  getAboutHeroSummary,
 } from "./aboutHeroUtils";
 
 export function AboutHeroSpotlightPanel({
@@ -21,10 +27,51 @@ export function AboutHeroSpotlightPanel({
   isTablet,
   onClose,
 }: AboutHeroSpotlightPanelProps) {
-  const lane = getAboutHeroLane(person);
-  const summary = getAboutHeroSummary(person);
-  const greetingText = getAboutHeroGreeting(person);
+  const { about } = useAboutI18n();
+  const { theme } = useTheme();
+  const lane = person.lane ?? person.role;
+  const isLightTheme = theme === "light";
+  const summary =
+    person.summary ??
+    formatCopy(about.ui.heroFallbackSummary, {
+      name: person.name,
+      role: person.role,
+    });
+  const greetingText = formatCopy(about.ui.heroGreeting, {
+    name: person.name,
+    role: person.role,
+  });
   const spotlightImageWidth = isMobile ? 132 : isTablet ? 140 : 184;
+  const memberIndex = String(position + 1).padStart(2, "0");
+  const totalLabel = String(total).padStart(2, "0");
+  const closeButtonBackground = isLightTheme
+    ? withThemeOpacity("surface", 0.92)
+    : withThemeOpacity("surfaceStrong", 0.58);
+  const portraitBadgeBackground = isLightTheme
+    ? withThemeOpacity("surface", 0.9)
+    : withThemeOpacity("surfaceStrong", 0.76);
+  const portraitBadgeColor = isLightTheme ? themeColors.text : "#ffffff";
+  const roleColor = isLightTheme ? withThemeOpacity("text", 0.62) : "#ffffff";
+  const spotlightTags = [
+    { key: "role", label: person.role, tone: "accent" as const },
+    { key: "team", label: about.ui.coreTeam, tone: "muted" as const },
+    {
+      key: "member",
+      label: `${about.ui.memberLabel} ${memberIndex}`,
+      tone: "accent" as const,
+    },
+  ];
+  const detailItems = [
+    { key: "role", label: about.ui.roleLabel, value: person.role },
+    ...(lane && lane !== person.role
+      ? [{ key: "lane", label: about.ui.currentLaneLabel, value: lane }]
+      : []),
+    {
+      key: "selected",
+      label: about.ui.selectedLabel,
+      value: `${memberIndex} / ${totalLabel}`,
+    },
+  ];
   const mascotCard = (
     <div
       className="about-editorial-mascot-card"
@@ -53,7 +100,7 @@ export function AboutHeroSpotlightPanel({
             color: withThemeOpacity("text", 0.54),
           }}
         >
-          <span lang="en">Mascot intro</span>
+          <LocalizedText text={about.ui.mascotIntro} />
         </div>
         <div
           style={{
@@ -64,7 +111,7 @@ export function AboutHeroSpotlightPanel({
             color: person.accent,
           }}
         >
-          <span lang="en">{person.role}</span>
+          <LocalizedText text={person.role} />
         </div>
       </div>
 
@@ -99,7 +146,7 @@ export function AboutHeroSpotlightPanel({
           textAlign: "center",
         }}
       >
-        <span lang="en">Click the mascot to replay the intro.</span>
+        <LocalizedText text={about.ui.clickMascotReplay} />
       </div>
     </div>
   );
@@ -176,7 +223,7 @@ export function AboutHeroSpotlightPanel({
       <button
         type="button"
         className="about-editorial-close"
-        aria-label="Close member spotlight"
+        aria-label={about.ui.closeMemberSpotlightLabel}
         onClick={onClose}
         style={{
           position: "absolute",
@@ -187,8 +234,8 @@ export function AboutHeroSpotlightPanel({
           height: isMobile ? 30 : 32,
           borderRadius: "999px",
           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-          background: withThemeOpacity("surfaceStrong", 0.58),
-          color: withThemeOpacity("text", 0.58),
+          background: closeButtonBackground,
+          color: withThemeOpacity("text", isLightTheme ? 0.7 : 0.58),
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -280,23 +327,26 @@ export function AboutHeroSpotlightPanel({
               justifyContent: "space-between",
               gap: 8,
             }}
-          >
-            <span
-              style={{
+            >
+              <span
+                style={{
                 padding: "5px 8px",
                 borderRadius: "999px",
-                background: withThemeOpacity("surfaceStrong", 0.76),
+                background: portraitBadgeBackground,
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                color: "#ffffff",
+                color: portraitBadgeColor,
                 ...typography.caption,
                 fontWeight: fontWeights.semibold,
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
                 backdropFilter: "blur(10px)",
                 WebkitBackdropFilter: "blur(10px)",
-              }}
-            >
-              <span lang="en">Selected</span>
+                boxShadow: isLightTheme
+                  ? `0 10px 20px ${withThemeOpacity("shadow", 0.08)}`
+                  : "none",
+                }}
+              >
+              <LocalizedText text={about.ui.selected} />
             </span>
             <span
               style={{
@@ -319,10 +369,9 @@ export function AboutHeroSpotlightPanel({
               gap: 8,
             }}
           >
-            {[person.role, "A8S Core Team", `Member ${String(position + 1).padStart(2, "0")}`].map(
-              (tag) => (
+            {spotlightTags.map((tag) => (
                 <span
-                  key={tag}
+                  key={tag.key}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -330,17 +379,17 @@ export function AboutHeroSpotlightPanel({
                     borderRadius: "999px",
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: withThemeOpacity("surface", 0.44),
-                    color: tag === "A8S Core Team" ? themeColors.textMuted : person.accent,
+                    color:
+                      tag.tone === "muted" ? themeColors.textMuted : person.accent,
                     ...typography.caption,
                     fontWeight: fontWeights.semibold,
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                   }}
                 >
-                  <span lang="en">{tag}</span>
+                  <LocalizedText text={tag.label} />
                 </span>
-              ),
-            )}
+              ))}
           </div>
 
           <div
@@ -349,28 +398,27 @@ export function AboutHeroSpotlightPanel({
               color: themeColors.text,
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 26 : isTablet ? 34 : 42,
-              lineHeight: 1.02,
+              lineHeight: 1.12,
               fontWeight: fontWeights.black,
               letterSpacing: "-0.05em",
             }}
           >
-            <span lang="en">{person.name}</span>
+            <LocalizedText text={person.name} />
           </div>
 
           <div
             style={{
               marginTop: 8,
-              color: "#ffffff",
+              color: roleColor,
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 12 : 13,
               lineHeight: 1.35,
               fontWeight: fontWeights.semibold,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              opacity: 0.92,
             }}
           >
-            <span lang="en">{person.role}</span>
+            <LocalizedText text={person.role} />
           </div>
 
           <p
@@ -383,7 +431,7 @@ export function AboutHeroSpotlightPanel({
               lineHeight: 1.72,
             }}
           >
-            <span lang="en">{summary}</span>
+            <LocalizedText text={summary} />
           </p>
 
           {isMobile ? (
@@ -407,16 +455,7 @@ export function AboutHeroSpotlightPanel({
             }}
           >
             {mascotCard}
-            {[
-              { label: "Role", value: person.role },
-              ...(lane && lane !== person.role
-                ? [{ label: "Current Lane", value: lane }]
-                : []),
-              {
-                label: "Selected",
-                value: `${String(position + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
-              },
-            ].map((item) => (
+            {detailItems.map((item) => (
               <div
                 key={item.label}
                 style={{
@@ -439,20 +478,20 @@ export function AboutHeroSpotlightPanel({
                     color: withThemeOpacity("text", 0.54),
                   }}
                 >
-                  <span lang="en">{item.label}</span>
+                  <LocalizedText text={item.label} />
                 </div>
                 <div
                   style={{
                     marginTop: 8,
                     fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-                    fontSize: item.label === "Selected" ? 24 : 18,
+                    fontSize: item.key === "selected" ? 24 : 18,
                     lineHeight: 1,
                     fontWeight: fontWeights.bold,
-                    color: item.label === "Current Lane" ? person.accent : themeColors.text,
-                    letterSpacing: item.label === "Selected" ? "-0.05em" : "-0.03em",
+                    color: item.key === "lane" ? person.accent : themeColors.text,
+                    letterSpacing: item.key === "selected" ? "-0.05em" : "-0.03em",
                   }}
                 >
-                  <span lang="en">{item.value}</span>
+                  <LocalizedText text={item.value} />
                 </div>
               </div>
             ))}
@@ -475,9 +514,9 @@ export function AboutHeroSpotlightPanel({
                 letterSpacing: "0.12em",
                 textTransform: "uppercase",
                 color: withThemeOpacity("text", 0.54),
-              }}
-            >
-              <span lang="en">Tap portraits to switch</span>
+            }}
+          >
+              <LocalizedText text={about.ui.tapPortraitsToSwitch} />
             </div>
             <div
               style={{
@@ -489,9 +528,7 @@ export function AboutHeroSpotlightPanel({
                 letterSpacing: "-0.04em",
               }}
             >
-              <span lang="en">
-                {String(position + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-              </span>
+              <span lang="en">{memberIndex} / {totalLabel}</span>
             </div>
           </div>
         )}

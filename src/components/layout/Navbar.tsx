@@ -169,7 +169,7 @@ export function Navbar() {
   const renderLanguageSwitcher = (mobile = false) => (
     <button
       type="button"
-      aria-label={`${messages.locale.switchLabel}. Current language ${locale}`}
+      aria-label={`${messages.locale.switchLabel}. ${messages.locale.currentLabel} ${locale}`}
       onClick={toggleLocale}
       style={{
         display: "inline-flex",
@@ -736,7 +736,7 @@ export function Navbar() {
             }}
           >
             <button
-              aria-label="Toggle theme"
+              aria-label={messages.theme.toggleLabel}
               onClick={toggleTheme}
               style={{
                 width: navbarControlSize,
@@ -856,7 +856,11 @@ export function Navbar() {
             ) : (
               <button
                 type="button"
-                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                aria-label={
+                  mobileMenuOpen
+                    ? messages.navbar.closeMenu
+                    : messages.navbar.openMenu
+                }
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((current) => !current)}
                 style={{

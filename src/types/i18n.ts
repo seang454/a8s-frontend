@@ -28,11 +28,17 @@ export type GuideSectionMessages = {
 export type SiteMessages = {
   locale: {
     switchLabel: string;
+    currentLabel: string;
+  };
+  theme: {
+    toggleLabel: string;
   };
   navbar: {
     signIn: string;
     getStarted: string;
     allFeatures: string;
+    openMenu: string;
+    closeMenu: string;
   };
   footer: {
     tagline: string;

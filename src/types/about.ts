@@ -23,6 +23,8 @@ export type AboutStoryIconKey = "history" | "vision" | "mission";
 
 export type AboutStoryCard = {
   title: string;
+  eyebrow: string;
+  chips: string[];
   description: string;
   detail: string;
   iconKey: AboutStoryIconKey;
@@ -51,4 +53,57 @@ export type AboutHeroSpotlightPanelProps = {
   isMobile: boolean;
   isTablet: boolean;
   onClose: () => void;
+};
+
+export type AboutPageHeroCopy = {
+  badge: string;
+  titleLead: string;
+  titleBrand: string;
+  subtitle: string;
+  membersLabel: string;
+  closeMemberSpotlightLabel: string;
+};
+
+export type AboutPageStatsCopy = {
+  heading: string;
+  description: string;
+};
+
+export type AboutPageSectionsCopy = {
+  mentorsTitle: string;
+  teamTitle: string;
+};
+
+export type AboutPageUICopy = {
+  mascotIntro: string;
+  clickMascotReplay: string;
+  selected: string;
+  coreTeam: string;
+  roleLabel: string;
+  currentLaneLabel: string;
+  selectedLabel: string;
+  tapPortraitsToSwitch: string;
+  mentorSpotlight: string;
+  mentorGuide: string;
+  closeMemberSpotlightLabel: string;
+  closeMentorSpotlightLabel: string;
+  memberLabel: string;
+  teamHoverGreeting: string;
+  mentorGreeting: string;
+  heroGreeting: string;
+  heroFallbackSummary: string;
+  mentorFallbackSummary: string;
+  mentorPanelFallbackSummary: string;
+};
+
+export type AboutPageCopy = {
+  hero: AboutPageHeroCopy;
+  stats: AboutPageStatsCopy;
+  sections: AboutPageSectionsCopy;
+  ui: AboutPageUICopy;
+  spotlightMembers: AboutPerson[];
+  mentorMembers: AboutPerson[];
+  teamMembers: AboutPerson[];
+  impactStats: AboutImpactStat[];
+  storyCards: AboutStoryCard[];
 };

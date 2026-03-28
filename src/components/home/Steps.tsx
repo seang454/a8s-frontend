@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useInView } from "../../hooks/useInView";

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
+import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { spotlightMembers } from "@/data/aboutData";
 import { brandColors, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 import { AboutHeroMemberCard } from "./AboutHeroMemberCard";
@@ -12,11 +13,15 @@ import { AboutHeroSpotlightPanel } from "./AboutHeroSpotlightPanel";
 import { AboutHeroStyles } from "./AboutHeroStyles";
 
 export function AboutHero() {
+  const { about } = useAboutI18n();
+  const { locale } = useLocale();
+  const spotlightMembers = about.spotlightMembers;
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 640;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
+  const isKhmer = locale === "KH";
   const total = spotlightMembers.length;
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
   const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
@@ -239,15 +244,15 @@ export function AboutHero() {
             />
             <Users size={14} />
             <span
-              lang="en"
               style={{
                 ...typography.caption,
                 fontWeight: fontWeights.semibold,
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
+                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
               }}
             >
-              IT Professional-ISTAD 1st generation
+              <LocalizedText text={about.hero.badge} />
             </span>
           </div>
 
@@ -255,10 +260,12 @@ export function AboutHero() {
             style={{
               margin: 0,
               color: themeColors.text,
-              fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+              fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
               fontWeight: fontWeights.black,
-              lineHeight: 0.9,
-              letterSpacing: "-0.06em",
+              lineHeight: isKhmer ? 1.14 : 0.98,
+              letterSpacing: isKhmer ? "-0.02em" : "-0.06em",
+              paddingTop: isKhmer ? "0.1em" : "0.02em",
+              paddingBottom: isKhmer ? "0.18em" : "0.06em",
               fontSize: isPhone
                 ? "clamp(42px, 13vw, 56px)"
                 : isMobile
@@ -270,16 +277,22 @@ export function AboutHero() {
           >
             <span
               className="about-editorial-title-word"
-              style={{ animationDelay: "0.18s" }}
-              lang="en"
+              style={{
+                animationDelay: "0.18s",
+                paddingTop: isKhmer ? "0.06em" : 0,
+                paddingBottom: isKhmer ? "0.08em" : 0,
+              }}
             >
-              About
+              <LocalizedText text={about.hero.titleLead} />
             </span>
             <span
               className="about-editorial-title-word"
               style={{
                 animationDelay: "0.32s",
                 marginLeft: "0.22em",
+                fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                paddingTop: isKhmer ? "0.06em" : 0,
+                paddingBottom: isKhmer ? "0.08em" : 0,
                 background: `linear-gradient(135deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
@@ -287,7 +300,7 @@ export function AboutHero() {
               }}
               lang="en"
             >
-              A8S
+              {about.hero.titleBrand}
             </span>
           </h1>
 
@@ -303,7 +316,7 @@ export function AboutHero() {
               animationDelay: "0.46s",
             }}
           >
-            <LocalizedText text="the next generation of cloud-native development." />
+            <LocalizedText text={about.hero.subtitle} />
           </p>
 
           <div
@@ -326,15 +339,16 @@ export function AboutHero() {
               }}
             />
             <span
-              lang="en"
               style={{
                 ...typography.caption,
                 fontWeight: fontWeights.semibold,
                 letterSpacing: "0.12em",
                 textTransform: "uppercase",
+                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
               }}
             >
-              {total} Members
+              <span lang="en">{total}</span>{" "}
+              <LocalizedText text={about.hero.membersLabel} />
             </span>
             <span
               aria-hidden="true"
@@ -400,7 +414,7 @@ export function AboutHero() {
                   ? "about-editorial-spotlight-backdrop is-exiting"
                   : "about-editorial-spotlight-backdrop"
               }
-              aria-label="Close member spotlight"
+              aria-label={about.hero.closeMemberSpotlightLabel}
               onClick={requestCloseSpotlight}
               style={{
                 position: "fixed",

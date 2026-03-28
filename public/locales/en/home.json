@@ -1,11 +1,17 @@
 {
   "locale": {
-    "switchLabel": "Switch language"
+    "switchLabel": "Switch language",
+    "currentLabel": "Current language"
+  },
+  "theme": {
+    "toggleLabel": "Toggle light and dark mode"
   },
   "navbar": {
     "signIn": "Sign in",
     "getStarted": "Get Started",
-    "allFeatures": "All Features"
+    "allFeatures": "All Features",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
   },
   "hero": {
     "badge": "Zero-config deployment platform",

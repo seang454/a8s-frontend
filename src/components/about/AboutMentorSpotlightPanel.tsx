@@ -4,6 +4,9 @@ import Image from "next/image";
 import { X } from "lucide-react";
 import { GuideMascot } from "@/components/home";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
+import { useTheme } from "@/hooks/useTheme";
+import { formatCopy } from "@/lib/i18n/formatCopy";
 import {
   brandColors,
   themeColors,
@@ -22,10 +25,6 @@ function getMentorInitials(name: string) {
     .join("");
 }
 
-function getMentorGreeting(person: AboutPerson) {
-  return `Meet ${person.name}. ${person.role} guiding A8S with sharper direction and stronger delivery.`;
-}
-
 export function AboutMentorSpotlightPanel({
   person,
   index,
@@ -39,8 +38,14 @@ export function AboutMentorSpotlightPanel({
   isTablet: boolean;
   onClose: () => void;
 }) {
+  const { about } = useAboutI18n();
+  const { theme } = useTheme();
   const portraitWidth = isMobile ? 132 : isTablet ? 172 : 216;
-  const greetingText = getMentorGreeting(person);
+  const isLightTheme = theme === "light";
+  const greetingText = formatCopy(about.ui.mentorGreeting, {
+    name: person.name,
+    role: person.role,
+  });
 
   return (
     <div
@@ -99,7 +104,7 @@ export function AboutMentorSpotlightPanel({
 
       <button
         type="button"
-        aria-label="Close mentor spotlight"
+        aria-label={about.ui.closeMentorSpotlightLabel}
         onClick={onClose}
         style={{
           position: "absolute",
@@ -110,8 +115,10 @@ export function AboutMentorSpotlightPanel({
           height: isMobile ? 30 : 32,
           borderRadius: "999px",
           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-          background: withThemeOpacity("surfaceStrong", 0.6),
-          color: withThemeOpacity("text", 0.62),
+          background: isLightTheme
+            ? withThemeOpacity("surface", 0.92)
+            : withThemeOpacity("surfaceStrong", 0.6),
+          color: withThemeOpacity("text", isLightTheme ? 0.7 : 0.62),
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -211,7 +218,7 @@ export function AboutMentorSpotlightPanel({
               gap: 8,
             }}
           >
-            {[person.role, person.lane ?? "Mentor Guide"].map((tag) => (
+            {[person.role, person.lane ?? about.ui.mentorGuide].map((tag) => (
               <span
                 key={tag}
                 style={{
@@ -242,7 +249,7 @@ export function AboutMentorSpotlightPanel({
                 color: themeColors.text,
                 ...typography.title,
                 fontSize: isMobile ? 30 : isTablet ? 38 : 44,
-                lineHeight: 1,
+                lineHeight: 1.12,
                 letterSpacing: "-0.04em",
               }}
             >
@@ -266,7 +273,7 @@ export function AboutMentorSpotlightPanel({
                   background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                 }}
               />
-              <span lang="en">Mentor spotlight</span>
+              <LocalizedText text={about.ui.mentorSpotlight} />
             </div>
           </div>
 
@@ -283,7 +290,9 @@ export function AboutMentorSpotlightPanel({
             <LocalizedText
               text={
                 person.summary ??
-                `${person.name} supports the A8S team with stronger direction, sharper feedback, and better delivery confidence.`
+                formatCopy(about.ui.mentorPanelFallbackSummary, {
+                  name: person.name,
+                })
               }
             />
           </p>
@@ -321,7 +330,7 @@ export function AboutMentorSpotlightPanel({
                   color: withThemeOpacity("text", 0.54),
                 }}
               >
-                <span lang="en">Mascot intro</span>
+                <LocalizedText text={about.ui.mascotIntro} />
               </div>
               <div
                 style={{
@@ -362,7 +371,7 @@ export function AboutMentorSpotlightPanel({
                 textAlign: "center",
               }}
             >
-              <span lang="en">Click the mascot to replay the intro.</span>
+              <LocalizedText text={about.ui.clickMascotReplay} />
             </div>
           </div>
         </div>

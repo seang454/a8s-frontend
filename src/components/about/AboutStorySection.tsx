@@ -3,9 +3,9 @@
 import { useRef } from "react";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { storyCards } from "@/data/aboutData";
 import {
   brandColors,
   brandGradients,
@@ -370,24 +370,6 @@ function FeatureStoryVisual({
   return <SupportFeatureVisual card={card} compact={compact} isPhone={isPhone} />;
 }
 
-const storyFeatureMeta: Record<
-  AboutStoryCard["iconKey"],
-  { eyebrow: string; chips: [string, string] }
-> = {
-  history: {
-    eyebrow: "Origin Story",
-    chips: ["Student-built", "From pain to platform"],
-  },
-  vision: {
-    eyebrow: "Future Flow",
-    chips: ["Invisible boundary", "Single-click launch"],
-  },
-  mission: {
-    eyebrow: "Core Purpose",
-    chips: ["Automation-first", "Built to scale"],
-  },
-};
-
 function StoryPanel({
   card,
   compact,
@@ -401,8 +383,6 @@ function StoryPanel({
   inView: boolean;
   index: number;
 }) {
-  const featureMeta = storyFeatureMeta[card.iconKey];
-
   return (
     <article
       className={
@@ -468,17 +448,17 @@ function StoryPanel({
             ...typography.eyebrow,
             letterSpacing: "0.12em",
           }}
-        >
-          <span
-            style={{
-              width: 8,
+          >
+            <span
+              style={{
+                width: 8,
               height: 8,
               borderRadius: "50%",
               background: brandColors.primary,
               boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.16)}`,
-            }}
-          />
-          <LocalizedText text={featureMeta.eyebrow} />
+              }}
+            />
+          <LocalizedText text={card.eyebrow} />
         </div>
 
         <h3
@@ -490,7 +470,7 @@ function StoryPanel({
             color: "transparent",
             ...typography.title,
             fontSize: compact ? (isPhone ? 30 : 36) : 60,
-            lineHeight: compact ? 1.02 : 0.95,
+            lineHeight: compact ? 1.16 : 1.08,
             letterSpacing: "-0.05em",
             fontWeight: fontWeights.black,
           }}
@@ -534,7 +514,7 @@ function StoryPanel({
             marginTop: compact ? 18 : 24,
           }}
         >
-          {featureMeta.chips.map((item) => (
+          {card.chips.map((item) => (
             <div
               key={item}
               className="about-story-feature-chip"
@@ -554,6 +534,7 @@ function StoryPanel({
 }
 
 export function AboutStorySection() {
+  const { about } = useAboutI18n();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 560;
   const useStack = viewportWidth >= 1200;
@@ -585,7 +566,7 @@ export function AboutStorySection() {
           topPadding="0px"
           bottomPadding="50vh"
         >
-          {storyCards.map((card, index) => (
+          {about.storyCards.map((card, index) => (
             <ScrollStackItem
               key={card.title}
               itemClassName="about-story-stack-item"
@@ -603,7 +584,7 @@ export function AboutStorySection() {
         </ScrollStack>
       ) : (
         <>
-          {storyCards.map((card, index) => (
+          {about.storyCards.map((card, index) => (
             <StoryPanel
               key={card.title}
               card={card}

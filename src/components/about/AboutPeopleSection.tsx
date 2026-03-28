@@ -4,8 +4,11 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { GuideMascot } from "@/components/home";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
+import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { formatCopy } from "@/lib/i18n/formatCopy";
 import {
   brandColors,
   themeColors,
@@ -102,7 +105,9 @@ function CircleAvatar({
   index: number;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { theme } = useTheme();
   const initials = getInitials(person.name);
+  const isLightTheme = theme === "light";
 
   return (
     <div
@@ -152,17 +157,17 @@ function CircleAvatar({
             <div
               style={{
                 position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#ffffff",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+                color: isLightTheme ? themeColors.text : "#ffffff",
                 fontFamily:
                   "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: Math.max(16, size * 0.22),
                 fontWeight: fontWeights.black,
                 letterSpacing: "0.08em",
-                background: `radial-gradient(circle at 50% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.56)} 100%)`,
+                background: `radial-gradient(circle at 50% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", isLightTheme ? 0.94 : 0.56)} 100%)`,
               }}
             >
               <span lang="en">{initials}</span>
@@ -211,12 +216,15 @@ function getSharedTeamFooterWidth(people: AboutPerson[], isMobile: boolean) {
     extraDockWidth;
 
   return Math.round(
-    Math.max(isMobile ? 280 : 388, Math.min(estimatedWidth, isMobile ? 330 : 436)),
+    Math.max(isMobile ? 292 : 408, Math.min(estimatedWidth, isMobile ? 360 : 520)),
   );
 }
 
-function getTeamHoverGreeting(person: AboutPerson) {
-  return `Meet ${person.name}. ${person.role} at A8S.`;
+function getTeamHoverGreeting(template: string, person: AboutPerson) {
+  return formatCopy(template, {
+    name: person.name,
+    role: person.role,
+  });
 }
 
 type TeamHoverMascotPosition = {
@@ -243,14 +251,33 @@ function TeamMemberCard({
   const [hoverPopupPlacement, setHoverPopupPlacement] =
     useState<TeamHoverMascotPosition | null>(null);
   const cardShellRef = useRef<HTMLDivElement>(null);
+  const { about } = useAboutI18n();
+  const { theme } = useTheme();
   const initials = getInitials(person.name);
   const socials: AboutPersonSocial[] = person.socials ?? [];
   const imageBaseScale = person.imageScale ?? 1;
   const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
   const resolvedFooterWidth =
     footerWidth + (featured ? (isMobile ? 18 : 32) : 0);
-  const hoverGreeting = getTeamHoverGreeting(person);
+  const hoverGreeting = getTeamHoverGreeting(about.ui.teamHoverGreeting, person);
   const showHoverMascot = !isMobile && isHovering;
+  const isLightTheme = theme === "light";
+  const teamImageFilter = isLightTheme
+    ? "saturate(.92) brightness(.92) contrast(1.02)"
+    : "saturate(.86) brightness(.76) contrast(1.04)";
+  const teamMediaOverlay = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.02)} 0%, ${withThemeOpacity("surface", 0)} 26%, ${withThemeOpacity("surface", 0.12)} 54%, ${withThemeOpacity("surface", 0.78)} 100%)`
+    : `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`;
+  const footerBackground = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.88)} 0%, ${withThemeOpacity("surfaceStrong", 0.76)} 100%)`
+    : withThemeOpacity("surfaceStrong", featured ? 0.48 : 0.42);
+  const footerTextColor = isLightTheme ? themeColors.text : "#ffffff";
+  const footerTextShadow = isLightTheme
+    ? `0 8px 18px ${withThemeOpacity("shadow", 0.08)}`
+    : `0 12px 30px ${withThemeOpacity("shadow", 0.38)}`;
+  const glassChipBackground = isLightTheme
+    ? withThemeOpacity("surface", 0.84)
+    : withThemeOpacity("surfaceStrong", 0.42);
 
   const updateHoverPopupPlacement = useCallback(() => {
     if (isMobile || !cardShellRef.current) {
@@ -407,7 +434,7 @@ function TeamMemberCard({
               style={{
                 objectFit: "cover",
                 objectPosition: person.imagePosition ?? "center",
-                filter: "saturate(.86) brightness(.76) contrast(1.04)",
+                filter: teamImageFilter,
                 transform: `scale(${imageBaseScale})`,
                 ["--about-team-card-image-hover-scale" as string]: String(
                   imageHoverScale,
@@ -425,7 +452,7 @@ function TeamMemberCard({
                 alignItems: "center",
                 justifyContent: "center",
                 background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
-                color: "#ffffff",
+                color: footerTextColor,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: featured ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
                 fontWeight: fontWeights.black,
@@ -440,7 +467,7 @@ function TeamMemberCard({
             style={{
               position: "absolute",
               inset: 0,
-              background: `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`,
+              background: teamMediaOverlay,
             }}
           />
 
@@ -490,7 +517,9 @@ function TeamMemberCard({
                 padding: "7px 10px",
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                background: withThemeOpacity("surfaceStrong", 0.34),
+                background: isLightTheme
+                  ? withThemeOpacity("surface", 0.84)
+                  : withThemeOpacity("surfaceStrong", 0.34),
                 backdropFilter: "blur(12px)",
                 WebkitBackdropFilter: "blur(12px)",
               }}
@@ -560,7 +589,7 @@ function TeamMemberCard({
                 padding: isMobile ? "10px 10px 9px" : "12px 12px 11px",
                 borderRadius: isMobile ? "16px" : "18px",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                background: withThemeOpacity("surfaceStrong", featured ? 0.48 : 0.42),
+                background: footerBackground,
                 backdropFilter: "blur(14px)",
                 WebkitBackdropFilter: "blur(14px)",
                 boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.14)}`,
@@ -570,21 +599,30 @@ function TeamMemberCard({
                 style={{
                   margin: 0,
                   maxWidth: "100%",
-                  color: "#ffffff",
-                  ...typography.title,
-                  fontSize: featured
-                    ? isMobile
-                      ? 22
+            color: footerTextColor,
+            ...typography.title,
+            fontSize: featured
+              ? isMobile
+                ? 22
                       : 26
-                    : isMobile
-                      ? 16
-                      : 18,
-                  lineHeight: 1,
+              : isMobile
+                ? 16
+                : 18,
+                  lineHeight: 1.14,
                   letterSpacing: "-0.04em",
-                  textShadow: `0 12px 30px ${withThemeOpacity("shadow", 0.38)}`,
-                  whiteSpace: "nowrap",
+                  textShadow: footerTextShadow,
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical",
+                  WebkitLineClamp: 2,
+                  minHeight: featured
+                    ? isMobile
+                      ? "2.28em"
+                      : "2.38em"
+                    : isMobile
+                      ? "2.3em"
+                      : "2.38em",
                   overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  textWrap: "balance",
                 }}
               >
                 <LocalizedText text={person.name} />
@@ -615,7 +653,7 @@ function TeamMemberCard({
                       height: isMobile ? 30 : featured ? 32 : 30,
                       borderRadius: "999px",
                       border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                      background: withThemeOpacity("surfaceStrong", 0.42),
+                      background: glassChipBackground,
                       color: themeColors.text,
                       textDecoration: "none",
                       backdropFilter: "blur(12px)",
@@ -676,11 +714,20 @@ function MentorFeatureCard({
   onSelect: () => void;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { about } = useAboutI18n();
+  const { theme } = useTheme();
   const initials = getInitials(person.name);
   const reverse = !isMobile && index % 2 === 1;
   const socials: AboutPersonSocial[] = person.socials ?? [];
   const imageBaseScale = person.imageScale ?? 1;
   const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
+  const isLightTheme = theme === "light";
+  const mentorMediaFrameBackground = isLightTheme
+    ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0)} 0%, ${withThemeOpacity("surface", 0.04)} 52%, ${withThemeOpacity("surface", 0.56)} 100%)`
+    : `linear-gradient(180deg, ${withThemeOpacity("background", 0)} 0%, ${withThemeOpacity("background", 0.06)} 52%, ${withThemeOpacity("background", 0.68)} 100%)`;
+  const mentorChipBackground = isLightTheme
+    ? withThemeOpacity("surface", 0.84)
+    : withThemeOpacity("surfaceStrong", 0.44);
 
   return (
     <article
@@ -692,7 +739,7 @@ function MentorFeatureCard({
       role="button"
       tabIndex={0}
       aria-expanded={isActive}
-      aria-label={`${person.name} mentor spotlight`}
+      aria-label={`${person.name} ${about.ui.mentorSpotlight}`}
       onClick={onSelect}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -741,7 +788,7 @@ function MentorFeatureCard({
           style={{
             position: "absolute",
             inset: 0,
-            background: `linear-gradient(180deg, ${withThemeOpacity("background", 0)} 0%, ${withThemeOpacity("background", 0.06)} 52%, ${withThemeOpacity("background", 0.68)} 100%)`,
+            background: mentorMediaFrameBackground,
             zIndex: 1,
           }}
         />
@@ -772,7 +819,7 @@ function MentorFeatureCard({
               alignItems: "center",
               justifyContent: "center",
               background: `radial-gradient(circle at 36% 26%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.8)} 76%)`,
-              color: "#ffffff",
+              color: isLightTheme ? themeColors.text : "#ffffff",
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 42 : 56,
               fontWeight: fontWeights.black,
@@ -887,11 +934,11 @@ function MentorFeatureCard({
                 overflow: "hidden",
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 2,
-                minHeight: isMobile ? "2em" : "2.08em",
+                minHeight: isMobile ? "2.28em" : "2.38em",
                 color: themeColors.text,
                 ...typography.title,
                 fontSize: isMobile ? "clamp(22px, 6.5vw, 28px)" : "clamp(24px, 2.1vw, 29px)",
-                lineHeight: 1.02,
+                lineHeight: 1.14,
                 letterSpacing: "-0.025em",
               }}
             >
@@ -934,7 +981,7 @@ function MentorFeatureCard({
             <LocalizedText
               text={
                 person.summary ??
-                "Guides the team with practical support, stronger decisions, and a clearer path toward better delivery."
+                about.ui.mentorFallbackSummary
               }
             />
           </p>
@@ -968,7 +1015,7 @@ function MentorFeatureCard({
                 height: 34,
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                background: withThemeOpacity("surfaceStrong", 0.44),
+                background: mentorChipBackground,
                 color: withThemeOpacity("text", 0.7),
                 textDecoration: "none",
                 cursor: "pointer",
@@ -1011,6 +1058,7 @@ export function AboutPeopleSection({
   desktopColumns: number;
   variant?: "mentors" | "team";
 }) {
+  const { about } = useAboutI18n();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 520;
   const isCompactTablet = viewportWidth < 880;
@@ -1188,7 +1236,7 @@ export function AboutPeopleSection({
             color: brandColors.primary,
             ...typography.title,
             fontSize: isPhone ? 26 : isMobile ? 28 : isTablet ? 32 : 36,
-            lineHeight: 1,
+            lineHeight: 1.14,
             letterSpacing: "-0.03em",
           }}
         >
@@ -1328,7 +1376,7 @@ export function AboutPeopleSection({
                 ? "about-mentor-spotlight-backdrop is-exiting"
                 : "about-mentor-spotlight-backdrop"
             }
-            aria-label="Close mentor spotlight"
+            aria-label={about.ui.closeMentorSpotlightLabel}
             onClick={requestCloseMentorSpotlight}
             style={{
               position: "fixed",

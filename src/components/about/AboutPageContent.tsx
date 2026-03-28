@@ -2,6 +2,7 @@
 
 import { CursorGlow, Particles } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
+import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   themeColors,
@@ -12,9 +13,9 @@ import { AboutPageStyles } from "./AboutPageStyles";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
-import { mentorMembers, teamMembers } from "@/data/aboutData";
 
 export function AboutPageContent() {
+  const { about } = useAboutI18n();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
   const isTablet = viewportWidth < 1024;
@@ -103,15 +104,15 @@ export function AboutPageContent() {
         <AboutStats />
         <AboutStorySection />
         <AboutPeopleSection
-          title="Our Mentors"
-          people={mentorMembers}
+          title={about.sections.mentorsTitle}
+          people={about.mentorMembers}
           maxWidth={1400}
           desktopColumns={2}
           variant="mentors"
         />
         <AboutPeopleSection
-          title="Our Team"
-          people={teamMembers}
+          title={about.sections.teamTitle}
+          people={about.teamMembers}
           maxWidth={1260}
           desktopColumns={4}
           variant="team"
