@@ -354,9 +354,6 @@ export function ContactPageContent() {
   const answerPanelBackground = isLightTheme
     ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
     : `linear-gradient(160deg, ${withThemeOpacity("surfaceStrong", 0.72)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`;
-  const heroSectionBackdrop = isLightTheme
-    ? `radial-gradient(circle at 0% 0%, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 36%), linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.32)} 0%, transparent 100%)`
-    : `radial-gradient(circle at 0% 2%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 32%), radial-gradient(circle at 82% 0%, ${withBrandOpacity("primary", 0.08)} 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, transparent 100%)`;
   const infoCards = [
     {
       key: "message",
@@ -499,16 +496,6 @@ export function ContactPageContent() {
             margin: "0 auto",
           }}
         >
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: isPhone ? "-22px -4px 10px" : "-30px -16px 18px",
-              borderRadius: isPhone ? "32px" : "40px",
-              background: heroSectionBackdrop,
-              pointerEvents: "none",
-            }}
-          />
           <div
             aria-hidden="true"
             className="contact-hero-stars"
