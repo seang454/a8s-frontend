@@ -295,6 +295,7 @@ function ContactInfoCard({
       }}
     >
       <div
+        className="contact-info-card-visual"
         style={{
           position: "relative",
           zIndex: 1,
@@ -307,7 +308,10 @@ function ContactInfoCard({
         {visual}
       </div>
 
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div
+        className="contact-info-card-body"
+        style={{ position: "relative", zIndex: 1 }}
+      >
         <div
           style={{
             color: themeColors.text,
@@ -335,6 +339,7 @@ function ContactInfoCard({
       </div>
 
       <div
+        className="contact-info-card-detail"
         style={{
           position: "relative",
           zIndex: 1,

@@ -161,6 +161,19 @@ export function ContactPageStyles() {
         z-index: 0;
       }
 
+      .contact-info-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 16% 20%, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 30%),
+          radial-gradient(circle at 82% 86%, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 26%);
+        opacity: 0;
+        transition: opacity .32s ease;
+        z-index: 0;
+      }
+
       .contact-info-card {
         transition:
           transform .38s cubic-bezier(.22, 1, .36, 1),
@@ -169,12 +182,45 @@ export function ContactPageStyles() {
           background .28s ease;
       }
 
+      .contact-info-card-visual,
+      .contact-info-card-body,
+      .contact-info-card-detail {
+        transition:
+          transform .32s cubic-bezier(.22, 1, .36, 1),
+          border-color .24s ease,
+          color .24s ease,
+          opacity .24s ease,
+          filter .28s ease;
+      }
+
       .contact-info-card:hover {
-        transform: translateY(-6px);
-        border-color: rgb(var(--brand-primary-rgb) / .32) !important;
+        transform: translateY(-8px);
+        border-color: rgb(var(--brand-primary-rgb) / .4) !important;
+        background: linear-gradient(180deg, rgb(var(--app-surface-strong-rgb) / .98) 0%, rgb(var(--app-surface-rgb) / .94) 100%) !important;
         box-shadow:
-          0 24px 44px rgb(var(--app-shadow-rgb) / .18),
-          0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+          0 28px 48px rgb(var(--app-shadow-rgb) / .18),
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .1);
+      }
+
+      .contact-info-card:hover::after {
+        opacity: 1;
+      }
+
+      .contact-info-card:hover .contact-info-card-visual {
+        transform: translate3d(0, -5px, 0) scale(1.05);
+        filter:
+          drop-shadow(0 14px 20px rgb(var(--app-shadow-rgb) / .16))
+          drop-shadow(0 0 18px rgb(var(--brand-primary-rgb) / .14));
+      }
+
+      .contact-info-card:hover .contact-info-card-body {
+        transform: translateY(-2px);
+      }
+
+      .contact-info-card:hover .contact-info-card-detail {
+        transform: translateY(-2px);
+        border-top-color: rgb(var(--brand-primary-rgb) / .18) !important;
+        color: var(--app-text) !important;
       }
 
       .contact-form-shell {
