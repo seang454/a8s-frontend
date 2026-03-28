@@ -1,7 +1,12 @@
-export type ThemeMode = "light" | "dark";
+type ThemeMode = "light" | "dark";
 
-export type ThemeContextValue = {
+type ThemeContextValue = {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
+};
+
+export type {
+  ThemeContextValue,
+  ThemeMode,
 };

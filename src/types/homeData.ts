@@ -1,11 +1,11 @@
-export type TechStackItem = {
+type TechStackItem = {
   name: string;
   src: string;
   lightSrc?: string;
   darkSrc?: string;
 };
 
-export type PoweredStackItem = {
+type PoweredStackItem = {
   name: string;
   description: string;
   src?: string;
@@ -17,7 +17,7 @@ export type PoweredStackItem = {
   desktopRow?: string;
 };
 
-export type HomeIconKey =
+type HomeIconKey =
   | "folder-kanban"
   | "git-branch"
   | "check-circle"
@@ -36,14 +36,14 @@ export type HomeIconKey =
   | "user-circle"
   | "settings";
 
-export type HeroCardRow = {
+type HeroCardRow = {
   iconKey: HomeIconKey;
   label: string;
   value: string;
   valueColor: string;
 };
 
-export type HeroCardData = {
+type HeroCardData = {
   id: number;
   title: string;
   badge: string;
@@ -52,7 +52,7 @@ export type HeroCardData = {
   rows: HeroCardRow[];
 };
 
-export type HeroCardsCopy = {
+type HeroCardsCopy = {
   projectDashboard: {
     title: string;
     badge: string;
@@ -85,7 +85,7 @@ export type HeroCardsCopy = {
   };
 };
 
-export type FeatureData = {
+type FeatureData = {
   id: string;
   iconKey: HomeIconKey;
   title: string;
@@ -93,7 +93,7 @@ export type FeatureData = {
   color: string;
 };
 
-export type FeatureCopy = {
+type FeatureCopy = {
   projectManagement: {
     title: string;
     desc: string;
@@ -124,13 +124,13 @@ export type FeatureCopy = {
   };
 };
 
-export type StepData = {
+type StepData = {
   num: number;
   title: string;
   desc: string;
 };
 
-export type StepsCopy = {
+type StepsCopy = {
   connectRepo: {
     title: string;
     desc: string;
@@ -147,4 +147,17 @@ export type StepsCopy = {
     title: string;
     desc: string;
   };
+};
+
+export type {
+  FeatureCopy,
+  FeatureData,
+  HeroCardData,
+  HeroCardRow,
+  HeroCardsCopy,
+  HomeIconKey,
+  PoweredStackItem,
+  StepData,
+  StepsCopy,
+  TechStackItem,
 };

@@ -1,15 +1,15 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { HeroCardData } from "@/types/homeData";
 
-export type LocalizedTextProps = {
+type LocalizedTextProps = {
   text?: string | null;
 };
 
-export type SectionDividerProps = {
+type SectionDividerProps = {
   color: string;
 };
 
-export type HeroCardProps = {
+type HeroCardProps = {
   card: HeroCardData;
   index: number;
   activeIndex: number;
@@ -18,7 +18,7 @@ export type HeroCardProps = {
   onClick: () => void;
 };
 
-export type GuideMascotProps = {
+type GuideMascotProps = {
   autoHideMs?: number;
   autoMessageKey?: string;
   autoShowMessage?: boolean;
@@ -27,13 +27,13 @@ export type GuideMascotProps = {
   style?: CSSProperties;
 };
 
-export type ScrollStackItemProps = {
+type ScrollStackItemProps = {
   children: ReactNode;
   itemClassName?: string;
   itemStyle?: CSSProperties;
 };
 
-export type ScrollStackProps = {
+type ScrollStackProps = {
   children: ReactNode;
   className?: string;
   itemDistance?: number;
@@ -49,4 +49,13 @@ export type ScrollStackProps = {
   bottomPadding?: string;
   sidePadding?: string;
   onStackComplete?: () => void;
+};
+
+export type {
+  GuideMascotProps,
+  HeroCardProps,
+  LocalizedTextProps,
+  ScrollStackItemProps,
+  ScrollStackProps,
+  SectionDividerProps,
 };

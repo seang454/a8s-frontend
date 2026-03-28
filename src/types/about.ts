@@ -1,12 +1,12 @@
-export type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin";
+type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin";
 
-export type AboutPersonSocial = {
+type AboutPersonSocial = {
   platform: AboutPersonSocialPlatform;
   label: string;
   href?: string;
 };
 
-export type AboutPerson = {
+type AboutPerson = {
   name: string;
   role: string;
   lane?: string;
@@ -19,9 +19,9 @@ export type AboutPerson = {
   shape?: "portrait" | "circle";
 };
 
-export type AboutStoryIconKey = "history" | "vision" | "mission";
+type AboutStoryIconKey = "history" | "vision" | "mission";
 
-export type AboutStoryCard = {
+type AboutStoryCard = {
   title: string;
   eyebrow: string;
   chips: string[];
@@ -32,12 +32,12 @@ export type AboutStoryCard = {
   reverse?: boolean;
 };
 
-export type AboutImpactStat = {
+type AboutImpactStat = {
   value: string;
   label: string;
 };
 
-export type AboutHeroMemberCardProps = {
+type AboutHeroMemberCardProps = {
   person: AboutPerson;
   index: number;
   isMobile: boolean;
@@ -46,7 +46,7 @@ export type AboutHeroMemberCardProps = {
   onSelect: () => void;
 };
 
-export type AboutHeroSpotlightPanelProps = {
+type AboutHeroSpotlightPanelProps = {
   person: AboutPerson;
   position: number;
   total: number;
@@ -55,7 +55,7 @@ export type AboutHeroSpotlightPanelProps = {
   onClose: () => void;
 };
 
-export type AboutPageHeroCopy = {
+type AboutPageHeroCopy = {
   badge: string;
   titleLead: string;
   titleBrand: string;
@@ -64,17 +64,17 @@ export type AboutPageHeroCopy = {
   closeMemberSpotlightLabel: string;
 };
 
-export type AboutPageStatsCopy = {
+type AboutPageStatsCopy = {
   heading: string;
   description: string;
 };
 
-export type AboutPageSectionsCopy = {
+type AboutPageSectionsCopy = {
   mentorsTitle: string;
   teamTitle: string;
 };
 
-export type AboutPageUICopy = {
+type AboutPageUICopy = {
   mascotIntro: string;
   clickMascotReplay: string;
   selected: string;
@@ -96,7 +96,7 @@ export type AboutPageUICopy = {
   mentorPanelFallbackSummary: string;
 };
 
-export type AboutPageCopy = {
+type AboutPageCopy = {
   hero: AboutPageHeroCopy;
   stats: AboutPageStatsCopy;
   sections: AboutPageSectionsCopy;
@@ -106,4 +106,20 @@ export type AboutPageCopy = {
   teamMembers: AboutPerson[];
   impactStats: AboutImpactStat[];
   storyCards: AboutStoryCard[];
+};
+
+export type {
+  AboutHeroMemberCardProps,
+  AboutHeroSpotlightPanelProps,
+  AboutImpactStat,
+  AboutPageCopy,
+  AboutPageHeroCopy,
+  AboutPageSectionsCopy,
+  AboutPageStatsCopy,
+  AboutPageUICopy,
+  AboutPerson,
+  AboutPersonSocial,
+  AboutPersonSocialPlatform,
+  AboutStoryCard,
+  AboutStoryIconKey,
 };

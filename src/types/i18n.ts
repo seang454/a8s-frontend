@@ -9,15 +9,15 @@ import type {
 import type { HowItWorksCopy } from "@/types/howItWorks";
 import type { SiteMenuItem, SiteNavigationCopy } from "@/types/navigation";
 
-export type AppLocale = "EN" | "KH";
+type AppLocale = "EN" | "KH";
 
-export type LocaleContextValue = {
+type LocaleContextValue = {
   locale: AppLocale;
   setLocale: (locale: AppLocale) => void;
   toggleLocale: () => void;
 };
 
-export type GuideSectionMessages = {
+type GuideSectionMessages = {
   hero: string;
   "tech-stack": string;
   features: string;
@@ -25,7 +25,7 @@ export type GuideSectionMessages = {
   steps: string;
 };
 
-export type SiteMessages = {
+type SiteMessages = {
   locale: {
     switchLabel: string;
     currentLabel: string;
@@ -53,7 +53,7 @@ export type SiteMessages = {
   siteNavigation: SiteNavigationCopy;
 };
 
-export type HomePageMessages = {
+type HomePageMessages = {
   hero: {
     badge: string;
     headline: string[];
@@ -85,9 +85,9 @@ export type HomePageMessages = {
   howItWorks: HowItWorksCopy;
 };
 
-export type HomePageCopy = SiteMessages & HomePageMessages;
+type HomePageCopy = SiteMessages & HomePageMessages;
 
-export type SiteI18nValue = LocaleContextValue & {
+type SiteI18nValue = LocaleContextValue & {
   messages: HomePageCopy;
   navigation: {
     navbar: SiteMenuItem[];
@@ -95,9 +95,20 @@ export type SiteI18nValue = LocaleContextValue & {
   };
 };
 
-export type HomeI18nValue = SiteI18nValue & {
+type HomeI18nValue = SiteI18nValue & {
   messages: HomePageCopy;
   heroCards: HeroCardData[];
   features: FeatureData[];
   steps: StepData[];
+};
+
+export type {
+  AppLocale,
+  GuideSectionMessages,
+  HomeI18nValue,
+  HomePageCopy,
+  HomePageMessages,
+  LocaleContextValue,
+  SiteI18nValue,
+  SiteMessages,
 };

@@ -1,4 +1,4 @@
-export type ContactPageHeroCopy = {
+type ContactPageHeroCopy = {
   badge: string;
   titleLineOne: string;
   titleLineTwo: string;
@@ -6,32 +6,32 @@ export type ContactPageHeroCopy = {
   description: string;
 };
 
-export type ContactInfoCardCopy = {
+type ContactInfoCardCopy = {
   title: string;
   description: string;
 };
 
-export type ContactPageCardsCopy = {
+type ContactPageCardsCopy = {
   message: ContactInfoCardCopy;
   call: ContactInfoCardCopy;
   address: ContactInfoCardCopy;
 };
 
-export type ContactPageFormFieldsCopy = {
+type ContactPageFormFieldsCopy = {
   firstName: string;
   lastName: string;
   email: string;
   address: string;
 };
 
-export type ContactPageFormPlaceholdersCopy = {
+type ContactPageFormPlaceholdersCopy = {
   firstName: string;
   lastName: string;
   email: string;
   address: string;
 };
 
-export type ContactPageFormCopy = {
+type ContactPageFormCopy = {
   title: string;
   description: string;
   fields: ContactPageFormFieldsCopy;
@@ -41,19 +41,31 @@ export type ContactPageFormCopy = {
   mailSubject: string;
 };
 
-export type ContactPageFaqItem = {
+type ContactPageFaqItem = {
   question: string;
   answer: string;
 };
 
-export type ContactPageFaqCopy = {
+type ContactPageFaqCopy = {
   title: string;
   items: ContactPageFaqItem[];
 };
 
-export type ContactPageCopy = {
+type ContactPageCopy = {
   hero: ContactPageHeroCopy;
   cards: ContactPageCardsCopy;
   form: ContactPageFormCopy;
   faq: ContactPageFaqCopy;
+};
+
+export type {
+  ContactInfoCardCopy,
+  ContactPageCardsCopy,
+  ContactPageCopy,
+  ContactPageFaqCopy,
+  ContactPageFaqItem,
+  ContactPageFormCopy,
+  ContactPageFormFieldsCopy,
+  ContactPageFormPlaceholdersCopy,
+  ContactPageHeroCopy,
 };

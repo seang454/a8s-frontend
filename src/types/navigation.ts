@@ -1,4 +1,4 @@
-export type SiteMenuItem = {
+type SiteMenuItem = {
   label: string;
   href: string;
   description?: string;
@@ -6,7 +6,7 @@ export type SiteMenuItem = {
   children?: SiteMenuItem[];
 };
 
-export type SiteNavigationCopy = {
+type SiteNavigationCopy = {
   navbar: {
     docs: string;
     features: string;
@@ -36,4 +36,9 @@ export type SiteNavigationCopy = {
     aboutUs: string;
     contact: string;
   };
+};
+
+export type {
+  SiteMenuItem,
+  SiteNavigationCopy,
 };

@@ -1,12 +1,17 @@
-export type GuideStop = {
+type GuideStop = {
   docY: number;
   x: number;
   y: number;
 };
 
-export type GuideSectionName =
+type GuideSectionName =
   | "hero"
   | "tech-stack"
   | "features"
   | "how-it-works"
   | "steps";
+
+export type {
+  GuideSectionName,
+  GuideStop,
+};

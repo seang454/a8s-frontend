@@ -1,6 +1,6 @@
-export type BrandColor = "primary" | "secondary";
+type BrandColor = "primary" | "secondary";
 
-export type ThemeTone =
+type ThemeTone =
   | "background"
   | "surface"
   | "surfaceStrong"
@@ -10,7 +10,7 @@ export type ThemeTone =
   | "textSoft"
   | "shadow";
 
-export type TypographyToken =
+type TypographyToken =
   | "display"
   | "title"
   | "cardTitle"
@@ -22,10 +22,17 @@ export type TypographyToken =
   | "eyebrow"
   | "button";
 
-export type FontWeightToken =
+type FontWeightToken =
   | "regular"
   | "medium"
   | "semibold"
   | "bold"
   | "extrabold"
   | "black";
+
+export type {
+  BrandColor,
+  FontWeightToken,
+  ThemeTone,
+  TypographyToken,
+};

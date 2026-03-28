@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-export type PhaseKey =
+type PhaseKey =
   | "trigger"
   | "pipeline"
   | "gitops"
@@ -8,9 +8,9 @@ export type PhaseKey =
   | "domain"
   | "rollback";
 
-export type MainNodeId = Exclude<PhaseKey, "rollback">;
+type MainNodeId = Exclude<PhaseKey, "rollback">;
 
-export type MainNode = {
+type MainNode = {
   id: MainNodeId;
   title: string;
   Icon: LucideIcon;
@@ -25,7 +25,7 @@ export type MainNode = {
   height: number;
 };
 
-export type SupportNode = {
+type SupportNode = {
   id: string;
   title: string;
   Icon: LucideIcon;
@@ -40,7 +40,7 @@ export type SupportNode = {
   activatesAt: PhaseKey;
 };
 
-export type HowItWorksCopy = {
+type HowItWorksCopy = {
   eyebrow: string;
   title: string;
   boardEyebrow: string;
@@ -66,7 +66,7 @@ export type HowItWorksCopy = {
   };
 };
 
-export type FlowNodeGraphicProps = {
+type FlowNodeGraphicProps = {
   title: string;
   Icon: LucideIcon;
   imageSrc?: string;
@@ -76,14 +76,14 @@ export type FlowNodeGraphicProps = {
   iconSize: number;
 };
 
-export type FlowConnectorProps = {
+type FlowConnectorProps = {
   d: string;
   active: boolean;
   accent: string;
   dashed?: boolean;
 };
 
-export type BaseFlowDiagramProps = {
+type BaseFlowDiagramProps = {
   activePhase: PhaseKey;
   inView: boolean;
   copy: HowItWorksCopy;
@@ -91,8 +91,21 @@ export type BaseFlowDiagramProps = {
   supportNodes: SupportNode[];
 };
 
-export type DesktopFlowDiagramProps = BaseFlowDiagramProps;
+type DesktopFlowDiagramProps = BaseFlowDiagramProps;
 
-export type MobileFlowDiagramProps = BaseFlowDiagramProps & {
+type MobileFlowDiagramProps = BaseFlowDiagramProps & {
   singleColumnSupport: boolean;
+};
+
+export type {
+  BaseFlowDiagramProps,
+  DesktopFlowDiagramProps,
+  FlowConnectorProps,
+  FlowNodeGraphicProps,
+  HowItWorksCopy,
+  MainNode,
+  MainNodeId,
+  MobileFlowDiagramProps,
+  PhaseKey,
+  SupportNode,
 };
