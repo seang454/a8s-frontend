@@ -415,12 +415,14 @@ export function ContactPageContent() {
     ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
     : `linear-gradient(160deg, ${withThemeOpacity("surfaceStrong", 0.72)} 0%, ${withThemeOpacity("surface", 0.62)} 100%)`;
   const faqListPanelBackground = isLightTheme
-    ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.84)} 0%, ${withThemeOpacity("surface", 0.72)} 100%)`
-    : "linear-gradient(180deg, rgb(40 39 42 / .78) 0%, rgb(28 28 30 / .7) 100%)";
+    ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.76)} 0%, ${withThemeOpacity("surface", 0.64)} 100%)`
+    : "linear-gradient(180deg, rgb(40 39 42 / .68) 0%, rgb(27 27 30 / .58) 100%)";
   const faqDesktopAnswerBackground = isLightTheme
-    ? `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`
-    : "linear-gradient(155deg, rgb(54 52 57 / .8) 0%, rgb(36 36 38 / .72) 100%)";
-  const faqMutedAccent = isLightTheme ? "#315f97" : "#214d84";
+    ? `linear-gradient(155deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.82)} 100%)`
+    : "linear-gradient(155deg, rgb(54 52 57 / .9) 0%, rgb(34 34 38 / .82) 100%)";
+  const faqMutedAccent = isLightTheme
+    ? "color-mix(in srgb, var(--primary) 36%, var(--app-text-muted) 64%)"
+    : "color-mix(in srgb, var(--primary) 44%, var(--app-text-muted) 56%)";
   const formShellBackground = isLightTheme
     ? `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.95)} 72%, ${withBrandOpacity("secondary", 0.04)} 100%)`
     : `linear-gradient(150deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.8)} 72%, ${withBrandOpacity("secondary", 0.05)} 100%)`;
@@ -729,6 +731,7 @@ export function ContactPageContent() {
             </div>
 
             <div
+              className="contact-hero-title"
               style={{
                 marginTop: 22,
                 maxWidth: 760,
@@ -740,20 +743,31 @@ export function ContactPageContent() {
                 letterSpacing: isPhone ? "-0.05em" : "-0.055em",
               }}
             >
-              <LocalizedText text={contact.hero.titleLineOne} />
-              <br />
               <span
+                className="contact-hero-title-line"
                 style={{
-                  display: "inline-flex",
-                  flexWrap: "wrap",
-                  alignItems: "baseline",
-                  gap: "0.18em",
+                  display: "block",
+                }}
+              >
+                <LocalizedText text={contact.hero.titleLineOne} />
+              </span>
+              <span
+                className="contact-hero-title-line"
+                style={{
+                  display: "block",
                 }}
               >
                 <LocalizedText text={contact.hero.titleLineTwo} />
-                <span style={{ color: heroAccentColor }}>
-                  <LocalizedText text={contact.hero.titleAccent} />
-                </span>
+              </span>
+              <span
+                className="contact-hero-title-line contact-hero-title-accent"
+                style={{
+                  display: "block",
+                  background: brandGradients.horizontal,
+                  color: heroAccentColor,
+                }}
+              >
+                <LocalizedText text={contact.hero.titleAccent} />
               </span>
             </div>
 
@@ -1452,7 +1466,7 @@ export function ContactPageContent() {
                   style={{
                     alignSelf: "center",
                     minHeight: isTablet ? 392 : 468,
-                    marginLeft: isTablet ? -20 : -42,
+                    marginLeft: isTablet ? -8 : -16,
                     marginTop: 0,
                     padding: isTablet ? "38px 30px" : "54px 42px",
                     borderRadius: isTablet ? "26px" : "28px",

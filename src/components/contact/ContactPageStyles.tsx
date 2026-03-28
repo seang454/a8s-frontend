@@ -138,6 +138,27 @@ export function ContactPageStyles() {
         opacity: .9;
       }
 
+      .contact-hero-title {
+        text-wrap: balance;
+      }
+
+      .contact-hero-title-line {
+        line-height: .96;
+      }
+
+      .contact-hero-title-line + .contact-hero-title-line {
+        margin-top: .04em;
+      }
+
+      .contact-hero-title-accent {
+        width: fit-content;
+        background-clip: text !important;
+        -webkit-background-clip: text !important;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 10px 18px rgb(var(--brand-primary-rgb) / .14));
+      }
+
       .contact-info-card,
       .contact-form-shell,
       .contact-faq-shell,
@@ -354,10 +375,15 @@ export function ContactPageStyles() {
       .contact-faq-answer-panel {
         position: relative;
         isolation: isolate;
+        backdrop-filter: blur(24px) saturate(1.08);
+        -webkit-backdrop-filter: blur(24px) saturate(1.08);
       }
 
       .contact-faq-list-panel {
         z-index: 1;
+        box-shadow:
+          0 24px 44px rgb(var(--app-shadow-rgb) / .1),
+          inset 0 1px 0 rgb(255 255 255 / .05);
       }
 
       .contact-faq-list-panel::after {
@@ -365,14 +391,17 @@ export function ContactPageStyles() {
         position: absolute;
         inset: 0;
         background:
-          linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 22%),
-          radial-gradient(circle at 14% 52%, rgb(var(--brand-primary-rgb) / .06) 0%, transparent 32%);
+          linear-gradient(180deg, rgb(255 255 255 / .04) 0%, transparent 22%),
+          radial-gradient(circle at 14% 52%, rgb(var(--brand-primary-rgb) / .07) 0%, transparent 32%);
         pointer-events: none;
         z-index: 0;
       }
 
       .contact-faq-answer-panel {
         z-index: 2;
+        box-shadow:
+          0 28px 56px rgb(var(--app-shadow-rgb) / .12),
+          inset 0 1px 0 rgb(255 255 255 / .06);
       }
 
       .contact-faq-answer-panel::after {
@@ -380,8 +409,9 @@ export function ContactPageStyles() {
         position: absolute;
         inset: 0;
         background:
-          radial-gradient(circle at 82% 12%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 22%),
-          radial-gradient(circle at 18% 88%, rgb(var(--brand-secondary-rgb) / .06) 0%, transparent 28%);
+          linear-gradient(180deg, rgb(255 255 255 / .04) 0%, transparent 26%),
+          radial-gradient(circle at 82% 12%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 22%),
+          radial-gradient(circle at 18% 88%, rgb(var(--brand-secondary-rgb) / .05) 0%, transparent 28%);
         pointer-events: none;
         z-index: 0;
       }
