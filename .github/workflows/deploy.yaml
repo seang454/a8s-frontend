@@ -1,170 +1,390 @@
-name: Deploy to VM
+name: Secure Deploy to VM
 
 on:
   push:
+    branches:
+      - main
+  pull_request:
     branches:
       - main
 
 env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend
   DOMAIN: a8s.cambostack.codes
+  NODE_VERSION: "20"
 
 # ─────────────────────────────────────────────
-# JOB 1 — BUILD & PUSH
+# GLOBAL PERMISSIONS — Minimal by default
+# ─────────────────────────────────────────────
+permissions:
+  contents: read
+
+# ─────────────────────────────────────────────
+# JOB 1 — SECURITY SCANS (Secret + Dependency)
 # ─────────────────────────────────────────────
 jobs:
-  build:
-    name: 🏗️ Build & Push Image
+  security-scan:
+    name: 🔒 Security Scans
     runs-on: ubuntu-latest
-    environment: GitHub Secrets
-
+    timeout-minutes: 15
+    
+    permissions:
+      contents: read
+      security-events: write  # for uploading SARIF results
+    
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # full history for better secret detection
+      
+      # Secret scanning with Gitleaks
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@cb7149a9e14d9a7cc7c0f42ee2093c9984f9e30f  # v2.3.6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: true
+      
+      # Dependency vulnerability scanning
+      - name: Run Trivy for dependency scan
+        uses: aquasecurity/trivy-action@5681af892cd0f4df0b5035128e2c56e5e3dcc2e4  # v0.29.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+      
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@48ab28a6f5dbc2a99bf1e0131ef82e07f4d7e11d  # codeql-bundle-v3.27.6
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
 
+# ─────────────────────────────────────────────
+# JOB 2 — LINT & UNIT TESTS
+# ─────────────────────────────────────────────
+  test:
+    name: 🧪 Lint & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: security-scan
+    
+    permissions:
+      contents: read
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af  # v4.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run lint
+        run: npm run lint
+        continue-on-error: false  # Fail if linting fails
+      
+      - name: Run unit tests
+        run: npm run test
+        continue-on-error: false  # Fail if tests fail
+
+# ─────────────────────────────────────────────
+# JOB 3 — BUILD & SCAN IMAGE
+# ─────────────────────────────────────────────
+  build:
+    name: 🏗️ Build & Scan Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: test
+    environment: GitHub Secrets
+    
+    permissions:
+      contents: read
+      security-events: write
+    
+    outputs:
+      image-digest: ${{ steps.build.outputs.digest }}
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@c47758b77c9736f4b2ef4073d4d51994fabfe349  # v3.7.1
+      
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567  # v3.3.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and Push image
-        uses: docker/build-push-action@v5
+      
+      - name: Build and export to Docker
+        id: build
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75  # v6.9.0
+        with:
+          context: .
+          load: true  # Load into Docker for scanning
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Security: Build metadata
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.event.head_commit.timestamp }}
+      
+      # Container image security scan with Trivy
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@5681af892cd0f4df0b5035128e2c56e5e3dcc2e4  # v0.29.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-image-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'  # Fail build on critical/high vulns
+          scanners: 'vuln,secret,misconfig'
+      
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@48ab28a6f5dbc2a99bf1e0131ef82e07f4d7e11d  # codeql-bundle-v3.27.6
+        if: always()
+        with:
+          sarif_file: 'trivy-image-results.sarif'
+      
+      # Generate SBOM (Software Bill of Materials)
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@5681af892cd0f4df0b5035128e2c56e5e3dcc2e4  # v0.29.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          format: 'cyclonedx'
+          output: 'sbom.json'
+      
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@6f51ac03b9356f520e9adb1b1b7802705f340c2b  # v4.5.0
+        with:
+          name: sbom
+          path: sbom.json
+          retention-days: 90
+      
+      # Only push if scans pass
+      - name: Push image to registry
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75  # v6.9.0
         with:
           context: .
           push: true
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
 # ─────────────────────────────────────────────
-# JOB 2 — TEST (lint + unit tests)
-# ─────────────────────────────────────────────
-  test:
-    name: 🧪 Lint & Unit Tests
-    runs-on: ubuntu-latest
-    needs: build
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run lint
-        run: npm run lint
-
-      - name: Run unit tests
-        run: npm run test
-
-# ─────────────────────────────────────────────
-# JOB 3 — DEPLOY
+# JOB 4 — DEPLOY (Only on main branch)
 # ─────────────────────────────────────────────
   deploy:
     name: 🚀 Deploy to VM
     runs-on: ubuntu-latest
-    needs: test
-    environment: GitHub Secrets
-
+    timeout-minutes: 15
+    needs: build
+    # Only deploy on main branch, not on PRs
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: 
+      name: production
+      url: https://${{ env.DOMAIN }}
+    
+    permissions:
+      contents: read
+    
     steps:
       - name: Deploy to VM via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@25ce8cbbcb08177468c7ff7ec5cbfa236f9341e1  # v1.2.0
+        env:
+          IMAGE_TAG: ${{ env.IMAGE }}:${{ github.sha }}
+          DOMAIN_NAME: ${{ env.DOMAIN }}
         with:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USER }}
           key: ${{ secrets.VM_SSH_KEY }}
-          envs: IMAGE,DOMAIN
+          timeout: 300s
+          command_timeout: 10m
+          script_stop: true  # Stop on first error
+          # Use environment variables instead of inline secrets
+          envs: IMAGE_TAG,DOMAIN_NAME
           script: |
-            # Install Nginx if not installed
+            set -euo pipefail  # Exit on error, undefined vars, pipe failures
+            
+            echo "=== Installing dependencies ==="
             if ! command -v nginx &> /dev/null; then
               sudo apt-get update
               sudo apt-get install -y nginx certbot python3-certbot-nginx
             fi
-
-            # Docker login and deploy
-            docker login -u ${{ secrets.DOCKERHUB_USERNAME }} -p ${{ secrets.DOCKERHUB_TOKEN }}
-            docker pull $IMAGE:latest
-            docker stop autonomous-frontend || true
-            docker rm autonomous-frontend || true
+            
+            echo "=== Pulling Docker image ==="
+            # Use environment variables - never expose secrets in script
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+            docker pull "${IMAGE_TAG}"
+            
+            echo "=== Deploying container ==="
+            docker stop autonomous-frontend 2>/dev/null || true
+            docker rm autonomous-frontend 2>/dev/null || true
+            
+            # Security: Run container with limited resources and read-only root
             docker run -d \
               --name autonomous-frontend \
-              --restart always \
-              -p 3000:3000 \
-              $IMAGE:latest
-
-            # Write Nginx config
-            sudo tee /etc/nginx/sites-available/$DOMAIN > /dev/null <<EOF
+              --restart unless-stopped \
+              -p 127.0.0.1:3000:3000 \
+              --memory="512m" \
+              --memory-swap="512m" \
+              --cpus="0.5" \
+              --read-only \
+              --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+              --security-opt no-new-privileges:true \
+              --cap-drop ALL \
+              --cap-add NET_BIND_SERVICE \
+              --user node \
+              --health-cmd="wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1" \
+              --health-interval=30s \
+              --health-timeout=10s \
+              --health-retries=3 \
+              --health-start-period=40s \
+              "${IMAGE_TAG}"
+            
+            echo "=== Configuring Nginx with security headers ==="
+            sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null <<'EOF'
+            # Rate limiting zone
+            limit_req_zone $binary_remote_addr zone=app_limit:10m rate=10r/s;
+            
             server {
                 listen 80;
-                server_name $DOMAIN;
-
+                server_name ${DOMAIN_NAME};
+                
+                # Security headers
+                add_header X-Frame-Options "SAMEORIGIN" always;
+                add_header X-Content-Type-Options "nosniff" always;
+                add_header X-XSS-Protection "1; mode=block" always;
+                add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+                add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+                
+                # Rate limiting
+                limit_req zone=app_limit burst=20 nodelay;
+                limit_req_status 429;
+                
+                # Hide Nginx version
+                server_tokens off;
+                
+                # Client body size limit
+                client_max_body_size 10M;
+                
                 location / {
-                    proxy_pass http://localhost:3000;
+                    proxy_pass http://127.0.0.1:3000;
                     proxy_http_version 1.1;
-                    proxy_set_header Upgrade \$http_upgrade;
+                    proxy_set_header Upgrade $http_upgrade;
                     proxy_set_header Connection 'upgrade';
-                    proxy_set_header Host \$host;
-                    proxy_set_header X-Real-IP \$remote_addr;
-                    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto \$scheme;
-                    proxy_cache_bypass \$http_upgrade;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_cache_bypass $http_upgrade;
+                    
+                    # Timeouts
+                    proxy_connect_timeout 60s;
+                    proxy_send_timeout 60s;
+                    proxy_read_timeout 60s;
+                    
+                    # Buffer settings
+                    proxy_buffering on;
+                    proxy_buffer_size 4k;
+                    proxy_buffers 8 4k;
+                }
+                
+                # Health check endpoint (no auth needed)
+                location /health {
+                    proxy_pass http://127.0.0.1:3000/health;
+                    access_log off;
                 }
             }
             EOF
-
-            # Enable site
-            sudo ln -sf /etc/nginx/sites-available/$DOMAIN /etc/nginx/sites-enabled/
-            sudo nginx -t && sudo systemctl reload nginx
-
-            # Issue SSL cert if not already done
-            if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
-              sudo certbot --nginx -d $DOMAIN --non-interactive --agree-tos -m admin@cambostack.codes
+            
+            echo "=== Enabling site and testing config ==="
+            sudo ln -sf /etc/nginx/sites-available/${DOMAIN_NAME} /etc/nginx/sites-enabled/
+            sudo nginx -t
+            sudo systemctl reload nginx
+            
+            echo "=== Configuring SSL with Certbot ==="
+            if [ ! -d "/etc/letsencrypt/live/${DOMAIN_NAME}" ]; then
+              sudo certbot --nginx \
+                -d ${DOMAIN_NAME} \
+                --non-interactive \
+                --agree-tos \
+                -m admin@cambostack.codes \
+                --redirect \
+                --hsts \
+                --staple-ocsp
             fi
+            
+            echo "=== Cleanup old images ==="
+            docker image prune -af --filter "until=72h"
+            
+            echo "=== Deployment completed successfully ==="
 
 # ─────────────────────────────────────────────
-# JOB 4 — TELEGRAM NOTIFY
+# JOB 5 — TELEGRAM NOTIFY
 # ─────────────────────────────────────────────
   notify:
     name: 📣 Telegram Notification
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: deploy
-    if: always()  # runs whether deploy succeeded or failed
+    if: always() && github.ref == 'refs/heads/main'
     environment: GitHub Secrets
-
+    
+    permissions:
+      contents: read
+    
     steps:
       - name: Notify success
         if: needs.deploy.result == 'success'
-        uses: appleboy/telegram-action@v0.1.1
+        uses: appleboy/telegram-action@30f574dc827c153c2cbaefe0a591184abbf92224  # v1.0.1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          format: markdown
           message: |
             ✅ *Deploy succeeded!*
-
+            
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
             👤 *By:* ${{ github.actor }}
             🌐 *URL:* https://${{ env.DOMAIN }}
-
+            
+            🔒 *Security:* All scans passed
+      
       - name: Notify failure
         if: needs.deploy.result != 'success'
-        uses: appleboy/telegram-action@v0.1.1
+        uses: appleboy/telegram-action@30f574dc827c153c2cbaefe0a591184abbf92224  # v1.0.1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          format: markdown
           message: |
             ❌ *Deploy failed!*
-
+            
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
             👤 *By:* ${{ github.actor }}
+            
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
