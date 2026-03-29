@@ -121,7 +121,7 @@ jobs:
               "${IMAGE_TAG}"
 
             echo "=== Configuring Nginx ==="
-            sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null <<NGINX_EOF
+            cat <<EOF | sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null
             server {
                 listen 80;
                 server_name ${DOMAIN_NAME};
@@ -130,7 +130,7 @@ jobs:
                     proxy_pass http://127.0.0.1:3000;
                     proxy_http_version 1.1;
                     proxy_set_header Upgrade \$http_upgrade;
-                    proxy_set_header Connection 'upgrade';
+                    proxy_set_header Connection "upgrade";
                     proxy_set_header Host \$host;
                     proxy_set_header X-Real-IP \$remote_addr;
                     proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
@@ -143,11 +143,13 @@ jobs:
                     access_log off;
                 }
             }
-            NGINX_EOF
+            EOF
 
             echo "=== Enabling site ==="
             sudo ln -sf /etc/nginx/sites-available/${DOMAIN_NAME} /etc/nginx/sites-enabled/
-            sudo nginx -t && sudo systemctl reload nginx
+            sudo rm -f /etc/nginx/sites-enabled/default
+            sudo nginx -t
+            sudo systemctl reload nginx
 
             echo "=== SSL configuration ==="
             if [ ! -d "/etc/letsencrypt/live/${DOMAIN_NAME}" ]; then
