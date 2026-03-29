@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive,
@@ -35,13 +36,23 @@ const featureMenuIconMap = {
   "artifact-registry": Archive,
 } as const;
 
+const featureMenuHashes = new Set([
+  "#features",
+  "#feature-deployment",
+  "#feature-monitoring",
+  "#how-it-works",
+]);
+
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
+  const [hoveredNavItem, setHoveredNavItem] = useState<string | null>(null);
+  const [currentHash, setCurrentHash] = useState("");
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
+  const pathname = usePathname();
   const { locale, messages, navigation, toggleLocale } = useSiteI18n();
   const { theme, toggleTheme } = useTheme();
 
@@ -56,16 +67,22 @@ export function Navbar() {
         setMobileFeaturesOpen(false);
       }
     };
+    const handleHashChange = () => setCurrentHash(window.location.hash);
 
     handleScroll();
     handleResize();
+    handleHashChange();
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleResize);
+    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handleHashChange);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("popstate", handleHashChange);
 
       if (closeDropdownTimerRef.current !== null) {
         window.clearTimeout(closeDropdownTimerRef.current);
@@ -95,9 +112,6 @@ export function Navbar() {
   const dropdownGlassBlur = isLightTheme
     ? "blur(38px) saturate(160%)"
     : "blur(42px) saturate(175%) brightness(0.64)";
-  const navHoverBackground = isLightTheme
-    ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.92)} 50%, ${withBrandOpacity("secondary", 0.11)} 100%)`
-    : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 50%, ${withBrandOpacity("secondary", 0.1)} 100%)`;
   const navHoverBackgroundStrong = isLightTheme
     ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.15)} 100%)`
     : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
@@ -115,7 +129,13 @@ export function Navbar() {
   const navInsetHighlight = isLightTheme
     ? `inset 0 1px 0 ${withThemeOpacity("surface", 0.92)}`
     : "inset 0 1px 0 rgb(255 255 255 / 0.08)";
-
+  const navLinkIdleBorder = "transparent";
+  const navLinkActiveBorder = withBrandOpacity("primary", isLightTheme ? 0.28 : 0.22);
+  const navLinkActiveShadow = isLightTheme
+    ? `0 14px 28px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
+    : `0 14px 30px ${withThemeOpacity("shadow", 0.18)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`;
+  const navIndicatorWidth = useCompactNavbar ? 26 : 30;
+  const navIndicatorHeight = 2;
   const navPillBackground = scrolled
     ? isLightTheme
       ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.96)} 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 100%)`
@@ -163,9 +183,13 @@ export function Navbar() {
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+    position: "relative" as const,
+    overflow: "hidden" as const,
+    isolation: "isolate" as const,
     minHeight: useCompactNavbar ? 42 : 38,
     padding: useCompactNavbar ? "9px 13px" : "6px 14px",
     borderRadius: "var(--radius-md)",
+    border: `1px solid ${navLinkIdleBorder}`,
     color: navMenuTextColor,
     textDecoration: "none",
     whiteSpace: "nowrap" as const,
@@ -174,7 +198,48 @@ export function Navbar() {
     lineHeight: 1.15,
     fontWeight: fontWeights.semibold,
     transition:
-      "color 0.22s ease, background-color 0.22s ease, transform 0.22s ease",
+      "color 0.26s ease, background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease, transform 0.26s ease",
+  };
+
+  const matchesHref = (href: string) => {
+    const [hrefPath, hrefHash] = href.split("#");
+    const normalizedPath = hrefPath || "/home";
+    const samePath = pathname === normalizedPath;
+
+    if (!samePath) {
+      return false;
+    }
+
+    if (!hrefHash) {
+      return true;
+    }
+
+    if (hrefHash === "features") {
+      return currentHash === "#features" || currentHash.startsWith("#feature-");
+    }
+
+    return currentHash === `#${hrefHash}`;
+  };
+
+  const getNavItemActiveState = (
+    href: string,
+    children?: { href: string }[],
+  ) => {
+    const [hrefPath, hrefHash] = href.split("#");
+
+    if (
+      hrefPath === "/home" &&
+      hrefHash === "features" &&
+      pathname === "/home"
+    ) {
+      return featureMenuHashes.has(currentHash);
+    }
+
+    return matchesHref(href) || Boolean(children?.some((child) => matchesHref(child.href)));
+  };
+  const syncHashFromHref = (href: string) => {
+    const [, hrefHash] = href.split("#");
+    setCurrentHash(hrefHash ? `#${hrefHash}` : "");
   };
 
   const baseMobilePanelButtonStyle = {
@@ -264,51 +329,102 @@ export function Navbar() {
       {navigation.navbar.map((item, index) => {
         const itemChildren = "children" in item ? item.children : undefined;
         const hasDropdown = Boolean(itemChildren?.length) && !useCompactNavbar;
+        const isActive = getNavItemActiveState(item.href, itemChildren);
         const isOpen = openDropdown === item.label;
+        const isHovered = hoveredNavItem === item.label || isOpen;
+        const isHighlighted = isActive || isHovered;
+        const navItemBackground = "transparent";
+        const navItemBorderColor = "transparent";
+        const navItemShadow = "none";
+        const navItemTransform = isHighlighted
+          ? isActive
+            ? "translateY(-2px)"
+            : "translateY(-1px)"
+          : "translateY(0)";
 
         if (hasDropdown) {
           return (
             <div
               key={item.label}
               style={{ position: "relative" }}
-              onMouseEnter={() => openMenu(item.label)}
-              onMouseLeave={closeMenu}
+              onMouseEnter={() => {
+                setHoveredNavItem(item.label);
+                openMenu(item.label);
+              }}
+              onMouseLeave={() => {
+                setHoveredNavItem(null);
+                closeMenu();
+              }}
             >
               <Link
                 href={item.href}
+                onClick={() => syncHashFromHref(item.href)}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 style={{
                   ...baseNavLinkStyle,
-                  color: isOpen ? navActiveTextColor : navMenuTextColor,
-                  background: isOpen ? navHoverBackgroundStrong : "transparent",
+                  color: isHighlighted ? navActiveTextColor : navMenuTextColor,
+                  background: navItemBackground,
+                  borderColor: navItemBorderColor,
+                  boxShadow: navItemShadow,
+                  transform: navItemTransform,
                   animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
                 }}
-                onMouseEnter={(event) => {
+                onMouseEnter={() => {
+                  setHoveredNavItem(item.label);
                   openMenu(item.label);
-                  event.currentTarget.style.color = navActiveTextColor;
-                  event.currentTarget.style.background =
-                    navHoverBackgroundStrong;
-                  event.currentTarget.style.transform = "translateY(-1px)";
                 }}
-                onMouseLeave={(event) => {
-                  event.currentTarget.style.color = isOpen
-                    ? navActiveTextColor
-                    : navMenuTextColor;
-                  event.currentTarget.style.background = isOpen
-                    ? navHoverBackgroundStrong
-                    : "transparent";
-                  event.currentTarget.style.transform = "translateY(0)";
+                onMouseLeave={() => {
+                  if (!isOpen) {
+                    setHoveredNavItem((current) =>
+                      current === item.label ? null : current,
+                    );
+                  }
                 }}
               >
-                <LocalizedText text={item.label} />
-                <ChevronDown
-                  size={14}
+                <span
+                  aria-hidden="true"
                   style={{
-                    transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.32s cubic-bezier(.22, 1, .36, 1)",
+                    position: "absolute",
+                    left: "50%",
+                    bottom: 5,
+                    width: navIndicatorWidth,
+                    height: navIndicatorHeight,
+                    borderRadius: 999,
+                    background: brandGradients.horizontal,
+                    opacity: isHighlighted ? 0.95 : 0,
+                    transform: isActive
+                      ? "translateX(-50%) scaleX(1)"
+                      : isHovered
+                        ? "translateX(-50%) scaleX(0.82)"
+                        : "translateX(-50%) scaleX(0.2)",
+                    transformOrigin: "center",
+                    transition:
+                      "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
                   }}
                 />
+                <span
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    letterSpacing: isActive ? "-0.02em" : "0em",
+                    transition: "letter-spacing 0.26s ease",
+                  }}
+                >
+                  <LocalizedText text={item.label} />
+                  <ChevronDown
+                    size={14}
+                    style={{
+                      transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                      transition:
+                        "transform 0.32s cubic-bezier(.22, 1, .36, 1), opacity 0.26s ease",
+                      opacity: isHighlighted ? 1 : 0.82,
+                    }}
+                  />
+                </span>
               </Link>
 
               <div
@@ -391,11 +507,13 @@ export function Navbar() {
                         : Rocket;
 
                     const isTopRow = childIndex < 2;
+                    const childIsActive = matchesHref(child.href);
 
                     return (
                       <Link
                         key={child.label}
                         href={child.href}
+                        onClick={() => syncHashFromHref(child.href)}
                         style={{
                           display: "grid",
                           gridTemplateColumns: "72px minmax(0, 1fr)",
@@ -407,8 +525,14 @@ export function Navbar() {
                           borderBottom: isTopRow
                             ? `1px solid ${withThemeOpacity("text", 0.08)}`
                             : "1px solid transparent",
+                          background: childIsActive
+                            ? withBrandOpacity("primary", isLightTheme ? 0.12 : 0.1)
+                            : "transparent",
                           transition:
-                            "background-color 0.26s ease, transform 0.26s ease",
+                            "background-color 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease",
+                          boxShadow: childIsActive
+                            ? `inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
+                            : "none",
                         }}
                         onMouseEnter={(event) => {
                           event.currentTarget.style.transform =
@@ -418,7 +542,9 @@ export function Navbar() {
                         }}
                         onMouseLeave={(event) => {
                           event.currentTarget.style.transform = "translateY(0)";
-                          event.currentTarget.style.background = "transparent";
+                          event.currentTarget.style.background = childIsActive
+                            ? withBrandOpacity("primary", isLightTheme ? 0.12 : 0.1)
+                            : "transparent";
                         }}
                       >
                         <div
@@ -435,6 +561,8 @@ export function Navbar() {
                             boxShadow: isLightTheme
                               ? `0 8px 16px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
                               : `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
+                            transform: childIsActive ? "translateY(-1px)" : "translateY(0)",
+                            transition: "transform 0.26s ease, box-shadow 0.26s ease, border-color 0.26s ease",
                           }}
                           >
                             <DropdownIcon size={22} strokeWidth={1.9} />
@@ -444,7 +572,7 @@ export function Navbar() {
                           <span
                             style={{
                               display: "block",
-                              color: brandColors.primary,
+                              color: childIsActive ? themeColors.text : brandColors.primary,
                               ...typography.body,
                               fontSize: 13,
                               lineHeight: 1.15,
@@ -482,22 +610,56 @@ export function Navbar() {
           <Link
             key={item.label}
             href={item.href}
+            onClick={() => syncHashFromHref(item.href)}
             style={{
               ...baseNavLinkStyle,
+              color: isHighlighted ? navActiveTextColor : navMenuTextColor,
+              background: navItemBackground,
+              borderColor: navItemBorderColor,
+              boxShadow: navItemShadow,
+              transform: navItemTransform,
               animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
             }}
-            onMouseEnter={(event) => {
-              event.currentTarget.style.color = navActiveTextColor;
-              event.currentTarget.style.background = navHoverBackground;
-              event.currentTarget.style.transform = "translateY(-1px)";
+            onMouseEnter={() => {
+              setHoveredNavItem(item.label);
             }}
-            onMouseLeave={(event) => {
-              event.currentTarget.style.color = navMenuTextColor;
-              event.currentTarget.style.background = "transparent";
-              event.currentTarget.style.transform = "translateY(0)";
+            onMouseLeave={() => {
+              setHoveredNavItem((current) =>
+                current === item.label ? null : current,
+              );
             }}
           >
-            <LocalizedText text={item.label} />
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: "50%",
+                bottom: 5,
+                width: navIndicatorWidth,
+                height: navIndicatorHeight,
+                borderRadius: 999,
+                background: brandGradients.horizontal,
+                opacity: isHighlighted ? 0.95 : 0,
+                transform: isActive
+                  ? "translateX(-50%) scaleX(1)"
+                  : isHovered
+                    ? "translateX(-50%) scaleX(0.82)"
+                    : "translateX(-50%) scaleX(0.2)",
+                transformOrigin: "center",
+                transition:
+                  "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
+              }}
+            />
+            <span
+              style={{
+                position: "relative",
+                zIndex: 1,
+                letterSpacing: isActive ? "-0.02em" : "0em",
+                transition: "letter-spacing 0.26s ease",
+              }}
+            >
+              <LocalizedText text={item.label} />
+            </span>
           </Link>
         );
       })}
@@ -518,6 +680,7 @@ export function Navbar() {
       {navigation.navbar.map((item) => {
         const itemChildren = "children" in item ? item.children : undefined;
         const hasChildren = Boolean(itemChildren?.length);
+        const itemIsActive = getNavItemActiveState(item.href, itemChildren);
 
         if (hasChildren) {
           return (
@@ -527,6 +690,13 @@ export function Navbar() {
                 onClick={() => setMobileFeaturesOpen((current) => !current)}
                 style={{
                   ...baseMobilePanelButtonStyle,
+                  background: itemIsActive
+                    ? navHoverBackgroundStrong
+                    : baseMobilePanelButtonStyle.background,
+                  borderColor: itemIsActive
+                    ? navLinkActiveBorder
+                    : withThemeOpacity("text", 0.08),
+                  boxShadow: itemIsActive ? navLinkActiveShadow : "none",
                   cursor: "pointer",
                 }}
               >
@@ -560,6 +730,7 @@ export function Navbar() {
                 <Link
                   href={item.href}
                   onClick={() => {
+                    syncHashFromHref(item.href);
                     setMobileMenuOpen(false);
                     setMobileFeaturesOpen(false);
                   }}
@@ -568,8 +739,15 @@ export function Navbar() {
                     minHeight: 44,
                     padding: "10px 12px",
                     fontSize: 13,
-                    background: withBrandOpacity("primary", 0.08),
-                    border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                    background: matchesHref(item.href)
+                      ? navHoverBackgroundStrong
+                      : withBrandOpacity("primary", 0.08),
+                    border: `1px solid ${
+                      matchesHref(item.href)
+                        ? navLinkActiveBorder
+                        : withBrandOpacity("primary", 0.18)
+                    }`,
+                    boxShadow: matchesHref(item.href) ? navLinkActiveShadow : "none",
                   }}
                 >
                   <span>
@@ -582,6 +760,7 @@ export function Navbar() {
                     key={child.label}
                     href={child.href}
                     onClick={() => {
+                      syncHashFromHref(child.href);
                       setMobileMenuOpen(false);
                       setMobileFeaturesOpen(false);
                     }}
@@ -590,7 +769,13 @@ export function Navbar() {
                       minHeight: 44,
                       padding: "10px 12px",
                       fontSize: 13,
-                      background: withThemeOpacity("surface", 0.12),
+                      background: matchesHref(child.href)
+                        ? navHoverBackgroundStrong
+                        : withThemeOpacity("surface", 0.12),
+                      borderColor: matchesHref(child.href)
+                        ? navLinkActiveBorder
+                        : withThemeOpacity("text", 0.08),
+                      boxShadow: matchesHref(child.href) ? navLinkActiveShadow : "none",
                     }}
                   >
                     <span>
@@ -607,8 +792,20 @@ export function Navbar() {
           <Link
             key={item.label}
             href={item.href}
-            onClick={() => setMobileMenuOpen(false)}
-            style={baseMobilePanelButtonStyle}
+            onClick={() => {
+              syncHashFromHref(item.href);
+              setMobileMenuOpen(false);
+            }}
+            style={{
+              ...baseMobilePanelButtonStyle,
+              background: itemIsActive
+                ? navHoverBackgroundStrong
+                : baseMobilePanelButtonStyle.background,
+              borderColor: itemIsActive
+                ? navLinkActiveBorder
+                : withThemeOpacity("text", 0.08),
+              boxShadow: itemIsActive ? navLinkActiveShadow : "none",
+            }}
           >
             <span>
               <LocalizedText text={item.label} />
@@ -738,6 +935,7 @@ export function Navbar() {
         >
           <Link
             href="/home"
+            onClick={() => syncHashFromHref("/home")}
             style={{
               display: "inline-flex",
               alignItems: "center",
