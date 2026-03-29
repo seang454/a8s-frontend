@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { LocalizedText } from "@/components/LocalizedText";
 import { GuideMascot } from "@/components/home";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
@@ -1104,6 +1105,7 @@ export function AboutPeopleSection({
   const spotlightRef = useRef<HTMLDivElement>(null);
   const closeTimeoutRef = useRef<number | null>(null);
   const ignoreScrollCloseUntilRef = useRef(0);
+  const ignoreCloseUntilRef = useRef(0);
   const lastScrollYRef = useRef(0);
   const inView = useInView(sectionRef, 0.16);
   const [activeMentorIndex, setActiveMentorIndex] = useState<number | null>(null);
@@ -1142,6 +1144,10 @@ export function AboutPeopleSection({
       return;
     }
 
+    if (performance.now() < ignoreCloseUntilRef.current) {
+      return;
+    }
+
     clearCloseTimeout();
     setActiveMentorIndex(null);
     setClosingMentorIndex(visibleMentorIndex);
@@ -1167,6 +1173,7 @@ export function AboutPeopleSection({
     }
 
     clearCloseTimeout();
+    ignoreCloseUntilRef.current = performance.now() + 180;
     setClosingMentorIndex(null);
     setActiveMentorIndex(index);
   }, [
@@ -1402,7 +1409,7 @@ export function AboutPeopleSection({
         )}
       </div>
 
-      {variant === "mentors" && spotlightMentor ? (
+      {variant === "mentors" && spotlightMentor ? createPortal(
         <>
           <button
             type="button"
@@ -1432,26 +1439,34 @@ export function AboutPeopleSection({
             }
             style={{
               position: "fixed",
-              left: "50%",
-              top: "50%",
-              transform: "translate(-50%, -50%)",
+              inset: 0,
               zIndex: 21,
-              width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 36 : 72}px), ${isTablet ? 960 : 1320}px)`,
-              maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
               overflow: "auto",
-              paddingInline: isMobile ? 0 : 4,
             }}
           >
-            <AboutMentorSpotlightPanel
-              key={`${spotlightMentor.name}-${isMentorSpotlightClosing ? "closing" : "open"}`}
-              person={spotlightMentor}
-              index={visibleMentorIndex ?? 0}
-              isMobile={isMobile}
-              isTablet={isTablet}
-              onClose={requestCloseMentorSpotlight}
-            />
+            <div
+              style={{
+                width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 36 : 72}px), ${isTablet ? 960 : 1320}px)`,
+                maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
+                paddingInline: isMobile ? 0 : 4,
+              }}
+            >
+              <AboutMentorSpotlightPanel
+                key={`${spotlightMentor.name}-${isMentorSpotlightClosing ? "closing" : "open"}`}
+                person={spotlightMentor}
+                index={visibleMentorIndex ?? 0}
+                isMobile={isMobile}
+                isTablet={isTablet}
+                onClose={requestCloseMentorSpotlight}
+              />
+            </div>
           </div>
-        </>
+        </>,
+        document.body,
       ) : null}
     </section>
   );

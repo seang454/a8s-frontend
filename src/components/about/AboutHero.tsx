@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
@@ -29,6 +30,7 @@ export function AboutHero() {
   const sectionRef = useRef<HTMLElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const ignoreScrollCloseUntilRef = useRef(0);
+  const ignoreCloseUntilRef = useRef(0);
   const lastScrollYRef = useRef(0);
   const closeTimeoutRef = useRef<number | null>(null);
   const heroInView = useInView(sectionRef, 0.18);
@@ -62,6 +64,10 @@ export function AboutHero() {
       return;
     }
 
+    if (performance.now() < ignoreCloseUntilRef.current) {
+      return;
+    }
+
     clearCloseTimeout();
     setActiveMemberIndex(null);
     setClosingMemberIndex(visibleMemberIndex);
@@ -78,6 +84,7 @@ export function AboutHero() {
     }
 
     clearCloseTimeout();
+    ignoreCloseUntilRef.current = performance.now() + 180;
     setClosingMemberIndex(null);
     setActiveMemberIndex(index);
   }, [
@@ -427,8 +434,9 @@ export function AboutHero() {
           </div>
         </div>
 
-        {spotlightMember ? (
-          <>
+        {spotlightMember
+          ? createPortal(
+              <>
             <button
               type="button"
               className={
@@ -457,28 +465,37 @@ export function AboutHero() {
               }
               style={{
                 position: "fixed",
-                left: "50%",
-                top: "50%",
-                transform: "translate(-50%, -50%)",
+                inset: 0,
                 zIndex: 21,
-                width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 920 : 1180}px)`,
-                maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
                 overflow: "auto",
-                paddingInline: isMobile ? 0 : 4,
               }}
             >
-              <AboutHeroSpotlightPanel
-                key={`${spotlightMember.name}-${isSpotlightClosing ? "closing" : "open"}`}
-                person={spotlightMember}
-                position={visibleMemberIndex ?? 0}
-                total={total}
-                isMobile={isMobile}
-                isTablet={isTablet}
-                onClose={requestCloseSpotlight}
-              />
+              <div
+                style={{
+                  width: `min(calc(100vw - ${isPhone ? 16 : isMobile ? 24 : isTablet ? 40 : 72}px), ${isTablet ? 920 : 1180}px)`,
+                  maxHeight: `calc(100vh - ${isPhone ? 24 : 88}px)`,
+                  paddingInline: isMobile ? 0 : 4,
+                }}
+              >
+                <AboutHeroSpotlightPanel
+                  key={`${spotlightMember.name}-${isSpotlightClosing ? "closing" : "open"}`}
+                  person={spotlightMember}
+                  position={visibleMemberIndex ?? 0}
+                  total={total}
+                  isMobile={isMobile}
+                  isTablet={isTablet}
+                  onClose={requestCloseSpotlight}
+                />
+              </div>
             </div>
-          </>
-        ) : null}
+              </>,
+              document.body,
+            )
+          : null}
       </div>
     </section>
   );

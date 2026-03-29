@@ -9,8 +9,12 @@ env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend
   DOMAIN: a8s.cambostack.codes
 
+# ─────────────────────────────────────────────
+# JOB 1 — BUILD & PUSH
+# ─────────────────────────────────────────────
 jobs:
-  deploy:
+  build:
+    name: 🏗️ Build & Push Image
     runs-on: ubuntu-latest
     environment: GitHub Secrets
 
@@ -33,6 +37,43 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
 
+# ─────────────────────────────────────────────
+# JOB 2 — TEST (lint + unit tests)
+# ─────────────────────────────────────────────
+  test:
+    name: 🧪 Lint & Unit Tests
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test
+
+# ─────────────────────────────────────────────
+# JOB 3 — DEPLOY
+# ─────────────────────────────────────────────
+  deploy:
+    name: 🚀 Deploy to VM
+    runs-on: ubuntu-latest
+    needs: test
+    environment: GitHub Secrets
+
+    steps:
       - name: Deploy to VM via SSH
         uses: appleboy/ssh-action@v1
         with:
@@ -86,3 +127,44 @@ jobs:
             if [ ! -d "/etc/letsencrypt/live/$DOMAIN" ]; then
               sudo certbot --nginx -d $DOMAIN --non-interactive --agree-tos -m admin@cambostack.codes
             fi
+
+# ─────────────────────────────────────────────
+# JOB 4 — TELEGRAM NOTIFY
+# ─────────────────────────────────────────────
+  notify:
+    name: 📣 Telegram Notification
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: always()  # runs whether deploy succeeded or failed
+    environment: GitHub Secrets
+
+    steps:
+      - name: Notify success
+        if: needs.deploy.result == 'success'
+        uses: appleboy/telegram-action@v0.1.1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message: |
+            ✅ *Deploy succeeded!*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            👤 *By:* ${{ github.actor }}
+            🌐 *URL:* https://${{ env.DOMAIN }}
+
+      - name: Notify failure
+        if: needs.deploy.result != 'success'
+        uses: appleboy/telegram-action@v0.1.1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message: |
+            ❌ *Deploy failed!*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            👤 *By:* ${{ github.actor }}
+            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
