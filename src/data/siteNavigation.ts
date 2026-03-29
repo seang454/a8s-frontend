@@ -37,7 +37,6 @@ const siteNavigationConfig = {
     { key: "features", href: "/home#features" },
     { key: "doc", href: "/home#how-it-works" },
     { key: "aboutUs", href: "/about" },
-    { key: "contact", href: "/contact" },
   ],
 } as const;
 
@@ -91,10 +90,6 @@ export function getSiteNavigation(copy: SiteNavigationCopy) {
       {
         label: copy.footer.aboutUs,
         href: siteNavigationConfig.footer[3].href,
-      },
-      {
-        label: copy.footer.contact,
-        href: siteNavigationConfig.footer[4].href,
       },
     ],
   } satisfies {
