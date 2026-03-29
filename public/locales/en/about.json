@@ -232,6 +232,9 @@
       "imageSrc": "/members/porkeat.JPG",
       "imagePosition": "center 50%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -259,6 +262,9 @@
       "imageSrc": "/members/peng_seang.JPG",
       "imagePosition": "center 75%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -286,6 +292,9 @@
       "imageSrc": "/members/eric.JPG",
       "imagePosition": "center 40%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -313,6 +322,9 @@
       "imageSrc": "/members/hong.jpg",
       "imagePosition": "center 50%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -340,6 +352,9 @@
       "imageSrc": "/members/piseth.jpg",
       "imagePosition": "center 80%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -367,6 +382,9 @@
       "imageSrc": "/members/ratana.JPG",
       "imagePosition": "center 30%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -394,6 +412,9 @@
       "imageSrc": "/members/marineth.JPG",
       "imagePosition": "center 75%",
       "imageScale": 1.6,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -421,6 +442,9 @@
       "imageSrc": "/members/taingAn.jpg",
       "imagePosition": "center 15%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -448,6 +472,9 @@
       "imageSrc": "/members/vith.JPG",
       "imagePosition": "center 50%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     },
     {
@@ -475,6 +502,9 @@
       "imageSrc": "/members/vuthy.JPG",
       "imagePosition": "center 50%",
       "imageScale": 1,
+      "hoverMascotVertical": "top",
+      "hoverMascotOffsetX": 0,
+      "hoverMascotOffsetY": 0,
       "shape": "circle"
     }
   ],

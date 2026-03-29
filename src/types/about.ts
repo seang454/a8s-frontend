@@ -16,6 +16,9 @@ type AboutPerson = {
   imageSrc?: string;
   imagePosition?: string;
   imageScale?: number;
+  hoverMascotVertical?: "top" | "bottom";
+  hoverMascotOffsetX?: number;
+  hoverMascotOffsetY?: number;
   shape?: "portrait" | "circle";
 };
 

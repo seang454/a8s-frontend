@@ -90,6 +90,270 @@ const poweredBoardCircuitNodes = [
   [1055, 390],
 ] as const;
 
+const poweredBoardCompactTabletCircuitPaths = [
+  {
+    d: "M600 88 V204",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0s, 0s",
+  },
+  {
+    d: "M600 204 H200 V330",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.18s, 0.08s",
+  },
+  {
+    d: "M600 204 H600 V330",
+    accent: "neutral",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.3s, 0.14s",
+  },
+  {
+    d: "M600 204 H1000 V330",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0.42s, 0.2s",
+  },
+  {
+    d: "M600 204 V534",
+    accent: "neutral",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.56s, 0.28s",
+  },
+  {
+    d: "M600 534 H200",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.72s, 0.36s",
+  },
+  {
+    d: "M600 534 H600",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.86s, 0.42s",
+  },
+  {
+    d: "M600 534 H1000",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1s, 0.5s",
+  },
+  {
+    d: "M600 534 V710",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.14s, 0.56s",
+  },
+] as const;
+
+const poweredBoardCompactTabletCircuitNodes = [
+  [600, 88],
+  [600, 204],
+  [200, 330],
+  [600, 330],
+  [1000, 330],
+  [600, 534],
+  [200, 534],
+  [600, 534],
+  [1000, 534],
+  [600, 710],
+] as const;
+
+const poweredBoardCompactMobileCircuitPaths = [
+  {
+    d: "M500 92 V216",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0s, 0s",
+  },
+  {
+    d: "M500 216 H248 V352",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.16s, 0.08s",
+  },
+  {
+    d: "M500 216 H752 V352",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0.3s, 0.14s",
+  },
+  {
+    d: "M500 216 V560",
+    accent: "neutral",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.46s, 0.22s",
+  },
+  {
+    d: "M500 560 H248",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.62s, 0.3s",
+  },
+  {
+    d: "M500 560 H752",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.78s, 0.38s",
+  },
+  {
+    d: "M500 560 V902",
+    accent: "neutral",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.96s, 0.48s",
+  },
+  {
+    d: "M500 902 H248",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.12s, 0.56s",
+  },
+  {
+    d: "M500 902 H752",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.26s, 0.62s",
+  },
+  {
+    d: "M500 902 V1088",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.42s, 0.7s",
+  },
+] as const;
+
+const poweredBoardCompactMobileCircuitNodes = [
+  [500, 92],
+  [500, 216],
+  [248, 352],
+  [752, 352],
+  [500, 560],
+  [248, 560],
+  [752, 560],
+  [500, 902],
+  [248, 902],
+  [752, 902],
+  [500, 1088],
+] as const;
+
+const poweredBoardCompactPhoneCircuitPaths = [
+  {
+    d: "M500 88 V180 H210 V1200",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.08)",
+    baseWidth: 2,
+    activeWidth: 2.1,
+    delay: "0s, 0s",
+  },
+  {
+    d: "M210 248 H128",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.18s, 0.08s",
+  },
+  {
+    d: "M210 396 H128",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.07)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.32s, 0.14s",
+  },
+  {
+    d: "M210 544 H128",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.48s, 0.22s",
+  },
+  {
+    d: "M210 692 H128",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.06)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.64s, 0.3s",
+  },
+  {
+    d: "M210 840 H128",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.8s, 0.38s",
+  },
+  {
+    d: "M210 988 H128",
+    accent: "secondary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "0.96s, 0.46s",
+  },
+  {
+    d: "M210 1136 H128",
+    accent: "primary",
+    baseStroke: "rgba(255,255,255,0.05)",
+    baseWidth: 2,
+    activeWidth: 2,
+    delay: "1.12s, 0.54s",
+  },
+] as const;
+
+const poweredBoardCompactPhoneCircuitNodes = [
+  [500, 88],
+  [210, 180],
+  [210, 248],
+  [210, 396],
+  [210, 544],
+  [210, 692],
+  [210, 840],
+  [210, 988],
+  [210, 1136],
+] as const;
+
 type ServiceVisualVariant = "stack" | "flow" | "observability" | "shield";
 
 const serviceCardMeta = [
@@ -712,6 +976,8 @@ export function TechStack({
   const isMobile = viewportWidth < 720;
   const isTablet = viewportWidth < 1100;
   const isDesktopBoard = viewportWidth >= 1280;
+  const isTwoColumnBoard = !isPhone && isMobile;
+  const isThreeColumnBoard = !isDesktopBoard && !isMobile;
 
   const sectionPadding = isPhone
     ? "60px 0 72px"
@@ -812,6 +1078,42 @@ export function TechStack({
     },
   ];
   const serviceItems = [...serviceCards, ...serviceCards, ...serviceCards];
+  const poweredCircuitPaths = isDesktopBoard
+    ? poweredBoardCircuitPaths
+    : isPhone
+      ? poweredBoardCompactPhoneCircuitPaths
+      : isTwoColumnBoard
+        ? poweredBoardCompactMobileCircuitPaths
+        : poweredBoardCompactTabletCircuitPaths;
+  const poweredCircuitNodes = isDesktopBoard
+    ? poweredBoardCircuitNodes
+    : isPhone
+      ? poweredBoardCompactPhoneCircuitNodes
+      : isTwoColumnBoard
+        ? poweredBoardCompactMobileCircuitNodes
+        : poweredBoardCompactTabletCircuitNodes;
+  const poweredCircuitViewBox = isDesktopBoard
+    ? "0 0 1200 560"
+    : isPhone
+      ? "0 0 1000 1240"
+      : isTwoColumnBoard
+        ? "0 0 1000 1140"
+        : "0 0 1200 760";
+  const poweredCircuitOpacity = isPhone ? 0.72 : isTwoColumnBoard ? 0.78 : isThreeColumnBoard ? 0.82 : 0.84;
+  const poweredGridTemplateColumns = isDesktopBoard
+    ? "repeat(12, minmax(0, 1fr))"
+    : isPhone
+      ? "1fr"
+      : isTwoColumnBoard
+        ? "repeat(2, minmax(0, 1fr))"
+        : "repeat(3, minmax(0, 1fr))";
+  const poweredGridPaddingTop = isDesktopBoard ? 126 : isPhone ? 92 : isTwoColumnBoard ? 104 : 114;
+  const poweredBoardMinHeight = isDesktopBoard ? 656 : isThreeColumnBoard ? 760 : 0;
+  const poweredCoreTop = isPhone ? 40 : isTwoColumnBoard ? 44 : isThreeColumnBoard ? 50 : 54;
+  const poweredCoreMinWidth = isPhone ? 156 : isTwoColumnBoard ? 170 : 188;
+  const poweredCorePadding = isPhone ? "12px 18px" : isTwoColumnBoard ? "13px 20px" : "15px 26px";
+  const poweredCardMinHeight = isPhone ? 170 : isTwoColumnBoard ? 182 : isThreeColumnBoard ? 196 : 210;
+  const poweredCardPadding = isPhone ? "15px 13px 13px" : isTwoColumnBoard ? "16px 15px 14px" : "21px 20px 18px";
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -1713,95 +2015,98 @@ export function TechStack({
             }),
             boxShadow: `0 28px 74px ${withThemeOpacity("shadow", 0.14)}`,
             overflow: "hidden",
-            minHeight: isPhone ? 0 : isMobile ? 0 : isTablet ? 620 : 656,
+            minHeight: poweredBoardMinHeight,
           }}
         >
-          {!isMobile ? (
-            <svg
-              className="home-tech-powered-circuit"
-              viewBox="0 0 1200 560"
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                pointerEvents: "none",
-                opacity: 0.84,
-                zIndex: 0,
-              }}
-            >
-              <defs>
-                <filter id="home-tech-circuit-glow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="2.4" result="blur" />
-                  <feColorMatrix
-                    in="blur"
-                    type="matrix"
-                    values="1 0 0 0 0
-                            0 1 0 0 0
-                            0 0 1 0 0
-                            0 0 0 1 0"
-                  />
-                </filter>
-              </defs>
-              {poweredBoardCircuitPaths.map((path) => (
-                <path
-                  key={`base-${path.d}`}
-                  d={path.d}
-                  fill="none"
-                  stroke={path.baseStroke}
-                  strokeWidth={path.baseWidth}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+          <svg
+            className="home-tech-powered-circuit"
+            viewBox={poweredCircuitViewBox}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              pointerEvents: "none",
+              opacity: poweredCircuitOpacity,
+              zIndex: 0,
+            }}
+          >
+            <defs>
+              <filter id="home-tech-circuit-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feColorMatrix
+                  in="blur"
+                  type="matrix"
+                  values="1 0 0 0 0
+                          0 1 0 0 0
+                          0 0 1 0 0
+                          0 0 0 1 0"
                 />
-              ))}
-              {poweredBoardCircuitPaths.map((path) => (
-                <path
-                  key={`active-${path.d}`}
-                  className="is-active"
-                  d={path.d}
-                  fill="none"
-                  stroke={
-                    path.accent === "secondary"
-                      ? withBrandOpacity("secondary", 0.82)
-                      : path.accent === "primary"
-                        ? withBrandOpacity("primary", 0.76)
-                        : withThemeOpacity("text", 0.55)
-                  }
-                  strokeWidth={path.activeWidth}
-                  strokeDasharray="10 14"
-                  filter="url(#home-tech-circuit-glow)"
-                  style={{
-                    animationDelay: path.delay,
-                  }}
-                />
-              ))}
-              {poweredBoardCircuitNodes.map(([x, y], index) => (
-                <circle
-                  key={`${x}-${y}`}
-                  className="home-tech-powered-circuit-node"
-                  cx={x}
-                  cy={y}
-                  r="4"
-                  fill={
-                    index < 3
+              </filter>
+            </defs>
+            {poweredCircuitPaths.map((path) => (
+              <path
+                key={`base-${path.d}`}
+                d={path.d}
+                fill="none"
+                stroke={path.baseStroke}
+                strokeWidth={path.baseWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+            {poweredCircuitPaths.map((path) => (
+              <path
+                key={`active-${path.d}`}
+                className="is-active"
+                d={path.d}
+                fill="none"
+                stroke={
+                  path.accent === "secondary"
+                    ? withBrandOpacity("secondary", 0.82)
+                    : path.accent === "primary"
+                      ? withBrandOpacity("primary", 0.76)
+                      : withThemeOpacity("text", 0.55)
+                }
+                strokeWidth={path.activeWidth}
+                strokeDasharray="10 14"
+                filter="url(#home-tech-circuit-glow)"
+                style={{
+                  animationDelay: path.delay,
+                }}
+              />
+            ))}
+            {poweredCircuitNodes.map(([x, y], index) => (
+              <circle
+                key={`${x}-${y}`}
+                className="home-tech-powered-circuit-node"
+                cx={x}
+                cy={y}
+                r="4"
+                fill={
+                  isDesktopBoard
+                    ? index < 3
                       ? withBrandOpacity("primary", 0.58)
                       : withBrandOpacity("secondary", 0.58)
-                  }
-                  style={{ animationDelay: `${index * 0.18}s` }}
-                />
-              ))}
-            </svg>
-          ) : null}
+                    : index % 2 === 0
+                      ? withBrandOpacity("primary", 0.56)
+                      : withBrandOpacity("secondary", 0.54)
+                }
+                style={{ animationDelay: `${index * 0.18}s` }}
+              />
+            ))}
+          </svg>
 
           <div
             className="home-tech-powered-core"
             style={{
               position: "absolute",
               left: "50%",
-              top: isPhone ? 34 : isMobile ? 40 : isTablet ? 48 : 54,
-              minWidth: isPhone ? 156 : isMobile ? 170 : 198,
-              padding: isPhone ? "12px 18px" : isMobile ? "13px 20px" : "15px 26px",
+              top: poweredCoreTop,
+              minWidth: poweredCoreMinWidth,
+              padding: poweredCorePadding,
               borderRadius: "var(--radius-xl)",
               border: createGlassBorder(0.18),
               background: createGlassSurface({
@@ -1881,15 +2186,9 @@ export function TechStack({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: isDesktopBoard
-                ? "repeat(12, minmax(0, 1fr))"
-                : isTablet
-                  ? "repeat(3, minmax(0, 1fr))"
-                  : isMobile
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : "1fr",
+              gridTemplateColumns: poweredGridTemplateColumns,
               gap: isPhone ? 14 : isMobile ? 16 : isTablet ? 18 : 18,
-              paddingTop: isDesktopBoard ? 126 : isTablet ? 108 : isMobile ? 98 : 86,
+              paddingTop: poweredGridPaddingTop,
             }}
           >
             {poweredTechStack.map((item, index) => (
@@ -1897,8 +2196,24 @@ export function TechStack({
                 key={item.name}
                 className="home-tech-powered-card-wrap"
                 style={{
-                  gridColumn: isDesktopBoard ? item.desktopColumn : undefined,
+                  gridColumn: isDesktopBoard
+                    ? item.desktopColumn
+                    : isThreeColumnBoard && index === poweredTechStack.length - 1
+                      ? "2 / span 1"
+                      : isTwoColumnBoard && index === poweredTechStack.length - 1
+                        ? "1 / -1"
+                        : undefined,
                   gridRow: isDesktopBoard ? item.desktopRow : undefined,
+                  justifySelf:
+                    isThreeColumnBoard && index === poweredTechStack.length - 1
+                      ? "stretch"
+                      : isTwoColumnBoard && index === poweredTechStack.length - 1
+                        ? "center"
+                        : undefined,
+                  width:
+                    isTwoColumnBoard && index === poweredTechStack.length - 1
+                      ? "min(100%, 420px)"
+                      : undefined,
                   animationDelay: `${0.16 + index * 0.08}s`,
                 }}
               >
@@ -1909,8 +2224,8 @@ export function TechStack({
                     ["--tech-accent-soft" as string]: `${item.accent}22`,
                     ["--tech-accent-border" as string]: `${item.accent}66`,
                     ["--tech-accent-shadow" as string]: `${item.accent}55`,
-                    minHeight: isPhone ? 170 : isMobile ? 182 : isTablet ? 196 : 210,
-                    padding: isPhone ? "15px 13px 13px" : isMobile ? "16px 15px 14px" : "21px 20px 18px",
+                    minHeight: poweredCardMinHeight,
+                    padding: poweredCardPadding,
                     borderRadius: "var(--radius-xl)",
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,

@@ -775,10 +775,12 @@ export function AboutPageStyles() {
       .about-team-card-flyout {
         --team-flyout-width: 188px;
         --team-flyout-height: 176px;
-        --team-flyout-right: -66px;
-        --team-flyout-top: -88px;
+        --team-flyout-right: -18px;
+        --team-flyout-top: -74px;
         --team-bomb-left: 26px;
         --team-bomb-top: 88px;
+        --team-flyout-offset-x: 0px;
+        --team-flyout-offset-y: 0px;
         position: absolute;
         right: var(--team-flyout-right);
         top: var(--team-flyout-top);
@@ -787,7 +789,7 @@ export function AboutPageStyles() {
         z-index: 6;
         pointer-events: none;
         transform-origin: right top;
-        transform: none;
+        transform: translate3d(var(--team-flyout-offset-x), var(--team-flyout-offset-y), 0);
         filter: drop-shadow(0 18px 34px rgb(var(--app-shadow-rgb) / .18));
         will-change: transform, opacity;
       }
@@ -795,8 +797,8 @@ export function AboutPageStyles() {
       .about-team-card-flyout.is-featured {
         --team-flyout-width: 198px;
         --team-flyout-height: 184px;
-        --team-flyout-right: -72px;
-        --team-flyout-top: -92px;
+        --team-flyout-right: -22px;
+        --team-flyout-top: -80px;
         --team-bomb-left: 30px;
         --team-bomb-top: 92px;
       }
@@ -805,7 +807,6 @@ export function AboutPageStyles() {
         top: 0;
         bottom: auto;
         transform-origin: right bottom;
-        transform: none;
       }
 
       .about-team-card-flyout.is-featured.is-bottom {

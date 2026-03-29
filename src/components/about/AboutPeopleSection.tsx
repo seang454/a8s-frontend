@@ -291,9 +291,20 @@ function TeamMemberCard({
   const glassChipBackground = isLightTheme
     ? withThemeOpacity("surface", 0.84)
     : withThemeOpacity("surfaceStrong", 0.42);
+  const manualHoverMascotVertical = person.hoverMascotVertical;
 
   const updateHoverPopupPlacement = useCallback(() => {
     if (isMobile || !cardShellRef.current) {
+      return;
+    }
+
+    if (manualHoverMascotVertical) {
+      setHoverPopupPlacement((current) =>
+        current?.vertical === manualHoverMascotVertical
+          ? current
+          : { vertical: manualHoverMascotVertical },
+      );
+
       return;
     }
 
@@ -313,7 +324,7 @@ function TeamMemberCard({
     setHoverPopupPlacement((current) =>
       current?.vertical === vertical ? current : { vertical },
     );
-  }, [featured, isMobile]);
+  }, [featured, isMobile, manualHoverMascotVertical]);
 
   useEffect(() => {
     if (!showHoverMascot) {
@@ -689,6 +700,10 @@ function TeamMemberCard({
         <div
           className={`about-team-card-flyout is-${hoverPopupPlacement.vertical}${featured ? " is-featured" : ""}`}
           aria-hidden="true"
+          style={{
+            ["--team-flyout-offset-x" as string]: `${person.hoverMascotOffsetX ?? 0}px`,
+            ["--team-flyout-offset-y" as string]: `${person.hoverMascotOffsetY ?? 0}px`,
+          }}
         >
           <div className="about-team-card-flyout-bomb">
             <span className="about-team-card-flyout-bomb-core" />
