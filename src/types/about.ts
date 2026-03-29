@@ -1,17 +1,30 @@
 type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin";
 
+type AboutPersonSocialCopy = {
+  label: string;
+};
+
+type AboutPersonSocialData = {
+  platform: AboutPersonSocialPlatform;
+  href?: string;
+};
+
 type AboutPersonSocial = {
   platform: AboutPersonSocialPlatform;
   label: string;
   href?: string;
 };
 
-type AboutPerson = {
+type AboutPersonCopy = {
   name: string;
   role: string;
   lane?: string;
   summary?: string;
-  socials?: AboutPersonSocial[];
+  socials?: AboutPersonSocialCopy[];
+};
+
+type AboutPersonData = {
+  socials?: AboutPersonSocialData[];
   accent: string;
   imageSrc?: string;
   imagePosition?: string;
@@ -22,18 +35,27 @@ type AboutPerson = {
   shape?: "portrait" | "circle";
 };
 
+type AboutPerson = AboutPersonCopy & {
+  socials?: AboutPersonSocial[];
+} & AboutPersonData;
+
 type AboutStoryIconKey = "history" | "vision" | "mission";
 
-type AboutStoryCard = {
+type AboutStoryCardCopy = {
   title: string;
   eyebrow: string;
   chips: string[];
   description: string;
   detail: string;
+};
+
+type AboutStoryCardData = {
   iconKey: AboutStoryIconKey;
   accent: string;
   reverse?: boolean;
 };
+
+type AboutStoryCard = AboutStoryCardCopy & AboutStoryCardData;
 
 type AboutImpactStat = {
   value: string;
@@ -111,18 +133,37 @@ type AboutPageCopy = {
   storyCards: AboutStoryCard[];
 };
 
+type AboutPageLocalizedCopy = {
+  hero: AboutPageHeroCopy;
+  stats: AboutPageStatsCopy;
+  sections: AboutPageSectionsCopy;
+  ui: AboutPageUICopy;
+  spotlightMembers: AboutPersonCopy[];
+  mentorMembers: AboutPersonCopy[];
+  teamMembers: AboutPersonCopy[];
+  impactStats: AboutImpactStat[];
+  storyCards: AboutStoryCardCopy[];
+};
+
 export type {
   AboutHeroMemberCardProps,
   AboutHeroSpotlightPanelProps,
   AboutImpactStat,
   AboutPageCopy,
   AboutPageHeroCopy,
+  AboutPageLocalizedCopy,
   AboutPageSectionsCopy,
   AboutPageStatsCopy,
   AboutPageUICopy,
   AboutPerson,
+  AboutPersonCopy,
+  AboutPersonData,
   AboutPersonSocial,
+  AboutPersonSocialCopy,
+  AboutPersonSocialData,
   AboutPersonSocialPlatform,
   AboutStoryCard,
+  AboutStoryCardCopy,
+  AboutStoryCardData,
   AboutStoryIconKey,
 };

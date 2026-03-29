@@ -41,111 +41,61 @@
       "name": "Porkeat",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "ថែរក្សា release automation, platform reliability និង production flow ឲ្យដំណើរការយ៉ាងរលូននៅទូទាំង A8S។",
-      "accent": "#ff8a3d",
-      "imageSrc": "/members/porkeat.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "ថែរក្សា release automation, platform reliability និង production flow ឲ្យដំណើរការយ៉ាងរលូននៅទូទាំង A8S។"
     },
     {
       "name": "Eric",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "រៀបចំ product experience ឲ្យ workflow ទាំងអស់មានអារម្មណ៍លឿន ច្បាស់ និងងាយជឿទុកចិត្ត។",
-      "accent": "#f97316",
-      "imageSrc": "/members/eric.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "រៀបចំ product experience ឲ្យ workflow ទាំងអស់មានអារម្មណ៍លឿន ច្បាស់ និងងាយជឿទុកចិត្ត។"
     },
     {
       "name": "Hong",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "សាងសង់ service layer ដែលធ្វើឲ្យ A8S មានស្ថិរភាព ល្បឿនលឿន និងត្រៀមសម្រាប់ traffic ពិតប្រាកដ។",
-      "accent": "#fb7185",
-      "imageSrc": "/members/hong.jpg",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "សាងសង់ service layer ដែលធ្វើឲ្យ A8S មានស្ថិរភាព ល្បឿនលឿន និងត្រៀមសម្រាប់ traffic ពិតប្រាកដ។"
     },
     {
       "name": "Piseth",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "ភ្ជាប់ការងារ product និង platform ឲ្យក្លាយជាផ្លូវរលូនពី interface ទៅ production system។",
-      "accent": "#f59e0b",
-      "imageSrc": "/members/piseth.jpg",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "ភ្ជាប់ការងារ product និង platform ឲ្យក្លាយជាផ្លូវរលូនពី interface ទៅ production system។"
     },
     {
       "name": "Ratana",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "ការពារគុណភាព release ដោយការផ្ទៀងផ្ទាត់យ៉ាងប្រុងប្រយ័ត្ន ទំនុកចិត្តលើ testing និង launch checks ដែលស្អាតជាងមុន។",
-      "accent": "#22c55e",
-      "imageSrc": "/members/ratana.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "ការពារគុណភាព release ដោយការផ្ទៀងផ្ទាត់យ៉ាងប្រុងប្រយ័ត្ន ទំនុកចិត្តលើ testing និង launch checks ដែលស្អាតជាងមុន។"
     },
     {
       "name": "Marineth",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "បង្កើត visual language និង product flow ឲ្យ platform មើលទាន់សម័យ និងងាយប្រើ។",
-      "accent": "#ff7a3d",
-      "imageSrc": "/members/marineth.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "បង្កើត visual language និង product flow ឲ្យ platform មើលទាន់សម័យ និងងាយប្រើ។"
     },
     {
       "name": "Peng Seang",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "ពង្រឹងមូលដ្ឋានខាងក្នុងដែលជំរុញ builds, deployment orchestration និងការពង្រីកក្រុម។",
-      "accent": "#fb923c",
-      "imageSrc": "/members/peng_seang.JPG",
-      "imagePosition": "center 75%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "ពង្រឹងមូលដ្ឋានខាងក្នុងដែលជំរុញ builds, deployment orchestration និងការពង្រីកក្រុម។"
     },
     {
       "name": "Taing An",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "បម្លែងគោលដៅផលិតផលទៅជាអន្តរកម្មច្បាស់ លំនាំរឹងមាំ និង user journey ដែលមានទំនុកចិត្តជាងមុន។",
-      "accent": "#fb7185",
-      "imageSrc": "/members/taingAn.jpg",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "បម្លែងគោលដៅផលិតផលទៅជាអន្តរកម្មច្បាស់ លំនាំរឹងមាំ និង user journey ដែលមានទំនុកចិត្តជាងមុន។"
     },
     {
       "name": "Vith",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "ធ្វើការលើ infrastructure និងភាពរួចរាល់នៃ environment ដើម្បីឲ្យការដឹកជញ្ជូនមានភាពទុកចិត្តបានគ្រប់ដំណាក់កាល។",
-      "accent": "#38bdf8",
-      "imageSrc": "/members/vith.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "ធ្វើការលើ infrastructure និងភាពរួចរាល់នៃ environment ដើម្បីឲ្យការដឹកជញ្ជូនមានភាពទុកចិត្តបានគ្រប់ដំណាក់កាល។"
     },
     {
       "name": "Vuthy",
       "role": "វិស្វករ DevOps",
       "lane": "DevOps",
-      "summary": "គាំទ្រមុខងារ platform ស្នូល និងជួយបម្លែងគំនិតចែកចាយទៅជាបទពិសោធន៍ផលិតផលដែលប្រើបានពិត។",
-      "accent": "#a78bfa",
-      "imageSrc": "/members/vuthy.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "portrait"
+      "summary": "គាំទ្រមុខងារ platform ស្នូល និងជួយបម្លែងគំនិតចែកចាយទៅជាបទពិសោធន៍ផលិតផលដែលប្រើបានពិត។"
     }
   ],
   "mentorMembers": [
@@ -156,26 +106,15 @@
       "summary": "ជួយឲ្យក្រុមមានការសម្រេចចិត្តកាន់តែរឹងមាំ រចនាសម្ព័ន្ធកាន់តែច្បាស់ និងទិសដៅផលិតផលដែលមានទំនុកចិត្តនៅទូទាំង A8S។",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#f97316",
-      "imageSrc": "/mentors/teacher_cheatV2.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Kay Keo",
@@ -184,26 +123,15 @@
       "summary": "នាំយកការគាំទ្របច្ចេកទេសដែលអនុវត្តបានពិត ដើម្បីពង្រឹងការអនុវត្ត វិន័យនៃការដឹកជញ្ជូន និងការគិតបែប platform សម្រាប់ក្រុម។",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#fb7185",
-      "imageSrc": "/mentors/teacher_keo.jpg",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "shape": "circle"
+      ]
     }
   ],
   "teamMembers": [
@@ -213,29 +141,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#f97316",
-      "imageSrc": "/members/porkeat.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Sim PengSeang",
@@ -243,29 +157,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#fb923c",
-      "imageSrc": "/members/peng_seang.JPG",
-      "imagePosition": "center 75%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Va Eric",
@@ -273,29 +173,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#fb7185",
-      "imageSrc": "/members/eric.JPG",
-      "imagePosition": "center 40%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Leng SengHong",
@@ -303,29 +189,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#38bdf8",
-      "imageSrc": "/members/hong.jpg",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Mao Piseth",
@@ -333,29 +205,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#2dd4bf",
-      "imageSrc": "/members/piseth.jpg",
-      "imagePosition": "center 80%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Toch Ratana",
@@ -363,29 +221,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#f59e0b",
-      "imageSrc": "/members/ratana.JPG",
-      "imagePosition": "center 30%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Sorn Sophamarinet",
@@ -393,29 +237,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#a78bfa",
-      "imageSrc": "/members/marineth.JPG",
-      "imagePosition": "center 75%",
-      "imageScale": 1.6,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Korm TaingAn",
@@ -423,29 +253,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#f97316",
-      "imageSrc": "/members/taingAn.jpg",
-      "imagePosition": "center 15%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Cheng Devith",
@@ -453,29 +269,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#38bdf8",
-      "imageSrc": "/members/vith.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     },
     {
       "name": "Tourn Vuthy",
@@ -483,29 +285,15 @@
       "lane": "DevOps",
       "socials": [
         {
-          "platform": "facebook",
-          "label": "Facebook",
-          "href": "https://facebook.com"
+          "label": "Facebook"
         },
         {
-          "platform": "git",
-          "label": "GitHub",
-          "href": "https://github.com"
+          "label": "GitHub"
         },
         {
-          "platform": "linkedin",
-          "label": "LinkedIn",
-          "href": "https://linkedin.com"
+          "label": "LinkedIn"
         }
-      ],
-      "accent": "#ff7a3d",
-      "imageSrc": "/members/vuthy.JPG",
-      "imagePosition": "center 50%",
-      "imageScale": 1,
-      "hoverMascotVertical": "top",
-      "hoverMascotOffsetX": 0,
-      "hoverMascotOffsetY": 0,
-      "shape": "circle"
+      ]
     }
   ],
   "impactStats": [
@@ -535,9 +323,7 @@
         "ពីបញ្ហាទៅជាវេទិកា"
       ],
       "description": "យើងបង្កើត A8S ព្រោះយើងបានជួបបញ្ហានោះដោយផ្ទាល់ ហើយដឹងថាត្រូវមានវិធីដែលល្អជាងនេះ។",
-      "detail": "យើងបានចំណាយខែជាច្រើនដើម្បីភ្ជាប់ ArgoCD និង Vault ឲ្យដំណើរការជាមួយគ្នា ដើម្បីបង្កើត workflow ដែលអ្វីៗចាប់ផ្តើមសម្របគ្នា ហើយនាំអ្នកពី \"វាខូច\" ទៅ \"វា live ហើយ\" ក្នុងរយៈពេលតិចជាង 5 នាទី។",
-      "iconKey": "history",
-      "accent": "#f97316"
+      "detail": "យើងបានចំណាយខែជាច្រើនដើម្បីភ្ជាប់ ArgoCD និង Vault ឲ្យដំណើរការជាមួយគ្នា ដើម្បីបង្កើត workflow ដែលអ្វីៗចាប់ផ្តើមសម្របគ្នា ហើយនាំអ្នកពី \"វាខូច\" ទៅ \"វា live ហើយ\" ក្នុងរយៈពេលតិចជាង 5 នាទី។"
     },
     {
       "title": "ចក្ខុវិស័យរបស់យើង",
@@ -547,10 +333,7 @@
         "បើកដំណើរការដោយចុចម្តង"
       ],
       "description": "នៅ A8S យើងស្រមៃឃើញពិភពមួយ ដែលព្រំដែនរវាងការអភិវឌ្ឍ និងការដាក់ដំណើរការ មើលមិនឃើញទៀតទេ។",
-      "detail": "គោលដៅរបស់យើងគឺបង្កើតអនាគតមួយ ដែលអ្នកអភិវឌ្ឍគ្រប់រូប មិនថាមានបទពិសោធន៍ infrastructure ប៉ុណ្ណា ក៏អាចបើកដំណើរការកម្មវិធីស្មុគស្មាញ សុវត្ថិភាព និងមាន high availability បានដោយចុចតែម្តង។",
-      "iconKey": "vision",
-      "accent": "#fb923c",
-      "reverse": true
+      "detail": "គោលដៅរបស់យើងគឺបង្កើតអនាគតមួយ ដែលអ្នកអភិវឌ្ឍគ្រប់រូប មិនថាមានបទពិសោធន៍ infrastructure ប៉ុណ្ណា ក៏អាចបើកដំណើរការកម្មវិធីស្មុគស្មាញ សុវត្ថិភាព និងមាន high availability បានដោយចុចតែម្តង។"
     },
     {
       "title": "បេសកកម្មរបស់យើង",
@@ -560,9 +343,7 @@
         "បង្កើតសម្រាប់ scale"
       ],
       "description": "ផ្តល់អំណាចដល់អ្នកអភិវឌ្ឍ ដោយលុបចោលការកកស្ទះរវាង code និង production។",
-      "detail": "យើងខិតខំផ្តល់ ecosystem ស្វ័យប្រវត្តិ និងរួមបញ្ចូលគ្នា ដែលអាចគ្រប់គ្រង infrastructure ស្មុគស្មាញ ចាប់ពី Kubernetes orchestration រហូតដល់ secure secret management យ៉ាងរលូន ដើម្បីឲ្យក្រុមអាចផ្តោតលើការសាងសង់ និង scale software ដ៏អស្ចារ្យបានទាំងស្រុង។",
-      "iconKey": "mission",
-      "accent": "#ff6b2c"
+      "detail": "យើងខិតខំផ្តល់ ecosystem ស្វ័យប្រវត្តិ និងរួមបញ្ចូលគ្នា ដែលអាចគ្រប់គ្រង infrastructure ស្មុគស្មាញ ចាប់ពី Kubernetes orchestration រហូតដល់ secure secret management យ៉ាងរលូន ដើម្បីឲ្យក្រុមអាចផ្តោតលើការសាងសង់ និង scale software ដ៏អស្ចារ្យបានទាំងស្រុង។"
     }
   ]
 }

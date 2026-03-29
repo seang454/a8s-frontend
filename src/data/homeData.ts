@@ -10,7 +10,7 @@ import type {
   TechStackItem,
 } from "@/types/homeData";
 
-export const techStack: TechStackItem[] = [
+const techStack: TechStackItem[] = [
   { name: "Angular", src: "/deploy_icon/angular.svg" },
   {
     name: "Express.js",
@@ -38,7 +38,7 @@ export const techStack: TechStackItem[] = [
   { name: "Spring", src: "/deploy_icon/spring.svg" },
 ];
 
-export const poweredTechStack: PoweredStackItem[] = [
+const poweredTechStack: PoweredStackItem[] = [
   {
     name: "Kubernetes",
     src: "/deploy_icon/kubernetes.svg",
@@ -100,7 +100,7 @@ export const poweredTechStack: PoweredStackItem[] = [
   },
 ];
 
-export function getHeroCards(copy: HeroCardsCopy): HeroCardData[] {
+function getHeroCards(copy: HeroCardsCopy): HeroCardData[] {
   return [
     {
       id: 1,
@@ -204,7 +204,7 @@ export function getHeroCards(copy: HeroCardsCopy): HeroCardData[] {
   ];
 }
 
-export function getFeatures(copy: FeatureCopy): FeatureData[] {
+function getFeatures(copy: FeatureCopy): FeatureData[] {
   return [
     {
       id: "feature-project-management",
@@ -258,7 +258,7 @@ export function getFeatures(copy: FeatureCopy): FeatureData[] {
   ];
 }
 
-export function getSteps(copy: StepsCopy): StepData[] {
+function getSteps(copy: StepsCopy): StepData[] {
   return [
     {
       num: 1,
@@ -282,3 +282,11 @@ export function getSteps(copy: StepsCopy): StepData[] {
     },
   ];
 }
+
+export {
+  getFeatures,
+  getHeroCards,
+  getSteps,
+  poweredTechStack,
+  techStack,
+};

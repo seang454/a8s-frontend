@@ -40,7 +40,7 @@ const siteNavigationConfig = {
   ],
 } as const;
 
-export function getSiteNavigation(copy: SiteNavigationCopy) {
+function getSiteNavigation(copy: SiteNavigationCopy) {
   return {
     navbar: [
       { label: copy.navbar.docs, href: siteNavigationConfig.navbar[0].href },
@@ -97,3 +97,5 @@ export function getSiteNavigation(copy: SiteNavigationCopy) {
     footer: SiteMenuItem[];
   };
 }
+
+export { getSiteNavigation };
