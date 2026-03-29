@@ -1,4 +1,4 @@
-type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin";
+type AboutPersonSocialPlatform = "facebook" | "git" | "linkedin" | "youtube";
 
 type AboutPersonSocialCopy = {
   label: string;

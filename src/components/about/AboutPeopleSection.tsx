@@ -79,6 +79,25 @@ function PersonSocialIcon({
     );
   }
 
+  if (platform === "youtube") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="12"
+        height="12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M22 12c0 1.73-.2 3.46-.61 5.14a2.7 2.7 0 0 1-1.93 1.93C17.78 19.48 15.99 19.68 12 19.68s-5.78-.2-7.46-.61a2.7 2.7 0 0 1-1.93-1.93A22 22 0 0 1 2 12c0-1.73.2-3.46.61-5.14a2.7 2.7 0 0 1 1.93-1.93C6.22 4.52 8.01 4.32 12 4.32s5.78.2 7.46.61a2.7 2.7 0 0 1 1.93 1.93C21.8 8.54 22 10.27 22 12Z" />
+        <path d="m10 15.5 5-3.5-5-3.5z" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 24 24"
@@ -626,15 +645,15 @@ function TeamMemberCard({
                 style={{
                   margin: 0,
                   maxWidth: "100%",
-            color: footerTextColor,
-            ...typography.title,
-            fontSize: featured
-              ? isMobile
-                ? 22
+                  color: footerTextColor,
+                  ...typography.title,
+                  fontSize: featured
+                    ? isMobile
+                      ? 22
                       : 26
-              : isMobile
-                ? 16
-                : 18,
+                    : isMobile
+                      ? 16
+                      : 18,
                   lineHeight: 1.14,
                   letterSpacing: "-0.04em",
                   textShadow: footerTextShadow,
@@ -667,6 +686,7 @@ function TeamMemberCard({
                 {socials.map((social) => (
                   <a
                     key={`${person.name}-${social.platform}`}
+                    className="about-team-card-social-link"
                     aria-label={social.label}
                     title={social.label}
                     href={social.href}
@@ -688,7 +708,22 @@ function TeamMemberCard({
                       boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
                     }}
                   >
-                    <PersonSocialIcon platform={social.platform} />
+                    <span
+                      className="about-social-icon-glyph"
+                      style={{
+                        width: isMobile ? 18 : featured ? 19 : 18,
+                        height: isMobile ? 18 : featured ? 19 : 18,
+                        borderRadius: "50%",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
+                        boxShadow: `inset 0 0 0 1px ${withBrandOpacity("primary", 0.12)}`,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <PersonSocialIcon platform={social.platform} />
+                    </span>
                   </a>
                 ))}
               </div>
@@ -1058,6 +1093,7 @@ function MentorFeatureCard({
               }}
             >
               <span
+                className="about-social-icon-glyph"
                 style={{
                   width: 18,
                   height: 18,

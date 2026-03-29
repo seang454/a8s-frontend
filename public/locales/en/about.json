@@ -40,67 +40,67 @@
     {
       "name": "Porkeat",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Keeps release automation, platform reliability, and production flow moving smoothly across A8S."
+      "lane": "Automation, CI/CD, Kubernetes basics",
+      "summary": "Hi, I’m Seng Porkeat, a DevOps Engineer who enjoys automating tasks and building systems step by step. I like trying new tools and improving how things work to make them easier and more reliable."
     },
     {
       "name": "Eric",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Shapes the product experience so every workflow feels faster, clearer, and easier to trust."
+      "lane": "Containerization, deployment automation",
+      "summary": "Hi, I’m Eric, a DevOps Engineer automating deployments from container to production."
     },
     {
       "name": "Hong",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Builds the service layer that keeps A8S stable, fast, and ready for real delivery traffic."
+      "lane": "Automation, scalability, performance optimization",
+      "summary": "Hi, I’m Leng Senghong, a DevOps Engineer passionate about automation, scalability, and reliability. I streamline complex systems and continuously optimize performance."
     },
     {
       "name": "Piseth",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Connects product and platform work into one smooth path from interface to production system."
+      "role": "DevOps Engineering Learner",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "Hi, I’m Mao Piseth, a DevOps Engineering learner passionate about automation, scalability, and continuous improvement. “Build smart. Automate more. Improve always.”"
     },
     {
       "name": "Ratana",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Protects release quality with careful validation, testing confidence, and cleaner launch checks."
+      "lane": "Spring Boot, CI/CD pipelines",
+      "summary": "Hi, I’m Toch Ratana, a DevOps Engineer focused on Spring Boot and CI/CD pipelines."
     },
     {
       "name": "Marineth",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Crafts the visual language and product flow so the platform feels modern and easy to use."
+      "lane": "Building, automating, reliable systems",
+      "summary": "Hi, I’m Sorn Sophamarinet, a DevOps Engineer with a passion for building, automating, and deploying systems that just work."
     },
     {
       "name": "Peng Seang",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Improves the internal foundation that powers builds, deployment orchestration, and team scale."
+      "role": "DevOps Enthusiast",
+      "lane": "Automation, scalability, workflow optimization",
+      "summary": "Hey, I’m Sim Peng Seang! I’m a DevOps enthusiast passionate about automation, scalability, and reliability. I thrive on streamlining complex systems, optimizing workflows, and building stable solutions, always pushing for better performance with every iteration."
     },
     {
       "name": "Taing An",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Turns product goals into clearer interactions, stronger structure, and more confident user journeys."
+      "role": "DevOps Enthusiast",
+      "lane": "Learning automation, improving workflows, stability",
+      "summary": "Hi, I’m Korm Taingan, a DevOps enthusiast passionate about learning automation, improving workflows, and building stable solutions. I enjoy learning from my mistakes and always try to improve step by step."
     },
     {
       "name": "Vith",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Works on infrastructure and environment readiness so delivery remains reliable at every stage."
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "Hi, I’m Cheng Devith, a DevOps Engineer passionate about automation, scalability, and continuous improvement."
     },
     {
       "name": "Vuthy",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
-      "summary": "Supports core platform features and helps turn delivery ideas into working product experiences."
+      "lane": "Automation, efficiency, reliability",
+      "summary": "Hi, I’m Tourn Vuthy, a DevOps Engineer focused on automation, efficiency, and reliability. I simplify processes and continuously improve performance."
     }
   ],
   "mentorMembers": [
     {
-      "name": "Sokcheat Srorng",
+      "name": "Srorng Sokcheat",
       "role": "Mentor",
       "lane": "Frontend",
       "summary": "Helps the team shape stronger decisions, clearer structure, and more confident product direction across A8S.",
@@ -138,7 +138,8 @@
     {
       "name": "Seng Porkeat",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Automation, CI/CD, Kubernetes basics",
+      "summary": "Hi, I’m Seng Porkeat, a DevOps Engineer who enjoys automating tasks and building systems step by step. I like trying new tools and improving how things work to make them easier and more reliable.",
       "socials": [
         {
           "label": "Facebook"
@@ -152,9 +153,10 @@
       ]
     },
     {
-      "name": "Sim PengSeang",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "name": "Sim Peng Seang",
+      "role": "DevOps Enthusiast",
+      "lane": "Automation, scalability, workflow optimization",
+      "summary": "Hey, I’m Sim Peng Seang! I’m a DevOps enthusiast passionate about automation, scalability, and reliability. I thrive on streamlining complex systems, optimizing workflows, and building stable solutions, always pushing for better performance with every iteration.",
       "socials": [
         {
           "label": "Facebook"
@@ -168,9 +170,10 @@
       ]
     },
     {
-      "name": "Va Eric",
+      "name": "Eric Va",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Containerization, deployment automation",
+      "summary": "Hi, I’m Eric, a DevOps Engineer automating deployments from container to production.",
       "socials": [
         {
           "label": "Facebook"
@@ -184,9 +187,10 @@
       ]
     },
     {
-      "name": "Leng SengHong",
+      "name": "Leng Senghong",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Automation, scalability, performance optimization",
+      "summary": "Hi, I’m Leng Senghong, a DevOps Engineer passionate about automation, scalability, and reliability. I streamline complex systems and continuously optimize performance.",
       "socials": [
         {
           "label": "Facebook"
@@ -201,8 +205,9 @@
     },
     {
       "name": "Mao Piseth",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "role": "DevOps Engineering Learner",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "Hi, I’m Mao Piseth, a DevOps Engineering learner passionate about automation, scalability, and continuous improvement. “Build smart. Automate more. Improve always.”",
       "socials": [
         {
           "label": "Facebook"
@@ -211,14 +216,15 @@
           "label": "GitHub"
         },
         {
-          "label": "LinkedIn"
+          "label": "YouTube"
         }
       ]
     },
     {
       "name": "Toch Ratana",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Spring Boot, CI/CD pipelines",
+      "summary": "Hi, I’m Toch Ratana, a DevOps Engineer focused on Spring Boot and CI/CD pipelines.",
       "socials": [
         {
           "label": "Facebook"
@@ -234,7 +240,8 @@
     {
       "name": "Sorn Sophamarinet",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Building, automating, reliable systems",
+      "summary": "Hi, I’m Sorn Sophamarinet, a DevOps Engineer with a passion for building, automating, and deploying systems that just work.",
       "socials": [
         {
           "label": "Facebook"
@@ -248,9 +255,10 @@
       ]
     },
     {
-      "name": "Korm TaingAn",
-      "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "name": "Korm Taingan",
+      "role": "DevOps Enthusiast",
+      "lane": "Learning automation, improving workflows, stability",
+      "summary": "Hi, I’m Korm Taingan, a DevOps enthusiast passionate about learning automation, improving workflows, and building stable solutions. I enjoy learning from my mistakes and always try to improve step by step.",
       "socials": [
         {
           "label": "Facebook"
@@ -266,7 +274,8 @@
     {
       "name": "Cheng Devith",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "Hi, I’m Cheng Devith, a DevOps Engineer passionate about automation, scalability, and continuous improvement.",
       "socials": [
         {
           "label": "Facebook"
@@ -282,7 +291,8 @@
     {
       "name": "Tourn Vuthy",
       "role": "DevOps Engineer",
-      "lane": "DevOps",
+      "lane": "Automation, efficiency, reliability",
+      "summary": "Hi, I’m Tourn Vuthy, a DevOps Engineer focused on automation, efficiency, and reliability. I simplify processes and continuously improve performance.",
       "socials": [
         {
           "label": "Facebook"

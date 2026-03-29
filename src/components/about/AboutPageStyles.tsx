@@ -673,6 +673,9 @@ export function AboutPageStyles() {
       .about-team-card-footer {
         position: relative;
         overflow: hidden;
+        backface-visibility: hidden;
+        transform: translateZ(0);
+        will-change: transform, box-shadow, border-color;
       }
 
       .about-team-card-footer::before {
@@ -691,7 +694,72 @@ export function AboutPageStyles() {
         z-index: 1;
       }
 
+      .about-team-card-socials a,
+      .about-mentor-card-chip {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      .about-team-card-socials a::before,
+      .about-mentor-card-chip::before {
+        content: "";
+        position: absolute;
+        inset: -34%;
+        background:
+          radial-gradient(circle at 30% 30%, rgb(var(--brand-primary-rgb) / .3) 0%, transparent 54%),
+          radial-gradient(circle at 72% 72%, rgb(var(--brand-secondary-rgb) / .24) 0%, transparent 58%);
+        opacity: 0;
+        transform: scale(.72);
+        transition:
+          opacity .32s ease,
+          transform .42s cubic-bezier(.22, 1, .36, 1);
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .about-team-card-socials a::after,
+      .about-mentor-card-chip::after {
+        content: "";
+        position: absolute;
+        inset: -48% auto -48% -62%;
+        width: 54%;
+        background: linear-gradient(120deg, transparent 0%, rgb(255 255 255 / .38) 50%, transparent 100%);
+        opacity: 0;
+        transform: translate3d(-24px, 0, 0) rotate(14deg);
+        transition:
+          opacity .24s ease,
+          transform .48s cubic-bezier(.22, 1, .36, 1);
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .about-team-card-socials a > *,
+      .about-mentor-card-chip > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .about-social-icon-glyph {
+        transition:
+          transform .42s cubic-bezier(.22, 1, .36, 1),
+          background .32s ease,
+          box-shadow .32s ease,
+          color .32s ease;
+      }
+
+      .about-social-icon-glyph svg {
+        display: block;
+        transition:
+          transform .42s cubic-bezier(.22, 1, .36, 1),
+          stroke .32s ease,
+          opacity .32s ease;
+      }
+
       .about-team-card-socials a {
+        backface-visibility: hidden;
+        transform: translateZ(0);
+        will-change: transform, box-shadow, border-color;
         transition:
           transform .42s cubic-bezier(.22, 1, .36, 1),
           border-color .32s ease,
@@ -1140,6 +1208,67 @@ export function AboutPageStyles() {
         .about-team-card:hover .about-team-card-ghost {
           transform: translateY(-4px);
           color: rgb(var(--app-text-rgb) / .08) !important;
+        }
+
+        html[data-theme="light"] .about-team-card:hover .about-team-card-footer {
+          transform: translateZ(0);
+          border-color: rgb(var(--brand-primary-rgb) / .1);
+          background: linear-gradient(180deg, rgb(var(--app-surface-rgb) / .9) 0%, rgb(var(--app-surface-strong-rgb) / .8) 100%) !important;
+          box-shadow: 0 12px 22px rgb(var(--app-shadow-rgb) / .08);
+        }
+
+        html[data-theme="light"] .about-team-card:hover .about-team-card-socials a {
+          transform: translateZ(0);
+          border-color: rgb(var(--brand-primary-rgb) / .12);
+          background: rgb(var(--app-surface-rgb) / .88);
+          box-shadow: 0 8px 14px rgb(var(--app-shadow-rgb) / .07);
+          color: rgb(var(--app-text-rgb) / .92);
+        }
+
+        .about-team-card-socials a:hover,
+        .about-mentor-card-chip:hover {
+          transform: translateY(-4px) scale(1.06) !important;
+          border-color: rgb(var(--brand-primary-rgb) / .22) !important;
+          background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .82) 0%, rgb(var(--app-surface-rgb) / .72) 100%) !important;
+          box-shadow:
+            0 14px 26px rgb(var(--app-shadow-rgb) / .14),
+            0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+          color: var(--primary) !important;
+        }
+
+        html[data-theme="light"] .about-team-card-socials a:hover,
+        html[data-theme="light"] .about-mentor-card-chip:hover {
+          background: linear-gradient(145deg, rgb(var(--app-surface-rgb) / .96) 0%, rgb(var(--app-surface-strong-rgb) / .88) 100%) !important;
+          box-shadow:
+            0 12px 22px rgb(var(--app-shadow-rgb) / .09),
+            0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+        }
+
+        .about-team-card-socials a:hover::before,
+        .about-mentor-card-chip:hover::before {
+          opacity: 1;
+          transform: scale(1);
+        }
+
+        .about-team-card-socials a:hover::after,
+        .about-mentor-card-chip:hover::after {
+          opacity: .72;
+          transform: translate3d(132px, 0, 0) rotate(14deg);
+        }
+
+        .about-team-card-socials a:hover .about-social-icon-glyph,
+        .about-mentor-card-chip:hover .about-social-icon-glyph {
+          transform: scale(1.08) rotate(-6deg);
+          background: linear-gradient(135deg, rgb(var(--brand-primary-rgb) / .22) 0%, rgb(var(--brand-secondary-rgb) / .2) 100%);
+          box-shadow:
+            inset 0 0 0 1px rgb(var(--brand-primary-rgb) / .22),
+            0 10px 18px rgb(var(--brand-primary-rgb) / .18);
+          color: white;
+        }
+
+        .about-team-card-socials a:hover .about-social-icon-glyph svg,
+        .about-mentor-card-chip:hover .about-social-icon-glyph svg {
+          transform: scale(1.06);
         }
 
         .about-mentor-card:hover,
