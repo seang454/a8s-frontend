@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: build
+    environment: GitHub Secrets
 
     steps:
       - name: Checkout
@@ -77,7 +78,7 @@ jobs:
     timeout-minutes: 15
     needs: test
     environment:
-      name: production
+      name: GitHub Secrets
       url: https://${{ env.DOMAIN }}
 
     steps:
