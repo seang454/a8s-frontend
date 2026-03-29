@@ -672,7 +672,7 @@ export function AboutPageStyles() {
 
       .about-team-card-footer {
         position: relative;
-        overflow: hidden;
+        overflow: visible;
         backface-visibility: hidden;
         transform: translateZ(0);
         will-change: transform, box-shadow, border-color;
@@ -697,7 +697,7 @@ export function AboutPageStyles() {
       .about-team-card-socials a,
       .about-mentor-card-chip {
         position: relative;
-        overflow: hidden;
+        overflow: visible;
         isolation: isolate;
       }
 
@@ -718,26 +718,63 @@ export function AboutPageStyles() {
         pointer-events: none;
       }
 
-      .about-team-card-socials a::after,
-      .about-mentor-card-chip::after {
-        content: "";
-        position: absolute;
-        inset: -48% auto -48% -62%;
-        width: 54%;
-        background: linear-gradient(120deg, transparent 0%, rgb(255 255 255 / .38) 50%, transparent 100%);
-        opacity: 0;
-        transform: translate3d(-24px, 0, 0) rotate(14deg);
-        transition:
-          opacity .24s ease,
-          transform .48s cubic-bezier(.22, 1, .36, 1);
-        z-index: 0;
-        pointer-events: none;
-      }
-
-      .about-team-card-socials a > *,
-      .about-mentor-card-chip > * {
+      .about-team-card-socials a > .about-social-icon-glyph,
+      .about-mentor-card-chip > .about-social-icon-glyph {
         position: relative;
         z-index: 1;
+      }
+
+      .about-social-tooltip {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 10px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 28px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgb(var(--brand-primary-rgb) / .14);
+        background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .94) 0%, rgb(var(--app-surface-rgb) / .88) 100%);
+        box-shadow:
+          0 12px 24px rgb(var(--app-shadow-rgb) / .12),
+          0 0 0 1px rgb(255 255 255 / .04) inset;
+        color: rgb(var(--app-text-rgb) / .94);
+        font-size: 11px;
+        line-height: 1;
+        font-weight: 600;
+        letter-spacing: .06em;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(-50%, 8px, 0) scale(.9);
+        transform-origin: center bottom;
+        transition:
+          opacity .22s ease,
+          transform .32s cubic-bezier(.22, 1, .36, 1);
+        z-index: 3;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+
+      .about-team-card-socials a > .about-social-tooltip,
+      .about-mentor-card-chip > .about-social-tooltip {
+        position: absolute;
+        z-index: 3;
+      }
+
+      .about-social-tooltip::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: calc(100% - 6px);
+        width: 10px;
+        height: 10px;
+        border-right: 1px solid rgb(var(--brand-primary-rgb) / .12);
+        border-bottom: 1px solid rgb(var(--brand-primary-rgb) / .12);
+        background: rgb(var(--app-surface-rgb) / .9);
+        transform: translateX(-50%) rotate(45deg);
+        border-bottom-right-radius: 2px;
       }
 
       .about-social-icon-glyph {
@@ -1220,55 +1257,37 @@ export function AboutPageStyles() {
         html[data-theme="light"] .about-team-card:hover .about-team-card-socials a {
           transform: translateZ(0);
           border-color: rgb(var(--brand-primary-rgb) / .12);
-          background: rgb(var(--app-surface-rgb) / .88);
-          box-shadow: 0 8px 14px rgb(var(--app-shadow-rgb) / .07);
-          color: rgb(var(--app-text-rgb) / .92);
         }
 
         .about-team-card-socials a:hover,
         .about-mentor-card-chip:hover {
           transform: translateY(-4px) scale(1.06) !important;
           border-color: rgb(var(--brand-primary-rgb) / .22) !important;
-          background: linear-gradient(145deg, rgb(var(--app-surface-strong-rgb) / .82) 0%, rgb(var(--app-surface-rgb) / .72) 100%) !important;
-          box-shadow:
-            0 14px 26px rgb(var(--app-shadow-rgb) / .14),
-            0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+          box-shadow: 0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
           color: var(--primary) !important;
         }
 
         html[data-theme="light"] .about-team-card-socials a:hover,
         html[data-theme="light"] .about-mentor-card-chip:hover {
-          background: linear-gradient(145deg, rgb(var(--app-surface-rgb) / .96) 0%, rgb(var(--app-surface-strong-rgb) / .88) 100%) !important;
-          box-shadow:
-            0 12px 22px rgb(var(--app-shadow-rgb) / .09),
-            0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
-        }
-
-        .about-team-card-socials a:hover::before,
-        .about-mentor-card-chip:hover::before {
-          opacity: 1;
-          transform: scale(1);
-        }
-
-        .about-team-card-socials a:hover::after,
-        .about-mentor-card-chip:hover::after {
-          opacity: .72;
-          transform: translate3d(132px, 0, 0) rotate(14deg);
+          box-shadow: 0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
         }
 
         .about-team-card-socials a:hover .about-social-icon-glyph,
         .about-mentor-card-chip:hover .about-social-icon-glyph {
           transform: scale(1.08) rotate(-6deg);
-          background: linear-gradient(135deg, rgb(var(--brand-primary-rgb) / .22) 0%, rgb(var(--brand-secondary-rgb) / .2) 100%);
-          box-shadow:
-            inset 0 0 0 1px rgb(var(--brand-primary-rgb) / .22),
-            0 10px 18px rgb(var(--brand-primary-rgb) / .18);
-          color: white;
         }
 
         .about-team-card-socials a:hover .about-social-icon-glyph svg,
         .about-mentor-card-chip:hover .about-social-icon-glyph svg {
           transform: scale(1.06);
+        }
+
+        .about-team-card-socials a:hover .about-social-tooltip,
+        .about-team-card-socials a:focus-visible .about-social-tooltip,
+        .about-mentor-card-chip:hover .about-social-tooltip,
+        .about-mentor-card-chip:focus-visible .about-social-tooltip {
+          opacity: 1;
+          transform: translate3d(-50%, 0, 0) scale(1);
         }
 
         .about-mentor-card:hover,

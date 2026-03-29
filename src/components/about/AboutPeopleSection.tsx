@@ -688,7 +688,7 @@ function TeamMemberCard({
                     key={`${person.name}-${social.platform}`}
                     className="about-team-card-social-link"
                     aria-label={social.label}
-                    title={social.label}
+                    data-social-label={social.label}
                     href={social.href}
                     target="_blank"
                     rel="noreferrer"
@@ -723,6 +723,9 @@ function TeamMemberCard({
                       }}
                     >
                       <PersonSocialIcon platform={social.platform} />
+                    </span>
+                    <span className="about-social-tooltip" aria-hidden="true">
+                      {social.label}
                     </span>
                   </a>
                 ))}
@@ -1071,7 +1074,7 @@ function MentorFeatureCard({
               key={`${person.name}-${social.platform}`}
               className="about-mentor-card-chip"
               aria-label={social.label}
-              title={social.label}
+              data-social-label={social.label}
               href={social.href}
               target="_blank"
               rel="noreferrer"
@@ -1108,6 +1111,9 @@ function MentorFeatureCard({
                 }}
               >
                 <PersonSocialIcon platform={social.platform} />
+              </span>
+              <span className="about-social-tooltip" aria-hidden="true">
+                {social.label}
               </span>
             </a>
           ))}
