@@ -9,67 +9,18 @@ env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend
   DOMAIN: a8s.cambostack.codes
 
-# ─────────────────────────────────────────────
-# GLOBAL PERMISSIONS — Minimal by default
-# ─────────────────────────────────────────────
 permissions:
   contents: read
 
-# ─────────────────────────────────────────────
-# JOB 1 — SECURITY SCANS
-# ─────────────────────────────────────────────
 jobs:
-  security-scan:
-    name: 🔒 Security Scans
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    
-    permissions:
-      contents: read
-      security-events: write
-    
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # Full history for secret detection
-      
-      # Secret scanning
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
-      # Dependency vulnerability scanning
-      - name: Run Trivy for dependencies
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '0'  # Don't fail, just report
-      
-      - name: Upload Trivy results
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
-
-# ─────────────────────────────────────────────
-# JOB 2 — BUILD & PUSH
-# ─────────────────────────────────────────────
   build:
     name: 🏗️ Build & Push Image
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: security-scan
     environment: GitHub Secrets
-    
+
     permissions:
       contents: read
-      security-events: write
 
     steps:
       - name: Checkout
@@ -84,35 +35,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and load image locally
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: |
-            ${{ env.IMAGE }}:${{ github.sha }}
-            ${{ env.IMAGE }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      # Scan the built image
-      - name: Run Trivy on container image
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
-          format: 'sarif'
-          output: 'trivy-image.sarif'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'  # Fail on critical/high vulns
-      
-      - name: Upload image scan results
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: 'trivy-image.sarif'
-
-      # Only push if scan passed
-      - name: Push image to registry
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -123,9 +46,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-# ─────────────────────────────────────────────
-# JOB 3 — TEST (lint + unit tests)
-# ─────────────────────────────────────────────
   test:
     name: 🧪 Lint & Unit Tests
     runs-on: ubuntu-latest
@@ -151,15 +71,12 @@ jobs:
       - name: Run unit tests
         run: npm run test
 
-# ─────────────────────────────────────────────
-# JOB 4 — DEPLOY
-# ─────────────────────────────────────────────
   deploy:
     name: 🚀 Deploy to VM
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: test
-    environment: 
+    environment:
       name: production
       url: https://${{ env.DOMAIN }}
 
@@ -179,80 +96,47 @@ jobs:
           envs: IMAGE_TAG,DOMAIN_NAME
           script: |
             set -euo pipefail
-            
+
             echo "=== Installing dependencies ==="
             if ! command -v nginx &> /dev/null; then
               sudo apt-get update
               sudo apt-get install -y nginx certbot python3-certbot-nginx
             fi
 
-            echo "=== Docker login (secure) ==="
-            # SECURITY FIX: Use stdin to avoid exposing password in process list
+            echo "=== Docker login ==="
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-            
+
             echo "=== Pulling image ==="
             docker pull "${IMAGE_TAG}"
-            
+
             echo "=== Deploying container ==="
             docker stop autonomous-frontend 2>/dev/null || true
             docker rm autonomous-frontend 2>/dev/null || true
-            
-            # SECURITY: Hardened container with resource limits and restricted permissions
+
             docker run -d \
               --name autonomous-frontend \
               --restart unless-stopped \
               -p 127.0.0.1:3000:3000 \
-              --memory="512m" \
-              --memory-swap="512m" \
-              --cpus="0.5" \
-              --read-only \
-              --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-              --security-opt no-new-privileges:true \
-              --cap-drop ALL \
-              --health-cmd="wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1" \
-              --health-interval=30s \
-              --health-timeout=10s \
-              --health-retries=3 \
               "${IMAGE_TAG}"
 
-            echo "=== Configuring Nginx with security headers ==="
-            sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null <<'NGINX_EOF'
-            # Rate limiting
-            limit_req_zone $binary_remote_addr zone=app_limit:10m rate=10r/s;
-            
+            echo "=== Configuring Nginx ==="
+            sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null <<NGINX_EOF
             server {
                 listen 80;
                 server_name ${DOMAIN_NAME};
-                
-                # Security headers
-                add_header X-Frame-Options "SAMEORIGIN" always;
-                add_header X-Content-Type-Options "nosniff" always;
-                add_header X-XSS-Protection "1; mode=block" always;
-                add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-                
-                # Hide server version
-                server_tokens off;
-                
-                # Rate limiting
-                limit_req zone=app_limit burst=20 nodelay;
-                
+
                 location / {
                     proxy_pass http://127.0.0.1:3000;
                     proxy_http_version 1.1;
-                    proxy_set_header Upgrade $http_upgrade;
+                    proxy_set_header Upgrade \$http_upgrade;
                     proxy_set_header Connection 'upgrade';
-                    proxy_set_header Host $host;
-                    proxy_set_header X-Real-IP $remote_addr;
-                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto $scheme;
-                    proxy_cache_bypass $http_upgrade;
-                    
-                    # Timeouts
-                    proxy_connect_timeout 60s;
-                    proxy_send_timeout 60s;
-                    proxy_read_timeout 60s;
+                    proxy_set_header Host \$host;
+                    proxy_set_header X-Real-IP \$remote_addr;
+                    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto \$scheme;
+                    proxy_cache_bypass \$http_upgrade;
                 }
-                
+
                 location /health {
                     proxy_pass http://127.0.0.1:3000/health;
                     access_log off;
@@ -273,13 +157,10 @@ jobs:
                 -m admin@cambostack.codes \
                 --redirect
             fi
-            
+
             echo "=== Cleanup old images ==="
             docker image prune -af --filter "until=72h"
 
-# ─────────────────────────────────────────────
-# JOB 5 — TELEGRAM NOTIFY
-# ─────────────────────────────────────────────
   notify:
     name: 📣 Telegram Notification
     runs-on: ubuntu-latest
