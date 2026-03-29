@@ -19,9 +19,6 @@ jobs:
     timeout-minutes: 30
     environment: GitHub Secrets
 
-    permissions:
-      contents: read
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,7 +96,7 @@ jobs:
             set -euo pipefail
 
             echo "=== Installing dependencies ==="
-            if ! command -v nginx &> /dev/null; then
+            if ! command -v nginx >/dev/null 2>&1; then
               sudo apt-get update
               sudo apt-get install -y nginx certbot python3-certbot-nginx
             fi
@@ -120,41 +117,48 @@ jobs:
               -p 127.0.0.1:3000:3000 \
               "${IMAGE_TAG}"
 
-            echo "=== Configuring Nginx ==="
-            cat <<EOF | sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null
-            server {
-                listen 80;
-                server_name ${DOMAIN_NAME};
+            echo "=== Cleaning broken nginx files ==="
+            sudo rm -f /etc/nginx/sites-available/${DOMAIN_NAME}
+            sudo rm -f /etc/nginx/sites-enabled/${DOMAIN_NAME}
 
-                location / {
-                    proxy_pass http://127.0.0.1:3000;
-                    proxy_http_version 1.1;
-                    proxy_set_header Upgrade \$http_upgrade;
-                    proxy_set_header Connection "upgrade";
-                    proxy_set_header Host \$host;
-                    proxy_set_header X-Real-IP \$remote_addr;
-                    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto \$scheme;
-                    proxy_cache_bypass \$http_upgrade;
-                }
-
-                location /health {
-                    proxy_pass http://127.0.0.1:3000/health;
-                    access_log off;
-                }
-            }
-            EOF
+            echo "=== Writing nginx config ==="
+            printf '%s\n' \
+            "server {" \
+            "    listen 80;" \
+            "    server_name ${DOMAIN_NAME};" \
+            "" \
+            "    location / {" \
+            "        proxy_pass http://127.0.0.1:3000;" \
+            "        proxy_http_version 1.1;" \
+            "        proxy_set_header Upgrade \$http_upgrade;" \
+            "        proxy_set_header Connection \"upgrade\";" \
+            "        proxy_set_header Host \$host;" \
+            "        proxy_set_header X-Real-IP \$remote_addr;" \
+            "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+            "        proxy_set_header X-Forwarded-Proto \$scheme;" \
+            "        proxy_cache_bypass \$http_upgrade;" \
+            "    }" \
+            "" \
+            "    location /health {" \
+            "        proxy_pass http://127.0.0.1:3000/health;" \
+            "        access_log off;" \
+            "    }" \
+            "}" | sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null
 
             echo "=== Enabling site ==="
-            sudo ln -sf /etc/nginx/sites-available/${DOMAIN_NAME} /etc/nginx/sites-enabled/
+            sudo ln -sf /etc/nginx/sites-available/${DOMAIN_NAME} /etc/nginx/sites-enabled/${DOMAIN_NAME}
             sudo rm -f /etc/nginx/sites-enabled/default
+
+            echo "=== Testing nginx ==="
             sudo nginx -t
+
+            echo "=== Reloading nginx ==="
             sudo systemctl reload nginx
 
             echo "=== SSL configuration ==="
             if [ ! -d "/etc/letsencrypt/live/${DOMAIN_NAME}" ]; then
               sudo certbot --nginx \
-                -d ${DOMAIN_NAME} \
+                -d "${DOMAIN_NAME}" \
                 --non-interactive \
                 --agree-tos \
                 -m admin@cambostack.codes \
