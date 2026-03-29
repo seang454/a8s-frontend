@@ -6,13 +6,9 @@ const createJestConfig = nextJest({
 })
 
 const config: Config = {
-  // Test environment
   testEnvironment: 'jsdom',
-
-  // Run @testing-library/jest-dom matchers in every test
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
 
-  // Coverage
   collectCoverage: true,
   coverageProvider: 'v8',
   coverageDirectory: 'coverage',
@@ -24,15 +20,11 @@ const config: Config = {
     '!**/.next/**',
   ],
 
-  // Path aliases (mirrors tsconfig @/ alias)
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
 
-  // Clean mocks between tests
   clearMocks: true,
-
-  // Ignore
   testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/'],
 }
 
