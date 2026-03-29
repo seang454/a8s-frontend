@@ -135,24 +135,36 @@ export function Hero() {
           {messages.hero.headline.map((word, index) => (
             <div
               key={word}
-              className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
+              className={`hero-headline-line hero-headline-line-${
+                index === 0 ? "push" : index === 1 ? "deploy" : "done"
+              }${heroVisible ? " is-visible" : ""}`}
               style={{
                 ...typography.display,
                 fontSize: heroHeadlineSize,
                 lineHeight: 0.94,
                 letterSpacing: isMobile ? "-2px" : "-3.6px",
                 display: "block",
-                ["--home-reveal-delay" as string]: `${180 + index * 110}ms`,
-                ...(index < 2
-                  ? { color: themeColors.text }
-                  : {
-                      background: brandGradients.horizontal,
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }),
+                position: "relative",
+                width: "fit-content",
+                maxWidth: "100%",
+                ["--hero-headline-delay" as string]: `${180 + index * 110}ms`,
+                ...(index < 2 ? { color: themeColors.text } : {}),
               }}
             >
-              <LocalizedText text={word} />
+              <span
+                className="hero-headline-word"
+                style={
+                  index < 2
+                    ? undefined
+                    : {
+                        background: brandGradients.horizontal,
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                      }
+                }
+              >
+                <LocalizedText text={word} />
+              </span>
             </div>
           ))}
         </div>

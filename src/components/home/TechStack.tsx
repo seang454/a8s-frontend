@@ -728,12 +728,12 @@ export function TechStack({
         ? "0 32px"
         : "0 80px";
   const boardPadding = isPhone
-    ? "96px 20px 20px"
+    ? "144px 26px 28px"
     : isMobile
-      ? "106px 24px 22px"
+      ? "160px 30px 32px"
       : isTablet
-        ? "116px 32px 26px"
-        : "132px 44px 34px";
+        ? "178px 42px 40px"
+        : "206px 58px 48px";
   const iconSize = isPhone ? 34 : isMobile ? 40 : 48;
   const marqueeHeadingPadding = isPhone
     ? "0 14px"
@@ -1662,7 +1662,7 @@ export function TechStack({
         <div
           style={{
             padding: headingPadding,
-            marginTop: isPhone ? 54 : isMobile ? 62 : isTablet ? 74 : 86,
+            marginTop: isPhone ? 64 : isMobile ? 72 : isTablet ? 86 : 98,
             marginBottom: isPhone ? 22 : isMobile ? 28 : 34,
             textAlign: "center",
           }}
@@ -1713,7 +1713,7 @@ export function TechStack({
             }),
             boxShadow: `0 28px 74px ${withThemeOpacity("shadow", 0.14)}`,
             overflow: "hidden",
-            minHeight: isPhone ? 0 : isMobile ? 0 : 590,
+            minHeight: isPhone ? 0 : isMobile ? 0 : isTablet ? 620 : 656,
           }}
         >
           {!isMobile ? (
@@ -1799,7 +1799,7 @@ export function TechStack({
             style={{
               position: "absolute",
               left: "50%",
-              top: isPhone ? 18 : isMobile ? 22 : isTablet ? 26 : 30,
+              top: isPhone ? 34 : isMobile ? 40 : isTablet ? 48 : 54,
               minWidth: isPhone ? 156 : isMobile ? 170 : 198,
               padding: isPhone ? "12px 18px" : isMobile ? "13px 20px" : "15px 26px",
               borderRadius: "var(--radius-xl)",

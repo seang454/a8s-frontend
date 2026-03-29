@@ -56,7 +56,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body suppressHydrationWarning className="min-h-full flex flex-col">
+      <body suppressHydrationWarning className="min-h-full flex flex-col select-none">
         <LocaleProvider initialLocale={initialLocale}>
           <ThemeProvider initialTheme={initialTheme}>{children}</ThemeProvider>
         </LocaleProvider>

@@ -1097,7 +1097,7 @@ export function ContactPageContent() {
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.firstName || undefined}
-                      className="contact-form-input"
+                      className="contact-form-input select-text"
                       name="firstName"
                       type="text"
                       required
@@ -1134,7 +1134,7 @@ export function ContactPageContent() {
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.lastName || undefined}
-                      className="contact-form-input"
+                      className="contact-form-input select-text"
                       name="lastName"
                       type="text"
                       value={formValues.lastName}
@@ -1165,7 +1165,7 @@ export function ContactPageContent() {
                   </span>
                     <input
                     aria-invalid={displayedFieldErrors.email || undefined}
-                    className="contact-form-input"
+                    className="contact-form-input select-text"
                     name="email"
                     type="email"
                     required
@@ -1202,7 +1202,7 @@ export function ContactPageContent() {
                   </span>
                   <textarea
                     aria-invalid={displayedFieldErrors.address || undefined}
-                    className="contact-form-textarea"
+                    className="contact-form-textarea select-text"
                     name="address"
                     rows={4}
                     required
