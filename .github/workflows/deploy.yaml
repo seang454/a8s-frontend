@@ -1,6 +1,5 @@
 name: Deploy to VM
 
-
 on:
   push:
     branches:
@@ -12,6 +11,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: GitHub Secrets
 
     steps:
       - name: Checkout
