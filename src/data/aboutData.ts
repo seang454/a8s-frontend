@@ -66,7 +66,7 @@ const spotlightMemberData: AboutPersonData[] = [
   },
   {
     accent: "#f59e0b",
-    imageSrc: "/members/piseth.jpg",
+    imageSrc: "/members/pisethV2.jpg",
     imagePosition: "center 50%",
     imageScale: 1,
     shape: "portrait",
@@ -201,7 +201,7 @@ const teamMemberData: AboutPersonData[] = [
       youtube: "https://www.youtube.com/@maopiseth5456",
     }),
     accent: "#2dd4bf",
-    imageSrc: "/members/piseth.jpg",
+    imageSrc: "/members/pisethV2.jpg",
     imagePosition: "center 80%",
     imageScale: 1,
     hoverMascotVertical: "top",

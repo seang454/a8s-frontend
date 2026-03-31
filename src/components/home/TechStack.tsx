@@ -20,6 +20,23 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 
+type PoweredCircuitPath = {
+  d: string;
+  baseStroke: string;
+  baseWidth: number;
+  activeWidth: number;
+  delay: string;
+  activeStroke?: string;
+  accent?: "primary" | "secondary" | "neutral";
+};
+
+type PoweredCircuitNode = {
+  x: number;
+  y: number;
+  fill: string;
+  delay: string;
+};
+
 const poweredBoardCircuitPaths = [
   {
     d: "M600 84 V126 H165 V196",
@@ -353,6 +370,159 @@ const poweredBoardCompactPhoneCircuitNodes = [
   [210, 988],
   [210, 1136],
 ] as const;
+
+function roundCircuitPoint(value: number) {
+  return Number(value.toFixed(1));
+}
+
+function buildPoweredCircuitLayout({
+  boardRect,
+  coreRect,
+  cardRects,
+  isPhone,
+  isMobile,
+}: {
+  boardRect: DOMRect;
+  coreRect: DOMRect;
+  cardRects: { left: number; top: number; width: number; accent: string }[];
+  isPhone: boolean;
+  isMobile: boolean;
+}) {
+  if (!cardRects.length || boardRect.width <= 0 || boardRect.height <= 0) {
+    return null;
+  }
+
+  const coreX = roundCircuitPoint(coreRect.left - boardRect.left + coreRect.width / 2);
+  const coreY = roundCircuitPoint(coreRect.top - boardRect.top + coreRect.height / 2);
+  const rowTolerance = isPhone ? 72 : isMobile ? 64 : 56;
+  const branchOffset = isPhone ? 34 : isMobile ? 40 : 46;
+  const cardTargetOffset = isPhone ? 6 : isMobile ? 7 : 8;
+  const sortedCards = [...cardRects]
+    .map((card) => ({
+      centerX: roundCircuitPoint(card.left - boardRect.left + card.width / 2),
+      topY: roundCircuitPoint(card.top - boardRect.top + cardTargetOffset),
+      accent: card.accent,
+    }))
+    .sort((a, b) => (a.topY === b.topY ? a.centerX - b.centerX : a.topY - b.topY));
+
+  const rows = sortedCards.reduce<typeof sortedCards[]>((groups, card) => {
+    const lastGroup = groups.at(-1);
+
+    if (!lastGroup) {
+      groups.push([card]);
+      return groups;
+    }
+
+    const lastAverageTop =
+      lastGroup.reduce((sum, rowCard) => sum + rowCard.topY, 0) / lastGroup.length;
+
+    if (Math.abs(card.topY - lastAverageTop) <= rowTolerance) {
+      lastGroup.push(card);
+      lastGroup.sort((left, right) => left.centerX - right.centerX);
+      return groups;
+    }
+
+    groups.push([card]);
+    return groups;
+  }, []);
+
+  const paths: PoweredCircuitPath[] = [];
+  const nodes: PoweredCircuitNode[] = [
+    {
+      x: coreX,
+      y: coreY,
+      fill: withBrandOpacity("primary", 0.58),
+      delay: "0s",
+    },
+  ];
+
+  let previousBranchY = coreY;
+
+  rows.forEach((row, rowIndex) => {
+    const rowTop = Math.min(...row.map((card) => card.topY));
+    const rowBranchOffset =
+      rowIndex === 0
+        ? branchOffset
+        : branchOffset + (isPhone ? 20 : isMobile ? 26 : 34);
+    const branchY = roundCircuitPoint(Math.max(previousBranchY + 28, rowTop - rowBranchOffset));
+    const rowMinX = roundCircuitPoint(Math.min(...row.map((card) => card.centerX)));
+    const rowMaxX = roundCircuitPoint(Math.max(...row.map((card) => card.centerX)));
+    const trunkDelay = `${(rowIndex * 0.18).toFixed(2)}s, ${(rowIndex * 0.08).toFixed(2)}s`;
+
+    if (branchY > previousBranchY + 2) {
+      paths.push({
+        d: `M${coreX} ${previousBranchY} V${branchY}`,
+        baseStroke: "rgba(255,255,255,0.07)",
+        baseWidth: 2,
+        activeWidth: 2,
+        delay: trunkDelay,
+        activeStroke:
+          rowIndex === rows.length - 1
+            ? withBrandOpacity("secondary", 0.72)
+            : withBrandOpacity("primary", 0.72),
+      });
+    }
+
+    if (Math.abs(rowMaxX - rowMinX) > 4 || Math.abs(coreX - rowMinX) > 4) {
+      paths.push({
+        d: `M${Math.min(coreX, rowMinX)} ${branchY} H${Math.max(coreX, rowMaxX)}`,
+        baseStroke: "rgba(255,255,255,0.06)",
+        baseWidth: 2,
+        activeWidth: 2,
+        delay: `${(rowIndex * 0.22 + 0.08).toFixed(2)}s, ${(rowIndex * 0.1 + 0.04).toFixed(2)}s`,
+        activeStroke:
+          rowIndex === 0
+            ? withThemeOpacity("text", 0.54)
+            : rowIndex % 2 === 0
+              ? withBrandOpacity("secondary", 0.7)
+              : withBrandOpacity("primary", 0.7),
+      });
+    }
+
+    nodes.push({
+      x: coreX,
+      y: branchY,
+      fill:
+        rowIndex === rows.length - 1
+          ? withBrandOpacity("secondary", 0.54)
+          : withBrandOpacity("primary", 0.54),
+      delay: `${(rowIndex * 0.16 + 0.04).toFixed(2)}s`,
+    });
+
+    row.forEach((card, cardIndex) => {
+      const accentStroke =
+        card.centerX < coreX - 6
+          ? withBrandOpacity("primary", 0.76)
+          : card.centerX > coreX + 6
+            ? withBrandOpacity("secondary", 0.76)
+            : withThemeOpacity("text", 0.56);
+
+      paths.push({
+        d: `M${card.centerX} ${branchY} V${card.topY}`,
+        baseStroke: "rgba(255,255,255,0.06)",
+        baseWidth: 2,
+        activeWidth: 2,
+        delay: `${(rowIndex * 0.24 + cardIndex * 0.08 + 0.12).toFixed(2)}s, ${(rowIndex * 0.1 + cardIndex * 0.04 + 0.06).toFixed(2)}s`,
+        activeStroke: accentStroke,
+      });
+
+      nodes.push({
+        x: card.centerX,
+        y: card.topY,
+        fill: accentStroke,
+        delay: `${(rowIndex * 0.18 + cardIndex * 0.06 + 0.1).toFixed(2)}s`,
+      });
+    });
+
+    previousBranchY = branchY;
+  });
+
+  return {
+    viewBox: `0 0 ${Math.max(1, Math.round(boardRect.width))} ${Math.max(1, Math.round(boardRect.height))}`,
+    paths,
+    nodes,
+  };
+}
 
 type ServiceVisualVariant = "stack" | "flow" | "observability" | "shield";
 
@@ -965,11 +1135,19 @@ export function TechStack({
   servicesAnchorRef?: (node: HTMLDivElement | null) => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const poweredBoardRef = useRef<HTMLDivElement>(null);
+  const poweredCoreRef = useRef<HTMLDivElement>(null);
+  const poweredCardRefs = useRef<Array<HTMLElement | null>>([]);
   const inView = useInView(sectionRef, 0.18);
   const { messages } = useHomeI18n();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const [themeAssetsReady, setThemeAssetsReady] = useState(false);
+  const [poweredCircuitLayout, setPoweredCircuitLayout] = useState<{
+    viewBox: string;
+    paths: PoweredCircuitPath[];
+    nodes: PoweredCircuitNode[];
+  } | null>(null);
   const items = [...techStack, ...techStack, ...techStack];
   const isLightTheme = theme === "light";
   const isPhone = viewportWidth < 480;
@@ -1078,27 +1256,45 @@ export function TechStack({
     },
   ];
   const serviceItems = [...serviceCards, ...serviceCards, ...serviceCards];
-  const poweredCircuitPaths = isDesktopBoard
-    ? poweredBoardCircuitPaths
-    : isPhone
-      ? poweredBoardCompactPhoneCircuitPaths
-      : isTwoColumnBoard
-        ? poweredBoardCompactMobileCircuitPaths
-        : poweredBoardCompactTabletCircuitPaths;
-  const poweredCircuitNodes = isDesktopBoard
+  const fallbackPoweredCircuitPaths: PoweredCircuitPath[] = (
+    isDesktopBoard
+      ? poweredBoardCircuitPaths
+      : isPhone
+        ? poweredBoardCompactPhoneCircuitPaths
+        : isTwoColumnBoard
+          ? poweredBoardCompactMobileCircuitPaths
+          : poweredBoardCompactTabletCircuitPaths
+  ).map((path) => ({ ...path }));
+  const fallbackPoweredCircuitNodes = isDesktopBoard
     ? poweredBoardCircuitNodes
     : isPhone
       ? poweredBoardCompactPhoneCircuitNodes
       : isTwoColumnBoard
         ? poweredBoardCompactMobileCircuitNodes
         : poweredBoardCompactTabletCircuitNodes;
-  const poweredCircuitViewBox = isDesktopBoard
+  const fallbackPoweredCircuitViewBox = isDesktopBoard
     ? "0 0 1200 560"
     : isPhone
       ? "0 0 1000 1240"
       : isTwoColumnBoard
         ? "0 0 1000 1140"
         : "0 0 1200 760";
+  const poweredCircuitPaths = poweredCircuitLayout?.paths ?? fallbackPoweredCircuitPaths;
+  const poweredCircuitNodes = poweredCircuitLayout?.nodes ?? fallbackPoweredCircuitNodes.map(
+    ([x, y], index) => ({
+      x,
+      y,
+      fill: isDesktopBoard
+        ? index < 3
+          ? withBrandOpacity("primary", 0.58)
+          : withBrandOpacity("secondary", 0.58)
+        : index % 2 === 0
+          ? withBrandOpacity("primary", 0.56)
+          : withBrandOpacity("secondary", 0.54),
+      delay: `${index * 0.18}s`,
+    }),
+  );
+  const poweredCircuitViewBox = poweredCircuitLayout?.viewBox ?? fallbackPoweredCircuitViewBox;
   const poweredCircuitOpacity = isPhone ? 0.72 : isTwoColumnBoard ? 0.78 : isThreeColumnBoard ? 0.82 : 0.84;
   const poweredGridTemplateColumns = isDesktopBoard
     ? "repeat(12, minmax(0, 1fr))"
@@ -1122,6 +1318,84 @@ export function TechStack({
 
     return () => window.cancelAnimationFrame(frameId);
   }, []);
+
+  useEffect(() => {
+    const boardElement = poweredBoardRef.current;
+    const coreElement = poweredCoreRef.current;
+
+    if (!boardElement || !coreElement) {
+      return;
+    }
+
+    let frameId = 0;
+
+    const measurePoweredCircuit = () => {
+      frameId = 0;
+
+      const board = poweredBoardRef.current;
+      const core = poweredCoreRef.current;
+      const cards = poweredCardRefs.current.filter(
+        (card): card is HTMLElement => Boolean(card),
+      );
+
+      if (!board || !core || !cards.length) {
+        return;
+      }
+
+      const boardRect = board.getBoundingClientRect();
+      const coreRect = core.getBoundingClientRect();
+      const cardRects = cards.map((card, index) => {
+        const rect = card.getBoundingClientRect();
+        return {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          accent: poweredTechStack[index]?.accent ?? brandColors.primary,
+        };
+      });
+
+      const nextLayout = buildPoweredCircuitLayout({
+        boardRect,
+        coreRect,
+        cardRects,
+        isPhone,
+        isMobile,
+      });
+
+      setPoweredCircuitLayout(nextLayout);
+    };
+
+    const scheduleMeasure = () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      frameId = window.requestAnimationFrame(measurePoweredCircuit);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      scheduleMeasure();
+    });
+
+    resizeObserver.observe(boardElement);
+    resizeObserver.observe(coreElement);
+    poweredCardRefs.current.forEach((card) => {
+      if (card) {
+        resizeObserver.observe(card);
+      }
+    });
+
+    scheduleMeasure();
+    window.addEventListener("resize", scheduleMeasure);
+
+    return () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+      }
+      window.removeEventListener("resize", scheduleMeasure);
+      resizeObserver.disconnect();
+    };
+  }, [isMobile, isPhone, viewportWidth]);
 
   return (
     <section
@@ -2002,6 +2276,7 @@ export function TechStack({
 
         <div
           className={`home-tech-powered-board${inView ? " is-visible" : ""}`}
+          ref={poweredBoardRef}
           style={{
             position: "relative",
             padding: boardPadding,
@@ -2064,11 +2339,12 @@ export function TechStack({
                 d={path.d}
                 fill="none"
                 stroke={
-                  path.accent === "secondary"
+                  path.activeStroke ??
+                  (path.accent === "secondary"
                     ? withBrandOpacity("secondary", 0.82)
                     : path.accent === "primary"
                       ? withBrandOpacity("primary", 0.76)
-                      : withThemeOpacity("text", 0.55)
+                      : withThemeOpacity("text", 0.55))
                 }
                 strokeWidth={path.activeWidth}
                 strokeDasharray="10 14"
@@ -2078,29 +2354,22 @@ export function TechStack({
                 }}
               />
             ))}
-            {poweredCircuitNodes.map(([x, y], index) => (
+            {poweredCircuitNodes.map((node, index) => (
               <circle
-                key={`${x}-${y}`}
+                key={`${node.x}-${node.y}-${index}`}
                 className="home-tech-powered-circuit-node"
-                cx={x}
-                cy={y}
+                cx={node.x}
+                cy={node.y}
                 r="4"
-                fill={
-                  isDesktopBoard
-                    ? index < 3
-                      ? withBrandOpacity("primary", 0.58)
-                      : withBrandOpacity("secondary", 0.58)
-                    : index % 2 === 0
-                      ? withBrandOpacity("primary", 0.56)
-                      : withBrandOpacity("secondary", 0.54)
-                }
-                style={{ animationDelay: `${index * 0.18}s` }}
+                fill={node.fill}
+                style={{ animationDelay: node.delay }}
               />
             ))}
           </svg>
 
           <div
             className="home-tech-powered-core"
+            ref={poweredCoreRef}
             style={{
               position: "absolute",
               left: "50%",
@@ -2219,6 +2488,9 @@ export function TechStack({
               >
                 <article
                   className="home-tech-powered-card"
+                  ref={(node) => {
+                    poweredCardRefs.current[index] = node;
+                  }}
                   style={{
                     ["--tech-accent-color" as string]: item.accent,
                     ["--tech-accent-soft" as string]: `${item.accent}22`,

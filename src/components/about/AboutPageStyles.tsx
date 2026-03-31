@@ -740,6 +740,7 @@ export function AboutPageStyles() {
           0 12px 24px rgb(var(--app-shadow-rgb) / .12),
           0 0 0 1px rgb(255 255 255 / .04) inset;
         color: rgb(var(--app-text-rgb) / .94);
+        font-family: var(--font-body-latin), Arial, Helvetica, sans-serif;
         font-size: 11px;
         line-height: 1;
         font-weight: 600;

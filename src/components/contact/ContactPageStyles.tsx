@@ -467,6 +467,44 @@ export function ContactPageStyles() {
         z-index: 0;
       }
 
+      @keyframes contact-faq-answer-swap {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 18px, 0) scale(.985);
+          filter: blur(12px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes contact-faq-answer-swap-item {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 14px, 0);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+      }
+
+      .contact-faq-answer-copy {
+        animation: contact-faq-answer-swap .42s cubic-bezier(.22, 1, .36, 1);
+        transform-origin: center left;
+        will-change: transform, opacity, filter;
+      }
+
+      .contact-faq-answer-copy > * {
+        animation: contact-faq-answer-swap-item .34s cubic-bezier(.22, 1, .36, 1) both;
+      }
+
+      .contact-faq-answer-copy > *:nth-child(2) {
+        animation-delay: .06s;
+      }
+
       .contact-faq-trigger {
         position: relative;
         z-index: 1;
@@ -853,6 +891,8 @@ export function ContactPageStyles() {
         .contact-page-stage,
         .contact-page-reveal,
         .contact-hero-title-accent,
+        .contact-faq-answer-copy,
+        .contact-faq-answer-copy > *,
         .contact-info-card .contact-info-card-visual,
         .contact-form-mascot .hero-avatar-drift,
         .contact-form-mascot .hero-avatar-orb,

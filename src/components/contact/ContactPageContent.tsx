@@ -387,6 +387,7 @@ export function ContactPageContent() {
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
+  const [isFaqAutoPaused, setIsFaqAutoPaused] = useState(false);
   const [formValues, setFormValues] = useState({
     firstName: "",
     lastName: "",
@@ -516,6 +517,29 @@ export function ContactPageContent() {
     },
   ] as const;
   const activeFaq = contact.faq.items[activeFaqIndex] ?? contact.faq.items[0];
+  const activeFaqAnimationKey = `${activeFaqIndex}-${activeFaq.question}`;
+
+  useEffect(() => {
+    if (
+      isMobile ||
+      !faqInView ||
+      isFaqAutoPaused ||
+      contact.faq.items.length < 2
+    ) {
+      return;
+    }
+
+    const rotationInterval = window.setInterval(() => {
+      setActiveFaqIndex((current) => {
+        const safeCurrent = current < 0 ? 0 : current;
+        return (safeCurrent + 1) % contact.faq.items.length;
+      });
+    }, 2200);
+
+    return () => {
+      window.clearInterval(rotationInterval);
+    };
+  }, [contact.faq.items.length, faqInView, isFaqAutoPaused, isMobile]);
 
   const getContactFormValidationState = useCallback((
     values: typeof formValues,
@@ -754,27 +778,9 @@ export function ContactPageContent() {
             }}
           >
             <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 34,
-                padding: "8px 14px",
-                borderRadius: "999px",
-                background: brandGradients.diagonal,
-                color: "#ffffff",
-                ...typography.caption,
-                fontWeight: fontWeights.bold,
-                letterSpacing: "0.01em",
-              }}
-            >
-              <LocalizedText text={contact.hero.badge} />
-            </div>
-
-            <div
               className="contact-hero-title"
               style={{
-                marginTop: 22,
+                marginTop: 0,
                 maxWidth: 760,
                 color: themeColors.text,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
@@ -904,24 +910,6 @@ export function ContactPageContent() {
                       : "10px 8px 12px 2px",
               }}
             >
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 34,
-                  padding: "8px 14px",
-                  borderRadius: "999px",
-                  background: brandGradients.diagonal,
-                  color: "#ffffff",
-                  ...typography.caption,
-                  fontWeight: fontWeights.bold,
-                  letterSpacing: "0.01em",
-                }}
-              >
-                <LocalizedText text={contact.hero.badge} />
-              </div>
-
               <div
                 style={{
                   color: themeColors.text,
@@ -1413,6 +1401,20 @@ export function ContactPageContent() {
             ) : (
               <div
                 className="contact-faq-desktop-layout"
+                onMouseEnter={() => {
+                  setIsFaqAutoPaused(true);
+                }}
+                onMouseLeave={() => {
+                  setIsFaqAutoPaused(false);
+                }}
+                onFocusCapture={() => {
+                  setIsFaqAutoPaused(true);
+                }}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setIsFaqAutoPaused(false);
+                  }
+                }}
                 style={{
                   position: "relative",
                   zIndex: 1,
@@ -1538,6 +1540,7 @@ export function ContactPageContent() {
                   }}
                 >
                   <div
+                    key={activeFaqAnimationKey}
                     className="contact-faq-answer-copy"
                     style={{
                       position: "relative",
