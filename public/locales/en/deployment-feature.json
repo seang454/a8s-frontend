@@ -1,0 +1,83 @@
+{
+  "hero": {
+    "titleLineOne": "Deploy Your",
+    "titleLineTwo": "Application with",
+    "titleAccent": "A8S",
+    "description": "Launch faster with a focused deployment workspace that builds, ships, and verifies every release from one place.",
+    "primaryCta": "Get Start",
+    "secondaryCta": "View Doc"
+  },
+  "preview": {
+    "sidebarTitle": "Autonomous",
+    "sidebarCaption": "Project workspace",
+    "sidebarItems": {
+      "projects": "Projects",
+      "deployments": "Deployments",
+      "logs": "Logs",
+      "monitoring": "Monitoring",
+      "settings": "Settings"
+    },
+    "topTag": "Deploy",
+    "topStatus": "Live production",
+    "topAction": "Deploy now",
+    "panelTitle": "Project Deployment",
+    "panelDescription": "One clean space to push a release, inspect health, and keep your deployment flow stable from commit to production.",
+    "primaryMetric": {
+      "label": "Deploy status",
+      "value": "Healthy"
+    },
+    "secondaryMetric": {
+      "label": "Response time",
+      "value": "82 ms"
+    },
+    "environmentLabel": "Environment",
+    "environmentValue": "Production",
+    "domainLabel": "Domain",
+    "domainValue": "a8s.cambostack.app",
+    "pipelineLabel": "Pipeline",
+    "pipelineValue": "main · auto deploy",
+    "checklistTitle": "Release checklist",
+    "checklistItems": {
+      "buildImage": "Build image",
+      "healthChecks": "Health checks",
+      "reloadEdge": "Reload edge"
+    },
+    "releaseCardTitle": "Deploy Status",
+    "releaseCardDescription": "Process well. Automatic build and deploy is ready to serve.",
+    "monitorCardTitle": "Deploy Monitor",
+    "monitorCardDescription": "Watch status, health, and performance while the release goes live."
+  },
+  "steps": {
+    "titleLineOne": "From Code to Production",
+    "titleLineTwo": "Just only 4 steps",
+    "description": "The power of A8S. One click everything is deploy.",
+    "items": {
+      "importRepo": {
+        "title": "Import your repo",
+        "desc": "Connect GitHub or GitLab and let A8S read the project shape."
+      },
+      "configure": {
+        "title": "Configure",
+        "desc": "Set environment values, domains, and runtime settings before release."
+      },
+      "deploy": {
+        "title": "Deploy to A8S",
+        "desc": "Build, test, and ship the release through one guided deployment flow."
+      },
+      "monitor": {
+        "title": "Monitor",
+        "desc": "Check logs, health, and release signals after the deployment finishes."
+      }
+    }
+  },
+  "logs": {
+    "title": "View logs",
+    "description": "You can see all log on the deploy",
+    "windowTitle": "Deployment output",
+    "promptLabel": "deploy"
+  },
+  "mascot": {
+    "preview": "Neak Kon is watching this release flow.",
+    "logs": "Neak Kon can help you spot deploy issues fast."
+  }
+}

@@ -228,8 +228,7 @@ export function Navbar() {
     const [hrefPath, hrefHash] = href.split("#");
 
     if (
-      hrefPath === "/home" &&
-      hrefHash === "features" &&
+      ((hrefPath === "/home" && hrefHash === "features") || hrefPath === "/features") &&
       pathname === "/home"
     ) {
       return featureMenuHashes.has(currentHash);

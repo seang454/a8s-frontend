@@ -5,11 +5,11 @@ const siteNavigationConfig = {
     { key: "docs", href: "/home#how-it-works" },
     {
       key: "features",
-      href: "/home#features",
+      href: "/features",
       children: [
         {
           key: "deployment",
-          href: "/home#feature-deployment",
+          href: "/features/deployment-features",
           icon: "deployment",
         },
         {
@@ -34,7 +34,7 @@ const siteNavigationConfig = {
   ],
   footer: [
     { key: "home", href: "/home" },
-    { key: "features", href: "/home#features" },
+    { key: "features", href: "/features" },
     { key: "doc", href: "/home#how-it-works" },
     { key: "aboutUs", href: "/about" },
   ],

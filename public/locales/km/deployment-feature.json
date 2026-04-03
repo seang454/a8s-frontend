@@ -1,0 +1,83 @@
+{
+  "hero": {
+    "titleLineOne": "ដាក់ដំណើរការ",
+    "titleLineTwo": "កម្មវិធីរបស់អ្នកជាមួយ",
+    "titleAccent": "A8S",
+    "description": "បើកដំណើរការបានលឿនជាមួយ workspace សម្រាប់ deployment ដែលអាច build, ship និងផ្ទៀងផ្ទាត់រាល់ release នៅកន្លែងតែមួយ។",
+    "primaryCta": "ចាប់ផ្តើម",
+    "secondaryCta": "មើលឯកសារ"
+  },
+  "preview": {
+    "sidebarTitle": "Autonomous",
+    "sidebarCaption": "Workspace របស់ project",
+    "sidebarItems": {
+      "projects": "Projects",
+      "deployments": "Deployments",
+      "logs": "Logs",
+      "monitoring": "Monitoring",
+      "settings": "Settings"
+    },
+    "topTag": "Deploy",
+    "topStatus": "Production កំពុងដំណើរការ",
+    "topAction": "Deploy ឥឡូវនេះ",
+    "panelTitle": "ការដាក់ដំណើរការ Project",
+    "panelDescription": "កន្លែងតែមួយសម្រាប់ push release ពិនិត្យ health និងរក្សា flow នៃ deployment ឲ្យមានស្ថេរភាពពី commit រហូតដល់ production។",
+    "primaryMetric": {
+      "label": "ស្ថានភាព Deploy",
+      "value": "ល្អ"
+    },
+    "secondaryMetric": {
+      "label": "ពេលឆ្លើយតប",
+      "value": "82 ms"
+    },
+    "environmentLabel": "Environment",
+    "environmentValue": "Production",
+    "domainLabel": "Domain",
+    "domainValue": "a8s.cambostack.app",
+    "pipelineLabel": "Pipeline",
+    "pipelineValue": "main · auto deploy",
+    "checklistTitle": "Release checklist",
+    "checklistItems": {
+      "buildImage": "Build image",
+      "healthChecks": "ពិនិត្យសុខភាព",
+      "reloadEdge": "Reload edge"
+    },
+    "releaseCardTitle": "ស្ថានភាព Deploy",
+    "releaseCardDescription": "ដំណើរការល្អ។ Build និង deploy ដោយស្វ័យប្រវត្តិរួចរាល់សម្រាប់បម្រើ។",
+    "monitorCardTitle": "តាមដាន Deploy",
+    "monitorCardDescription": "មើលស្ថានភាព health និង performance ខណៈ release កំពុងចេញផ្សាយ។"
+  },
+  "steps": {
+    "titleLineOne": "ពី Code ទៅ Production",
+    "titleLineTwo": "ត្រឹមតែ 4 ជំហាន",
+    "description": "សមត្ថភាពរបស់ A8S។ ចុចម្តង deployment គ្រប់យ៉ាងរួចរាល់។",
+    "items": {
+      "importRepo": {
+        "title": "Import repo របស់អ្នក",
+        "desc": "ភ្ជាប់ GitHub ឬ GitLab ហើយឲ្យ A8S អានរចនាសម្ព័ន្ធ project ដោយស្វ័យប្រវត្តិ។"
+      },
+      "configure": {
+        "title": "កំណត់រចនាសម្ព័ន្ធ",
+        "desc": "កំណត់ environment values, domains និង runtime settings មុនចេញ release។"
+      },
+      "deploy": {
+        "title": "Deploy ទៅ A8S",
+        "desc": "Build, test និង ship release តាម flow deployment តែមួយដែលងាយស្រួល។"
+      },
+      "monitor": {
+        "title": "តាមដាន",
+        "desc": "ពិនិត្យ logs, health និងសញ្ញារបស់ release បន្ទាប់ពី deployment រួច។"
+      }
+    }
+  },
+  "logs": {
+    "title": "មើល logs",
+    "description": "អ្នកអាចមើល logs ទាំងអស់នៅក្នុង deploy",
+    "windowTitle": "លទ្ធផល Deployment",
+    "promptLabel": "deploy"
+  },
+  "mascot": {
+    "preview": "នាក់ កូន កំពុងមើល flow release នេះ។",
+    "logs": "នាក់ កូន អាចជួយឲ្យអ្នកឃើញបញ្ហា deploy បានលឿន។"
+  }
+}
