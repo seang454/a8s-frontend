@@ -38,6 +38,33 @@ type PoweredCircuitNode = {
   delay: string;
 };
 
+function getPoweredCircuitStroke(path: PoweredCircuitPath) {
+  return (
+    path.activeStroke ??
+    (path.accent === "secondary"
+      ? withBrandOpacity("secondary", 0.82)
+      : path.accent === "primary"
+        ? withBrandOpacity("primary", 0.76)
+        : withThemeOpacity("text", 0.55))
+  );
+}
+
+function getPoweredCircuitSignalStroke(path: PoweredCircuitPath) {
+  return path.accent === "secondary"
+    ? withBrandOpacity("secondary", 0.98)
+    : path.accent === "primary"
+      ? withBrandOpacity("primary", 0.96)
+      : withThemeOpacity("text", 0.88);
+}
+
+function getPoweredCircuitSparkStroke(path: PoweredCircuitPath) {
+  return path.accent === "secondary"
+    ? "rgba(255, 248, 244, 0.98)"
+    : path.accent === "primary"
+      ? "rgba(255, 246, 238, 0.98)"
+      : withThemeOpacity("text", 0.96);
+}
+
 const poweredBoardCircuitPaths = [
   {
     d: "M600 84 V126 H165 V196",
@@ -1446,6 +1473,74 @@ export function TechStack({
           }
         }
 
+        @keyframes home-tech-circuit-signal-run {
+          0% {
+            stroke-dashoffset: 0;
+          }
+          100% {
+            stroke-dashoffset: -120;
+          }
+        }
+
+        @keyframes home-tech-circuit-signal-flicker {
+          0%, 100% {
+            opacity: .18;
+            filter: brightness(.9) saturate(1);
+          }
+          45% {
+            opacity: .96;
+            filter: brightness(1.18) saturate(1.12);
+          }
+          70% {
+            opacity: .62;
+            filter: brightness(1.08) saturate(1.06);
+          }
+        }
+
+        @keyframes home-tech-circuit-spark-run {
+          0% {
+            stroke-dashoffset: 0;
+          }
+          100% {
+            stroke-dashoffset: -120;
+          }
+        }
+
+        @keyframes home-tech-circuit-spark-flicker {
+          0%, 10%, 22%, 52%, 78%, 100% {
+            opacity: 0;
+            filter: brightness(.94) saturate(1);
+          }
+          12% {
+            opacity: .92;
+            filter: brightness(1.34) saturate(1.12);
+          }
+          18% {
+            opacity: .56;
+            filter: brightness(1.18) saturate(1.08);
+          }
+          28% {
+            opacity: 1;
+            filter: brightness(1.48) saturate(1.18);
+          }
+          34% {
+            opacity: .38;
+            filter: brightness(1.1) saturate(1.04);
+          }
+          58% {
+            opacity: .88;
+            filter: brightness(1.3) saturate(1.1);
+          }
+          66% {
+            opacity: .28;
+            filter: brightness(1.06) saturate(1.02);
+          }
+          84% {
+            opacity: .94;
+            filter: brightness(1.4) saturate(1.12);
+          }
+        }
+
         @keyframes home-tech-node-pulse {
           0%, 100% {
             opacity: .4;
@@ -1906,6 +2001,24 @@ export function TechStack({
           stroke-linejoin: round;
         }
 
+        .home-tech-powered-circuit path.is-signal {
+          animation:
+            home-tech-circuit-signal-run 3.4s linear infinite,
+            home-tech-circuit-signal-flicker 2.2s ease-in-out infinite;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          mix-blend-mode: screen;
+        }
+
+        .home-tech-powered-circuit path.is-spark {
+          animation:
+            home-tech-circuit-spark-run 2.16s linear infinite,
+            home-tech-circuit-spark-flicker 1.2s steps(1, end) infinite;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          mix-blend-mode: screen;
+        }
+
         .home-tech-powered-circuit-node {
           animation: home-tech-node-pulse 2.6s ease-in-out infinite;
           transform-origin: center;
@@ -2026,7 +2139,9 @@ export function TechStack({
           .home-tech-powered-core,
           .home-tech-powered-core-connector,
           .home-tech-powered-core-pin,
-          .home-tech-powered-circuit path.is-active {
+          .home-tech-powered-circuit path.is-active,
+          .home-tech-powered-circuit path.is-signal,
+          .home-tech-powered-circuit path.is-spark {
             animation: none !important;
             transition: none !important;
             transform: none !important;
@@ -2349,16 +2464,41 @@ export function TechStack({
                 className="is-active"
                 d={path.d}
                 fill="none"
-                stroke={
-                  path.activeStroke ??
-                  (path.accent === "secondary"
-                    ? withBrandOpacity("secondary", 0.82)
-                    : path.accent === "primary"
-                      ? withBrandOpacity("primary", 0.76)
-                      : withThemeOpacity("text", 0.55))
-                }
+                stroke={getPoweredCircuitStroke(path)}
                 strokeWidth={path.activeWidth}
                 strokeDasharray="10 14"
+                filter="url(#home-tech-circuit-glow)"
+                style={{
+                  animationDelay: path.delay,
+                }}
+              />
+            ))}
+            {poweredCircuitPaths.map((path) => (
+              <path
+                key={`signal-${path.d}`}
+                className="is-signal"
+                d={path.d}
+                pathLength={120}
+                fill="none"
+                stroke={getPoweredCircuitSignalStroke(path)}
+                strokeWidth={path.activeWidth + 1.4}
+                strokeDasharray="12 108"
+                filter="url(#home-tech-circuit-glow)"
+                style={{
+                  animationDelay: path.delay,
+                }}
+              />
+            ))}
+            {poweredCircuitPaths.map((path) => (
+              <path
+                key={`spark-${path.d}`}
+                className="is-spark"
+                d={path.d}
+                pathLength={120}
+                fill="none"
+                stroke={getPoweredCircuitSparkStroke(path)}
+                strokeWidth={path.activeWidth + 0.9}
+                strokeDasharray="4 116"
                 filter="url(#home-tech-circuit-glow)"
                 style={{
                   animationDelay: path.delay,

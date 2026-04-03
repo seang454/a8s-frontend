@@ -793,10 +793,11 @@ export function ContactPageContent() {
               style={{
                 margin: 0,
                 maxWidth: 760,
+                minHeight: isPhone ? 170 : isMobile ? 214 : isTablet ? 242 : 270,
                 color: themeColors.text,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
-                lineHeight: isPhone ? 1.08 : 1.02,
+                lineHeight: isPhone ? 1.12 : isMobile ? 1.08 : 1.06,
                 fontWeight: fontWeights.black,
                 letterSpacing: isPhone ? "-0.05em" : "-0.055em",
               }}

@@ -1,0 +1,106 @@
+{
+  "hero": {
+    "titleLineOne": "មើលឃើញគ្រប់យ៉ាង។",
+    "titleLineTwo": "គ្មានចំណុច",
+    "titleAccent": "ងងឹតទៀត។",
+    "description": "មើល metrics សំខាន់ៗ, live log streams, alert pressure និង service health នៅកន្លែងតែមួយ ដើម្បីឱ្យក្រុមអាចស្គាល់ហានិភ័យបានលឿន និងគ្រប់គ្រង production បានស្ងប់ជាងមុន។",
+    "primaryCta": "ចាប់ផ្តើម",
+    "secondaryCta": "មើល Docs"
+  },
+  "preview": {
+    "eyebrow": "Monitor features",
+    "title": "Observability workspace",
+    "description": "Metrics, dashboards, alerts និង service health ដំណើរការជាមួយគ្នា ដើម្បីឱ្យ deployment នីមួយៗមាន production context ភ្លាមៗ។",
+    "primaryMetric": {
+      "label": "P95 latency",
+      "value": "189 ms"
+    },
+    "secondaryMetric": {
+      "label": "Healthy services",
+      "value": "12 / 12"
+    },
+    "tertiaryMetric": {
+      "label": "Open alerts",
+      "value": "02"
+    },
+    "responseChartLabel": "Request latency",
+    "throughputChartLabel": "Traffic + health",
+    "coverageTitle": "Coverage",
+    "serviceHealthTitle": "Service health",
+    "serviceHealthItems": [
+      "API gateway មានស្ថានភាពល្អ",
+      "Worker queue កំពុងស្តារឡើងលឿន",
+      "Edge cache synchronized"
+    ],
+    "cards": {
+      "latency": {
+        "title": "Latency trend",
+        "lines": [
+          "P95 កាន់តែប្រសើរនៅក្រោយ release ចុងក្រោយ។",
+          "ការកើនឡើងខ្លីៗត្រូវបានមើលឃើញមុនពេលប៉ះពាល់អ្នកប្រើ។"
+        ]
+      },
+      "alerts": {
+        "title": "Alert stream",
+        "lines": [
+          "បង្ហាញតែ alerts ដែលអាចចាត់វិធានការបាន។",
+          "Noise ថយចុះ ខណៈ response path នៅតែ ready។"
+        ]
+      },
+      "coverage": {
+        "title": "Visibility coverage",
+        "lines": [
+          "Dashboards, alerts, traces និង logs ត្រូវបានភ្ជាប់ជាមួយគ្នា។",
+          "Service នីមួយៗមាន operational context ដូចគ្នា។"
+        ]
+      },
+      "services": {
+        "title": "Service overview",
+        "lines": [
+          "ពិនិត្យស្ថានភាព services សំខាន់ៗបានលឿន។",
+          "Healthy routes មើលឃើញច្បាស់ភ្លាមៗ។"
+        ]
+      }
+    }
+  },
+  "pillars": {
+    "eyebrow": "Observability model",
+    "title": "សសរស្នូល 4 នៃ observability",
+    "description": "Deployment នីមួយៗភ្ជាប់មកជាមួយ metrics collection, live dashboards, alert coverage និង searchable log stream ដើម្បីឱ្យក្រុមអាចស្វែងរកបញ្ហាបានមុនពេលវារីកធំ។",
+    "items": {
+      "metrics": {
+        "title": "Metrics collection",
+        "description": "Prometheus ប្រមូល CPU, memory, request rate និង latency ដើម្បីឱ្យសញ្ញាសុខភាពត្រូវបានមើលឃើញគ្រប់ service និង environment។"
+      },
+      "visualization": {
+        "title": "Visualization",
+        "description": "Grafana បម្លែងសញ្ញាទាំងនោះទៅជា dashboards ច្បាស់ៗ ដែលអាចមើល trends, comparisons និង release context បានក្នុងពេលខ្លី។"
+      },
+      "alerts": {
+        "title": "Alert system",
+        "description": "Alertmanager បញ្ជូន warnings ដែលសំខាន់ជាពិសេសទៅក្នុង stream ដែលស្ងប់ជាងមុន ដូច្នេះក្រុមអាចឃើញហានិភ័យពិតបានឆាប់ដោយមិនលិចក្នុង noise។"
+      },
+      "logs": {
+        "title": "Log streaming",
+        "description": "Logs ដែល live និងអាចស្វែងរកបាន ត្រូវបានភ្ជាប់ជាមួយ deployment នីមួយៗ ធ្វើឱ្យងាយស្រួលក្នុងការតាមដាន failures, slowdowns និង service regressions។"
+      }
+    }
+  },
+  "logs": {
+    "eyebrow": "Live stream",
+    "title": "គ្រប់ log line មកភ្លាមៗ។",
+    "description": "ប្រើ stream ពីគ្រប់ service, គ្រប់ region និងគ្រប់ environment ដើម្បីតាមដានឥរិយាបថ production នៅពេល release មកដល់។",
+    "infoTitle": "ហេតុអ្វីក្រុមតែងបើកវា",
+    "points": [
+      "ស្គាល់ rollout issues មុនពេលអ្នកប្រើមានអារម្មណ៍ដឹង។",
+      "តាមដាន slow requests ត្រឡប់ទៅ service path ដែលពាក់ព័ន្ធ។",
+      "ភ្ជាប់ alert context ជាមួយ logs ដែលបង្កបញ្ហា។",
+      "Export សញ្ញាសំខាន់ៗសម្រាប់ incident review។"
+    ],
+    "windowTitle": "production-logs",
+    "streamLabel": "Live tail"
+  },
+  "mascot": {
+    "preview": "Kon Neak កំពុងមើល metrics មួយភ្នែក និងសញ្ញាសំខាន់ៗដែលក្រុមមិនគួរខកខាន។"
+  }
+}

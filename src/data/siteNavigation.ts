@@ -14,7 +14,7 @@ const siteNavigationConfig = {
         },
         {
           key: "monitoring",
-          href: "/home#feature-monitoring",
+          href: "/features/monitor-features",
           icon: "monitoring",
         },
         {

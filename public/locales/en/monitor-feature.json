@@ -1,0 +1,106 @@
+{
+  "hero": {
+    "titleLineOne": "Full visibility.",
+    "titleLineTwo": "Zero blind",
+    "titleAccent": "spots.",
+    "description": "Read core metrics, live log streams, alert pressure, and service health in one place so your team can spot risk early and stay calm in production.",
+    "primaryCta": "Get Started",
+    "secondaryCta": "View Docs"
+  },
+  "preview": {
+    "eyebrow": "Monitor features",
+    "title": "Observability workspace",
+    "description": "Metrics, dashboards, alerts, and service health move together so every deployment comes with instant production context.",
+    "primaryMetric": {
+      "label": "P95 latency",
+      "value": "189 ms"
+    },
+    "secondaryMetric": {
+      "label": "Healthy services",
+      "value": "12 / 12"
+    },
+    "tertiaryMetric": {
+      "label": "Open alerts",
+      "value": "02"
+    },
+    "responseChartLabel": "Request latency",
+    "throughputChartLabel": "Traffic + health",
+    "coverageTitle": "Coverage",
+    "serviceHealthTitle": "Service health",
+    "serviceHealthItems": [
+      "API gateway healthy",
+      "Worker queue recovering fast",
+      "Edge cache synchronized"
+    ],
+    "cards": {
+      "latency": {
+        "title": "Latency trend",
+        "lines": [
+          "P95 improving across the last release.",
+          "Spikes cool down before they reach users."
+        ]
+      },
+      "alerts": {
+        "title": "Alert stream",
+        "lines": [
+          "Only actionable alerts stay visible.",
+          "Noise drops while the response path stays ready."
+        ]
+      },
+      "coverage": {
+        "title": "Visibility coverage",
+        "lines": [
+          "Dashboards, alerts, traces, and logs stay connected.",
+          "Each service keeps the same operational context."
+        ]
+      },
+      "services": {
+        "title": "Service overview",
+        "lines": [
+          "Fast status checks for the services that matter most.",
+          "Healthy routes stay obvious at a glance."
+        ]
+      }
+    }
+  },
+  "pillars": {
+    "eyebrow": "Observability model",
+    "title": "Four pillars of observability",
+    "description": "Every deployment comes with metrics collection, live dashboards, alert coverage, and a searchable log stream so your team can diagnose issues before they spread.",
+    "items": {
+      "metrics": {
+        "title": "Metrics collection",
+        "description": "Prometheus captures CPU, memory, request rate, and latency so health signals stay visible across every service and environment."
+      },
+      "visualization": {
+        "title": "Visualization",
+        "description": "Grafana turns those signals into clear dashboards with trends, comparisons, and release context your team can read in seconds."
+      },
+      "alerts": {
+        "title": "Alert system",
+        "description": "Alertmanager routes actionable warnings into a calmer stream, so the team sees real risk early without drowning in noise."
+      },
+      "logs": {
+        "title": "Log streaming",
+        "description": "Live and searchable logs stay tied to each deployment, making it easier to trace failures, slowdowns, and service regressions."
+      }
+    }
+  },
+  "logs": {
+    "eyebrow": "Live stream",
+    "title": "Every log line. Instantly.",
+    "description": "Use the stream from every service, every region, and every environment to follow production behavior the moment a release lands.",
+    "infoTitle": "Why teams keep this open",
+    "points": [
+      "Spot rollout issues before users feel them.",
+      "Trace slow requests back to the exact service path.",
+      "Follow alert context with the logs that caused it.",
+      "Export the signal your incident review needs."
+    ],
+    "windowTitle": "production-logs",
+    "streamLabel": "Live tail"
+  },
+  "mascot": {
+    "preview": "Kon Neak keeps one eye on metrics and the other on the signals your team cannot miss."
+  }
+}

@@ -198,7 +198,7 @@ export function Navbar() {
     textDecoration: "none",
     whiteSpace: "nowrap" as const,
     ...typography.body,
-    fontSize: useCompactNavbar ? 14 : 13,
+    fontSize: 14,
     lineHeight: 1.15,
     fontWeight: fontWeights.semibold,
     transition:
@@ -361,19 +361,20 @@ export function Navbar() {
                 closeMenu();
               }}
             >
-              <Link
-                href={item.href}
-                onClick={() => syncHashFromHref(item.href)}
+              <button
+                type="button"
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 style={{
                   ...baseNavLinkStyle,
+                  appearance: "none",
                   color: isHighlighted ? navActiveTextColor : navMenuTextColor,
                   background: navItemBackground,
                   borderColor: navItemBorderColor,
                   boxShadow: navItemShadow,
                   transform: navItemTransform,
                   animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
+                  cursor: "default",
                 }}
                 onMouseEnter={() => {
                   setHoveredNavItem(item.label);
@@ -385,6 +386,16 @@ export function Navbar() {
                       current === item.label ? null : current,
                     );
                   }
+                }}
+                onFocus={() => {
+                  setHoveredNavItem(item.label);
+                  openMenu(item.label);
+                }}
+                onBlur={() => {
+                  setHoveredNavItem((current) =>
+                    current === item.label ? null : current,
+                  );
+                  closeMenu();
                 }}
               >
                 <span
@@ -430,7 +441,7 @@ export function Navbar() {
                     }}
                   />
                 </span>
-              </Link>
+              </button>
 
               <div
                 aria-hidden="true"

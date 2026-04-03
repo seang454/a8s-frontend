@@ -606,7 +606,7 @@ export function DeploymentFeaturePageContent() {
                   gap: 12,
                   minHeight: isPhone ? 42 : 48,
                   paddingBottom: isPhone ? 12 : 14,
-                  marginBottom: isPhone ? 12 : 16,
+                  marginBottom: isPhone ? 10 : 14,
                   borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
                 }}
               >
@@ -649,92 +649,13 @@ export function DeploymentFeaturePageContent() {
                 </div>
 
                 <div
+                  aria-hidden="true"
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 30,
-                    padding: "0 12px",
-                    borderRadius: "var(--radius-pill)",
-                    border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
-                    background: isLightTheme
-                      ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.92)} 100%)`
-                      : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(12 12 12 / 0.68) 100%)`,
-                    color: themeColors.text,
-                    ...typography.caption,
-                    fontWeight: fontWeights.bold,
                     flex: "0 0 auto",
+                    width: 46,
+                    height: 1,
                   }}
-                >
-                  <span
-                    className="deployment-status-dot"
-                    aria-hidden="true"
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: "50%",
-                      background: "#4ade80",
-                      boxShadow: "0 0 0 5px rgb(74 222 128 / 0.18)",
-                    }}
-                  />
-                  <LocalizedText text={deploymentFeature.preview.topStatus} />
-                </div>
-              </div>
-
-              <div
-                className="deployment-preview-meta-row"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  marginBottom: isPhone ? 12 : 16,
-                }}
-              >
-                <div
-                  className="deployment-preview-meta-chip"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 36,
-                    padding: "0 14px",
-                    borderRadius: "var(--radius-pill)",
-                    border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
-                    background: isLightTheme
-                      ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
-                      : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(12 12 12 / 0.72) 100%)`,
-                    color: themeColors.text,
-                    ...typography.caption,
-                    fontWeight: fontWeights.bold,
-                  }}
-                >
-                  <CheckCircle2 size={14} color="#4ade80" />
-                  <LocalizedText text={deploymentFeature.preview.topStatus} />
-                </div>
-
-                <div
-                  className="deployment-preview-meta-chip"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 36,
-                    padding: "0 14px",
-                    borderRadius: "var(--radius-pill)",
-                    border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
-                    background: isLightTheme
-                      ? `linear-gradient(90deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withBrandOpacity("primary", 0.06)} 100%)`
-                      : "rgb(12 12 12 / 0.6)",
-                    color: themeColors.text,
-                    ...typography.caption,
-                    fontWeight: fontWeights.bold,
-                  }}
-                >
-                  <Globe2 size={13} color={brandColors.primary} />
-                  {deploymentFeature.preview.domainValue}
-                </div>
+                />
               </div>
 
               <div
