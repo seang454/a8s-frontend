@@ -3,7 +3,7 @@ name: Deploy to VM
 on:
   push:
     branches:
-      - main
+      - '**'
 
 env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend
@@ -72,6 +72,7 @@ jobs:
 
   deploy:
     name: 🚀 Deploy to VM
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: test
@@ -173,13 +174,13 @@ jobs:
     name: 📣 Telegram Notification
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: deploy
+    needs: [build, test, deploy]
     if: always()
     environment: GitHub Secrets
 
     steps:
-      - name: Notify success
-        if: needs.deploy.result == 'success'
+      - name: Notify deploy success
+        if: github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -195,8 +196,8 @@ jobs:
             👤 *By:* ${{ github.actor }}
             🌐 *URL:* https://${{ env.DOMAIN }}
 
-      - name: Notify failure
-        if: needs.deploy.result != 'success'
+      - name: Notify deploy failure
+        if: github.ref == 'refs/heads/main' && needs.deploy.result == 'failure'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -211,3 +212,21 @@ jobs:
             🔖 *Commit:* `${{ github.sha }}`
             👤 *By:* ${{ github.actor }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Notify non-main branch push
+        if: github.ref != 'refs/heads/main'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ℹ️ *Push detected on non-deploy branch*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            👤 *By:* ${{ github.actor }}
+            🧪 *Build/Test:* completed
+            🚫 *Deploy:* skipped because only `main` deploys
