@@ -231,10 +231,12 @@ export function Navbar() {
     const [hrefPath, hrefHash] = href.split("#");
 
     if (
-      ((hrefPath === "/home" && hrefHash === "features") || hrefPath === "/features") &&
-      pathname === "/home"
+      pathname === "/home" &&
+      ((hrefPath === "/home" && hrefHash === "features")
+        || Boolean(children?.some((child) => child.href.startsWith("/home#")))) &&
+      featureMenuHashes.has(currentHash)
     ) {
-      return featureMenuHashes.has(currentHash);
+      return true;
     }
 
     return matchesHref(href) || Boolean(children?.some((child) => matchesHref(child.href)));

@@ -3,9 +3,9 @@ import { HomePageContent } from "@/components/home";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "A8S Deployment Platform",
+  title: "A8S Deployment Automation Platform",
   description:
-    "Autonomous ISTAD presents A8S, a deployment platform for pushing code, deploying applications, managing Kubernetes releases, and monitoring production.",
+    "Autonomous ISTAD presents A8S, a deployment automation platform for pushing code, deploying applications, managing Kubernetes releases, and monitoring production with less manual work.",
   path: "/home",
   keywords: [
     "Autonomous",

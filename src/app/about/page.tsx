@@ -3,9 +3,9 @@ import { AboutPageContent } from "@/components/about";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About Autonomous A8S",
+  title: "About the Autonomous ISTAD A8S Team",
   description:
-    "Meet the Autonomous ISTAD A8S team building practical DevOps workflows, release automation, and cloud-native delivery for modern applications.",
+    "Meet the Autonomous ISTAD A8S team building practical DevOps workflows, release automation, platform engineering, and cloud-native delivery for modern applications.",
   path: "/about",
   keywords: [
     "Autonomous",

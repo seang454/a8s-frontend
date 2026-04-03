@@ -32,6 +32,7 @@ export function useHomeGuide() {
   const guideCurrentRef = useRef({ x: 0, y: 0 });
   const guideTargetRef = useRef({ x: 0, y: 0 });
   const guideSectionRef = useRef<GuideSectionName>("hero");
+  const stageWidthRef = useRef(0);
   const lastViewportProbeRef = useRef(0);
   const [activeGuideSection, setActiveGuideSection] =
     useState<GuideSectionName>("hero");
@@ -61,14 +62,14 @@ export function useHomeGuide() {
     const renderGuide = (point: { x: number; y: number }) => {
       const track = guideTrackRef.current;
 
-      if (!track || !stageRef.current) {
+      if (!track) {
         return;
       }
 
       track.style.setProperty("--guide-left-px", `${point.x.toFixed(2)}px`);
       track.style.setProperty("--guide-top-px", `${point.y.toFixed(2)}px`);
       track.dataset.guideSide =
-        point.x >= stageRef.current.getBoundingClientRect().width * 0.54
+        point.x >= stageWidthRef.current * 0.54
           ? "right"
           : "left";
       track.dataset.guideSection = guideSectionRef.current;
@@ -133,6 +134,7 @@ export function useHomeGuide() {
       }
 
       const stageRect = stage.getBoundingClientRect();
+      stageWidthRef.current = stageRect.width;
       const guideWidth =
         guideTrackRef.current?.getBoundingClientRect().width ||
         (guideTrackRef.current?.firstElementChild instanceof HTMLElement

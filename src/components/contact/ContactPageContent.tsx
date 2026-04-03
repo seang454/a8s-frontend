@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   ChevronRight,
   Mail,
@@ -15,10 +16,7 @@ import {
   useState,
 } from "react";
 import {
-  CursorGlow,
   GuideMascot,
-  Particles,
-  ScrollToTopButton,
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import { LocalizedText } from "@/components/LocalizedText";
@@ -42,6 +40,19 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 import { ContactPageStyles } from "./ContactPageStyles";
+
+const CursorGlow = dynamic(
+  () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
+  { ssr: false },
+);
+const Particles = dynamic(
+  () => import("../home/Particles").then((mod) => mod.Particles),
+  { ssr: false },
+);
+const ScrollToTopButton = dynamic(
+  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
+  { ssr: false },
+);
 
 type ContactFormFieldKey = "firstName" | "lastName" | "email" | "address";
 

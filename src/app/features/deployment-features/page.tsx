@@ -3,9 +3,9 @@ import { DeploymentFeaturePageContent } from "@/components/features";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "A8S Deployment Features",
+  title: "A8S Deployment Features and GitOps Flow",
   description:
-    "Explore Autonomous ISTAD A8S deployment features including one-click releases, Git integration, Helm, ArgoCD GitOps, rollback, redeploy, secrets, autoscaling, and live logs.",
+    "Explore Autonomous ISTAD A8S deployment features including one-click releases, Git integration, Helm, ArgoCD GitOps, rollback, redeploy, environment configs, autoscaling, and live logs.",
   path: "/features/deployment-features",
   keywords: [
     "Autonomous",

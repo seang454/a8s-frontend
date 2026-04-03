@@ -16,7 +16,7 @@
   "hero": {
     "badge": "Zero-config deployment platform",
     "headline": ["Push", "Deploy", "Done"],
-    "descriptionAfterBrand": "automates your entire pipeline from git push to production in under 20 seconds. Zero config. Intelligent rollback. Built for teams who ship.",
+    "descriptionAfterBrand": "helps your team push code, deploy safely, and get to done faster with one release flow from git push to production. Zero config. Intelligent rollback. Built for teams who ship.",
     "getStarted": "Get Started",
     "viewDocs": "View Docs",
     "mascotGreeting": "Hi I'm Kon Neak"

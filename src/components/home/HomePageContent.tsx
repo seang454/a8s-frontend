@@ -1,20 +1,39 @@
 "use client";
 
-import { CursorGlow } from "./CursorGlow";
-import { Features } from "./Features";
+import dynamic from "next/dynamic";
 import { GuideMascot } from "./GuideMascot";
 import { Hero } from "./Hero";
 import { HomeStyles } from "./HomeStyles";
-import { HowItWorks } from "./HowItWorks";
-import { Particles } from "./Particles";
-import { ScrollToTopButton } from "./ScrollToTopButton";
 import { SectionDivider } from "./SectionDivider";
-import { Steps } from "./Steps";
-import { TechStack } from "./TechStack";
 import { Footer, Navbar } from "@/components/layout";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useHomeGuide } from "@/hooks/useHomeGuide";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
+
+const CursorGlow = dynamic(
+  () => import("./CursorGlow").then((mod) => mod.CursorGlow),
+  { ssr: false },
+);
+const Particles = dynamic(
+  () => import("./Particles").then((mod) => mod.Particles),
+  { ssr: false },
+);
+const ScrollToTopButton = dynamic(
+  () => import("./ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
+  { ssr: false },
+);
+const TechStack = dynamic(
+  () => import("./TechStack").then((mod) => mod.TechStack),
+);
+const Features = dynamic(
+  () => import("./Features").then((mod) => mod.Features),
+);
+const HowItWorks = dynamic(
+  () => import("./HowItWorks").then((mod) => mod.HowItWorks),
+);
+const Steps = dynamic(
+  () => import("./Steps").then((mod) => mod.Steps),
+);
 
 export function HomePageContent() {
   const { messages } = useHomeI18n();

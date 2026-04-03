@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Boxes,
@@ -22,10 +23,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
-  CursorGlow,
   GuideMascot,
-  Particles,
-  ScrollToTopButton,
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import {
@@ -58,6 +56,19 @@ import type {
   DeploymentFeatureTypeKey,
 } from "@/types/deploymentFeature";
 import { DeploymentFeaturePageStyles } from "./DeploymentFeaturePageStyles";
+
+const CursorGlow = dynamic(
+  () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
+  { ssr: false },
+);
+const Particles = dynamic(
+  () => import("../home/Particles").then((mod) => mod.Particles),
+  { ssr: false },
+);
+const ScrollToTopButton = dynamic(
+  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
+  { ssr: false },
+);
 
 const stepIconMap: Record<DeploymentFeatureStepKey, LucideIcon> = {
   importRepo: FolderGit2,
@@ -466,7 +477,7 @@ export function DeploymentFeaturePageContent() {
                 <div className="deployment-preview-floating-badge">
                   <Image
                     src={KUBERNETES_BADGE_SRC}
-                    alt=""
+                    alt="Kubernetes logo"
                     width={isTablet ? 30 : 34}
                     height={isTablet ? 30 : 34}
                     className="deployment-preview-kubernetes-mark"
@@ -730,7 +741,7 @@ export function DeploymentFeaturePageContent() {
                 <DeploymentDockIcon>
                   <Image
                     src={PROMETHEUS_BADGE_SRC}
-                    alt=""
+                    alt="Prometheus logo"
                     width={24}
                     height={24}
                   />
@@ -738,7 +749,7 @@ export function DeploymentFeaturePageContent() {
                 <DeploymentDockIcon>
                   <Image
                     src={GRAFANA_BADGE_SRC}
-                    alt=""
+                    alt="Grafana logo"
                     width={GRAFANA_BADGE_DESKTOP_WIDTH}
                     height={GRAFANA_BADGE_DESKTOP_HEIGHT}
                   />
@@ -768,7 +779,7 @@ export function DeploymentFeaturePageContent() {
                     <DeploymentDockIcon>
                       <Image
                         src={KUBERNETES_BADGE_SRC}
-                        alt=""
+                        alt="Kubernetes logo"
                         width={24}
                         height={24}
                         className="deployment-preview-kubernetes-mark"
@@ -777,7 +788,7 @@ export function DeploymentFeaturePageContent() {
                     <DeploymentDockIcon>
                       <Image
                         src={PROMETHEUS_BADGE_SRC}
-                        alt=""
+                        alt="Prometheus logo"
                         width={22}
                         height={22}
                       />
@@ -785,7 +796,7 @@ export function DeploymentFeaturePageContent() {
                     <DeploymentDockIcon>
                       <Image
                         src={GRAFANA_BADGE_SRC}
-                        alt=""
+                        alt="Grafana logo"
                         width={GRAFANA_BADGE_MOBILE_WIDTH}
                         height={GRAFANA_BADGE_MOBILE_HEIGHT}
                       />

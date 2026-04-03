@@ -24,14 +24,14 @@ export function HomeStyles() {
       @keyframes hero-eye-blink { 0%,44%,100%{transform:scaleY(1)} 46%,48%{transform:scaleY(.12)} }
       @keyframes hero-horn-glow { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-6px) rotate(-4deg)} }
       @keyframes hero-headline-push-in {
-        0% { opacity:0; transform:translate3d(0, 34px, 0) scale(.9); filter:blur(12px); }
-        58% { opacity:1; transform:translate3d(0, -5px, 0) scale(1.025); filter:blur(0); }
-        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); filter:blur(0); }
+        0% { opacity:0; transform:translate3d(0, 34px, 0) scale(.9); }
+        58% { opacity:1; transform:translate3d(0, -5px, 0) scale(1.025); }
+        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); }
       }
       @keyframes hero-headline-deploy-in {
-        0% { opacity:0; transform:translate3d(-46px, 0, 0) scale(.95); filter:blur(12px); letter-spacing:.08em; }
-        62% { opacity:1; transform:translate3d(5px, 0, 0) scale(1.012); filter:blur(0); letter-spacing:.015em; }
-        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); filter:blur(0); letter-spacing:0; }
+        0% { opacity:0; transform:translate3d(-46px, 0, 0) scale(.95); }
+        62% { opacity:1; transform:translate3d(5px, 0, 0) scale(1.012); }
+        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); }
       }
       @keyframes hero-headline-deploy-streak {
         0% { opacity:0; transform:translate3d(-18%, 0, 0) scaleX(.5); }
@@ -39,9 +39,9 @@ export function HomeStyles() {
         100% { opacity:.18; transform:translate3d(14%, 0, 0) scaleX(.88); }
       }
       @keyframes hero-headline-done-in {
-        0% { opacity:0; transform:translate3d(0, 30px, 0) scale(.9); filter:blur(14px) saturate(.88); }
-        64% { opacity:1; transform:translate3d(0, -3px, 0) scale(1.03); filter:blur(0) saturate(1.08); }
-        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); filter:blur(0) saturate(1); }
+        0% { opacity:0; transform:translate3d(0, 30px, 0) scale(.9); }
+        64% { opacity:1; transform:translate3d(0, -3px, 0) scale(1.03); }
+        100% { opacity:1; transform:translate3d(0, 0, 0) scale(1); }
       }
       @keyframes hero-headline-done-glow-in {
         0% { opacity:0; transform:scale(.7); }
@@ -64,18 +64,15 @@ export function HomeStyles() {
       .home-page-reveal {
         opacity: 0;
         transform: translate3d(0, 20px, 0) scale(.992);
-        filter: blur(7px);
         transition:
           opacity .54s cubic-bezier(.16, 1, .3, 1),
-          transform .54s cubic-bezier(.16, 1, .3, 1),
-          filter .54s cubic-bezier(.16, 1, .3, 1);
+          transform .54s cubic-bezier(.16, 1, .3, 1);
         transition-delay: var(--home-reveal-delay, 0ms);
       }
 
       .home-page-reveal.is-visible {
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1);
-        filter: blur(0);
       }
 
       .home-guide-stage { position:relative; max-width:1600px; margin:0 auto; overflow-x:clip; }
@@ -108,7 +105,6 @@ export function HomeStyles() {
         height:.14em;
         border-radius:999px;
         background:linear-gradient(90deg, transparent 0%, rgb(var(--brand-primary-rgb) / .28) 24%, rgb(var(--brand-secondary-rgb) / .22) 58%, transparent 100%);
-        filter:blur(10px);
         opacity:0;
       }
       .hero-headline-line-deploy.is-visible::before {
@@ -121,7 +117,6 @@ export function HomeStyles() {
         height:.22em;
         border-radius:999px;
         background:radial-gradient(circle at 50% 50%, rgb(var(--brand-primary-rgb) / .34) 0%, rgb(var(--brand-secondary-rgb) / .18) 42%, transparent 78%);
-        filter:blur(16px);
         opacity:0;
         transform:scale(.72);
       }
@@ -228,7 +223,6 @@ export function HomeStyles() {
         .home-page-reveal {
           opacity: 1;
           transform: none;
-          filter: none;
           transition: none;
         }
         .hero-headline-word,
@@ -236,7 +230,6 @@ export function HomeStyles() {
         .hero-headline-line::after {
           opacity: 1 !important;
           transform: none !important;
-          filter: none !important;
           animation: none !important;
         }
       }

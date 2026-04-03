@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  CursorGlow,
-  Particles,
-  ScrollToTopButton,
-} from "@/components/home";
+import dynamic from "next/dynamic";
 import { Footer, Navbar } from "@/components/layout";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -17,6 +13,19 @@ import { AboutPageStyles } from "./AboutPageStyles";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
+
+const CursorGlow = dynamic(
+  () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
+  { ssr: false },
+);
+const Particles = dynamic(
+  () => import("../home/Particles").then((mod) => mod.Particles),
+  { ssr: false },
+);
+const ScrollToTopButton = dynamic(
+  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
+  { ssr: false },
+);
 
 export function AboutPageContent() {
   const { about } = useAboutI18n();

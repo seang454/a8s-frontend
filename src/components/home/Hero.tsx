@@ -368,6 +368,9 @@ export function Hero() {
           {heroCards.map((_, index) => (
             <button
               key={index}
+              type="button"
+              aria-label={`Show ${heroCards[index]?.title ?? "hero"} card`}
+              aria-pressed={index === activeCard}
               onClick={() => setActiveCard(index)}
               style={{
                 width: index === activeCard ? 26 : 8,

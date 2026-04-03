@@ -393,7 +393,7 @@ export function GuideMascot({
               {hornVisible ? (
                 <Image
                   src="/mascot/horn.svg"
-                  alt=""
+                  alt="Kon Neak mascot horn"
                   width={92}
                   height={92}
                   sizes="(max-width: 720px) 80px, (max-width: 1100px) 84px, 92px"
