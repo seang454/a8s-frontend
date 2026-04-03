@@ -213,10 +213,10 @@ export function MonitorFeaturePageStyles() {
         position: relative;
         --monitor-pillar-center-x: 48%;
         --monitor-pillar-center-y: 50%;
-        --monitor-pillar-mascot-offset-x: -160px;
-        --monitor-pillar-mascot-offset-y: -160px;
-        --monitor-pillar-light-offset-x: -80px;
-        --monitor-pillar-light-offset-y: -80px;
+        --monitor-pillar-mascot-offset-x: -140px;
+        --monitor-pillar-mascot-offset-y: -140px;
+        --monitor-pillar-light-offset-x: -70px;
+        --monitor-pillar-light-offset-y: -70px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 28px 56px;
@@ -254,8 +254,8 @@ export function MonitorFeaturePageStyles() {
         position: absolute;
         left: var(--monitor-pillar-center-x);
         top: var(--monitor-pillar-center-y);
-        width: 170px;
-        height: 170px;
+        width: 138px;
+        height: 138px;
         transform: translate(-50%, -50%);
         border-radius: 999px;
         z-index: 2;
@@ -275,8 +275,8 @@ export function MonitorFeaturePageStyles() {
         background:
           radial-gradient(circle, rgb(255 255 255 / .94) 0%, rgb(var(--brand-primary-rgb) / .16) 26%, rgb(var(--brand-primary-rgb) / .46) 46%, rgb(var(--brand-primary-rgb) / .08) 74%, transparent 100%);
         box-shadow:
-          0 0 0 26px rgb(var(--brand-primary-rgb) / .05),
-          0 0 66px rgb(var(--brand-primary-rgb) / .12);
+          0 0 0 18px rgb(var(--brand-primary-rgb) / .05),
+          0 0 44px rgb(var(--brand-primary-rgb) / .12);
         transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
         z-index: 0;
         pointer-events: none;
@@ -292,47 +292,47 @@ export function MonitorFeaturePageStyles() {
       }
 
       .monitor-pillar-core-glow {
-        inset: -30px;
+        inset: -22px;
         background:
           radial-gradient(circle, rgb(var(--brand-primary-rgb) / .26) 0%, rgb(var(--brand-primary-rgb) / .12) 38%, transparent 70%);
-        filter: blur(16px);
+        filter: blur(12px);
         transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
       }
 
       .monitor-pillar-core-ring {
-        inset: 20px;
+        inset: 16px;
         border: 1px solid rgb(255 255 255 / .4);
         box-shadow:
           0 0 0 1px rgb(var(--brand-primary-rgb) / .18),
-          0 0 0 22px rgb(var(--brand-primary-rgb) / .04);
+          0 0 0 16px rgb(var(--brand-primary-rgb) / .04);
         transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
       }
 
       .monitor-pillar-core-ring-secondary {
-        inset: 6px;
+        inset: 4px;
         border: 1px solid rgb(var(--brand-primary-rgb) / .08);
         box-shadow: none;
       }
 
       .monitor-pillar-guide.hero-avatar-shell {
-        --avatar-shell-size: 130px;
-        --avatar-orb-size: 92px;
-        --avatar-horn-top: -42px;
-        --avatar-horn-left: 20px;
-        --avatar-horn-width: 52px;
-        --avatar-eye-top: 34px;
-        --avatar-eye-width: 20px;
-        --avatar-eye-height: 26px;
-        --avatar-eye-side: 19px;
-        --avatar-pupil-width: 8px;
-        --avatar-pupil-height: 11px;
+        --avatar-shell-size: 110px;
+        --avatar-orb-size: 78px;
+        --avatar-horn-top: -36px;
+        --avatar-horn-left: 18px;
+        --avatar-horn-width: 44px;
+        --avatar-eye-top: 28px;
+        --avatar-eye-width: 17px;
+        --avatar-eye-height: 22px;
+        --avatar-eye-side: 16px;
+        --avatar-pupil-width: 7px;
+        --avatar-pupil-height: 10px;
         position: relative;
         z-index: 3;
         cursor: default;
         pointer-events: none;
         margin-top: var(--monitor-pillar-mascot-offset-y);
         margin-left: var(--monitor-pillar-mascot-offset-x);
-        filter: drop-shadow(0 10px 16px rgb(var(--brand-primary-rgb) / .1));
+        filter: drop-shadow(0 8px 14px rgb(var(--brand-primary-rgb) / .1));
       }
 
       .monitor-pillar-guide .hero-avatar-drift {
