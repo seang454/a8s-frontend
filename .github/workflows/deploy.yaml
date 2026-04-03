@@ -1,6 +1,5 @@
 name: Deploy to VM
 
-
 on:
   push:
     branches:
@@ -181,12 +180,12 @@ jobs:
     steps:
       - name: Notify success
         if: needs.deploy.result == 'success'
-        uses: Salmansha08/telegram-github-action@main
+        uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          format: markdown
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
           message: |
             ✅ *Deploy succeeded!*
 
@@ -198,12 +197,12 @@ jobs:
 
       - name: Notify failure
         if: needs.deploy.result != 'success'
-        uses: Salmansha08/telegram-github-action@main
+        uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          format: markdown
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
           message: |
             ❌ *Deploy failed!*
 
