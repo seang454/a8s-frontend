@@ -179,6 +179,42 @@ jobs:
     environment: GitHub Secrets
 
     steps:
+      - name: Notify build failure
+        if: needs.build.result == 'failure'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ❌ *Build failed!*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
+            👤 *By:* ${{ github.actor }}
+            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Notify test failure
+        if: needs.build.result == 'success' && needs.test.result == 'failure'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ❌ *Tests failed!*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
+            👤 *By:* ${{ github.actor }}
+            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
       - name: Notify deploy success
         if: github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
         uses: cbrgm/telegram-github-action@v1
@@ -193,6 +229,7 @@ jobs:
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
             🌐 *URL:* https://${{ env.DOMAIN }}
 
@@ -210,11 +247,12 @@ jobs:
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Notify non-main branch push
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && needs.build.result == 'success' && needs.test.result == 'success'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -227,6 +265,7 @@ jobs:
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
             🧪 *Build/Test:* completed
             🚫 *Deploy:* skipped because only `main` deploys
