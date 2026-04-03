@@ -102,6 +102,59 @@ export function DeploymentFeaturePageStyles() {
         }
       }
 
+      @keyframes deployment-log-line-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 8px, 0);
+          filter: blur(6px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+          filter: blur(0);
+        }
+      }
+
+      @keyframes deployment-log-cursor-blink {
+        0%, 100% {
+          opacity: .22;
+        }
+        45% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes deployment-preview-float-soft {
+        0%, 100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, -8px, 0);
+        }
+      }
+
+      @keyframes deployment-preview-float-soft-reverse {
+        0%, 100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, 8px, 0);
+        }
+      }
+
+      @keyframes deployment-window-bar-in {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, -10px, 0);
+          filter: blur(8px);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+          filter: blur(0);
+        }
+      }
+
       .deployment-page-shell {
         animation: deployment-page-shell-in .36s ease-out both;
       }
@@ -194,6 +247,79 @@ export function DeploymentFeaturePageStyles() {
         opacity: .8;
       }
 
+      .deployment-feature-section-types::before {
+        left: 2%;
+        top: 6%;
+        width: 26%;
+        height: 220px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 70%);
+        filter: blur(34px);
+        opacity: .78;
+      }
+
+      .deployment-feature-section-types::after {
+        right: 4%;
+        bottom: 10%;
+        width: 26%;
+        height: 180px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 70%);
+        filter: blur(32px);
+        opacity: .65;
+      }
+
+      .deployment-feature-section-capabilities::before {
+        left: 8%;
+        top: 14%;
+        width: 24%;
+        height: 160px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 72%);
+        filter: blur(30px);
+        opacity: .72;
+      }
+
+      .deployment-feature-section-capabilities::after {
+        right: 5%;
+        bottom: 12%;
+        width: 24%;
+        height: 150px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 72%);
+        filter: blur(28px);
+        opacity: .62;
+      }
+
+      .deployment-feature-section-flow::before {
+        left: 10%;
+        right: 10%;
+        top: 8%;
+        height: 130px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle at 24% 50%, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 22%),
+          radial-gradient(circle at 76% 50%, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 20%);
+        filter: blur(32px);
+        opacity: .72;
+      }
+
+      .deployment-feature-section-flow::after {
+        left: 18%;
+        right: 18%;
+        bottom: 2%;
+        height: 120px;
+        border-radius: 999px;
+        background:
+          radial-gradient(circle at 50% 50%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 42%);
+        filter: blur(36px);
+        opacity: .58;
+      }
+
       .deployment-feature-section-steps::before {
         left: 3%;
         bottom: 6%;
@@ -235,6 +361,98 @@ export function DeploymentFeaturePageStyles() {
         isolation: isolate;
       }
 
+      .deployment-types-aside-panel,
+      .deployment-types-mascot-card,
+      .deployment-type-card,
+      .deployment-capability-card,
+      .deployment-flow-stage-card,
+      .deployment-flow-summary-card,
+      .deployment-flow-environment-card {
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        transition:
+          transform .32s cubic-bezier(.16, 1, .3, 1),
+          box-shadow .32s cubic-bezier(.16, 1, .3, 1),
+          border-color .32s ease;
+      }
+
+      .deployment-type-highlight,
+      .deployment-type-detail-card,
+      .deployment-types-index-row,
+      .deployment-capability-point,
+      .deployment-flow-highlight,
+      .deployment-environment-row {
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        transition:
+          transform .28s cubic-bezier(.16, 1, .3, 1),
+          box-shadow .28s ease,
+          border-color .28s ease;
+      }
+
+      .deployment-types-aside-panel {
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+
+      .deployment-types-mascot {
+        position: relative;
+        filter: drop-shadow(0 16px 24px rgb(var(--app-shadow-rgb) / .12));
+      }
+
+      .deployment-types-aside-panel::before,
+      .deployment-type-card::before,
+      .deployment-capability-card::before,
+      .deployment-flow-stage-card::before,
+      .deployment-flow-summary-card::before,
+      .deployment-flow-environment-card::before {
+        border-radius: inherit;
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .08) 0%, transparent 18%),
+          radial-gradient(circle at 12% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 28%);
+        opacity: .82;
+      }
+
+      .deployment-type-card:hover,
+      .deployment-capability-card:hover,
+      .deployment-flow-stage-card:hover,
+      .deployment-flow-summary-card:hover,
+      .deployment-flow-environment-card:hover {
+        transform: translate3d(0, -6px, 0);
+        box-shadow:
+          0 24px 42px rgb(var(--app-shadow-rgb) / .14),
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+      }
+
+      .deployment-types-aside-panel:hover .deployment-types-index-row,
+      .deployment-type-card:hover .deployment-type-detail-card,
+      .deployment-type-card:hover .deployment-type-highlight,
+      .deployment-capability-card:hover .deployment-capability-point,
+      .deployment-flow-summary-card:hover .deployment-flow-highlight,
+      .deployment-flow-environment-card:hover .deployment-environment-row {
+        transform: translate3d(0, -2px, 0);
+        box-shadow:
+          0 12px 20px rgb(var(--app-shadow-rgb) / .08),
+          inset 0 1px 0 rgb(255 255 255 / .08);
+      }
+
+      .deployment-flow-stage-rail {
+        position: relative;
+      }
+
+      .deployment-flow-stage-rail::before {
+        content: "";
+        position: absolute;
+        left: 7%;
+        right: 7%;
+        top: 24px;
+        height: 1px;
+        background:
+          linear-gradient(90deg, transparent 0%, rgb(var(--brand-primary-rgb) / .22) 12%, rgb(var(--brand-primary-rgb) / .36) 50%, rgb(var(--brand-secondary-rgb) / .24) 88%, transparent 100%);
+        pointer-events: none;
+        opacity: .82;
+      }
+
       .deployment-hero-cta::before {
         content: "";
         position: absolute;
@@ -251,6 +469,13 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-shell,
+      .deployment-types-aside-panel,
+      .deployment-types-mascot-card,
+      .deployment-type-card,
+      .deployment-capability-card,
+      .deployment-flow-stage-card,
+      .deployment-flow-summary-card,
+      .deployment-flow-environment-card,
       .deployment-step-card,
       .deployment-log-window {
         position: relative;
@@ -258,6 +483,13 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-shell::before,
+      .deployment-types-aside-panel::before,
+      .deployment-types-mascot-card::before,
+      .deployment-type-card::before,
+      .deployment-capability-card::before,
+      .deployment-flow-stage-card::before,
+      .deployment-flow-summary-card::before,
+      .deployment-flow-environment-card::before,
       .deployment-step-card::before,
       .deployment-log-window::before {
         content: "";
@@ -272,6 +504,21 @@ export function DeploymentFeaturePageStyles() {
           radial-gradient(circle at 12% 18%, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 24%),
           radial-gradient(circle at 88% 12%, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 22%);
         opacity: .9;
+      }
+
+      .deployment-types-aside-panel::before {
+        background:
+          radial-gradient(circle at 14% 0%, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 30%),
+          radial-gradient(circle at 100% 100%, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 24%),
+          linear-gradient(180deg, rgb(255 255 255 / .08) 0%, transparent 24%);
+        opacity: .82;
+      }
+
+      .deployment-types-mascot-card::before {
+        background:
+          radial-gradient(circle at 12% 0%, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 30%),
+          linear-gradient(180deg, rgb(255 255 255 / .08) 0%, transparent 24%);
+        opacity: .8;
       }
 
       .deployment-preview-board {
@@ -304,6 +551,12 @@ export function DeploymentFeaturePageStyles() {
         box-shadow:
           0 34px 64px rgb(var(--app-shadow-rgb) / .18),
           0 0 0 1px rgb(var(--brand-primary-rgb) / .12);
+      }
+
+      .deployment-preview-window-bar {
+        position: relative;
+        z-index: 2;
+        animation: deployment-window-bar-in .52s cubic-bezier(.16, 1, .3, 1) .08s both;
       }
 
       .deployment-preview-floating-badge,
@@ -366,6 +619,7 @@ export function DeploymentFeaturePageStyles() {
         min-height: auto;
         padding: 8px;
         gap: 0;
+        animation: deployment-preview-float-soft 5.2s ease-in-out infinite;
       }
 
       .deployment-preview-floating-badge-wrap .deployment-preview-floating-badge {
@@ -395,6 +649,14 @@ export function DeploymentFeaturePageStyles() {
       .deployment-preview-floating-dock-icon img {
         position: relative;
         z-index: 1;
+      }
+
+      .deployment-preview-floating-dock-left {
+        animation: deployment-preview-float-soft 5.8s ease-in-out infinite;
+      }
+
+      .deployment-preview-floating-dock-right {
+        animation: deployment-preview-float-soft-reverse 6.2s ease-in-out infinite;
       }
 
       .deployment-preview-floating-dock:hover .deployment-preview-floating-dock-icon {
@@ -437,6 +699,12 @@ export function DeploymentFeaturePageStyles() {
         box-shadow:
           0 12px 24px rgb(var(--app-shadow-rgb) / .08),
           inset 0 1px 0 rgb(255 255 255 / .1);
+      }
+
+      .deployment-preview-mobile-dock {
+        min-height: auto;
+        padding: 8px 10px;
+        gap: 8px;
       }
 
       .deployment-preview-board::after {
@@ -540,6 +808,26 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-log-line {
         display: block;
+        animation: deployment-log-line-in .28s cubic-bezier(.16, 1, .3, 1) both;
+      }
+
+      .deployment-log-line-latest {
+        color: var(--app-text);
+      }
+
+      .deployment-log-cursor {
+        display: inline-block;
+        margin-left: 2px;
+        color: rgb(var(--brand-primary-rgb) / .92);
+        animation: deployment-log-cursor-blink .92s ease-in-out infinite;
+      }
+
+      .deployment-log-window pre {
+        scrollbar-width: none;
+      }
+
+      .deployment-log-window pre::-webkit-scrollbar {
+        display: none;
       }
 
       .deployment-mini-mascot {
@@ -553,6 +841,8 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-logs-mascot {
         position: relative;
+        z-index: 2;
+        filter: drop-shadow(0 14px 20px rgb(var(--app-shadow-rgb) / .12));
       }
 
       .deployment-logs-layout {
@@ -576,10 +866,24 @@ export function DeploymentFeaturePageStyles() {
         .deployment-step-rail::before {
           display: none;
         }
+
+        .deployment-flow-stage-rail::before {
+          display: none;
+        }
+
+        .deployment-preview-board:hover {
+          transform: none;
+        }
       }
 
       @media (max-width: 768px) {
         .deployment-feature-section-preview::before,
+        .deployment-feature-section-types::before,
+        .deployment-feature-section-types::after,
+        .deployment-feature-section-capabilities::before,
+        .deployment-feature-section-capabilities::after,
+        .deployment-feature-section-flow::before,
+        .deployment-feature-section-flow::after,
         .deployment-feature-section-steps::before,
         .deployment-feature-section-steps::after,
         .deployment-feature-section-logs::before {
@@ -589,6 +893,37 @@ export function DeploymentFeaturePageStyles() {
 
         .deployment-preview-meta-row {
           justify-content: center;
+        }
+
+        .deployment-preview-window-bar {
+          gap: 10px;
+        }
+
+        .deployment-preview-mobile-tools {
+          position: relative;
+          z-index: 2;
+        }
+
+        .deployment-preview-mobile-dock {
+          animation: deployment-preview-float-soft 5.8s ease-in-out infinite;
+        }
+
+        .deployment-type-card:hover,
+        .deployment-capability-card:hover,
+        .deployment-flow-stage-card:hover,
+        .deployment-flow-summary-card:hover,
+        .deployment-flow-environment-card:hover {
+          transform: none;
+        }
+
+        .deployment-types-aside-panel:hover .deployment-types-index-row,
+        .deployment-type-card:hover .deployment-type-detail-card,
+        .deployment-type-card:hover .deployment-type-highlight,
+        .deployment-capability-card:hover .deployment-capability-point,
+        .deployment-flow-summary-card:hover .deployment-flow-highlight,
+        .deployment-flow-environment-card:hover .deployment-environment-row {
+          transform: none;
+          box-shadow: none;
         }
       }
 
@@ -610,6 +945,23 @@ export function DeploymentFeaturePageStyles() {
         }
       }
 
+      @media (max-width: 560px) {
+        .deployment-preview-mobile-dock {
+          width: 100%;
+          justify-content: center;
+        }
+
+        .deployment-preview-window-bar {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .deployment-types-aside-panel,
+        .deployment-types-mascot-card {
+          justify-items: center;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .deployment-page-shell,
         .deployment-page-grid,
@@ -617,7 +969,12 @@ export function DeploymentFeaturePageStyles() {
         .deployment-page-stage,
         .deployment-title-accent,
         .deployment-status-dot,
-        .deployment-log-window::before {
+        .deployment-log-window::before,
+        .deployment-preview-window-bar,
+        .deployment-preview-floating-badge-wrap,
+        .deployment-preview-floating-dock-left,
+        .deployment-preview-floating-dock-right,
+        .deployment-preview-mobile-dock {
           animation: none !important;
         }
 
@@ -629,6 +986,19 @@ export function DeploymentFeaturePageStyles() {
         }
 
         .deployment-step-card,
+        .deployment-types-aside-panel,
+        .deployment-types-mascot-card,
+        .deployment-type-card,
+        .deployment-type-detail-card,
+        .deployment-types-index-row,
+        .deployment-type-highlight,
+        .deployment-capability-card,
+        .deployment-capability-point,
+        .deployment-flow-stage-card,
+        .deployment-flow-summary-card,
+        .deployment-flow-highlight,
+        .deployment-flow-environment-card,
+        .deployment-environment-row,
         .deployment-sidebar-item,
         .deployment-log-window,
         .deployment-dark-panel,

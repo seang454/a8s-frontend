@@ -121,6 +121,36 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+html,
+body,
+* {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-primary) var(--app-background);
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+  background: var(--app-background);
+}
+
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--brand-primary), var(--brand-secondary));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(var(--brand-primary), var(--brand-secondary));
+}
+
 html[lang="km"],
 :lang(km) {
   --font-body: var(--font-body-khmer);

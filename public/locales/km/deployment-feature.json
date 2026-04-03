@@ -47,7 +47,194 @@
     "monitorCardTitle": "តាមដាន Deploy",
     "monitorCardDescription": "មើលស្ថានភាព health និង performance ខណៈ release កំពុងចេញផ្សាយ។"
   },
+  "types": {
+    "eyebrow": "ប្រភេទ Deployment",
+    "title": "Deploy តាមរចនាសម្ព័ន្ធដែលសមនឹងផលិតផលរបស់អ្នក",
+    "description": "ចាប់ពី service តែមួយ រហូតដល់ platform ដែលមានសេវាច្រើន និង workload ដែលពឹងផ្អែកលើ database, A8S ផ្តល់ផ្លូវទៅ production ដែលសមស្របសម្រាប់គ្រប់ release។",
+    "detailLabel": "Deployment profile",
+    "highlightLabel": "អ្វីដែល setup នេះផ្តល់ឲ្យអ្នក",
+    "labels": {
+      "runtime": "រចនាសម្ព័ន្ធ Runtime",
+      "release": "ផ្លូវ Release",
+      "bestFor": "សាកសមសម្រាប់",
+      "operations": "ការគ្រប់គ្រង"
+    },
+    "items": {
+      "monolith": {
+        "title": "Monolithic Deployment",
+        "description": "App តែមួយ, Docker image តែមួយ និង Kubernetes Deployment តែមួយ សម្រាប់ផ្លូវ release ដែលស្អាត និងលឿន។",
+        "highlights": [
+          "Docker image តែមួយ",
+          "Kubernetes Deployment តែមួយ",
+          "សាកសមសម្រាប់ internal tools, MVPs និង product ដែលមាន scope ច្បាស់"
+        ],
+        "details": {
+          "runtime": "Image តែមួយ, Deployment តែមួយ និង Service តែមួយ ធ្វើឲ្យ runtime សាមញ្ញ និងងាយយល់។",
+          "release": "Pipeline build ម្តង, ship ម្តង ហើយ promote artifact តែមួយឲ្យឆ្លងកាត់ environments បានយ៉ាងស្អាត។",
+          "bestFor": "Internal tools, MVPs, back-office apps និង product ដែលត្រូវការល្បឿន ដោយមិនចាំបាច់មាន platform overhead ច្រើន។",
+          "operations": "កាត់បន្ថយ operational complexity, ងាយស្រួល observability, rollback និង config management។"
+        }
+      },
+      "microservices": {
+        "title": "Microservices Deployment",
+        "description": "ដាក់ឲ្យ service នីមួយៗដំណើរការដោយឡែកពីគ្នា ជាមួយ images, Deployments និង Services របស់ខ្លួន។",
+        "highlights": [
+          "Image ដាច់ដោយឡែកសម្រាប់ service នីមួយៗ",
+          "Rollout និង scaling ដោយឯករាជ្យ",
+          "ងាយស្រួលគ្រប់គ្រងសម្រាប់ system ដែលកំពុងរីកចម្រើន"
+        ],
+        "details": {
+          "runtime": "Service នីមួយៗមាន image, Deployment, Service និង scaling rules របស់ខ្លួននៅលើ cluster។",
+          "release": "ក្រុមអាច deploy, roll back ឬ promote service មួយដោយឡែក ដោយមិនប៉ះពាល់ដល់ service ផ្សេងទៀត។",
+          "bestFor": "Product ដែលកំពុងរីកចម្រើន, multi-team systems, APIs ដែលមាន release cycle ផ្សេងៗ និង platform ដែលមាន boundary ច្បាស់។",
+          "operations": "មាន ownership ប្រសើរ, partial rollouts មានសុវត្ថិភាព, monitoring តាម service និង infrastructure isolation ច្បាស់ជាងមុន។"
+        }
+      },
+      "databaseSingle": {
+        "title": "Single Database Deployment",
+        "description": "ដំណើរការ database តែ 1 instance សម្រាប់ environment ដែលត្រូវការការរៀបចំលឿន និងការគ្រប់គ្រង state ដែលសាមញ្ញជាងមុន។",
+        "highlights": [
+          "Single instance សម្រាប់ dev ឬ staging",
+          "Stateful setup សាមញ្ញជាមួយ PVC",
+          "Credentials ត្រូវបាន inject ដោយសុវត្ថិភាពនៅ runtime"
+        ],
+        "details": {
+          "runtime": "Database 1 instance ដំណើរការជា stateful workload ដែលសាមញ្ញ ជាមួយ persistent storage និង operational footprint តិចជាង។",
+          "release": "អាច deploy ជាមួយ application នៅក្នុង pipeline ដូចគ្នា នៅពេលអ្នកត្រូវការរៀបចំ environment ឲ្យលឿន ដោយមិនចាំបាច់មាន cluster overhead។",
+          "bestFor": "Development, staging, demos, internal systems និង product ដែលមិនទាន់ត្រូវការ replicas ឬ failover។",
+          "operations": "Complexity ទាបជាង, ងាយស្រួល backup planning, troubleshooting ងាយ និងមាន infrastructure តិចសម្រាប់គ្រប់គ្រងប្រចាំថ្ងៃ។"
+        }
+      },
+      "databaseCluster": {
+        "title": "Database Cluster Deployment",
+        "description": "ដំណើរការ database cluster ដែលមាន high availability ជាមួយ replicas និង failover នៅពេល uptime, resilience និង scale មានសារៈសំខាន់ជាងមុន។",
+        "highlights": [
+          "HA cluster ជាមួយ replicas + failover",
+          "StatefulSets ជាមួយ persistent volumes",
+          "សាកសមសម្រាប់ database resilience នៅ production"
+        ],
+        "details": {
+          "runtime": "Replicas ច្រើនដំណើរការជា clustered topology ដែលមាន persistent volumes, networking ស្ថេរភាព និង failover handling។",
+          "release": "អាច deploy database cluster ជាផ្នែកមួយនៃ platform flow ខណៈ topology, secrets និង health checks ត្រូវបានរក្សាឲ្យស្របគ្នា។",
+          "bestFor": "Production environments, critical applications, shared platform data services និង workloads ដែលត្រូវការភាពរឹងមាំខ្ពស់ជាងមុន។",
+          "operations": "មាន availability ល្អជាង, maintenance posture មានសុវត្ថិភាព, replica-aware scaling និង recovery options ខ្លាំងជាងសម្រាប់ stateful services។"
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "eyebrow": "សមត្ថភាពសំខាន់ៗ",
+    "title": "អ្វីៗបន្ទាប់ពី commit ត្រូវបានរៀបចំរួច",
+    "description": "A8S គ្រប់គ្រង build, release control, security, traffic និង runtime operations ទាំងអស់នៅក្នុង deployment layer តែមួយ។",
+    "items": {
+      "oneClick": {
+        "title": "One-click deployment",
+        "description": "ជ្រើស environment គោលដៅ ហើយឲ្យ A8S build, push និង deploy ក្នុង flow តែមួយដែលលឿន។",
+        "points": [
+          "Build -> Push -> Deploy",
+          "ជ្រើស dev / staging / prod",
+          "Logs របស់ deployment ជា real time"
+        ]
+      },
+      "gitAutomation": {
+        "title": "Git integration + auto build",
+        "description": "Webhook-based automation អាចបើក deployment pipeline ទាំងមូលភ្លាមៗនៅពេល code ត្រូវបាន push។",
+        "points": [
+          "Pull code ពី repo",
+          "Build app + Docker image",
+          "Tag version ដោយស្វ័យប្រវត្តិ"
+        ]
+      },
+      "releaseControl": {
+        "title": "Redeploy និង rollback",
+        "description": "អាចដំណើរការ image ដែលជោគជ័យចុងក្រោយឡើងវិញ ឬត្រឡប់ទៅ release មុន ដោយមិនចាំបាច់ rebuild។",
+        "points": [
+          "Redeploy ដោយមិនមាន code ថ្មី",
+          "Rollback ទៅ version ដែលដំណើរការល្អភ្លាមៗ",
+          "កត់ត្រាទុកក្នុង release history"
+        ]
+      },
+      "secretConfig": {
+        "title": "Secrets និង config",
+        "description": "Environment config ត្រូវបានរៀបចំច្បាស់លាស់ ខណៈ secrets ត្រូវបាន inject ដោយសុវត្ថិភាពនៅ runtime។",
+        "points": [
+          "Vault secret injection",
+          "ConfigMaps សម្រាប់ environment នីមួយៗ",
+          "មិនរក្សា secrets នៅក្នុង code"
+        ]
+      },
+      "kubernetes": {
+        "title": "Kubernetes deployment handling",
+        "description": "A8S បង្កើត និងគ្រប់គ្រង runtime resources សំខាន់ៗសម្រាប់ release នីមួយៗដោយស្វ័យប្រវត្តិ។",
+        "points": [
+          "Deployment / StatefulSet / Service",
+          "Rolling updates + health checks",
+          "Auto scaling ជាមួយ HPA"
+        ]
+      },
+      "edgeData": {
+        "title": "Domain, HTTPS និង databases",
+        "description": "ដំណើរការ traffic និង data services ជាមួយគ្នា ដោយមិនចាំបាច់បន្ថែម platform glue work ច្រើន។",
+        "points": [
+          "Ingress + TLS + HTTPS redirect",
+          "Database deployment integration",
+          "PVC និង HA database support"
+        ]
+      }
+    }
+  },
+  "flow": {
+    "eyebrow": "GitOps Flow",
+    "title": "Git នៅតែជាប្រភពសេចក្តីពិតពី push ដល់ production",
+    "description": "Helm, ArgoCD, environments និង health checks ត្រូវបានរក្សាឲ្យស្របគ្នា ដើម្បីឲ្យគ្រប់ release អាចទុកចិត្តបាន។",
+    "stages": {
+      "push": {
+        "title": "Push",
+        "description": "Push code ឬ merge PR ដើម្បីបើក release workflow។"
+      },
+      "build": {
+        "title": "Build + Tag",
+        "description": "A8S build app, build image និង tag version របស់ release។"
+      },
+      "gitops": {
+        "title": "Helm + GitOps",
+        "description": "Helm charts កំណត់ release ខណៈ Git រក្សាទុក desired state។"
+      },
+      "sync": {
+        "title": "ArgoCD Sync",
+        "description": "ArgoCD sync cluster, កែ drift និងរាយការណ៍ស្ថានភាពត្រឡប់មក UI។"
+      },
+      "verify": {
+        "title": "Verify",
+        "description": "Health checks, rollout status និង live logs បញ្ជាក់ថា deployment បានជោគជ័យ។"
+      }
+    },
+    "gitopsCardTitle": "Helm + ArgoCD automation",
+    "gitopsCardDescription": "Deployments ត្រូវបានដំណើរការតាម Helm charts, Git នៅតែជាប្រភពសេចក្តីពិត ហើយ ArgoCD រក្សា cluster ឲ្យស្របគ្នាដោយស្វ័យប្រវត្តិ។",
+    "gitopsHighlights": [
+      "Auto sync",
+      "Drift correction",
+      "Sync status នៅក្នុង UI"
+    ],
+    "environmentTitle": "Environment-based deployment",
+    "environmentDescription": "Environment នីមួយៗមាន config, secrets និង rollout posture របស់ខ្លួន ខណៈដែលនៅតែប្រើ delivery flow ស្អាតដដែល។",
+    "environments": {
+      "dev": {
+        "title": "Dev",
+        "description": "សម្រាប់ feedback លឿន, database setup សាមញ្ញ និងការសាកល្បងការងារប្រចាំថ្ងៃ។"
+      },
+      "staging": {
+        "title": "Staging",
+        "description": "សម្រាប់ validation ដែលស្រដៀង production ជាមួយ configs, observability និង release checks ពេញលេញ។"
+      },
+      "prod": {
+        "title": "Prod",
+        "description": "Runtime មានស្ថេរភាព, HTTPS routing, health checks, HPA និង releases ដែលអាច rollback បានភ្លាម។"
+      }
+    }
+  },
   "steps": {
+    "eyebrow": "លំហូរ Release",
     "titleLineOne": "ពី Code ទៅ Production",
     "titleLineTwo": "ត្រឹមតែ 4 ជំហាន",
     "description": "សមត្ថភាពរបស់ A8S។ ចុចម្តង deployment គ្រប់យ៉ាងរួចរាល់។",
@@ -71,13 +258,15 @@
     }
   },
   "logs": {
+    "eyebrow": "Logs ផ្ទាល់",
     "title": "មើល logs",
     "description": "អ្នកអាចមើល logs ទាំងអស់នៅក្នុង deploy",
     "windowTitle": "លទ្ធផល Deployment",
     "promptLabel": "deploy"
   },
   "mascot": {
-    "preview": "នាក់ កូន កំពុងមើល flow release នេះ។",
-    "logs": "នាក់ កូន អាចជួយឲ្យអ្នកឃើញបញ្ហា deploy បានលឿន។"
+    "preview": "កូន នាក់ កំពុងមើល flow release នេះ។",
+    "types": "កូន នាក់ អាចជួយអ្នកជ្រើស deployment shape ដែលសមស្រប មុនពេល rollout ចាប់ផ្តើម។",
+    "logs": "កូន នាក់ អាចជួយឲ្យអ្នកឃើញបញ្ហា deploy បានលឿន។"
   }
 }

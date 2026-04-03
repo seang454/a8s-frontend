@@ -2,11 +2,7 @@ export function HomeStyles() {
   return (
     <style>{`
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-      html { scroll-behavior: smooth; }
       body { background: var(--app-background); color: var(--app-text); }
-      ::-webkit-scrollbar { width: 6px; }
-      ::-webkit-scrollbar-track { background: var(--app-background); }
-      ::-webkit-scrollbar-thumb { background: linear-gradient(var(--brand-primary),var(--brand-secondary)); border-radius: 3px; }
 
       @keyframes pulse-dot     { 0%,100%{opacity:1} 50%{opacity:.3} }
       @keyframes logo-pulse    { 0%,100%{box-shadow:0 0 8px rgb(var(--brand-primary-rgb) / .22)} 50%{box-shadow:0 0 14px rgb(var(--brand-primary-rgb) / .34)} }

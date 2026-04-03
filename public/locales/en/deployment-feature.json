@@ -47,7 +47,194 @@
     "monitorCardTitle": "Deploy Monitor",
     "monitorCardDescription": "Watch status, health, and performance while the release goes live."
   },
+  "types": {
+    "eyebrow": "Deployment Types",
+    "title": "Deploy the shape your product actually needs",
+    "description": "From one service to multi-service platforms and database-backed workloads, A8S gives each release the right path to production.",
+    "detailLabel": "Deployment profile",
+    "highlightLabel": "What this setup gives you",
+    "labels": {
+      "runtime": "Runtime shape",
+      "release": "Release path",
+      "bestFor": "Best for",
+      "operations": "Operations"
+    },
+    "items": {
+      "monolith": {
+        "title": "Monolithic Deployment",
+        "description": "Single app, one Docker image, and one Kubernetes Deployment for the fastest clean release path.",
+        "highlights": [
+          "1 Docker image",
+          "1 Kubernetes Deployment",
+          "Great for internal tools, MVPs, and focused products"
+        ],
+        "details": {
+          "runtime": "One image, one Deployment, and one Service keep the runtime simple and easy to reason about.",
+          "release": "The pipeline builds once, ships once, and promotes one clean artifact through the environments.",
+          "bestFor": "Internal tools, MVPs, back-office apps, and focused products that need speed without platform overhead.",
+          "operations": "Lower operational complexity, simpler observability, easier rollback, and less config fragmentation."
+        }
+      },
+      "microservices": {
+        "title": "Microservices Deployment",
+        "description": "Ship each service independently with separate images, Deployments, and Services across the platform.",
+        "highlights": [
+          "Separate images per service",
+          "Independent rollout and scaling",
+          "Cleaner ownership for growing systems"
+        ],
+        "details": {
+          "runtime": "Each service keeps its own image, Deployment, Service, and scaling rules across the cluster.",
+          "release": "Teams can deploy, roll back, or promote one service without blocking the rest of the application stack.",
+          "bestFor": "Growing products, multi-team systems, APIs with separate release cycles, and platforms with clear boundaries.",
+          "operations": "Better ownership, safer partial rollouts, service-level monitoring, and cleaner infrastructure isolation."
+        }
+      },
+      "databaseSingle": {
+        "title": "Single Database Deployment",
+        "description": "Run one database instance for simpler environments where fast setup and straightforward state management matter most.",
+        "highlights": [
+          "Single instance for dev or staging",
+          "Simple stateful setup with PVC",
+          "Secure credentials injected at runtime"
+        ],
+        "details": {
+          "runtime": "One database instance runs as a simpler stateful workload with persistent storage and a smaller operational footprint.",
+          "release": "Deploy it beside the application in the same pipeline when you need fast environment setup without cluster overhead.",
+          "bestFor": "Development, staging, demos, internal systems, and products that do not need replicas or failover yet.",
+          "operations": "Lower complexity, easier backup planning, simpler troubleshooting, and less infrastructure to manage day to day."
+        }
+      },
+      "databaseCluster": {
+        "title": "Database Cluster Deployment",
+        "description": "Run a high-availability database cluster with replicas and failover when uptime, resilience, and safer scale matter more.",
+        "highlights": [
+          "HA cluster with replicas + failover",
+          "StatefulSets with persistent volumes",
+          "Built for production-ready database resilience"
+        ],
+        "details": {
+          "runtime": "Multiple replicas run as a protected clustered topology with persistent volumes, stable networking, and failover handling.",
+          "release": "Deploy database clusters as part of the platform flow while keeping topology, secrets, and health checks aligned.",
+          "bestFor": "Production environments, critical applications, shared platform data services, and workloads that need stronger resilience.",
+          "operations": "Better availability, safer maintenance posture, replica-aware scaling, and stronger recovery options for stateful services."
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "eyebrow": "Core Capabilities",
+    "title": "Everything after the commit is already covered",
+    "description": "A8S handles build, release control, security, traffic, and runtime operations in one deployment layer.",
+    "items": {
+      "oneClick": {
+        "title": "One-click deployment",
+        "description": "Pick the target environment and let A8S build, push, and deploy in one fast flow.",
+        "points": [
+          "Build -> Push -> Deploy",
+          "Select dev / staging / prod",
+          "Real-time deployment logs"
+        ]
+      },
+      "gitAutomation": {
+        "title": "Git integration + auto build",
+        "description": "Webhook-based automation can trigger the full deployment pipeline the moment code lands.",
+        "points": [
+          "Pull code from the repo",
+          "Build app + Docker image",
+          "Tag versions automatically"
+        ]
+      },
+      "releaseControl": {
+        "title": "Redeploy and rollback",
+        "description": "Re-run the last successful image or return to a previous release without rebuilding.",
+        "points": [
+          "Redeploy without new code",
+          "Instant rollback to known good versions",
+          "Recorded in release history"
+        ]
+      },
+      "secretConfig": {
+        "title": "Secrets and config",
+        "description": "Environment config stays structured while secrets are injected safely at runtime.",
+        "points": [
+          "Vault secret injection",
+          "ConfigMaps per environment",
+          "No secrets stored in code"
+        ]
+      },
+      "kubernetes": {
+        "title": "Kubernetes deployment handling",
+        "description": "A8S creates and manages the core runtime resources for each release automatically.",
+        "points": [
+          "Deployment / StatefulSet / Service",
+          "Rolling updates + health checks",
+          "Auto scaling with HPA"
+        ]
+      },
+      "edgeData": {
+        "title": "Domains, HTTPS, and databases",
+        "description": "Ship traffic and data services together without extra platform glue work.",
+        "points": [
+          "Ingress + TLS + HTTPS redirect",
+          "Database deployment integration",
+          "PVC and HA database support"
+        ]
+      }
+    }
+  },
+  "flow": {
+    "eyebrow": "GitOps Flow",
+    "title": "Git remains the source of truth from push to production",
+    "description": "Helm, ArgoCD, environments, and health checks stay aligned so every release is predictable.",
+    "stages": {
+      "push": {
+        "title": "Push",
+        "description": "Push code or merge a PR to trigger the release workflow."
+      },
+      "build": {
+        "title": "Build + Tag",
+        "description": "A8S builds the app, builds the image, and tags the release version."
+      },
+      "gitops": {
+        "title": "Helm + GitOps",
+        "description": "Helm charts define the release while Git stores the desired state."
+      },
+      "sync": {
+        "title": "ArgoCD Sync",
+        "description": "ArgoCD syncs the cluster, corrects drift, and reports status in the UI."
+      },
+      "verify": {
+        "title": "Verify",
+        "description": "Health checks, rollout status, and live logs confirm the deployment."
+      }
+    },
+    "gitopsCardTitle": "Helm + ArgoCD automation",
+    "gitopsCardDescription": "Deployments are driven by Helm charts, Git stays the source of truth, and ArgoCD keeps the cluster aligned automatically.",
+    "gitopsHighlights": [
+      "Auto sync",
+      "Drift correction",
+      "Sync status in UI"
+    ],
+    "environmentTitle": "Environment-based deployment",
+    "environmentDescription": "Each environment keeps its own config, secrets, and rollout posture while sharing one clean delivery flow.",
+    "environments": {
+      "dev": {
+        "title": "Dev",
+        "description": "Fast feedback, simple database setup, and safe iteration for active work."
+      },
+      "staging": {
+        "title": "Staging",
+        "description": "Production-like validation with real configs, observability, and release checks."
+      },
+      "prod": {
+        "title": "Prod",
+        "description": "Stable runtime, HTTPS routing, health checks, HPA, and rollback-ready releases."
+      }
+    }
+  },
   "steps": {
+    "eyebrow": "Release Flow",
     "titleLineOne": "From Code to Production",
     "titleLineTwo": "Just only 4 steps",
     "description": "The power of A8S. One click everything is deploy.",
@@ -71,13 +258,15 @@
     }
   },
   "logs": {
+    "eyebrow": "Live Logs",
     "title": "View logs",
     "description": "You can see all log on the deploy",
     "windowTitle": "Deployment output",
     "promptLabel": "deploy"
   },
   "mascot": {
-    "preview": "Neak Kon is watching this release flow.",
-    "logs": "Neak Kon can help you spot deploy issues fast."
+    "preview": "Kon Neak is watching this release flow.",
+    "types": "Kon Neak can help you pick the right deployment shape before the rollout starts.",
+    "logs": "Kon Neak can help you spot deploy issues fast."
   }
 }

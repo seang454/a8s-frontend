@@ -2,16 +2,24 @@
 
 import Image from "next/image";
 import {
+  ArrowRight,
+  Boxes,
   CheckCircle2,
+  Database,
   FolderGit2,
   Gauge,
+  GitBranch,
   Globe2,
   type LucideIcon,
+  Package,
+  RotateCcw,
   Rocket,
+  Server,
+  ShieldCheck,
   SlidersHorizontal,
   TerminalSquare,
 } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
   CursorGlow,
@@ -21,8 +29,12 @@ import {
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import {
+  deploymentFeatureCapabilityMeta,
+  deploymentFeatureEnvironmentMeta,
+  deploymentFeatureFlowStageMeta,
   deploymentFeatureLogLines,
   deploymentFeatureStepMeta,
+  deploymentFeatureTypeMeta,
 } from "@/data/deploymentFeatureData";
 import { useDeploymentFeatureI18n } from "@/hooks/useDeploymentFeatureI18n";
 import { useInView } from "@/hooks/useInView";
@@ -39,7 +51,12 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
-import type { DeploymentFeatureStepKey } from "@/types/deploymentFeature";
+import type {
+  DeploymentFeatureCapabilityKey,
+  DeploymentFeatureFlowStageKey,
+  DeploymentFeatureStepKey,
+  DeploymentFeatureTypeKey,
+} from "@/types/deploymentFeature";
 import { DeploymentFeaturePageStyles } from "./DeploymentFeaturePageStyles";
 
 const stepIconMap: Record<DeploymentFeatureStepKey, LucideIcon> = {
@@ -47,6 +64,30 @@ const stepIconMap: Record<DeploymentFeatureStepKey, LucideIcon> = {
   configure: SlidersHorizontal,
   deploy: Rocket,
   monitor: Gauge,
+};
+
+const typeIconMap: Record<DeploymentFeatureTypeKey, LucideIcon> = {
+  monolith: Package,
+  microservices: Boxes,
+  databaseSingle: Database,
+  databaseCluster: Server,
+};
+
+const capabilityIconMap: Record<DeploymentFeatureCapabilityKey, LucideIcon> = {
+  oneClick: Rocket,
+  gitAutomation: FolderGit2,
+  releaseControl: RotateCcw,
+  secretConfig: ShieldCheck,
+  kubernetes: Server,
+  edgeData: Globe2,
+};
+
+const flowStageIconMap: Record<DeploymentFeatureFlowStageKey, LucideIcon> = {
+  push: GitBranch,
+  build: Rocket,
+  gitops: Boxes,
+  sync: RotateCcw,
+  verify: CheckCircle2,
 };
 
 const DEPLOYMENT_PAGE_IMAGE_SRC = "/feature/deployment-detail.png";
@@ -111,7 +152,7 @@ function DeploymentMascot({
   autoShowMessage: boolean;
   className?: string;
   greetingText: string;
-  variant: "preview" | "logs";
+  variant: "preview" | "types" | "logs";
 }) {
   return (
     <GuideMascot
@@ -127,10 +168,19 @@ function DeploymentMascot({
               transform: "scale(0.82)",
               transformOrigin: "left center",
             }
+          : variant === "types"
+            ? {
+                transform: "scale(0.94)",
+                transformOrigin: "top left",
+              }
           : undefined
       }
     />
   );
+}
+
+function DeploymentDockIcon({ children }: { children: ReactNode }) {
+  return <div className="deployment-preview-floating-dock-icon">{children}</div>;
 }
 
 export function DeploymentFeaturePageContent() {
@@ -138,16 +188,70 @@ export function DeploymentFeaturePageContent() {
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const previewRef = useRef<HTMLElement>(null);
+  const typesRef = useRef<HTMLElement>(null);
+  const capabilitiesRef = useRef<HTMLElement>(null);
+  const flowRef = useRef<HTMLElement>(null);
   const stepsRef = useRef<HTMLElement>(null);
   const logsRef = useRef<HTMLElement>(null);
+  const logStreamRef = useRef<HTMLPreElement>(null);
   const previewInView = useInView(previewRef, 0.12);
+  const typesInView = useInView(typesRef, 0.12);
+  const capabilitiesInView = useInView(capabilitiesRef, 0.12);
+  const flowInView = useInView(flowRef, 0.12);
   const stepsInView = useInView(stepsRef, 0.12);
   const logsInView = useInView(logsRef, 0.12);
+  const [visibleLogCount, setVisibleLogCount] = useState(0);
   const isLightTheme = theme === "light";
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 768;
   const isTablet = viewportWidth < 1120;
   const isCompactDesktop = viewportWidth < 1320;
+  const sectionGapSm = isPhone ? 56 : isMobile ? 68 : isTablet ? 84 : 96;
+  const sectionGapMd = isPhone ? 64 : isMobile ? 78 : isTablet ? 98 : 116;
+  const sectionGapLg = isPhone ? 72 : isMobile ? 90 : isTablet ? 112 : 132;
+
+  useEffect(() => {
+    if (!logsInView) {
+      const resetTimeoutId = window.setTimeout(() => {
+        setVisibleLogCount(0);
+      }, 0);
+
+      return () => window.clearTimeout(resetTimeoutId);
+    }
+
+    const totalLines = deploymentFeatureLogLines.length;
+    const delay =
+      visibleLogCount === 0 ? 220 : visibleLogCount >= totalLines ? 1600 : 240;
+
+    const timeoutId = window.setTimeout(() => {
+      setVisibleLogCount((current) => {
+        if (current === 0) {
+          return 1;
+        }
+
+        if (current >= totalLines) {
+          return 1;
+        }
+
+        return current + 1;
+      });
+    }, delay);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [logsInView, visibleLogCount]);
+
+  useEffect(() => {
+    const node = logStreamRef.current;
+
+    if (!node) {
+      return;
+    }
+
+    node.scrollTo({
+      top: node.scrollHeight,
+      behavior: visibleLogCount <= 1 ? "auto" : "smooth",
+    });
+  }, [visibleLogCount]);
 
   return (
     <main
@@ -400,8 +504,92 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.18),
               }}
             >
+              <div
+                className="deployment-preview-window-bar"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  minHeight: isPhone ? 42 : 48,
+                  paddingBottom: isPhone ? 12 : 14,
+                  marginBottom: isPhone ? 12 : 16,
+                  borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                }}
+              >
                 <div
-                  className="deployment-preview-meta-row"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flex: "0 0 auto",
+                  }}
+                >
+                  {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
+                    <span
+                      key={color}
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: "50%",
+                        background: color,
+                        boxShadow: `0 0 12px ${color}40`,
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    minWidth: 0,
+                    flex: "1 1 auto",
+                    textAlign: "center",
+                    color: themeColors.text,
+                    ...typography.caption,
+                    fontWeight: fontWeights.bold,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  <LocalizedText text={deploymentFeature.preview.panelTitle} />
+                </div>
+
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    minHeight: 30,
+                    padding: "0 12px",
+                    borderRadius: "var(--radius-pill)",
+                    border: `1px solid ${withBrandOpacity("primary", 0.14)}`,
+                    background: isLightTheme
+                      ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.92)} 100%)`
+                      : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(12 12 12 / 0.68) 100%)`,
+                    color: themeColors.text,
+                    ...typography.caption,
+                    fontWeight: fontWeights.bold,
+                    flex: "0 0 auto",
+                  }}
+                >
+                  <span
+                    className="deployment-status-dot"
+                    aria-hidden="true"
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: "50%",
+                      background: "#4ade80",
+                      boxShadow: "0 0 0 5px rgb(74 222 128 / 0.18)",
+                    }}
+                  />
+                  <LocalizedText text={deploymentFeature.preview.topStatus} />
+                </div>
+              </div>
+
+              <div
+                className="deployment-preview-meta-row"
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
@@ -512,12 +700,12 @@ export function DeploymentFeaturePageContent() {
                   zIndex: 4,
                 }}
               >
-                <div className="deployment-preview-floating-dock-icon">
+                <DeploymentDockIcon>
                   <GitLabLogo />
-                </div>
-                <div className="deployment-preview-floating-dock-icon">
+                </DeploymentDockIcon>
+                <DeploymentDockIcon>
                   <GitHubLogo />
-                </div>
+                </DeploymentDockIcon>
               </div>
             ) : null}
 
@@ -532,40 +720,86 @@ export function DeploymentFeaturePageContent() {
                   zIndex: 4,
                 }}
               >
-                <div className="deployment-preview-floating-dock-icon">
+                <DeploymentDockIcon>
                   <Image
                     src={PROMETHEUS_BADGE_SRC}
                     alt=""
                     width={24}
                     height={24}
                   />
-                </div>
-                <div className="deployment-preview-floating-dock-icon">
+                </DeploymentDockIcon>
+                <DeploymentDockIcon>
                   <Image
                     src={GRAFANA_BADGE_SRC}
                     alt=""
                     width={24}
                     height={24}
                   />
-                </div>
+                </DeploymentDockIcon>
               </div>
             ) : null}
 
             {isMobile ? (
-              <div
-                style={{
-                  marginTop: 16,
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <DeploymentMascot
-                  autoMessageKey="preview"
-                  autoShowMessage={previewInView}
-                  className="deployment-mini-mascot deployment-preview-mascot"
-                  greetingText={deploymentFeature.mascot.preview}
-                  variant="preview"
-                />
+              <div style={{ marginTop: 16, display: "grid", gap: 14 }}>
+                <div
+                  className="deployment-preview-mobile-tools"
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 10,
+                  }}
+                >
+                  <div className="deployment-preview-floating-dock deployment-preview-mobile-dock">
+                    <DeploymentDockIcon>
+                      <GitLabLogo />
+                    </DeploymentDockIcon>
+                    <DeploymentDockIcon>
+                      <GitHubLogo />
+                    </DeploymentDockIcon>
+                    <DeploymentDockIcon>
+                      <Image
+                        src={KUBERNETES_BADGE_SRC}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="deployment-preview-kubernetes-mark"
+                      />
+                    </DeploymentDockIcon>
+                    <DeploymentDockIcon>
+                      <Image
+                        src={PROMETHEUS_BADGE_SRC}
+                        alt=""
+                        width={22}
+                        height={22}
+                      />
+                    </DeploymentDockIcon>
+                    <DeploymentDockIcon>
+                      <Image
+                        src={GRAFANA_BADGE_SRC}
+                        alt=""
+                        width={22}
+                        height={22}
+                      />
+                    </DeploymentDockIcon>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
+                  <DeploymentMascot
+                    autoMessageKey="preview"
+                    autoShowMessage={previewInView}
+                    className="deployment-mini-mascot deployment-preview-mascot"
+                    greetingText={deploymentFeature.mascot.preview}
+                    variant="preview"
+                  />
+                </div>
               </div>
             ) : null}
           </div>
@@ -581,19 +815,53 @@ export function DeploymentFeaturePageContent() {
           style={{
             ["--deployment-reveal-delay" as string]: "70ms",
             maxWidth: 1140,
-            margin: isPhone ? "44px auto 0" : "62px auto 0",
+            margin: `${sectionGapSm}px auto 0`,
           }}
         >
           <div
             className="deployment-section-head"
             style={{ maxWidth: 720, margin: "0 auto", textAlign: "center" }}
           >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 34,
+                padding: "0 14px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.9 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.95 : 0.14,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                color: brandColors.primary,
+                ...typography.caption,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
+                }}
+              />
+              <LocalizedText text={deploymentFeature.steps.eyebrow} />
+            </div>
             <h2
               style={{
-                margin: 0,
-                color: brandColors.primary,
+                margin: "18px 0 0",
+                color: themeColors.text,
                 ...typography.title,
-                fontSize: isPhone ? 30 : 40,
+                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
+                lineHeight: isPhone ? 1.08 : 1.02,
+                letterSpacing: "-0.02em",
                 fontWeight: fontWeights.black,
               }}
             >
@@ -602,20 +870,29 @@ export function DeploymentFeaturePageContent() {
             <h3
               style={{
                 margin: "4px 0 0",
-                color: brandColors.primary,
                 ...typography.title,
-                fontSize: isPhone ? 28 : 36,
+                fontSize: isPhone ? 28 : isTablet ? 34 : 40,
+                lineHeight: isPhone ? 1.08 : 1.04,
+                letterSpacing: "-0.02em",
                 fontWeight: fontWeights.black,
               }}
             >
-              <LocalizedText text={deploymentFeature.steps.titleLineTwo} />
+              <span
+                className="deployment-title-accent"
+                style={{
+                  background: brandGradients.horizontal,
+                }}
+              >
+                <LocalizedText text={deploymentFeature.steps.titleLineTwo} />
+              </span>
             </h3>
             <p
               style={{
                 margin: "14px auto 0",
-                maxWidth: 420,
+                maxWidth: 520,
                 color: themeColors.textMuted,
                 ...typography.body,
+                lineHeight: 1.72,
               }}
             >
               <LocalizedText text={deploymentFeature.steps.description} />
@@ -735,6 +1012,1220 @@ export function DeploymentFeaturePageContent() {
         </section>
 
         <section
+          ref={typesRef}
+          className={
+            typesInView
+              ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-types"
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-types"
+          }
+          style={{
+            ["--deployment-reveal-delay" as string]: "72ms",
+            maxWidth: 1180,
+            margin: `${sectionGapLg}px auto 0`,
+          }}
+          data-guide-side="left"
+        >
+          <div
+            className="deployment-section-head"
+            style={{
+              maxWidth: 760,
+              margin: "0 auto",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 34,
+                padding: "0 14px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.9 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.95 : 0.14,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                color: brandColors.primary,
+                ...typography.caption,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
+                }}
+              />
+              <LocalizedText text={deploymentFeature.types.eyebrow} />
+            </div>
+
+            <h2
+              style={{
+                margin: "18px 0 0",
+                color: themeColors.text,
+                ...typography.title,
+                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
+                lineHeight: isPhone ? 1.08 : 1.02,
+                letterSpacing: "-0.02em",
+                fontWeight: fontWeights.black,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.types.title} />
+            </h2>
+
+            <p
+              style={{
+                margin: "14px auto 0",
+                maxWidth: 700,
+                color: themeColors.textMuted,
+                ...typography.body,
+                lineHeight: 1.74,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.types.description} />
+            </p>
+          </div>
+
+          <div
+            className="deployment-types-layout"
+            style={{
+              display: "grid",
+              gridTemplateColumns: isMobile
+                ? "1fr"
+                : isTablet
+                  ? "minmax(264px, 314px) minmax(0, 1fr)"
+                  : "minmax(300px, 348px) minmax(0, 1fr)",
+              gap: isPhone ? 22 : isTablet ? 24 : 40,
+              alignItems: "start",
+              marginTop: isPhone ? 26 : 34,
+            }}
+          >
+            <div
+              className="deployment-types-aside"
+              style={{
+                position: isMobile ? "relative" : "sticky",
+                top: isMobile ? undefined : 116,
+                alignSelf: "start",
+                display: "block",
+              }}
+            >
+              <div
+                className="deployment-types-aside-panel"
+                style={{
+                  position: "relative",
+                  padding: isPhone ? "20px 16px 18px" : "24px 22px 20px",
+                  borderRadius: isPhone ? 24 : 30,
+                  border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                  background: createGlassSurface({
+                    strongOpacity: isLightTheme ? 0.96 : 0.26,
+                    surfaceOpacity: isLightTheme ? 0.92 : 0.16,
+                    accentOpacity: 0.1,
+                  }),
+                  boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                  display: "grid",
+                  justifyItems: isMobile ? "center" : "start",
+                  gap: 18,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    width: "100%",
+                    justifyContent: isMobile ? "center" : "flex-start",
+                  }}
+                >
+                  <DeploymentMascot
+                    autoMessageKey="types"
+                    autoShowMessage={typesInView}
+                    className="deployment-mini-mascot deployment-types-mascot"
+                    greetingText={deploymentFeature.mascot.types}
+                    variant="types"
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 10,
+                    width: "100%",
+                  }}
+                >
+                  {deploymentFeatureTypeMeta.map((item, index) => (
+                    <div
+                      key={item.key}
+                      className="deployment-types-index-row"
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "42px minmax(0, 1fr)",
+                        alignItems: "center",
+                        gap: 12,
+                        minHeight: 56,
+                        padding: "10px 12px",
+                        borderRadius: 18,
+                        border: `1px solid ${item.accent}26`,
+                        background: isLightTheme
+                          ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
+                          : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
+                        color: themeColors.text,
+                        width: "100%",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: "50%",
+                          display: "grid",
+                          placeItems: "center",
+                          background: `${item.accent}18`,
+                          border: `1px solid ${item.accent}26`,
+                          color: item.accent,
+                          ...typography.caption,
+                          fontWeight: fontWeights.black,
+                        }}
+                      >
+                        0{index + 1}
+                      </div>
+                      <div
+                        style={{
+                          display: "grid",
+                          gap: 2,
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            color: themeColors.text,
+                            ...typography.caption,
+                            fontWeight: fontWeights.bold,
+                            whiteSpace: "normal",
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          <LocalizedText
+                            text={deploymentFeature.types.items[item.key].title}
+                          />
+                        </span>
+                        <span
+                          style={{
+                            color: item.accent,
+                            ...typography.caption,
+                            fontSize: 11,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.08em",
+                            fontWeight: fontWeights.black,
+                          }}
+                        >
+                          <LocalizedText text={deploymentFeature.types.detailLabel} />
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="deployment-types-stack"
+              style={{
+                display: "grid",
+                gap: isPhone ? 16 : 18,
+              }}
+            >
+              {deploymentFeatureTypeMeta.map((item, index) => {
+                const Icon = typeIconMap[item.key];
+                const copy = deploymentFeature.types.items[item.key];
+
+                return (
+                  <article
+                    key={item.key}
+                    className="deployment-type-card"
+                    style={{
+                      position: "relative",
+                      padding: isPhone
+                        ? "22px 18px"
+                        : isTablet
+                          ? "26px 24px"
+                          : "28px 28px",
+                      borderRadius: isPhone ? 24 : 30,
+                      border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                      background: createGlassSurface({
+                        strongOpacity: isLightTheme ? 0.97 : 0.28,
+                        surfaceOpacity: isLightTheme ? 0.92 : 0.16,
+                        accentOpacity: 0.08,
+                      }),
+                      boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                      minHeight: isPhone ? undefined : 404,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: isPhone ? 18 : 20,
+                      }}
+                    >
+                      <div
+                        className="deployment-type-card-head"
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "flex-start",
+                          justifyContent: "space-between",
+                          gap: 16,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 14,
+                            minWidth: 0,
+                            flex: "1 1 420px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: isPhone ? 56 : 62,
+                              height: isPhone ? 56 : 62,
+                              borderRadius: 18,
+                              display: "grid",
+                              placeItems: "center",
+                              background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
+                              border: `1px solid ${item.accent}36`,
+                              color: item.accent,
+                              boxShadow: `0 12px 24px ${item.accent}18`,
+                              flex: "0 0 auto",
+                            }}
+                          >
+                            <Icon size={30} />
+                          </div>
+
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 8,
+                                minHeight: 30,
+                                padding: "0 12px",
+                                borderRadius: "var(--radius-pill)",
+                                border: `1px solid ${item.accent}26`,
+                                background: `${item.accent}12`,
+                                color: item.accent,
+                                ...typography.caption,
+                                fontWeight: fontWeights.black,
+                                marginBottom: 10,
+                              }}
+                            >
+                              0{index + 1}
+                            </div>
+
+                            <h3
+                              style={{
+                                margin: 0,
+                                color: themeColors.text,
+                                ...typography.title,
+                                fontSize: isPhone ? 24 : 30,
+                                lineHeight: 1.08,
+                                fontWeight: fontWeights.black,
+                                textWrap: "balance",
+                              }}
+                            >
+                              <LocalizedText text={copy.title} />
+                            </h3>
+                          </div>
+                        </div>
+
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            minHeight: 34,
+                            padding: "0 14px",
+                            borderRadius: "var(--radius-pill)",
+                            border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                            background: isLightTheme
+                              ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
+                              : `linear-gradient(180deg, rgb(12 12 12 / .58) 0%, ${item.accent}12 100%)`,
+                            color: themeColors.text,
+                            ...typography.caption,
+                            fontWeight: fontWeights.bold,
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: "50%",
+                              background: item.accent,
+                            }}
+                          />
+                          <LocalizedText text={deploymentFeature.types.detailLabel} />
+                        </span>
+                      </div>
+
+                      <p
+                        style={{
+                          margin: 0,
+                          color: themeColors.textMuted,
+                          ...typography.body,
+                          lineHeight: 1.76,
+                          maxWidth: 780,
+                        }}
+                      >
+                        <LocalizedText text={copy.description} />
+                      </p>
+
+                      <div
+                        className="deployment-type-details-grid"
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
+                          gap: 12,
+                        }}
+                      >
+                        {(
+                          [
+                            ["runtime", copy.details.runtime],
+                            ["release", copy.details.release],
+                            ["bestFor", copy.details.bestFor],
+                            ["operations", copy.details.operations],
+                          ] as const
+                        ).map(([detailKey, detailValue]) => (
+                          <div
+                            key={`${item.key}-${detailKey}`}
+                            className="deployment-type-detail-card"
+                            style={{
+                              display: "grid",
+                              gap: 8,
+                              alignContent: "start",
+                              minHeight: isPhone ? 124 : 138,
+                              padding: "16px 16px",
+                              borderRadius: 20,
+                              border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                              background: isLightTheme
+                                ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.97)} 0%, ${item.accent}10 100%)`
+                                : `linear-gradient(180deg, rgb(12 12 12 / .56) 0%, ${item.accent}12 100%)`,
+                            }}
+                          >
+                            <span
+                              style={{
+                                color: item.accent,
+                                ...typography.caption,
+                                fontWeight: fontWeights.black,
+                                textTransform: "uppercase",
+                                letterSpacing: "0.08em",
+                              }}
+                            >
+                              <LocalizedText
+                                text={deploymentFeature.types.labels[detailKey]}
+                              />
+                            </span>
+                            <p
+                              style={{
+                                margin: 0,
+                                color: themeColors.text,
+                                ...typography.bodySm,
+                                lineHeight: 1.66,
+                              }}
+                            >
+                              <LocalizedText text={detailValue} />
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gap: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            minHeight: 30,
+                            width: "fit-content",
+                            padding: "0 12px",
+                            borderRadius: "var(--radius-pill)",
+                            border: `1px solid ${item.accent}24`,
+                            background: `${item.accent}10`,
+                            color: themeColors.text,
+                            ...typography.caption,
+                            fontWeight: fontWeights.bold,
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: "50%",
+                              background: item.accent,
+                            }}
+                          />
+                          <LocalizedText text={deploymentFeature.types.highlightLabel} />
+                        </div>
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gap: 10,
+                          }}
+                        >
+                          {copy.highlights.map((highlight) => (
+                            <div
+                              key={`${item.key}-${highlight}`}
+                              className="deployment-type-highlight"
+                              style={{
+                                display: "flex",
+                                alignItems: "flex-start",
+                                gap: 10,
+                                minHeight: 48,
+                                padding: "13px 14px",
+                                borderRadius: 18,
+                                border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                                background: isLightTheme
+                                  ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
+                                  : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
+                              }}
+                            >
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: 10,
+                                  height: 10,
+                                  marginTop: 4,
+                                  borderRadius: "50%",
+                                  background: item.accent,
+                                  boxShadow: `0 0 0 6px ${item.accent}14`,
+                                  flex: "0 0 auto",
+                                }}
+                              />
+                              <span
+                                style={{
+                                  color: themeColors.text,
+                                  ...typography.bodySm,
+                                  lineHeight: 1.6,
+                                  fontWeight: fontWeights.medium,
+                                }}
+                              >
+                                <LocalizedText text={highlight} />
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section
+          ref={capabilitiesRef}
+          className={
+            capabilitiesInView
+              ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-capabilities"
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-capabilities"
+          }
+          style={{
+            ["--deployment-reveal-delay" as string]: "78ms",
+            maxWidth: 1160,
+            margin: `${sectionGapMd}px auto 0`,
+          }}
+        >
+          <div
+            className="deployment-section-head"
+            style={{ maxWidth: 760, margin: "0 auto", textAlign: "center" }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 34,
+                padding: "0 14px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.9 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.95 : 0.14,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                color: brandColors.primary,
+                ...typography.caption,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
+                }}
+              />
+              <LocalizedText text={deploymentFeature.capabilities.eyebrow} />
+            </div>
+
+            <h2
+              style={{
+                margin: "18px 0 0",
+                color: themeColors.text,
+                ...typography.title,
+                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
+                lineHeight: isPhone ? 1.08 : 1.02,
+                letterSpacing: "-0.02em",
+                fontWeight: fontWeights.black,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.capabilities.title} />
+            </h2>
+
+            <p
+              style={{
+                margin: "14px auto 0",
+                maxWidth: 680,
+                color: themeColors.textMuted,
+                ...typography.body,
+                lineHeight: 1.74,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.capabilities.description} />
+            </p>
+          </div>
+
+          <div
+            className="deployment-capabilities-grid"
+            style={{
+              marginTop: isPhone ? 24 : 32,
+              display: "grid",
+              gridTemplateColumns: isPhone
+                ? "1fr"
+                : isMobile
+                  ? "repeat(2, minmax(0, 1fr))"
+                  : "repeat(3, minmax(0, 1fr))",
+              gap: isPhone ? 16 : 18,
+            }}
+          >
+            {deploymentFeatureCapabilityMeta.map((item) => {
+              const Icon = capabilityIconMap[item.key];
+              const copy = deploymentFeature.capabilities.items[item.key];
+
+              return (
+                <article
+                  key={item.key}
+                  className="deployment-capability-card"
+                  style={{
+                    position: "relative",
+                    padding: isPhone ? "18px 16px" : "20px 18px",
+                    borderRadius: isPhone ? 24 : 28,
+                    border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                    background: createGlassSurface({
+                      strongOpacity: isLightTheme ? 0.96 : 0.24,
+                      surfaceOpacity: isLightTheme ? 0.9 : 0.16,
+                      accentOpacity: 0.08,
+                    }),
+                    boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: `radial-gradient(circle at 14% 0%, ${item.accent}20 0%, transparent 28%), radial-gradient(circle at 100% 100%, ${item.accent}14 0%, transparent 24%)`,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "relative",
+                      zIndex: 1,
+                      display: "grid",
+                      gap: 14,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: 18,
+                        display: "grid",
+                        placeItems: "center",
+                        background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
+                        border: `1px solid ${item.accent}38`,
+                        color: item.accent,
+                        boxShadow: `0 12px 22px ${item.accent}16`,
+                      }}
+                    >
+                      <Icon size={24} />
+                    </div>
+
+                    <div>
+                      <h3
+                        style={{
+                          margin: 0,
+                          color: themeColors.text,
+                          ...typography.cardTitle,
+                          fontSize: 20,
+                        }}
+                      >
+                        <LocalizedText text={copy.title} />
+                      </h3>
+                      <p
+                        style={{
+                          margin: "10px 0 0",
+                          color: themeColors.textMuted,
+                          ...typography.bodySm,
+                          lineHeight: 1.7,
+                        }}
+                      >
+                        <LocalizedText text={copy.description} />
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: 10,
+                      }}
+                    >
+                      {copy.points.map((point) => (
+                        <div
+                          key={`${item.key}-${point}`}
+                          className="deployment-capability-point"
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 10,
+                            minHeight: 42,
+                            padding: "12px 14px",
+                            borderRadius: 18,
+                            border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                            background: isLightTheme
+                              ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
+                              : `linear-gradient(180deg, rgb(12 12 12 / .52) 0%, ${item.accent}14 100%)`,
+                          }}
+                        >
+                          <CheckCircle2
+                            size={16}
+                            color={item.accent}
+                            style={{ flex: "0 0 auto", marginTop: 2 }}
+                          />
+                          <span
+                            style={{
+                              color: themeColors.text,
+                              ...typography.bodySm,
+                              lineHeight: 1.58,
+                              fontWeight: fontWeights.medium,
+                            }}
+                          >
+                            <LocalizedText text={point} />
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          ref={flowRef}
+          className={
+            flowInView
+              ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-flow"
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-flow"
+          }
+          style={{
+            ["--deployment-reveal-delay" as string]: "80ms",
+            maxWidth: 1160,
+            margin: `${sectionGapMd}px auto 0`,
+          }}
+        >
+          <div
+            className="deployment-section-head"
+            style={{ maxWidth: 780, margin: "0 auto", textAlign: "center" }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 34,
+                padding: "0 14px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.9 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.95 : 0.14,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                color: brandColors.primary,
+                ...typography.caption,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
+                }}
+              />
+              <LocalizedText text={deploymentFeature.flow.eyebrow} />
+            </div>
+
+            <h2
+              style={{
+                margin: "18px 0 0",
+                color: themeColors.text,
+                ...typography.title,
+                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
+                lineHeight: isPhone ? 1.08 : 1.02,
+                letterSpacing: "-0.02em",
+                fontWeight: fontWeights.black,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.flow.title} />
+            </h2>
+
+            <p
+              style={{
+                margin: "14px auto 0",
+                maxWidth: 700,
+                color: themeColors.textMuted,
+                ...typography.body,
+                lineHeight: 1.74,
+              }}
+            >
+              <LocalizedText text={deploymentFeature.flow.description} />
+            </p>
+          </div>
+
+          <div
+            className="deployment-flow-stage-rail"
+            style={{
+              marginTop: isPhone ? 24 : 32,
+              display: "grid",
+              gridTemplateColumns: isPhone
+                ? "1fr"
+                : isTablet
+                  ? "repeat(2, minmax(0, 1fr))"
+                  : "repeat(5, minmax(0, 1fr))",
+              gap: isPhone ? 14 : 16,
+            }}
+          >
+            {deploymentFeatureFlowStageMeta.map((item, index) => {
+              const Icon = flowStageIconMap[item.key];
+              const copy = deploymentFeature.flow.stages[item.key];
+
+              return (
+                <div
+                  key={item.key}
+                  className="deployment-flow-stage-card"
+                  style={{
+                    position: "relative",
+                    padding: isPhone ? "18px 16px" : "18px 16px 20px",
+                    borderRadius: isPhone ? 22 : 24,
+                    border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                    background: createGlassSurface({
+                      strongOpacity: isLightTheme ? 0.96 : 0.24,
+                      surfaceOpacity: isLightTheme ? 0.9 : 0.16,
+                      accentOpacity: 0.08,
+                    }),
+                    boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.12),
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: `radial-gradient(circle at 14% 0%, ${item.accent}18 0%, transparent 28%)`,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "relative",
+                      zIndex: 1,
+                      display: "grid",
+                      gap: 14,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 12,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 16,
+                          display: "grid",
+                          placeItems: "center",
+                          background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
+                          border: `1px solid ${item.accent}36`,
+                          color: item.accent,
+                        }}
+                      >
+                        <Icon size={22} />
+                      </div>
+                      <span
+                        style={{
+                          color: item.accent,
+                          ...typography.caption,
+                          fontWeight: fontWeights.black,
+                        }}
+                      >
+                        {item.stepNumber}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3
+                        style={{
+                          margin: 0,
+                          color: themeColors.text,
+                          ...typography.cardTitle,
+                          fontSize: 18,
+                        }}
+                      >
+                        <LocalizedText text={copy.title} />
+                      </h3>
+                      <p
+                        style={{
+                          margin: "10px 0 0",
+                          color: themeColors.textMuted,
+                          ...typography.bodySm,
+                          lineHeight: 1.68,
+                        }}
+                      >
+                        <LocalizedText text={copy.description} />
+                      </p>
+                    </div>
+                  </div>
+
+                  {!isPhone && index < deploymentFeatureFlowStageMeta.length - 1 ? (
+                    <div
+                      className="deployment-flow-stage-arrow"
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        top: 28,
+                        right: -12,
+                        zIndex: 2,
+                        width: 24,
+                        height: 24,
+                        borderRadius: "50%",
+                        display: isTablet && index % 2 === 1 ? "none" : "grid",
+                        placeItems: "center",
+                        background: createGlassSurface({
+                          strongOpacity: isLightTheme ? 0.92 : 0.2,
+                          surfaceOpacity: isLightTheme ? 0.94 : 0.14,
+                          accentOpacity: 0.06,
+                        }),
+                        border: `1px solid ${withBrandOpacity("primary", 0.12)}`,
+                        color: brandColors.primary,
+                        boxShadow: createGlassShadow(isLightTheme ? 0.05 : 0.1),
+                      }}
+                    >
+                      <ArrowRight size={14} />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            className="deployment-flow-detail-grid"
+            style={{
+              marginTop: isPhone ? 18 : 24,
+              display: "grid",
+              gridTemplateColumns: isMobile
+                ? "1fr"
+                : "minmax(0, 1.04fr) minmax(0, 0.96fr)",
+              gap: isPhone ? 16 : 18,
+              alignItems: "stretch",
+            }}
+          >
+            <article
+              className="deployment-flow-summary-card"
+              style={{
+                position: "relative",
+                padding: isPhone ? "20px 18px" : "22px 22px",
+                borderRadius: isPhone ? 24 : 28,
+                border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.96 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.92 : 0.16,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                overflow: "hidden",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: `radial-gradient(circle at 8% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 28%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.14)} 0%, transparent 26%)`,
+                  pointerEvents: "none",
+                }}
+              />
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  display: "grid",
+                  gap: 16,
+                }}
+              >
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    minHeight: 36,
+                    padding: "0 14px",
+                    width: "fit-content",
+                    borderRadius: "var(--radius-pill)",
+                    border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
+                    background: isLightTheme
+                      ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
+                      : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, rgb(12 12 12 / 0.68) 100%)`,
+                    color: themeColors.text,
+                    ...typography.caption,
+                    fontWeight: fontWeights.bold,
+                  }}
+                >
+                  <GitBranch size={14} color={brandColors.primary} />
+                  <LocalizedText text={deploymentFeature.flow.gitopsCardTitle} />
+                </div>
+
+                <p
+                  style={{
+                    margin: 0,
+                    color: themeColors.textMuted,
+                    ...typography.body,
+                    lineHeight: 1.76,
+                  }}
+                >
+                  <LocalizedText
+                    text={deploymentFeature.flow.gitopsCardDescription}
+                  />
+                </p>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 10,
+                  }}
+                >
+                  {deploymentFeature.flow.gitopsHighlights.map((highlight) => (
+                    <div
+                      key={highlight}
+                      className="deployment-flow-highlight"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        minHeight: 44,
+                        padding: "12px 14px",
+                        borderRadius: 18,
+                        border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                        background: isLightTheme
+                          ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withBrandOpacity("primary", 0.08)} 100%)`
+                          : `linear-gradient(180deg, rgb(12 12 12 / .52) 0%, ${withBrandOpacity("primary", 0.14)} 100%)`,
+                      }}
+                    >
+                      <CheckCircle2
+                        size={16}
+                        color={brandColors.primary}
+                        style={{ flex: "0 0 auto" }}
+                      />
+                      <span
+                        style={{
+                          color: themeColors.text,
+                          ...typography.bodySm,
+                          fontWeight: fontWeights.medium,
+                        }}
+                      >
+                        <LocalizedText text={highlight} />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </article>
+
+            <article
+              className="deployment-flow-environment-card"
+              style={{
+                position: "relative",
+                padding: isPhone ? "20px 18px" : "22px 22px",
+                borderRadius: isPhone ? 24 : 28,
+                border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.96 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.92 : 0.16,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                overflow: "hidden",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: `radial-gradient(circle at 100% 0%, ${withBrandOpacity("secondary", 0.16)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 28%)`,
+                  pointerEvents: "none",
+                }}
+              />
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  display: "grid",
+                  gap: 16,
+                }}
+              >
+                <div>
+                  <h3
+                    style={{
+                      margin: 0,
+                      color: themeColors.text,
+                      ...typography.title,
+                      fontSize: isPhone ? 24 : 28,
+                      lineHeight: 1.08,
+                      fontWeight: fontWeights.black,
+                    }}
+                  >
+                    <LocalizedText text={deploymentFeature.flow.environmentTitle} />
+                  </h3>
+                  <p
+                    style={{
+                      margin: "12px 0 0",
+                      color: themeColors.textMuted,
+                      ...typography.bodySm,
+                      lineHeight: 1.72,
+                    }}
+                  >
+                    <LocalizedText
+                      text={deploymentFeature.flow.environmentDescription}
+                    />
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 12,
+                  }}
+                >
+                  {deploymentFeatureEnvironmentMeta.map((item) => {
+                    const copy = deploymentFeature.flow.environments[item.key];
+
+                    return (
+                      <div
+                        key={item.key}
+                        className="deployment-environment-row"
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: isPhone
+                            ? "1fr"
+                            : "minmax(86px, 100px) minmax(0, 1fr)",
+                          gap: 12,
+                          padding: "14px 14px",
+                          borderRadius: 18,
+                          border: `1px solid ${item.accent}22`,
+                          background: isLightTheme
+                            ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
+                            : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}12 100%)`,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 10,
+                            width: "fit-content",
+                            minHeight: 34,
+                            padding: "0 12px",
+                            borderRadius: "var(--radius-pill)",
+                            background: `${item.accent}18`,
+                            border: `1px solid ${item.accent}2c`,
+                            color: themeColors.text,
+                            ...typography.caption,
+                            fontWeight: fontWeights.black,
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: "50%",
+                              background: item.accent,
+                            }}
+                          />
+                          <LocalizedText text={copy.title} />
+                        </div>
+                        <p
+                          style={{
+                            margin: 0,
+                            color: themeColors.textMuted,
+                            ...typography.bodySm,
+                            lineHeight: 1.66,
+                          }}
+                        >
+                          <LocalizedText text={copy.description} />
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section
           ref={logsRef}
           className={
             logsInView
@@ -744,17 +2235,54 @@ export function DeploymentFeaturePageContent() {
           style={{
             ["--deployment-reveal-delay" as string]: "80ms",
             maxWidth: 980,
-            margin: isPhone ? "48px auto 0" : "68px auto 0",
+            margin: `${sectionGapMd}px auto 0`,
           }}
           data-guide-side="left"
         >
-          <div className="deployment-section-head" style={{ textAlign: "center" }}>
+          <div
+            className="deployment-section-head"
+            style={{ maxWidth: 720, margin: "0 auto", textAlign: "center" }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 34,
+                padding: "0 14px",
+                borderRadius: "var(--radius-pill)",
+                border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
+                background: createGlassSurface({
+                  strongOpacity: isLightTheme ? 0.9 : 0.24,
+                  surfaceOpacity: isLightTheme ? 0.95 : 0.14,
+                  accentOpacity: 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                color: brandColors.primary,
+                ...typography.caption,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: brandColors.primary,
+                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.12)}`,
+                }}
+              />
+              <LocalizedText text={deploymentFeature.logs.eyebrow} />
+            </div>
             <h2
               style={{
-                margin: 0,
-                color: brandColors.primary,
+                margin: "18px 0 0",
+                color: themeColors.text,
                 ...typography.title,
-                fontSize: isPhone ? 30 : 38,
+                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
+                lineHeight: isPhone ? 1.08 : 1.02,
+                letterSpacing: "-0.02em",
                 fontWeight: fontWeights.black,
               }}
             >
@@ -763,9 +2291,10 @@ export function DeploymentFeaturePageContent() {
             <p
               style={{
                 margin: "12px auto 0",
-                maxWidth: 400,
+                maxWidth: 520,
                 color: themeColors.textMuted,
                 ...typography.body,
+                lineHeight: 1.72,
               }}
             >
               <LocalizedText text={deploymentFeature.logs.description} />
@@ -877,12 +2406,15 @@ export function DeploymentFeaturePageContent() {
                 </div>
 
                 <pre
+                  ref={logStreamRef}
                   style={{
                     margin: "16px 0 0",
                     padding: isPhone ? "14px 14px 16px" : "16px 16px 18px",
                     borderRadius: "var(--radius-xl)",
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", isLightTheme ? 0.86 : 0.3)} 0%, ${withThemeOpacity("surface", isLightTheme ? 0.94 : 0.2)} 100%)`,
+                    height: isPhone ? 236 : 288,
+                    overflowY: "auto",
                     overflowX: "auto",
                     color: themeColors.textMuted,
                     fontFamily: "var(--font-geist-mono), monospace",
@@ -892,13 +2424,27 @@ export function DeploymentFeaturePageContent() {
                   }}
                 >
                   <code>
-                    {deploymentFeatureLogLines.map((line, index) => (
+                    {deploymentFeatureLogLines
+                      .slice(0, visibleLogCount)
+                      .map((line, index, visibleLines) => (
                       <span
                         key={`${line}-${index}`}
-                        className="deployment-log-line"
+                        className={
+                          index === visibleLines.length - 1
+                            ? "deployment-log-line deployment-log-line-latest"
+                            : "deployment-log-line"
+                        }
                       >
                         {line}
-                        {index < deploymentFeatureLogLines.length - 1 ? "\n" : ""}
+                        {index === visibleLines.length - 1 ? (
+                          <span
+                            className="deployment-log-cursor"
+                            aria-hidden="true"
+                          >
+                            ▍
+                          </span>
+                        ) : null}
+                        {index < visibleLines.length - 1 ? "\n" : ""}
                       </span>
                     ))}
                   </code>
