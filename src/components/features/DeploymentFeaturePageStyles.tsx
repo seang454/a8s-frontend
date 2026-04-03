@@ -13,8 +13,8 @@ export function DeploymentFeaturePageStyles() {
       @keyframes deployment-page-grid-in {
         0% {
           opacity: 0;
-          transform: scale(1.03);
-          filter: blur(12px);
+          transform: scale(1.015);
+          filter: blur(8px);
         }
         100% {
           opacity: 1;
@@ -26,8 +26,8 @@ export function DeploymentFeaturePageStyles() {
       @keyframes deployment-page-orb-in {
         0% {
           opacity: 0;
-          transform: translate3d(0, 28px, 0) scale(.92);
-          filter: blur(24px);
+          transform: translate3d(0, 22px, 0) scale(.96);
+          filter: blur(16px);
         }
         100% {
           opacity: 1;
@@ -39,8 +39,8 @@ export function DeploymentFeaturePageStyles() {
       @keyframes deployment-page-stage-in {
         0% {
           opacity: 0;
-          transform: translate3d(0, 34px, 0) scale(.99);
-          filter: blur(16px);
+          transform: translate3d(0, 26px, 0) scale(.995);
+          filter: blur(10px);
         }
         100% {
           opacity: 1;
@@ -52,8 +52,8 @@ export function DeploymentFeaturePageStyles() {
       @keyframes deployment-page-reveal {
         0% {
           opacity: 0;
-          transform: translate3d(0, 20px, 0) scale(.992);
-          filter: blur(10px);
+          transform: translate3d(0, 16px, 0) scale(.995);
+          filter: blur(6px);
         }
         100% {
           opacity: 1;
@@ -64,10 +64,10 @@ export function DeploymentFeaturePageStyles() {
 
       @keyframes deployment-accent-pulse {
         0%, 100% {
-          filter: drop-shadow(0 10px 18px rgb(var(--brand-primary-rgb) / .14));
+          filter: drop-shadow(0 6px 12px rgb(var(--brand-primary-rgb) / .1));
         }
         50% {
-          filter: drop-shadow(0 16px 24px rgb(var(--brand-primary-rgb) / .2));
+          filter: drop-shadow(0 10px 18px rgb(var(--brand-primary-rgb) / .14));
         }
       }
 
@@ -129,7 +129,7 @@ export function DeploymentFeaturePageStyles() {
           transform: translate3d(0, 0, 0);
         }
         50% {
-          transform: translate3d(0, -8px, 0);
+          transform: translate3d(0, -4px, 0);
         }
       }
 
@@ -138,7 +138,7 @@ export function DeploymentFeaturePageStyles() {
           transform: translate3d(0, 0, 0);
         }
         50% {
-          transform: translate3d(0, 8px, 0);
+          transform: translate3d(0, 4px, 0);
         }
       }
 
@@ -162,30 +162,26 @@ export function DeploymentFeaturePageStyles() {
       .deployment-page-grid {
         animation: deployment-page-grid-in .72s cubic-bezier(.16, 1, .3, 1) .03s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .deployment-page-orb {
         animation: deployment-page-orb-in .8s cubic-bezier(.16, 1, .3, 1) both;
-        will-change: opacity, transform, filter;
       }
 
       .deployment-page-stage {
         animation: deployment-page-stage-in .76s cubic-bezier(.16, 1, .3, 1) .04s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .deployment-page-reveal {
         opacity: 0;
-        transform: translate3d(0, 20px, 0) scale(.992);
-        filter: blur(8px);
+        transform: translate3d(0, 16px, 0) scale(.995);
+        filter: blur(6px);
         transition:
-          opacity .52s cubic-bezier(.16, 1, .3, 1),
-          transform .52s cubic-bezier(.16, 1, .3, 1),
-          filter .52s cubic-bezier(.16, 1, .3, 1);
+          opacity .42s cubic-bezier(.16, 1, .3, 1),
+          transform .42s cubic-bezier(.16, 1, .3, 1),
+          filter .42s cubic-bezier(.16, 1, .3, 1);
         transition-delay: var(--deployment-reveal-delay, 0ms);
-        will-change: opacity, transform, filter;
       }
 
       .deployment-page-reveal.is-visible {
@@ -200,7 +196,7 @@ export function DeploymentFeaturePageStyles() {
         -webkit-background-clip: text !important;
         color: transparent !important;
         -webkit-text-fill-color: transparent;
-        animation: deployment-accent-pulse 3.8s ease-in-out infinite;
+        animation: deployment-accent-pulse 1.6s ease-out 1 both;
       }
 
       .deployment-section-head h1,
@@ -368,12 +364,12 @@ export function DeploymentFeaturePageStyles() {
       .deployment-flow-stage-card,
       .deployment-flow-summary-card,
       .deployment-flow-environment-card {
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         transition:
-          transform .32s cubic-bezier(.16, 1, .3, 1),
-          box-shadow .32s cubic-bezier(.16, 1, .3, 1),
-          border-color .32s ease;
+          transform .24s cubic-bezier(.16, 1, .3, 1),
+          box-shadow .24s cubic-bezier(.16, 1, .3, 1),
+          border-color .24s ease;
       }
 
       .deployment-type-highlight,
@@ -382,22 +378,22 @@ export function DeploymentFeaturePageStyles() {
       .deployment-capability-point,
       .deployment-flow-highlight,
       .deployment-environment-row {
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         transition:
-          transform .28s cubic-bezier(.16, 1, .3, 1),
-          box-shadow .28s ease,
-          border-color .28s ease;
+          transform .22s cubic-bezier(.16, 1, .3, 1),
+          box-shadow .22s ease,
+          border-color .22s ease;
       }
 
       .deployment-types-aside-panel {
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
       }
 
       .deployment-types-mascot {
         position: relative;
-        filter: drop-shadow(0 16px 24px rgb(var(--app-shadow-rgb) / .12));
+        filter: drop-shadow(0 10px 18px rgb(var(--app-shadow-rgb) / .08));
       }
 
       .deployment-types-aside-panel::before,
@@ -418,10 +414,10 @@ export function DeploymentFeaturePageStyles() {
       .deployment-flow-stage-card:hover,
       .deployment-flow-summary-card:hover,
       .deployment-flow-environment-card:hover {
-        transform: translate3d(0, -6px, 0);
+        transform: translate3d(0, -3px, 0);
         box-shadow:
-          0 24px 42px rgb(var(--app-shadow-rgb) / .14),
-          0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
+          0 14px 28px rgb(var(--app-shadow-rgb) / .08),
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .06);
       }
 
       .deployment-types-aside-panel:hover .deployment-types-index-row,
@@ -430,9 +426,9 @@ export function DeploymentFeaturePageStyles() {
       .deployment-capability-card:hover .deployment-capability-point,
       .deployment-flow-summary-card:hover .deployment-flow-highlight,
       .deployment-flow-environment-card:hover .deployment-environment-row {
-        transform: translate3d(0, -2px, 0);
+        transform: translate3d(0, -1px, 0);
         box-shadow:
-          0 12px 20px rgb(var(--app-shadow-rgb) / .08),
+          0 8px 14px rgb(var(--app-shadow-rgb) / .05),
           inset 0 1px 0 rgb(255 255 255 / .08);
       }
 
@@ -441,16 +437,7 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-flow-stage-rail::before {
-        content: "";
-        position: absolute;
-        left: 7%;
-        right: 7%;
-        top: 24px;
-        height: 1px;
-        background:
-          linear-gradient(90deg, transparent 0%, rgb(var(--brand-primary-rgb) / .22) 12%, rgb(var(--brand-primary-rgb) / .36) 50%, rgb(var(--brand-secondary-rgb) / .24) 88%, transparent 100%);
-        pointer-events: none;
-        opacity: .82;
+        display: none;
       }
 
       .deployment-hero-cta::before {
@@ -523,13 +510,13 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-preview-board {
         overflow: hidden;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         transform: translateZ(0);
         transition:
-          transform .36s cubic-bezier(.16, 1, .3, 1),
-          box-shadow .36s cubic-bezier(.16, 1, .3, 1),
-          border-color .36s ease;
+          transform .24s cubic-bezier(.16, 1, .3, 1),
+          box-shadow .24s cubic-bezier(.16, 1, .3, 1),
+          border-color .24s ease;
       }
 
       .deployment-preview-board::before {
@@ -547,10 +534,10 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-board:hover {
-        transform: translate3d(0, -6px, 0);
+        transform: translate3d(0, -3px, 0);
         box-shadow:
-          0 34px 64px rgb(var(--app-shadow-rgb) / .18),
-          0 0 0 1px rgb(var(--brand-primary-rgb) / .12);
+          0 20px 38px rgb(var(--app-shadow-rgb) / .12),
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
       }
 
       .deployment-preview-window-bar {
@@ -561,8 +548,8 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-preview-floating-badge,
       .deployment-preview-floating-dock {
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
       }
 
       .deployment-preview-floating-badge,
@@ -578,7 +565,7 @@ export function DeploymentFeaturePageStyles() {
         color: var(--app-text);
         box-shadow:
           inset 0 0 0 1px rgb(255 255 255 / .04),
-          0 8px 14px rgb(var(--app-shadow-rgb) / .07);
+          0 6px 10px rgb(var(--app-shadow-rgb) / .05);
       }
 
       .deployment-preview-floating-badge {
@@ -592,8 +579,8 @@ export function DeploymentFeaturePageStyles() {
         width: auto;
         height: auto;
         filter:
-          drop-shadow(0 6px 12px rgb(var(--app-shadow-rgb) / .12))
-          drop-shadow(0 0 8px rgb(var(--brand-primary-rgb) / .05));
+          drop-shadow(0 4px 8px rgb(var(--app-shadow-rgb) / .08))
+          drop-shadow(0 0 6px rgb(var(--brand-primary-rgb) / .04));
       }
 
       .deployment-preview-floating-dock {
@@ -611,7 +598,7 @@ export function DeploymentFeaturePageStyles() {
           radial-gradient(circle at 100% 100%, rgb(var(--brand-secondary-rgb) / .06) 0%, transparent 34%);
         border: 1px solid rgb(255 255 255 / .18);
         box-shadow:
-          0 16px 30px rgb(var(--app-shadow-rgb) / .12),
+          0 10px 20px rgb(var(--app-shadow-rgb) / .08),
           inset 0 1px 0 rgb(255 255 255 / .18);
       }
 
@@ -619,7 +606,7 @@ export function DeploymentFeaturePageStyles() {
         min-height: auto;
         padding: 8px;
         gap: 0;
-        animation: deployment-preview-float-soft 5.2s ease-in-out infinite;
+        animation: deployment-preview-float-soft 7.2s ease-in-out infinite;
       }
 
       .deployment-preview-floating-badge-wrap .deployment-preview-floating-badge {
@@ -652,18 +639,18 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-floating-dock-left {
-        animation: deployment-preview-float-soft 5.8s ease-in-out infinite;
+        animation: deployment-preview-float-soft 7.8s ease-in-out infinite;
       }
 
       .deployment-preview-floating-dock-right {
-        animation: deployment-preview-float-soft-reverse 6.2s ease-in-out infinite;
+        animation: deployment-preview-float-soft-reverse 8.4s ease-in-out infinite;
       }
 
       .deployment-preview-floating-dock:hover .deployment-preview-floating-dock-icon {
-        transform: translateY(-2px);
+        transform: translateY(-1px);
         box-shadow:
           inset 0 0 0 1px rgb(255 255 255 / .06),
-          0 12px 20px rgb(var(--app-shadow-rgb) / .1);
+          0 8px 14px rgb(var(--app-shadow-rgb) / .06);
       }
 
       .deployment-preview-meta-row {
@@ -674,15 +661,15 @@ export function DeploymentFeaturePageStyles() {
       .deployment-preview-image-frame {
         box-shadow:
           inset 0 0 0 1px rgb(255 255 255 / .04),
-          0 14px 24px rgb(var(--app-shadow-rgb) / .16);
+          0 10px 18px rgb(var(--app-shadow-rgb) / .1);
       }
 
       .deployment-preview-screenshot {
-        transition: transform .72s cubic-bezier(.16, 1, .3, 1);
+        transition: transform .48s cubic-bezier(.16, 1, .3, 1);
       }
 
       .deployment-preview-board:hover .deployment-preview-screenshot {
-        transform: scale(1.018);
+        transform: scale(1.01);
       }
 
       .deployment-preview-meta-chip {
@@ -695,9 +682,9 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-meta-chip:hover {
-        transform: translateY(-2px);
+        transform: translateY(-1px);
         box-shadow:
-          0 12px 24px rgb(var(--app-shadow-rgb) / .08),
+          0 8px 16px rgb(var(--app-shadow-rgb) / .05),
           inset 0 1px 0 rgb(255 255 255 / .1);
       }
 
@@ -746,15 +733,7 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-step-rail::before {
-        content: "";
-        position: absolute;
-        left: 8%;
-        right: 8%;
-        top: 22px;
-        height: 1px;
-        background:
-          linear-gradient(90deg, transparent 0%, rgb(var(--brand-primary-rgb) / .22) 10%, rgb(var(--brand-primary-rgb) / .42) 50%, rgb(var(--brand-secondary-rgb) / .24) 90%, transparent 100%);
-        pointer-events: none;
+        display: none;
       }
 
       .deployment-step-card::before {
@@ -771,10 +750,10 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-step-card:hover {
-        transform: translate3d(0, -6px, 0);
+        transform: translate3d(0, -3px, 0);
         box-shadow:
-          0 18px 36px rgb(var(--app-shadow-rgb) / .12),
-          0 0 0 1px rgb(var(--brand-primary-rgb) / .1);
+          0 12px 24px rgb(var(--app-shadow-rgb) / .08),
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .08);
       }
 
       .deployment-step-card,
@@ -798,8 +777,8 @@ export function DeploymentFeaturePageStyles() {
         bottom: auto;
         height: 60%;
         background: linear-gradient(180deg, transparent 0%, rgb(var(--brand-primary-rgb) / .12) 50%, transparent 100%);
-        animation: deployment-terminal-scan 6.4s linear infinite;
-        opacity: .52;
+        animation: deployment-terminal-scan 8s linear infinite;
+        opacity: .34;
       }
 
       .deployment-log-line:hover {
@@ -836,13 +815,13 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-preview-mascot {
         position: relative;
-        filter: drop-shadow(0 16px 24px rgb(var(--app-shadow-rgb) / .1));
+        filter: drop-shadow(0 10px 18px rgb(var(--app-shadow-rgb) / .08));
       }
 
       .deployment-logs-mascot {
         position: relative;
         z-index: 2;
-        filter: drop-shadow(0 14px 20px rgb(var(--app-shadow-rgb) / .12));
+        filter: drop-shadow(0 10px 16px rgb(var(--app-shadow-rgb) / .08));
       }
 
       .deployment-logs-layout {
@@ -856,8 +835,8 @@ export function DeploymentFeaturePageStyles() {
       @media (min-width: 769px) {
         .deployment-logs-mascot-wrap {
           position: absolute !important;
-          left: 0;
-          bottom: 22px;
+          left: -18px;
+          bottom: 26px;
           margin-bottom: 0 !important;
         }
       }
@@ -943,6 +922,12 @@ export function DeploymentFeaturePageStyles() {
           min-height: auto;
           padding: 7px;
         }
+
+        .deployment-preview-floating-badge-wrap,
+        .deployment-preview-floating-dock-left,
+        .deployment-preview-floating-dock-right {
+          animation: none;
+        }
       }
 
       @media (max-width: 560px) {
@@ -959,6 +944,17 @@ export function DeploymentFeaturePageStyles() {
         .deployment-types-aside-panel,
         .deployment-types-mascot-card {
           justify-items: center;
+        }
+
+        .deployment-preview-board,
+        .deployment-step-card,
+        .deployment-type-card,
+        .deployment-capability-card,
+        .deployment-flow-stage-card,
+        .deployment-flow-summary-card,
+        .deployment-flow-environment-card,
+        .deployment-log-window {
+          box-shadow: none !important;
         }
       }
 

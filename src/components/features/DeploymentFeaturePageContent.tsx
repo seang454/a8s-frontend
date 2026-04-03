@@ -94,6 +94,10 @@ const DEPLOYMENT_PAGE_IMAGE_SRC = "/feature/deployment-detail.png";
 const KUBERNETES_BADGE_SRC = "/deploy_icon/kubernetes.svg";
 const PROMETHEUS_BADGE_SRC = "/deploy_icon/prometheus.svg";
 const GRAFANA_BADGE_SRC = "/deploy_icon/grafana.svg";
+const GRAFANA_BADGE_DESKTOP_WIDTH = 22;
+const GRAFANA_BADGE_DESKTOP_HEIGHT = 24;
+const GRAFANA_BADGE_MOBILE_WIDTH = 20;
+const GRAFANA_BADGE_MOBILE_HEIGHT = 22;
 
 function GitHubLogo() {
   return (
@@ -205,10 +209,13 @@ export function DeploymentFeaturePageContent() {
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 768;
   const isTablet = viewportWidth < 1120;
+  const isStackedLayout = viewportWidth < 980;
   const isCompactDesktop = viewportWidth < 1320;
   const sectionGapSm = isPhone ? 56 : isMobile ? 68 : isTablet ? 84 : 96;
   const sectionGapMd = isPhone ? 64 : isMobile ? 78 : isTablet ? 98 : 116;
   const sectionGapLg = isPhone ? 72 : isMobile ? 90 : isTablet ? 112 : 132;
+  const softGlassShadow = (lightOpacity: number, darkOpacity: number) =>
+    createGlassShadow(isLightTheme ? lightOpacity : darkOpacity);
 
   useEffect(() => {
     if (!logsInView) {
@@ -374,7 +381,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.94 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.12),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -472,7 +479,7 @@ export function DeploymentFeaturePageContent() {
               <div
                 style={{
                   position: "absolute",
-                  left: isTablet ? -52 : -74,
+                  left: isTablet ? -18 : isCompactDesktop ? -36 : -74,
                   top: "50%",
                   zIndex: 4,
                   transform: "translateY(-50%)",
@@ -501,7 +508,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.94 : 0.14,
                   accentOpacity: isLightTheme ? 0.04 : 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.18),
+                boxShadow: softGlassShadow(0.05, 0.12),
               }}
             >
               <div
@@ -662,7 +669,7 @@ export function DeploymentFeaturePageContent() {
                   src={DEPLOYMENT_PAGE_IMAGE_SRC}
                   alt={deploymentFeature.preview.panelTitle}
                   fill
-                  priority
+                  preload
                   sizes="(max-width: 768px) 100vw, (max-width: 1120px) 90vw, 1100px"
                   className="deployment-preview-screenshot"
                   style={{
@@ -732,8 +739,8 @@ export function DeploymentFeaturePageContent() {
                   <Image
                     src={GRAFANA_BADGE_SRC}
                     alt=""
-                    width={24}
-                    height={24}
+                    width={GRAFANA_BADGE_DESKTOP_WIDTH}
+                    height={GRAFANA_BADGE_DESKTOP_HEIGHT}
                   />
                 </DeploymentDockIcon>
               </div>
@@ -779,8 +786,8 @@ export function DeploymentFeaturePageContent() {
                       <Image
                         src={GRAFANA_BADGE_SRC}
                         alt=""
-                        width={22}
-                        height={22}
+                        width={GRAFANA_BADGE_MOBILE_WIDTH}
+                        height={GRAFANA_BADGE_MOBILE_HEIGHT}
                       />
                     </DeploymentDockIcon>
                   </div>
@@ -836,7 +843,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.95 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -906,11 +913,11 @@ export function DeploymentFeaturePageContent() {
               display: "grid",
               gridTemplateColumns: isPhone
                 ? "1fr"
-                : isMobile
+                : isTablet
                   ? "repeat(2, minmax(0, 1fr))"
                   : "repeat(4, minmax(0, 1fr))",
               gap: isPhone ? 18 : isMobile ? 16 : 18,
-              alignItems: "start",
+              alignItems: "stretch",
             }}
           >
             {deploymentFeatureStepMeta.map((item) => {
@@ -923,6 +930,9 @@ export function DeploymentFeaturePageContent() {
                   style={{
                     position: "relative",
                     paddingTop: isPhone ? 18 : 28,
+                    display: "flex",
+                    flexDirection: "column",
+                    height: "100%",
                   }}
                 >
                   <div
@@ -939,7 +949,7 @@ export function DeploymentFeaturePageContent() {
                       placeItems: "center",
                       border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                       background: `linear-gradient(180deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withBrandOpacity("primary", 0.1)} 100%)`,
-                      boxShadow: `0 10px 18px ${withBrandOpacity("primary", 0.12)}`,
+                      boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.08)}`,
                       color: item.accent,
                       ...typography.caption,
                       fontWeight: fontWeights.black,
@@ -956,7 +966,8 @@ export function DeploymentFeaturePageContent() {
                       display: "flex",
                       flexDirection: "column",
                       gap: 12,
-                      minHeight: isPhone ? 168 : 196,
+                      flex: 1,
+                      minHeight: isPhone ? 176 : 212,
                       padding: isPhone ? "24px 18px 18px" : "28px 18px 20px",
                       borderRadius: isPhone ? 22 : 24,
                       border: createGlassBorder(isLightTheme ? 0.14 : 0.18),
@@ -965,7 +976,7 @@ export function DeploymentFeaturePageContent() {
                         surfaceOpacity: isLightTheme ? 0.9 : 0.18,
                         accentOpacity: 0.08,
                       }),
-                      boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                      boxShadow: softGlassShadow(0.05, 0.1),
                     }}
                   >
                     <div
@@ -983,13 +994,20 @@ export function DeploymentFeaturePageContent() {
                       <Icon size={24} />
                     </div>
 
-                    <div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: 0,
+                        flex: 1,
+                      }}
+                    >
                       <h4
                         style={{
                           margin: 0,
                           color: themeColors.text,
                           ...typography.cardTitle,
                           fontSize: 18,
+                          minHeight: isPhone ? undefined : 52,
                         }}
                       >
                         <LocalizedText text={copy.title} />
@@ -999,6 +1017,7 @@ export function DeploymentFeaturePageContent() {
                           margin: "10px 0 0",
                           color: themeColors.textMuted,
                           ...typography.bodySm,
+                          lineHeight: 1.68,
                         }}
                       >
                         <LocalizedText text={copy.desc} />
@@ -1047,7 +1066,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.95 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -1099,7 +1118,9 @@ export function DeploymentFeaturePageContent() {
               display: "grid",
               gridTemplateColumns: isMobile
                 ? "1fr"
-                : isTablet
+                : isStackedLayout
+                  ? "1fr"
+                  : isTablet
                   ? "minmax(264px, 314px) minmax(0, 1fr)"
                   : "minmax(300px, 348px) minmax(0, 1fr)",
               gap: isPhone ? 22 : isTablet ? 24 : 40,
@@ -1110,8 +1131,8 @@ export function DeploymentFeaturePageContent() {
             <div
               className="deployment-types-aside"
               style={{
-                position: isMobile ? "relative" : "sticky",
-                top: isMobile ? undefined : 116,
+                position: isStackedLayout ? "relative" : "sticky",
+                top: isStackedLayout ? undefined : 116,
                 alignSelf: "start",
                 display: "block",
               }}
@@ -1128,7 +1149,7 @@ export function DeploymentFeaturePageContent() {
                     surfaceOpacity: isLightTheme ? 0.92 : 0.16,
                     accentOpacity: 0.1,
                   }),
-                  boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                  boxShadow: softGlassShadow(0.05, 0.1),
                   display: "grid",
                   justifyItems: isMobile ? "center" : "start",
                   gap: 18,
@@ -1261,7 +1282,7 @@ export function DeploymentFeaturePageContent() {
                         surfaceOpacity: isLightTheme ? 0.92 : 0.16,
                         accentOpacity: 0.08,
                       }),
-                      boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                      boxShadow: softGlassShadow(0.05, 0.1),
                       minHeight: isPhone ? undefined : 404,
                     }}
                   >
@@ -1300,7 +1321,7 @@ export function DeploymentFeaturePageContent() {
                               background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
                               border: `1px solid ${item.accent}36`,
                               color: item.accent,
-                              boxShadow: `0 12px 24px ${item.accent}18`,
+                              boxShadow: `0 8px 16px ${item.accent}12`,
                               flex: "0 0 auto",
                             }}
                           >
@@ -1566,7 +1587,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.95 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -1619,7 +1640,7 @@ export function DeploymentFeaturePageContent() {
               display: "grid",
               gridTemplateColumns: isPhone
                 ? "1fr"
-                : isMobile
+                : isTablet
                   ? "repeat(2, minmax(0, 1fr))"
                   : "repeat(3, minmax(0, 1fr))",
               gap: isPhone ? 16 : 18,
@@ -1643,7 +1664,7 @@ export function DeploymentFeaturePageContent() {
                       surfaceOpacity: isLightTheme ? 0.9 : 0.16,
                       accentOpacity: 0.08,
                     }),
-                    boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                    boxShadow: softGlassShadow(0.05, 0.1),
                     overflow: "hidden",
                   }}
                 >
@@ -1674,7 +1695,7 @@ export function DeploymentFeaturePageContent() {
                         background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
                         border: `1px solid ${item.accent}38`,
                         color: item.accent,
-                        boxShadow: `0 12px 22px ${item.accent}16`,
+                        boxShadow: `0 8px 16px ${item.accent}12`,
                       }}
                     >
                       <Icon size={24} />
@@ -1782,7 +1803,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.95 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -1859,7 +1880,7 @@ export function DeploymentFeaturePageContent() {
                       surfaceOpacity: isLightTheme ? 0.9 : 0.16,
                       accentOpacity: 0.08,
                     }),
-                    boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.12),
+                    boxShadow: softGlassShadow(0.05, 0.09),
                     overflow: "hidden",
                   }}
                 >
@@ -1958,7 +1979,7 @@ export function DeploymentFeaturePageContent() {
                         }),
                         border: `1px solid ${withBrandOpacity("primary", 0.12)}`,
                         color: brandColors.primary,
-                        boxShadow: createGlassShadow(isLightTheme ? 0.05 : 0.1),
+                        boxShadow: softGlassShadow(0.03, 0.08),
                       }}
                     >
                       <ArrowRight size={14} />
@@ -1976,6 +1997,8 @@ export function DeploymentFeaturePageContent() {
               display: "grid",
               gridTemplateColumns: isMobile
                 ? "1fr"
+                : isStackedLayout
+                  ? "1fr"
                 : "minmax(0, 1.04fr) minmax(0, 0.96fr)",
               gap: isPhone ? 16 : 18,
               alignItems: "stretch",
@@ -1993,7 +2016,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.92 : 0.16,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                boxShadow: softGlassShadow(0.05, 0.1),
                 overflow: "hidden",
               }}
             >
@@ -2104,7 +2127,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.92 : 0.16,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.14),
+                boxShadow: softGlassShadow(0.05, 0.1),
                 overflow: "hidden",
               }}
             >
@@ -2257,7 +2280,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.95 : 0.14,
                   accentOpacity: 0.08,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.06 : 0.1),
+                boxShadow: softGlassShadow(0.04, 0.08),
                 color: brandColors.primary,
                 ...typography.caption,
                 fontWeight: fontWeights.bold,
@@ -2307,7 +2330,7 @@ export function DeploymentFeaturePageContent() {
               position: "relative",
               maxWidth: 760,
               margin: isPhone ? "26px auto 0" : "32px auto 0",
-              paddingLeft: isMobile ? 0 : 86,
+              paddingLeft: isMobile ? 0 : isStackedLayout ? 88 : 122,
             }}
           >
             <div
@@ -2342,7 +2365,7 @@ export function DeploymentFeaturePageContent() {
                   surfaceOpacity: isLightTheme ? 0.92 : 0.16,
                   accentOpacity: 0.07,
                 }),
-                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.16),
+                boxShadow: softGlassShadow(0.05, 0.12),
               }}
             >
               <div

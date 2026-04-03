@@ -53,6 +53,7 @@ export default async function RootLayout({
       lang={getLocaleHtmlLang(initialLocale)}
       data-theme={initialTheme}
       data-locale={initialLocale}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >

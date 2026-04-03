@@ -2032,6 +2032,16 @@ export function TechStack({
             filter: none !important;
           }
         }
+
+        @media (pointer: coarse), (max-width: 1024px) {
+          .home-tech-service-visual-float,
+          .home-tech-service-visual-pulse,
+          .home-tech-service-visual-node,
+          .home-tech-service-visual-flicker,
+          .home-tech-service-visual-path {
+            animation: none !important;
+          }
+        }
       `}</style>
 
       <div

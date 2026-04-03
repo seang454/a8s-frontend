@@ -28,6 +28,7 @@ import {
 import { fontWeights, typography } from "@/styles/typography";
 
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
+const BRAND_LOGO_RATIO = 1375 / 654;
 
 const featureMenuIconMap = {
   deployment: Rocket,
@@ -96,6 +97,8 @@ export function Navbar() {
   const showLanguage = viewportWidth >= 360;
   const showSignIn = viewportWidth >= 940 && !useMobileMenu;
   const navbarControlSize = useMobileMenu ? 38 : 40;
+  const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80;
+  const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const isLightTheme = theme === "light";
   const restingNavbarWidth = useMobileMenu
     ? "calc(100vw - 16px)"
@@ -945,20 +948,11 @@ export function Navbar() {
             <Image
               src={BRAND_LOGO_SRC}
               alt="A8S logo"
-              width={useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80}
-              height={40}
-              sizes={
-                useMobileMenu
-                  ? useTinyNavbar
-                    ? "60px"
-                    : "68px"
-                  : useCompactNavbar
-                    ? "74px"
-                    : "80px"
-              }
+              width={brandLogoWidth}
+              height={brandLogoHeight}
+              sizes={`${brandLogoWidth}px`}
+              loading="eager"
               style={{
-                width: useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80,
-                height: "auto",
                 objectFit: "contain",
               }}
             />

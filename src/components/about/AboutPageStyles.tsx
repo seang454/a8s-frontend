@@ -72,12 +72,10 @@ export function AboutPageStyles() {
       .about-page-grid {
         animation: about-page-grid-in .72s cubic-bezier(.16, 1, .3, 1) .03s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .about-page-orb {
         animation: about-page-orb-in .78s cubic-bezier(.16, 1, .3, 1) both;
-        will-change: opacity, transform, filter;
       }
 
       .about-page-orb-primary {
@@ -91,12 +89,10 @@ export function AboutPageStyles() {
       .about-page-stage {
         animation: about-page-stage-in .72s cubic-bezier(.16, 1, .3, 1) .05s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .about-page-footer-wrap {
         animation: about-page-footer-in .56s cubic-bezier(.16, 1, .3, 1) .12s both;
-        will-change: opacity, transform, filter;
       }
 
       .about-page-reveal {
@@ -108,7 +104,6 @@ export function AboutPageStyles() {
           transform .56s cubic-bezier(.16, 1, .3, 1),
           filter .56s cubic-bezier(.16, 1, .3, 1);
         transition-delay: var(--about-reveal-delay, 0ms);
-        will-change: opacity, transform, filter;
       }
 
       .about-page-reveal.is-visible {
@@ -215,8 +210,8 @@ export function AboutPageStyles() {
         border: 1px solid rgb(var(--brand-primary-rgb) / .18);
         background: linear-gradient(135deg, rgb(var(--brand-primary-rgb) / .12) 0%, rgb(var(--brand-secondary-rgb) / .08) 100%);
         color: rgb(var(--brand-primary-rgb) / .92);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
       }
 
       .about-stat-card-index {
@@ -275,7 +270,6 @@ export function AboutPageStyles() {
       .about-story-card {
         position: relative;
         isolation: isolate;
-        will-change: transform;
         transition:
           transform .5s cubic-bezier(.22, 1, .36, 1),
           border-color .36s ease,
@@ -308,7 +302,6 @@ export function AboutPageStyles() {
       }
 
       .about-story-feature-visual {
-        will-change: transform;
         transition:
           transform .58s cubic-bezier(.22, 1, .36, 1),
           border-color .36s ease,
@@ -340,8 +333,8 @@ export function AboutPageStyles() {
         line-height: 1;
         letter-spacing: .08em;
         text-transform: uppercase;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
       }
 
       .about-story-feature-chip::before {
@@ -432,7 +425,6 @@ export function AboutPageStyles() {
       .about-story-support-content {
         display: grid;
         align-content: center;
-        will-change: transform;
       }
 
       .about-story-support-sheen {
@@ -450,8 +442,8 @@ export function AboutPageStyles() {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
       }
 
       .about-story-support-tag::before {
@@ -650,7 +642,6 @@ export function AboutPageStyles() {
         transition:
           transform .56s cubic-bezier(.16, 1, .3, 1),
           opacity .4s ease;
-        will-change: transform, opacity;
       }
 
       .about-team-card:not(.is-visible) .about-team-card-media-stage {
@@ -675,7 +666,6 @@ export function AboutPageStyles() {
         overflow: visible;
         backface-visibility: hidden;
         transform: translateZ(0);
-        will-change: transform, box-shadow, border-color;
       }
 
       .about-team-card-footer::before {
@@ -754,8 +744,8 @@ export function AboutPageStyles() {
           opacity .22s ease,
           transform .32s cubic-bezier(.22, 1, .36, 1);
         z-index: 3;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
       }
 
       .about-team-card-socials a > .about-social-tooltip,
@@ -797,7 +787,6 @@ export function AboutPageStyles() {
       .about-team-card-socials a {
         backface-visibility: hidden;
         transform: translateZ(0);
-        will-change: transform, box-shadow, border-color;
         transition:
           transform .42s cubic-bezier(.22, 1, .36, 1),
           border-color .32s ease,
@@ -897,7 +886,6 @@ export function AboutPageStyles() {
         transform-origin: right top;
         transform: translate3d(var(--team-flyout-offset-x), var(--team-flyout-offset-y), 0);
         filter: drop-shadow(0 18px 34px rgb(var(--app-shadow-rgb) / .18));
-        will-change: transform, opacity;
       }
 
       .about-team-card-flyout.is-featured {
@@ -928,7 +916,6 @@ export function AboutPageStyles() {
         align-items: flex-end;
         justify-content: center;
         animation: about-team-card-mascot-pop-in .48s cubic-bezier(.22, 1.18, .36, 1) .1s both;
-        will-change: transform, opacity;
         filter: drop-shadow(0 16px 24px rgb(var(--app-shadow-rgb) / .16));
       }
 
@@ -1087,7 +1074,6 @@ export function AboutPageStyles() {
       .about-mentor-spotlight-panel {
         animation: about-mentor-spotlight-in .46s cubic-bezier(.22, 1, .36, 1);
         transform-origin: top center;
-        will-change: transform, opacity, filter;
       }
 
       .about-mentor-spotlight-wrap {
@@ -1100,8 +1086,8 @@ export function AboutPageStyles() {
 
       .about-mentor-spotlight-backdrop {
         background: rgb(4 4 10 / 0.18);
-        backdrop-filter: blur(14px) saturate(130%);
-        -webkit-backdrop-filter: blur(14px) saturate(130%);
+        backdrop-filter: blur(10px) saturate(120%);
+        -webkit-backdrop-filter: blur(10px) saturate(120%);
         animation: about-editorial-backdrop-in 0.26s ease forwards;
       }
 
@@ -1490,6 +1476,13 @@ export function AboutPageStyles() {
         .about-story-stack-item:hover .about-story-support-sheen {
           opacity: .42;
           transform: translate3d(78%, 0, 0) rotate(8deg);
+        }
+      }
+
+      @media (pointer: coarse), (max-width: 1024px) {
+        .about-story-feature-window,
+        .about-story-feature-orb {
+          animation: none !important;
         }
       }
 

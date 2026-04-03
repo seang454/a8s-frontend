@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
 import { brandColors } from "@/styles/colors";
 
 const particles = [
@@ -22,6 +25,53 @@ const particles = [
 ] as const;
 
 export function Particles() {
+  const [visibleCount, setVisibleCount] = useState<number>(particles.length);
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
+
+    const updateVisibleCount = () => {
+      if (motionQuery.matches || coarsePointerQuery.matches) {
+        setVisibleCount(0);
+        return;
+      }
+
+      if (window.innerWidth < 640) {
+        setVisibleCount(7);
+        return;
+      }
+
+      if (window.innerWidth < 1024) {
+        setVisibleCount(11);
+        return;
+      }
+
+      setVisibleCount(particles.length);
+    };
+
+    updateVisibleCount();
+
+    window.addEventListener("resize", updateVisibleCount, { passive: true });
+    motionQuery.addEventListener("change", updateVisibleCount);
+    coarsePointerQuery.addEventListener("change", updateVisibleCount);
+
+    return () => {
+      window.removeEventListener("resize", updateVisibleCount);
+      motionQuery.removeEventListener("change", updateVisibleCount);
+      coarsePointerQuery.removeEventListener("change", updateVisibleCount);
+    };
+  }, []);
+
+  const visibleParticles = useMemo(
+    () => particles.slice(0, visibleCount),
+    [visibleCount],
+  );
+
+  if (visibleParticles.length === 0) {
+    return null;
+  }
+
   return (
     <div
       style={{
@@ -30,9 +80,10 @@ export function Particles() {
         pointerEvents: "none",
         zIndex: 0,
         overflow: "hidden",
+        contain: "layout paint style",
       }}
     >
-      {particles.map((particle) => (
+      {visibleParticles.map((particle) => (
         <div
           key={particle.id}
           style={{

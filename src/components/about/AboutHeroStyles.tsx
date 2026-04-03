@@ -66,16 +66,16 @@ export function AboutHeroStyles() {
         }
         100% {
           opacity: 1;
-          backdrop-filter: blur(14px) saturate(130%);
-          -webkit-backdrop-filter: blur(14px) saturate(130%);
+          backdrop-filter: blur(10px) saturate(120%);
+          -webkit-backdrop-filter: blur(10px) saturate(120%);
         }
       }
 
       @keyframes about-editorial-backdrop-out {
         0% {
           opacity: 1;
-          backdrop-filter: blur(14px) saturate(130%);
-          -webkit-backdrop-filter: blur(14px) saturate(130%);
+          backdrop-filter: blur(10px) saturate(120%);
+          -webkit-backdrop-filter: blur(10px) saturate(120%);
         }
         100% {
           opacity: 0;
@@ -277,7 +277,6 @@ export function AboutHeroStyles() {
       .about-editorial-spotlight-panel {
         animation: about-editorial-spotlight-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
         transform-origin: top center;
-        will-change: transform, opacity, filter;
       }
 
       .about-editorial-spotlight-wrap {
@@ -290,8 +289,8 @@ export function AboutHeroStyles() {
 
       .about-editorial-spotlight-backdrop {
         background: rgb(4 4 10 / 0.18);
-        backdrop-filter: blur(14px) saturate(130%);
-        -webkit-backdrop-filter: blur(14px) saturate(130%);
+        backdrop-filter: blur(10px) saturate(120%);
+        -webkit-backdrop-filter: blur(10px) saturate(120%);
         animation: about-editorial-backdrop-in 0.26s ease forwards;
       }
 
@@ -316,7 +315,7 @@ export function AboutHeroStyles() {
         height: 110px;
         border-radius: 999px;
         background: radial-gradient(circle, rgb(var(--brand-primary-rgb) / 0.16) 0%, transparent 70%);
-        filter: blur(18px);
+        filter: blur(12px);
         pointer-events: none;
       }
 
@@ -336,7 +335,6 @@ export function AboutHeroStyles() {
         align-items: flex-end;
         justify-content: center;
         animation: about-editorial-mascot-pop-in .78s cubic-bezier(.22, 1.18, .36, 1) .16s both;
-        will-change: transform, opacity;
       }
 
       .about-editorial-mascot-bomb {

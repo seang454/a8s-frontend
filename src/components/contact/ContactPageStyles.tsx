@@ -123,12 +123,10 @@ export function ContactPageStyles() {
       .contact-page-grid {
         animation: contact-page-grid-in .72s cubic-bezier(.16, 1, .3, 1) .03s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .contact-page-orb {
         animation: contact-page-orb-in .78s cubic-bezier(.16, 1, .3, 1) both;
-        will-change: opacity, transform, filter;
       }
 
       .contact-page-orb-primary {
@@ -142,7 +140,6 @@ export function ContactPageStyles() {
       .contact-page-stage {
         animation: contact-page-stage-in .72s cubic-bezier(.16, 1, .3, 1) .05s both;
         transform-origin: center top;
-        will-change: opacity, transform, filter;
       }
 
       .contact-page-reveal {
@@ -154,7 +151,6 @@ export function ContactPageStyles() {
           transform .56s cubic-bezier(.16, 1, .3, 1),
           filter .56s cubic-bezier(.16, 1, .3, 1);
         transition-delay: var(--contact-reveal-delay, 0ms);
-        will-change: opacity, transform, filter;
       }
 
       .contact-page-reveal.is-visible {
@@ -426,8 +422,8 @@ export function ContactPageStyles() {
       .contact-faq-answer-panel {
         position: relative;
         isolation: isolate;
-        backdrop-filter: blur(24px) saturate(1.08);
-        -webkit-backdrop-filter: blur(24px) saturate(1.08);
+        backdrop-filter: blur(16px) saturate(1.04);
+        -webkit-backdrop-filter: blur(16px) saturate(1.04);
       }
 
       .contact-faq-list-panel {
@@ -494,7 +490,6 @@ export function ContactPageStyles() {
       .contact-faq-answer-copy {
         animation: contact-faq-answer-swap .42s cubic-bezier(.22, 1, .36, 1);
         transform-origin: center left;
-        will-change: transform, opacity, filter;
       }
 
       .contact-faq-answer-copy > * {
@@ -610,7 +605,7 @@ export function ContactPageStyles() {
         line-height: 1.32;
         letter-spacing: .01em;
         box-shadow: 0 8px 18px rgb(var(--app-shadow-rgb) / .12);
-        backdrop-filter: blur(16px);
+        backdrop-filter: blur(12px);
         white-space: normal;
         opacity: 0;
         transform: translate3d(-8px, 10px, 0) scale(.82);
@@ -675,7 +670,6 @@ export function ContactPageStyles() {
       .contact-form-mascot .hero-avatar-drift {
         transform: translate3d(0, var(--avatar-scroll-y), 0) rotate(var(--avatar-scroll-rotate));
         transition: transform .18s ease-out;
-        will-change: transform;
       }
 
       .contact-form-mascot .hero-avatar-orb {
@@ -700,7 +694,6 @@ export function ContactPageStyles() {
         height: 100%;
         transform: translate3d(var(--avatar-parallax-x), var(--avatar-parallax-y), 0);
         transition: transform .16s ease-out;
-        will-change: transform;
       }
 
       .contact-form-mascot .hero-avatar-horn-wrap {
@@ -765,7 +758,6 @@ export function ContactPageStyles() {
         box-shadow: 0 0 6px rgb(var(--brand-primary-rgb) / .12);
         transform: translate3d(var(--pupil-x), var(--pupil-y), 0);
         transition: transform .14s ease-out;
-        will-change: transform;
       }
 
       .contact-form-mascot.hero-avatar-shell:hover,
@@ -918,6 +910,15 @@ export function ContactPageStyles() {
         .contact-form-input,
         .contact-form-textarea {
           transition: none !important;
+        }
+      }
+
+      @media (pointer: coarse), (max-width: 960px) {
+        .contact-form-mascot .hero-avatar-orb,
+        .contact-form-mascot .hero-avatar-horn,
+        .contact-form-mascot .hero-avatar-horn-fallback,
+        .contact-form-mascot .hero-avatar-eye {
+          animation: none !important;
         }
       }
     `}</style>

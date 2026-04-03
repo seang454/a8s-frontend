@@ -17,6 +17,8 @@ import { fontWeights, typography } from "@/styles/typography";
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
 const BRAND_LOGO_FALLBACK = "/logo/Logo.svg";
 const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.svg";
+const BRAND_LOGO_RATIO = 1375 / 654;
+const SCHOOL_LOGO_RATIO = 191 / 66;
 
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
@@ -34,7 +36,9 @@ export function Footer() {
       ? "52px 28px 26px"
       : "56px 36px 28px";
   const brandLogoWidth = isMobile ? 92 : 112;
+  const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
+  const schoolLogoHeight = Math.round(schoolLogoWidth / SCHOOL_LOGO_RATIO);
 
   const columnTransition = (index: number) => ({
     opacity: inView ? 1 : 0,
@@ -86,11 +90,10 @@ export function Footer() {
                 src={brandLogoSrc}
                 alt="A8S logo"
                 width={brandLogoWidth}
-                height={48}
+                height={brandLogoHeight}
                 sizes={`${brandLogoWidth}px`}
+                loading="eager"
                 style={{
-                  width: brandLogoWidth,
-                  height: "auto",
                   objectFit: "contain",
                   objectPosition: "left center",
                 }}
@@ -252,11 +255,9 @@ export function Footer() {
                   src={SCHOOL_LOGO_SRC}
                   alt="ISTAD logo"
                   width={schoolLogoWidth}
-                  height={68}
+                  height={schoolLogoHeight}
                   sizes={`${schoolLogoWidth}px`}
                   style={{
-                    width: schoolLogoWidth,
-                    height: "auto",
                     objectFit: "contain",
                     objectPosition: "left center",
                   }}
