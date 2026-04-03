@@ -4,6 +4,11 @@ import { Geist_Mono, Koh_Santepheap, Poppins } from "next/font/google";
 import { LocaleProvider } from "@/components/providers";
 import { ThemeProvider } from "@/components/theme";
 import {
+  getBaseMetadata,
+  getOrganizationSchema,
+  getWebsiteSchema,
+} from "@/lib/seo";
+import {
   getLocaleHtmlLang,
   isAppLocale,
   isThemeMode,
@@ -33,8 +38,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "A8S",
-  description: "Cloud-native deployment automation for teams that ship fast.",
+  ...getBaseMetadata(),
 };
 
 export default async function RootLayout({
@@ -47,6 +51,7 @@ export default async function RootLayout({
   const themeCookie = cookieStore.get(THEME_COOKIE_KEY)?.value;
   const initialLocale = isAppLocale(localeCookie) ? localeCookie : "EN";
   const initialTheme = isThemeMode(themeCookie) ? themeCookie : "dark";
+  const rootStructuredData = [getOrganizationSchema(), getWebsiteSchema()];
 
   return (
     <html
@@ -58,6 +63,12 @@ export default async function RootLayout({
       className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col select-none">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(rootStructuredData),
+          }}
+        />
         <LocaleProvider initialLocale={initialLocale}>
           <ThemeProvider initialTheme={initialTheme}>{children}</ThemeProvider>
         </LocaleProvider>
