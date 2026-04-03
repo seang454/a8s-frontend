@@ -6,6 +6,7 @@ import { GuideMascot } from "@/components/home";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useTheme } from "@/hooks/useTheme";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { formatCopy } from "@/lib/i18n/formatCopy";
 import {
   brandColors,
@@ -161,7 +162,7 @@ export function AboutMentorSpotlightPanel({
           {person.imageSrc ? (
             <Image
               fill
-              src={person.imageSrc}
+              src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={isMobile ? "164px" : `${portraitWidth}px`}
               style={{

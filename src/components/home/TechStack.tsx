@@ -8,6 +8,7 @@ import { LocalizedText } from "@/components/LocalizedText";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { getPublicAssetUrl } from "@/lib/assets";
 import {
   brandColors,
   createGlassBorder,
@@ -984,7 +985,7 @@ function TechStackMark({
   if (src) {
     return (
       <Image
-        src={src}
+        src={getPublicAssetUrl(src)}
         alt={`${name} logo`}
         width={size}
         height={size}
@@ -1038,7 +1039,7 @@ function TechStackMark({
               }}
             >
               <Image
-                src={entry.src}
+                src={getPublicAssetUrl(entry.src)}
                 alt={`${entry.alt} logo`}
                 width={Math.round(badgeSize * 0.64)}
                 height={Math.round(badgeSize * 0.64)}
@@ -2214,10 +2215,10 @@ export function TechStack({
                     <Image
                       src={
                         !themeAssetsReady
-                          ? item.src
+                          ? getPublicAssetUrl(item.src)
                           : theme === "light"
-                            ? item.lightSrc ?? item.src
-                            : item.darkSrc ?? item.src
+                            ? getPublicAssetUrl(item.lightSrc ?? item.src)
+                            : getPublicAssetUrl(item.darkSrc ?? item.src)
                       }
                       alt={`${item.name} logo`}
                       width={marqueeIconSize}

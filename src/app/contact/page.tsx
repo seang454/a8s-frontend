@@ -3,7 +3,7 @@ import { ContactPageContent } from "@/components/contact";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Contact Autonomous ISTAD A8S Support",
+  title: "Get in Touch with Autonomous ISTAD A8S",
   description:
     "Get in touch with Autonomous ISTAD A8S for product demos, deployment support, GitOps workflows, DevOps automation, and production guidance for your next release.",
   path: "/contact",

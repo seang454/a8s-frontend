@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { withThemeOpacity } from "@/styles/colors";
 import type { FlowConnectorProps, FlowNodeGraphicProps } from "@/types/howItWorks";
 
@@ -14,7 +15,7 @@ export function FlowNodeGraphic({
   if (imageSrc) {
     return (
       <Image
-        src={imageSrc}
+        src={getPublicAssetUrl(imageSrc)}
         alt={imageAlt ?? title}
         width={imageWidth ?? iconSize}
         height={imageHeight ?? iconSize}

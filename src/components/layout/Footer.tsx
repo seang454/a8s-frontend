@@ -12,6 +12,7 @@ import {
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { fontWeights, typography } from "@/styles/typography";
 
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
@@ -87,7 +88,7 @@ export function Footer() {
           <div style={{ ...columnTransition(0), maxWidth: 280 }}>
             <div style={{ marginBottom: 18 }}>
               <Image
-                src={brandLogoSrc}
+                src={getPublicAssetUrl(brandLogoSrc)}
                 alt="A8S logo"
                 width={brandLogoWidth}
                 height={brandLogoHeight}
@@ -252,7 +253,7 @@ export function Footer() {
             {showSchoolLogo ? (
               <div style={{ marginBottom: 16 }}>
                 <Image
-                  src={SCHOOL_LOGO_SRC}
+                  src={getPublicAssetUrl(SCHOOL_LOGO_SRC)}
                   alt="ISTAD logo"
                   width={schoolLogoWidth}
                   height={schoolLogoHeight}

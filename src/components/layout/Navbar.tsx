@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -948,7 +949,7 @@ export function Navbar() {
             }}
           >
             <Image
-              src={BRAND_LOGO_SRC}
+              src={getPublicAssetUrl(BRAND_LOGO_SRC)}
               alt="A8S logo"
               width={brandLogoWidth}
               height={brandLogoHeight}

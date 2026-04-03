@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useTheme } from "@/hooks/useTheme";
+import { getPublicAssetUrl } from "@/lib/assets";
 import type { AboutHeroMemberCardProps } from "@/types/about";
 import { themeColors, withThemeOpacity } from "@/styles/colors";
 import { fontWeights } from "@/styles/typography";
@@ -74,7 +75,7 @@ export function AboutHeroMemberCard({
       {person.imageSrc && !imageFailed ? (
         <Image
           fill
-          src={person.imageSrc}
+          src={getPublicAssetUrl(person.imageSrc)}
           alt={person.name}
           sizes={
             isMobile

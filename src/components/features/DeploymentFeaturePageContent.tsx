@@ -38,6 +38,7 @@ import { useDeploymentFeatureI18n } from "@/hooks/useDeploymentFeatureI18n";
 import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { getPublicAssetUrl } from "@/lib/assets";
 import {
   brandColors,
   brandGradients,
@@ -751,7 +752,7 @@ export function DeploymentFeaturePageContent() {
                 }}
               >
                 <Image
-                  src={DEPLOYMENT_PAGE_IMAGE_SRC}
+                  src={getPublicAssetUrl(DEPLOYMENT_PAGE_IMAGE_SRC)}
                   alt={deploymentFeature.preview.panelTitle}
                   fill
                   preload

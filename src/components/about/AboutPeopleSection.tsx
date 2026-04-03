@@ -9,6 +9,7 @@ import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { formatCopy } from "@/lib/i18n/formatCopy";
 import {
   brandColors,
@@ -176,7 +177,7 @@ function CircleAvatar({
           {person.imageSrc && !imageFailed ? (
             <Image
               fill
-              src={person.imageSrc}
+              src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={`${size}px`}
               style={{
@@ -464,7 +465,7 @@ function TeamMemberCard({
           {person.imageSrc && !imageFailed ? (
             <Image
               fill
-              src={person.imageSrc}
+              src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={
                 featured
@@ -870,7 +871,7 @@ function MentorFeatureCard({
         {person.imageSrc && !imageFailed ? (
           <Image
             fill
-            src={person.imageSrc}
+            src={getPublicAssetUrl(person.imageSrc)}
             alt={person.name}
             sizes={isMobile ? "100vw" : "(max-width: 1100px) 42vw, 28vw"}
             className="about-mentor-card-image"

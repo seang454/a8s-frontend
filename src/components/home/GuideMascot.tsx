@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { getPublicAssetUrl } from "@/lib/assets";
 import { withBrandOpacity } from "@/styles/colors";
 import type { GuideMascotProps } from "@/types/components";
 
@@ -392,7 +393,7 @@ export function GuideMascot({
             <div className="hero-avatar-horn-wrap" aria-hidden="true">
               {hornVisible ? (
                 <Image
-                  src="/mascot/horn.svg"
+                  src={getPublicAssetUrl("/mascot/horn.svg")}
                   alt="Kon Neak mascot horn"
                   width={92}
                   height={92}
