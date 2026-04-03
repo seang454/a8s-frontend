@@ -1,6 +1,10 @@
+import { GuideMascotStyles } from "@/components/GuideMascotStyles";
+
 export function MonitorFeaturePageStyles() {
   return (
-    <style>{`
+    <>
+      <GuideMascotStyles />
+      <style>{`
       @keyframes monitor-page-fade-in {
         0% {
           opacity: 0;
@@ -207,10 +211,17 @@ export function MonitorFeaturePageStyles() {
 
       .monitor-pillar-grid {
         position: relative;
+        --monitor-pillar-center-x: 48%;
+        --monitor-pillar-center-y: 50%;
+        --monitor-pillar-mascot-offset-x: -160px;
+        --monitor-pillar-mascot-offset-y: -160px;
+        --monitor-pillar-light-offset-x: -80px;
+        --monitor-pillar-light-offset-y: -80px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 26px 28px;
+        gap: 28px 56px;
         align-items: stretch;
+        min-height: 650px;
       }
 
       .monitor-pillar-grid::before,
@@ -222,45 +233,150 @@ export function MonitorFeaturePageStyles() {
       }
 
       .monitor-pillar-grid::before {
-        left: 50%;
-        top: 18%;
+        left: var(--monitor-pillar-center-x);
+        top: var(--monitor-pillar-center-y);
         width: 1px;
         height: 64%;
-        transform: translateX(-50%);
-        background: linear-gradient(180deg, rgb(var(--brand-primary-rgb) / .08) 0%, rgb(var(--brand-primary-rgb) / .18) 48%, rgb(var(--brand-primary-rgb) / .08) 100%);
+        transform: translate(-50%, -50%);
+        background: linear-gradient(180deg, rgb(var(--brand-primary-rgb) / .02) 0%, rgb(var(--brand-primary-rgb) / .34) 48%, rgb(var(--brand-primary-rgb) / .02) 100%);
       }
 
       .monitor-pillar-grid::after {
-        top: 50%;
-        left: 15%;
-        width: 70%;
+        top: var(--monitor-pillar-center-y);
+        left: var(--monitor-pillar-center-x);
+        width: 64%;
         height: 1px;
-        transform: translateY(-50%);
-        background: linear-gradient(90deg, rgb(var(--brand-primary-rgb) / .08) 0%, rgb(var(--brand-primary-rgb) / .18) 48%, rgb(var(--brand-primary-rgb) / .08) 100%);
+        transform: translate(-50%, -50%);
+        background: linear-gradient(90deg, rgb(var(--brand-primary-rgb) / .02) 0%, rgb(var(--brand-primary-rgb) / .34) 48%, rgb(var(--brand-primary-rgb) / .02) 100%);
       }
 
       .monitor-pillar-core {
         position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 58px;
-        height: 58px;
+        left: var(--monitor-pillar-center-x);
+        top: var(--monitor-pillar-center-y);
+        width: 170px;
+        height: 170px;
         transform: translate(-50%, -50%);
         border-radius: 999px;
-        background:
-          radial-gradient(circle, rgb(255 255 255 / .8) 0%, rgb(var(--brand-primary-rgb) / .18) 22%, rgb(var(--brand-primary-rgb) / .8) 48%, rgb(var(--brand-primary-rgb) / .12) 72%, transparent 100%);
-        box-shadow:
-          0 0 0 12px rgb(var(--brand-primary-rgb) / .08),
-          0 0 26px rgb(var(--brand-primary-rgb) / .22);
-        z-index: 1;
+        z-index: 2;
         animation: monitor-soft-pulse 2.8s ease-in-out infinite;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: visible;
+        isolation: isolate;
+      }
+
+      .monitor-pillar-core::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background:
+          radial-gradient(circle, rgb(255 255 255 / .94) 0%, rgb(var(--brand-primary-rgb) / .16) 26%, rgb(var(--brand-primary-rgb) / .46) 46%, rgb(var(--brand-primary-rgb) / .08) 74%, transparent 100%);
+        box-shadow:
+          0 0 0 26px rgb(var(--brand-primary-rgb) / .05),
+          0 0 66px rgb(var(--brand-primary-rgb) / .12);
+        transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .monitor-pillar-core-glow,
+      .monitor-pillar-core-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .monitor-pillar-core-glow {
+        inset: -30px;
+        background:
+          radial-gradient(circle, rgb(var(--brand-primary-rgb) / .26) 0%, rgb(var(--brand-primary-rgb) / .12) 38%, transparent 70%);
+        filter: blur(16px);
+        transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
+      }
+
+      .monitor-pillar-core-ring {
+        inset: 20px;
+        border: 1px solid rgb(255 255 255 / .4);
+        box-shadow:
+          0 0 0 1px rgb(var(--brand-primary-rgb) / .18),
+          0 0 0 22px rgb(var(--brand-primary-rgb) / .04);
+        transform: translate(var(--monitor-pillar-light-offset-x), var(--monitor-pillar-light-offset-y));
+      }
+
+      .monitor-pillar-core-ring-secondary {
+        inset: 6px;
+        border: 1px solid rgb(var(--brand-primary-rgb) / .08);
+        box-shadow: none;
+      }
+
+      .monitor-pillar-guide.hero-avatar-shell {
+        --avatar-shell-size: 130px;
+        --avatar-orb-size: 92px;
+        --avatar-horn-top: -42px;
+        --avatar-horn-left: 20px;
+        --avatar-horn-width: 52px;
+        --avatar-eye-top: 34px;
+        --avatar-eye-width: 20px;
+        --avatar-eye-height: 26px;
+        --avatar-eye-side: 19px;
+        --avatar-pupil-width: 8px;
+        --avatar-pupil-height: 11px;
+        position: relative;
+        z-index: 3;
+        cursor: default;
+        pointer-events: none;
+        margin-top: var(--monitor-pillar-mascot-offset-y);
+        margin-left: var(--monitor-pillar-mascot-offset-x);
+        filter: drop-shadow(0 10px 16px rgb(var(--brand-primary-rgb) / .1));
+      }
+
+      .monitor-pillar-guide .hero-avatar-drift {
+        transform: none !important;
+      }
+
+      .monitor-pillar-guide .hero-avatar-orb {
+        box-shadow:
+          0 10px 18px rgb(var(--brand-primary-rgb) / .12),
+          inset 0 0 0 1px rgb(255 255 255 / .1);
+        animation: none !important;
       }
 
       .monitor-pillar-card {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        text-align: center;
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible;
+        isolation: auto;
         transition:
           transform .34s cubic-bezier(.22, 1, .36, 1),
           border-color .28s ease,
           box-shadow .28s ease;
+      }
+
+      .monitor-pillar-card::before {
+        display: none;
+      }
+
+      .monitor-pillar-card[data-pillar-position="metrics"],
+      .monitor-pillar-card[data-pillar-position="visualization"] {
+        padding-top: 0;
+      }
+
+      .monitor-pillar-card[data-pillar-position="alerts"],
+      .monitor-pillar-card[data-pillar-position="logs"] {
+        padding-top: 6px;
       }
 
       .monitor-log-shell {
@@ -406,13 +522,16 @@ export function MonitorFeaturePageStyles() {
         }
 
         .monitor-pillar-grid {
-          gap: 18px;
+          gap: 26px;
+          min-height: 0;
         }
       }
 
       @media (max-width: 700px) {
         .monitor-pillar-grid {
           grid-template-columns: 1fr;
+          gap: 24px;
+          min-height: 0;
         }
 
         .monitor-pillar-grid::before,
@@ -454,5 +573,6 @@ export function MonitorFeaturePageStyles() {
         }
       }
     `}</style>
+    </>
   );
 }

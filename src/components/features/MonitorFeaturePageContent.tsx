@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import {
+  GuideMascot,
+} from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import {
   monitorFeatureLogLines,
@@ -616,6 +619,10 @@ function MonitorPreviewDock({
       <GrafanaLogo width={26} height={30} />
     </div>
   );
+}
+
+function MonitorPillarMascot() {
+  return <GuideMascot className="monitor-pillar-guide" />;
 }
 
 function MonitorPreviewBoard({
@@ -1280,21 +1287,14 @@ export function MonitorFeaturePageContent() {
             textAlign: "center",
           }}
         >
-          <p
-            style={{
-              margin: 0,
-              color: brandColors.primary,
-              ...typography.eyebrow,
-              marginBottom: 12,
-            }}
-          >
-            <LocalizedText text={monitorFeature.pillars.eyebrow} />
-          </p>
           <h2
             style={{
               margin: 0,
-              color: themeColors.text,
-              ...typography.title,
+              color: brandColors.primary,
+              ...typography.display,
+              fontSize: isPhone ? 32 : 40,
+              lineHeight: 1.06,
+              letterSpacing: "-0.05em",
               textWrap: "balance",
             }}
           >
@@ -1302,12 +1302,12 @@ export function MonitorFeaturePageContent() {
           </h2>
           <p
             style={{
-              margin: "16px auto 0",
-              maxWidth: 700,
+              margin: "14px auto 0",
+              maxWidth: 640,
               color: themeColors.textMuted,
               ...typography.bodyLg,
-              fontSize: 16,
-              lineHeight: 1.66,
+              fontSize: isPhone ? 14 : 15,
+              lineHeight: 1.62,
             }}
           >
             <LocalizedText text={monitorFeature.pillars.description} />
@@ -1316,7 +1316,12 @@ export function MonitorFeaturePageContent() {
 
         <div className="monitor-pillar-layout">
           <div className="monitor-pillar-grid">
-            <div className="monitor-pillar-core" aria-hidden="true" />
+            <div className="monitor-pillar-core" aria-hidden="true">
+              <span className="monitor-pillar-core-glow" />
+              <span className="monitor-pillar-core-ring" />
+              <span className="monitor-pillar-core-ring monitor-pillar-core-ring-secondary" />
+              <MonitorPillarMascot />
+            </div>
             {monitorFeaturePillarMeta.map((item, index) => {
               const Icon = pillarIconMap[item.key];
               const copy = monitorFeature.pillars.items[item.key];
@@ -1325,18 +1330,10 @@ export function MonitorFeaturePageContent() {
                 <article
                   key={item.key}
                   className="monitor-pillar-card"
+                  data-pillar-position={item.key}
                   style={{
-                    borderRadius: "28px",
-                    border: createGlassBorder(0.12),
-                    background: createGlassSurface({
-                      angle: 152,
-                      strongOpacity: isDarkTheme ? 0.82 : 0.9,
-                      surfaceOpacity: isDarkTheme ? 0.7 : 0.8,
-                      accentOpacity: 0.06,
-                    }),
-                    boxShadow: createGlassShadow(0.08),
-                    padding: isPhone ? "20px 18px" : "24px 24px 22px",
-                    minHeight: 220,
+                    padding: isPhone ? "8px 10px" : "10px 18px",
+                    minHeight: isPhone ? 184 : 250,
                     ["--monitor-reveal-delay" as string]: `${120 + index * 50}ms`,
                   }}
                 >
@@ -1344,14 +1341,11 @@ export function MonitorFeaturePageContent() {
                     style={{
                       width: 56,
                       height: 56,
-                      borderRadius: 20,
-                      border: `1px solid ${item.accent}33`,
-                      background: `${item.accent}14`,
                       color: item.accent,
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      marginBottom: 18,
+                      margin: "0 auto 16px",
                     }}
                   >
                     <Icon size={24} strokeWidth={2.1} />
@@ -1361,9 +1355,10 @@ export function MonitorFeaturePageContent() {
                       margin: 0,
                       color: themeColors.text,
                       ...typography.title,
-                      fontSize: 24,
+                      fontSize: isPhone ? 20 : 22,
                       lineHeight: 1.08,
                       letterSpacing: "-0.045em",
+                      textAlign: "center",
                     }}
                   >
                     <LocalizedText text={copy.title} />
@@ -1375,6 +1370,7 @@ export function MonitorFeaturePageContent() {
                       ...typography.bodyLg,
                       fontSize: 15,
                       lineHeight: 1.68,
+                      textAlign: "center",
                     }}
                   >
                     <LocalizedText text={copy.description} />

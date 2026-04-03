@@ -64,25 +64,25 @@
     }
   },
   "pillars": {
-    "eyebrow": "Observability model",
+    "eyebrow": "",
     "title": "Four pillars of observability",
-    "description": "Every deployment comes with metrics collection, live dashboards, alert coverage, and a searchable log stream so your team can diagnose issues before they spread.",
+    "description": "Every deployment comes with metrics collection, live dashboards, alerting, and log exploration automatically, scoped to your app.",
     "items": {
       "metrics": {
-        "title": "Metrics collection",
-        "description": "Prometheus captures CPU, memory, request rate, and latency so health signals stay visible across every service and environment."
+        "title": "Metrics Collection",
+        "description": "Prometheus scrapes CPU, memory, request rate, error rate, and latency from every pod at a 15-second interval. Stored in Prometheus's time-series DB. Data is scoped to the logged-in user — no cross-tenant visibility."
       },
       "visualization": {
         "title": "Visualization",
-        "description": "Grafana turns those signals into clear dashboards with trends, comparisons, and release context your team can read in seconds."
+        "description": "Grafana queries Prometheus when your dashboard loads and renders live charts for CPU, memory, requests, error rate, and latency. Charts update automatically — no page refresh needed."
       },
       "alerts": {
-        "title": "Alert system",
-        "description": "Alertmanager routes actionable warnings into a calmer stream, so the team sees real risk early without drowning in noise."
+        "title": "Alert System",
+        "description": "Alertmanager evaluates rules continuously. When a threshold is breached (e.g. CPU > 80% for 5 minutes, service down), alerts fire to configured channels and appear as dashboard notifications."
       },
       "logs": {
-        "title": "Log streaming",
-        "description": "Live and searchable logs stay tied to each deployment, making it easier to trace failures, slowdowns, and service regressions."
+        "title": "Log Streaming",
+        "description": "Loki collected all pod logs. Users live-tail logs or search/filter by keyword, time range, or service directly in the UI. No kubectl or SSH access needed."
       }
     }
   },

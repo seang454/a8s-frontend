@@ -64,25 +64,25 @@
     }
   },
   "pillars": {
-    "eyebrow": "Observability model",
-    "title": "សសរស្នូល 4 នៃ observability",
-    "description": "Deployment នីមួយៗភ្ជាប់មកជាមួយ metrics collection, live dashboards, alert coverage និង searchable log stream ដើម្បីឱ្យក្រុមអាចស្វែងរកបញ្ហាបានមុនពេលវារីកធំ។",
+    "eyebrow": "",
+    "title": "សសរស្នូល 4 នៃ Observability",
+    "description": "Deployment នីមួយៗភ្ជាប់មកជាមួយ metrics collection, live dashboards, alerting និង log exploration ដោយស្វ័យប្រវត្តិ ហើយត្រូវបានកំណត់សម្រាប់ app របស់អ្នក។",
     "items": {
       "metrics": {
-        "title": "Metrics collection",
-        "description": "Prometheus ប្រមូល CPU, memory, request rate និង latency ដើម្បីឱ្យសញ្ញាសុខភាពត្រូវបានមើលឃើញគ្រប់ service និង environment។"
+        "title": "Metrics Collection",
+        "description": "Prometheus scrape CPU, memory, request rate, error rate និង latency ពីគ្រប់ pod រៀងរាល់ 15 វិនាទី។ ទិន្នន័យត្រូវបានរក្សាទុកក្នុង Prometheus time-series DB ហើយកំណត់សម្រាប់អ្នកប្រើដែលបាន login ប៉ុណ្ណោះ គ្មាន cross-tenant visibility ទេ។"
       },
       "visualization": {
         "title": "Visualization",
-        "description": "Grafana បម្លែងសញ្ញាទាំងនោះទៅជា dashboards ច្បាស់ៗ ដែលអាចមើល trends, comparisons និង release context បានក្នុងពេលខ្លី។"
+        "description": "Grafana query Prometheus នៅពេល dashboard load ហើយ render live charts សម្រាប់ CPU, memory, requests, error rate និង latency។ Charts update ដោយស្វ័យប្រវត្តិ មិនចាំបាច់ refresh page ទេ។"
       },
       "alerts": {
-        "title": "Alert system",
-        "description": "Alertmanager បញ្ជូន warnings ដែលសំខាន់ជាពិសេសទៅក្នុង stream ដែលស្ងប់ជាងមុន ដូច្នេះក្រុមអាចឃើញហានិភ័យពិតបានឆាប់ដោយមិនលិចក្នុង noise។"
+        "title": "Alert System",
+        "description": "Alertmanager ពិនិត្យ rules ជាបន្តបន្ទាប់។ នៅពេល threshold ត្រូវបានឆ្លងកាត់ (ឧ. CPU > 80% រយៈពេល 5 នាទី ឬ service down) alerts នឹងបាញ់ទៅ channels ដែលបានកំណត់ ហើយបង្ហាញជាការជូនដំណឹងនៅលើ dashboard។"
       },
       "logs": {
-        "title": "Log streaming",
-        "description": "Logs ដែល live និងអាចស្វែងរកបាន ត្រូវបានភ្ជាប់ជាមួយ deployment នីមួយៗ ធ្វើឱ្យងាយស្រួលក្នុងការតាមដាន failures, slowdowns និង service regressions។"
+        "title": "Log Streaming",
+        "description": "Loki ប្រមូល pod logs ទាំងអស់។ អ្នកប្រើអាច live-tail logs ឬ search/filter តាម keyword, time range ឬ service ដោយផ្ទាល់ក្នុង UI។ មិនចាំបាច់ប្រើ kubectl ឬ SSH access ទេ។"
       }
     }
   },

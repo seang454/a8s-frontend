@@ -156,6 +156,7 @@ export function GuideMascot({
   showGreetingOnHover = false,
   style,
 }: GuideMascotProps) {
+  const isInteractive = Boolean(greetingText);
   const [displayedGreeting, setDisplayedGreeting] = useState("");
   const [hornVisible, setHornVisible] = useState(true);
   const [isGreetingVisible, setIsGreetingVisible] = useState(false);
@@ -331,21 +332,25 @@ export function GuideMascot({
     <div
       ref={shellRef}
       className={className ? `hero-avatar-shell ${className}` : "hero-avatar-shell"}
-      role="button"
-      tabIndex={0}
-      aria-label="Show mascot greeting"
-      onClick={startGreeting}
+      role={isInteractive ? "button" : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={isInteractive ? "Show mascot greeting" : undefined}
+      onClick={isInteractive ? startGreeting : undefined}
       onMouseEnter={() => {
-        if (showGreetingOnHover) {
+        if (isInteractive && showGreetingOnHover) {
           startGreeting();
         }
       }}
       onFocus={() => {
-        if (showGreetingOnHover) {
+        if (isInteractive && showGreetingOnHover) {
           startGreeting();
         }
       }}
       onKeyDown={(event) => {
+        if (!isInteractive) {
+          return;
+        }
+
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           startGreeting();
