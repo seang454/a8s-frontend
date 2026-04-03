@@ -131,9 +131,12 @@ export function Hero() {
           <Zap size={13} fill={brandColors.primary} /> <LocalizedText text={messages.hero.badge} />
         </div>
 
-        <div className="hero-headline-block">
+        <h1
+          className="hero-headline-block"
+          style={{ margin: 0 }}
+        >
           {messages.hero.headline.map((word, index) => (
-            <div
+            <span
               key={word}
               className={`hero-headline-line hero-headline-line-${
                 index === 0 ? "push" : index === 1 ? "deploy" : "done"
@@ -165,9 +168,9 @@ export function Hero() {
               >
                 <LocalizedText text={word} />
               </span>
-            </div>
+            </span>
           ))}
-        </div>
+        </h1>
 
         <div className="hero-intro-row">
           <div

@@ -777,10 +777,10 @@ export function ContactPageContent() {
               margin: 0,
             }}
           >
-            <div
+            <h1
               className="contact-hero-title"
               style={{
-                marginTop: 0,
+                margin: 0,
                 maxWidth: 760,
                 color: themeColors.text,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
@@ -816,7 +816,7 @@ export function ContactPageContent() {
               >
                 <LocalizedText text={contact.hero.titleAccent} />
               </span>
-            </div>
+            </h1>
 
             <p
               style={{
@@ -910,8 +910,9 @@ export function ContactPageContent() {
                       : "10px 8px 12px 2px",
               }}
             >
-              <div
+              <h2
                 style={{
+                  margin: 0,
                   color: themeColors.text,
                   ...typography.title,
                   fontSize: isPhone ? 26 : isMobile ? 30 : 34,
@@ -921,7 +922,7 @@ export function ContactPageContent() {
                 }}
               >
                 <LocalizedText text={contact.form.title} />
-              </div>
+              </h2>
 
               <p
                 style={{
@@ -1279,8 +1280,9 @@ export function ContactPageContent() {
             margin: `${formToFaqGap}px auto ${faqToFooterGap}px`,
           }}
         >
-          <div
+          <h2
             style={{
+              margin: 0,
               color: themeColors.text,
               ...typography.title,
               fontSize: isPhone ? 28 : isMobile ? 34 : 42,
@@ -1289,7 +1291,7 @@ export function ContactPageContent() {
             }}
           >
             <LocalizedText text={contact.faq.title} />
-          </div>
+          </h2>
 
           <div
             className="contact-faq-shell"

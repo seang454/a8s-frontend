@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist_Mono, Koh_Santepheap, Poppins } from "next/font/google";
+import Script from "next/script";
 import { LocaleProvider } from "@/components/providers";
 import { ThemeProvider } from "@/components/theme";
 import {
@@ -52,6 +53,9 @@ export default async function RootLayout({
   const initialLocale = isAppLocale(localeCookie) ? localeCookie : "EN";
   const initialTheme = isThemeMode(themeCookie) ? themeCookie : "dark";
   const rootStructuredData = [getOrganizationSchema(), getWebsiteSchema()];
+  const googleAnalyticsId =
+    process.env.NEXT_PUBLIC_GA_ID?.trim()
+    || process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?.trim();
 
   return (
     <html
@@ -63,6 +67,22 @@ export default async function RootLayout({
       className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col select-none">
+        {googleAnalyticsId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${googleAnalyticsId}');
+              `}
+            </Script>
+          </>
+        ) : null}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

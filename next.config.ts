@@ -13,6 +13,36 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: "standalone",
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 7,
+  },
+  async redirects() {
+    return [
+      {
+        source: "/index",
+        destination: "/home",
+        permanent: true,
+      },
+      {
+        source: "/home/index",
+        destination: "/home",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "www.a8s.cambostack.app",
+          },
+        ],
+        destination: "https://a8s.cambostack.app/:path*",
+        permanent: true,
+        basePath: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
