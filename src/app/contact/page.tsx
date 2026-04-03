@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildPageMetadata({
   title: "Contact Autonomous ISTAD A8S Support",
   description:
-    "Get in touch with Autonomous ISTAD A8S for demos, deployment help, GitOps workflows, DevOps automation, and production support.",
+    "Get in touch with Autonomous ISTAD A8S for product demos, deployment support, GitOps workflows, DevOps automation, and production guidance for your next release.",
   path: "/contact",
   keywords: [
     "Autonomous",

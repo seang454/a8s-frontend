@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: "standalone",
+  compress: true,
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,
@@ -27,6 +28,31 @@ const nextConfig: NextConfig = {
       {
         source: "/home/index",
         destination: "/home",
+        permanent: true,
+      },
+      {
+        source: "/home/",
+        destination: "/home",
+        permanent: true,
+      },
+      {
+        source: "/about/",
+        destination: "/about",
+        permanent: true,
+      },
+      {
+        source: "/contact/",
+        destination: "/contact",
+        permanent: true,
+      },
+      {
+        source: "/features/",
+        destination: "/features/deployment-features",
+        permanent: true,
+      },
+      {
+        source: "/features/deployment-features/",
+        destination: "/features/deployment-features",
         permanent: true,
       },
       {

@@ -3,13 +3,13 @@
     "badge": "IT Professional-ISTAD 1st generation",
     "titleLead": "About",
     "titleBrand": "A8S",
-    "subtitle": "the next generation of cloud-native development.",
+    "subtitle": "About A8S means meeting the Autonomous ISTAD A8S team behind the next generation of cloud-native development.",
     "membersLabel": "Members",
     "closeMemberSpotlightLabel": "Close member spotlight"
   },
   "stats": {
     "heading": "Hey There! We're A8S",
-    "description": "the next generation of cloud-native development. We believe that developers should spend their time building world-changing applications, not wrestling with infrastructure. Our platform bridges the gap between code and production, providing a fully automated, self-service environment that empowers teams to deploy with confidence and scale without limits."
+    "description": "The Autonomous ISTAD A8S team is building the next generation of cloud-native development. We believe that developers should spend their time building world-changing applications, not wrestling with infrastructure. Our platform bridges the gap between code and production, providing a fully automated, self-service environment that empowers teams to deploy with confidence and scale without limits."
   },
   "sections": {
     "mentorsTitle": "Our Mentors",
