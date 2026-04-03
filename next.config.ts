@@ -103,10 +103,6 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/_next/static/:path*",
-        headers: immutableAssetCacheHeaders,
-      },
-      {
         source: "/logo/:path*",
         headers: immutableAssetCacheHeaders,
       },

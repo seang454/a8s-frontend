@@ -30,12 +30,14 @@ const kohSantepheap = Koh_Santepheap({
   subsets: ["khmer"],
   weight: ["300", "400", "700", "900"],
   display: "swap",
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
