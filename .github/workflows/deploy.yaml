@@ -171,44 +171,44 @@ jobs:
             docker image prune -af --filter "until=72h"
 
   notify:
-  name: 📣 Telegram Notification
-  runs-on: ubuntu-latest
-  timeout-minutes: 5
-  needs: deploy
-  if: always()
-  environment: GitHub Secrets
+    name: 📣 Telegram Notification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy
+    if: always()
+    environment: GitHub Secrets
 
-  steps:
-    - name: Notify success
-      if: needs.deploy.result == 'success'
-      uses: Salmansha08/telegram-github-action@main
-      with:
-        to: ${{ secrets.TELEGRAM_CHAT_ID }}
-        token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-        message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
-        format: markdown
-        message: |
-          ✅ *Deploy succeeded!*
+    steps:
+      - name: Notify success
+        if: needs.deploy.result == 'success'
+        uses: Salmansha08/telegram-github-action@main
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          format: markdown
+          message: |
+            ✅ *Deploy succeeded!*
 
-          📦 *Repo:* `${{ github.repository }}`
-          🌿 *Branch:* `${{ github.ref_name }}`
-          🔖 *Commit:* `${{ github.sha }}`
-          👤 *By:* ${{ github.actor }}
-          🌐 *URL:* https://${{ env.DOMAIN }}
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            👤 *By:* ${{ github.actor }}
+            🌐 *URL:* https://${{ env.DOMAIN }}
 
-    - name: Notify failure
-      if: needs.deploy.result != 'success'
-      uses: Salmansha08/telegram-github-action@main
-      with:
-        to: ${{ secrets.TELEGRAM_CHAT_ID }}
-        token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-        message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
-        format: markdown
-        message: |
-          ❌ *Deploy failed!*
+      - name: Notify failure
+        if: needs.deploy.result != 'success'
+        uses: Salmansha08/telegram-github-action@main
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          format: markdown
+          message: |
+            ❌ *Deploy failed!*
 
-          📦 *Repo:* `${{ github.repository }}`
-          🌿 *Branch:* `${{ github.ref_name }}`
-          🔖 *Commit:* `${{ github.sha }}`
-          👤 *By:* ${{ github.actor }}
-          🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            👤 *By:* ${{ github.actor }}
+            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
