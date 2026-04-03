@@ -292,10 +292,10 @@ export function DeploymentFeaturePageStyles() {
         pointer-events: none;
         border-radius: inherit;
         background:
-          linear-gradient(180deg, rgb(255 255 255 / .08) 0%, transparent 16%, transparent 74%, rgb(255 255 255 / .03) 100%),
-          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 28%),
-          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 26%);
-        opacity: .92;
+          linear-gradient(180deg, rgb(255 255 255 / .07) 0%, transparent 15%, transparent 76%, rgb(255 255 255 / .025) 100%),
+          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 28%),
+          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 26%);
+        opacity: .88;
         z-index: 0;
       }
 
@@ -312,45 +312,25 @@ export function DeploymentFeaturePageStyles() {
         -webkit-backdrop-filter: blur(18px);
       }
 
-      .deployment-preview-floating-badge {
-        position: relative;
-        width: 124px;
-        height: 124px;
-        border-radius: 999px;
+      .deployment-preview-floating-badge,
+      .deployment-preview-floating-dock-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-md);
         display: grid;
         place-items: center;
-        overflow: hidden;
         background:
-          linear-gradient(180deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .12) 100%),
-          radial-gradient(circle at 30% 24%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 34%),
-          radial-gradient(circle at 72% 72%, rgb(var(--brand-secondary-rgb) / .1) 0%, transparent 38%);
-        border: 1px solid rgb(255 255 255 / .22);
+          linear-gradient(180deg, rgb(var(--app-surface-rgb) / .78) 0%, rgb(var(--app-surface-rgb) / .54) 100%);
+        border: 1px solid rgb(255 255 255 / .1);
+        color: var(--app-text);
         box-shadow:
-          0 18px 34px rgb(var(--app-shadow-rgb) / .14),
-          inset 0 1px 0 rgb(255 255 255 / .24),
-          inset 0 -18px 32px rgb(255 255 255 / .04);
+          inset 0 0 0 1px rgb(255 255 255 / .04),
+          0 8px 14px rgb(var(--app-shadow-rgb) / .07);
       }
 
-      .deployment-preview-floating-badge::before {
-        content: "";
-        position: absolute;
-        inset: 12px;
-        border-radius: inherit;
-        border: 1px solid rgb(255 255 255 / .14);
-        background: linear-gradient(180deg, rgb(255 255 255 / .12) 0%, transparent 100%);
-        pointer-events: none;
-      }
-
-      .deployment-preview-floating-badge::after {
-        content: "";
-        position: absolute;
-        inset: 22px 26px auto;
-        height: 18px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, rgb(255 255 255 / .34), rgb(255 255 255 / 0));
-        opacity: .42;
-        filter: blur(6px);
-        pointer-events: none;
+      .deployment-preview-floating-badge {
+        position: relative;
+        overflow: hidden;
       }
 
       .deployment-preview-kubernetes-mark {
@@ -359,8 +339,8 @@ export function DeploymentFeaturePageStyles() {
         width: auto;
         height: auto;
         filter:
-          drop-shadow(0 8px 16px rgb(var(--app-shadow-rgb) / .18))
-          drop-shadow(0 0 14px rgb(var(--brand-primary-rgb) / .08));
+          drop-shadow(0 6px 12px rgb(var(--app-shadow-rgb) / .12))
+          drop-shadow(0 0 8px rgb(var(--brand-primary-rgb) / .05));
       }
 
       .deployment-preview-floating-dock {
@@ -370,16 +350,28 @@ export function DeploymentFeaturePageStyles() {
         gap: 10px;
         min-height: 64px;
         padding: 10px 14px;
-        border-radius: 22px;
+        border-radius: var(--radius-xl);
+        overflow: hidden;
         background:
-          linear-gradient(180deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .12) 100%),
-          radial-gradient(circle at 0% 0%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 40%),
-          radial-gradient(circle at 100% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 34%);
-        border: 1px solid rgb(255 255 255 / .22);
+          linear-gradient(180deg, rgb(255 255 255 / .28) 0%, rgb(255 255 255 / .11) 100%),
+          radial-gradient(circle at 0% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 40%),
+          radial-gradient(circle at 100% 100%, rgb(var(--brand-secondary-rgb) / .06) 0%, transparent 34%);
+        border: 1px solid rgb(255 255 255 / .18);
         box-shadow:
-          0 18px 32px rgb(var(--app-shadow-rgb) / .14),
-          inset 0 1px 0 rgb(255 255 255 / .24),
-          inset 0 -12px 24px rgb(255 255 255 / .03);
+          0 16px 30px rgb(var(--app-shadow-rgb) / .12),
+          inset 0 1px 0 rgb(255 255 255 / .18);
+      }
+
+      .deployment-preview-floating-badge-wrap {
+        min-height: auto;
+        padding: 8px;
+        gap: 0;
+      }
+
+      .deployment-preview-floating-badge-wrap .deployment-preview-floating-badge {
+        background: transparent;
+        border: none;
+        box-shadow: none;
       }
 
       .deployment-preview-floating-dock::before {
@@ -393,22 +385,16 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-floating-dock-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 14px;
-        display: grid;
-        place-items: center;
-        background:
-          linear-gradient(180deg, rgb(var(--app-surface-rgb) / .82) 0%, rgb(var(--app-surface-rgb) / .56) 100%);
-        border: 1px solid rgb(255 255 255 / .12);
-        color: var(--app-text);
-        box-shadow:
-          inset 0 0 0 1px rgb(255 255 255 / .05),
-          0 8px 16px rgb(var(--app-shadow-rgb) / .08);
         transition:
           transform .28s cubic-bezier(.16, 1, .3, 1),
           box-shadow .28s ease,
           background .28s ease;
+      }
+
+      .deployment-preview-floating-dock-icon svg,
+      .deployment-preview-floating-dock-icon img {
+        position: relative;
+        z-index: 1;
       }
 
       .deployment-preview-floating-dock:hover .deployment-preview-floating-dock-icon {
@@ -607,20 +593,20 @@ export function DeploymentFeaturePageStyles() {
       }
 
       @media (max-width: 1120px) {
-        .deployment-preview-floating-badge {
-          width: 106px;
-          height: 106px;
+        .deployment-preview-floating-badge,
+        .deployment-preview-floating-dock-icon {
+          width: 38px;
+          height: 38px;
         }
 
         .deployment-preview-floating-dock {
           min-height: 58px;
           padding: 8px 12px;
-          border-radius: 20px;
         }
 
-        .deployment-preview-floating-dock-icon {
-          width: 38px;
-          height: 38px;
+        .deployment-preview-floating-badge-wrap {
+          min-height: auto;
+          padding: 7px;
         }
       }
 

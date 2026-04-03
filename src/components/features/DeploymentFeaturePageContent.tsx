@@ -30,6 +30,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
+  brandGradients,
   createGlassBorder,
   createGlassShadow,
   createGlassSurface,
@@ -307,7 +308,12 @@ export function DeploymentFeaturePageContent() {
               </span>
               <span style={{ display: "block" }}>
                 <LocalizedText text={deploymentFeature.hero.titleLineTwo} />{" "}
-                <span className="deployment-title-accent">
+                <span
+                  className="deployment-title-accent"
+                  style={{
+                    background: brandGradients.horizontal,
+                  }}
+                >
                   <LocalizedText text={deploymentFeature.hero.titleAccent} />
                 </span>
               </span>
@@ -337,22 +343,24 @@ export function DeploymentFeaturePageContent() {
           >
             {!isMobile ? (
               <div
-                className="deployment-preview-floating-badge deployment-preview-floating-badge-top-right"
+                className="deployment-preview-floating-dock deployment-preview-floating-badge-wrap deployment-preview-floating-badge-top-right"
                 aria-hidden="true"
                 style={{
                   position: "absolute",
-                  top: isTablet ? -24 : -30,
-                  right: isTablet ? -16 : -22,
+                  top: isTablet ? -8 : -10,
+                  right: isTablet ? 8 : 14,
                   zIndex: 4,
                 }}
               >
-                <Image
-                  src={KUBERNETES_BADGE_SRC}
-                  alt=""
-                  width={isTablet ? 62 : 78}
-                  height={isTablet ? 62 : 78}
-                  className="deployment-preview-kubernetes-mark"
-                />
+                <div className="deployment-preview-floating-badge">
+                  <Image
+                    src={KUBERNETES_BADGE_SRC}
+                    alt=""
+                    width={isTablet ? 30 : 34}
+                    height={isTablet ? 30 : 34}
+                    className="deployment-preview-kubernetes-mark"
+                  />
+                </div>
               </div>
             ) : null}
 
@@ -380,15 +388,16 @@ export function DeploymentFeaturePageContent() {
               className="deployment-preview-board"
               style={{
                 position: "relative",
-                borderRadius: isPhone ? 24 : 32,
+                borderRadius: isPhone ? "var(--radius-xl)" : "var(--radius-2xl)",
                 padding: isPhone ? "14px" : isTablet ? "18px" : "22px",
-                border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.12 : 0.22)}`,
-                background: isLightTheme
-                  ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`
-                  : "linear-gradient(180deg, #121212 0%, #090909 100%)",
-                boxShadow: isLightTheme
-                  ? `0 24px 54px ${withThemeOpacity("shadow", 0.08)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}`
-                  : `0 30px 60px ${withThemeOpacity("shadow", 0.22)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}`,
+                border: createGlassBorder(isLightTheme ? 0.08 : 0.14),
+                background: createGlassSurface({
+                  angle: 158,
+                  strongOpacity: isLightTheme ? 0.98 : 0.22,
+                  surfaceOpacity: isLightTheme ? 0.94 : 0.14,
+                  accentOpacity: isLightTheme ? 0.04 : 0.08,
+                }),
+                boxShadow: createGlassShadow(isLightTheme ? 0.08 : 0.18),
               }}
             >
                 <div
@@ -453,9 +462,11 @@ export function DeploymentFeaturePageContent() {
                   position: "relative",
                   aspectRatio: "1440 / 967",
                   minHeight: isPhone ? 228 : undefined,
-                  borderRadius: isPhone ? 20 : 26,
+                  borderRadius: isPhone
+                    ? "calc(var(--radius-xl) - 4px)"
+                    : "calc(var(--radius-2xl) - 6px)",
                   overflow: "hidden",
-                  border: `1px solid ${withThemeOpacity("surface", 0.14)}`,
+                  border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.05 : 0.08)}`,
                   background: isLightTheme ? "#f7f1e8" : "#0b0b0b",
                 }}
               >
