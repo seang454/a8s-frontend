@@ -16,6 +16,7 @@ permissions:
 jobs:
   build:
     name: 🏗️ Build & Push Image
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: GitHub Secrets
@@ -48,7 +49,8 @@ jobs:
     name: 🧪 Lint & Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: build
+    needs: [build]
+    if: always()
     environment: GitHub Secrets
 
     steps:
@@ -72,10 +74,10 @@ jobs:
 
   deploy:
     name: 🚀 Deploy to VM
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.test.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: test
+    needs: [build, test]
     environment:
       name: GitHub Secrets
       url: https://${{ env.DOMAIN }}
@@ -179,8 +181,9 @@ jobs:
     environment: GitHub Secrets
 
     steps:
-      - name: Notify build failure
-        if: needs.build.result == 'failure'
+      # ── MAIN BRANCH ALERTS ──────────────────────────────────────────
+      - name: Notify build failure (main)
+        if: github.ref == 'refs/heads/main' && needs.build.result == 'failure'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -197,8 +200,8 @@ jobs:
             👤 *By:* ${{ github.actor }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      - name: Notify test failure
-        if: needs.build.result == 'success' && needs.test.result == 'failure'
+      - name: Notify test failure (main)
+        if: github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.test.result == 'failure'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -215,7 +218,7 @@ jobs:
             👤 *By:* ${{ github.actor }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      - name: Notify deploy success
+      - name: Notify deploy success (main)
         if: github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
         uses: cbrgm/telegram-github-action@v1
         with:
@@ -233,7 +236,7 @@ jobs:
             👤 *By:* ${{ github.actor }}
             🌐 *URL:* https://${{ env.DOMAIN }}
 
-      - name: Notify deploy failure
+      - name: Notify deploy failure (main)
         if: github.ref == 'refs/heads/main' && needs.deploy.result == 'failure'
         uses: cbrgm/telegram-github-action@v1
         with:
@@ -251,8 +254,9 @@ jobs:
             👤 *By:* ${{ github.actor }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      - name: Notify non-main branch push
-        if: github.ref != 'refs/heads/main' && needs.build.result == 'success' && needs.test.result == 'success'
+      # ── OTHER BRANCH ALERTS ─────────────────────────────────────────
+      - name: Notify test success (non-main)
+        if: github.ref != 'refs/heads/main' && needs.test.result == 'success'
         uses: cbrgm/telegram-github-action@v1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -260,12 +264,29 @@ jobs:
           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
           parse-mode: markdown
           message: |
-            ℹ️ *Push detected on non-deploy branch*
+            ✅ *Tests passed!*
 
             📦 *Repo:* `${{ github.repository }}`
             🌿 *Branch:* `${{ github.ref_name }}`
             🔖 *Commit:* `${{ github.sha }}`
             💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
-            🧪 *Build/Test:* completed
-            🚫 *Deploy:* skipped because only `main` deploys
+            🚫 *Deploy:* skipped (only `main` deploys)
+
+      - name: Notify test failure (non-main)
+        if: github.ref != 'refs/heads/main' && needs.test.result == 'failure'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ❌ *Tests failed!*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message }}
+            👤 *By:* ${{ github.actor }}
+            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
