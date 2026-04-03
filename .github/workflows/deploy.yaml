@@ -7,7 +7,7 @@ on:
 
 env:
   IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend
-  DOMAIN: a8s.cambostack.codes
+  DOMAIN: a8s.cambostack.app
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
@@ -162,7 +162,7 @@ jobs:
                 -d "${DOMAIN_NAME}" \
                 --non-interactive \
                 --agree-tos \
-                -m admin@cambostack.codes \
+                -m admin@cambostack.app \
                 --redirect
             fi
 
