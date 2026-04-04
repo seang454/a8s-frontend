@@ -88,6 +88,11 @@ jobs:
         env:
           IMAGE_TAG: ${{ env.IMAGE }}:${{ github.sha }}
           DOMAIN_NAME: ${{ env.DOMAIN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          KEYCLOAK_URL: ${{ secrets.KEYCLOAK_URL }}
+          KEYCLOAK_REALM: ${{ secrets.KEYCLOAK_REALM }}
+          KEYCLOAK_CLIENT_ID: ${{ secrets.KEYCLOAK_CLIENT_ID }}
+          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
         with:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USER }}
@@ -95,7 +100,7 @@ jobs:
           timeout: 300s
           command_timeout: 10m
           script_stop: true
-          envs: IMAGE_TAG,DOMAIN_NAME
+          envs: IMAGE_TAG,DOMAIN_NAME,BETTER_AUTH_SECRET,KEYCLOAK_URL,KEYCLOAK_REALM,KEYCLOAK_CLIENT_ID,KEYCLOAK_CLIENT_SECRET
           script: |
             set -euo pipefail
 
@@ -119,6 +124,13 @@ jobs:
               --name autonomous-frontend \
               --restart unless-stopped \
               -p 127.0.0.1:3000:3000 \
+              -e BETTER_AUTH_URL="https://${DOMAIN_NAME}" \
+              -e BETTER_AUTH_SECRET="${BETTER_AUTH_SECRET}" \
+              -e AUTH_DATABASE_PATH=".local/auth.db" \
+              -e KEYCLOAK_URL="${KEYCLOAK_URL}" \
+              -e KEYCLOAK_REALM="${KEYCLOAK_REALM}" \
+              -e KEYCLOAK_CLIENT_ID="${KEYCLOAK_CLIENT_ID}" \
+              -e KEYCLOAK_CLIENT_SECRET="${KEYCLOAK_CLIENT_SECRET}" \
               "${IMAGE_TAG}"
 
             echo "=== Cleaning broken nginx files ==="

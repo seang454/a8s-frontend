@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 
 export function createSignInRedirectPath(redirectTo = "/dashboard") {
   const params = new URLSearchParams({
@@ -11,7 +11,7 @@ export function createSignInRedirectPath(redirectTo = "/dashboard") {
 }
 
 export async function getServerSession() {
-  return auth.api.getSession({
+  return getAuth().api.getSession({
     headers: await headers(),
   });
 }

@@ -16,6 +16,7 @@ import {
   Rocket,
   SunMoon,
   Terminal,
+  User,
   X,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
@@ -49,15 +50,27 @@ const featureMenuHashes = new Set([
   "#how-it-works",
 ]);
 
+function getUserInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
+    .slice(0, 2);
+}
+
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [hoveredNavItem, setHoveredNavItem] = useState<string | null>(null);
   const [currentHash, setCurrentHash] = useState("");
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const router = useRouter();
   const [isAuthActionPending, startAuthTransition] = useTransition();
@@ -98,6 +111,35 @@ export function Navbar() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current
+        && !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [profileMenuOpen]);
 
   const useMobileMenu = viewportWidth < 900;
   const useCompactNavbar = viewportWidth < 1160;
@@ -170,6 +212,15 @@ export function Navbar() {
   const dropdownBackdropLayerBackground = isLightTheme
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
     : `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
+  const profileMenuWidth = useCompactNavbar ? 272 : 296;
+  const profileDisplayName = session?.user.name || session?.user.email?.split("@")[0] || "A8S User";
+  const profileEmail = session?.user.email || "Signed in with Keycloak";
+  const profileImage = session?.user.image || null;
+  const profileInitials = getUserInitials(profileDisplayName) || "A8";
+  const profileChipBackground = isLightTheme
+    ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surface", 0.94)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`
+    : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`;
+  const profileChipBorder = withBrandOpacity("primary", isLightTheme ? 0.28 : 0.22);
 
   const openMenu = (label: string) => {
     if (closeDropdownTimerRef.current !== null) {
@@ -258,16 +309,25 @@ export function Navbar() {
 
   const handleProjectNavigation = () => {
     setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
     router.push("/dashboard");
   };
 
+  const handleProfileNavigation = () => {
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+    router.push("/profile");
+  };
+
   const handleSignIn = (callbackURL = "/dashboard") => {
+    setProfileMenuOpen(false);
     startAuthTransition(async () => {
       await signInWithKeycloak(callbackURL);
     });
   };
 
   const handleSignOut = () => {
+    setProfileMenuOpen(false);
     startAuthTransition(async () => {
       await authClient.signOut({
         fetchOptions: {
@@ -741,6 +801,284 @@ export function Navbar() {
     </div>
   );
 
+  const renderProfileMenu = () => (
+    <div
+      ref={profileMenuRef}
+      style={{
+        position: "relative",
+      }}
+    >
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={profileMenuOpen}
+        aria-label={`${profileDisplayName} account menu`}
+        onClick={() => {
+          setOpenDropdown(null);
+          setProfileMenuOpen((current) => !current);
+        }}
+        disabled={isAuthBusy}
+        style={{
+          width: 42,
+          height: 42,
+          padding: 0,
+          borderRadius: 999,
+          border: `1px solid ${profileChipBorder}`,
+          background: profileChipBackground,
+          color: isLightTheme ? themeColors.text : "#ffffff",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: isAuthBusy ? "wait" : "pointer",
+          boxShadow: isLightTheme
+            ? `0 10px 22px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
+            : `0 10px 24px ${withThemeOpacity("shadow", 0.16)}, inset 0 1px 0 rgb(255 255 255 / 0.06)`,
+          transition:
+            "transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease",
+          opacity: isAuthBusy ? 0.84 : 1,
+        }}
+        onMouseEnter={(event) => {
+          if (isAuthBusy) {
+            return;
+          }
+
+          event.currentTarget.style.transform = "translateY(-1px)";
+          event.currentTarget.style.borderColor = withBrandOpacity("primary", 0.42);
+          event.currentTarget.style.boxShadow = isLightTheme
+            ? `0 12px 24px ${withThemeOpacity("shadow", 0.1)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
+            : `0 12px 26px ${withThemeOpacity("shadow", 0.18)}, inset 0 1px 0 rgb(255 255 255 / 0.06)`;
+        }}
+        onMouseLeave={(event) => {
+          event.currentTarget.style.transform = "translateY(0)";
+          event.currentTarget.style.borderColor = profileChipBorder;
+          event.currentTarget.style.boxShadow = isLightTheme
+            ? `0 10px 22px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
+            : `0 10px 24px ${withThemeOpacity("shadow", 0.16)}, inset 0 1px 0 rgb(255 255 255 / 0.06)`;
+        }}
+      >
+        <span
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 999,
+            display: "grid",
+            placeItems: "center",
+            overflow: "hidden",
+            flexShrink: 0,
+            backgroundImage: profileImage
+              ? `url(${profileImage})`
+              : `linear-gradient(135deg, ${brandColors.primary}, ${brandColors.secondary})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            color: "#ffffff",
+            ...typography.caption,
+            fontWeight: fontWeights.bold,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+          }}
+        >
+          {profileImage ? null : profileInitials}
+        </span>
+      </button>
+
+      <div
+        style={{
+          position: "absolute",
+          top: "calc(100% + 12px)",
+          right: 0,
+          width: profileMenuWidth,
+          transform: profileMenuOpen
+            ? "translateY(0) scale(1)"
+            : "translateY(10px) scale(0.97)",
+          opacity: profileMenuOpen ? 1 : 0,
+          pointerEvents: profileMenuOpen ? "auto" : "none",
+          padding: 8,
+          borderRadius: "var(--radius-2xl)",
+          background: dropdownGlassBackground,
+          backdropFilter: dropdownGlassBlur,
+          WebkitBackdropFilter: dropdownGlassBlur,
+          border: `1px solid ${navBrandBorder}`,
+          boxShadow:
+            `0 16px 34px ${withThemeOpacity("shadow", isLightTheme ? 0.12 : 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, ${navInsetHighlight}`,
+          transition:
+            "opacity 0.24s cubic-bezier(.22, 1, .36, 1), transform 0.24s cubic-bezier(.22, 1, .36, 1)",
+          zIndex: 30,
+          overflow: "hidden",
+          isolation: "isolate",
+          transformOrigin: "top right",
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: "var(--radius-2xl)",
+            pointerEvents: "none",
+            background: dropdownBackdropLayerBackground,
+            backdropFilter: dropdownGlassBlur,
+            WebkitBackdropFilter: dropdownGlassBlur,
+          }}
+        />
+        <div
+          style={{
+            position: "relative",
+            display: "grid",
+            gap: 14,
+            padding: "14px 14px 16px",
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "auto minmax(0, 1fr)",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <span
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 999,
+                display: "grid",
+                placeItems: "center",
+                overflow: "hidden",
+                flexShrink: 0,
+                backgroundImage: profileImage
+                  ? `url(${profileImage})`
+                  : `linear-gradient(135deg, ${brandColors.primary}, ${brandColors.secondary})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                color: "#ffffff",
+                ...typography.bodyStrong,
+                fontWeight: fontWeights.bold,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                boxShadow: `0 10px 20px ${withBrandOpacity("primary", 0.16)}`,
+              }}
+            >
+              {profileImage ? null : profileInitials}
+            </span>
+            <div style={{ minWidth: 0, display: "grid", gap: 3 }}>
+              <p
+                style={{
+                  ...typography.bodyStrong,
+                  margin: 0,
+                  color: isLightTheme ? themeColors.text : "#ffffff",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {profileDisplayName}
+              </p>
+              <p
+                style={{
+                  ...typography.caption,
+                  margin: 0,
+                  color: navMutedTextColor,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {profileEmail}
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gap: 10,
+            }}
+          >
+            <button
+              type="button"
+              onClick={handleProjectNavigation}
+              style={{
+                minHeight: 44,
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
+                background: isLightTheme
+                  ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
+                  : withThemeOpacity("surface", 0.18),
+                color: isLightTheme ? themeColors.text : "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 12,
+                cursor: "pointer",
+                ...typography.button,
+                fontSize: 13,
+                textAlign: "left",
+              }}
+            >
+              <LayoutDashboard size={16} color={brandColors.primary} />
+              <LocalizedText text={messages.navbar.project} />
+            </button>
+            <button
+              type="button"
+              onClick={handleProfileNavigation}
+              style={{
+                minHeight: 44,
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
+                background: isLightTheme
+                  ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
+                  : withThemeOpacity("surface", 0.18),
+                color: isLightTheme ? themeColors.text : "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 12,
+                cursor: "pointer",
+                ...typography.button,
+                fontSize: 13,
+                textAlign: "left",
+              }}
+            >
+              <User size={16} color={brandColors.primary} />
+              <LocalizedText text={messages.navbar.profile} />
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isAuthBusy}
+              style={{
+                minHeight: 44,
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: "none",
+                background: brandGradients.diagonal,
+                color: "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 12,
+                cursor: isAuthBusy ? "wait" : "pointer",
+                opacity: isAuthBusy ? 0.84 : 1,
+                ...typography.button,
+                fontSize: 13,
+                boxShadow: `0 10px 22px ${withBrandOpacity("primary", 0.18)}`,
+              }}
+            >
+              {isAuthBusy ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <LogOut size={16} />
+              )}
+              <LocalizedText text={messages.navbar.signOut} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   const renderMobileMenu = () => (
     <div
       style={{
@@ -892,78 +1230,211 @@ export function Navbar() {
         );
       })}
 
+      {isAuthenticated ? (
+        <div
+          style={{
+            display: "grid",
+            gap: 12,
+            marginTop: 4,
+            padding: "14px",
+            borderRadius: "var(--radius-xl)",
+            border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
+            background: isLightTheme
+              ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
+              : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surface", 0.18)} 100%)`,
+            boxShadow: isLightTheme
+              ? `0 12px 24px ${withThemeOpacity("shadow", 0.08)}`
+              : `0 12px 26px ${withThemeOpacity("shadow", 0.16)}`,
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "auto minmax(0, 1fr)",
+              gap: 12,
+              alignItems: "center",
+            }}
+          >
+            <span
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 999,
+                display: "grid",
+                placeItems: "center",
+                overflow: "hidden",
+                backgroundImage: profileImage
+                  ? `url(${profileImage})`
+                  : `linear-gradient(135deg, ${brandColors.primary}, ${brandColors.secondary})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                color: "#ffffff",
+                ...typography.bodyStrong,
+                fontWeight: fontWeights.bold,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+              }}
+            >
+              {profileImage ? null : profileInitials}
+            </span>
+            <div style={{ minWidth: 0, display: "grid", gap: 2 }}>
+              <p
+                style={{
+                  ...typography.bodyStrong,
+                  margin: 0,
+                  color: isLightTheme ? themeColors.text : "#ffffff",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {profileDisplayName}
+              </p>
+              <p
+                style={{
+                  ...typography.caption,
+                  margin: 0,
+                  color: navMutedTextColor,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {profileEmail}
+              </p>
+            </div>
+          </div>
+
           <div
             style={{
               display: "grid",
               gap: 10,
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              marginTop: 4,
             }}
           >
-        <button
-          type="button"
-          onClick={() =>
-            isAuthenticated ? handleProjectNavigation() : handleSignIn("/dashboard")
-          }
-          disabled={isAuthBusy}
+            <button
+              type="button"
+              onClick={handleProjectNavigation}
+              style={{
+                ...baseMobilePanelButtonStyle,
+                minHeight: 44,
+                justifyContent: "center",
+                gap: 8,
+                color: brandColors.primary,
+              }}
+            >
+              <LayoutDashboard size={16} />
+              <LocalizedText text={messages.navbar.project} />
+            </button>
+            <button
+              type="button"
+              onClick={handleProfileNavigation}
+              style={{
+                ...baseMobilePanelButtonStyle,
+                minHeight: 44,
+                justifyContent: "center",
+                gap: 8,
+                color: brandColors.primary,
+              }}
+            >
+              <User size={16} />
+              <LocalizedText text={messages.navbar.profile} />
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isAuthBusy}
+              style={{
+                minHeight: 44,
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: "none",
+                background: brandGradients.diagonal,
+                color: "#ffffff",
+                ...typography.button,
+                fontSize: 13,
+                lineHeight: 1.1,
+                fontWeight: fontWeights.bold,
+                cursor: isAuthBusy ? "wait" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                opacity: isAuthBusy ? 0.84 : 1,
+              }}
+            >
+              {isAuthBusy ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <LogOut size={16} />
+              )}
+              <LocalizedText text={messages.navbar.signOut} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
           style={{
-            minHeight: 44,
-            padding: "0 14px",
-            borderRadius: "var(--radius-lg)",
-            border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
-            background: isLightTheme
-              ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
-              : withThemeOpacity("surface", 0.18),
-            color: brandColors.primary,
-            ...typography.button,
-            fontSize: 13,
-            lineHeight: 1.1,
-            cursor: isAuthBusy ? "wait" : "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            opacity: isAuthBusy ? 0.84 : 1,
+            display: "grid",
+            gap: 10,
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            marginTop: 4,
           }}
         >
-          {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
-          <LocalizedText
-            text={isAuthenticated ? messages.navbar.project : messages.navbar.signIn}
-          />
-        </button>
-        <button
-          type="button"
-          onClick={() => (isAuthenticated ? handleSignOut() : handleSignIn("/dashboard"))}
-          disabled={isAuthBusy}
-          style={{
-            minHeight: 44,
-            padding: "0 14px",
-            borderRadius: "var(--radius-lg)",
-            border: "none",
-            background: brandGradients.diagonal,
-            color: "#ffffff",
-            ...typography.button,
-            fontSize: 13,
-            lineHeight: 1.1,
-            fontWeight: fontWeights.bold,
-            cursor: isAuthBusy ? "wait" : "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            opacity: isAuthBusy ? 0.84 : 1,
-          }}
-        >
-          {isAuthBusy ? (
-            <LoaderCircle size={16} className="animate-spin" />
-          ) : isAuthenticated ? (
-            <LogOut size={16} />
-          ) : null}
-          <LocalizedText
-            text={isAuthenticated ? messages.navbar.signOut : messages.navbar.getStarted}
-          />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => handleSignIn("/dashboard")}
+            disabled={isAuthBusy}
+            style={{
+              minHeight: 44,
+              padding: "0 14px",
+              borderRadius: "var(--radius-lg)",
+              border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
+              background: isLightTheme
+                ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
+                : withThemeOpacity("surface", 0.18),
+              color: brandColors.primary,
+              ...typography.button,
+              fontSize: 13,
+              lineHeight: 1.1,
+              cursor: isAuthBusy ? "wait" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              opacity: isAuthBusy ? 0.84 : 1,
+            }}
+          >
+            {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
+            <LocalizedText text={messages.navbar.signIn} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSignIn("/dashboard")}
+            disabled={isAuthBusy}
+            style={{
+              minHeight: 44,
+              padding: "0 14px",
+              borderRadius: "var(--radius-lg)",
+              border: "none",
+              background: brandGradients.diagonal,
+              color: "#ffffff",
+              ...typography.button,
+              fontSize: 13,
+              lineHeight: 1.1,
+              fontWeight: fontWeights.bold,
+              cursor: isAuthBusy ? "wait" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              opacity: isAuthBusy ? 0.84 : 1,
+            }}
+          >
+            {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
+            <LocalizedText text={messages.navbar.getStarted} />
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -1121,12 +1592,12 @@ export function Navbar() {
 
             {showLanguage ? renderLanguageSwitcher() : null}
 
-            {showSecondaryAuthAction ? (
+            {!useMobileMenu && isAuthenticated ? renderProfileMenu() : null}
+
+            {showSecondaryAuthAction && !isAuthenticated ? (
               <button
                 type="button"
-                onClick={() =>
-                  isAuthenticated ? handleProjectNavigation() : handleSignIn("/dashboard")
-                }
+                onClick={() => handleSignIn("/dashboard")}
                 disabled={isAuthBusy}
                 style={{
                   minHeight: 40,
@@ -1178,19 +1649,15 @@ export function Navbar() {
               >
                 {isAuthBusy ? (
                   <LoaderCircle size={16} className="animate-spin" />
-                ) : isAuthenticated ? (
-                  <LayoutDashboard size={16} />
                 ) : null}
-                <LocalizedText
-                  text={isAuthenticated ? messages.navbar.project : messages.navbar.signIn}
-                />
+                <LocalizedText text={messages.navbar.signIn} />
               </button>
             ) : null}
 
-            {!useMobileMenu ? (
+            {!useMobileMenu && !isAuthenticated ? (
               <button
                 type="button"
-                onClick={() => (isAuthenticated ? handleSignOut() : handleSignIn("/dashboard"))}
+                onClick={() => handleSignIn("/dashboard")}
                 disabled={isAuthBusy}
                 style={{
                   minHeight: 40,
@@ -1229,14 +1696,12 @@ export function Navbar() {
               >
                 {isAuthBusy ? (
                   <LoaderCircle size={16} className="animate-spin" />
-                ) : isAuthenticated ? (
-                  <LogOut size={16} />
                 ) : null}
-                <LocalizedText
-                  text={isAuthenticated ? messages.navbar.signOut : messages.navbar.getStarted}
-                />
+                <LocalizedText text={messages.navbar.getStarted} />
               </button>
-            ) : (
+            ) : null}
+
+            {useMobileMenu ? (
               <button
                 type="button"
                 aria-label={
@@ -1245,7 +1710,10 @@ export function Navbar() {
                     : messages.navbar.openMenu
                 }
                 aria-expanded={mobileMenuOpen}
-                onClick={() => setMobileMenuOpen((current) => !current)}
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setMobileMenuOpen((current) => !current);
+                }}
                 style={{
                   width: navbarControlSize,
                   height: navbarControlSize,
@@ -1263,7 +1731,7 @@ export function Navbar() {
               >
                 {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 

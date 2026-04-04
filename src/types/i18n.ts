@@ -39,6 +39,7 @@ type SiteMessages = {
     signIn: string;
     getStarted: string;
     project: string;
+    profile: string;
     signOut: string;
     allFeatures: string;
     openMenu: string;
