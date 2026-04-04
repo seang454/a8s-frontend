@@ -1,0 +1,183 @@
+{
+  "hero": {
+    "badge": "Coming Soon — Private Preview",
+    "previewNote": "CLI is still in development and not released publicly yet. This page previews the planned experience.",
+    "titleLineOne": "Build",
+    "titleLineTwo": "Debug",
+    "titleAccent": "& Deploy Application.",
+    "description": "Run the full A8S workflow from your terminal with one clean CLI for authentication, setup, secrets, logs, rollout tracking, and instant recovery.",
+    "primaryCta": "Request Early Access",
+    "secondaryCta": "View Preview Docs",
+    "commandHint": "$ a8s cli --coming-soon",
+    "terminalWindowTitle": "macmini - zsh - 120x30",
+    "terminalStatus": "preview build",
+    "terminalLines": [
+      "Autonomous CLI v1.0.0-preview",
+      "Environment : Production",
+      "User        : dev@autonomous",
+      "Cluster     : connected",
+      "__DIVIDER__",
+      "Tips:",
+      "  - type 'help' to see commands",
+      "  - type 'deploy' to deploy your app",
+      "  - type 'exit' to quit",
+      "Autonomous CLI - DevOps Platform",
+      "Type 'help' to get started.",
+      "",
+      "A8S > help",
+      "",
+      "Commands:",
+      "  deploy   -> Deploy your app",
+      "  status   -> System status",
+      "  logs     -> View logs",
+      "  exit     -> Quit",
+      "",
+      "A8S > deploy",
+      "Running preview deployment simulation...",
+      "Progress: 100%",
+      "Preview session complete."
+    ]
+  },
+  "commands": {
+    "titleLineOne": "Every command you",
+    "titleLineTwo": "need to ship faster",
+    "description": "Authenticate, bootstrap, inspect, and release from one operator-friendly command surface.",
+    "items": {
+      "deploy": {
+        "label": "deploy",
+        "navSummary": "Build & Release",
+        "title": "a8s deploy",
+        "description": "Build or select a version and ship it to the chosen environment with rollout feedback directly in the terminal.",
+        "command": "a8s deploy --env prod --follow",
+        "terminalLabel": "live deployment output",
+        "terminalLines": [
+          "$ a8s deploy --env prod --follow",
+          "● selecting artifact :: api-service:1.9.4",
+          "● applying release :: namespace/team-prod",
+          "● rollout watch :: deployment/api-service",
+          "✔ service healthy :: 3/3 replicas ready"
+        ],
+        "tags": ["--env prod", "--follow", "rollback ready"]
+      },
+      "logs": {
+        "label": "logs",
+        "navSummary": "Tail live output",
+        "title": "a8s logs",
+        "description": "Tail application output, inspect failures, and keep one live stream connected without leaving your release flow.",
+        "command": "a8s logs api-service --env prod --follow",
+        "terminalLabel": "live service output",
+        "terminalLines": [
+          "$ a8s logs api-service --env prod --follow",
+          "api-service 14:12:03 route=/health status=200 latency=18ms",
+          "api-service 14:12:04 route=/v1/users status=200 latency=42ms",
+          "api-service 14:12:05 cache_hit=true request_id=req-7812",
+          "● stream connected :: prod / api-service"
+        ],
+        "tags": ["service filter", "tail mode", "live stream"]
+      },
+      "secrets": {
+        "label": "secrets",
+        "navSummary": "Env management",
+        "title": "a8s secrets",
+        "description": "Sync runtime secrets into the platform with one command and keep the deployment context ready for the next release.",
+        "command": "a8s secrets sync --env prod",
+        "terminalLabel": "secret sync report",
+        "terminalLines": [
+          "$ a8s secrets sync --env prod",
+          "● source loaded :: .env.prod",
+          "● encrypting values :: vault transit",
+          "✔ 8 secrets updated :: namespace/team-prod",
+          "✔ deployment references refreshed"
+        ],
+        "tags": ["vault", "sync", "runtime env"]
+      },
+      "services": {
+        "label": "services",
+        "navSummary": "Service inventory",
+        "title": "a8s services",
+        "description": "Inspect the release surface for the current project, review services, and confirm what is exposed before shipping changes.",
+        "command": "a8s services list --env prod",
+        "terminalLabel": "service inventory",
+        "terminalLines": [
+          "$ a8s services list --env prod",
+          "frontend        ready   2/2   public",
+          "api-service     ready   3/3   internal",
+          "worker          ready   1/1   queue",
+          "● ingress routes :: 4 active"
+        ],
+        "tags": ["inventory", "routes", "health view"]
+      },
+      "rollback": {
+        "label": "rollback",
+        "navSummary": "Restore release",
+        "title": "a8s rollback",
+        "description": "Recover quickly by promoting a previous known-good version without rebuilding or reconnecting extra tools.",
+        "command": "a8s rollback api-service --to v1.9.2",
+        "terminalLabel": "rollback execution",
+        "terminalLines": [
+          "$ a8s rollback api-service --to v1.9.2",
+          "● previous tag found :: v1.9.2",
+          "● switching release target :: deployment/api-service",
+          "✔ rollout restored :: traffic healthy",
+          "✔ release history updated"
+        ],
+        "tags": ["no rebuild", "restore fast", "history tracked"]
+      },
+      "status": {
+        "label": "status",
+        "navSummary": "Health overview",
+        "title": "a8s status",
+        "description": "Read the current service state, rollout health, image digest, and performance summary from one compact command.",
+        "command": "a8s status api-service --env prod",
+        "terminalLabel": "status snapshot",
+        "terminalLines": [
+          "$ a8s status api-service --env prod",
+          "service   :: api-service",
+          "rollout   :: healthy",
+          "image     :: sha256:91af...f3c2",
+          "latency   :: p95 84ms"
+        ],
+        "tags": ["health", "digest", "latency"]
+      }
+    }
+  },
+  "steps": {
+    "titleLineOne": "From commit to production",
+    "titleLineTwo": "in four steps",
+    "description": "A8S turns the daily release flow into a short CLI path your team can repeat with confidence.",
+    "items": {
+      "authenticate": {
+        "title": "Authenticate",
+        "description": "Connect the workspace and load the correct project context before changing the release state.",
+        "commandLines": [
+          "$ a8s auth login",
+          "$ a8s use team-prod"
+        ]
+      },
+      "initialize": {
+        "title": "Initialize App",
+        "description": "Bootstrap the app configuration, runtime defaults, and generated project files from the CLI.",
+        "commandLines": [
+          "$ a8s init api-service",
+          "$ a8s services list"
+        ]
+      },
+      "secrets": {
+        "title": "Set Secrets",
+        "description": "Push environment values and make sure deployments have the runtime configuration they need.",
+        "commandLines": [
+          "$ a8s secrets sync",
+          "$ a8s status api-service"
+        ]
+      },
+      "deploy": {
+        "title": "Deploy & Monitor",
+        "description": "Release the app, watch rollout progress, and keep the log stream nearby until the service is healthy.",
+        "commandLines": [
+          "$ a8s deploy --follow",
+          "$ a8s logs api-service --follow"
+        ]
+      }
+    }
+  }
+}

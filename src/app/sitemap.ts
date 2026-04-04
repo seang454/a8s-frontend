@@ -41,5 +41,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.87,
     },
+    {
+      url: `${SITE_ORIGIN}/features/cli-features`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.86,
+    },
   ];
 }

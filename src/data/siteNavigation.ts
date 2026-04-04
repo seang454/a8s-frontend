@@ -19,7 +19,7 @@ const siteNavigationConfig = {
         },
         {
           key: "cli",
-          href: "/home#how-it-works",
+          href: "/features/cli-features",
           icon: "cli",
         },
         {
