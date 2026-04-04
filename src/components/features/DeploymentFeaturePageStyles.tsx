@@ -809,6 +809,73 @@ export function DeploymentFeaturePageStyles() {
         display: none;
       }
 
+      html[data-theme="light"] .deployment-preview-shell::before {
+        background:
+          radial-gradient(circle at 12% 18%, rgb(var(--brand-primary-rgb) / .12) 0%, transparent 24%),
+          radial-gradient(circle at 88% 12%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 22%);
+        opacity: .72;
+      }
+
+      html[data-theme="light"] .deployment-preview-board::before {
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .34) 0%, transparent 18%, transparent 76%, rgb(255 255 255 / .14) 100%),
+          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 28%),
+          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .06) 0%, transparent 26%);
+      }
+
+      html[data-theme="light"] .deployment-preview-board::after {
+        background:
+          radial-gradient(circle at 72% 22%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 22%),
+          linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 16%);
+        opacity: .62;
+      }
+
+      html[data-theme="light"] .deployment-preview-floating-badge,
+      html[data-theme="light"] .deployment-preview-floating-dock-icon {
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .88) 0%, rgb(248 240 232 / .64) 100%);
+        border-color: rgb(var(--brand-primary-rgb) / .08);
+        color: var(--app-text);
+        box-shadow:
+          inset 0 0 0 1px rgb(255 255 255 / .38),
+          0 8px 12px rgb(var(--app-shadow-rgb) / .06);
+      }
+
+      html[data-theme="light"] .deployment-preview-floating-dock {
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .78) 0%, rgb(255 248 241 / .54) 100%),
+          radial-gradient(circle at 0% 0%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 40%),
+          radial-gradient(circle at 100% 100%, rgb(var(--brand-secondary-rgb) / .05) 0%, transparent 34%);
+        border-color: rgb(255 255 255 / .58);
+        box-shadow:
+          0 10px 20px rgb(var(--app-shadow-rgb) / .07),
+          inset 0 1px 0 rgb(255 255 255 / .66);
+      }
+
+      html[data-theme="light"] .deployment-preview-image-frame {
+        box-shadow:
+          inset 0 0 0 1px rgb(255 255 255 / .2),
+          0 10px 18px rgb(var(--app-shadow-rgb) / .08);
+      }
+
+      html[data-theme="light"] .deployment-log-window::before {
+        opacity: .2;
+      }
+
+      html[data-theme="light"] .deployment-dark-panel::before {
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / .2) 0%, transparent 18%),
+          radial-gradient(circle at 82% 20%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 24%);
+        opacity: .52;
+      }
+
+      html[data-theme="light"] .deployment-step-card::before {
+        background:
+          radial-gradient(circle at 50% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 36%),
+          linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 24%);
+        opacity: .58;
+      }
+
       .deployment-mini-mascot {
         pointer-events: auto;
       }

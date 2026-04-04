@@ -32,14 +32,133 @@
   "scans": {
     "titleLineOne": "Trivy scans.",
     "titleLineTwo": "CVE data ពិតប្រាកដ។",
-    "description": "មើល Harbor stream scan results ភ្លាមៗនៅពេល artifact មកដល់។ ក្រុមរបស់អ្នកទទួលបាន CVE findings, policy outcomes និង delivery signals ដោយមិនចាំបាច់ចេញពី registry view។",
+    "subtitle": "រាល់ image ទទួលបាន Trivy scan ពេញលេញនៅពេល push",
+    "description": "លទ្ធផលត្រូវបានបំបែកតាម severity, package, fixed version និង CVSS score។ ការ block តាម policy ជួយទប់ស្កាត់ image ដែលមានហានិភ័យមិនឱ្យឡើងដល់ production ដោយស្វ័យប្រវត្តិ។",
     "points": [
-      "Stream registry scan events ភ្លាមៗ។",
-      "មើល severity summary ជាមួយ policy decision។",
-      "ផ្ញើ scan-complete events ទៅ chat ឬ pipeline របស់អ្នក។"
+      "Language runtimes: Go, Node.js, Python, Java, Ruby",
+      "មាន CVSS scores, NVD references និង fix versions",
+      "Rescan តាមកាលវិភាគនៅពេល CVE ថ្មីត្រូវបានបោះពុម្ព",
+      "Block deploy ប្រសិនបើ severity \u2265 CRITICAL ឬ HIGH"
     ],
-    "windowTitle": "harbor-scan-stream",
-    "streamLabel": "Live scan"
+    "windowTitle": "team-prod / api-service:v1.9.3 - Scan Report",
+    "generatedAt": "Trivy \u00b7 2026-03-29 04:12 UTC"
+  },
+  "versioning": {
+    "title": "Version history ដែលត្រៀមសម្រាប់ rollback ជានិច្ច",
+    "description": "រាល់ build ត្រូវបានរក្សាទុកជា Docker image ដែលមាន tag នៅក្នុង Harbor ដូច្នេះក្រុមអាចមើល image history, ពិនិត្យ metadata និងយក release ចាស់មកវិញដោយមិនចាំបាច់ rebuild ។",
+    "bodyTitle": "Browse images តាមរបៀបដែលអ្នក deploy ពួកវា",
+    "bodyDescription": "Artifact នីមួយៗនៅតែមាន tag, digest, size និង publish time របស់វា។ វាជួយឱ្យ image browsing, history visibility និង rollback readiness ស្ថិតនៅកន្លែងតែមួយ ជំនួសឱ្យបែកចេញទៅក្នុង CI logs។",
+    "points": [
+      "រាល់ build បង្កើត Docker image មាន version ហើយរក្សាទុកនៅ Harbor។",
+      "Tags ដូចជា semantic version និង commit hash មើលឃើញបានក្នុង history តែមួយ។",
+      "Users អាចបើក dashboard ហើយពិនិត្យ image metadata មុនពេលជ្រើស release។",
+      "Versions ចាស់ៗនៅតែមាន ដូច្នេះ rollback អាចប្រើ stored image ភ្លាមៗ។"
+    ],
+    "browserTitle": "Repository versions",
+    "browserSubtitle": "team-prod / api-service",
+    "rows": [
+      {
+        "tag": "v1.9.3",
+        "digest": "sha256:9a1f...f3c2",
+        "time": "2 នាទីមុន",
+        "size": "184 MB",
+        "status": "Ready"
+      },
+      {
+        "tag": "v1.9.2",
+        "digest": "sha256:71bc...8fd4",
+        "time": "1 ថ្ងៃមុន",
+        "size": "183 MB",
+        "status": "Rollback"
+      },
+      {
+        "tag": "main-3ed5148",
+        "digest": "sha256:1ce0...4ad8",
+        "time": "3 ថ្ងៃមុន",
+        "size": "183 MB",
+        "status": "History"
+      },
+      {
+        "tag": "release-2026-03-22",
+        "digest": "sha256:4f2d...9d6a",
+        "time": "12 ថ្ងៃមុន",
+        "size": "182 MB",
+        "status": "Archive"
+      }
+    ]
+  },
+  "deployment": {
+    "title": "Deploy ឬ rollback ដោយផ្ទាល់ពី stored artifacts",
+    "description": "Image ដែលបានរក្សាទុកណាមួយអាចត្រូវបានជ្រើសសម្រាប់ deployment ដោយមិនចាំបាច់ rebuild ហើយ history ដដែលនោះផ្តល់ rollback លឿននៅពេលត្រូវយក version មុនមកវិញ។",
+    "cards": {
+      "deploy": {
+        "badge": "No rebuild",
+        "title": "Deploy from artifact",
+        "description": "ជ្រើស image tag ដែលមានស្រាប់ពី registry ហើយ deploy វាភ្លាមៗតាម release flow។"
+      },
+      "rollback": {
+        "badge": "Instant restore",
+        "title": "Rollback support",
+        "description": "Images ចាស់នៅតែមានសម្រាប់ rollback លឿន ដូច្នេះ releases អាច recover ដោយមិនចាំបាច់ build ថ្មី។"
+      },
+      "external": {
+        "badge": "Bring your own registry",
+        "title": "External registry support",
+        "description": "ភ្ជាប់ registry ផ្សេងទៀតជាមួយ URL, username និង token ដើម្បីឱ្យ A8S អាច push និង pull images ទៅទីនោះបាន។"
+      }
+    },
+    "flowSteps": [
+      "Scan image",
+      "Store version",
+      "Deploy tag",
+      "Rollback release"
+    ]
+  },
+  "integrations": {
+    "title": "External registry links, Helm charts និង metadata ដែលភ្ជាប់ជាមួយ artifact",
+    "description": "Artifact management មិនមែនមានតែ image storage ទេ។ A8S អាចភ្ជាប់ external registries, រក្សា Helm charts ជា artifacts និងរក្សា build និង deployment context ដែលភ្ជាប់ទៅនឹង version នីមួយៗ។",
+    "panels": {
+      "registry": {
+        "title": "External registries និង Helm charts នៅជិត release ជានិច្ច",
+        "description": "ក្រុមអាចភ្ជាប់ private registry ជាមួយ credentials រួច push ឬ pull images ខណៈដែល Helm charts ត្រូវបានរក្សាទុកជា versioned artifacts សម្រាប់ GitOps-friendly delivery។",
+        "points": [
+          "ផ្តល់ registry URL, username និង token ដោយសុវត្ថិភាព។",
+          "Push និង pull images ពី external registries ដោយមិនប្តូរ release flow។",
+          "រក្សាទុក Helm charts ជា artifacts សម្រាប់ GitOps deployment និង versioned infrastructure។"
+        ]
+      },
+      "metadata": {
+        "title": "Metadata នៅជាប់ជាមួយ artifact នីមួយៗ",
+        "description": "Stored image នីមួយៗរក្សាទុក version tag, build details និង associated deployment context ដូច្នេះក្រុមអាចតាមដានថា image ណាត្រូវបាន release និងប្រើនៅទីណា។",
+        "points": [
+          "Version tags និង digests មើលឃើញបានតាម image នីមួយៗ។",
+          "Build info ភ្ជាប់ artifact ទៅ pipeline output ។",
+          "Associated deployment records បង្ហាញ runtime destination ជាក់លាក់។"
+        ]
+      }
+    },
+    "credentials": {
+      "registryUrlLabel": "Registry URL",
+      "registryUrlValue": "registry.team.example.com",
+      "usernameLabel": "Username",
+      "usernameValue": "svc_artifact",
+      "tokenLabel": "Token",
+      "tokenValue": "••••••••••••"
+    },
+    "metadataRows": [
+      {
+        "label": "Version tag",
+        "value": "v1.9.3 + commit 3ed5148"
+      },
+      {
+        "label": "Build info",
+        "value": "Jenkins #184 · main branch"
+      },
+      {
+        "label": "Associated deployment",
+        "value": "team-prod / api-service"
+      }
+    ]
   },
   "rbac": {
     "title": "Project-level RBAC",
@@ -69,46 +188,39 @@
       "description": "ទិដ្ឋភាពរហ័សសម្រាប់សកម្មភាពទូទៅដែល role នីមួយៗអាចធ្វើបានក្នុង registry។",
       "actionHeader": "Action",
       "roleHeaders": {
-        "developer": "Developer",
-        "maintainer": "Maintainer",
-        "owner": "Owner"
+        "user": "User",
+        "admin": "Admin"
       },
       "rows": [
         {
           "action": "Pull artifacts",
-          "developer": "បាន",
-          "maintainer": "បាន",
-          "owner": "បាន"
+          "user": "បាន",
+          "admin": "បាន"
         },
         {
           "action": "Push new tags",
-          "developer": "បាន",
-          "maintainer": "បាន",
-          "owner": "បាន"
+          "user": "បាន",
+          "admin": "បាន"
         },
         {
           "action": "Trigger scans",
-          "developer": "បាន",
-          "maintainer": "បាន",
-          "owner": "បាន"
+          "user": "បាន",
+          "admin": "បាន"
         },
         {
           "action": "Edit webhooks",
-          "developer": "មិនបាន",
-          "maintainer": "បាន",
-          "owner": "បាន"
+          "user": "មិនបាន",
+          "admin": "បាន"
         },
         {
           "action": "Change retention policy",
-          "developer": "មិនបាន",
-          "maintainer": "បាន",
-          "owner": "បាន"
+          "user": "មិនបាន",
+          "admin": "បាន"
         },
         {
           "action": "Delete immutable tags",
-          "developer": "មិនបាន",
-          "maintainer": "មិនបាន",
-          "owner": "បាន"
+          "user": "មិនបាន",
+          "admin": "បាន"
         }
       ]
     }

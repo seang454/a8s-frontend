@@ -1,9 +1,42 @@
 import type {
   ArtifactFeatureBenefitKey,
+  ArtifactFeatureDeployCardKey,
+  ArtifactFeatureIntegrationsPanelKey,
 } from "@/types/artifactFeature";
 
 type ArtifactFeatureBenefitMeta = {
   key: ArtifactFeatureBenefitKey;
+  accent: string;
+};
+
+type ArtifactFeatureScanSeverityMeta = {
+  label: string;
+  count: string;
+  accent: string;
+};
+
+type ArtifactFeatureScanReportRow = {
+  cve: string;
+  packageName: string;
+  severity: string;
+  score: string;
+  accent: string;
+};
+
+type ArtifactFeatureDeployCardMeta = {
+  key: ArtifactFeatureDeployCardKey;
+  accent: string;
+};
+
+type ArtifactFeatureIntegrationsPanelMeta = {
+  key: ArtifactFeatureIntegrationsPanelKey;
+  accent: string;
+};
+
+type ArtifactFeatureRegistryTarget = {
+  label: string;
+  location: string;
+  status: string;
   accent: string;
 };
 
@@ -33,6 +66,38 @@ const artifactFeatureBenefitMeta: ArtifactFeatureBenefitMeta[] = [
   { key: "audit", accent: "#f59e0b" },
 ];
 
+const artifactFeatureDeployCardMeta: ArtifactFeatureDeployCardMeta[] = [
+  { key: "deploy", accent: "#ff6a22" },
+  { key: "rollback", accent: "#fb7185" },
+  { key: "external", accent: "#3b82f6" },
+];
+
+const artifactFeatureIntegrationsPanelMeta: ArtifactFeatureIntegrationsPanelMeta[] = [
+  { key: "registry", accent: "#ff6a22" },
+  { key: "metadata", accent: "#3b82f6" },
+];
+
+const artifactFeatureRegistryTargets: ArtifactFeatureRegistryTarget[] = [
+  {
+    label: "Harbor primary",
+    location: "team-prod / api-service",
+    status: "Synced",
+    accent: "#4ade80",
+  },
+  {
+    label: "External target",
+    location: "registry.team.example.com",
+    status: "Connected",
+    accent: "#60a5fa",
+  },
+  {
+    label: "Helm charts",
+    location: "artifact://charts/team-prod",
+    status: "Ready",
+    accent: "#f6c453",
+  },
+];
+
 const artifactFeatureHeroBadgeMeta: ArtifactFeatureHeroBadgeMeta[] = [
   { key: "shield", accent: "#ff6a22", icon: "shield", position: "topLeft" },
   { key: "bug", accent: "#ef4444", icon: "bug", position: "topRight" },
@@ -57,8 +122,73 @@ const artifactFeatureScanLogLines = [
   "09:41:24 harbor-core :: artifact ready for promotion repo=team-prod/api",
 ] as const;
 
+const artifactFeatureScanSeverityMeta: ArtifactFeatureScanSeverityMeta[] = [
+  { label: "critical", count: "2", accent: "#f28b94" },
+  { label: "high", count: "5", accent: "#fb7185" },
+  { label: "medium", count: "11", accent: "#f6c453" },
+  { label: "low", count: "3", accent: "#60a5fa" },
+  { label: "negligible", count: "0", accent: "#4ade80" },
+];
+
+const artifactFeatureScanReportRows: ArtifactFeatureScanReportRow[] = [
+  {
+    cve: "CVE-2024-45490",
+    packageName: "libexpat 2.5.0",
+    severity: "CRITICAL",
+    score: "9.8",
+    accent: "#f28b94",
+  },
+  {
+    cve: "CVE-2024-41110",
+    packageName: "moby 24.0.5",
+    severity: "CRITICAL",
+    score: "9.9",
+    accent: "#f28b94",
+  },
+  {
+    cve: "CVE-2024-28182",
+    packageName: "nghttp2 1.51.0",
+    severity: "HIGH",
+    score: "7.5",
+    accent: "#fb7185",
+  },
+  {
+    cve: "CVE-2024-26462",
+    packageName: "krb5-libs 1.20.1",
+    severity: "HIGH",
+    score: "7.5",
+    accent: "#fb7185",
+  },
+  {
+    cve: "CVE-2023-52425",
+    packageName: "libexpat 2.5.0",
+    severity: "HIGH",
+    score: "7.5",
+    accent: "#fb7185",
+  },
+  {
+    cve: "CVE-2023-38545",
+    packageName: "curl 8.4.0",
+    severity: "MEDIUM",
+    score: "5.3",
+    accent: "#f6c453",
+  },
+  {
+    cve: "CVE-2023-0464",
+    packageName: "openssl 3.1.4",
+    severity: "MEDIUM",
+    score: "5.9",
+    accent: "#f6c453",
+  },
+];
+
 export {
   artifactFeatureBenefitMeta,
+  artifactFeatureDeployCardMeta,
   artifactFeatureHeroBadgeMeta,
+  artifactFeatureIntegrationsPanelMeta,
+  artifactFeatureRegistryTargets,
   artifactFeatureScanLogLines,
+  artifactFeatureScanReportRows,
+  artifactFeatureScanSeverityMeta,
 };

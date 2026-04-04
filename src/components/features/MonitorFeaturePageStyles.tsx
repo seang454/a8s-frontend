@@ -738,6 +738,53 @@ export function MonitorFeaturePageStyles() {
         z-index: 2;
       }
 
+      html[data-theme="light"] .monitor-preview-stage::before {
+        background: radial-gradient(circle, rgb(var(--brand-primary-rgb) / .12) 0%, rgb(var(--brand-primary-rgb) / .06) 36%, transparent 76%);
+        opacity: .78;
+      }
+
+      html[data-theme="light"] .monitor-preview-stage::after {
+        border-color: rgb(var(--brand-primary-rgb) / .08);
+        background: linear-gradient(180deg, rgb(255 255 255 / .22) 0%, transparent 100%);
+      }
+
+      html[data-theme="light"] .monitor-preview-board::before,
+      html[data-theme="light"] .monitor-preview-mini-card::before,
+      html[data-theme="light"] .monitor-capability-card::before,
+      html[data-theme="light"] .monitor-testing-card::before,
+      html[data-theme="light"] .monitor-log-info-card::before,
+      html[data-theme="light"] .monitor-log-window::before {
+        background:
+          radial-gradient(circle at 82% 18%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 28%),
+          linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 22%, transparent 100%);
+      }
+
+      html[data-theme="light"] .monitor-preview-alert-panel::after,
+      html[data-theme="light"] .monitor-preview-uptime-panel::after {
+        background: radial-gradient(circle, rgb(var(--brand-primary-rgb) / .14) 0%, rgb(var(--brand-primary-rgb) / .06) 46%, transparent 76%);
+      }
+
+      html[data-theme="light"] .monitor-pillar-grid::before {
+        background: linear-gradient(180deg, rgb(var(--brand-primary-rgb) / .02) 0%, rgb(var(--brand-primary-rgb) / .24) 48%, rgb(var(--brand-primary-rgb) / .02) 100%);
+      }
+
+      html[data-theme="light"] .monitor-pillar-grid::after {
+        background: linear-gradient(90deg, rgb(var(--brand-primary-rgb) / .02) 0%, rgb(var(--brand-primary-rgb) / .24) 48%, rgb(var(--brand-primary-rgb) / .02) 100%);
+      }
+
+      html[data-theme="light"] .monitor-pillar-core::before {
+        background:
+          radial-gradient(circle, rgb(255 255 255 / .98) 0%, rgb(var(--brand-primary-rgb) / .12) 26%, rgb(var(--brand-primary-rgb) / .28) 46%, rgb(var(--brand-primary-rgb) / .06) 74%, transparent 100%);
+        box-shadow:
+          0 0 0 18px rgb(var(--brand-primary-rgb) / .04),
+          0 0 36px rgb(var(--brand-primary-rgb) / .08);
+      }
+
+      html[data-theme="light"] .monitor-pillar-core-glow {
+        background:
+          radial-gradient(circle, rgb(var(--brand-primary-rgb) / .18) 0%, rgb(var(--brand-primary-rgb) / .08) 38%, transparent 70%);
+      }
+
       @media (max-width: 1240px) {
         .monitor-preview-stage {
           min-height: 630px;

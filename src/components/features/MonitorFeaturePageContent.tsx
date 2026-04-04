@@ -705,12 +705,12 @@ function MonitorPreviewBoard({
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
           ? "linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(16, 16, 18, 0.92) 100%)"
-          : "linear-gradient(180deg, rgba(27, 27, 31, 0.96) 0%, rgba(17, 17, 19, 0.94) 100%)",
+          : "linear-gradient(180deg, rgba(255, 252, 248, 0.98) 0%, rgba(249, 242, 235, 0.96) 100%)",
         boxShadow: isDarkTheme
           ? "0 30px 60px rgba(0,0,0,0.24)"
           : "0 30px 58px rgba(94, 64, 33, 0.18)",
         padding: "16px 16px 18px",
-        color: "#ffffff",
+        color: isDarkTheme ? "#ffffff" : themeColors.text,
       }}
     >
       <div
@@ -725,7 +725,7 @@ function MonitorPreviewBoard({
         <WindowDots />
         <span
           style={{
-            color: "rgba(255,255,255,0.78)",
+            color: isDarkTheme ? "rgba(255,255,255,0.78)" : themeColors.textMuted,
             ...typography.body,
             fontSize: 11.5,
             fontWeight: fontWeights.medium,
@@ -765,7 +765,7 @@ function MonitorPreviewBoard({
               borderRadius: 999,
               background: "rgba(34,197,94,0.14)",
               border: "1px solid rgba(34,197,94,0.24)",
-              color: "#86efac",
+              color: isDarkTheme ? "#86efac" : "#15803d",
               ...typography.body,
               fontSize: 11.5,
               fontWeight: fontWeights.semibold,
@@ -778,7 +778,7 @@ function MonitorPreviewBoard({
               width: 8,
               height: 8,
               borderRadius: 999,
-              background: "rgba(255,255,255,0.32)",
+              background: isDarkTheme ? "rgba(255,255,255,0.32)" : "rgba(22,163,74,0.42)",
             }}
           />
         </div>
@@ -786,9 +786,11 @@ function MonitorPreviewBoard({
         <div
           style={{
             borderRadius: 18,
-            border: "1px solid rgba(255,255,255,0.08)",
+            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
             background:
-              "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)",
+              isDarkTheme
+                ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
+                : "linear-gradient(180deg, rgba(255,255,255,0.66) 0%, rgba(255,248,243,0.54) 100%)",
             padding: "0",
             display: "grid",
             gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
@@ -804,12 +806,17 @@ function MonitorPreviewBoard({
               key={String(label)}
               style={{
                 padding: "12px 14px",
-                borderLeft: label === primaryMetricLabel ? "none" : "1px solid rgba(255,255,255,0.07)",
+                borderLeft:
+                  label === primaryMetricLabel
+                    ? "none"
+                    : isDarkTheme
+                      ? "1px solid rgba(255,255,255,0.07)"
+                      : "1px solid rgba(255,106,34,0.07)",
               }}
             >
               <div
                 style={{
-                  color: "rgba(255,255,255,0.52)",
+                  color: isDarkTheme ? "rgba(255,255,255,0.52)" : themeColors.textMuted,
                   ...typography.body,
                   fontSize: 11.5,
                   marginBottom: 7,
@@ -835,9 +842,11 @@ function MonitorPreviewBoard({
         <div
           style={{
             borderRadius: 24,
-            border: "1px solid rgba(255,255,255,0.08)",
+            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
             background:
-              "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)",
+              isDarkTheme
+                ? "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)"
+                : "linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,247,241,0.54) 100%)",
             padding: "14px 14px 12px",
           }}
         >
@@ -852,7 +861,7 @@ function MonitorPreviewBoard({
           >
             <span
               style={{
-                color: "#ffffff",
+                color: isDarkTheme ? "#ffffff" : themeColors.text,
                 ...typography.body,
                 fontSize: 13,
                 fontWeight: fontWeights.semibold,
@@ -863,7 +872,7 @@ function MonitorPreviewBoard({
             </span>
             <span
               style={{
-                color: "rgba(255,255,255,0.48)",
+                color: isDarkTheme ? "rgba(255,255,255,0.48)" : themeColors.textMuted,
                 ...typography.body,
                 fontSize: 12,
               }}
@@ -888,7 +897,7 @@ function MonitorPreviewBoard({
                 y1={(chartHeight / 4) * index}
                 x2={chartWidth}
                 y2={(chartHeight / 4) * index}
-                stroke="rgba(255,255,255,0.08)"
+                stroke={isDarkTheme ? "rgba(255,255,255,0.08)" : "rgba(255,106,34,0.08)"}
                 strokeWidth="1"
               />
             ))}
@@ -899,7 +908,7 @@ function MonitorPreviewBoard({
                 y1="0"
                 x2={(chartWidth / 6) * index}
                 y2={chartHeight}
-                stroke="rgba(255,255,255,0.05)"
+                stroke={isDarkTheme ? "rgba(255,255,255,0.05)" : "rgba(255,106,34,0.05)"}
                 strokeWidth="1"
               />
             ))}
@@ -933,8 +942,8 @@ function MonitorPreviewBoard({
         <div
           style={{
             borderRadius: 22,
-            border: "1px solid rgba(255,255,255,0.08)",
-            background: "rgba(255,255,255,0.03)",
+            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
+            background: isDarkTheme ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.42)",
             overflow: "hidden",
           }}
         >
@@ -950,7 +959,12 @@ function MonitorPreviewBoard({
                 gridTemplateColumns: "12px minmax(0, 1fr)",
                 gap: 12,
                 padding: "13px 14px",
-                borderTop: index === 0 ? "none" : "1px solid rgba(255,255,255,0.08)",
+                borderTop:
+                  index === 0
+                    ? "none"
+                    : isDarkTheme
+                      ? "1px solid rgba(255,255,255,0.08)"
+                      : "1px solid rgba(255,106,34,0.08)",
               }}
             >
               <span
@@ -966,7 +980,7 @@ function MonitorPreviewBoard({
               <div>
                 <div
                   style={{
-                    color: "#ffffff",
+                    color: isDarkTheme ? "#ffffff" : themeColors.text,
                     ...typography.body,
                     fontSize: 12.8,
                     fontWeight: fontWeights.semibold,
@@ -977,7 +991,7 @@ function MonitorPreviewBoard({
                 </div>
                 <div
                   style={{
-                    color: "rgba(255,255,255,0.48)",
+                    color: isDarkTheme ? "rgba(255,255,255,0.48)" : themeColors.textMuted,
                     ...typography.body,
                     fontSize: 11.5,
                   }}
@@ -1019,10 +1033,10 @@ function MonitorLogWindow({
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
           ? "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)"
-          : "linear-gradient(180deg, rgba(35, 35, 39, 0.98) 0%, rgba(22, 22, 26, 0.95) 100%)",
-        boxShadow: "0 20px 48px rgba(0,0,0,0.14)",
+          : "linear-gradient(180deg, rgba(255, 252, 248, 0.98) 0%, rgba(248, 241, 234, 0.96) 100%)",
+        boxShadow: isDarkTheme ? "0 20px 48px rgba(0,0,0,0.14)" : "0 20px 48px rgba(94, 64, 33, 0.12)",
         padding: "18px 18px 16px",
-        color: "#ffffff",
+        color: isDarkTheme ? "#ffffff" : themeColors.text,
         display: "flex",
         flexDirection: "column",
         height: "100%",
@@ -1041,7 +1055,7 @@ function MonitorLogWindow({
           <WindowDots />
           <span
             style={{
-              color: "#ffffff",
+              color: isDarkTheme ? "#ffffff" : themeColors.text,
               ...typography.body,
               fontSize: 13,
               fontWeight: fontWeights.semibold,
@@ -1069,21 +1083,21 @@ function MonitorLogWindow({
       <pre
         ref={logStreamRef}
         className="monitor-log-stream"
-        style={{
-          margin: 0,
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          overflowX: "auto",
-          padding: "14px 14px 16px",
-          borderRadius: 20,
-          border: "1px solid rgba(255,255,255,0.08)",
-          background: isDarkTheme
-            ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
-            : "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.03) 100%)",
-          fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
-          fontSize: 12,
-          lineHeight: 1.7,
+          style={{
+            margin: 0,
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
+            overflowX: "auto",
+            padding: "14px 14px 16px",
+            borderRadius: 20,
+            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
+            background: isDarkTheme
+              ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
+              : "linear-gradient(180deg, rgba(255,255,255,0.74) 0%, rgba(255,247,241,0.58) 100%)",
+            fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
+            fontSize: 12,
+            lineHeight: 1.7,
           whiteSpace: "pre-wrap",
         }}
       >
@@ -1106,10 +1120,12 @@ function MonitorLogWindow({
                       : line.includes("component=query")
                         ? "#c4b5fd"
                         : line.includes("scrape_pool")
-                          ? "#93c5fd"
-                          : line.includes("server ready") || line.includes("target healthy")
-                            ? "#4ade80"
-                            : "rgba(255,255,255,0.78)",
+                        ? "#93c5fd"
+                        : line.includes("server ready") || line.includes("target healthy")
+                          ? "#4ade80"
+                            : isDarkTheme
+                              ? "rgba(255,255,255,0.78)"
+                              : "rgba(48,30,20,0.82)",
                 }}
               >
                 {line}

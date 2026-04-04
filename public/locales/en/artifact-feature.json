@@ -32,14 +32,133 @@
   "scans": {
     "titleLineOne": "Trivy scans.",
     "titleLineTwo": "Real CVE data.",
-    "description": "Watch Harbor stream scan results as soon as an artifact lands. Your team gets CVE findings, policy outcomes, and delivery signals without leaving the registry view.",
+    "subtitle": "Every image gets a full Trivy scan on push",
+    "description": "Results are broken down by severity, package, fixed version, and CVSS score. Policy-based blocking stops vulnerable images reaching production automatically.",
     "points": [
-      "Stream registry scan events as they happen.",
-      "See severity summaries beside policy decisions.",
-      "Send scan-complete events to your chat or pipeline."
+      "Language runtimes: Go, Node.js, Python, Java, Ruby",
+      "CVSS scores, NVD references, fix versions included",
+      "Scheduled rescans as new CVEs are published",
+      "Block deploy if severity \u2265 CRITICAL or HIGH"
     ],
-    "windowTitle": "harbor-scan-stream",
-    "streamLabel": "Live scan"
+    "windowTitle": "team-prod / api-service:v1.9.3 - Scan Report",
+    "generatedAt": "Trivy \u00b7 2026-03-29 04:12 UTC"
+  },
+  "versioning": {
+    "title": "Version history that stays rollback-ready",
+    "description": "Every build lands as a tagged Docker image in Harbor, so teams can browse image history, inspect metadata, and recover older releases without rebuilding.",
+    "bodyTitle": "Browse images the same way you ship them",
+    "bodyDescription": "Each artifact stays stored with its tag, digest, size, and publish time. That keeps image browsing, history visibility, and rollback readiness in one place instead of scattered across CI logs.",
+    "points": [
+      "Every build produces a versioned Docker image stored in Harbor.",
+      "Tags like semantic versions and commit hashes stay visible in the same repository history.",
+      "Users can open the dashboard and inspect image metadata before selecting a release.",
+      "Old versions remain available, so rollback can use an already stored image immediately."
+    ],
+    "browserTitle": "Repository versions",
+    "browserSubtitle": "team-prod / api-service",
+    "rows": [
+      {
+        "tag": "v1.9.3",
+        "digest": "sha256:9a1f...f3c2",
+        "time": "2 min ago",
+        "size": "184 MB",
+        "status": "Ready"
+      },
+      {
+        "tag": "v1.9.2",
+        "digest": "sha256:71bc...8fd4",
+        "time": "1 day ago",
+        "size": "183 MB",
+        "status": "Rollback"
+      },
+      {
+        "tag": "main-3ed5148",
+        "digest": "sha256:1ce0...4ad8",
+        "time": "3 days ago",
+        "size": "183 MB",
+        "status": "History"
+      },
+      {
+        "tag": "release-2026-03-22",
+        "digest": "sha256:4f2d...9d6a",
+        "time": "12 days ago",
+        "size": "182 MB",
+        "status": "Archive"
+      }
+    ]
+  },
+  "deployment": {
+    "title": "Deploy or roll back directly from stored artifacts",
+    "description": "Any retained image can be selected for deployment without starting a rebuild, and the same stored history gives your team instant rollback when a previous image should be restored.",
+    "cards": {
+      "deploy": {
+        "badge": "No rebuild",
+        "title": "Deploy from artifact",
+        "description": "Select an existing image tag from the registry and ship it immediately through the deployment flow."
+      },
+      "rollback": {
+        "badge": "Instant restore",
+        "title": "Rollback support",
+        "description": "Previous images stay available for fast rollback, so releases can recover without creating a new build."
+      },
+      "external": {
+        "badge": "Bring your own registry",
+        "title": "External registry support",
+        "description": "Connect another registry with URL, username, and token so A8S can push and pull images there too."
+      }
+    },
+    "flowSteps": [
+      "Scan image",
+      "Store version",
+      "Deploy tag",
+      "Rollback release"
+    ]
+  },
+  "integrations": {
+    "title": "External registry links, Helm charts, and attached metadata",
+    "description": "Artifact management is not only image storage. A8S can connect external registries, keep Helm charts as artifacts, and preserve the build and deployment context attached to every stored version.",
+    "panels": {
+      "registry": {
+        "title": "External registries and Helm charts stay close to the release",
+        "description": "Teams can connect a private registry with credentials, then push or pull images while storing Helm charts as versioned artifacts for GitOps-friendly delivery.",
+        "points": [
+          "Provide registry URL, username, and token securely.",
+          "Push and pull images from external registries without changing the release flow.",
+          "Store Helm charts as artifacts for GitOps deployment and versioned infrastructure."
+        ]
+      },
+      "metadata": {
+        "title": "Metadata remains attached to every artifact",
+        "description": "Each stored image keeps the version tag, build details, and associated deployment context so teams can trace what was released and where it was used.",
+        "points": [
+          "Version tags and digests remain visible per image.",
+          "Build info connects the artifact to the pipeline output.",
+          "Associated deployment records show the exact runtime destination."
+        ]
+      }
+    },
+    "credentials": {
+      "registryUrlLabel": "Registry URL",
+      "registryUrlValue": "registry.team.example.com",
+      "usernameLabel": "Username",
+      "usernameValue": "svc_artifact",
+      "tokenLabel": "Token",
+      "tokenValue": "••••••••••••"
+    },
+    "metadataRows": [
+      {
+        "label": "Version tag",
+        "value": "v1.9.3 + commit 3ed5148"
+      },
+      {
+        "label": "Build info",
+        "value": "Jenkins #184 · main branch"
+      },
+      {
+        "label": "Associated deployment",
+        "value": "team-prod / api-service"
+      }
+    ]
   },
   "rbac": {
     "title": "Project-level RBAC",
@@ -69,46 +188,39 @@
       "description": "A quick view of the common actions each project role can handle in the registry.",
       "actionHeader": "Action",
       "roleHeaders": {
-        "developer": "Developer",
-        "maintainer": "Maintainer",
-        "owner": "Owner"
+        "user": "User",
+        "admin": "Admin"
       },
       "rows": [
         {
           "action": "Pull artifacts",
-          "developer": "Yes",
-          "maintainer": "Yes",
-          "owner": "Yes"
+          "user": "Yes",
+          "admin": "Yes"
         },
         {
           "action": "Push new tags",
-          "developer": "Yes",
-          "maintainer": "Yes",
-          "owner": "Yes"
+          "user": "Yes",
+          "admin": "Yes"
         },
         {
           "action": "Trigger scans",
-          "developer": "Yes",
-          "maintainer": "Yes",
-          "owner": "Yes"
+          "user": "Yes",
+          "admin": "Yes"
         },
         {
           "action": "Edit webhooks",
-          "developer": "No",
-          "maintainer": "Yes",
-          "owner": "Yes"
+          "user": "No",
+          "admin": "Yes"
         },
         {
           "action": "Change retention policy",
-          "developer": "No",
-          "maintainer": "Yes",
-          "owner": "Yes"
+          "user": "No",
+          "admin": "Yes"
         },
         {
           "action": "Delete immutable tags",
-          "developer": "No",
-          "maintainer": "No",
-          "owner": "Yes"
+          "user": "No",
+          "admin": "Yes"
         }
       ]
     }
