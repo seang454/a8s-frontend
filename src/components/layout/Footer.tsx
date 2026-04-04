@@ -36,6 +36,11 @@ export function Footer() {
     : isTablet
       ? "52px 28px 26px"
       : "56px 36px 28px";
+  const footerGridColumns = isMobile
+    ? "1fr"
+    : isTablet
+      ? "repeat(2, minmax(0, 1fr))"
+      : "repeat(4, minmax(0, 1fr))";
   const brandLogoWidth = isMobile ? 92 : 112;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
@@ -80,12 +85,13 @@ export function Footer() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: footerGridColumns,
             gap: isMobile ? 28 : 36,
             alignItems: "start",
+            justifyItems: isMobile ? "center" : "stretch",
           }}
         >
-          <div style={{ ...columnTransition(0), maxWidth: 280 }}>
+          <div style={{ ...columnTransition(0), maxWidth: 280, textAlign: isMobile ? "center" : "left" }}>
             <div style={{ marginBottom: 18 }}>
               <Image
                 src={getPublicAssetUrl(brandLogoSrc)}
@@ -96,7 +102,7 @@ export function Footer() {
                 loading="eager"
                 style={{
                   objectFit: "contain",
-                  objectPosition: "left center",
+                  objectPosition: isMobile ? "center center" : "left center",
                 }}
                 onError={() => {
                   if (brandLogoSrc !== BRAND_LOGO_FALLBACK) {
@@ -121,7 +127,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div style={columnTransition(1)}>
+          <div style={{ ...columnTransition(1), textAlign: isMobile ? "center" : "left" }}>
             <h4
               style={{
                 margin: "0 0 18px",
@@ -174,7 +180,7 @@ export function Footer() {
             </ul>
           </div>
 
-          <div style={{ ...columnTransition(2), maxWidth: 390 }}>
+          <div style={{ ...columnTransition(2), maxWidth: 390, textAlign: isMobile ? "center" : "left" }}>
             <h4
               style={{
                 margin: "0 0 18px",
@@ -237,7 +243,7 @@ export function Footer() {
             </a>
           </div>
 
-          <div style={{ ...columnTransition(3), maxWidth: 360 }}>
+          <div style={{ ...columnTransition(3), maxWidth: 360, textAlign: isMobile ? "center" : "left" }}>
             <h4
               style={{
                 margin: "0 0 18px",

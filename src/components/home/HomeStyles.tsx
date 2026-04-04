@@ -171,10 +171,12 @@ export function HomeStyles() {
       @media (max-width: 1100px) {
         .home-guide-float { display:none; }
         .home-guide-section-anchor { display:none; }
-        .guide-mascot-inline-mobile { display:flex; justify-content:flex-start; }
+        .guide-mascot-inline-mobile { display:flex; justify-content:center; }
         .guide-mascot-anchor { display:none; }
-        .hero-headline-block { width:100%; margin-bottom:24px; }
+        .hero-headline-block { width:100%; margin:0 auto 24px; }
+        .hero-headline-line { margin-inline:auto; }
         .hero-intro-row { width:100%; min-height:0; padding-left:0; margin-top:0; }
+        .hero-intro-copy { max-width:min(100%, 620px); margin-inline:auto; text-align:center; }
         .hero-avatar-shell { --avatar-shell-size:172px; --avatar-orb-size:132px; --avatar-horn-top:-66px; --avatar-horn-left:32px; --avatar-horn-width:78px; --avatar-eye-top:50px; --avatar-eye-width:29px; --avatar-eye-height:38px; --avatar-eye-side:30px; --avatar-pupil-width:11px; --avatar-pupil-height:15px; }
         .hero-avatar-greeting { top:-6px; left:calc(100% - 10px); right:auto; max-width:min(200px, calc(100vw - 40px)); padding:9px 13px 9px 14px; font-size:13px; }
         .features-section { padding: 88px 40px 80px; }
@@ -187,6 +189,7 @@ export function HomeStyles() {
         .marquee-track { gap: 28px; }
         .hero-intro-row { margin-bottom: 14px; }
         .guide-mascot-inline-mobile { justify-content:center; margin-bottom:14px; }
+        .hero-intro-copy { max-width:min(100%, 520px); }
         .hero-avatar-shell { --avatar-shell-size:150px; --avatar-orb-size:120px; --avatar-horn-top:-60px; --avatar-horn-left:28px; --avatar-horn-width:70px; --avatar-eye-top:46px; --avatar-eye-width:27px; --avatar-eye-height:34px; --avatar-eye-side:27px; --avatar-pupil-width:10px; --avatar-pupil-height:13px; }
         .hero-avatar-greeting { top:-16px; left:50%; right:auto; width:auto; max-width:min(176px, calc(100vw - 32px)); padding:8px 12px 8px 13px; font-size:12px; transform:translate3d(-50%, 10px, 0) scale(.82); }
         .hero-avatar-greeting::after { left:50%; right:auto; bottom:-6px; border-left:none; border-top:none; border-right:1px solid rgb(var(--brand-primary-rgb) / .28); border-bottom:1px solid rgb(var(--brand-primary-rgb) / .28); transform:translateX(-50%) rotate(45deg); }
@@ -207,6 +210,7 @@ export function HomeStyles() {
       @media (max-width: 420px) {
         .marquee-track { gap: 22px; }
         .guide-mascot-inline-mobile { margin-bottom:12px; }
+        .hero-intro-copy { max-width:100%; }
         .hero-avatar-shell { --avatar-shell-size:118px; --avatar-orb-size:94px; --avatar-horn-top:-48px; --avatar-horn-left:20px; --avatar-horn-width:54px; --avatar-eye-top:35px; --avatar-eye-width:21px; --avatar-eye-height:28px; --avatar-eye-side:21px; --avatar-pupil-width:8px; --avatar-pupil-height:11px; }
         .hero-avatar-greeting { max-width:min(144px, calc(100vw - 20px)); padding:6px 10px; font-size:10px; }
         .hero-avatar-greeting::after { width:10px; height:10px; }

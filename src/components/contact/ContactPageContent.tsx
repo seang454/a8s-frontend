@@ -284,6 +284,7 @@ function ContactInfoCard({
   visual,
   delay,
   isVisible,
+  minHeight,
 }: {
   title: string;
   description: string;
@@ -292,6 +293,7 @@ function ContactInfoCard({
   visual: ReactNode;
   delay: number;
   isVisible: boolean;
+  minHeight: number;
 }) {
   const DetailIcon = detailIcon;
 
@@ -304,7 +306,7 @@ function ContactInfoCard({
         ["--contact-reveal-delay" as string]: `${delay}ms`,
         display: "grid",
         gap: 14,
-        minHeight: 284,
+        minHeight,
         padding: "28px 30px 22px",
         borderRadius: "24px",
         border: createGlassBorder(0.22),
@@ -419,14 +421,28 @@ export function ContactPageContent() {
   const isMobile = viewportWidth < 700;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
+  const useSingleColumnForm = viewportWidth < 1160;
+  const useFaqAccordion = viewportWidth < 860;
+  const useCompactFaqDesktop = viewportWidth < 1180;
   const isLightTheme = theme === "light";
   const heroIntroInView = useInView(heroIntroRef, 0.2);
   const heroCardsInView = useInView(heroCardsRef, 0.12);
   const formInView = useInView(formRef, 0.14);
   const faqInView = useInView(faqRef, 0.14);
-  const heroSectionMaxWidth = isCompactDesktop ? 1180 : 1240;
+  const heroSectionMaxWidth = isCompactDesktop ? 1140 : 1240;
   const heroCardsColumns =
-    viewportWidth < 920 ? "1fr" : "repeat(3, minmax(0, 1fr))";
+    viewportWidth < 760
+      ? "1fr"
+      : viewportWidth < 1180
+        ? "repeat(2, minmax(0, 1fr))"
+        : "repeat(3, minmax(0, 1fr))";
+  const contactInfoCardMinHeight = isPhone
+    ? 244
+    : isMobile
+      ? 262
+      : viewportWidth < 1180
+        ? 272
+        : 284;
   const heroAccentColor = isLightTheme ? brandColors.primary : "#ff9a7a";
   const heroToCardsGap = isPhone ? 38 : isMobile ? 48 : 56;
   const cardsToFormGap = isPhone ? 56 : isMobile ? 72 : isTablet ? 92 : 112;
@@ -438,9 +454,9 @@ export function ContactPageContent() {
     : isMobile
       ? "116px 20px 82px"
       : isTablet
-        ? "126px 30px 92px"
+        ? "124px 26px 88px"
         : isCompactDesktop
-          ? "136px 44px 108px"
+          ? "134px 40px 102px"
           : "138px 64px 116px";
   const pagePanelBackground = createGlassSurface({
     angle: 148,
@@ -532,7 +548,7 @@ export function ContactPageContent() {
 
   useEffect(() => {
     if (
-      isMobile ||
+      useFaqAccordion ||
       !faqInView ||
       isFaqAutoPaused ||
       contact.faq.items.length < 2
@@ -550,7 +566,7 @@ export function ContactPageContent() {
     return () => {
       window.clearInterval(rotationInterval);
     };
-  }, [contact.faq.items.length, faqInView, isFaqAutoPaused, isMobile]);
+  }, [contact.faq.items.length, faqInView, isFaqAutoPaused, useFaqAccordion]);
 
   const getContactFormValidationState = useCallback((
     values: typeof formValues,
@@ -784,8 +800,9 @@ export function ContactPageContent() {
               ["--contact-reveal-delay" as string]: "40ms",
               position: "relative",
               zIndex: 1,
-              maxWidth: 760,
-              margin: 0,
+              maxWidth: useSingleColumnForm ? "100%" : 760,
+              margin: useSingleColumnForm ? "0 auto" : 0,
+              textAlign: useSingleColumnForm ? "center" : "left",
             }}
           >
             <h1
@@ -793,7 +810,7 @@ export function ContactPageContent() {
               style={{
                 margin: 0,
                 maxWidth: 760,
-                minHeight: isPhone ? 170 : isMobile ? 214 : isTablet ? 242 : 270,
+                minHeight: isPhone ? 160 : isMobile ? 196 : useSingleColumnForm ? 220 : isTablet ? 242 : 270,
                 color: themeColors.text,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
@@ -832,7 +849,7 @@ export function ContactPageContent() {
 
             <p
               style={{
-                margin: "18px 0 0",
+                margin: useSingleColumnForm ? "18px auto 0" : "18px 0 0",
                 maxWidth: 620,
                 color: themeColors.textMuted,
                 ...typography.bodyLg,
@@ -865,6 +882,7 @@ export function ContactPageContent() {
                 visual={card.visual}
                 delay={card.delay}
                 isVisible={heroCardsInView}
+                minHeight={contactInfoCardMinHeight}
               />
             ))}
           </div>
@@ -883,10 +901,10 @@ export function ContactPageContent() {
               ? "18px"
               : isMobile
                 ? "22px"
-                : isTablet
+                : useSingleColumnForm
                   ? "24px"
                   : "28px 30px",
-            borderRadius: "36px",
+            borderRadius: isPhone ? "28px" : isMobile ? "32px" : "36px",
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
             background: formShellBackground,
             boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.09)}`,
@@ -895,7 +913,7 @@ export function ContactPageContent() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: isTablet ? "1fr" : "minmax(300px, 0.82fr) minmax(0, 1.18fr)",
+              gridTemplateColumns: useSingleColumnForm ? "1fr" : "minmax(300px, 0.82fr) minmax(0, 1.18fr)",
               gap: isPhone ? 18 : isMobile ? 22 : 30,
               alignItems: "stretch",
             }}
@@ -911,13 +929,13 @@ export function ContactPageContent() {
                 display: "grid",
                 gridTemplateRows: "auto auto auto 1fr",
                 alignContent: "start",
-                justifyItems: isTablet ? "center" : "start",
+                justifyItems: useSingleColumnForm ? "center" : "start",
                 gap: 18,
                 padding: isPhone
                   ? "4px 2px 6px"
                   : isMobile
                     ? "6px 4px 8px"
-                    : isTablet
+                    : useSingleColumnForm
                       ? "8px 6px 10px"
                       : "10px 8px 12px 2px",
               }}
@@ -930,7 +948,7 @@ export function ContactPageContent() {
                   fontSize: isPhone ? 26 : isMobile ? 30 : 34,
                   lineHeight: isPhone ? 1.14 : 1.08,
                   fontWeight: fontWeights.extrabold,
-                  textAlign: isTablet ? "center" : "left",
+                  textAlign: useSingleColumnForm ? "center" : "left",
                 }}
               >
                 <LocalizedText text={contact.form.title} />
@@ -944,7 +962,7 @@ export function ContactPageContent() {
                   ...typography.body,
                   fontSize: isPhone ? 14 : 15,
                   lineHeight: 1.68,
-                  textAlign: isTablet ? "center" : "left",
+                  textAlign: useSingleColumnForm ? "center" : "left",
                 }}
               >
                 <LocalizedText text={contact.form.description} />
@@ -1020,9 +1038,9 @@ export function ContactPageContent() {
 
               <div
                 style={{
-                  justifySelf: isTablet ? "center" : "start",
+                  justifySelf: useSingleColumnForm ? "center" : "start",
                   alignSelf: "end",
-                  marginTop: isTablet ? 12 : 22,
+                  marginTop: useSingleColumnForm ? 12 : 22,
                 }}
               >
                 <ContactMascotMark
@@ -1050,11 +1068,11 @@ export function ContactPageContent() {
                   ? "18px 2px 2px"
                   : isMobile
                     ? "22px 4px 4px"
-                    : isTablet
+                    : useSingleColumnForm
                       ? "24px 6px 6px"
                       : "4px 2px 4px 28px",
-                borderLeft: isTablet ? "none" : `1px solid ${withThemeOpacity("text", 0.08)}`,
-                borderTop: isTablet ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
+                borderLeft: useSingleColumnForm ? "none" : `1px solid ${withThemeOpacity("text", 0.08)}`,
+                borderTop: useSingleColumnForm ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
               }}
             >
               <div
@@ -1309,14 +1327,14 @@ export function ContactPageContent() {
             className="contact-faq-shell"
             style={{
               marginTop: faqTitleToPanelGap,
-              padding: isMobile ? (isPhone ? "16px" : "18px") : 0,
+              padding: useFaqAccordion ? (isPhone ? "16px" : "18px") : 0,
               borderRadius: "30px",
-              border: isMobile ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
-              background: isMobile ? pagePanelBackground : "transparent",
-              boxShadow: isMobile ? `0 20px 38px ${withThemeOpacity("shadow", 0.1)}` : "none",
+              border: useFaqAccordion ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
+              background: useFaqAccordion ? pagePanelBackground : "transparent",
+              boxShadow: useFaqAccordion ? `0 20px 38px ${withThemeOpacity("shadow", 0.1)}` : "none",
             }}
           >
-            {isMobile ? (
+            {useFaqAccordion ? (
               <div
                 style={{
                   position: "relative",
@@ -1435,12 +1453,12 @@ export function ContactPageContent() {
                   display: "grid",
                   width: "min(100%, 1120px)",
                   margin: "0 auto",
-                  gridTemplateColumns: isTablet
-                    ? "minmax(0, 0.96fr) minmax(340px, 0.96fr)"
+                  gridTemplateColumns: useCompactFaqDesktop
+                    ? "minmax(0, 0.96fr) minmax(320px, 0.98fr)"
                     : "minmax(0, 560px) minmax(460px, 1fr)",
-                  gap: 0,
+                  gap: useCompactFaqDesktop ? 6 : 0,
                   alignItems: "center",
-                  minHeight: isTablet ? 388 : 458,
+                  minHeight: useCompactFaqDesktop ? 378 : 458,
                 }}
               >
                 <div
@@ -1452,14 +1470,14 @@ export function ContactPageContent() {
                     display: "grid",
                     gap: 8,
                     alignSelf: "center",
-                    marginTop: isTablet ? 0 : 8,
-                    padding: isTablet ? "14px" : "18px",
-                    paddingRight: isTablet ? 48 : 72,
-                    borderRadius: isTablet ? "26px" : "30px",
+                    marginTop: useCompactFaqDesktop ? 0 : 8,
+                    padding: useCompactFaqDesktop ? "14px" : "18px",
+                    paddingRight: useCompactFaqDesktop ? 28 : 72,
+                    borderRadius: useCompactFaqDesktop ? "26px" : "30px",
                     border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                     background: faqListPanelBackground,
                     backdropFilter: "blur(22px)",
-                    minHeight: isTablet ? 302 : 350,
+                    minHeight: useCompactFaqDesktop ? 288 : 350,
                     boxShadow: `0 20px 42px ${withThemeOpacity("shadow", 0.08)}`,
                   }}
                 >
@@ -1499,7 +1517,7 @@ export function ContactPageContent() {
                             minWidth: 0,
                             display: "flex",
                             alignItems: "center",
-                            gap: isTablet ? 14 : 16,
+                            gap: useCompactFaqDesktop ? 14 : 16,
                             flex: 1,
                           }}
                         >
@@ -1512,7 +1530,7 @@ export function ContactPageContent() {
                           <span
                             style={{
                               ...typography.bodyStrong,
-                              fontSize: isTablet ? 15 : 16,
+                              fontSize: useCompactFaqDesktop ? 15 : 16,
                               lineHeight: 1.45,
                               fontWeight: fontWeights.semibold,
                             }}
@@ -1540,11 +1558,11 @@ export function ContactPageContent() {
                   style={{
                     ["--contact-reveal-delay" as string]: "580ms",
                     alignSelf: "center",
-                    minHeight: isTablet ? 392 : 468,
-                    marginLeft: isTablet ? -8 : -16,
+                    minHeight: useCompactFaqDesktop ? 384 : 468,
+                    marginLeft: useCompactFaqDesktop ? -4 : -16,
                     marginTop: 0,
-                    padding: isTablet ? "38px 30px" : "54px 42px",
-                    borderRadius: isTablet ? "26px" : "28px",
+                    padding: useCompactFaqDesktop ? "34px 24px" : "54px 42px",
+                    borderRadius: useCompactFaqDesktop ? "26px" : "28px",
                     border: `1px solid ${withThemeOpacity("text", 0.12)}`,
                     background: faqDesktopAnswerBackground,
                     boxShadow: `0 28px 54px ${withThemeOpacity("shadow", 0.12)}`,
@@ -1569,10 +1587,10 @@ export function ContactPageContent() {
                       style={{
                         color: themeColors.text,
                         ...typography.cardTitle,
-                        fontSize: isTablet ? 28 : 36,
-                        lineHeight: isTablet ? 1.16 : 1.12,
+                        fontSize: useCompactFaqDesktop ? 28 : 36,
+                        lineHeight: useCompactFaqDesktop ? 1.16 : 1.12,
                         fontWeight: fontWeights.extrabold,
-                        maxWidth: isTablet ? "100%" : 460,
+                        maxWidth: useCompactFaqDesktop ? "100%" : 460,
                       }}
                     >
                       <LocalizedText text={activeFaq.question} />
@@ -1583,9 +1601,9 @@ export function ContactPageContent() {
                         margin: 0,
                         color: themeColors.textMuted,
                         ...typography.body,
-                        fontSize: isTablet ? 15 : 17,
-                        lineHeight: isTablet ? 1.8 : 1.72,
-                        maxWidth: isTablet ? "100%" : 440,
+                        fontSize: useCompactFaqDesktop ? 15 : 17,
+                        lineHeight: useCompactFaqDesktop ? 1.78 : 1.72,
+                        maxWidth: useCompactFaqDesktop ? "100%" : 440,
                       }}
                     >
                       <LocalizedText text={activeFaq.answer} />

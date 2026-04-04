@@ -21,6 +21,7 @@ export function AboutHero() {
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 640;
+  const isCompactTablet = viewportWidth < 900;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
   const isKhmer = locale === "KH";
@@ -28,6 +29,7 @@ export function AboutHero() {
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
   const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const ignoreScrollCloseUntilRef = useRef(0);
   const ignoreCloseUntilRef = useRef(0);
@@ -140,6 +142,118 @@ export function AboutHero() {
     };
   }, [activeMember, requestCloseSpotlight]);
 
+  useEffect(() => {
+    if (!isTablet || hasVisibleSpotlight) {
+      return;
+    }
+
+    const stripNode = stripRef.current;
+
+    if (!stripNode) {
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReducedMotion) {
+      return;
+    }
+
+    const getMaxScroll = () =>
+      Math.max(0, stripNode.scrollWidth - stripNode.clientWidth);
+
+    if (getMaxScroll() < 18) {
+      return;
+    }
+
+    let frameId = 0;
+    let resumeTimeoutId = 0;
+    let lastTimestamp = 0;
+    const speed = isMobile ? 0.048 : 0.038;
+
+    const clearResumeTimeout = () => {
+      if (resumeTimeoutId) {
+        window.clearTimeout(resumeTimeoutId);
+        resumeTimeoutId = 0;
+      }
+    };
+
+    const startAutoScroll = () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      lastTimestamp = 0;
+
+      const step = (timestamp: number) => {
+        const maxScroll = getMaxScroll();
+
+        if (maxScroll < 18) {
+          frameId = window.requestAnimationFrame(step);
+          return;
+        }
+
+        if (!lastTimestamp) {
+          lastTimestamp = timestamp;
+        }
+
+        const delta = timestamp - lastTimestamp;
+        lastTimestamp = timestamp;
+
+        let nextScrollLeft = stripNode.scrollLeft + delta * speed;
+
+        if (nextScrollLeft >= maxScroll) {
+          nextScrollLeft = 0;
+        }
+
+        stripNode.scrollLeft = nextScrollLeft;
+        frameId = window.requestAnimationFrame(step);
+      };
+
+      frameId = window.requestAnimationFrame(step);
+    };
+
+    const pauseAutoScroll = (duration = 2200) => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+
+      clearResumeTimeout();
+      resumeTimeoutId = window.setTimeout(() => {
+        startAutoScroll();
+      }, duration);
+    };
+
+    const handleManualScroll = () => {
+      pauseAutoScroll();
+    };
+
+    stripNode.addEventListener("pointerdown", handleManualScroll, {
+      passive: true,
+    });
+    stripNode.addEventListener("wheel", handleManualScroll, { passive: true });
+    stripNode.addEventListener("touchstart", handleManualScroll, {
+      passive: true,
+    });
+    resumeTimeoutId = window.setTimeout(() => {
+      startAutoScroll();
+    }, 1100);
+
+    return () => {
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      clearResumeTimeout();
+      stripNode.removeEventListener("pointerdown", handleManualScroll);
+      stripNode.removeEventListener("wheel", handleManualScroll);
+      stripNode.removeEventListener("touchstart", handleManualScroll);
+    };
+  }, [hasVisibleSpotlight, isMobile, isTablet]);
+
   return (
     <section
       ref={sectionRef}
@@ -223,7 +337,7 @@ export function AboutHero() {
             style={{
               position: "relative",
               zIndex: 1,
-              maxWidth: isTablet ? 720 : 860,
+              maxWidth: isCompactTablet ? 660 : isTablet ? 720 : 860,
               margin: "0 auto",
               textAlign: "center",
               filter: hasVisibleSpotlight ? "blur(10px)" : "none",
@@ -393,11 +507,11 @@ export function AboutHero() {
             style={{
               position: "relative",
               zIndex: 1,
-              marginTop: isPhone ? 34 : isMobile ? 42 : 58,
+              marginTop: isPhone ? 30 : isMobile ? 38 : isCompactTablet ? 48 : 58,
               width: "100%",
               marginInline: "auto",
-              maxWidth: isCompactDesktop ? 1480 : 1680,
-              paddingInline: isPhone ? 4 : isMobile ? 2 : isCompactDesktop ? 12 : 0,
+              maxWidth: isCompactTablet ? 960 : isCompactDesktop ? 1480 : 1680,
+              paddingInline: isPhone ? 2 : isMobile ? 0 : isCompactTablet ? 4 : isCompactDesktop ? 12 : 0,
               filter: hasVisibleSpotlight ? "blur(12px)" : "none",
               opacity: hasVisibleSpotlight ? 0.24 : 1,
               transform: hasVisibleSpotlight ? "scale(0.986)" : "scale(1)",
@@ -407,16 +521,19 @@ export function AboutHero() {
             }}
           >
             <div
+              ref={stripRef}
               className="about-editorial-strip"
               style={{
                 display: "flex",
                 gap: isPhone ? 6 : isMobile ? 8 : 10,
                 alignItems: "flex-end",
-                justifyContent: isCompactDesktop ? "flex-start" : "center",
-                overflowX: isCompactDesktop ? "auto" : "visible",
-                paddingBottom: 12,
-                scrollSnapType: isCompactDesktop ? "x proximity" : "none",
+                justifyContent: isTablet ? "flex-start" : "center",
+                overflowX: isTablet ? "auto" : "visible",
+                paddingInline: isTablet ? (isPhone ? 4 : isMobile ? 8 : 12) : 0,
+                paddingBottom: isPhone ? 8 : 12,
+                scrollSnapType: isTablet ? "x mandatory" : "none",
                 scrollPaddingInline: isPhone ? 18 : 28,
+                WebkitOverflowScrolling: "touch",
               }}
             >
               {spotlightMembers.map((person, index) => (

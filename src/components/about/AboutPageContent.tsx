@@ -30,7 +30,9 @@ const ScrollToTopButton = dynamic(
 export function AboutPageContent() {
   const { about } = useAboutI18n();
   const viewportWidth = useViewportWidth();
+  const isNarrowPhone = viewportWidth < 420;
   const isPhone = viewportWidth < 480;
+  const isCompactTablet = viewportWidth < 900;
   const isTablet = viewportWidth < 1024;
   const isMobile = viewportWidth < 640;
   const isCompactDesktop = viewportWidth < 1280;
@@ -77,8 +79,28 @@ export function AboutPageContent() {
           top: -160,
           left: "50%",
           transform: "translateX(-50%)",
-          width: isPhone ? 240 : isMobile ? 320 : isCompactDesktop ? 520 : 620,
-          height: isPhone ? 240 : isMobile ? 320 : isCompactDesktop ? 520 : 620,
+          width: isNarrowPhone
+            ? 210
+            : isPhone
+              ? 240
+              : isMobile
+                ? 320
+                : isCompactTablet
+                  ? 420
+                  : isCompactDesktop
+                    ? 520
+                    : 620,
+          height: isNarrowPhone
+            ? 210
+            : isPhone
+              ? 240
+              : isMobile
+                ? 320
+                : isCompactTablet
+                  ? 420
+                  : isCompactDesktop
+                    ? 520
+                    : 620,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.24)} 0%, transparent 62%)`,
           filter: "blur(18px)",
@@ -90,10 +112,10 @@ export function AboutPageContent() {
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: 280,
-          right: -120,
-          width: isPhone ? 140 : isMobile ? 180 : 320,
-          height: isPhone ? 140 : isMobile ? 180 : 320,
+          top: isNarrowPhone ? 240 : 280,
+          right: isCompactTablet ? -86 : -120,
+          width: isNarrowPhone ? 120 : isPhone ? 140 : isMobile ? 180 : 320,
+          height: isNarrowPhone ? 120 : isPhone ? 140 : isMobile ? 180 : 320,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 68%)`,
           filter: "blur(16px)",
@@ -107,15 +129,19 @@ export function AboutPageContent() {
           position: "relative",
           zIndex: 1,
           width: "100%",
-          padding: isPhone
-            ? "106px 14px 72px"
-            : isMobile
-              ? "118px 20px 80px"
-              : isTablet
-                ? "126px 30px 92px"
-                : isCompactDesktop
-                  ? "136px 44px 104px"
-                  : "136px 64px 108px",
+          padding: isNarrowPhone
+            ? "102px 12px 64px"
+            : isPhone
+              ? "106px 14px 72px"
+              : isMobile
+                ? "118px 18px 80px"
+                : isCompactTablet
+                  ? "126px 24px 92px"
+                  : isTablet
+                    ? "126px 30px 92px"
+                    : isCompactDesktop
+                      ? "136px 44px 104px"
+                      : "136px 64px 108px",
         }}
       >
         <AboutHero />

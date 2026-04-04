@@ -24,28 +24,37 @@ export function Hero() {
   const { heroCards, messages } = useHomeI18n();
   const heroInView = useInView(sectionRef, 0.2);
   const viewportWidth = useViewportWidth();
+  const isPhone = viewportWidth < 480;
   const isTablet = viewportWidth < 1100;
   const isMobile = viewportWidth < 720;
+  const isNarrowTablet = viewportWidth < 900;
   const isCompactCard = viewportWidth < 640;
   const heroVisible = mounted && heroInView;
   const heroPadding = isMobile
-    ? "108px 20px 24px"
+    ? isPhone
+      ? "102px 16px 22px"
+      : "106px 20px 24px"
     : isTablet
-      ? "116px 32px 28px"
+      ? isNarrowTablet
+        ? "112px 24px 30px"
+        : "116px 32px 32px"
       : viewportWidth < 1320
         ? "118px 48px 30px"
         : "120px 88px 34px";
   const heroHeadlineSize = isMobile
-    ? "clamp(54px, 17vw, 78px)"
+    ? "clamp(50px, 15vw, 74px)"
     : isTablet
-      ? "clamp(70px, 11vw, 108px)"
+      ? "clamp(64px, 10vw, 100px)"
       : "clamp(92px, 9.6vw, 146px)";
   const heroVisualWidth = isMobile
-    ? Math.min(360, Math.max(260, viewportWidth - 40))
+    ? Math.min(352, Math.max(248, viewportWidth - (isPhone ? 24 : 36)))
     : isTablet
-      ? Math.min(500, Math.max(360, viewportWidth - 96))
+      ? Math.min(
+          isNarrowTablet ? 460 : 500,
+          Math.max(320, viewportWidth - (isNarrowTablet ? 76 : 112)),
+        )
       : 560;
-  const heroVisualHeight = isMobile ? 332 : isTablet ? 404 : 460;
+  const heroVisualHeight = isMobile ? (isPhone ? 286 : 304) : isTablet ? 392 : 460;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setMounted(true), 100);
@@ -108,6 +117,10 @@ export function Hero() {
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 56%",
           maxWidth: isTablet ? "100%" : 820,
+          width: "100%",
+          display: "grid",
+          justifyItems: isTablet ? "center" : "start",
+          textAlign: isTablet ? "center" : "left",
           zIndex: 1,
         }}
       >
@@ -133,7 +146,7 @@ export function Hero() {
 
         <h1
           className="hero-headline-block"
-          style={{ margin: 0 }}
+          style={{ margin: 0, width: "100%" }}
         >
           {messages.hero.headline.map((word, index) => (
             <span
@@ -229,6 +242,8 @@ export function Hero() {
                 gap: isMobile ? 10 : 12,
                 flexWrap: "wrap",
                 alignItems: "center",
+                justifyContent: isTablet ? "center" : "flex-start",
+                width: "100%",
               }}
             >
               <button
@@ -243,7 +258,9 @@ export function Hero() {
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
+                  justifyContent: "center",
                   gap: 9,
+                  width: isPhone ? "100%" : undefined,
                   boxShadow: `0 4px 14px ${withBrandOpacity("primary", 0.24)}`,
                   transition: "transform 0.2s, box-shadow 0.2s",
                   position: "relative",
@@ -276,7 +293,9 @@ export function Hero() {
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
+                  justifyContent: "center",
                   gap: 7,
+                  width: isPhone ? "100%" : undefined,
                   transition: "all 0.2s",
                 }}
                 onMouseEnter={(event) => {
@@ -317,7 +336,7 @@ export function Hero() {
           alignItems: "center",
           position: "relative",
           zIndex: 1,
-          minHeight: isMobile ? 320 : isTablet ? 404 : 590,
+          minHeight: isMobile ? (isPhone ? 286 : 304) : isTablet ? 392 : 590,
           ["--home-reveal-delay" as string]: "360ms",
         }}
       >
@@ -358,7 +377,7 @@ export function Hero() {
         <div
           style={{
             position: "absolute",
-            bottom: -10,
+            bottom: isPhone ? -4 : -10,
             left: "50%",
             transform: "translateX(-50%)",
             display: "flex",

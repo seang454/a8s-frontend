@@ -26,10 +26,10 @@ export function Steps() {
   const isTablet = viewportWidth < 900;
   const isMobile = viewportWidth < 640;
   const sectionPadding = isMobile
-    ? "72px 20px 160px"
+    ? "68px 20px 120px"
     : isTablet
-      ? "76px 32px 180px"
-      : "80px 80px 200px";
+      ? "74px 32px 138px"
+      : "80px 80px 176px";
 
   return (
     <section
@@ -103,6 +103,7 @@ export function Steps() {
           gap: isMobile ? 18 : 28,
           position: "relative",
           zIndex: 1,
+          alignItems: "stretch",
         }}
       >
         {!isTablet ? (
@@ -164,6 +165,7 @@ export function Steps() {
                 activeStep === index
                   ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`
                   : createGlassShadow(0.06),
+              minHeight: isTablet ? (isMobile ? 0 : 176) : 188,
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index

@@ -38,11 +38,11 @@ export function getAboutHeroCardMetrics(
   const mobileShifts = [0, 18, 4, 22, 8, 16, 4, 20, 8, 14];
 
   return {
-    width: isMobile ? 126 : isTablet ? 144 : 106,
+    width: isMobile ? 118 : isTablet ? 136 : 106,
     height: isMobile
-      ? mobileHeights[index % mobileHeights.length]
+      ? mobileHeights[index % mobileHeights.length] - 10
       : isTablet
-        ? tabletHeights[index % tabletHeights.length]
+        ? tabletHeights[index % tabletHeights.length] - 12
         : desktopHeights[index % desktopHeights.length],
     shift: isMobile
       ? mobileShifts[index % mobileShifts.length]

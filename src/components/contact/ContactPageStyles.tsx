@@ -786,6 +786,10 @@ export function ContactPageStyles() {
       }
 
       @media (max-width: 1100px) {
+        .contact-hero-title-accent {
+          margin-inline: auto;
+        }
+
         .contact-form-mascot.hero-avatar-shell {
           --avatar-shell-size: 186px !important;
           --avatar-orb-size: 138px !important;

@@ -27,6 +27,7 @@ export function HowItWorks() {
   const viewportWidth = useViewportWidth();
   const compactLayout = viewportWidth < 1040;
   const isMobile = viewportWidth < 640;
+  const useStackedStatus = viewportWidth < 760;
   const copy = messages.howItWorks;
   const mainNodes = useMemo(() => getMainNodes(copy.nodes), [copy.nodes]);
   const supportNodes = useMemo(
@@ -56,6 +57,8 @@ export function HowItWorks() {
         padding: isMobile ? "72px 20px" : compactLayout ? "76px 32px" : "80px 80px",
         textAlign: "center",
         scrollMarginTop: 96,
+        maxWidth: 1320,
+        margin: "0 auto",
       }}
     >
       <p
@@ -159,11 +162,11 @@ export function HowItWorks() {
             justifyContent: "space-between",
             alignItems: compactLayout ? "flex-start" : "center",
             flexDirection: compactLayout ? "column" : "row",
-            gap: compactLayout ? 10 : 12,
+            gap: compactLayout ? 12 : 12,
             marginBottom: compactLayout ? 16 : 18,
           }}
         >
-          <div style={{ textAlign: "left" }}>
+          <div style={{ textAlign: "left", width: compactLayout ? "100%" : "auto" }}>
             <p
               style={{
                 color: brandColors.primary,
@@ -189,6 +192,8 @@ export function HowItWorks() {
 
           <div
             style={{
+              width: useStackedStatus ? "100%" : "auto",
+              alignSelf: compactLayout ? "stretch" : "center",
               padding: "8px 12px",
               borderRadius: "var(--radius-pill)",
               background:

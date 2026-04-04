@@ -24,12 +24,20 @@ export function AboutHeroMemberCard({
   const [imageFailed, setImageFailed] = useState(false);
   const { theme } = useTheme();
   const initials = getAboutHeroInitials(person.name);
-  const imageBaseScale = person.imageScale ?? 1.03;
-  const imageHoverScale = Number((imageBaseScale + 0.06).toFixed(3));
+  const baseImageScale = person.imageScale ?? 1.03;
+  const responsiveImageScale = isMobile
+    ? Math.max(0.94, baseImageScale - 0.08)
+    : isTablet
+      ? Math.max(0.97, baseImageScale - 0.04)
+      : baseImageScale;
+  const imageHoverScale = Number((responsiveImageScale + 0.05).toFixed(3));
   const isLightTheme = theme === "light";
   const imageFilter = isLightTheme
     ? "saturate(0.86) brightness(0.9) contrast(1.02)"
     : "saturate(0.76) brightness(0.76) contrast(1.04)";
+  const imagePosition =
+    person.imagePosition ??
+    (isMobile ? "center 18%" : isTablet ? "center 16%" : "center");
   const overlayBackground = isLightTheme
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0)} 0%, ${withThemeOpacity("surface", 0.04)} 40%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`
     : "linear-gradient(180deg, rgb(8 8 14 / 0.12) 0%, rgb(8 8 14 / 0.28) 42%, rgb(8 8 14 / 0.84) 100%)";
@@ -79,17 +87,17 @@ export function AboutHeroMemberCard({
           alt={person.name}
           sizes={
             isMobile
-              ? "126px"
+              ? "118px"
               : isTablet
-                ? "144px"
+                ? "136px"
                 : "(max-width: 1440px) 106px, 106px"
           }
           className="about-editorial-image"
           style={{
             objectFit: "cover",
-            objectPosition: person.imagePosition ?? "center",
+            objectPosition: imagePosition,
             filter: imageFilter,
-            transform: `scale(${imageBaseScale})`,
+            transform: `scale(${responsiveImageScale})`,
             ["--about-editorial-image-hover-scale" as string]: String(
               imageHoverScale,
             ),

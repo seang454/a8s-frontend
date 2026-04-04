@@ -289,10 +289,14 @@ function TeamMemberCard({
   const { theme } = useTheme();
   const initials = getInitials(person.name);
   const socials: AboutPersonSocial[] = person.socials ?? [];
-  const imageBaseScale = person.imageScale ?? 1;
-  const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
+  const isExpandedCard = featured || isMobile;
+  const baseImageScale = person.imageScale ?? 1;
+  const responsiveImageScale = isMobile
+    ? Math.max(0.95, baseImageScale - 0.08)
+    : baseImageScale;
+  const imageHoverScale = Number((responsiveImageScale + 0.05).toFixed(3));
   const resolvedFooterWidth =
-    footerWidth + (featured ? (isMobile ? 18 : 32) : 0);
+    footerWidth + (isExpandedCard ? (isMobile ? 18 : 32) : 0);
   const hoverGreeting = getTeamHoverGreeting(about.ui.teamHoverGreeting, person);
   const showHoverMascot = !isMobile && isHovering;
   const isLightTheme = theme === "light";
@@ -304,7 +308,7 @@ function TeamMemberCard({
     : `linear-gradient(180deg, ${withThemeOpacity("background", 0.06)} 0%, ${withThemeOpacity("background", 0)} 26%, ${withThemeOpacity("background", 0.22)} 54%, ${withThemeOpacity("background", 0.88)} 100%)`;
   const footerBackground = isLightTheme
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.88)} 0%, ${withThemeOpacity("surfaceStrong", 0.76)} 100%)`
-    : withThemeOpacity("surfaceStrong", featured ? 0.48 : 0.42);
+    : withThemeOpacity("surfaceStrong", isExpandedCard ? 0.48 : 0.42);
   const footerTextColor = isLightTheme ? themeColors.text : "#ffffff";
   const footerTextShadow = isLightTheme
     ? `0 8px 18px ${withThemeOpacity("shadow", 0.08)}`
@@ -400,7 +404,7 @@ function TeamMemberCard({
         style={{
           position: "relative",
           width: "100%",
-          minHeight: featured
+          minHeight: isExpandedCard
             ? isMobile
               ? 332
               : 396
@@ -428,7 +432,7 @@ function TeamMemberCard({
             position: "absolute",
             inset: "0 auto auto 0",
             width: "100%",
-            height: featured ? 4 : 3,
+            height: isExpandedCard ? 4 : 3,
             background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
             opacity: 0.95,
             zIndex: 2,
@@ -442,7 +446,7 @@ function TeamMemberCard({
             right: isMobile ? 12 : 16,
             top: isMobile ? 14 : 18,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-            fontSize: featured ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
+            fontSize: isExpandedCard ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
             lineHeight: 0.88,
             fontWeight: fontWeights.black,
             letterSpacing: "-0.08em",
@@ -468,7 +472,7 @@ function TeamMemberCard({
               src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={
-                featured
+                isExpandedCard
                   ? isMobile
                     ? "100vw"
                     : "(max-width: 1100px) 50vw, 42vw"
@@ -479,9 +483,9 @@ function TeamMemberCard({
               className="about-team-card-image"
               style={{
                 objectFit: "cover",
-                objectPosition: person.imagePosition ?? "center",
+                objectPosition: person.imagePosition ?? (isMobile ? "center 18%" : "center"),
                 filter: teamImageFilter,
-                transform: `scale(${imageBaseScale})`,
+                transform: `scale(${responsiveImageScale})`,
                 ["--about-team-card-image-hover-scale" as string]: String(
                   imageHoverScale,
                 ),
@@ -500,7 +504,7 @@ function TeamMemberCard({
                 background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
                 color: footerTextColor,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-                fontSize: featured ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
+                fontSize: isExpandedCard ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
                 fontWeight: fontWeights.black,
                 letterSpacing: "-0.04em",
               }}
@@ -522,7 +526,7 @@ function TeamMemberCard({
             style={{
               position: "absolute",
               inset: "auto 18px 18px 18px",
-              height: featured ? 78 : 64,
+              height: isExpandedCard ? 78 : 64,
               borderRadius: "999px",
               background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.12)} 0%, ${withBrandOpacity("primary", 0.22)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
               filter: "blur(18px)",
@@ -541,7 +545,7 @@ function TeamMemberCard({
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            padding: featured
+            padding: isExpandedCard
               ? isMobile
                 ? "16px"
                 : "20px"
@@ -622,7 +626,7 @@ function TeamMemberCard({
             style={{
               minWidth: 0,
               display: "grid",
-              gap: featured ? 12 : 10,
+              gap: isExpandedCard ? 12 : 10,
               alignSelf: "end",
               justifyItems: "end",
             }}
@@ -648,7 +652,7 @@ function TeamMemberCard({
                   maxWidth: "100%",
                   color: footerTextColor,
                   ...typography.title,
-                  fontSize: featured
+                  fontSize: isExpandedCard
                     ? isMobile
                       ? 22
                       : 26
@@ -661,7 +665,7 @@ function TeamMemberCard({
                   display: "-webkit-box",
                   WebkitBoxOrient: "vertical",
                   WebkitLineClamp: 2,
-                  minHeight: featured
+                  minHeight: isExpandedCard
                     ? isMobile
                       ? "2.28em"
                       : "2.38em"
@@ -697,8 +701,8 @@ function TeamMemberCard({
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      width: isMobile ? 30 : featured ? 32 : 30,
-                      height: isMobile ? 30 : featured ? 32 : 30,
+                      width: isMobile ? 30 : isExpandedCard ? 32 : 30,
+                      height: isMobile ? 30 : isExpandedCard ? 32 : 30,
                       borderRadius: "999px",
                       border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                       background: glassChipBackground,
@@ -712,8 +716,8 @@ function TeamMemberCard({
                     <span
                       className="about-social-icon-glyph"
                       style={{
-                        width: isMobile ? 18 : featured ? 19 : 18,
-                        height: isMobile ? 18 : featured ? 19 : 18,
+                        width: isMobile ? 18 : isExpandedCard ? 19 : 18,
+                        height: isMobile ? 18 : isExpandedCard ? 19 : 18,
                         borderRadius: "50%",
                         display: "inline-flex",
                         alignItems: "center",
@@ -778,6 +782,7 @@ function MentorFeatureCard({
   index,
   inView,
   isMobile,
+  isStackedLayout,
   isActive,
   onSelect,
 }: {
@@ -785,6 +790,7 @@ function MentorFeatureCard({
   index: number;
   inView: boolean;
   isMobile: boolean;
+  isStackedLayout: boolean;
   isActive: boolean;
   onSelect: () => void;
 }) {
@@ -792,7 +798,7 @@ function MentorFeatureCard({
   const { about } = useAboutI18n();
   const { theme } = useTheme();
   const initials = getInitials(person.name);
-  const reverse = !isMobile && index % 2 === 1;
+  const reverse = !isStackedLayout && index % 2 === 1;
   const socials: AboutPersonSocial[] = person.socials ?? [];
   const imageBaseScale = person.imageScale ?? 1;
   const imageHoverScale = Number((imageBaseScale + 0.05).toFixed(3));
@@ -824,15 +830,15 @@ function MentorFeatureCard({
       }}
       style={{
         display: "grid",
-        gridTemplateColumns: isMobile
+        gridTemplateColumns: isStackedLayout
           ? "1fr"
           : reverse
             ? "minmax(0, 1.04fr) minmax(252px, .9fr)"
             : "minmax(252px, .9fr) minmax(0, 1.04fr)",
         width: "100%",
-        minHeight: isMobile ? 418 : 350,
-        padding: isMobile ? 14 : 16,
-        gap: isMobile ? 14 : 16,
+        minHeight: isStackedLayout ? (isMobile ? 418 : 440) : 350,
+        padding: isMobile ? 14 : isStackedLayout ? 18 : 16,
+        gap: isMobile ? 14 : isStackedLayout ? 18 : 16,
         borderRadius: "var(--radius-2xl)",
         border: `1px solid ${withThemeOpacity("text", 0.09)}`,
         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surface", 0.9)} 56%, ${withBrandOpacity("primary", 0.08)} 100%)`,
@@ -851,7 +857,7 @@ function MentorFeatureCard({
         style={{
           order: reverse ? 1 : 0,
           position: "relative",
-          minHeight: isMobile ? 230 : "100%",
+          minHeight: isStackedLayout ? (isMobile ? 230 : 260) : "100%",
           borderRadius: "calc(var(--radius-2xl) - 10px)",
           overflow: "hidden",
           background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.2)} 0%, ${withThemeOpacity("surfaceStrong", 0.86)} 100%)`,
@@ -873,7 +879,13 @@ function MentorFeatureCard({
             fill
             src={getPublicAssetUrl(person.imageSrc)}
             alt={person.name}
-            sizes={isMobile ? "100vw" : "(max-width: 1100px) 42vw, 28vw"}
+            sizes={
+              isStackedLayout
+                ? "100vw"
+                : isMobile
+                  ? "100vw"
+                  : "(max-width: 1100px) 42vw, 28vw"
+            }
             className="about-mentor-card-image"
             style={{
               objectFit: "cover",
@@ -940,16 +952,16 @@ function MentorFeatureCard({
 
       <div
         className="about-mentor-card-content"
-        style={{
-          order: reverse ? 0 : 1,
-          position: "relative",
-          zIndex: 2,
-          display: "grid",
-          alignContent: "space-between",
-          gap: 16,
-          padding: isMobile ? "2px 4px 4px" : "6px 10px 8px",
-        }}
-      >
+          style={{
+            order: reverse ? 0 : 1,
+            position: "relative",
+            zIndex: 2,
+            display: "grid",
+            alignContent: "space-between",
+            gap: 16,
+            padding: isMobile ? "2px 4px 4px" : isStackedLayout ? "4px 6px 8px" : "6px 10px 8px",
+          }}
+        >
         <div style={{ display: "grid", gap: 12 }}>
           <div
             style={{
@@ -1044,12 +1056,12 @@ function MentorFeatureCard({
           </div>
 
           <p
-            style={{
-              margin: 0,
-              maxWidth: 380,
-              color: themeColors.textMuted,
-              ...typography.body,
-              fontSize: isMobile ? 13 : 14,
+          style={{
+            margin: 0,
+            maxWidth: isStackedLayout ? "100%" : 380,
+            color: themeColors.textMuted,
+            ...typography.body,
+            fontSize: isMobile ? 13 : 14,
               lineHeight: 1.65,
             }}
           >
@@ -1141,8 +1153,10 @@ export function AboutPeopleSection({
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 520;
   const isCompactTablet = viewportWidth < 880;
+  const isCompactDesktop = viewportWidth < 1320;
   const isTablet = viewportWidth < 1100;
   const isMobile = viewportWidth < 640;
+  const stackMentorCards = viewportWidth < 960;
   const avatarSize = isPhone ? 70 : isMobile ? 78 : isTablet ? 90 : 98;
   const sectionRef = useRef<HTMLElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
@@ -1348,54 +1362,76 @@ export function AboutPeopleSection({
               gap: isPhone ? 16 : isMobile ? 18 : 24,
             }}
           >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: isCompactTablet
-                  ? "1fr"
-                  : "repeat(2, minmax(0, 1fr))",
-                gap: isPhone ? 16 : isMobile ? 18 : 24,
-              }}
-            >
-              {featuredTeamMembers.map((person, index) => (
-                <TeamMemberCard
-                  key={person.name}
-                  person={person}
-                  inView={inView}
-                  index={index}
-                  isMobile={isMobile}
-                  featured
-                  footerWidth={sharedTeamFooterWidth}
-                />
-              ))}
-            </div>
+            {isMobile ? (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr",
+                  gap: isPhone ? 16 : 18,
+                }}
+              >
+                {people.map((person, index) => (
+                  <TeamMemberCard
+                    key={person.name}
+                    person={person}
+                    inView={inView}
+                    index={index}
+                    isMobile={isMobile}
+                    featured
+                    footerWidth={sharedTeamFooterWidth}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: viewportWidth < 960
+                      ? "1fr"
+                      : "repeat(2, minmax(0, 1fr))",
+                    gap: isPhone ? 16 : isMobile ? 18 : 24,
+                  }}
+                >
+                  {featuredTeamMembers.map((person, index) => (
+                    <TeamMemberCard
+                      key={person.name}
+                      person={person}
+                      inView={inView}
+                      index={index}
+                      isMobile={isMobile}
+                      featured
+                      footerWidth={sharedTeamFooterWidth}
+                    />
+                  ))}
+                </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: isPhone
-                  ? "1fr"
-                  : isMobile
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : isCompactTablet
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: isCompactTablet
                       ? "repeat(2, minmax(0, 1fr))"
                       : isTablet
-                        ? "repeat(3, minmax(0, 1fr))"
-                        : `repeat(${desktopColumns}, minmax(0, 1fr))`,
-                gap: isPhone ? 14 : isMobile ? 16 : 20,
-              }}
-            >
-              {remainingTeamMembers.map((person, index) => (
-                <TeamMemberCard
-                  key={person.name}
-                  person={person}
-                  inView={inView}
-                  index={index + featuredTeamMembers.length}
-                  isMobile={isMobile}
-                  footerWidth={sharedTeamFooterWidth}
-                />
-              ))}
-            </div>
+                        ? "repeat(2, minmax(0, 1fr))"
+                        : isCompactDesktop
+                          ? "repeat(3, minmax(0, 1fr))"
+                          : `repeat(${desktopColumns}, minmax(0, 1fr))`,
+                    gap: isPhone ? 14 : isMobile ? 16 : 20,
+                  }}
+                >
+                  {remainingTeamMembers.map((person, index) => (
+                    <TeamMemberCard
+                      key={person.name}
+                      person={person}
+                      inView={inView}
+                      index={index + featuredTeamMembers.length}
+                      isMobile={isMobile}
+                      footerWidth={sharedTeamFooterWidth}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div
@@ -1435,6 +1471,7 @@ export function AboutPeopleSection({
                     index={index}
                     inView={inView}
                     isMobile={isMobile}
+                    isStackedLayout={stackMentorCards}
                     isActive={spotlightMentor?.name === person.name}
                     onSelect={() => handleSelectMentor(index)}
                   />

@@ -1186,25 +1186,25 @@ export function TechStack({
   const isThreeColumnBoard = !isDesktopBoard && !isMobile;
 
   const sectionPadding = isPhone
-    ? "60px 0 72px"
+    ? "54px 0 64px"
     : isMobile
-      ? "70px 0 80px"
+      ? "66px 0 76px"
       : isTablet
-        ? "82px 0 92px"
+        ? "78px 0 88px"
         : "92px 0 104px";
   const headingPadding = isPhone
-    ? "0 14px"
+    ? "0 16px"
     : isMobile
-      ? "0 24px"
+      ? "0 20px"
       : isTablet
-        ? "0 32px"
+        ? "0 28px"
         : "0 80px";
   const boardPadding = isPhone
-    ? "144px 26px 28px"
+    ? "132px 18px 24px"
     : isMobile
-      ? "160px 30px 32px"
+      ? "148px 24px 28px"
       : isTablet
-        ? "178px 42px 40px"
+        ? "168px 34px 36px"
         : "206px 58px 48px";
   const iconSize = isPhone ? 34 : isMobile ? 40 : 48;
   const marqueeHeadingPadding = isPhone
@@ -1215,20 +1215,20 @@ export function TechStack({
         ? "0 32px"
         : "0 80px";
   const marqueeLanePadding = isPhone
-    ? 18
+    ? 14
     : isMobile
-      ? 28
+      ? 22
       : isTablet
-        ? 52
+        ? 42
         : 86;
   const marqueeLaneVerticalPadding = isPhone ? 18 : isMobile ? 22 : isTablet ? 28 : 34;
-  const edgeFadeWidth = isPhone ? 108 : isMobile ? 136 : isTablet ? 196 : 260;
+  const edgeFadeWidth = isPhone ? 72 : isMobile ? 96 : isTablet ? 160 : 260;
   const marqueeIconPadding = isMobile ? 10 : 14;
   const marqueeIconSize = isMobile ? 36 : 44;
-  const serviceCardWidth = isPhone ? 286 : isMobile ? 320 : isTablet ? 352 : 378;
+  const serviceCardWidth = isPhone ? 260 : isMobile ? 296 : isTablet ? 332 : 378;
   const serviceCardGap = isPhone ? 16 : isMobile ? 18 : 22;
-  const serviceVisualHeight = isPhone ? 176 : isMobile ? 188 : 206;
-  const serviceSectionGap = isPhone ? 44 : isMobile ? 54 : isTablet ? 64 : 76;
+  const serviceVisualHeight = isPhone ? 164 : isMobile ? 178 : 206;
+  const serviceSectionGap = isPhone ? 38 : isMobile ? 46 : isTablet ? 58 : 76;
   const serviceCardBackground = isLightTheme
     ? "linear-gradient(180deg, rgb(255 255 255 / .44) 0%, rgb(255 255 255 / .28) 100%)"
     : "linear-gradient(180deg, rgba(16, 16, 26, 0.96) 0%, rgba(8, 8, 14, 0.98) 100%)";
@@ -1331,13 +1331,13 @@ export function TechStack({
       : isTwoColumnBoard
         ? "repeat(2, minmax(0, 1fr))"
         : "repeat(3, minmax(0, 1fr))";
-  const poweredGridPaddingTop = isDesktopBoard ? 126 : isPhone ? 92 : isTwoColumnBoard ? 104 : 114;
-  const poweredBoardMinHeight = isDesktopBoard ? 656 : isThreeColumnBoard ? 760 : 0;
-  const poweredCoreTop = isPhone ? 40 : isTwoColumnBoard ? 44 : isThreeColumnBoard ? 50 : 54;
-  const poweredCoreMinWidth = isPhone ? 156 : isTwoColumnBoard ? 170 : 188;
-  const poweredCorePadding = isPhone ? "12px 18px" : isTwoColumnBoard ? "13px 20px" : "15px 26px";
-  const poweredCardMinHeight = isPhone ? 170 : isTwoColumnBoard ? 182 : isThreeColumnBoard ? 196 : 210;
-  const poweredCardPadding = isPhone ? "15px 13px 13px" : isTwoColumnBoard ? "16px 15px 14px" : "21px 20px 18px";
+  const poweredGridPaddingTop = isDesktopBoard ? 126 : isPhone ? 84 : isTwoColumnBoard ? 96 : 108;
+  const poweredBoardMinHeight = isDesktopBoard ? 656 : isThreeColumnBoard ? 720 : 0;
+  const poweredCoreTop = isPhone ? 30 : isTwoColumnBoard ? 38 : isThreeColumnBoard ? 46 : 54;
+  const poweredCoreMinWidth = isPhone ? 144 : isTwoColumnBoard ? 160 : 188;
+  const poweredCorePadding = isPhone ? "11px 16px" : isTwoColumnBoard ? "12px 18px" : "15px 26px";
+  const poweredCardMinHeight = isPhone ? 156 : isTwoColumnBoard ? 172 : isThreeColumnBoard ? 188 : 210;
+  const poweredCardPadding = isPhone ? "14px 12px 12px" : isTwoColumnBoard ? "15px 14px 13px" : "21px 20px 18px";
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -2406,7 +2406,7 @@ export function TechStack({
           style={{
             position: "relative",
             padding: boardPadding,
-            borderRadius: "var(--radius-2xl)",
+            borderRadius: isPhone ? "28px" : isMobile ? "32px" : "var(--radius-2xl)",
             border: createGlassBorder(0.12),
             background: createGlassSurface({
               angle: 156,
@@ -2607,7 +2607,7 @@ export function TechStack({
             style={{
               display: "grid",
               gridTemplateColumns: poweredGridTemplateColumns,
-              gap: isPhone ? 14 : isMobile ? 16 : isTablet ? 18 : 18,
+              gap: isPhone ? 12 : isMobile ? 14 : isTablet ? 16 : 18,
               paddingTop: poweredGridPaddingTop,
             }}
           >
@@ -2632,7 +2632,7 @@ export function TechStack({
                         : undefined,
                   width:
                     isTwoColumnBoard && index === poweredTechStack.length - 1
-                      ? "min(100%, 420px)"
+                      ? "min(100%, 360px)"
                       : undefined,
                   animationDelay: `${0.16 + index * 0.08}s`,
                 }}

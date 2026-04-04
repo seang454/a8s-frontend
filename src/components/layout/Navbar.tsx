@@ -743,34 +743,6 @@ export function Navbar() {
                     "max-height 0.34s cubic-bezier(.22, 1, .36, 1), opacity 0.24s ease",
                 }}
               >
-                <Link
-                  href={item.href}
-                  onClick={() => {
-                    syncHashFromHref(item.href);
-                    setMobileMenuOpen(false);
-                    setMobileFeaturesOpen(false);
-                  }}
-                  style={{
-                    ...baseMobilePanelButtonStyle,
-                    minHeight: 44,
-                    padding: "10px 12px",
-                    fontSize: 13,
-                    background: matchesHref(item.href)
-                      ? navHoverBackgroundStrong
-                      : withBrandOpacity("primary", 0.08),
-                    border: `1px solid ${
-                      matchesHref(item.href)
-                        ? navLinkActiveBorder
-                        : withBrandOpacity("primary", 0.18)
-                    }`,
-                    boxShadow: matchesHref(item.href) ? navLinkActiveShadow : "none",
-                  }}
-                >
-                  <span>
-                    <LocalizedText text={messages.navbar.allFeatures} />
-                  </span>
-                </Link>
-
                 {itemChildren?.map((child) => (
                   <Link
                     key={child.label}
