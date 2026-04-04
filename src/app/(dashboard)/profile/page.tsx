@@ -458,15 +458,16 @@ export default async function ProfilePage() {
                   flexWrap: "wrap",
                 }}
               >
-                <h1
+                <h2
                   style={{
-                    ...typography.title,
+                    ...typography.bodyStrong,
                     margin: 0,
                     color: "var(--dashboard-text)",
+                    fontSize: 30,
                   }}
                 >
                   {displayName}
-                </h1>
+                </h2>
                 <ProfileBadge
                   icon={identityIsComplete ? BadgeCheck : ShieldAlert}
                   label={identityIsComplete ? "Profile connected" : "Needs profile info"}

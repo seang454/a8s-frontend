@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   BookOpen,
@@ -11,17 +18,22 @@ import {
   FileText,
   FolderKanban,
   Gauge,
+  Languages,
   LayoutDashboard,
+  LogOut,
   MoonStar,
-  Plus,
+  MoreHorizontal,
   Search,
   Settings,
   Shield,
   SunMedium,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { authClient } from "@/lib/auth-client";
 import { fontWeights, typography } from "@/styles/typography";
 
 type DashboardShellProps = {
@@ -70,7 +82,7 @@ const dashboardNavigation: Array<{
     section: "Settings",
     items: [
       { label: "Notification", icon: Bell },
-      { label: "Setting", icon: Settings },
+      { label: "Setting", icon: Settings, href: "/settings" },
     ],
   },
 ];
@@ -88,13 +100,13 @@ function getInitials(name: string) {
 function DashboardAvatar({
   image,
   name,
-  size = "lg",
+  size = "md",
 }: {
   image?: string | null;
   name: string;
-  size?: "lg" | "sm";
+  size?: "md" | "sm";
 }) {
-  const avatarSize = size === "lg" ? 58 : 46;
+  const avatarSize = size === "md" ? 42 : 36;
   const initials = getInitials(name) || "A8";
 
   return (
@@ -104,6 +116,7 @@ function DashboardAvatar({
         height: avatarSize,
         minWidth: avatarSize,
         minHeight: avatarSize,
+        position: "relative",
         borderRadius: 999,
         overflow: "hidden",
         display: "grid",
@@ -114,7 +127,7 @@ function DashboardAvatar({
           : "radial-gradient(circle at 30% 30%, #ff8d4c 0%, #ff6a18 64%, #ff4d1f 100%)",
         backgroundSize: "cover",
         backgroundPosition: "center",
-        boxShadow: "0 12px 24px rgb(255 106 24 / 0.16)",
+        boxShadow: "0 10px 20px rgb(255 106 24 / 0.14)",
       }}
     >
       {image ? null : (
@@ -123,6 +136,7 @@ function DashboardAvatar({
             ...typography.bodyStrong,
             fontWeight: fontWeights.extrabold,
             letterSpacing: "0.06em",
+            fontSize: size === "md" ? 14 : 12,
           }}
         >
           {initials}
@@ -132,17 +146,48 @@ function DashboardAvatar({
   );
 }
 
+function getDashboardPageMeta(pathname: string) {
+  if (pathname === "/profile" || pathname.startsWith("/profile/")) {
+    return {
+      eyebrow: "Account",
+      title: "Profile",
+      description: "Identity, personal details, and access overview.",
+    };
+  }
+
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return {
+      eyebrow: "Preferences",
+      title: "Settings",
+      description: "Alerts, interface mood, and workspace preferences.",
+    };
+  }
+
+  return {
+    eyebrow: "Workspace",
+    title: "Projects",
+    description: "Project navigation, search, and quick creation tools.",
+  };
+}
+
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
+  const { locale, setLocale } = useLocale();
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const [hoveredTheme, setHoveredTheme] = useState<"light" | "dark" | null>(null);
   const [brandHovered, setBrandHovered] = useState(false);
   const [toggleHovered, setToggleHovered] = useState(false);
-  const [createHovered, setCreateHovered] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [profileHover, setProfileHover] = useState(false);
+  const [accountButtonHover, setAccountButtonHover] = useState(false);
+  const [menuHover, setMenuHover] = useState<string | null>(null);
+  const [signOutHover, setSignOutHover] = useState(false);
+  const [isSigningOut, startSignOutTransition] = useTransition();
 
   useEffect(() => {
     const syncViewport = () => {
@@ -161,6 +206,32 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       window.removeEventListener("resize", syncViewport);
     };
   }, []);
+
+  useEffect(() => {
+    if (!accountMenuOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!accountMenuRef.current?.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [accountMenuOpen]);
 
   const palette =
     theme === "dark"
@@ -195,43 +266,102 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
   const isMobile = viewportWidth > 0 && viewportWidth < 860;
   const isTablet = viewportWidth > 0 && viewportWidth < 1180;
+  const pageMeta = getDashboardPageMeta(pathname);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
   const showSidebarLabels = !isCompactSidebar && showSidebarSections;
   const showBrandText = !isCompactSidebar;
   const sidebarWidth = isCompactSidebar ? 96 : isTablet ? 236 : 250;
-  const themeButtonStyle = (mode: "light" | "dark"): CSSProperties => {
-    const isActive = theme === mode;
-    const isHovered = hoveredTheme === mode;
+  const accountPanelWidth = isCompactSidebar ? 238 : 268;
+
+  const handleSignOut = () => {
+    setAccountMenuOpen(false);
+    startSignOutTransition(async () => {
+      await authClient.signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            router.push("/home");
+            router.refresh();
+          },
+        },
+      });
+    });
+  };
+
+  const accountActionStyle = (id: string): CSSProperties => {
+    const hovered = menuHover === id;
 
     return {
-      minHeight: isCompactSidebar ? 34 : 38,
-      padding: showSidebarLabels ? "0 12px" : 0,
-      border: "none",
-      borderRadius: 10,
-      background: isActive ? palette.panel : isHovered ? palette.panel : "transparent",
-      color: isActive ? palette.text : isHovered ? palette.text : palette.mutedStrong,
-      cursor: "pointer",
-      boxShadow: isActive ? `0 10px 18px ${palette.shadow}` : "none",
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: showSidebarLabels ? "flex-start" : "center",
-      gap: showSidebarLabels ? 8 : 0,
+      minHeight: 50,
       width: "100%",
-      ...typography.button,
-      fontSize: 12,
+      padding: "0 12px",
+      borderRadius: 14,
+      border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
+      background: hovered
+        ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
+        : palette.panel,
+      color: palette.text,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      textDecoration: "none",
+      cursor: "pointer",
+      boxShadow: hovered ? `0 10px 18px ${palette.shadow}` : "0 1px 0 rgb(255 255 255 / 0.03)",
       transition:
-        "background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
-      transform: isHovered ? "translateY(-1px)" : "translateY(0)",
+        "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, color 180ms ease",
+      transform: hovered ? "translateY(-1px)" : "translateY(0)",
+      boxSizing: "border-box",
     };
   };
+
+  const preferenceChipStyle = (active: boolean): CSSProperties => ({
+    minHeight: 42,
+    padding: "0 10px",
+    borderRadius: 12,
+    border: `1px solid ${
+      active ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)" : "transparent"
+    }`,
+    background: active
+      ? `linear-gradient(180deg, ${palette.accentSoft} 0%, color-mix(in srgb, ${palette.accentSoft} 78%, ${palette.panel} 22%) 100%)`
+      : palette.panel,
+    color: active ? palette.accent : palette.mutedStrong,
+    width: "100%",
+    display: "grid",
+    gridTemplateColumns: "24px minmax(0, 1fr)",
+    alignItems: "center",
+    gap: 8,
+    cursor: "pointer",
+    ...typography.bodySm,
+    fontWeight: active ? fontWeights.semibold : fontWeights.medium,
+    textAlign: "center",
+    boxShadow: active ? `0 8px 14px ${palette.shadow}` : "none",
+    transition:
+      "background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
+    transform: active ? "translateY(-1px)" : "translateY(0)",
+  });
+
+  const preferenceIconStyle = (active: boolean): CSSProperties => ({
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: active ? "#ffffff" : palette.panelSoft,
+    color: active ? palette.accent : palette.mutedStrong,
+    border: `1px solid ${active ? "rgb(255 255 255 / 0.82)" : palette.borderSoft}`,
+  });
   const navItemStyle = (active: boolean, hovered: boolean, muted = false): CSSProperties => ({
-    minHeight: 40,
-    padding: isCompactSidebar ? "0 10px" : "0 14px",
-    borderRadius: 11,
+    minHeight: isCompactSidebar ? 42 : 36,
+    minWidth: isCompactSidebar ? 42 : undefined,
+    width: isCompactSidebar ? 46 : "100%",
+    padding: isCompactSidebar ? 0 : "0 12px",
+    borderRadius: 10,
     display: "flex",
     alignItems: "center",
     justifyContent: isCompactSidebar ? "center" : "flex-start",
+    justifySelf: isCompactSidebar ? "center" : "stretch",
     gap: isCompactSidebar ? 0 : 12,
     color: active ? palette.accent : hovered && !muted ? palette.text : palette.mutedStrong,
     textDecoration: "none",
@@ -239,7 +369,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     background: active ? palette.accentSoft : hovered && !muted ? palette.panelSoft : "transparent",
     cursor: muted ? "default" : "pointer",
     ...typography.body,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: active ? fontWeights.semibold : fontWeights.medium,
     boxSizing: "border-box",
     transform: hovered && !muted ? "translateX(2px)" : "translateX(0)",
@@ -265,13 +395,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     <div
       style={{
         ...shellVars,
-        minHeight: "100vh",
+        height: "100dvh",
         display: "grid",
         gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : `${sidebarWidth}px minmax(0, 1fr)`,
         width: "100%",
         background: palette.page,
         color: palette.text,
         colorScheme: theme,
+        overflow: "hidden",
         transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
@@ -280,11 +411,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           position: isMobile ? "relative" : "sticky",
           top: isMobile ? "auto" : 0,
           alignSelf: "start",
-          minHeight: isMobile ? "auto" : "100vh",
-          padding: isCompactSidebar ? "14px 12px 18px" : isMobile ? "18px 18px 16px" : "16px 20px 20px",
+          height: isMobile ? "auto" : "100dvh",
+          padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
           display: "grid",
-          gridTemplateRows: showSidebarSections ? "auto auto 1fr auto" : "auto",
-          gap: isCompactSidebar ? 16 : isMobile ? 18 : 24,
+          gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
+          gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
           background: palette.sidebar,
           borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
           borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
@@ -301,8 +432,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             display: "flex",
             alignItems: "center",
             justifyContent: isCompactSidebar ? "center" : "flex-start",
-            gap: 12,
-            minHeight: isCompactSidebar ? 44 : isMobile ? 48 : 58,
+            gap: 10,
+            minHeight: isCompactSidebar ? 40 : isMobile ? 44 : 48,
             paddingRight: isMobile ? 40 : 0,
             transition: "min-height 240ms ease, justify-content 240ms ease",
           }}
@@ -393,65 +524,65 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr)",
-              justifyItems: isCompactSidebar ? "center" : "stretch",
-              gap: isCompactSidebar ? 0 : 12,
-              padding: "2px",
-              alignItems: "center",
-              transition: "grid-template-columns 220ms ease, gap 220ms ease",
+              gap: 6,
+              paddingBottom: showSidebarLabels ? 8 : 4,
             }}
           >
-            <DashboardAvatar image={user.image} name={user.name} size={isCompactSidebar ? "sm" : "lg"} />
             {showSidebarLabels ? (
-              <div
+              <p
                 style={{
-                  minWidth: 0,
-                  display: "grid",
-                  gap: 2,
-                  alignContent: "center",
+                  ...typography.caption,
+                  margin: 0,
+                  color: palette.muted,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.08em",
+                  fontSize: 10,
+                  lineHeight: 1.2,
+                  paddingLeft: 10,
                 }}
               >
-                <p
-                  style={{
-                    ...typography.caption,
-                    margin: 0,
-                    color: palette.muted,
-                    letterSpacing: 0,
-                    textTransform: "none",
-                    fontSize: 11,
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {user.subtitle}
-                </p>
-                <h2
-                  style={{
-                    ...typography.bodyStrong,
-                    margin: 0,
-                    color: palette.text,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    fontSize: 18,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {user.name}
-                </h2>
-                <p
-                  style={{
-                    ...typography.bodySm,
-                    margin: 0,
-                    color: palette.mutedStrong,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {user.email}
-                </p>
-              </div>
+                Search
+              </p>
             ) : null}
+            <label
+              style={{
+                minHeight: isCompactSidebar ? 40 : 42,
+                minWidth: isCompactSidebar ? 42 : undefined,
+                width: isCompactSidebar ? 46 : "100%",
+                padding: isCompactSidebar ? 0 : "0 12px",
+                borderRadius: 12,
+                border: `1px solid ${searchFocused ? palette.accent : palette.border}`,
+                background: palette.panel,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isCompactSidebar ? "center" : "flex-start",
+                justifySelf: isCompactSidebar ? "center" : "stretch",
+                gap: isCompactSidebar ? 0 : 10,
+                boxShadow: searchFocused ? `0 0 0 4px ${palette.accentSoft}` : "none",
+                transition: "border-color 180ms ease, box-shadow 180ms ease",
+                boxSizing: "border-box",
+              }}
+            >
+              <Search size={16} color={palette.text} />
+              {showSidebarLabels ? (
+                <input
+                  type="text"
+                  placeholder="Search workspace"
+                  aria-label="Search workspace"
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  style={{
+                    width: "100%",
+                    border: "none",
+                    outline: "none",
+                    background: "transparent",
+                    color: palette.text,
+                    ...typography.bodySm,
+                    fontSize: 13,
+                  }}
+                />
+              ) : null}
+            </label>
           </div>
         ) : null}
 
@@ -462,8 +593,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               display: "grid",
               gap: 12,
               alignContent: "start",
-              overflow: "auto",
-              paddingRight: 4,
+              minHeight: 0,
+              overflow: "hidden",
             }}
           >
             {dashboardNavigation.map((group) => (
@@ -493,7 +624,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 <div
                   style={{
                     display: "grid",
-                    gap: 1,
+                    gap: 2,
                   }}
                 >
                   {group.items.map((item) => {
@@ -541,46 +672,561 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           <div
             style={{
               display: "grid",
-              gap: 10,
-              paddingTop: 16,
+              gap: 8,
+              marginTop: showSidebarLabels ? 18 : 12,
+              paddingTop: showSidebarLabels ? 16 : 12,
               borderTop: `1px solid ${palette.borderSoft}`,
             }}
           >
             <div
-              role="group"
-              aria-label="Theme switcher"
+              ref={accountMenuRef}
               style={{
-                padding: 4,
-                borderRadius: 12,
-                background: palette.panelSoft,
-                border: `1px solid ${palette.borderSoft}`,
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: 4,
+                position: "relative",
               }}
             >
-              <button
-                type="button"
-                data-active={theme === "light"}
-                onClick={() => setTheme("light")}
-                onMouseEnter={() => setHoveredTheme("light")}
-                onMouseLeave={() => setHoveredTheme(null)}
-                style={themeButtonStyle("light")}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr) auto",
+                  alignItems: "center",
+                  justifyItems: isCompactSidebar ? "center" : "stretch",
+                  gap: isCompactSidebar ? 10 : 12,
+                  padding: isCompactSidebar ? "12px 0 12px" : "12px 12px",
+                  width: isCompactSidebar ? 56 : "100%",
+                  marginInline: isCompactSidebar ? "auto" : undefined,
+                  borderRadius: 18,
+                  border: `1px solid ${
+                    profileHover || accountMenuOpen ? palette.accent : palette.borderSoft
+                  }`,
+                  background:
+                    profileHover || accountMenuOpen
+                      ? `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`
+                      : `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`,
+                  transition:
+                    "border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease",
+                  boxShadow:
+                    profileHover || accountMenuOpen
+                      ? `0 12px 24px ${palette.shadow}`
+                      : "0 8px 18px transparent",
+                  transform: profileHover ? "translateY(-1px)" : "translateY(0)",
+                }}
+                onMouseEnter={() => setProfileHover(true)}
+                onMouseLeave={() => setProfileHover(false)}
               >
-                <SunMedium size={15} />
-                {showSidebarLabels ? <span>Light</span> : null}
-              </button>
-              <button
-                type="button"
-                data-active={theme === "dark"}
-                onClick={() => setTheme("dark")}
-                onMouseEnter={() => setHoveredTheme("dark")}
-                onMouseLeave={() => setHoveredTheme(null)}
-                style={themeButtonStyle("dark")}
-              >
-                <MoonStar size={15} />
-                {showSidebarLabels ? <span>Dark</span> : null}
-              </button>
+                <DashboardAvatar
+                  image={user.image}
+                  name={user.name}
+                  size={isCompactSidebar ? "sm" : "md"}
+                />
+
+                {showSidebarLabels ? (
+                  <div
+                    style={{
+                      minWidth: 0,
+                      display: "grid",
+                      gap: 5,
+                    }}
+                  >
+                    <p
+                      style={{
+                        ...typography.bodyStrong,
+                        margin: 0,
+                        color: palette.text,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        fontSize: 14,
+                      }}
+                    >
+                      {user.name}
+                    </p>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 0,
+                        minWidth: 0,
+                      }}
+                    >
+                      <p
+                        style={{
+                          ...typography.caption,
+                          margin: 0,
+                          color: palette.muted,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          textTransform: "none",
+                          letterSpacing: 0,
+                        }}
+                      >
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  aria-label="Open account menu"
+                  aria-expanded={accountMenuOpen}
+                  onClick={() => setAccountMenuOpen((current) => !current)}
+                  onMouseEnter={() => setAccountButtonHover(true)}
+                  onMouseLeave={() => setAccountButtonHover(false)}
+                  style={{
+                    width: 34,
+                    height: 34,
+                    padding: 0,
+                    borderRadius: 999,
+                    border: `1px solid ${
+                      accountButtonHover || accountMenuOpen ? palette.accent : "transparent"
+                    }`,
+                    background:
+                      accountButtonHover || accountMenuOpen ? palette.accentSoft : "transparent",
+                    color:
+                      accountButtonHover || accountMenuOpen
+                        ? palette.accent
+                        : palette.mutedStrong,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    justifySelf: isCompactSidebar ? "center" : "end",
+                    transition: "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease",
+                    transform: accountButtonHover ? "translateY(-1px)" : "translateY(0)",
+                  }}
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+              </div>
+
+              {accountMenuOpen ? (
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: isMobile ? "calc(100% + 14px)" : 0,
+                    left: isMobile ? "auto" : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
+                    right: isMobile ? 0 : "auto",
+                    width: accountPanelWidth,
+                    maxWidth: "calc(100vw - 32px)",
+                    padding: 16,
+                    borderRadius: 28,
+                    border: `1px solid ${palette.border}`,
+                    background:
+                      theme === "dark"
+                        ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
+                        : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
+                    boxShadow: `0 30px 56px ${palette.shadow}`,
+                    backdropFilter: "blur(18px)",
+                    display: "grid",
+                    gap: 16,
+                    zIndex: 10,
+                    boxSizing: "border-box",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 12,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "auto minmax(0, 1fr)",
+                        gap: 10,
+                        alignItems: "center",
+                        minWidth: 0,
+                        padding: "12px",
+                        borderRadius: 18,
+                        border: `1px solid ${palette.borderSoft}`,
+                        background:
+                          theme === "dark"
+                            ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 88%, #111111 12%) 100%)`
+                            : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
+                        boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${theme === "dark" ? "0.04" : "0.75"})`,
+                      }}
+                    >
+                      <DashboardAvatar image={user.image} name={user.name} size="md" />
+                      <div
+                        style={{
+                          minWidth: 0,
+                          display: "grid",
+                          gap: 2,
+                        }}
+                      >
+                        <p
+                          style={{
+                            ...typography.bodyStrong,
+                            margin: 0,
+                            color: palette.text,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            fontSize: 15,
+                          }}
+                        >
+                          {user.name}
+                        </p>
+                        <p
+                          style={{
+                            ...typography.body,
+                            margin: 0,
+                            color: palette.muted,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            fontSize: 13,
+                          }}
+                        >
+                          {user.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "grid",
+                          gap: 8,
+                          padding: "10px",
+                          borderRadius: 18,
+                          background:
+                            theme === "dark"
+                              ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
+                              : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
+                          border: `1px solid ${palette.borderSoft}`,
+                        }}
+                      >
+                        <p
+                          style={{
+                            ...typography.caption,
+                            margin: 0,
+                            color: palette.muted,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.08em",
+                            fontSize: 10,
+                            padding: "0 4px",
+                          }}
+                        >
+                          Account
+                        </p>
+                        <Link
+                          href="/profile"
+                          onClick={() => setAccountMenuOpen(false)}
+                          onMouseEnter={() => setMenuHover("profile")}
+                          onMouseLeave={() => setMenuHover(null)}
+                          style={accountActionStyle("profile")}
+                        >
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 10,
+                            }}
+                          >
+                            <span
+                              style={{
+                                ...preferenceIconStyle(menuHover === "profile"),
+                                flexShrink: 0,
+                              }}
+                            >
+                              <UserRound size={14} />
+                            </span>
+                            <span
+                              style={{
+                                ...typography.bodyStrong,
+                                color: palette.text,
+                                fontSize: 14,
+                                lineHeight: 1,
+                              }}
+                            >
+                              Profile
+                            </span>
+                          </span>
+                          <UserRound size={14} color={palette.muted} />
+                        </Link>
+
+                        <Link
+                          href="/settings"
+                          onClick={() => setAccountMenuOpen(false)}
+                          onMouseEnter={() => setMenuHover("settings")}
+                          onMouseLeave={() => setMenuHover(null)}
+                          style={accountActionStyle("settings")}
+                        >
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 10,
+                            }}
+                          >
+                            <span
+                              style={{
+                                ...preferenceIconStyle(menuHover === "settings"),
+                                flexShrink: 0,
+                              }}
+                            >
+                              <Settings size={14} />
+                            </span>
+                            <span
+                              style={{
+                                ...typography.bodyStrong,
+                                color: palette.text,
+                                fontSize: 14,
+                                lineHeight: 1,
+                              }}
+                            >
+                              Settings
+                            </span>
+                          </span>
+                          <Settings size={14} color={palette.muted} />
+                        </Link>
+
+                        <div
+                          style={{
+                            height: 1,
+                            background: palette.borderSoft,
+                            margin: "0 4px",
+                          }}
+                        />
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gap: 10,
+                            padding: "2px 2px 2px",
+                          }}
+                        >
+                          <div style={{ display: "grid", gap: 8 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 12,
+                              }}
+                            >
+                              <span
+                                style={{
+                                  ...typography.bodySm,
+                                  color: palette.mutedStrong,
+                                  fontWeight: fontWeights.semibold,
+                                  letterSpacing: "0.01em",
+                                  fontSize: 12,
+                                }}
+                              >
+                                Theme
+                              </span>
+                              <span
+                                style={{
+                                  ...typography.caption,
+                                  color: palette.muted,
+                                  textTransform: "none",
+                                  letterSpacing: 0,
+                                  fontSize: 11,
+                                }}
+                              >
+                                {theme === "dark" ? "Dark mode" : "Light mode"}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                                gap: 8,
+                                padding: 4,
+                                borderRadius: 16,
+                                background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                                border: `1px solid ${palette.border}`,
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setTheme("light")}
+                                style={preferenceChipStyle(theme === "light")}
+                              >
+                                <span style={preferenceIconStyle(theme === "light")}>
+                                  <SunMedium size={13} />
+                                </span>
+                                <span
+                                  style={{
+                                    color: theme === "light" ? palette.accent : palette.text,
+                                    justifySelf: "center",
+                                    textAlign: "center",
+                                  }}
+                                >
+                                  Light
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setTheme("dark")}
+                                style={preferenceChipStyle(theme === "dark")}
+                              >
+                                <span style={preferenceIconStyle(theme === "dark")}>
+                                  <MoonStar size={13} />
+                                </span>
+                                <span
+                                  style={{
+                                    color: theme === "dark" ? palette.accent : palette.text,
+                                    justifySelf: "center",
+                                    textAlign: "center",
+                                  }}
+                                >
+                                  Dark
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div style={{ display: "grid", gap: 8 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 12,
+                              }}
+                            >
+                              <span
+                                style={{
+                                  ...typography.bodySm,
+                                  color: palette.mutedStrong,
+                                  fontWeight: fontWeights.semibold,
+                                  letterSpacing: "0.01em",
+                                  fontSize: 12,
+                                }}
+                              >
+                                Language
+                              </span>
+                              <span
+                                style={{
+                                  ...typography.caption,
+                                  color: palette.muted,
+                                  textTransform: "none",
+                                  letterSpacing: 0,
+                                  fontSize: 11,
+                                }}
+                              >
+                                {locale === "EN" ? "English" : "Khmer"}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                                gap: 8,
+                                padding: 4,
+                                borderRadius: 16,
+                                background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                                border: `1px solid ${palette.border}`,
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setLocale("EN")}
+                                style={preferenceChipStyle(locale === "EN")}
+                              >
+                                <span style={preferenceIconStyle(locale === "EN")}>
+                                  <Languages size={13} />
+                                </span>
+                                <span
+                                  style={{
+                                    color: locale === "EN" ? palette.accent : palette.text,
+                                    justifySelf: "center",
+                                    textAlign: "center",
+                                  }}
+                                >
+                                  English
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setLocale("KH")}
+                                style={preferenceChipStyle(locale === "KH")}
+                              >
+                                <span style={preferenceIconStyle(locale === "KH")}>
+                                  <Languages size={13} />
+                                </span>
+                                <span
+                                  style={{
+                                    color: locale === "KH" ? palette.accent : palette.text,
+                                    justifySelf: "center",
+                                    textAlign: "center",
+                                  }}
+                                >
+                                  Khmer
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={isSigningOut}
+                      onMouseEnter={() => setSignOutHover(true)}
+                      onMouseLeave={() => setSignOutHover(false)}
+                      style={{
+                        minHeight: 50,
+                        width: "100%",
+                        padding: "0 12px",
+                        borderRadius: 14,
+                        border: `1px solid ${
+                          signOutHover
+                            ? "color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)"
+                            : palette.borderSoft
+                        }`,
+                        background: signOutHover
+                          ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
+                          : palette.panel,
+                        color: palette.text,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 12,
+                        cursor: isSigningOut ? "wait" : "pointer",
+                        boxShadow: signOutHover ? `0 14px 24px ${palette.shadow}` : "none",
+                        ...typography.bodyStrong,
+                        fontSize: 14,
+                        justifyContent: "space-between",
+                        transition:
+                          "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
+                        transform: signOutHover ? "translateY(-1px)" : "translateY(0)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <span
+                          style={{
+                            ...preferenceIconStyle(signOutHover),
+                            flexShrink: 0,
+                            color: signOutHover ? palette.accent : palette.mutedStrong,
+                          }}
+                        >
+                          <LogOut size={14} />
+                        </span>
+                        <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
+                      </span>
+                      <LogOut size={14} color={palette.muted} />
+                    </button>
+                  </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -589,6 +1235,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       <div
         style={{
           minWidth: 0,
+          minHeight: 0,
           padding: isMobile
             ? "18px 18px 28px"
             : isTablet
@@ -600,102 +1247,42 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 : "28px 52px 38px 46px",
           display: "grid",
           gridTemplateRows: "auto 1fr",
-          gap: isMobile ? 22 : 30,
+          gap: isMobile ? 20 : 28,
           boxSizing: "border-box",
+          overflow: "hidden",
           transition: "padding 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         <header
           style={{
             display: "flex",
-            flexDirection: isTablet ? "column" : "row",
-            alignItems: isTablet ? "stretch" : "center",
+            alignItems: "center",
             justifyContent: "space-between",
-            gap: isTablet ? 16 : 24,
+            paddingBottom: isMobile ? 16 : 18,
+            borderBottom: `1px solid ${palette.borderSoft}`,
           }}
         >
-          <label
+          <h1
             style={{
-              flex: isTablet ? "1 1 auto" : "1 1 420px",
-              minWidth: 0,
-              minHeight: isMobile ? 44 : 40,
-              width: isTablet ? "100%" : "auto",
-              maxWidth: isTablet ? "100%" : 600,
-              padding: "0 16px",
-              borderRadius: 999,
-              border: `1px solid ${searchFocused ? palette.accent : palette.border}`,
-              background: palette.panel,
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              boxShadow: searchFocused ? `0 0 0 4px ${palette.accentSoft}` : "none",
-              transition: "border-color 180ms ease, box-shadow 180ms ease",
+              ...typography.title,
+              margin: 0,
+              color: palette.text,
+              fontSize: isMobile ? 24 : 28,
+              lineHeight: 1.1,
             }}
           >
-            <Search size={18} color={palette.text} />
-            <input
-              type="text"
-              placeholder="Search projects"
-              aria-label="Search projects"
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              style={{
-                width: "100%",
-                border: "none",
-                outline: "none",
-                background: "transparent",
-                color: palette.text,
-                ...typography.body,
-                fontSize: 14,
-              }}
-            />
-          </label>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: isTablet ? "stretch" : "flex-end",
-              gap: 14,
-              width: isTablet ? "100%" : "auto",
-            }}
-          >
-            <button
-              type="button"
-              onMouseEnter={() => setCreateHovered(true)}
-              onMouseLeave={() => setCreateHovered(false)}
-              style={{
-                minHeight: isMobile ? 44 : 40,
-                padding: "0 18px",
-                border: "none",
-                borderRadius: 13,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 10,
-                width: isMobile ? "100%" : "auto",
-                color: "#ffffff",
-                backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 10px 24px rgb(255 106 24 / 0.18)",
-                ...typography.button,
-                fontSize: 14,
-                cursor: "pointer",
-                transform: createHovered ? "translateY(-1px)" : "translateY(0)",
-                boxSizing: "border-box",
-                transition: "transform 180ms ease, box-shadow 180ms ease, filter 180ms ease",
-                filter: createHovered ? "brightness(1.03)" : "none",
-              }}
-            >
-              <Plus size={18} />
-              <span>Create Project</span>
-            </button>
-          </div>
+            {pageMeta.title}
+          </h1>
         </header>
 
         <main
           style={{
             minWidth: 0,
+            minHeight: 0,
             maxWidth: isTablet ? "100%" : 1040,
+            overflowY: "auto",
+            overflowX: "hidden",
+            paddingRight: isMobile ? 0 : 4,
           }}
         >
           {children}

@@ -1,5 +1,4 @@
 import { FolderKanban } from "lucide-react";
-import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
 import { typography } from "@/styles/typography";
 
 export default function DashboardPage() {
@@ -12,66 +11,50 @@ export default function DashboardPage() {
     >
       <div
         style={{
-          display: "grid",
-          gap: 8,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
+          flexWrap: "wrap",
         }}
       >
-        <p
+        <button
+          type="button"
           style={{
-            ...typography.caption,
-            margin: 0,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            color: "var(--dashboard-accent)",
+            minHeight: 42,
+            padding: "0 18px",
+            border: "none",
+            borderRadius: 14,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            color: "#ffffff",
+            backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+            boxShadow: "0 10px 24px rgb(255 106 24 / 0.18)",
+            ...typography.button,
+            fontSize: 14,
+            cursor: "pointer",
           }}
         >
-          Workspace overview
-        </p>
+          Create Project
+        </button>
+
         <div
           style={{
-            display: "flex",
+            display: "inline-flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap",
+            gap: 10,
+            padding: "10px 14px",
+            borderRadius: 14,
+            border: "1px solid var(--dashboard-border)",
+            background: "var(--dashboard-accent-soft)",
+            color: "var(--dashboard-accent)",
+            ...typography.bodyStrong,
           }}
         >
-          <div style={{ display: "grid", gap: 6 }}>
-            <h1
-              style={{
-                ...typography.title,
-                margin: 0,
-              }}
-            >
-              Projects
-            </h1>
-            <p
-              style={{
-                ...typography.body,
-                margin: 0,
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              This route now uses the project dashboard layout, but there is no project yet.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "10px 14px",
-              borderRadius: 14,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-accent-soft)",
-              color: "var(--dashboard-accent)",
-              ...typography.bodyStrong,
-            }}
-          >
-            <FolderKanban size={18} />
-            0 projects
-          </div>
+          <FolderKanban size={18} />
+          0 projects
         </div>
       </div>
 
@@ -124,9 +107,6 @@ export default function DashboardPage() {
           The layout is ready, the sidebar and top navigation are in place, and this
           space will show your project cards once you create or connect one.
         </p>
-        <div style={{ marginTop: 8 }}>
-          <DashboardSignOutButton compact />
-        </div>
       </article>
     </section>
   );

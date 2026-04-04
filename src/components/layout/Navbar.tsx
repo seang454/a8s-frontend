@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   Rocket,
+  Settings,
   SunMoon,
   Terminal,
   User,
@@ -317,6 +318,12 @@ export function Navbar() {
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
     router.push("/profile");
+  };
+
+  const handleSettingsNavigation = () => {
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+    router.push("/settings");
   };
 
   const handleSignIn = (callbackURL = "/dashboard") => {
@@ -1046,6 +1053,31 @@ export function Navbar() {
             </button>
             <button
               type="button"
+              onClick={handleSettingsNavigation}
+              style={{
+                minHeight: 44,
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
+                background: isLightTheme
+                  ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
+                  : withThemeOpacity("surface", 0.18),
+                color: isLightTheme ? themeColors.text : "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 12,
+                cursor: "pointer",
+                ...typography.button,
+                fontSize: 13,
+                textAlign: "left",
+              }}
+            >
+              <Settings size={16} color={brandColors.primary} />
+              <LocalizedText text={messages.navbar.settings} />
+            </button>
+            <button
+              type="button"
               onClick={handleSignOut}
               disabled={isAuthBusy}
               style={{
@@ -1338,6 +1370,20 @@ export function Navbar() {
             >
               <User size={16} />
               <LocalizedText text={messages.navbar.profile} />
+            </button>
+            <button
+              type="button"
+              onClick={handleSettingsNavigation}
+              style={{
+                ...baseMobilePanelButtonStyle,
+                minHeight: 44,
+                justifyContent: "center",
+                gap: 8,
+                color: brandColors.primary,
+              }}
+            >
+              <Settings size={16} />
+              <LocalizedText text={messages.navbar.settings} />
             </button>
             <button
               type="button"
