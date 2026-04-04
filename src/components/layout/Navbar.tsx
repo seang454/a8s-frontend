@@ -2,13 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   Archive,
   BarChart3,
   ChevronDown,
+  LayoutDashboard,
   Languages,
+  LoaderCircle,
+  LogOut,
   Menu,
   Rocket,
   SunMoon,
@@ -17,6 +20,7 @@ import {
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
+import { authClient, signInWithKeycloak } from "@/lib/auth-client";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -55,8 +59,11 @@ export function Navbar() {
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
+  const [isAuthActionPending, startAuthTransition] = useTransition();
   const { locale, messages, navigation, toggleLocale } = useSiteI18n();
   const { theme, toggleTheme } = useTheme();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 18);
@@ -96,11 +103,13 @@ export function Navbar() {
   const useCompactNavbar = viewportWidth < 1160;
   const useTinyNavbar = viewportWidth < 460;
   const showLanguage = viewportWidth >= 360;
-  const showSignIn = viewportWidth >= 940 && !useMobileMenu;
+  const showSecondaryAuthAction = viewportWidth >= 940 && !useMobileMenu;
   const navbarControlSize = useMobileMenu ? 38 : 40;
   const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const isLightTheme = theme === "light";
+  const isAuthenticated = Boolean(session);
+  const isAuthBusy = sessionPending || isAuthActionPending;
   const restingNavbarWidth = useMobileMenu
     ? "calc(100vw - 16px)"
     : useCompactNavbar
@@ -245,6 +254,31 @@ export function Navbar() {
   const syncHashFromHref = (href: string) => {
     const [, hrefHash] = href.split("#");
     setCurrentHash(hrefHash ? `#${hrefHash}` : "");
+  };
+
+  const handleProjectNavigation = () => {
+    setMobileMenuOpen(false);
+    router.push("/dashboard");
+  };
+
+  const handleSignIn = (callbackURL = "/dashboard") => {
+    startAuthTransition(async () => {
+      await signInWithKeycloak(callbackURL);
+    });
+  };
+
+  const handleSignOut = () => {
+    startAuthTransition(async () => {
+      await authClient.signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            setMobileMenuOpen(false);
+            router.push("/home");
+            router.refresh();
+          },
+        },
+      });
+    });
   };
 
   const baseMobilePanelButtonStyle = {
@@ -867,6 +901,11 @@ export function Navbar() {
             }}
           >
         <button
+          type="button"
+          onClick={() =>
+            isAuthenticated ? handleProjectNavigation() : handleSignIn("/dashboard")
+          }
+          disabled={isAuthBusy}
           style={{
             minHeight: 44,
             padding: "0 14px",
@@ -879,12 +918,23 @@ export function Navbar() {
             ...typography.button,
             fontSize: 13,
             lineHeight: 1.1,
-            cursor: "pointer",
+            cursor: isAuthBusy ? "wait" : "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            opacity: isAuthBusy ? 0.84 : 1,
           }}
         >
-          <LocalizedText text={messages.navbar.signIn} />
+          {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
+          <LocalizedText
+            text={isAuthenticated ? messages.navbar.project : messages.navbar.signIn}
+          />
         </button>
         <button
+          type="button"
+          onClick={() => (isAuthenticated ? handleSignOut() : handleSignIn("/dashboard"))}
+          disabled={isAuthBusy}
           style={{
             minHeight: 44,
             padding: "0 14px",
@@ -896,10 +946,22 @@ export function Navbar() {
             fontSize: 13,
             lineHeight: 1.1,
             fontWeight: fontWeights.bold,
-            cursor: "pointer",
+            cursor: isAuthBusy ? "wait" : "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            opacity: isAuthBusy ? 0.84 : 1,
           }}
         >
-          <LocalizedText text={messages.navbar.getStarted} />
+          {isAuthBusy ? (
+            <LoaderCircle size={16} className="animate-spin" />
+          ) : isAuthenticated ? (
+            <LogOut size={16} />
+          ) : null}
+          <LocalizedText
+            text={isAuthenticated ? messages.navbar.signOut : messages.navbar.getStarted}
+          />
         </button>
       </div>
     </div>
@@ -1059,8 +1121,13 @@ export function Navbar() {
 
             {showLanguage ? renderLanguageSwitcher() : null}
 
-            {showSignIn ? (
+            {showSecondaryAuthAction ? (
               <button
+                type="button"
+                onClick={() =>
+                  isAuthenticated ? handleProjectNavigation() : handleSignIn("/dashboard")
+                }
+                disabled={isAuthBusy}
                 style={{
                   minHeight: 40,
                   padding: useCompactNavbar ? "0 16px" : "0 18px",
@@ -1073,11 +1140,20 @@ export function Navbar() {
                   ...typography.button,
                   fontSize: 13,
                   lineHeight: 1.1,
-                  cursor: "pointer",
+                  cursor: isAuthBusy ? "wait" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  opacity: isAuthBusy ? 0.84 : 1,
                   transition:
                     "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
                 }}
                 onMouseEnter={(event) => {
+                  if (isAuthBusy) {
+                    return;
+                  }
+
                   event.currentTarget.style.transform = "translateY(-1px)";
                   event.currentTarget.style.background = withBrandOpacity(
                     "primary",
@@ -1100,12 +1176,22 @@ export function Navbar() {
                   );
                 }}
               >
-                <LocalizedText text={messages.navbar.signIn} />
+                {isAuthBusy ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : isAuthenticated ? (
+                  <LayoutDashboard size={16} />
+                ) : null}
+                <LocalizedText
+                  text={isAuthenticated ? messages.navbar.project : messages.navbar.signIn}
+                />
               </button>
             ) : null}
 
             {!useMobileMenu ? (
               <button
+                type="button"
+                onClick={() => (isAuthenticated ? handleSignOut() : handleSignIn("/dashboard"))}
+                disabled={isAuthBusy}
                 style={{
                   minHeight: 40,
                   padding: useCompactNavbar ? "0 18px" : "0 21px",
@@ -1117,11 +1203,20 @@ export function Navbar() {
                   fontSize: 13,
                   lineHeight: 1.1,
                   fontWeight: fontWeights.bold,
-                  cursor: "pointer",
+                  cursor: isAuthBusy ? "wait" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  opacity: isAuthBusy ? 0.84 : 1,
                   boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
                   transition: "transform 0.2s ease, box-shadow 0.2s ease",
                 }}
                 onMouseEnter={(event) => {
+                  if (isAuthBusy) {
+                    return;
+                  }
+
                   event.currentTarget.style.transform = "translateY(-2px)";
                   event.currentTarget.style.boxShadow =
                     `0 10px 22px ${withBrandOpacity("primary", 0.24)}`;
@@ -1132,7 +1227,14 @@ export function Navbar() {
                     `0 6px 14px ${withBrandOpacity("primary", 0.18)}`;
                 }}
               >
-                <LocalizedText text={messages.navbar.getStarted} />
+                {isAuthBusy ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : isAuthenticated ? (
+                  <LogOut size={16} />
+                ) : null}
+                <LocalizedText
+                  text={isAuthenticated ? messages.navbar.signOut : messages.navbar.getStarted}
+                />
               </button>
             ) : (
               <button

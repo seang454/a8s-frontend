@@ -9,9 +9,19 @@
   "navbar": {
     "signIn": "ចូលគណនី",
     "getStarted": "ចាប់ផ្តើម",
+    "project": "Dashboard",
+    "signOut": "ចាកចេញ",
     "allFeatures": "មុខងារទាំងអស់",
     "openMenu": "បើកម៉ឺនុយរុករក",
     "closeMenu": "បិទម៉ឺនុយរុករក"
+  },
+  "auth": {
+    "title": "បន្តទៅកាន់ Dashboard របស់អ្នក",
+    "description": "ចូលតាម Keycloak ដើម្បីបើក Dashboard A8S ដែលមានការការពារ។",
+    "continueWithKeycloak": "បន្តជាមួយ Keycloak",
+    "returnHome": "ត្រឡប់ទៅទំព័រដើម",
+    "signedInRedirecting": "អ្នកបានចូលរួចហើយ។ កំពុងបញ្ជូនបន្ត...",
+    "errorMessage": "ការចូលមិនអាចបញ្ចប់បានទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "hero": {
     "badge": "វេទិកា deploy ដោយមិនចាំបាច់កំណត់ស្មុគស្មាញ",

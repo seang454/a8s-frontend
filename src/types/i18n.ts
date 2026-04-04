@@ -38,9 +38,19 @@ type SiteMessages = {
   navbar: {
     signIn: string;
     getStarted: string;
+    project: string;
+    signOut: string;
     allFeatures: string;
     openMenu: string;
     closeMenu: string;
+  };
+  auth: {
+    title: string;
+    description: string;
+    continueWithKeycloak: string;
+    returnHome: string;
+    signedInRedirecting: string;
+    errorMessage: string;
   };
   footer: {
     tagline: string;

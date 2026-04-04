@@ -1,4 +1,4 @@
-import Home from "@/app/page";
+import Home from "@/app/(marketing)/page";
 import { permanentRedirect } from "next/navigation";
 
 jest.mock("next/navigation", () => ({

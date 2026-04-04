@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import ArtifactFeaturePage from "@/app/features/artifact-features/page";
+import ArtifactFeaturePage from "@/app/(marketing)/features/artifact-features/page";
 
 jest.mock("@/components/features", () => ({
   ArtifactFeaturePageContent: () => (

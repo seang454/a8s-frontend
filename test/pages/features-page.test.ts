@@ -1,4 +1,4 @@
-import FeaturesPage from "@/app/features/page";
+import FeaturesPage from "@/app/(marketing)/features/page";
 import { permanentRedirect } from "next/navigation";
 
 jest.mock("next/navigation", () => ({

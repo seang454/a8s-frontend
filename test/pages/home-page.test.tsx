@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import HomePage from "@/app/home/page";
+import HomePage from "@/app/(marketing)/home/page";
 
 jest.mock("@/components/home", () => ({
   HomePageContent: () => (

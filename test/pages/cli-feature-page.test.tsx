@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import CliFeaturePage from "@/app/features/cli-features/page";
+import CliFeaturePage from "@/app/(marketing)/features/cli-features/page";
 
 jest.mock("@/components/features", () => ({
   CliFeaturePageContent: () => (
