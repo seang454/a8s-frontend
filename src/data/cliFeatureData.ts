@@ -1,5 +1,7 @@
 import type {
   CliFeatureCommandKey,
+  CliFeatureOperationItemKey,
+  CliFeatureSetupItemKey,
   CliFeatureStepKey,
 } from "@/types/cliFeature";
 
@@ -21,6 +23,16 @@ type CliFeatureStepMeta = {
   number: string;
 };
 
+type CliFeatureSetupMeta = {
+  key: CliFeatureSetupItemKey;
+  accent: string;
+};
+
+type CliFeatureOperationMeta = {
+  key: CliFeatureOperationItemKey;
+  accent: string;
+};
+
 const cliFeatureCommandMeta: CliFeatureCommandMeta[] = [
   { key: "deploy", accent: "#ff6a22", icon: "rocket" },
   { key: "logs", accent: "#fb923c", icon: "logs" },
@@ -37,7 +49,22 @@ const cliFeatureStepMeta: CliFeatureStepMeta[] = [
   { key: "deploy", accent: "#fb923c", number: "4" },
 ];
 
+const cliFeatureSetupMeta: CliFeatureSetupMeta[] = [
+  { key: "login", accent: "#ff6a22" },
+  { key: "projects", accent: "#60a5fa" },
+  { key: "environment", accent: "#f59e0b" },
+];
+
+const cliFeatureOperationMeta: CliFeatureOperationMeta[] = [
+  { key: "deploy", accent: "#ff6a22" },
+  { key: "redeploy", accent: "#fb923c" },
+  { key: "rollback", accent: "#fb7185" },
+  { key: "logs", accent: "#4ade80" },
+];
+
 export {
   cliFeatureCommandMeta,
+  cliFeatureOperationMeta,
+  cliFeatureSetupMeta,
   cliFeatureStepMeta,
 };

@@ -12,6 +12,17 @@ type CliFeatureStepKey =
   | "secrets"
   | "deploy";
 
+type CliFeatureSetupItemKey =
+  | "login"
+  | "projects"
+  | "environment";
+
+type CliFeatureOperationItemKey =
+  | "deploy"
+  | "redeploy"
+  | "rollback"
+  | "logs";
+
 type CliFeatureHeroCopy = {
   badge: string;
   previewNote: string;
@@ -45,6 +56,61 @@ type CliFeatureCommandsCopy = {
   items: Record<CliFeatureCommandKey, CliFeatureCommandItemCopy>;
 };
 
+type CliFeatureSetupItemCopy = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  command: string;
+};
+
+type CliFeatureSetupCopy = {
+  titleLineOne: string;
+  titleLineTwo: string;
+  description: string;
+  flowLabel: string;
+  flowDescription: string;
+  items: Record<CliFeatureSetupItemKey, CliFeatureSetupItemCopy>;
+};
+
+type CliFeatureOperationItemCopy = {
+  title: string;
+  description: string;
+  detail: string;
+};
+
+type CliFeatureOperationsCopy = {
+  titleLineOne: string;
+  titleLineTwo: string;
+  description: string;
+  featuredBadge: string;
+  featuredRailLabel: string;
+  featuredFlow: {
+    environment: {
+      title: string;
+      detail: string;
+    };
+    command: {
+      title: string;
+      detail: string;
+    };
+    feedback: {
+      title: string;
+      detail: string;
+    };
+  };
+  items: Record<CliFeatureOperationItemKey, CliFeatureOperationItemCopy>;
+};
+
+type CliFeatureExamplesCopy = {
+  titleLineOne: string;
+  titleLineTwo: string;
+  description: string;
+  helperText: string;
+  terminalTitle: string;
+  lines: string[];
+  chips: string[];
+};
+
 type CliFeatureStepItemCopy = {
   title: string;
   description: string;
@@ -60,7 +126,10 @@ type CliFeatureStepsCopy = {
 
 type CliFeaturePageCopy = {
   hero: CliFeatureHeroCopy;
+  setup: CliFeatureSetupCopy;
   commands: CliFeatureCommandsCopy;
+  operations: CliFeatureOperationsCopy;
+  examples: CliFeatureExamplesCopy;
   steps: CliFeatureStepsCopy;
 };
 
@@ -68,8 +137,15 @@ export type {
   CliFeatureCommandItemCopy,
   CliFeatureCommandKey,
   CliFeatureCommandsCopy,
+  CliFeatureExamplesCopy,
   CliFeatureHeroCopy,
+  CliFeatureOperationItemCopy,
+  CliFeatureOperationItemKey,
+  CliFeatureOperationsCopy,
   CliFeaturePageCopy,
+  CliFeatureSetupCopy,
+  CliFeatureSetupItemCopy,
+  CliFeatureSetupItemKey,
   CliFeatureStepItemCopy,
   CliFeatureStepKey,
   CliFeatureStepsCopy,

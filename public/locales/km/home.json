@@ -99,7 +99,8 @@
       },
       "cli": {
         "label": "CLI",
-        "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI"
+        "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI",
+        "badge": "នឹងមកដល់ឆាប់ៗ"
       },
       "artifactRegistry": {
         "label": "ឃ្លាំង Artifact",

@@ -587,7 +587,10 @@ export function Navbar() {
                         <div>
                           <span
                             style={{
-                              display: "block",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                              flexWrap: "wrap",
                               color: childIsActive ? themeColors.text : brandColors.primary,
                               ...typography.body,
                               fontSize: 13,
@@ -597,6 +600,28 @@ export function Navbar() {
                             }}
                           >
                             <LocalizedText text={child.label} />
+                            {child.badge ? (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  padding: "3px 8px",
+                                  borderRadius: 999,
+                                  border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
+                                  background: withBrandOpacity("primary", 0.08),
+                                  color: brandColors.primary,
+                                  ...typography.caption,
+                                  fontSize: 10.5,
+                                  fontWeight: fontWeights.bold,
+                                  letterSpacing: "0.08em",
+                                  textTransform: "uppercase",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {child.badge}
+                              </span>
+                            ) : null}
                           </span>
                           <span
                             style={{
@@ -766,8 +791,39 @@ export function Navbar() {
                       boxShadow: matchesHref(child.href) ? navLinkActiveShadow : "none",
                     }}
                   >
-                    <span>
-                      <LocalizedText text={child.label} />
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span>
+                        <LocalizedText text={child.label} />
+                      </span>
+                      {child.badge ? (
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            padding: "3px 8px",
+                            borderRadius: 999,
+                            border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
+                            background: withBrandOpacity("primary", 0.08),
+                            color: brandColors.primary,
+                            ...typography.caption,
+                            fontSize: 10.5,
+                            fontWeight: fontWeights.bold,
+                            letterSpacing: "0.08em",
+                            textTransform: "uppercase",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {child.badge}
+                        </span>
+                      ) : null}
                     </span>
                   </Link>
                 ))}

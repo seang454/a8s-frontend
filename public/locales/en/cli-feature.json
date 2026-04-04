@@ -1,18 +1,18 @@
 {
   "hero": {
-    "badge": "Coming Soon — Private Preview",
-    "previewNote": "CLI is still in development and not released publicly yet. This page previews the planned experience.",
+    "badge": "Coming Soon",
+    "previewNote": "This CLI feature is coming soon and is not available yet.",
     "titleLineOne": "Build",
     "titleLineTwo": "Debug",
     "titleAccent": "& Deploy Application.",
     "description": "Run the full A8S workflow from your terminal with one clean CLI for authentication, setup, secrets, logs, rollout tracking, and instant recovery.",
-    "primaryCta": "Request Early Access",
-    "secondaryCta": "View Preview Docs",
+    "primaryCta": "Contact Team",
+    "secondaryCta": "Back Home",
     "commandHint": "$ a8s cli --coming-soon",
     "terminalWindowTitle": "macmini - zsh - 120x30",
-    "terminalStatus": "preview build",
+    "terminalStatus": "coming soon",
     "terminalLines": [
-      "Autonomous CLI v1.0.0-preview",
+      "Autonomous CLI v1.0.0",
       "Environment : Production",
       "User        : dev@autonomous",
       "Cluster     : connected",
@@ -33,10 +33,37 @@
       "  exit     -> Quit",
       "",
       "A8S > deploy",
-      "Running preview deployment simulation...",
+      "CLI feature screen is coming soon.",
       "Progress: 100%",
-      "Preview session complete."
+      "Coming soon."
     ]
+  },
+  "setup": {
+    "titleLineOne": "Install, login,",
+    "titleLineTwo": "and configure fast",
+    "description": "Start from the terminal with token authentication, project control, and environment setup before the first deployment.",
+    "flowLabel": "Setup Flow",
+    "flowDescription": "Authenticate first, choose or create a project, then apply environment configuration before deployment.",
+    "items": {
+      "login": {
+        "eyebrow": "Secure token auth",
+        "title": "CLI authentication",
+        "description": "Login with a CLI token, store auth locally, and keep secure access to platform APIs without opening the dashboard.",
+        "command": "a8s auth login --token <token>"
+      },
+      "projects": {
+        "eyebrow": "Project control",
+        "title": "Project management",
+        "description": "Create new projects, switch between existing ones, and manage platform resources directly from the terminal instead of the UI.",
+        "command": "a8s project create api-service"
+      },
+      "environment": {
+        "eyebrow": "Runtime config",
+        "title": "Environment configuration",
+        "description": "Manage environment variables and runtime configuration from the CLI so the next deployment picks up the updated values.",
+        "command": "a8s env set API_URL=https://api.example.com"
+      }
+    }
   },
   "commands": {
     "titleLineOne": "Every command you",
@@ -140,6 +167,74 @@
         "tags": ["health", "digest", "latency"]
       }
     }
+  },
+  "operations": {
+    "titleLineOne": "Operate releases",
+    "titleLineTwo": "without leaving shell",
+    "description": "Deploy, redeploy, rollback, and inspect logs from one CLI workflow instead of bouncing back to the web UI.",
+    "featuredBadge": "Primary flow",
+    "featuredRailLabel": "Release path",
+    "featuredFlow": {
+      "environment": {
+        "title": "Select target environment",
+        "detail": "prod / staging / dev"
+      },
+      "command": {
+        "title": "Run deployment from terminal",
+        "detail": "a8s deploy --env prod --follow"
+      },
+      "feedback": {
+        "title": "Watch rollout feedback",
+        "detail": "build, rollout, health"
+      }
+    },
+    "items": {
+      "deploy": {
+        "title": "Deployment via CLI",
+        "description": "Deploy an application from the terminal with the same release flow as the UI deploy button and support environment selection directly in shell.",
+        "detail": "Equivalent to the UI deploy action."
+      },
+      "redeploy": {
+        "title": "Redeploy instantly",
+        "description": "Re-trigger the last deployment without code changes when you need a restart, a config refresh, or a quick recovery cycle.",
+        "detail": "Useful for restart and config-only updates."
+      },
+      "rollback": {
+        "title": "Rollback safely",
+        "description": "Rollback to a previous version from the CLI and instantly redeploy the stored image without waiting for another build.",
+        "detail": "Version-aware recovery from terminal."
+      },
+      "logs": {
+        "title": "Logs access",
+        "description": "Open application logs directly in the terminal with live streaming and filtering so debugging stays close to the release workflow.",
+        "detail": "Live tailing with filtered output."
+      }
+    }
+  },
+  "examples": {
+    "titleLineOne": "Real commands.",
+    "titleLineTwo": "Daily workflow.",
+    "description": "A simple CLI path for authentication, project setup, deployment, logs, and rollback.",
+    "helperText": "Use these command examples as the daily shell path for authentication, project setup, runtime config, deployment, logs, and rollback.",
+    "terminalTitle": "cli workflow examples",
+    "lines": [
+      "$ a8s auth login --token ********",
+      "✔ token saved locally :: workspace ready",
+      "$ a8s project create api-service --env prod",
+      "✔ project created :: team-prod/api-service",
+      "$ a8s env set API_URL=https://api.example.com",
+      "$ a8s deploy --env prod --follow",
+      "$ a8s logs api-service --env prod --follow",
+      "$ a8s rollback api-service --to v1.9.2"
+    ],
+    "chips": [
+      "token auth",
+      "project create",
+      "env set",
+      "deploy",
+      "logs",
+      "rollback"
+    ]
   },
   "steps": {
     "titleLineOne": "From commit to production",

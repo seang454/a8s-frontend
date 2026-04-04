@@ -65,6 +65,7 @@ function getSiteNavigation(copy: SiteNavigationCopy) {
             href: siteNavigationConfig.navbar[1].children[2].href,
             description: copy.navbar.cli.description,
             icon: siteNavigationConfig.navbar[1].children[2].icon,
+            badge: copy.navbar.cli.badge,
           },
           {
             label: copy.navbar.artifactRegistry.label,

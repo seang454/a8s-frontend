@@ -1,18 +1,18 @@
 {
   "hero": {
-    "badge": "Coming Soon — Private Preview",
-    "previewNote": "CLI is still in development and not released publicly yet. This page previews the planned experience.",
+    "badge": "នឹងមកដល់ឆាប់ៗ",
+    "previewNote": "មុខងារ CLI នេះនឹងមកដល់ឆាប់ៗ ហើយមិនទាន់អាចប្រើបាននៅឡើយទេ។",
     "titleLineOne": "Build",
     "titleLineTwo": "Debug",
-    "titleAccent": "& Deploy Application.",
-    "description": "Run the full A8S workflow from your terminal with one clean CLI for authentication, setup, secrets, logs, rollout tracking, and instant recovery.",
-    "primaryCta": "Request Early Access",
-    "secondaryCta": "View Preview Docs",
+    "titleAccent": "និង Deploy Application។",
+    "description": "ដំណើរការ workflow ទាំងមូលរបស់ A8S ពី terminal របស់អ្នកជាមួយ CLI តែមួយសម្រាប់ authentication, setup, secrets, logs, rollout tracking និងការស្តារឡើងវិញភ្លាមៗ។",
+    "primaryCta": "ទាក់ទងក្រុម",
+    "secondaryCta": "ត្រឡប់ទៅទំព័រដើម",
     "commandHint": "$ a8s cli --coming-soon",
     "terminalWindowTitle": "macmini - zsh - 120x30",
-    "terminalStatus": "preview build",
+    "terminalStatus": "នឹងមកដល់ឆាប់ៗ",
     "terminalLines": [
-      "Autonomous CLI v1.0.0-preview",
+      "Autonomous CLI v1.0.0",
       "Environment : Production",
       "User        : dev@autonomous",
       "Cluster     : connected",
@@ -33,23 +33,50 @@
       "  exit     -> Quit",
       "",
       "A8S > deploy",
-      "Running preview deployment simulation...",
+      "CLI feature screen is coming soon.",
       "Progress: 100%",
-      "Preview session complete."
+      "Coming soon."
     ]
   },
+  "setup": {
+    "titleLineOne": "ដំឡើង ចូលប្រើ",
+    "titleLineTwo": "និងកំណត់បានលឿន",
+    "description": "ចាប់ផ្តើមពី terminal ដោយមាន token authentication, project control និង environment setup មុន deployment ដំបូង។",
+    "flowLabel": "លំហូរ Setup",
+    "flowDescription": "ចូលប្រើជាមុន ជ្រើសឬបង្កើត project បន្ទាប់មកកំណត់ environment configuration មុនពេល deployment។",
+    "items": {
+      "login": {
+        "eyebrow": "Token auth សុវត្ថិភាព",
+        "title": "CLI authentication",
+        "description": "ចូលប្រើដោយប្រើ CLI token រក្សាទុក auth នៅក្នុង local និងប្រើ platform APIs បានដោយសុវត្ថិភាព ដោយមិនចាំបាច់បើក dashboard។",
+        "command": "a8s auth login --token <token>"
+      },
+      "projects": {
+        "eyebrow": "Project control",
+        "title": "Project management",
+        "description": "បង្កើត project ថ្មី ប្តូររវាង project ដែលមានស្រាប់ និងគ្រប់គ្រង platform resources ដោយផ្ទាល់ពី terminal ជំនួស UI។",
+        "command": "a8s project create api-service"
+      },
+      "environment": {
+        "eyebrow": "Runtime config",
+        "title": "Environment configuration",
+        "description": "គ្រប់គ្រង environment variables និង runtime configuration ពី CLI ដើម្បីឱ្យ deployment បន្ទាប់យកតម្លៃថ្មីៗទៅប្រើបានភ្លាម។",
+        "command": "a8s env set API_URL=https://api.example.com"
+      }
+    }
+  },
   "commands": {
-    "titleLineOne": "Every command you",
-    "titleLineTwo": "need to ship faster",
-    "description": "Authenticate, bootstrap, inspect, and release from one operator-friendly command surface.",
+    "titleLineOne": "គ្រប់ command",
+    "titleLineTwo": "ដែលអ្នកត្រូវការដើម្បី ship ឲ្យលឿន",
+    "description": "Authenticate, bootstrap, inspect និង release ពី command surface តែមួយដែលងាយស្រួលសម្រាប់ operator។",
     "items": {
       "deploy": {
         "label": "deploy",
         "navSummary": "Build & Release",
         "title": "a8s deploy",
-        "description": "Build or select a version and ship it to the chosen environment with rollout feedback directly in the terminal.",
+        "description": "Build ឬជ្រើស version មួយ ហើយ ship ទៅ environment ដែលបានជ្រើសជាមួយ rollout feedback ដោយផ្ទាល់ក្នុង terminal។",
         "command": "a8s deploy --env prod --follow",
-        "terminalLabel": "live deployment output",
+        "terminalLabel": "deployment output ផ្ទាល់",
         "terminalLines": [
           "$ a8s deploy --env prod --follow",
           "● selecting artifact :: api-service:1.9.4",
@@ -63,9 +90,9 @@
         "label": "logs",
         "navSummary": "Tail live output",
         "title": "a8s logs",
-        "description": "Tail application output, inspect failures, and keep one live stream connected without leaving your release flow.",
+        "description": "Tail application output ពិនិត្យ failures និងរក្សា live stream តែមួយឲ្យភ្ជាប់ជាប់ដោយមិនចាកចេញពី release flow របស់អ្នក។",
         "command": "a8s logs api-service --env prod --follow",
-        "terminalLabel": "live service output",
+        "terminalLabel": "service output ផ្ទាល់",
         "terminalLines": [
           "$ a8s logs api-service --env prod --follow",
           "api-service 14:12:03 route=/health status=200 latency=18ms",
@@ -79,9 +106,9 @@
         "label": "secrets",
         "navSummary": "Env management",
         "title": "a8s secrets",
-        "description": "Sync runtime secrets into the platform with one command and keep the deployment context ready for the next release.",
+        "description": "Sync runtime secrets ចូលទៅក្នុង platform ដោយប្រើ command តែមួយ និងរក្សា deployment context ឲ្យរួចរាល់សម្រាប់ release បន្ទាប់។",
         "command": "a8s secrets sync --env prod",
-        "terminalLabel": "secret sync report",
+        "terminalLabel": "របាយការណ៍ secret sync",
         "terminalLines": [
           "$ a8s secrets sync --env prod",
           "● source loaded :: .env.prod",
@@ -95,7 +122,7 @@
         "label": "services",
         "navSummary": "Service inventory",
         "title": "a8s services",
-        "description": "Inspect the release surface for the current project, review services, and confirm what is exposed before shipping changes.",
+        "description": "Inspect release surface សម្រាប់ project បច្ចុប្បន្ន ពិនិត្យ services និងបញ្ជាក់អ្វីដែលត្រូវបាន expose មុនពេល ship changes។",
         "command": "a8s services list --env prod",
         "terminalLabel": "service inventory",
         "terminalLines": [
@@ -111,7 +138,7 @@
         "label": "rollback",
         "navSummary": "Restore release",
         "title": "a8s rollback",
-        "description": "Recover quickly by promoting a previous known-good version without rebuilding or reconnecting extra tools.",
+        "description": "ស្តារឡើងវិញបានលឿនដោយ promote version មុនដែលមានស្ថេរភាព ដោយមិនចាំបាច់ rebuild ឬភ្ជាប់ tools បន្ថែមឡើយ។",
         "command": "a8s rollback api-service --to v1.9.2",
         "terminalLabel": "rollback execution",
         "terminalLines": [
@@ -127,7 +154,7 @@
         "label": "status",
         "navSummary": "Health overview",
         "title": "a8s status",
-        "description": "Read the current service state, rollout health, image digest, and performance summary from one compact command.",
+        "description": "មើលស្ថានភាព service បច្ចុប្បន្ន rollout health image digest និង performance summary ពី command តែមួយដែលខ្លីតែគ្រប់គ្រាន់។",
         "command": "a8s status api-service --env prod",
         "terminalLabel": "status snapshot",
         "terminalLines": [
@@ -141,14 +168,82 @@
       }
     }
   },
+  "operations": {
+    "titleLineOne": "គ្រប់គ្រង release",
+    "titleLineTwo": "ដោយមិនចាកចេញពី shell",
+    "description": "Deploy, redeploy, rollback និងពិនិត្យ logs ពី CLI workflow តែមួយ ជំនួសការត្រូវតែត្រឡប់ទៅ web UI ញឹកញាប់។",
+    "featuredBadge": "លំហូរចម្បង",
+    "featuredRailLabel": "ផ្លូវ release",
+    "featuredFlow": {
+      "environment": {
+        "title": "ជ្រើស environment គោលដៅ",
+        "detail": "prod / staging / dev"
+      },
+      "command": {
+        "title": "រត់ deployment ពី terminal",
+        "detail": "a8s deploy --env prod --follow"
+      },
+      "feedback": {
+        "title": "តាមដាន rollout feedback",
+        "detail": "build, rollout, health"
+      }
+    },
+    "items": {
+      "deploy": {
+        "title": "Deployment តាម CLI",
+        "description": "Deploy application ពី terminal ដោយមាន release flow ដូចគ្នានឹងប៊ូតុង deploy នៅក្នុង UI ហើយគាំទ្រការជ្រើស environment ដោយផ្ទាល់ក្នុង shell។",
+        "detail": "ដូចគ្នានឹង action Deploy នៅក្នុង UI។"
+      },
+      "redeploy": {
+        "title": "Redeploy ភ្លាមៗ",
+        "description": "បើកដំណើរការ deployment ចុងក្រោយម្តងទៀត ដោយមិនមានការផ្លាស់ប្តូរ code នៅពេលអ្នកត្រូវការ restart, config refresh ឬ recovery cycle លឿន។",
+        "detail": "មានប្រយោជន៍សម្រាប់ restart និង config-only updates។"
+      },
+      "rollback": {
+        "title": "Rollback ដោយសុវត្ថិភាព",
+        "description": "Rollback ទៅកាន់ version មុនពី CLI ហើយ redeploy stored image បានភ្លាមៗ ដោយមិនចាំបាច់រង់ចាំ build ថ្មី។",
+        "detail": "Recovery ពី terminal ដោយដឹងតាម version។"
+      },
+      "logs": {
+        "title": "Logs access",
+        "description": "បើក application logs ដោយផ្ទាល់ក្នុង terminal ជាមួយ live streaming និង filtering ដើម្បីឱ្យ debugging នៅជិត release workflow ជានិច្ច។",
+        "detail": "Live tailing ជាមួយ filtered output។"
+      }
+    }
+  },
+  "examples": {
+    "titleLineOne": "Commands ពិត។",
+    "titleLineTwo": "Workflow ប្រចាំថ្ងៃ។",
+    "description": "CLI path សាមញ្ញសម្រាប់ authentication, project setup, deployment, logs និង rollback។",
+    "helperText": "ប្រើ command examples ទាំងនេះជាផ្លូវ shell ប្រចាំថ្ងៃសម្រាប់ authentication, project setup, runtime config, deployment, logs និង rollback។",
+    "terminalTitle": "cli workflow examples",
+    "lines": [
+      "$ a8s auth login --token ********",
+      "✔ token saved locally :: workspace ready",
+      "$ a8s project create api-service --env prod",
+      "✔ project created :: team-prod/api-service",
+      "$ a8s env set API_URL=https://api.example.com",
+      "$ a8s deploy --env prod --follow",
+      "$ a8s logs api-service --env prod --follow",
+      "$ a8s rollback api-service --to v1.9.2"
+    ],
+    "chips": [
+      "token auth",
+      "project create",
+      "env set",
+      "deploy",
+      "logs",
+      "rollback"
+    ]
+  },
   "steps": {
-    "titleLineOne": "From commit to production",
-    "titleLineTwo": "in four steps",
-    "description": "A8S turns the daily release flow into a short CLI path your team can repeat with confidence.",
+    "titleLineOne": "ពី commit ទៅ production",
+    "titleLineTwo": "ក្នុង 4 ជំហាន",
+    "description": "A8S បម្លែង daily release flow ទៅជា CLI path ខ្លីមួយដែលក្រុមរបស់អ្នកអាចអនុវត្តម្តងហើយម្តងទៀតដោយមានទំនុកចិត្ត។",
     "items": {
       "authenticate": {
         "title": "Authenticate",
-        "description": "Connect the workspace and load the correct project context before changing the release state.",
+        "description": "ភ្ជាប់ workspace និង load project context ដែលត្រឹមត្រូវ មុនពេលផ្លាស់ប្តូរ release state។",
         "commandLines": [
           "$ a8s auth login",
           "$ a8s use team-prod"
@@ -156,7 +251,7 @@
       },
       "initialize": {
         "title": "Initialize App",
-        "description": "Bootstrap the app configuration, runtime defaults, and generated project files from the CLI.",
+        "description": "Bootstrap app configuration, runtime defaults និង generated project files ពី CLI។",
         "commandLines": [
           "$ a8s init api-service",
           "$ a8s services list"
@@ -164,7 +259,7 @@
       },
       "secrets": {
         "title": "Set Secrets",
-        "description": "Push environment values and make sure deployments have the runtime configuration they need.",
+        "description": "Push environment values និងធានាថា deployments មាន runtime configuration ដែលពួកវាត្រូវការ។",
         "commandLines": [
           "$ a8s secrets sync",
           "$ a8s status api-service"
@@ -172,7 +267,7 @@
       },
       "deploy": {
         "title": "Deploy & Monitor",
-        "description": "Release the app, watch rollout progress, and keep the log stream nearby until the service is healthy.",
+        "description": "Release app តាមដាន rollout progress និងរក្សា log stream នៅជិតខ្លួនរហូតដល់ service មានស្ថានភាពល្អ។",
         "commandLines": [
           "$ a8s deploy --follow",
           "$ a8s logs api-service --follow"

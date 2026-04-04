@@ -3,6 +3,7 @@ type SiteMenuItem = {
   href: string;
   description?: string;
   icon?: string;
+  badge?: string;
   children?: SiteMenuItem[];
 };
 
@@ -23,6 +24,7 @@ type SiteNavigationCopy = {
     cli: {
       label: string;
       description: string;
+      badge: string;
     };
     artifactRegistry: {
       label: string;
