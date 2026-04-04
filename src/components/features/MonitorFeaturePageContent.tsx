@@ -260,6 +260,8 @@ function MonitorSignalCard({
   position,
   sparkline,
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   title: string;
   subtitle: string;
@@ -268,15 +270,18 @@ function MonitorSignalCard({
   position: string;
   sparkline: readonly number[];
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   const sparklineWidth = 160;
   const sparklineHeight = 36;
 
   return (
     <div
-      className="monitor-preview-mini-card"
+      className={`monitor-preview-mini-card${className ? ` ${className}` : ""}`}
       data-position={position}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         padding: "14px 20px 13px",
         minHeight: 94,
         borderRadius: "22px",
@@ -290,7 +295,7 @@ function MonitorSignalCard({
         boxShadow: isDarkTheme
           ? "0 24px 46px rgba(0,0,0,0.2)"
           : "0 24px 44px rgba(127, 88, 45, 0.15)",
-        maxWidth: 330,
+        maxWidth: 292,
         width: "100%",
       }}
     >
@@ -362,13 +367,18 @@ function MonitorSignalCard({
 
 function MonitorAlertPanel({
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   return (
     <div
-      className="monitor-preview-alert-panel"
+      className={`monitor-preview-alert-panel${className ? ` ${className}` : ""}`}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         borderRadius: "24px",
         border: createGlassBorder(0.08),
         background: createGlassSurface({
@@ -516,13 +526,18 @@ function MonitorAlertPanel({
 
 function MonitorUptimePanel({
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   return (
     <div
-      className="monitor-preview-uptime-panel"
+      className={`monitor-preview-uptime-panel${className ? ` ${className}` : ""}`}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         borderRadius: "26px",
         border: createGlassBorder(0.08),
         background: createGlassSurface({
@@ -614,13 +629,18 @@ function MonitorUptimePanel({
 
 function MonitorPreviewDock({
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   return (
     <div
-      className="monitor-preview-dock"
+      className={`monitor-preview-dock${className ? ` ${className}` : ""}`}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         display: "inline-flex",
         alignItems: "center",
         gap: 18,
@@ -658,6 +678,8 @@ function MonitorPreviewBoard({
   tertiaryMetricValue,
   responseChartLabel,
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   description: string;
   primaryMetricLabel: string;
@@ -668,14 +690,17 @@ function MonitorPreviewBoard({
   tertiaryMetricValue: string;
   responseChartLabel: string;
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   const chartWidth = 580;
   const chartHeight = 154;
 
   return (
     <div
-      className="monitor-preview-board"
+      className={`monitor-preview-board${className ? ` ${className}` : ""}`}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         borderRadius: "32px",
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
@@ -974,17 +999,22 @@ function MonitorLogWindow({
   title,
   streamLabel,
   isDarkTheme,
+  className,
+  revealDelay,
 }: {
   logStreamRef: RefObject<HTMLPreElement | null>;
   visibleLogCount: number;
   title: string;
   streamLabel: string;
   isDarkTheme: boolean;
+  className?: string;
+  revealDelay?: string;
 }) {
   return (
     <div
-      className="monitor-log-window"
+      className={`monitor-log-window${className ? ` ${className}` : ""}`}
       style={{
+        ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         borderRadius: "28px",
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
@@ -1123,6 +1153,7 @@ export function MonitorFeaturePageContent() {
       ? "min(100vw - 48px, 980px)"
       : "min(1120px, calc(100vw - 72px))";
   const sectionSpacing = isPhone ? 112 : isMobile ? 132 : 156;
+  const sectionSeparation = isPhone ? 52 : isMobile ? 68 : 84;
   const pageBackground = isDarkTheme
     ? "linear-gradient(180deg, #130d0a 0%, #140f0c 34%, #110d0b 100%)"
     : "linear-gradient(180deg, #fbf3e7 0%, #fff9ef 38%, #fff6ea 100%)";
@@ -1249,7 +1280,9 @@ export function MonitorFeaturePageContent() {
           }}
         >
           <div
+            className="monitor-stage-rise"
             style={{
+              ["--monitor-item-delay" as string]: "90ms",
               maxWidth: 760,
               margin: "0 auto",
               textAlign: "center",
@@ -1300,19 +1333,22 @@ export function MonitorFeaturePageContent() {
           </div>
 
           <div
-            className="monitor-preview-stage"
+            className="monitor-preview-stage monitor-stage-rise"
             style={{
+              ["--monitor-item-delay" as string]: "140ms",
               marginTop: isPhone ? 34 : isCompactPreview ? 40 : 46,
             }}
           >
             {!isCompactPreview ? (
-              monitorPreviewSignalCards.map((card) => (
+              monitorPreviewSignalCards.map((card, index) => (
                 <MonitorSignalCard
                   key={card.key}
                   accent={card.accent}
                   badge={card.badge}
+                  className="monitor-stage-fade"
                   isDarkTheme={isDarkTheme}
                   position={card.position}
+                  revealDelay={`${180 + index * 55}ms`}
                   sparkline={card.points}
                   subtitle={card.subtitle}
                   title={card.title}
@@ -1327,10 +1363,12 @@ export function MonitorFeaturePageContent() {
               }}
             >
               <MonitorPreviewBoard
+                className="monitor-stage-fade"
                 description={monitorFeature.preview.description}
                 isDarkTheme={isDarkTheme}
                 primaryMetricLabel={monitorFeature.preview.primaryMetric.label}
                 primaryMetricValue={monitorFeature.preview.primaryMetric.value}
+                revealDelay="180ms"
                 responseChartLabel={monitorFeature.preview.responseChartLabel}
                 secondaryMetricLabel={monitorFeature.preview.secondaryMetric.label}
                 secondaryMetricValue={monitorFeature.preview.secondaryMetric.value}
@@ -1339,29 +1377,55 @@ export function MonitorFeaturePageContent() {
               />
             </div>
 
-            {!isCompactPreview ? <MonitorAlertPanel isDarkTheme={isDarkTheme} /> : null}
-            {!isCompactPreview ? <MonitorUptimePanel isDarkTheme={isDarkTheme} /> : null}
+            {!isCompactPreview ? (
+              <MonitorAlertPanel
+                className="monitor-stage-fade"
+                isDarkTheme={isDarkTheme}
+                revealDelay="250ms"
+              />
+            ) : null}
+            {!isCompactPreview ? (
+              <MonitorUptimePanel
+                className="monitor-stage-fade"
+                isDarkTheme={isDarkTheme}
+                revealDelay="310ms"
+              />
+            ) : null}
 
-            <MonitorPreviewDock isDarkTheme={isDarkTheme} />
+            <MonitorPreviewDock
+              className="monitor-stage-fade"
+              isDarkTheme={isDarkTheme}
+              revealDelay="360ms"
+            />
 
             {isCompactPreview ? (
               <>
                 <div className="monitor-preview-mini-card-grid">
-                  {monitorPreviewSignalCards.map((card) => (
+                  {monitorPreviewSignalCards.map((card, index) => (
                     <MonitorSignalCard
                       key={card.key}
                       accent={card.accent}
                       badge={card.badge}
+                      className="monitor-stage-fade"
                       isDarkTheme={isDarkTheme}
                       position={card.position}
+                      revealDelay={`${200 + index * 50}ms`}
                       sparkline={card.points}
                       subtitle={card.subtitle}
                       title={card.title}
                     />
                   ))}
                 </div>
-                <MonitorAlertPanel isDarkTheme={isDarkTheme} />
-                <MonitorUptimePanel isDarkTheme={isDarkTheme} />
+                <MonitorAlertPanel
+                  className="monitor-stage-fade"
+                  isDarkTheme={isDarkTheme}
+                  revealDelay="300ms"
+                />
+                <MonitorUptimePanel
+                  className="monitor-stage-fade"
+                  isDarkTheme={isDarkTheme}
+                  revealDelay="350ms"
+                />
               </>
             ) : null}
           </div>
@@ -1376,11 +1440,14 @@ export function MonitorFeaturePageContent() {
           position: "relative",
           width: heroSectionMaxWidth,
           margin: "0 auto",
+          paddingTop: sectionSeparation,
           paddingBottom: sectionSpacing,
         }}
       >
         <div
+          className="monitor-stage-rise"
           style={{
+            ["--monitor-item-delay" as string]: "80ms",
             maxWidth: 760,
             margin: "0 auto 38px",
             textAlign: "center",
@@ -1416,10 +1483,22 @@ export function MonitorFeaturePageContent() {
         <div className="monitor-pillar-layout">
           <div className="monitor-pillar-grid">
             <div className="monitor-pillar-core" aria-hidden="true">
+              <div
+                className="monitor-stage-fade"
+                style={{
+                  ["--monitor-item-delay" as string]: "160ms",
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
               <span className="monitor-pillar-core-glow" />
               <span className="monitor-pillar-core-ring" />
               <span className="monitor-pillar-core-ring monitor-pillar-core-ring-secondary" />
               <MonitorPillarMascot />
+              </div>
             </div>
             {monitorFeaturePillarMeta.map((item, index) => {
               const Icon = pillarIconMap[item.key];
@@ -1428,12 +1507,12 @@ export function MonitorFeaturePageContent() {
               return (
                 <article
                   key={item.key}
-                  className="monitor-pillar-card"
+                  className="monitor-pillar-card monitor-stage-fade"
                   data-pillar-position={item.key}
                   style={{
+                    ["--monitor-item-delay" as string]: `${210 + index * 55}ms`,
                     padding: isPhone ? "8px 10px" : "10px 18px",
                     minHeight: isPhone ? 184 : 250,
-                    ["--monitor-reveal-delay" as string]: `${120 + index * 50}ms`,
                   }}
                 >
                   <div
@@ -1489,11 +1568,14 @@ export function MonitorFeaturePageContent() {
           position: "relative",
           width: heroSectionMaxWidth,
           margin: "0 auto",
+          paddingTop: sectionSeparation,
           paddingBottom: sectionSpacing,
         }}
       >
         <div
+          className="monitor-stage-rise"
           style={{
+            ["--monitor-item-delay" as string]: "86ms",
             maxWidth: 780,
             margin: "0 auto 38px",
             textAlign: "center",
@@ -1541,9 +1623,10 @@ export function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-capability-card"
+                className="monitor-capability-card monitor-stage-fade"
+                data-capability={item.key}
                 style={{
-                  ["--monitor-reveal-delay" as string]: `${100 + index * 45}ms`,
+                  ["--monitor-item-delay" as string]: `${150 + index * 48}ms`,
                   borderRadius: 28,
                   border: createGlassBorder(0.1),
                   background: createGlassSurface({
@@ -1609,11 +1692,14 @@ export function MonitorFeaturePageContent() {
           position: "relative",
           width: heroSectionMaxWidth,
           margin: "0 auto",
+          paddingTop: sectionSeparation,
           paddingBottom: isPhone ? 104 : 132,
         }}
       >
         <div
+          className="monitor-stage-rise"
           style={{
+            ["--monitor-item-delay" as string]: "90ms",
             maxWidth: 760,
             margin: "0 auto 38px",
             textAlign: "center",
@@ -1655,8 +1741,9 @@ export function MonitorFeaturePageContent() {
 
         <div className="monitor-log-shell">
           <div
-            className="monitor-log-info-card"
+            className="monitor-log-info-card monitor-stage-rise"
             style={{
+              ["--monitor-item-delay" as string]: "150ms",
               borderRadius: "28px",
               border: createGlassBorder(0.12),
               background: createGlassSurface({
@@ -1745,8 +1832,10 @@ export function MonitorFeaturePageContent() {
           </div>
 
           <MonitorLogWindow
+            className="monitor-stage-rise"
             isDarkTheme={isDarkTheme}
             logStreamRef={logStreamRef}
+            revealDelay="220ms"
             streamLabel={monitorFeature.logs.streamLabel}
             title={monitorFeature.logs.windowTitle}
             visibleLogCount={visibleLogCount}
@@ -1762,11 +1851,14 @@ export function MonitorFeaturePageContent() {
           position: "relative",
           width: heroSectionMaxWidth,
           margin: "0 auto",
+          paddingTop: sectionSeparation,
           paddingBottom: isPhone ? 104 : 132,
         }}
       >
         <div
+          className="monitor-stage-rise"
           style={{
+            ["--monitor-item-delay" as string]: "96ms",
             maxWidth: 760,
             margin: "0 auto 38px",
             textAlign: "center",
@@ -1814,19 +1906,28 @@ export function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-testing-card"
+                className="monitor-testing-card monitor-stage-fade"
+                data-testing-card={item.key}
                 style={{
-                  ["--monitor-reveal-delay" as string]: `${120 + index * 60}ms`,
+                  ["--monitor-item-delay" as string]: `${150 + index * 70}ms`,
                   borderRadius: 30,
-                  border: createGlassBorder(0.1),
-                  background: createGlassSurface({
-                    angle: 150,
-                    strongOpacity: isDarkTheme ? 0.82 : 0.95,
-                    surfaceOpacity: isDarkTheme ? 0.68 : 0.9,
-                    accentOpacity: 0.07,
-                  }),
-                  boxShadow: createGlassShadow(0.08),
-                  padding: isPhone ? "22px 20px" : "26px 24px",
+                  border: createGlassBorder(item.key === "testing" ? 0.14 : 0.1),
+                  background:
+                    item.key === "testing"
+                      ? createGlassSurface({
+                          angle: 150,
+                          strongOpacity: isDarkTheme ? 0.86 : 0.97,
+                          surfaceOpacity: isDarkTheme ? 0.72 : 0.92,
+                          accentOpacity: 0.12,
+                        })
+                      : createGlassSurface({
+                          angle: 148,
+                          strongOpacity: isDarkTheme ? 0.8 : 0.95,
+                          surfaceOpacity: isDarkTheme ? 0.68 : 0.9,
+                          accentOpacity: 0.07,
+                        }),
+                  boxShadow: createGlassShadow(item.key === "testing" ? 0.1 : 0.08),
+                  padding: isPhone ? "22px 20px" : "28px 26px",
                 }}
               >
                 <div
