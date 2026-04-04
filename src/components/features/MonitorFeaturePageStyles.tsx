@@ -551,20 +551,6 @@ export function MonitorFeaturePageStyles() {
 
       .monitor-capability-card[data-capability="performance"] {
         grid-column: span 8;
-        display: grid;
-        grid-template-columns: 72px minmax(0, 1fr);
-        column-gap: 18px;
-        align-content: start;
-      }
-
-      .monitor-capability-card[data-capability="performance"] > div:first-child {
-        grid-row: 1 / span 2;
-        margin-bottom: 0 !important;
-      }
-
-      .monitor-capability-card[data-capability="performance"] > h3,
-      .monitor-capability-card[data-capability="performance"] > p {
-        margin-left: 0 !important;
       }
 
       .monitor-capability-card[data-capability="metrics"]::before {
@@ -757,6 +743,12 @@ export function MonitorFeaturePageStyles() {
         background:
           radial-gradient(circle at 82% 18%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 28%),
           linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 22%, transparent 100%);
+      }
+
+      html[data-theme="light"] .monitor-log-window::before {
+        background:
+          radial-gradient(circle at 82% 18%, rgb(var(--brand-primary-rgb) / .06) 0%, transparent 28%),
+          linear-gradient(180deg, rgb(255 255 255 / .05) 0%, transparent 18%, transparent 100%);
       }
 
       html[data-theme="light"] .monitor-preview-alert-panel::after,

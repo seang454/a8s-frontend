@@ -386,12 +386,11 @@ export function CliFeaturePageStyles() {
       }
 
       html[data-theme="light"] .cli-feature-terminal-body::after {
-        height: 18%;
         background: linear-gradient(
           180deg,
-          rgb(245 239 231 / 0) 0%,
-          rgb(245 239 231 / .015) 62%,
-          rgb(245 239 231 / .1) 100%
+          rgb(13 13 16 / 0) 0%,
+          rgb(13 13 16 / .12) 54%,
+          rgb(13 13 16 / .84) 100%
         );
       }
 

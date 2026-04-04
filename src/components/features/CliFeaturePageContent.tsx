@@ -185,13 +185,13 @@ function TerminalLine({
     ? "#48d3d2"
     : isVersionBanner
       ? "#7fc95a"
-    : isSuccess
-      ? "#9bd26b"
-      : isSectionHeading
-        ? "#d0a33a"
-        : isInfoSummary
-          ? "#b3b8c4"
-          : themeColors.textSoft;
+      : isSuccess
+        ? "#9bd26b"
+        : isSectionHeading
+          ? "#d0a33a"
+          : isInfoSummary
+            ? "#b3b8c4"
+            : themeColors.textSoft;
   const fontWeight = isPrompt || isSectionHeading ? fontWeights.bold : fontWeights.medium;
 
   return (
@@ -236,11 +236,9 @@ function HeroTerminal({
         width: "100%",
         borderRadius: isPhone ? 24 : 30,
         border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.12 : 0.1)}`,
-        background: isLightTheme
-          ? "linear-gradient(180deg, rgb(42 43 52 / .97) 0%, rgb(29 30 38 / .99) 100%)"
-          : "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
+        background: "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
         boxShadow: isLightTheme
-          ? `0 30px 64px ${withThemeOpacity("shadow", 0.12)}`
+          ? `0 26px 54px ${withThemeOpacity("shadow", 0.1)}`
           : `0 34px 80px ${withThemeOpacity("shadow", 0.18)}`,
       }}
     >
@@ -262,7 +260,7 @@ function HeroTerminal({
           <span
             lang="en"
             style={{
-              color: isLightTheme ? "rgb(255 255 255 / .76)" : "rgb(255 255 255 / .84)",
+              color: "rgb(255 255 255 / .84)",
               ...typography.body,
               fontSize: isPhone ? 12 : 13,
               fontWeight: fontWeights.semibold,
@@ -532,13 +530,14 @@ export function CliFeaturePageContent() {
   const commandPanelColumns = useStackedCommands
     ? "1fr"
     : "minmax(270px, 300px) minmax(0, 1fr)";
-  const terminalPanelBackground = isLightTheme
-    ? "linear-gradient(180deg, rgb(35 36 46 / .975) 0%, rgb(23 24 32 / .992) 100%)"
-    : "linear-gradient(180deg, rgb(20 20 28 / .98) 0%, rgb(10 10 14 / .99) 100%)";
+  const terminalPanelBackground =
+    "linear-gradient(180deg, rgb(20 20 28 / .98) 0%, rgb(10 10 14 / .99) 100%)";
   const terminalPanelShadow = isLightTheme
-    ? `0 18px 36px ${withThemeOpacity("shadow", 0.12)}`
+    ? `0 18px 34px ${withThemeOpacity("shadow", 0.1)}`
     : `0 18px 34px ${withThemeOpacity("shadow", 0.16)}`;
-  const terminalHeaderBorder = isLightTheme ? "1px solid rgb(255 255 255 / .08)" : "1px solid rgb(255 255 255 / .06)";
+  const terminalHeaderBorder = isLightTheme
+    ? "1px solid rgba(91, 68, 46, 0.1)"
+    : "1px solid rgb(255 255 255 / .06)";
 
   return (
     <main

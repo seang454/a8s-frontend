@@ -818,16 +818,16 @@ export function DeploymentFeaturePageStyles() {
 
       html[data-theme="light"] .deployment-preview-board::before {
         background:
-          linear-gradient(180deg, rgb(255 255 255 / .34) 0%, transparent 18%, transparent 76%, rgb(255 255 255 / .14) 100%),
-          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 28%),
-          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .06) 0%, transparent 26%);
+          linear-gradient(180deg, rgb(255 255 255 / .07) 0%, transparent 15%, transparent 76%, rgb(255 255 255 / .025) 100%),
+          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 28%),
+          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 26%);
       }
 
       html[data-theme="light"] .deployment-preview-board::after {
         background:
-          radial-gradient(circle at 72% 22%, rgb(var(--brand-primary-rgb) / .08) 0%, transparent 22%),
-          linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 16%);
-        opacity: .62;
+          radial-gradient(circle at 72% 22%, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 22%),
+          linear-gradient(180deg, rgb(255 255 255 / .06) 0%, transparent 16%);
+        opacity: .7;
       }
 
       html[data-theme="light"] .deployment-preview-floating-badge,
@@ -854,8 +854,8 @@ export function DeploymentFeaturePageStyles() {
 
       html[data-theme="light"] .deployment-preview-image-frame {
         box-shadow:
-          inset 0 0 0 1px rgb(255 255 255 / .2),
-          0 10px 18px rgb(var(--app-shadow-rgb) / .08);
+          inset 0 0 0 1px rgb(255 255 255 / .04),
+          0 10px 18px rgb(var(--app-shadow-rgb) / .1);
       }
 
       html[data-theme="light"] .deployment-log-window::before {

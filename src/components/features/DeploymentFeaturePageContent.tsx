@@ -587,14 +587,12 @@ export function DeploymentFeaturePageContent() {
                 position: "relative",
                 borderRadius: isPhone ? "var(--radius-xl)" : "var(--radius-2xl)",
                 padding: isPhone ? "14px" : isTablet ? "18px" : "22px",
-                border: createGlassBorder(isLightTheme ? 0.08 : 0.14),
-                background: createGlassSurface({
-                  angle: 158,
-                  strongOpacity: isLightTheme ? 0.98 : 0.22,
-                  surfaceOpacity: isLightTheme ? 0.94 : 0.14,
-                  accentOpacity: isLightTheme ? 0.04 : 0.08,
-                }),
-                boxShadow: softGlassShadow(0.05, 0.12),
+                border: "1px solid rgb(255 255 255 / .08)",
+                background:
+                  "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
+                boxShadow: isLightTheme
+                  ? `0 26px 54px ${withThemeOpacity("shadow", 0.1)}`
+                  : `0 30px 64px ${withThemeOpacity("shadow", 0.14)}`,
               }}
             >
               <div
@@ -607,7 +605,7 @@ export function DeploymentFeaturePageContent() {
                   minHeight: isPhone ? 42 : 48,
                   paddingBottom: isPhone ? 12 : 14,
                   marginBottom: isPhone ? 10 : 14,
-                  borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+                  borderBottom: "1px solid rgb(255 255 255 / .055)",
                 }}
               >
                 <div
@@ -637,7 +635,7 @@ export function DeploymentFeaturePageContent() {
                     minWidth: 0,
                     flex: "1 1 auto",
                     textAlign: "center",
-                    color: themeColors.text,
+                    color: "rgb(255 255 255 / .84)",
                     ...typography.caption,
                     fontWeight: fontWeights.bold,
                     whiteSpace: "nowrap",
@@ -668,8 +666,8 @@ export function DeploymentFeaturePageContent() {
                     ? "calc(var(--radius-xl) - 4px)"
                     : "calc(var(--radius-2xl) - 6px)",
                   overflow: "hidden",
-                  border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.05 : 0.08)}`,
-                  background: isLightTheme ? "#f7f1e8" : "#0b0b0b",
+                  border: "1px solid rgb(255 255 255 / .06)",
+                  background: "linear-gradient(180deg, rgb(14 14 18 / .98) 0%, rgb(9 9 12 / .99) 100%)",
                 }}
               >
                 <Image
@@ -695,9 +693,7 @@ export function DeploymentFeaturePageContent() {
                     position: "absolute",
                     inset: 0,
                     background:
-                      isLightTheme
-                        ? "linear-gradient(180deg, rgb(255 255 255 / .06) 0%, rgb(255 255 255 / .03) 46%, rgb(248 239 229 / .08) 100%)"
-                        : "linear-gradient(180deg, rgb(10 10 10 / .03) 0%, rgb(10 10 10 / .05) 54%, rgb(10 10 10 / .18) 100%)",
+                      "linear-gradient(180deg, rgb(10 10 10 / .04) 0%, rgb(10 10 10 / .07) 54%, rgb(10 10 10 / .2) 100%)",
                   }}
                 />
               </div>
@@ -2342,13 +2338,12 @@ export function DeploymentFeaturePageContent() {
                 zIndex: 1,
                 overflow: "hidden",
                 borderRadius: isPhone ? 24 : 28,
-                border: createGlassBorder(isLightTheme ? 0.16 : 0.18),
-                background: createGlassSurface({
-                  strongOpacity: isLightTheme ? 0.98 : 0.24,
-                  surfaceOpacity: isLightTheme ? 0.92 : 0.16,
-                  accentOpacity: 0.07,
-                }),
-                boxShadow: softGlassShadow(0.05, 0.12),
+                border: "1px solid rgb(255 255 255 / .08)",
+                background:
+                  "linear-gradient(180deg, rgb(20 20 28 / .98) 0%, rgb(10 10 14 / .99) 100%)",
+                boxShadow: isLightTheme
+                  ? `0 18px 34px ${withThemeOpacity("shadow", 0.1)}`
+                  : `0 20px 40px ${withThemeOpacity("shadow", 0.14)}`,
               }}
             >
               <div
@@ -2365,7 +2360,7 @@ export function DeploymentFeaturePageContent() {
                     justifyContent: "space-between",
                     gap: 12,
                     paddingBottom: 12,
-                    borderBottom: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                    borderBottom: "1px solid rgb(255 255 255 / .055)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2383,7 +2378,7 @@ export function DeploymentFeaturePageContent() {
                   </div>
                   <div
                     style={{
-                      color: themeColors.textMuted,
+                      color: "rgba(255,255,255,0.62)",
                       ...typography.caption,
                       fontWeight: fontWeights.bold,
                     }}
@@ -2401,8 +2396,8 @@ export function DeploymentFeaturePageContent() {
                     minHeight: 30,
                     padding: "0 12px",
                     borderRadius: "var(--radius-pill)",
-                    background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withThemeOpacity("surface", 0.74)} 100%)`,
-                    color: themeColors.text,
+                    background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / .06) 100%)`,
+                    color: "rgba(255,255,255,0.92)",
                     ...typography.caption,
                     fontWeight: fontWeights.bold,
                   }}
@@ -2417,12 +2412,12 @@ export function DeploymentFeaturePageContent() {
                     margin: "16px 0 0",
                     padding: isPhone ? "14px 14px 16px" : "16px 16px 18px",
                     borderRadius: "var(--radius-xl)",
-                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                    background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", isLightTheme ? 0.86 : 0.3)} 0%, ${withThemeOpacity("surface", isLightTheme ? 0.94 : 0.2)} 100%)`,
+                    border: "1px solid rgb(255 255 255 / .06)",
+                    background: "linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .02) 100%)",
                     height: isPhone ? 236 : 288,
                     overflowY: "auto",
                     overflowX: "auto",
-                    color: themeColors.textMuted,
+                    color: "rgba(255,255,255,0.72)",
                     fontFamily: "var(--font-geist-mono), monospace",
                     fontSize: isPhone ? 12 : 13,
                     lineHeight: 1.7,

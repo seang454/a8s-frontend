@@ -1672,46 +1672,44 @@ export function ArtifactFeaturePageStyles() {
       }
 
       html[data-theme="light"] .artifact-scan-window {
-        border-color: rgba(255,106,34,0.12);
+        border-color: rgba(255,255,255,0.08);
         background:
-          linear-gradient(180deg, rgba(255,252,248,0.98) 0%, rgba(255,244,236,0.96) 100%);
-        box-shadow:
-          0 22px 40px rgba(191,102,48,0.1),
-          inset 0 1px 0 rgba(255,255,255,0.72);
-        color: rgb(var(--app-text-rgb));
+          linear-gradient(180deg, rgba(27,25,31,0.985) 0%, rgba(18,16,22,0.96) 100%);
+        box-shadow: 0 24px 48px rgba(0,0,0,0.18);
+        color: #ffffff;
       }
 
       html[data-theme="light"] .artifact-scan-window-head {
-        border-bottom-color: rgba(255,106,34,0.1);
+        border-bottom-color: rgba(255,255,255,0.06);
       }
 
       html[data-theme="light"] .artifact-scan-window-title {
-        color: rgb(var(--app-text-rgb));
+        color: rgba(255,255,255,0.92);
       }
 
       html[data-theme="light"] .artifact-scan-window-time {
-        color: rgb(var(--app-text-muted-rgb) / .62);
+        color: rgba(255,255,255,0.36);
       }
 
       html[data-theme="light"] .artifact-scan-summary-grid {
-        border-bottom-color: rgba(255,106,34,0.1);
+        border-bottom-color: rgba(255,255,255,0.06);
       }
 
       html[data-theme="light"] .artifact-scan-summary-cell + .artifact-scan-summary-cell {
-        border-left-color: rgba(255,106,34,0.08);
+        border-left-color: rgba(255,255,255,0.05);
       }
 
       html[data-theme="light"] .artifact-scan-summary-label {
-        color: rgb(var(--app-text-muted-rgb) / .46);
+        color: rgba(255,255,255,0.28);
       }
 
       html[data-theme="light"] .artifact-scan-report-row {
-        border-top-color: rgba(255,106,34,0.08);
+        border-top-color: rgba(255,255,255,0.06);
       }
 
       html[data-theme="light"] .artifact-scan-report-package,
       html[data-theme="light"] .artifact-scan-report-score {
-        color: rgb(var(--app-text-muted-rgb) / .72);
+        color: rgba(255,255,255,0.62);
       }
 
       html[data-theme="light"] .artifact-control-board {

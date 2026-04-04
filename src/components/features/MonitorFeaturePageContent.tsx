@@ -1031,12 +1031,10 @@ function MonitorLogWindow({
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         borderRadius: "28px",
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
-        background: isDarkTheme
-          ? "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)"
-          : "linear-gradient(180deg, rgba(255, 252, 248, 0.98) 0%, rgba(248, 241, 234, 0.96) 100%)",
+        background: "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)",
         boxShadow: isDarkTheme ? "0 20px 48px rgba(0,0,0,0.14)" : "0 20px 48px rgba(94, 64, 33, 0.12)",
         padding: "18px 18px 16px",
-        color: isDarkTheme ? "#ffffff" : themeColors.text,
+        color: "#ffffff",
         display: "flex",
         flexDirection: "column",
         height: "100%",
@@ -1055,7 +1053,7 @@ function MonitorLogWindow({
           <WindowDots />
           <span
             style={{
-              color: isDarkTheme ? "#ffffff" : themeColors.text,
+              color: "#ffffff",
               ...typography.body,
               fontSize: 13,
               fontWeight: fontWeights.semibold,
@@ -1092,9 +1090,7 @@ function MonitorLogWindow({
             padding: "14px 14px 16px",
             borderRadius: 20,
             border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
-            background: isDarkTheme
-              ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
-              : "linear-gradient(180deg, rgba(255,255,255,0.74) 0%, rgba(255,247,241,0.58) 100%)",
+            background: "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)",
             fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
             fontSize: 12,
             lineHeight: 1.7,
@@ -1123,9 +1119,7 @@ function MonitorLogWindow({
                         ? "#93c5fd"
                         : line.includes("server ready") || line.includes("target healthy")
                           ? "#4ade80"
-                            : isDarkTheme
-                              ? "rgba(255,255,255,0.78)"
-                              : "rgba(48,30,20,0.82)",
+                            : "rgba(255,255,255,0.78)",
                 }}
               >
                 {line}
