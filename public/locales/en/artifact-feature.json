@@ -1,0 +1,116 @@
+{
+  "hero": {
+    "titleLineOne": "Secure. Scan.",
+    "titleLineTwo": "Ship trusted",
+    "titleAccent": "artifacts.",
+    "description": "A8S turns Harbor into a cleaner artifact workflow with Trivy scanning, project-level permissions, webhook events, and audit-ready activity trails from push to promotion.",
+    "primaryCta": "Get Started",
+    "secondaryCta": "View Docs"
+  },
+  "registry": {
+    "title": "Everything Harbor brings to your registry",
+    "description": "Keep repository security, promotion controls, notifications, and audit visibility in one registry flow instead of scattered checks.",
+    "items": {
+      "trivy": {
+        "title": "Trivy Vulnerability Scanning",
+        "description": "Scan every pushed image with real CVE data, severity summaries, and promotion-ready policy results before the artifact moves forward."
+      },
+      "rbac": {
+        "title": "Project-level RBAC",
+        "description": "Scope repository access per project so developers, maintainers, and owners see exactly what they should and nothing more."
+      },
+      "webhooks": {
+        "title": "Webhook Notifications",
+        "description": "Send repository, scan, and promotion events to Slack, CI pipelines, or downstream automation when the registry state changes."
+      },
+      "audit": {
+        "title": "Immutable Audit Log",
+        "description": "Track pushes, pulls, tag changes, scans, and permission-sensitive actions with a clear activity trail built for reviews and incident follow-up."
+      }
+    }
+  },
+  "scans": {
+    "titleLineOne": "Trivy scans.",
+    "titleLineTwo": "Real CVE data.",
+    "description": "Watch Harbor stream scan results as soon as an artifact lands. Your team gets CVE findings, policy outcomes, and delivery signals without leaving the registry view.",
+    "points": [
+      "Stream registry scan events as they happen.",
+      "See severity summaries beside policy decisions.",
+      "Send scan-complete events to your chat or pipeline."
+    ],
+    "windowTitle": "harbor-scan-stream",
+    "streamLabel": "Live scan"
+  },
+  "rbac": {
+    "title": "Project-level RBAC",
+    "description": "Project-scoped access keeps each registry team isolated, while promotion, cleanup, and retention rules stay visible to the people who own them.",
+    "panels": {
+      "roles": {
+        "title": "Roles stay scoped to each project.",
+        "description": "Developers can push and verify, maintainers can manage policies and webhooks, and owners keep control of destructive operations.",
+        "points": [
+          "Repository access stays project-bound.",
+          "Robot accounts can be limited per workflow.",
+          "Promotion paths stay visible to maintainers."
+        ]
+      },
+      "policies": {
+        "title": "Policies and notifications stay close to the repo.",
+        "description": "Immutable tags, scan gates, retention rules, and webhook endpoints live beside the artifact instead of in separate manual checklists.",
+        "points": [
+          "Protect trusted tags from accidental overwrite.",
+          "Attach Slack or CI webhooks to registry events.",
+          "Keep scan, retention, and audit context together."
+        ]
+      }
+    },
+    "matrix": {
+      "title": "Permission matrix",
+      "description": "A quick view of the common actions each project role can handle in the registry.",
+      "actionHeader": "Action",
+      "roleHeaders": {
+        "developer": "Developer",
+        "maintainer": "Maintainer",
+        "owner": "Owner"
+      },
+      "rows": [
+        {
+          "action": "Pull artifacts",
+          "developer": "Yes",
+          "maintainer": "Yes",
+          "owner": "Yes"
+        },
+        {
+          "action": "Push new tags",
+          "developer": "Yes",
+          "maintainer": "Yes",
+          "owner": "Yes"
+        },
+        {
+          "action": "Trigger scans",
+          "developer": "Yes",
+          "maintainer": "Yes",
+          "owner": "Yes"
+        },
+        {
+          "action": "Edit webhooks",
+          "developer": "No",
+          "maintainer": "Yes",
+          "owner": "Yes"
+        },
+        {
+          "action": "Change retention policy",
+          "developer": "No",
+          "maintainer": "Yes",
+          "owner": "Yes"
+        },
+        {
+          "action": "Delete immutable tags",
+          "developer": "No",
+          "maintainer": "No",
+          "owner": "Yes"
+        }
+      ]
+    }
+  }
+}

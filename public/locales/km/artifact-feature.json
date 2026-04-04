@@ -1,0 +1,116 @@
+{
+  "hero": {
+    "titleLineOne": "សុវត្ថិភាព។ ស្កេន។",
+    "titleLineTwo": "បញ្ជូន artifacts",
+    "titleAccent": "ដែលទុកចិត្តបាន។",
+    "description": "A8S បម្លែង Harbor ឱ្យក្លាយជាលំហូរ artifact ដែលស្អាតជាងមុន ដោយមាន Trivy scanning, project-level permissions, webhook events និង audit trail ច្បាស់លាស់ចាប់ពី push ដល់ promotion។",
+    "primaryCta": "ចាប់ផ្តើម",
+    "secondaryCta": "មើល Docs"
+  },
+  "registry": {
+    "title": "អ្វីៗទាំងអស់ដែល Harbor នាំមក registry របស់អ្នក",
+    "description": "រក្សា repository security, promotion controls, notifications និង audit visibility នៅក្នុង registry flow តែមួយ ជំនួសឱ្យការត្រួតពិនិត្យដែលបែកខ្ចាត់ខ្ចាយ។",
+    "items": {
+      "trivy": {
+        "title": "Trivy Vulnerability Scanning",
+        "description": "ស្កេន image ដែលបាន push នីមួយៗជាមួយ CVE data ពិត, severity summary និង policy result មុនពេល artifact ត្រូវបានផ្លាស់ទៅជំហានបន្ទាប់។"
+      },
+      "rbac": {
+        "title": "Project-level RBAC",
+        "description": "កំណត់សិទ្ធិ repository តាម project ដើម្បីឱ្យ developers, maintainers និង owners មើលឃើញតែអ្វីដែលពួកគេចាំបាច់ត្រូវឃើញ។"
+      },
+      "webhooks": {
+        "title": "Webhook Notifications",
+        "description": "ផ្ញើ repository, scan និង promotion events ទៅ Slack, CI pipeline ឬ automation ផ្សេងៗ នៅពេល registry state ផ្លាស់ប្តូរ។"
+      },
+      "audit": {
+        "title": "Immutable Audit Log",
+        "description": "តាមដាន pushes, pulls, tag changes, scans និង permission-sensitive actions ជាមួយ activity trail ច្បាស់លាស់សម្រាប់ review និង incident follow-up។"
+      }
+    }
+  },
+  "scans": {
+    "titleLineOne": "Trivy scans.",
+    "titleLineTwo": "CVE data ពិតប្រាកដ។",
+    "description": "មើល Harbor stream scan results ភ្លាមៗនៅពេល artifact មកដល់។ ក្រុមរបស់អ្នកទទួលបាន CVE findings, policy outcomes និង delivery signals ដោយមិនចាំបាច់ចេញពី registry view។",
+    "points": [
+      "Stream registry scan events ភ្លាមៗ។",
+      "មើល severity summary ជាមួយ policy decision។",
+      "ផ្ញើ scan-complete events ទៅ chat ឬ pipeline របស់អ្នក។"
+    ],
+    "windowTitle": "harbor-scan-stream",
+    "streamLabel": "Live scan"
+  },
+  "rbac": {
+    "title": "Project-level RBAC",
+    "description": "Project-scoped access ជួយបំបែក registry team នីមួយៗឱ្យច្បាស់ ខណៈ promotion, cleanup និង retention rules ត្រូវបានបង្ហាញសម្រាប់អ្នកដែលទទួលខុសត្រូវ។",
+    "panels": {
+      "roles": {
+        "title": "Roles ត្រូវបានកំណត់តាម project នីមួយៗ។",
+        "description": "Developers អាច push និង verify, maintainers អាចគ្រប់គ្រង policies និង webhooks ហើយ owners រក្សាការគ្រប់គ្រងលើសកម្មភាពដែលអាចប៉ះពាល់ខ្លាំង។",
+        "points": [
+          "Repository access ត្រូវបានកំណត់តាម project។",
+          "Robot accounts អាចកំណត់តាម workflow នីមួយៗ។",
+          "Promotion paths មើលឃើញច្បាស់សម្រាប់ maintainers។"
+        ]
+      },
+      "policies": {
+        "title": "Policies និង notifications នៅជិត repository ជានិច្ច។",
+        "description": "Immutable tags, scan gates, retention rules និង webhook endpoints ស្ថិតនៅជាមួយ artifact ជំនួសឱ្យ checklist ដោយដៃនៅកន្លែងផ្សេង។",
+        "points": [
+          "ការពារ trusted tags ពីការត្រូវ overwrite ដោយចៃដន្យ។",
+          "ភ្ជាប់ Slack ឬ CI webhooks ទៅ registry events។",
+          "រក្សា scan, retention និង audit context នៅកន្លែងតែមួយ។"
+        ]
+      }
+    },
+    "matrix": {
+      "title": "Permission matrix",
+      "description": "ទិដ្ឋភាពរហ័សសម្រាប់សកម្មភាពទូទៅដែល role នីមួយៗអាចធ្វើបានក្នុង registry។",
+      "actionHeader": "Action",
+      "roleHeaders": {
+        "developer": "Developer",
+        "maintainer": "Maintainer",
+        "owner": "Owner"
+      },
+      "rows": [
+        {
+          "action": "Pull artifacts",
+          "developer": "បាន",
+          "maintainer": "បាន",
+          "owner": "បាន"
+        },
+        {
+          "action": "Push new tags",
+          "developer": "បាន",
+          "maintainer": "បាន",
+          "owner": "បាន"
+        },
+        {
+          "action": "Trigger scans",
+          "developer": "បាន",
+          "maintainer": "បាន",
+          "owner": "បាន"
+        },
+        {
+          "action": "Edit webhooks",
+          "developer": "មិនបាន",
+          "maintainer": "បាន",
+          "owner": "បាន"
+        },
+        {
+          "action": "Change retention policy",
+          "developer": "មិនបាន",
+          "maintainer": "បាន",
+          "owner": "បាន"
+        },
+        {
+          "action": "Delete immutable tags",
+          "developer": "មិនបាន",
+          "maintainer": "មិនបាន",
+          "owner": "បាន"
+        }
+      ]
+    }
+  }
+}

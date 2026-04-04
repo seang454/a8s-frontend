@@ -24,7 +24,7 @@ const siteNavigationConfig = {
         },
         {
           key: "artifactRegistry",
-          href: "/home#how-it-works",
+          href: "/features/artifact-features",
           icon: "artifact-registry",
         },
       ],

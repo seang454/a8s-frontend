@@ -35,5 +35,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.88,
     },
+    {
+      url: `${SITE_ORIGIN}/features/artifact-features`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.87,
+    },
   ];
 }
