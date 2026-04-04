@@ -10,6 +10,18 @@ type MonitorFeaturePillarKey =
   | "alerts"
   | "logs";
 
+type MonitorFeatureCapabilityKey =
+  | "metrics"
+  | "scoped"
+  | "alerts"
+  | "deploymentLogs"
+  | "scaling"
+  | "performance";
+
+type MonitorFeatureTestingAuditKey =
+  | "testing"
+  | "audit";
+
 type MonitorFeatureHeroCopy = {
   titleLineOne: string;
   titleLineTwo: string;
@@ -66,6 +78,30 @@ type MonitorFeatureLogsCopy = {
   streamLabel: string;
 };
 
+type MonitorFeatureCapabilityItemCopy = {
+  title: string;
+  description: string;
+};
+
+type MonitorFeatureCapabilitiesCopy = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  items: Record<MonitorFeatureCapabilityKey, MonitorFeatureCapabilityItemCopy>;
+};
+
+type MonitorFeatureTestingAuditItemCopy = {
+  title: string;
+  description: string;
+};
+
+type MonitorFeatureTestingAuditCopy = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  items: Record<MonitorFeatureTestingAuditKey, MonitorFeatureTestingAuditItemCopy>;
+};
+
 type MonitorFeatureMascotCopy = {
   preview: string;
 };
@@ -74,11 +110,16 @@ type MonitorFeaturePageCopy = {
   hero: MonitorFeatureHeroCopy;
   preview: MonitorFeaturePreviewCopy;
   pillars: MonitorFeaturePillarsCopy;
+  capabilities: MonitorFeatureCapabilitiesCopy;
   logs: MonitorFeatureLogsCopy;
+  testingAudit: MonitorFeatureTestingAuditCopy;
   mascot: MonitorFeatureMascotCopy;
 };
 
 export type {
+  MonitorFeatureCapabilitiesCopy,
+  MonitorFeatureCapabilityItemCopy,
+  MonitorFeatureCapabilityKey,
   MonitorFeatureHeroCopy,
   MonitorFeatureLogsCopy,
   MonitorFeatureMascotCopy,
@@ -90,4 +131,7 @@ export type {
   MonitorFeaturePillarKey,
   MonitorFeaturePillarsCopy,
   MonitorFeaturePreviewCopy,
+  MonitorFeatureTestingAuditCopy,
+  MonitorFeatureTestingAuditItemCopy,
+  MonitorFeatureTestingAuditKey,
 };

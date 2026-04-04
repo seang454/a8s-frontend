@@ -58,12 +58,61 @@ export function MonitorFeaturePageStyles() {
         }
       }
 
+      @keyframes monitor-card-drift {
+        0%, 100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, -8px, 0);
+        }
+      }
+
+      @keyframes monitor-panel-drift {
+        0%, 100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, -10px, 0);
+        }
+      }
+
+      @keyframes monitor-dock-bob {
+        0%, 100% {
+          transform: translate3d(-50%, 0, 0);
+        }
+        50% {
+          transform: translate3d(-50%, -7px, 0);
+        }
+      }
+
+      @keyframes monitor-accent-breathe {
+        0%, 100% {
+          opacity: 1;
+          filter: drop-shadow(0 10px 18px rgb(var(--brand-primary-rgb) / .12));
+        }
+        50% {
+          opacity: .92;
+          filter: drop-shadow(0 14px 28px rgb(var(--brand-primary-rgb) / .18));
+        }
+      }
+
       @keyframes monitor-log-caret {
         0%, 45% {
           opacity: 1;
         }
         55%, 100% {
           opacity: 0;
+        }
+      }
+
+      @keyframes monitor-log-line-enter {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 8px, 0);
+        }
+        100% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
         }
       }
 
@@ -108,6 +157,7 @@ export function MonitorFeaturePageStyles() {
         color: transparent !important;
         -webkit-text-fill-color: transparent;
         filter: drop-shadow(0 12px 24px rgb(var(--brand-primary-rgb) / .16));
+        animation: monitor-accent-breathe 3.4s ease-in-out infinite;
       }
 
       .monitor-preview-stage {
@@ -136,6 +186,8 @@ export function MonitorFeaturePageStyles() {
       .monitor-preview-board,
       .monitor-preview-mini-card,
       .monitor-pillar-card,
+      .monitor-capability-card,
+      .monitor-testing-card,
       .monitor-log-info-card,
       .monitor-log-window {
         position: relative;
@@ -146,6 +198,8 @@ export function MonitorFeaturePageStyles() {
       .monitor-preview-board::before,
       .monitor-preview-mini-card::before,
       .monitor-pillar-card::before,
+      .monitor-capability-card::before,
+      .monitor-testing-card::before,
       .monitor-log-info-card::before,
       .monitor-log-window::before {
         content: "";
@@ -161,6 +215,8 @@ export function MonitorFeaturePageStyles() {
       .monitor-preview-board > *,
       .monitor-preview-mini-card > *,
       .monitor-pillar-card > *,
+      .monitor-capability-card > *,
+      .monitor-testing-card > *,
       .monitor-log-info-card > *,
       .monitor-log-window > * {
         position: relative;
@@ -175,6 +231,7 @@ export function MonitorFeaturePageStyles() {
         position: absolute;
         z-index: 3;
         backdrop-filter: blur(16px);
+        animation: monitor-card-drift 6.5s ease-in-out infinite;
         transition:
           transform .34s cubic-bezier(.22, 1, .36, 1),
           box-shadow .28s ease,
@@ -184,16 +241,19 @@ export function MonitorFeaturePageStyles() {
       .monitor-preview-mini-card[data-position="leftTop"] {
         top: 24%;
         left: -13%;
+        animation-delay: -.2s;
       }
 
       .monitor-preview-mini-card[data-position="leftMiddle"] {
         top: 39%;
         left: -13%;
+        animation-delay: -.9s;
       }
 
       .monitor-preview-mini-card[data-position="leftBottom"] {
         top: 54.5%;
         left: -13%;
+        animation-delay: -1.6s;
       }
 
       .monitor-preview-orb {
@@ -359,6 +419,7 @@ export function MonitorFeaturePageStyles() {
         box-shadow: none !important;
         overflow: visible;
         isolation: auto;
+        animation: monitor-card-drift 7.4s ease-in-out infinite;
         transition:
           transform .34s cubic-bezier(.22, 1, .36, 1),
           border-color .28s ease,
@@ -374,20 +435,100 @@ export function MonitorFeaturePageStyles() {
         padding-top: 0;
       }
 
+      .monitor-pillar-card[data-pillar-position="metrics"] {
+        animation-delay: -.4s;
+      }
+
+      .monitor-pillar-card[data-pillar-position="visualization"] {
+        animation-delay: -1.3s;
+      }
+
       .monitor-pillar-card[data-pillar-position="alerts"],
       .monitor-pillar-card[data-pillar-position="logs"] {
         padding-top: 6px;
+      }
+
+      .monitor-pillar-card[data-pillar-position="alerts"] {
+        animation-delay: -.9s;
+      }
+
+      .monitor-pillar-card[data-pillar-position="logs"] {
+        animation-delay: -1.8s;
+      }
+
+      .monitor-capability-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .monitor-capability-card {
+        animation: monitor-card-drift 7.2s ease-in-out infinite;
+        transition:
+          transform .34s cubic-bezier(.22, 1, .36, 1),
+          box-shadow .28s ease,
+          border-color .28s ease;
+      }
+
+      .monitor-capability-card:nth-child(2n) {
+        animation-delay: -.9s;
+      }
+
+      .monitor-capability-card:nth-child(3n) {
+        animation-delay: -1.5s;
+      }
+
+      .monitor-testing-audit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+      }
+
+      .monitor-testing-card {
+        animation: monitor-panel-drift 7.8s ease-in-out infinite;
+        transition:
+          transform .34s cubic-bezier(.22, 1, .36, 1),
+          box-shadow .28s ease,
+          border-color .28s ease;
+      }
+
+      .monitor-testing-card:nth-child(2n) {
+        animation-delay: -1.4s;
       }
 
       .monitor-log-shell {
         display: grid;
         grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
         gap: 28px;
-        align-items: center;
+        align-items: stretch;
       }
 
+      .monitor-log-shell > * {
+        min-width: 0;
+      }
+
+      .monitor-log-info-card,
       .monitor-log-window {
+        height: 360px;
         min-height: 360px;
+        max-height: 360px;
+      }
+
+      .monitor-log-stream {
+        scrollbar-width: none;
+      }
+
+      .monitor-log-stream::-webkit-scrollbar {
+        display: none;
+      }
+
+      .monitor-log-line {
+        display: block;
+        animation: monitor-log-line-enter .24s cubic-bezier(.22, 1, .36, 1) both;
+      }
+
+      .monitor-log-line-latest {
+        filter: brightness(1.04);
       }
 
       .monitor-log-line:last-child .monitor-log-caret {
@@ -408,6 +549,7 @@ export function MonitorFeaturePageStyles() {
         right: -15%;
         width: min(28vw, 352px);
         z-index: 3;
+        animation: monitor-panel-drift 7.2s ease-in-out infinite;
       }
 
       .monitor-preview-uptime-panel {
@@ -416,6 +558,8 @@ export function MonitorFeaturePageStyles() {
         bottom: -10%;
         width: min(34vw, 470px);
         z-index: 3;
+        animation: monitor-panel-drift 8s ease-in-out infinite;
+        animation-delay: -2.1s;
       }
 
       .monitor-preview-dock {
@@ -424,6 +568,7 @@ export function MonitorFeaturePageStyles() {
         bottom: -3%;
         transform: translateX(-50%);
         z-index: 3;
+        animation: monitor-dock-bob 6.2s ease-in-out infinite;
       }
 
       .monitor-preview-alert-panel::after,
@@ -447,9 +592,52 @@ export function MonitorFeaturePageStyles() {
         z-index: 2;
       }
 
+      @media (max-width: 1240px) {
+        .monitor-preview-stage {
+          min-height: 630px;
+        }
+
+        .monitor-preview-center {
+          width: min(72vw, 820px);
+        }
+
+        .monitor-preview-mini-card[data-position="leftTop"] {
+          left: -9%;
+        }
+
+        .monitor-preview-mini-card[data-position="leftMiddle"] {
+          left: -9%;
+        }
+
+        .monitor-preview-mini-card[data-position="leftBottom"] {
+          left: -9%;
+        }
+
+        .monitor-preview-alert-panel {
+          right: -9%;
+          width: min(31vw, 336px);
+        }
+
+        .monitor-preview-uptime-panel {
+          right: -10%;
+          width: min(35vw, 430px);
+        }
+
+        .monitor-preview-dock {
+          bottom: -6%;
+        }
+
+        .monitor-pillar-grid {
+          gap: 22px 42px;
+          min-height: 590px;
+        }
+      }
+
       @media (hover: hover) and (pointer: fine) {
         .monitor-preview-mini-card:hover,
         .monitor-pillar-card:hover,
+        .monitor-capability-card:hover,
+        .monitor-testing-card:hover,
         .monitor-log-info-card:hover,
         .monitor-log-window:hover {
           transform: translateY(-6px);
@@ -460,23 +648,33 @@ export function MonitorFeaturePageStyles() {
 
       @media (max-width: 1080px) {
         .monitor-preview-center {
-          width: min(68vw, 760px);
+          width: min(74vw, 760px);
         }
 
         .monitor-preview-alert-panel {
-          width: min(30vw, 324px);
+          width: min(32vw, 324px);
         }
 
         .monitor-preview-uptime-panel {
-          width: min(34vw, 420px);
+          width: min(36vw, 420px);
         }
 
         .monitor-log-shell {
           grid-template-columns: 1fr;
         }
+
+        .monitor-log-info-card {
+          max-width: 560px;
+          width: 100%;
+          margin: 0 auto;
+        }
+
+        .monitor-capability-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
 
-      @media (max-width: 960px) {
+      @media (max-width: 1120px) {
         .monitor-preview-stage {
           display: grid;
           gap: 18px;
@@ -508,7 +706,7 @@ export function MonitorFeaturePageStyles() {
 
         .monitor-preview-mini-card-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 16px;
         }
 
@@ -519,6 +717,10 @@ export function MonitorFeaturePageStyles() {
           transform: none;
           justify-self: center;
           margin-top: 12px;
+          animation-name: monitor-card-drift;
+          animation-duration: 6.2s;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
         }
 
         .monitor-pillar-grid {
@@ -527,10 +729,25 @@ export function MonitorFeaturePageStyles() {
         }
       }
 
-      @media (max-width: 700px) {
+      @media (max-width: 900px) {
+        .monitor-preview-mini-card-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .monitor-pillar-grid {
+          gap: 22px 28px;
+          min-height: 540px;
+        }
+
+        .monitor-testing-audit-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 820px) {
         .monitor-pillar-grid {
           grid-template-columns: 1fr;
-          gap: 24px;
+          gap: 22px;
           min-height: 0;
         }
 
@@ -539,8 +756,14 @@ export function MonitorFeaturePageStyles() {
         .monitor-pillar-core {
           display: none;
         }
+      }
 
+      @media (max-width: 700px) {
         .monitor-preview-mini-card-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .monitor-capability-grid {
           grid-template-columns: 1fr;
         }
 
@@ -549,7 +772,39 @@ export function MonitorFeaturePageStyles() {
         }
 
         .monitor-log-window {
+          height: 320px;
           min-height: 320px;
+          max-height: 320px;
+        }
+
+        .monitor-log-info-card,
+        .monitor-log-window {
+          height: 320px;
+          min-height: 320px;
+          max-height: 320px;
+          border-radius: 24px !important;
+        }
+
+        .monitor-capability-card,
+        .monitor-testing-card {
+          border-radius: 24px !important;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .monitor-preview-stage {
+          gap: 14px;
+        }
+
+        .monitor-preview-mini-card-grid {
+          gap: 12px;
+        }
+
+        .monitor-log-info-card,
+        .monitor-log-window {
+          height: 300px;
+          min-height: 300px;
+          max-height: 300px;
         }
       }
 
@@ -558,14 +813,21 @@ export function MonitorFeaturePageStyles() {
         .monitor-feature-reveal,
         .monitor-preview-board,
         .monitor-preview-mini-card,
+        .monitor-preview-alert-panel,
+        .monitor-preview-uptime-panel,
+        .monitor-preview-dock,
         .monitor-preview-orb,
         .monitor-preview-chart-line,
         .monitor-preview-sparkline,
         .monitor-pillar-core,
         .monitor-pillar-card,
+        .monitor-capability-card,
+        .monitor-testing-card,
         .monitor-log-info-card,
         .monitor-log-window,
-        .monitor-log-caret {
+        .monitor-log-line,
+        .monitor-log-caret,
+        .monitor-hero-title-accent {
           animation: none !important;
           transition: none !important;
           transform: none !important;

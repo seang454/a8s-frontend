@@ -86,6 +86,37 @@
       }
     }
   },
+  "capabilities": {
+    "eyebrow": "Monitoring capabilities",
+    "title": "What your team can see in production.",
+    "description": "A8S brings metrics, alerts, logs, scaling signals, and performance context into one monitoring flow so each project stays observable without extra setup.",
+    "items": {
+      "metrics": {
+        "title": "Real-time metrics monitoring",
+        "description": "Track CPU usage, memory usage, request rate, error rate, and latency per application with Prometheus and Grafana live charts directly in the dashboard."
+      },
+      "scoped": {
+        "title": "User-scoped observability",
+        "description": "Metrics and observability views stay isolated per user and project, so monitoring is multi-tenant safe with no cross-user visibility."
+      },
+      "alerts": {
+        "title": "Alerts & notifications",
+        "description": "Alertmanager evaluates rules like CPU > 80%, sends alerts through email, Slack, or webhooks, shows them in the dashboard, and auto-resolves them when systems return to normal."
+      },
+      "deploymentLogs": {
+        "title": "Deployment log tracking",
+        "description": "Build and deployment logs stream in real time during releases, so teams can follow pipeline output directly in the UI without switching tools."
+      },
+      "scaling": {
+        "title": "Auto scaling visibility",
+        "description": "See scale-up and scale-down events triggered by HPA and Prometheus metrics, with scaling behavior visible beside service health."
+      },
+      "performance": {
+        "title": "Performance & latency monitoring",
+        "description": "Measure response time and throughput continuously to catch slow services early and understand how releases affect application performance."
+      }
+    }
+  },
   "logs": {
     "eyebrow": "Live stream",
     "title": "Every log line. Instantly.",
@@ -99,6 +130,21 @@
     ],
     "windowTitle": "production-logs",
     "streamLabel": "Live tail"
+  },
+  "testingAudit": {
+    "eyebrow": "Testing & audit",
+    "title": "Confidence after every release.",
+    "description": "Testing results and activity trails stay visible so your team can validate behavior, investigate incidents, and keep a cleaner operational history.",
+    "items": {
+      "testing": {
+        "title": "Testing & monitoring integration",
+        "description": "Load testing, stress testing, performance testing, and failover testing can feed directly into monitoring so results are visualized in the same dashboard."
+      },
+      "audit": {
+        "title": "Audit & activity logs",
+        "description": "Track user actions, deployment events, and optional database access logs for debugging, security reviews, and a more complete incident trail."
+      }
+    }
   },
   "mascot": {
     "preview": "Kon Neak keeps one eye on metrics and the other on the signals your team cannot miss."

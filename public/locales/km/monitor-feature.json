@@ -86,6 +86,37 @@
       }
     }
   },
+  "capabilities": {
+    "eyebrow": "Monitoring capabilities",
+    "title": "អ្វីដែលក្រុមអ្នកអាចមើលឃើញនៅ production។",
+    "description": "A8S នាំ metrics, alerts, logs, scaling signals និង performance context មកនៅក្នុង monitoring flow តែមួយ ដើម្បីឱ្យ project នីមួយៗអាចមើលឃើញស្ថានភាពបានដោយមិនចាំបាច់ setup បន្ថែម។",
+    "items": {
+      "metrics": {
+        "title": "Real-time metrics monitoring",
+        "description": "តាមដាន CPU usage, memory usage, request rate, error rate និង latency សម្រាប់ application នីមួយៗដោយប្រើ Prometheus និង Grafana live charts ផ្ទាល់ក្នុង dashboard។"
+      },
+      "scoped": {
+        "title": "User-scoped observability",
+        "description": "Metrics និង observability views ត្រូវបានបំបែកតាម user និង project ដូច្នេះ monitoring មានសុវត្ថិភាពសម្រាប់ multi-tenant ហើយគ្មាន cross-user visibility ទេ។"
+      },
+      "alerts": {
+        "title": "Alerts & notifications",
+        "description": "Alertmanager ពិនិត្យ rules ដូចជា CPU > 80%, ផ្ញើ alerts តាម email, Slack ឬ webhook, បង្ហាញនៅលើ dashboard ហើយ auto-resolve នៅពេលប្រព័ន្ធត្រឡប់មកធម្មតាវិញ។"
+      },
+      "deploymentLogs": {
+        "title": "Deployment log tracking",
+        "description": "Build និង deployment logs stream ជា real time ពេល release ដំណើរការ ដើម្បីឱ្យក្រុមអាចតាមដាន pipeline output ផ្ទាល់ក្នុង UI ដោយមិនចាំបាច់ប្ដូរទៅ tool ផ្សេង។"
+      },
+      "scaling": {
+        "title": "Auto scaling visibility",
+        "description": "មើល scale-up និង scale-down events ដែលបង្កឡើងដោយ HPA និង Prometheus metrics ដោយឱ្យ scaling behavior បង្ហាញជាមួយ service health។"
+      },
+      "performance": {
+        "title": "Performance & latency monitoring",
+        "description": "វាស់ response time និង throughput ជាបន្តបន្ទាប់ ដើម្បីចាប់ slow services ឱ្យបានមុន និងយល់ថា release នីមួយៗប៉ះពាល់ដល់ performance យ៉ាងដូចម្តេច។"
+      }
+    }
+  },
   "logs": {
     "eyebrow": "Live stream",
     "title": "គ្រប់ log line មកភ្លាមៗ។",
@@ -99,6 +130,21 @@
     ],
     "windowTitle": "production-logs",
     "streamLabel": "Live tail"
+  },
+  "testingAudit": {
+    "eyebrow": "Testing & audit",
+    "title": "ភាពជឿជាក់បន្ទាប់ពី release នីមួយៗ។",
+    "description": "Testing results និង activity trails ត្រូវបានរក្សាឱ្យមើលឃើញ ដើម្បីឱ្យក្រុមអាច validate behavior, ស្រាវជ្រាវ incidents និងរក្សាប្រវត្តិប្រតិបត្តិការឱ្យស្អាតជាងមុន។",
+    "items": {
+      "testing": {
+        "title": "Testing & monitoring integration",
+        "description": "Load testing, stress testing, performance testing និង failover testing អាចភ្ជាប់ចូល monitoring ដោយផ្ទាល់ ដើម្បីឱ្យលទ្ធផលត្រូវបាន visualized នៅក្នុង dashboard ដូចគ្នា។"
+      },
+      "audit": {
+        "title": "Audit & activity logs",
+        "description": "តាមដាន user actions, deployment events និង optional database access logs សម្រាប់ debugging, security review និង incident trail ដែលពេញលេញជាងមុន។"
+      }
+    }
   },
   "mascot": {
     "preview": "Kon Neak កំពុងមើល metrics មួយភ្នែក និងសញ្ញាសំខាន់ៗដែលក្រុមមិនគួរខកខាន។"

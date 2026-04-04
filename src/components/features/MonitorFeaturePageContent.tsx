@@ -3,22 +3,29 @@
 import dynamic from "next/dynamic";
 import {
   Activity,
+  ArrowUpDown,
   BellRing,
   ChartColumn,
+  FlaskConical,
+  Gauge,
   Logs,
+  ScrollText,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
   GuideMascot,
 } from "@/components/home";
 import { Footer, Navbar } from "@/components/layout";
 import {
+  monitorFeatureCapabilityMeta,
   monitorFeatureLogLines,
   monitorFeaturePillarMeta,
   monitorFeaturePrimaryChartSeries,
   monitorFeatureSecondaryChartSeries,
+  monitorFeatureTestingAuditMeta,
 } from "@/data/monitorFeatureData";
 import { useInView } from "@/hooks/useInView";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
@@ -35,7 +42,9 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 import type {
+  MonitorFeatureCapabilityKey,
   MonitorFeaturePillarKey,
+  MonitorFeatureTestingAuditKey,
 } from "@/types/monitorFeature";
 import { MonitorFeaturePageStyles } from "./MonitorFeaturePageStyles";
 
@@ -57,6 +66,20 @@ const pillarIconMap: Record<MonitorFeaturePillarKey, LucideIcon> = {
   visualization: ChartColumn,
   alerts: BellRing,
   logs: Logs,
+};
+
+const capabilityIconMap: Record<MonitorFeatureCapabilityKey, LucideIcon> = {
+  metrics: Activity,
+  scoped: ShieldCheck,
+  alerts: BellRing,
+  deploymentLogs: Logs,
+  scaling: ArrowUpDown,
+  performance: Gauge,
+};
+
+const testingAuditIconMap: Record<MonitorFeatureTestingAuditKey, LucideIcon> = {
+  testing: FlaskConical,
+  audit: ScrollText,
 };
 
 const monitorPreviewSignalCards = [
@@ -946,10 +969,14 @@ function MonitorPreviewBoard({
 }
 
 function MonitorLogWindow({
+  logStreamRef,
+  visibleLogCount,
   title,
   streamLabel,
   isDarkTheme,
 }: {
+  logStreamRef: RefObject<HTMLPreElement | null>;
+  visibleLogCount: number;
   title: string;
   streamLabel: string;
   isDarkTheme: boolean;
@@ -966,6 +993,9 @@ function MonitorLogWindow({
         boxShadow: "0 20px 48px rgba(0,0,0,0.14)",
         padding: "18px 18px 16px",
         color: "#ffffff",
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
       }}
     >
       <div
@@ -1006,42 +1036,61 @@ function MonitorLogWindow({
         </span>
       </div>
 
-      <div
+      <pre
+        ref={logStreamRef}
+        className="monitor-log-stream"
         style={{
-          display: "grid",
-          gap: 8,
-          height: 274,
-          overflow: "hidden",
-          fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
-          fontSize: 12.5,
-          lineHeight: 1.55,
+          margin: 0,
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          overflowX: "auto",
+          padding: "14px 14px 16px",
+          borderRadius: 20,
+          border: "1px solid rgba(255,255,255,0.08)",
+          background: isDarkTheme
+            ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
+            : "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.03) 100%)",
+          fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
+          fontSize: 12,
+          lineHeight: 1.7,
+          whiteSpace: "pre-wrap",
         }}
       >
-        {monitorFeatureLogLines.map((line, index) => (
-          <div
-            key={`${line}-${index}`}
-            className="monitor-log-line"
-            style={{
-              color: line.startsWith("[alerts]")
-                ? "#fda4af"
-                : line.startsWith("[metrics]")
-                  ? "#93c5fd"
-                  : line.startsWith("[logs]")
+        <code>
+          {monitorFeatureLogLines
+            .slice(0, visibleLogCount)
+            .map((line, index, visibleLines) => (
+              <span
+                key={`${line}-${index}`}
+                className={
+                  index === visibleLines.length - 1
+                    ? "monitor-log-line monitor-log-line-latest"
+                    : "monitor-log-line"
+                }
+                style={{
+                  color: line.includes("level=warn")
                     ? "#fdba74"
-                    : line.startsWith("[trace]")
-                      ? "#c4b5fd"
-                      : line.startsWith("[monitor]")
-                        ? "#4ade80"
-                        : "rgba(255,255,255,0.78)",
-            }}
-          >
-            {line}
-            {index === monitorFeatureLogLines.length - 1 ? (
-              <span className="monitor-log-caret">_</span>
-            ) : null}
-          </div>
-        ))}
-      </div>
+                    : line.includes("alertmanager")
+                      ? "#fda4af"
+                      : line.includes("component=query")
+                        ? "#c4b5fd"
+                        : line.includes("scrape_pool")
+                          ? "#93c5fd"
+                          : line.includes("server ready") || line.includes("target healthy")
+                            ? "#4ade80"
+                            : "rgba(255,255,255,0.78)",
+                }}
+              >
+                {line}
+                {index === visibleLines.length - 1 ? (
+                  <span className="monitor-log-caret" aria-hidden="true">▍</span>
+                ) : null}
+                {index < visibleLines.length - 1 ? "\n" : ""}
+              </span>
+            ))}
+        </code>
+      </pre>
     </div>
   );
 }
@@ -1052,14 +1101,21 @@ export function MonitorFeaturePageContent() {
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
+  const isCompactPreview = viewportWidth < 1120;
   const isTablet = viewportWidth < 1200;
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const pillarsRef = useRef<HTMLDivElement>(null);
+  const capabilitiesRef = useRef<HTMLDivElement>(null);
   const logsRef = useRef<HTMLDivElement>(null);
+  const testingAuditRef = useRef<HTMLDivElement>(null);
+  const logStreamRef = useRef<HTMLPreElement>(null);
   const heroInView = useInView(heroRef, 0.18);
   const pillarsInView = useInView(pillarsRef, 0.18);
+  const capabilitiesInView = useInView(capabilitiesRef, 0.18);
   const logsInView = useInView(logsRef, 0.18);
+  const testingAuditInView = useInView(testingAuditRef, 0.18);
+  const [visibleLogCount, setVisibleLogCount] = useState(0);
 
   const heroSectionMaxWidth = isPhone
     ? "calc(100vw - 28px)"
@@ -1073,6 +1129,49 @@ export function MonitorFeaturePageContent() {
   const gridColor = isDarkTheme
     ? "rgba(255,255,255,0.05)"
     : "rgba(255,106,34,0.06)";
+
+  useEffect(() => {
+    if (!logsInView) {
+      const resetTimeoutId = window.setTimeout(() => {
+        setVisibleLogCount(0);
+      }, 0);
+
+      return () => window.clearTimeout(resetTimeoutId);
+    }
+
+    const totalLines = monitorFeatureLogLines.length;
+    const delay =
+      visibleLogCount === 0 ? 260 : visibleLogCount >= totalLines ? 1800 : 220;
+
+    const timeoutId = window.setTimeout(() => {
+      setVisibleLogCount((current) => {
+        if (current === 0) {
+          return 1;
+        }
+
+        if (current >= totalLines) {
+          return 1;
+        }
+
+        return current + 1;
+      });
+    }, delay);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [logsInView, visibleLogCount]);
+
+  useEffect(() => {
+    const node = logStreamRef.current;
+
+    if (!node) {
+      return;
+    }
+
+    node.scrollTo({
+      top: node.scrollHeight,
+      behavior: visibleLogCount <= 1 ? "auto" : "smooth",
+    });
+  }, [visibleLogCount]);
 
   return (
     <main
@@ -1203,10 +1302,10 @@ export function MonitorFeaturePageContent() {
           <div
             className="monitor-preview-stage"
             style={{
-              marginTop: isPhone ? 34 : 46,
+              marginTop: isPhone ? 34 : isCompactPreview ? 40 : 46,
             }}
           >
-            {!isMobile ? (
+            {!isCompactPreview ? (
               monitorPreviewSignalCards.map((card) => (
                 <MonitorSignalCard
                   key={card.key}
@@ -1240,12 +1339,12 @@ export function MonitorFeaturePageContent() {
               />
             </div>
 
-            {!isMobile ? <MonitorAlertPanel isDarkTheme={isDarkTheme} /> : null}
-            {!isMobile ? <MonitorUptimePanel isDarkTheme={isDarkTheme} /> : null}
+            {!isCompactPreview ? <MonitorAlertPanel isDarkTheme={isDarkTheme} /> : null}
+            {!isCompactPreview ? <MonitorUptimePanel isDarkTheme={isDarkTheme} /> : null}
 
             <MonitorPreviewDock isDarkTheme={isDarkTheme} />
 
-            {isMobile ? (
+            {isCompactPreview ? (
               <>
                 <div className="monitor-preview-mini-card-grid">
                   {monitorPreviewSignalCards.map((card) => (
@@ -1383,6 +1482,126 @@ export function MonitorFeaturePageContent() {
       </section>
 
       <section
+        ref={capabilitiesRef}
+        className={capabilitiesInView ? "monitor-feature-reveal is-visible" : "monitor-feature-reveal"}
+        style={{
+          ["--monitor-reveal-delay" as string]: "82ms",
+          position: "relative",
+          width: heroSectionMaxWidth,
+          margin: "0 auto",
+          paddingBottom: sectionSpacing,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 780,
+            margin: "0 auto 38px",
+            textAlign: "center",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              color: brandColors.primary,
+              ...typography.eyebrow,
+              marginBottom: 12,
+            }}
+          >
+            <LocalizedText text={monitorFeature.capabilities.eyebrow} />
+          </p>
+          <h2
+            style={{
+              margin: 0,
+              color: themeColors.text,
+              ...typography.title,
+              textWrap: "balance",
+            }}
+          >
+            <LocalizedText text={monitorFeature.capabilities.title} />
+          </h2>
+          <p
+            style={{
+              margin: "16px auto 0",
+              maxWidth: 720,
+              color: themeColors.textMuted,
+              ...typography.bodyLg,
+              fontSize: 16,
+              lineHeight: 1.66,
+            }}
+          >
+            <LocalizedText text={monitorFeature.capabilities.description} />
+          </p>
+        </div>
+
+        <div className="monitor-capability-grid">
+          {monitorFeatureCapabilityMeta.map((item, index) => {
+            const Icon = capabilityIconMap[item.key];
+            const copy = monitorFeature.capabilities.items[item.key];
+
+            return (
+              <article
+                key={item.key}
+                className="monitor-capability-card"
+                style={{
+                  ["--monitor-reveal-delay" as string]: `${100 + index * 45}ms`,
+                  borderRadius: 28,
+                  border: createGlassBorder(0.1),
+                  background: createGlassSurface({
+                    angle: 156,
+                    strongOpacity: isDarkTheme ? 0.8 : 0.94,
+                    surfaceOpacity: isDarkTheme ? 0.66 : 0.88,
+                    accentOpacity: 0.06,
+                  }),
+                  boxShadow: createGlassShadow(0.07),
+                  padding: isPhone ? "20px 18px" : "24px 22px",
+                }}
+              >
+                <div
+                  style={{
+                    width: 54,
+                    height: 54,
+                    borderRadius: 18,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: `1px solid ${item.accent}34`,
+                    background: `${item.accent}16`,
+                    color: item.accent,
+                    marginBottom: 18,
+                  }}
+                >
+                  <Icon size={24} strokeWidth={2.05} />
+                </div>
+                <h3
+                  style={{
+                    margin: 0,
+                    color: themeColors.text,
+                    ...typography.cardTitle,
+                    fontSize: 22,
+                    lineHeight: 1.12,
+                    letterSpacing: "-0.04em",
+                  }}
+                >
+                  <LocalizedText text={copy.title} />
+                </h3>
+                <p
+                  style={{
+                    margin: "12px 0 0",
+                    color: themeColors.textMuted,
+                    ...typography.body,
+                    fontSize: 15,
+                    lineHeight: 1.66,
+                  }}
+                >
+                  <LocalizedText text={copy.description} />
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section
         ref={logsRef}
         className={logsInView ? "monitor-feature-reveal is-visible" : "monitor-feature-reveal"}
         style={{
@@ -1448,6 +1667,10 @@ export function MonitorFeaturePageContent() {
               }),
               boxShadow: createGlassShadow(0.08),
               padding: isPhone ? "22px 20px" : "26px 24px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              height: "100%",
             }}
           >
             <div
@@ -1523,9 +1746,132 @@ export function MonitorFeaturePageContent() {
 
           <MonitorLogWindow
             isDarkTheme={isDarkTheme}
+            logStreamRef={logStreamRef}
             streamLabel={monitorFeature.logs.streamLabel}
             title={monitorFeature.logs.windowTitle}
+            visibleLogCount={visibleLogCount}
           />
+        </div>
+      </section>
+
+      <section
+        ref={testingAuditRef}
+        className={testingAuditInView ? "monitor-feature-reveal is-visible" : "monitor-feature-reveal"}
+        style={{
+          ["--monitor-reveal-delay" as string]: "96ms",
+          position: "relative",
+          width: heroSectionMaxWidth,
+          margin: "0 auto",
+          paddingBottom: isPhone ? 104 : 132,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 760,
+            margin: "0 auto 38px",
+            textAlign: "center",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              color: brandColors.primary,
+              ...typography.eyebrow,
+              marginBottom: 12,
+            }}
+          >
+            <LocalizedText text={monitorFeature.testingAudit.eyebrow} />
+          </p>
+          <h2
+            style={{
+              margin: 0,
+              color: themeColors.text,
+              ...typography.title,
+              textWrap: "balance",
+            }}
+          >
+            <LocalizedText text={monitorFeature.testingAudit.title} />
+          </h2>
+          <p
+            style={{
+              margin: "16px auto 0",
+              maxWidth: 720,
+              color: themeColors.textMuted,
+              ...typography.bodyLg,
+              fontSize: 16,
+              lineHeight: 1.66,
+            }}
+          >
+            <LocalizedText text={monitorFeature.testingAudit.description} />
+          </p>
+        </div>
+
+        <div className="monitor-testing-audit-grid">
+          {monitorFeatureTestingAuditMeta.map((item, index) => {
+            const Icon = testingAuditIconMap[item.key];
+            const copy = monitorFeature.testingAudit.items[item.key];
+
+            return (
+              <article
+                key={item.key}
+                className="monitor-testing-card"
+                style={{
+                  ["--monitor-reveal-delay" as string]: `${120 + index * 60}ms`,
+                  borderRadius: 30,
+                  border: createGlassBorder(0.1),
+                  background: createGlassSurface({
+                    angle: 150,
+                    strongOpacity: isDarkTheme ? 0.82 : 0.95,
+                    surfaceOpacity: isDarkTheme ? 0.68 : 0.9,
+                    accentOpacity: 0.07,
+                  }),
+                  boxShadow: createGlassShadow(0.08),
+                  padding: isPhone ? "22px 20px" : "26px 24px",
+                }}
+              >
+                <div
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: 20,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: `1px solid ${item.accent}34`,
+                    background: `${item.accent}16`,
+                    color: item.accent,
+                    marginBottom: 18,
+                  }}
+                >
+                  <Icon size={26} strokeWidth={2.05} />
+                </div>
+                <h3
+                  style={{
+                    margin: 0,
+                    color: themeColors.text,
+                    ...typography.title,
+                    fontSize: isPhone ? 24 : 28,
+                    lineHeight: 1.08,
+                    letterSpacing: "-0.045em",
+                  }}
+                >
+                  <LocalizedText text={copy.title} />
+                </h3>
+                <p
+                  style={{
+                    margin: "14px 0 0",
+                    color: themeColors.textMuted,
+                    ...typography.bodyLg,
+                    fontSize: 15,
+                    lineHeight: 1.68,
+                    maxWidth: 540,
+                  }}
+                >
+                  <LocalizedText text={copy.description} />
+                </p>
+              </article>
+            );
+          })}
         </div>
       </section>
 
