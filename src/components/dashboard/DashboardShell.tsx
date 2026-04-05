@@ -12,6 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
   BookOpen,
   ChevronLeft,
@@ -32,6 +33,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
+import { getProjectById } from "@/components/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { authClient } from "@/lib/auth-client";
 import { fontWeights, typography } from "@/styles/typography";
@@ -50,17 +52,20 @@ type NavigationItem = {
   label: string;
   icon: LucideIcon;
   href?: string;
+  match?: "exact" | "prefix";
 };
 
-const dashboardNavigation: Array<{
+type NavigationGroup = {
   section: string;
   items: NavigationItem[];
-}> = [
+};
+
+const dashboardNavigation: NavigationGroup[] = [
   {
     section: "Workspace",
     items: [
       { label: "Projects", icon: LayoutDashboard, href: "/dashboard" },
-      { label: "Deployments", icon: FolderKanban },
+      { label: "Deployments", icon: FolderKanban, href: "/deployments" },
     ],
   },
   {
@@ -86,6 +91,36 @@ const dashboardNavigation: Array<{
     ],
   },
 ];
+
+function getProjectNavigation(projectId: string): NavigationGroup[] {
+  return [
+    {
+      section: "Project",
+      items: [
+        {
+          label: "Overview",
+          icon: LayoutDashboard,
+          href: `/project/${projectId}`,
+          match: "exact",
+        },
+        {
+          label: "Deployments",
+          icon: FolderKanban,
+          href: `/project/${projectId}/deployments`,
+          match: "prefix",
+        },
+        { label: "Logs", icon: FileText },
+        { label: "Analytics", icon: BarChart3 },
+      ],
+    },
+    {
+      section: "Platform",
+      items: [
+        { label: "Settings", icon: Settings },
+      ],
+    },
+  ];
+}
 
 function getInitials(name: string) {
   return name
@@ -147,6 +182,14 @@ function DashboardAvatar({
 }
 
 function getDashboardPageMeta(pathname: string) {
+  if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
+    return {
+      eyebrow: "Project",
+      title: "Deployments",
+      description: "All deployment versions and release history for this project.",
+    };
+  }
+
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     return {
       eyebrow: "Account",
@@ -160,6 +203,22 @@ function getDashboardPageMeta(pathname: string) {
       eyebrow: "Preferences",
       title: "Settings",
       description: "Alerts, interface mood, and workspace preferences.",
+    };
+  }
+
+  if (pathname === "/deployments" || pathname.startsWith("/deployments/")) {
+    return {
+      eyebrow: "Projects",
+      title: "Deployments",
+      description: "Each project owns its deployment history, previews, and production rollouts.",
+    };
+  }
+
+  if (pathname === "/project" || pathname.startsWith("/project/")) {
+    return {
+      eyebrow: "Project",
+      title: "Overview",
+      description: "Deployment, domains, checks, observability, and analytics for the current project.",
     };
   }
 
@@ -266,13 +325,21 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
   const isMobile = viewportWidth > 0 && viewportWidth < 860;
   const isTablet = viewportWidth > 0 && viewportWidth < 1180;
+  const projectMatch = pathname.match(/^\/project\/([^/]+)(?:\/([^/]+))?/);
+  const currentProjectId = projectMatch?.[1] ? decodeURIComponent(projectMatch[1]) : null;
+  const currentProject = currentProjectId ? getProjectById(currentProjectId) : undefined;
+  const isProjectScoped = Boolean(currentProject);
   const pageMeta = getDashboardPageMeta(pathname);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
   const showSidebarLabels = !isCompactSidebar && showSidebarSections;
   const showBrandText = !isCompactSidebar;
+  const showSidebarSearch = showSidebarSections && !isProjectScoped;
   const sidebarWidth = isCompactSidebar ? 96 : isTablet ? 236 : 250;
   const accountPanelWidth = isCompactSidebar ? 238 : 268;
+  const navigationGroups = isProjectScoped && currentProject
+    ? getProjectNavigation(currentProject.id)
+    : dashboardNavigation;
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
@@ -520,7 +587,77 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           </button>
         </div>
 
-        {showSidebarSections ? (
+        {isProjectScoped && currentProject ? (
+          <div
+            style={{
+              display: "grid",
+              gap: 8,
+              padding: showSidebarLabels ? "10px 12px" : "10px 0",
+              borderRadius: 18,
+              border: `1px solid ${palette.borderSoft}`,
+              background:
+                theme === "dark"
+                  ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
+                  : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
+              justifyItems: showSidebarLabels ? "stretch" : "center",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: showSidebarLabels ? "flex-start" : "center",
+                gap: showSidebarLabels ? 10 : 0,
+                minWidth: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: 24,
+                  height: 16,
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Image
+                  src={getPublicAssetUrl("/logo/Logo.svg")}
+                  alt="Project logo"
+                  width={24}
+                  height={16}
+                  sizes="24px"
+                  style={{ width: "24px", height: "16px", objectFit: "contain" }}
+                />
+              </span>
+              {showSidebarLabels ? (
+                <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                  <span
+                    style={{
+                      ...typography.bodyStrong,
+                      color: palette.text,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      fontSize: 14,
+                    }}
+                  >
+                    {currentProject.name}
+                  </span>
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      color: palette.muted,
+                    }}
+                  >
+                    {pageMeta.title}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {showSidebarSearch ? (
           <div
             style={{
               display: "grid",
@@ -597,7 +734,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               overflow: "hidden",
             }}
           >
-            {dashboardNavigation.map((group) => (
+            {navigationGroups.map((group) => (
               <div
                 key={group.section}
                 style={{
@@ -632,7 +769,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     const itemKey = `${group.section}-${item.label}`;
                     const isActive =
                       item.href != null
-                      && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                      && ((item.match ?? "prefix") === "exact"
+                        ? pathname === item.href
+                        : pathname === item.href || pathname.startsWith(`${item.href}/`));
                     const isHovered = hoveredNav === itemKey;
 
                     if (item.href) {
@@ -1240,10 +1379,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             ? "18px 18px 28px"
             : isTablet
               ? isCompactSidebar
-                ? "24px 28px 32px 24px"
+                ? "24px 22px 32px 20px"
                 : "24px 32px 34px 28px"
               : isCompactSidebar
-                ? "24px 36px 34px 30px"
+                ? "24px 24px 34px 20px"
                 : "28px 52px 38px 46px",
           display: "grid",
           gridTemplateRows: "auto 1fr",
@@ -1279,7 +1418,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           style={{
             minWidth: 0,
             minHeight: 0,
-            maxWidth: isTablet ? "100%" : 1040,
+            width: "100%",
+            maxWidth: "100%",
             overflowY: "auto",
             overflowX: "hidden",
             paddingRight: isMobile ? 0 : 4,

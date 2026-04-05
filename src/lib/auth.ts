@@ -25,11 +25,11 @@ function createAuth() {
     secret: authEnv.betterAuthSecret,
     database,
     session: {
-      expiresIn: 60 * 30,
-      updateAge: 60 * 5,
+      expiresIn: 60 * 60 * 4, // 4 hours
+      updateAge: 60 * 5, // 5 minutes
       cookieCache: {
         enabled: true,
-        maxAge: 60 * 5,
+        maxAge: 60,
       },
     },
     account: {
