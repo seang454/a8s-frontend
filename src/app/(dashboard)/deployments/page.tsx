@@ -2,7 +2,7 @@ import { DeploymentsPageContent } from "@/components/deployments/DeploymentsPage
 import {
   deploymentProjects,
   deploymentRows,
-} from "@/components/deployments/deployment-data";
+} from "@/data/deployments/deployment-data";
 
 export default function DeploymentsPage() {
   return (

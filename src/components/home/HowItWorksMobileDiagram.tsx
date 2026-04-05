@@ -5,7 +5,7 @@ import {
   isPhaseActive,
   isPhaseDone,
   phaseIndex,
-} from "./howItWorksData";
+} from "@/data/home/howItWorksData";
 import {
   brandColors,
   mixWithTransparent,

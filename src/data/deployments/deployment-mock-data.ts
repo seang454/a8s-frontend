@@ -1,39 +1,6 @@
-export type DeploymentStatus = "ready" | "building" | "queued" | "failed";
+import type { DeploymentProject, FlattenedDeployment } from "@/data/deployments/deployment-types";
 
-export type ProjectDeployment = {
-  id: string;
-  environment: "Production" | "Preview" | "Staging";
-  status: DeploymentStatus;
-  branch: string;
-  commit: string;
-  message: string;
-  createdAt: string;
-  createdAtIso: string;
-  duration: string;
-  trigger: string;
-  isCurrent?: boolean;
-  url?: string;
-};
-
-export type DeploymentProject = {
-  id: string;
-  name: string;
-  repo: string;
-  domain: string;
-  author: string;
-  previewImage?: string;
-  deployments: ProjectDeployment[];
-};
-
-export type FlattenedDeployment = ProjectDeployment & {
-  projectId: string;
-  projectName: string;
-  repo: string;
-  domain: string;
-  author: string;
-};
-
-export const deploymentProjects: DeploymentProject[] = [
+export const mockDeploymentProjects: DeploymentProject[] = [
   {
     id: "project-1",
     name: "shopping-pinkpink",
@@ -180,7 +147,7 @@ export const deploymentProjects: DeploymentProject[] = [
   },
 ];
 
-export const deploymentRows: FlattenedDeployment[] = deploymentProjects.flatMap((project) =>
+export const mockDeploymentRows: FlattenedDeployment[] = mockDeploymentProjects.flatMap((project) =>
   project.deployments.map((deployment) => ({
     ...deployment,
     projectId: project.id,
@@ -192,49 +159,3 @@ export const deploymentRows: FlattenedDeployment[] = deploymentProjects.flatMap(
 ).sort((left, right) => {
   return new Date(right.createdAtIso).getTime() - new Date(left.createdAtIso).getTime();
 });
-
-export function getDeploymentById(deploymentId: string) {
-  return deploymentRows.find((row) => row.id === deploymentId);
-}
-
-export function getProjectById(projectId: string) {
-  return deploymentProjects.find((project) => project.id === projectId);
-}
-
-export function getStatusPalette(status: DeploymentStatus) {
-  switch (status) {
-    case "ready":
-      return {
-        label: "Ready",
-        text: "#45d0bd",
-        dot: "#45d0bd",
-        border: "color-mix(in srgb, #45d0bd 26%, var(--dashboard-border) 74%)",
-        background: "color-mix(in srgb, #45d0bd 10%, transparent)",
-      };
-    case "building":
-      return {
-        label: "Building",
-        text: "var(--dashboard-accent)",
-        dot: "var(--dashboard-accent)",
-        border:
-          "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-        background: "var(--dashboard-accent-soft)",
-      };
-    case "queued":
-      return {
-        label: "Queued",
-        text: "#f3b23c",
-        dot: "#f3b23c",
-        border: "color-mix(in srgb, #f3b23c 28%, var(--dashboard-border) 72%)",
-        background: "color-mix(in srgb, #f3b23c 12%, transparent)",
-      };
-    case "failed":
-      return {
-        label: "Failed",
-        text: "#ff6b6b",
-        dot: "#ff6b6b",
-        border: "color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-        background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
-      };
-  }
-}

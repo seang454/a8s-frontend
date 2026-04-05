@@ -13,7 +13,7 @@ import {
   isPhaseDone,
   phaseIndex,
   toPercent,
-} from "./howItWorksData";
+} from "@/data/home/howItWorksData";
 import {
   brandColors,
   mixWithTransparent,

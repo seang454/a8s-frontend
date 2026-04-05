@@ -19,6 +19,7 @@ import {
   FileText,
   FolderKanban,
   Gauge,
+  Globe2,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -33,7 +34,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
-import { getProjectById } from "@/components/deployments/deployment-data";
+import { getProjectById } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { authClient } from "@/lib/auth-client";
 import { fontWeights, typography } from "@/styles/typography";
@@ -116,7 +117,8 @@ function getProjectNavigation(projectId: string): NavigationGroup[] {
     {
       section: "Platform",
       items: [
-        { label: "Settings", icon: Settings },
+        { label: "Domains", icon: Globe2, href: `/project/${projectId}#project-domains` },
+        { label: "Settings", icon: Settings, href: "/settings" },
       ],
     },
   ];
@@ -182,6 +184,14 @@ function DashboardAvatar({
 }
 
 function getDashboardPageMeta(pathname: string) {
+  if (pathname === "/project/new" || pathname.startsWith("/project/new/")) {
+    return {
+      eyebrow: "Workspace",
+      title: "New Project",
+      description: "Choose an architecture and continue shaping your next deployment flow.",
+    };
+  }
+
   if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
     return {
       eyebrow: "Project",
@@ -505,51 +515,89 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             transition: "min-height 240ms ease, justify-content 240ms ease",
           }}
         >
-          <Link
-            href="/home"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: isCompactSidebar ? "center" : "flex-start",
-              gap: showBrandText ? 12 : 0,
-              textDecoration: "none",
-              transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
-              opacity: brandHovered ? 0.92 : 1,
-              transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
-            }}
-            onMouseEnter={() => setBrandHovered(true)}
-            onMouseLeave={() => setBrandHovered(false)}
-          >
-            <Image
-              src={getPublicAssetUrl("/logo/Logo.svg")}
-              alt="A8S logo"
-              width={isCompactSidebar ? 52 : 76}
-              height={isCompactSidebar ? 24 : 34}
-              unoptimized
+          {isProjectScoped ? (
+            <Link
+              href="/dashboard"
               style={{
-                display: "block",
-                width: isCompactSidebar ? 52 : 76,
-                height: "auto",
-                objectFit: "contain",
-                transition: "width 220ms ease",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: isCompactSidebar ? "center" : "flex-start",
+                gap: showBrandText ? 10 : 0,
+                textDecoration: "none",
+                transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
+                opacity: brandHovered ? 0.92 : 1,
+                transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
+                color: palette.text,
+                minHeight: isCompactSidebar ? 40 : 42,
+                padding: isCompactSidebar ? 0 : "0 10px 0 2px",
+                borderRadius: 12,
               }}
-            />
-            {showBrandText ? (
-              <span
+              onMouseEnter={() => setBrandHovered(true)}
+              onMouseLeave={() => setBrandHovered(false)}
+            >
+              <ChevronLeft size={showBrandText ? 20 : 18} strokeWidth={2.2} />
+              {showBrandText ? (
+                <span
+                  style={{
+                    ...typography.bodyStrong,
+                    color: palette.text,
+                    fontWeight: fontWeights.semibold,
+                    fontSize: isMobile ? 18 : 16,
+                    lineHeight: 1,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Back
+                </span>
+              ) : null}
+            </Link>
+          ) : (
+            <Link
+              href="/home"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: isCompactSidebar ? "center" : "flex-start",
+                gap: showBrandText ? 12 : 0,
+                textDecoration: "none",
+                transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
+                opacity: brandHovered ? 0.92 : 1,
+                transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
+              }}
+              onMouseEnter={() => setBrandHovered(true)}
+              onMouseLeave={() => setBrandHovered(false)}
+            >
+              <Image
+                src={getPublicAssetUrl("/logo/Logo.svg")}
+                alt="A8S logo"
+                width={isCompactSidebar ? 52 : 76}
+                height={isCompactSidebar ? 24 : 34}
+                unoptimized
                 style={{
-                  ...typography.bodyStrong,
-                  color: palette.accent,
-                  fontWeight: fontWeights.bold,
-                  fontSize: isMobile ? 23 : 19,
-                  lineHeight: 1,
-                  letterSpacing: "0.01em",
-                  whiteSpace: "nowrap",
+                  display: "block",
+                  width: isCompactSidebar ? 52 : 76,
+                  height: "auto",
+                  objectFit: "contain",
+                  transition: "width 220ms ease",
                 }}
-              >
-                Autonomous
-              </span>
-            ) : null}
-          </Link>
+              />
+              {showBrandText ? (
+                <span
+                  style={{
+                    ...typography.bodyStrong,
+                    color: palette.accent,
+                    fontWeight: fontWeights.bold,
+                    fontSize: isMobile ? 23 : 19,
+                    lineHeight: 1,
+                    letterSpacing: "0.01em",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Autonomous
+                </span>
+              ) : null}
+            </Link>
+          )}
           <button
             type="button"
             aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}

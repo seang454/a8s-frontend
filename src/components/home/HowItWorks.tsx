@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { HowItWorksDesktopDiagram } from "./HowItWorksDesktopDiagram";
 import { HowItWorksMobileDiagram } from "./HowItWorksMobileDiagram";
-import { getMainNodes, getSupportNodes, phaseOrder } from "./howItWorksData";
+import { getMainNodes, getSupportNodes, phaseOrder } from "@/data/home/howItWorksData";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
