@@ -134,11 +134,24 @@ jobs:
 
             echo "=== Pulling image ==="
             docker pull "${IMAGE_TAG}"
+            printf '%s\n' "${ENV_PRODUCTION}" > /tmp/autonomous-frontend.env
+
+            echo "=== Preparing auth volume ==="
+            docker volume create autonomous-frontend-auth >/dev/null
+            docker run --rm \
+              -v autonomous-frontend-auth:/app/.local \
+              alpine sh -lc 'mkdir -p /app/.local && chmod -R 0777 /app/.local'
+
+            echo "=== Running Better Auth migrations ==="
+            docker run --rm \
+              -v autonomous-frontend-auth:/app/.local \
+              --env-file /tmp/autonomous-frontend.env \
+              "${IMAGE_TAG}" \
+              sh -lc "npx @better-auth/cli@latest migrate --config auth-cli.ts -y"
 
             echo "=== Deploying container ==="
             docker stop autonomous-frontend 2>/dev/null || true
             docker rm autonomous-frontend 2>/dev/null || true
-            printf '%s\n' "${ENV_PRODUCTION}" > /tmp/autonomous-frontend.env
 
             docker run -d \
               --name autonomous-frontend \
@@ -147,6 +160,11 @@ jobs:
               -v autonomous-frontend-auth:/app/.local \
               --env-file /tmp/autonomous-frontend.env \
               "${IMAGE_TAG}"
+
+            echo "=== Container status ==="
+            docker ps --filter "name=autonomous-frontend"
+            sleep 5
+            docker logs autonomous-frontend --tail 100 || true
 
             echo "=== Cleaning broken nginx files ==="
             sudo rm -f /etc/nginx/sites-available/${DOMAIN_NAME}
