@@ -47,6 +47,7 @@ function createAuth() {
               pkce: true,
               overrideUserInfo: true,
             }),
+            prompt: "login",
             issuer: authEnv.keycloakIssuer,
             requireIssuerValidation: true,
             async getToken({ code, codeVerifier }) {
