@@ -17,6 +17,8 @@ import {
 } from "@/lib/appPreferences";
 import "./globals.css";
 
+
+
 export const metadata: Metadata = {
   ...getBaseMetadata(),
 };
