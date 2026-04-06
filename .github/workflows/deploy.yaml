@@ -155,6 +155,7 @@ jobs:
               --name autonomous-frontend \
               --restart unless-stopped \
               -p 127.0.0.1:3000:3000 \
+              -v autonomous-frontend-auth:/app/.local \
               -e BETTER_AUTH_URL="https://${DOMAIN_NAME}" \
               -e BETTER_AUTH_SECRET="${BETTER_AUTH_SECRET}" \
               -e AUTH_DATABASE_PATH=".local/auth.db" \

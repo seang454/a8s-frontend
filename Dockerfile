@@ -19,6 +19,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+RUN mkdir -p /app/.local && chown -R nextjs:nodejs /app/.local
 
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
