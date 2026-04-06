@@ -147,7 +147,7 @@ jobs:
               -v autonomous-frontend-auth:/app/.local \
               --env-file /tmp/autonomous-frontend.env \
               "${IMAGE_TAG}" \
-              sh -lc "npx @better-auth/cli@latest migrate --config auth-cli.ts -y"
+              sh -lc "./node_modules/.bin/better-auth migrate --config auth-cli.ts -y"
 
             echo "=== Deploying container ==="
             docker stop autonomous-frontend 2>/dev/null || true
