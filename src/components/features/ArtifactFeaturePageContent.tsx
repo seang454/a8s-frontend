@@ -61,7 +61,7 @@ const ScrollToTopButton = dynamic(
   { ssr: false },
 );
 
-const ARTIFACT_HERO_IMAGE_SRC = "/artifact-feature/productivity.png";
+const ARTIFACT_HERO_IMAGE_SRC = "/artifact-feature/productivity.svg";
 
 const benefitIconMap: Record<ArtifactFeatureBenefitKey, LucideIcon> = {
   trivy: ShieldCheck,
