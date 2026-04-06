@@ -24,6 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Validate build secrets
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -82,6 +90,30 @@ jobs:
       url: https://${{ env.DOMAIN }}
 
     steps:
+      - name: Validate deploy secrets
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          KEYCLOAK_URL: ${{ secrets.KEYCLOAK_URL }}
+          KEYCLOAK_REALM: ${{ secrets.KEYCLOAK_REALM }}
+          KEYCLOAK_CLIENT_ID: ${{ secrets.KEYCLOAK_CLIENT_ID }}
+          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
+        run: |
+          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
+          test -n "$VM_HOST" || { echo "Missing VM_HOST secret"; exit 1; }
+          test -n "$VM_USER" || { echo "Missing VM_USER secret"; exit 1; }
+          test -n "$VM_SSH_KEY" || { echo "Missing VM_SSH_KEY secret"; exit 1; }
+          test -n "$BETTER_AUTH_SECRET" || { echo "Missing BETTER_AUTH_SECRET secret"; exit 1; }
+          test -n "$KEYCLOAK_URL" || { echo "Missing KEYCLOAK_URL secret"; exit 1; }
+          test -n "$KEYCLOAK_REALM" || { echo "Missing KEYCLOAK_REALM secret"; exit 1; }
+          test -n "$KEYCLOAK_CLIENT_ID" || { echo "Missing KEYCLOAK_CLIENT_ID secret"; exit 1; }
+          test -n "$KEYCLOAK_CLIENT_SECRET" || { echo "Missing KEYCLOAK_CLIENT_SECRET secret"; exit 1; }
+
       - name: Deploy to VM via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
