@@ -24,10 +24,11 @@ RUN mkdir -p /app/.local && chown -R nextjs:nodejs /app/.local
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.env.production ./.env.production
 COPY --from=builder /app/package.json ./
 
 USER nextjs
 
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+CMD ["sh", "-lc", "set -a && . ./.env.production && set +a && exec node server.js"]

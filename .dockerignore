@@ -11,5 +11,4 @@ yarn-error.log*
 .pnpm-debug.log*
 .env
 .env.local
-.env.production
 .env*.local
