@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, LockKeyhole, LogIn } from "lucide-react";
-import { useEffect, useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useTheme } from "@/hooks/useTheme";
@@ -17,23 +17,44 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 
-export function SignInPageContent() {
+export function SignInPageContent({
+  initialRedirectTo = "/dashboard",
+}: {
+  initialRedirectTo?: string;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { messages } = useSiteI18n();
   const { theme } = useTheme();
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const [isSigningIn, startTransition] = useTransition();
-  const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+  const redirectTo = searchParams.get("redirectTo") || initialRedirectTo;
   const error = searchParams.get("error");
+  const errorReason = searchParams.get("reason");
   const isLightTheme = theme === "light";
   const isBusy = sessionPending || isSigningIn;
+  const hasStartedSignInRef = useRef(false);
 
   useEffect(() => {
     if (session) {
       router.replace(redirectTo);
     }
   }, [redirectTo, router, session]);
+
+  useEffect(() => {
+    if (session || sessionPending || isSigningIn || error) {
+      return;
+    }
+
+    if (hasStartedSignInRef.current) {
+      return;
+    }
+
+    hasStartedSignInRef.current = true;
+    startTransition(async () => {
+      await signInWithKeycloak(redirectTo);
+    });
+  }, [error, isSigningIn, redirectTo, session, sessionPending]);
 
   const handleSignIn = () => {
     startTransition(async () => {
@@ -67,6 +88,8 @@ export function SignInPageContent() {
             : `0 30px 90px ${withThemeOpacity("shadow", 0.3)}`,
           display: "grid",
           gap: 20,
+          textAlign: "center",
+          justifyItems: "center",
         }}
       >
         <div
@@ -84,25 +107,28 @@ export function SignInPageContent() {
           <LockKeyhole size={24} />
         </div>
 
-        <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
           <h1
             style={{
               ...typography.display,
-              fontSize: "clamp(2rem, 5vw, 2.8rem)",
+              fontSize: "clamp(1.8rem, 5vw, 2.6rem)",
               lineHeight: 0.96,
               color: themeColors.text,
             }}
           >
-            <LocalizedText text={messages.auth.title} />
+            {error ? "Sign in needs another try" : "Redirecting to sign in"}
           </h1>
           <p
             style={{
               ...typography.body,
               margin: 0,
+              maxWidth: 420,
               color: withThemeOpacity("text", 0.72),
             }}
           >
-            <LocalizedText text={messages.auth.description} />
+            {error
+              ? "The secure login flow did not finish cleanly, so you can restart it here."
+              : "A8S is sending you to Keycloak now so you can continue securely."}
           </p>
         </div>
 
@@ -118,40 +144,63 @@ export function SignInPageContent() {
             ...typography.bodySm,
           }}
         >
-          {session ? (
-            <LocalizedText text={messages.auth.signedInRedirecting} />
+          {errorReason === "authentication_expired" ? (
+            "Your last Keycloak login attempt expired, so please try signing in again."
           ) : error ? (
             <LocalizedText text={messages.auth.errorMessage} />
           ) : (
-            "Keycloak will handle sign-in securely and return you to the protected dashboard."
+            "If nothing happens after a moment, use the button below to restart the sign-in flow."
           )}
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-          <button
-            type="button"
-            onClick={handleSignIn}
-            disabled={isBusy}
-            style={{
-              minHeight: 48,
-              padding: "0 20px",
-              borderRadius: "var(--radius-lg)",
-              border: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              background: brandGradients.diagonal,
-              color: "#ffffff",
-              ...typography.button,
-              fontWeight: fontWeights.bold,
-              cursor: isBusy ? "wait" : "pointer",
-              opacity: isBusy ? 0.84 : 1,
-            }}
-          >
-            {isBusy ? <LoaderCircle size={18} className="animate-spin" /> : <LogIn size={18} />}
-            <LocalizedText text={messages.auth.continueWithKeycloak} />
-          </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
+          {error ? (
+            <button
+              type="button"
+              onClick={handleSignIn}
+              disabled={isBusy}
+              style={{
+                minHeight: 48,
+                padding: "0 20px",
+                borderRadius: "var(--radius-lg)",
+                border: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 10,
+                background: brandGradients.diagonal,
+                color: "#ffffff",
+                ...typography.button,
+                fontWeight: fontWeights.bold,
+                cursor: isBusy ? "wait" : "pointer",
+                opacity: isBusy ? 0.84 : 1,
+              }}
+            >
+              {isBusy ? <LoaderCircle size={18} className="animate-spin" /> : <LogIn size={18} />}
+              Try sign in again
+            </button>
+          ) : (
+            <div
+              style={{
+                minHeight: 48,
+                padding: "0 20px",
+                borderRadius: "var(--radius-lg)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 10,
+                background: isLightTheme
+                  ? withThemeOpacity("surfaceStrong", 0.64)
+                  : withThemeOpacity("surface", 0.18),
+                border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.14)}`,
+                color: themeColors.text,
+                ...typography.button,
+              }}
+            >
+              <LoaderCircle size={18} className="animate-spin" />
+              Opening Keycloak...
+            </div>
+          )}
 
           <Link
             href="/home"

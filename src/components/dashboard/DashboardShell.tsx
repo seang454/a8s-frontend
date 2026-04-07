@@ -10,7 +10,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Bell,
@@ -36,7 +36,7 @@ import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getProjectById } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { authClient } from "@/lib/auth-client";
+import { signOutCompletely } from "@/lib/auth-client";
 import { fontWeights, typography } from "@/styles/typography";
 
 type DashboardShellProps = {
@@ -241,7 +241,6 @@ function getDashboardPageMeta(pathname: string) {
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
@@ -350,18 +349,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const navigationGroups = isProjectScoped && currentProject
     ? getProjectNavigation(currentProject.id)
     : dashboardNavigation;
+  const workspaceName = user.name?.trim()
+    ? `${user.name.trim()} Workspace`
+    : "A8S Workspace";
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
     startSignOutTransition(async () => {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            router.push("/home");
-            router.refresh();
-          },
-        },
-      });
+      await signOutCompletely("/home");
     });
   };
 
@@ -791,20 +786,42 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 }}
               >
                 {showSidebarLabels ? (
-                  <p
+                  <div
                     style={{
-                      ...typography.caption,
-                      margin: 0,
-                      color: palette.muted,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      fontSize: 10,
-                      lineHeight: 1.2,
+                      display: "grid",
+                      gap: group.section === "Workspace" ? 4 : 0,
                       paddingLeft: 10,
                     }}
                   >
-                    {group.section}
-                  </p>
+                    <p
+                      style={{
+                        ...typography.caption,
+                        margin: 0,
+                        color: palette.muted,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        fontSize: 10,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {group.section}
+                    </p>
+                    {group.section === "Workspace" ? (
+                      <p
+                        style={{
+                          ...typography.bodySm,
+                          margin: 0,
+                      color: palette.mutedStrong,
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      letterSpacing: 0,
+                      paddingLeft: 1,
+                    }}
+                  >
+                    {workspaceName}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
                 <div
                   style={{
@@ -1471,6 +1488,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             overflowY: "auto",
             overflowX: "hidden",
             paddingRight: isMobile ? 0 : 4,
+            userSelect: "text",
+            WebkitUserSelect: "text",
           }}
         >
           {children}

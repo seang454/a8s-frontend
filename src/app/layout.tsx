@@ -55,7 +55,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={fontStylesheetHref} />
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col select-none">
+      <body suppressHydrationWarning className="min-h-full flex flex-col">
         {googleAnalyticsId ? (
           <>
             <Script

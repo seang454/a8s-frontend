@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getProjectById } from "@/data/deployments/deployment-data";
+import { buildRepositoryUrl, getProjectById } from "@/data/deployments/deployment-data";
 import { ProjectDetailPageContent } from "@/components/projects/ProjectDetailPageContent";
 
 export function generateStaticParams() {
@@ -32,7 +32,7 @@ export default async function ProjectDetailPage({
   const projectHistory = [...project.deployments].sort((left, right) => {
     return new Date(right.createdAtIso).getTime() - new Date(left.createdAtIso).getTime();
   });
-  const repoUrl = `https://github.com/${project.repo}`;
+  const repoUrl = buildRepositoryUrl(project.repoProvider, project.repo);
 
   return (
     <ProjectDetailPageContent

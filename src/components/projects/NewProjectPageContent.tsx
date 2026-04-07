@@ -1,18 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
 import { fontWeights, typography } from "@/styles/typography";
 
 export function NewProjectPageContent() {
   const [architecture, setArchitecture] = useState<ArchitectureId>("microservice");
+  const router = useRouter();
 
   const selectedArchitecture = useMemo(
     () => architectureOptions.find((option) => option.id === architecture) ?? architectureOptions[1],
     [architecture],
   );
+
+  useEffect(() => {
+    router.prefetch(`/project/new/setup?architecture=${architecture}`);
+  }, [architecture, router]);
 
   return (
     <section
@@ -144,7 +150,9 @@ export function NewProjectPageContent() {
               <button
                 key={option.id}
                 type="button"
-                onClick={() => setArchitecture(option.id)}
+                onClick={() => {
+                  setArchitecture(option.id);
+                }}
                 style={{
                   display: "grid",
                   gap: 16,
@@ -300,6 +308,9 @@ export function NewProjectPageContent() {
 
           <button
             type="button"
+            onClick={() => {
+              router.push(`/project/new/setup?architecture=${architecture}`);
+            }}
             style={{
               minHeight: 46,
               padding: "0 18px",

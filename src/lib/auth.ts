@@ -6,6 +6,303 @@ import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
+import {
+  callBackendGitProviderConnect,
+  extractGitProviderErrorMessage,
+  getGitProviderLabel,
+  parseGitProviderPayload,
+  type SupportedGitProvider,
+} from "@/lib/git-provider-sync";
+import { callBackendKeycloakOnboarding } from "@/lib/keycloak-onboarding-sync";
+
+type AuthHookContext = {
+  headers?: Headers;
+};
+
+type BetterAuthTokenResponse = {
+  accessToken?: string;
+};
+
+const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
+
+type AccountRecord = {
+  accountId?: string | null;
+  providerId?: string | null;
+  userId?: string | null;
+  updatedAt?: Date | string | null;
+};
+
+function isSupportedAccountProvider(
+  providerId: string | null | undefined,
+): providerId is SupportedGitProvider {
+  return providerId === "github" || providerId === "gitlab";
+}
+
+function isKeycloakAccountProvider(providerId: string | null | undefined) {
+  return providerId === "keycloak";
+}
+
+function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
+  return {
+    ...(authEnv.githubClientId && authEnv.githubClientSecret
+      ? {
+        github: {
+          clientId: authEnv.githubClientId,
+          clientSecret: authEnv.githubClientSecret,
+          scope: ["read:user", "user:email", "repo"],
+        },
+      }
+      : {}),
+    ...(authEnv.gitlabClientId && authEnv.gitlabClientSecret
+      ? {
+        gitlab: {
+          clientId: authEnv.gitlabClientId,
+          clientSecret: authEnv.gitlabClientSecret,
+          issuer: authEnv.gitlabOAuthBaseUrl,
+          scope: ["read_user", "api"],
+        },
+      }
+      : {}),
+  };
+}
+
+function normalizeDate(value: Date | string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  return value instanceof Date ? value : new Date(value);
+}
+
+function readCookieValue(cookieHeader: string | null | undefined, name: string) {
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const cookies = cookieHeader.split(";");
+
+  for (const cookie of cookies) {
+    const [rawName, ...rawValue] = cookie.split("=");
+
+    if (rawName?.trim() === name) {
+      return rawValue.join("=").trim() || null;
+    }
+  }
+
+  return null;
+}
+
+function resolveKeycloakAuthorizationUrlParams(context: { request?: Request | null }) {
+  const params: Record<string, string> = {};
+  const forceFreshLogin = readCookieValue(
+    context.request?.headers.get("cookie"),
+    forceFreshKeycloakLoginCookieName,
+  );
+
+  if (!forceFreshLogin) {
+    return params;
+  }
+
+  params.max_age = "0";
+  params.prompt = "login";
+
+  return params;
+}
+
+export async function findFreshestProviderAccountId(
+  userId: string | null | undefined,
+  providerId: string,
+) {
+  if (!userId) {
+    return null;
+  }
+
+  const auth = getAuth();
+  const authContext = await auth.$context;
+  const matchingAccounts = (await authContext.internalAdapter.findAccounts(userId))
+    .filter((account) => account.providerId === providerId)
+    .sort((left, right) => {
+      const leftUpdatedAt = normalizeDate(left.updatedAt)?.getTime() ?? 0;
+      const rightUpdatedAt = normalizeDate(right.updatedAt)?.getTime() ?? 0;
+
+      return rightUpdatedAt - leftUpdatedAt;
+    });
+
+  return matchingAccounts[0]?.accountId ?? null;
+}
+
+export async function resolveFreshOAuthAccessToken(
+  headers: Headers,
+  providerId: string,
+  userId?: string | null,
+) {
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
+
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({
+      headers,
+    });
+
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
+  const freshestAccountId = await findFreshestProviderAccountId(
+    resolvedUserId,
+    providerId,
+  );
+
+  const response = await auth.api.getAccessToken({
+    body: freshestAccountId
+      ? {
+        providerId,
+        accountId: freshestAccountId,
+        userId: resolvedUserId ?? undefined,
+      }
+      : resolvedUserId
+        ? {
+          providerId,
+          userId: resolvedUserId,
+        }
+        : {
+          providerId,
+        },
+    headers,
+    asResponse: true,
+  });
+  const payload = await parseGitProviderPayload(response);
+  const accessToken =
+    payload
+    && typeof payload === "object"
+    && "accessToken" in payload
+    && typeof payload.accessToken === "string"
+      ? payload.accessToken.trim()
+      : "";
+
+  return {
+    accessToken: accessToken || null,
+    payload: payload as BetterAuthTokenResponse | string | null,
+    status: response.status,
+  };
+}
+
+async function resolveBetterAuthAccessToken(
+  headers: Headers,
+  providerId: string,
+  userId?: string | null,
+) {
+  return resolveFreshOAuthAccessToken(
+    headers,
+    providerId,
+    userId,
+  );
+}
+
+async function syncGitProviderAccountToBackend(
+  account: AccountRecord,
+  context: AuthHookContext | null,
+) {
+  if (!isSupportedAccountProvider(account.providerId)) {
+    return;
+  }
+
+  if (!(context?.headers instanceof Headers)) {
+    return;
+  }
+
+  try {
+    const keycloakTokenResult = await resolveBetterAuthAccessToken(
+      context.headers,
+      "keycloak",
+      account.userId,
+    );
+
+    if (!keycloakTokenResult.accessToken) {
+      return;
+    }
+
+    const providerTokenResult = await resolveBetterAuthAccessToken(
+      context.headers,
+      account.providerId,
+      account.userId,
+    );
+
+    if (!providerTokenResult.accessToken) {
+      return;
+    }
+
+    const connectResult = await callBackendGitProviderConnect(
+      account.providerId,
+      keycloakTokenResult.accessToken,
+      providerTokenResult.accessToken,
+    );
+
+    if (!connectResult.response.ok) {
+      console.warn(
+        `Failed to sync ${getGitProviderLabel(account.providerId)} token into the backend Git integration store: ${extractGitProviderErrorMessage(
+          connectResult.payload,
+          `Failed to connect ${getGitProviderLabel(account.providerId)}.`,
+        )}`,
+      );
+    }
+  } catch (error) {
+    const providerLabel = getGitProviderLabel(account.providerId);
+
+    console.warn(
+      `Failed to sync ${providerLabel} token into the backend Git integration store.`,
+      error,
+    );
+  }
+}
+
+async function syncKeycloakAccountOnboarding(
+  account: AccountRecord,
+  method: "GET" | "POST",
+) {
+  if (!isKeycloakAccountProvider(account.providerId)) {
+    return;
+  }
+
+  const keycloakUserId = account.accountId?.trim();
+  if (!keycloakUserId) {
+    return;
+  }
+
+  try {
+    const onboardingResult = await callBackendKeycloakOnboarding(
+      keycloakUserId,
+      method,
+    );
+
+    if (!onboardingResult.response.ok) {
+      console.warn(
+        `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}': ${onboardingResult.message}`,
+      );
+    }
+  } catch (error) {
+    console.warn(
+      `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}'.`,
+      error,
+    );
+  }
+}
+
+function scheduleAccountBackendSync(
+  account: AccountRecord,
+  context: AuthHookContext | null,
+  mode: "create" | "update",
+) {
+  queueMicrotask(() => {
+    if (isKeycloakAccountProvider(account.providerId)) {
+      void syncKeycloakAccountOnboarding(
+        account,
+        mode === "create" ? "POST" : "GET",
+      );
+    }
+
+    void syncGitProviderAccountToBackend(account, context);
+  });
+}
 
 function createAuth() {
   const authEnv = getAuthEnv();
@@ -34,7 +331,34 @@ function createAuth() {
     },
     account: {
       encryptOAuthTokens: true,
+      accountLinking: {
+        enabled: true,
+        allowDifferentEmails: true,
+      },
     },
+    databaseHooks: {
+      account: {
+        create: {
+          async after(account, context) {
+            scheduleAccountBackendSync(
+              account as AccountRecord,
+              context as AuthHookContext,
+              "create",
+            );
+          },
+        },
+        update: {
+          async after(account, context) {
+            scheduleAccountBackendSync(
+              account as AccountRecord,
+              context as AuthHookContext,
+              "update",
+            );
+          },
+        },
+      },
+    },
+    socialProviders: createSocialProviders(authEnv),
     plugins: [
       genericOAuth({
         config: [
@@ -47,7 +371,7 @@ function createAuth() {
               pkce: true,
               overrideUserInfo: true,
             }),
-            prompt: "login",
+            authorizationUrlParams: resolveKeycloakAuthorizationUrlParams,
             issuer: authEnv.keycloakIssuer,
             requireIssuerValidation: true,
             async getToken({ code, codeVerifier }) {

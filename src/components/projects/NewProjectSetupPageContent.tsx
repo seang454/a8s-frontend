@@ -8,6 +8,7 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
+import { MonolithProjectSetupContent } from "@/components/projects/MonolithProjectSetupContent";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
 import { fontWeights, typography } from "@/styles/typography";
 
@@ -84,6 +85,10 @@ export function NewProjectSetupPageContent({
     () => architectureOptions.find((option) => option.id === architecture) ?? architectureOptions[1],
     [architecture],
   );
+
+  if (architecture === "monolith") {
+    return <MonolithProjectSetupContent />;
+  }
 
   const isReady = projectName.trim().length > 0;
 

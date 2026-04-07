@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
-import { authClient, signInWithKeycloak } from "@/lib/auth-client";
+import { authClient, signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -112,6 +112,16 @@ export function Navbar() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      return;
+    }
+
+    router.prefetch("/dashboard");
+    router.prefetch("/profile");
+    router.prefetch("/settings");
+  }, [router, session?.user?.id]);
 
   useEffect(() => {
     if (!profileMenuOpen) {
@@ -336,15 +346,8 @@ export function Navbar() {
   const handleSignOut = () => {
     setProfileMenuOpen(false);
     startAuthTransition(async () => {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            setMobileMenuOpen(false);
-            router.push("/home");
-            router.refresh();
-          },
-        },
-      });
+      setMobileMenuOpen(false);
+      await signOutCompletely("/home");
     });
   };
 
