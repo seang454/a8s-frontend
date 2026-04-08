@@ -338,6 +338,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProjectId = projectMatch?.[1] ? decodeURIComponent(projectMatch[1]) : null;
   const currentProject = currentProjectId ? getProjectById(currentProjectId) : undefined;
   const isProjectScoped = Boolean(currentProject);
+  const isProjectCreationFlow =
+    pathname === "/project/new" || pathname.startsWith("/project/new/");
   const pageMeta = getDashboardPageMeta(pathname);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
@@ -469,7 +471,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ...shellVars,
         height: "100dvh",
         display: "grid",
-        gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : `${sidebarWidth}px minmax(0, 1fr)`,
+        gridTemplateColumns:
+          isProjectCreationFlow || isMobile
+            ? "minmax(0, 1fr)"
+            : `${sidebarWidth}px minmax(0, 1fr)`,
         width: "100%",
         background: palette.page,
         color: palette.text,
@@ -478,26 +483,27 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      <aside
-        style={{
-          position: isMobile ? "relative" : "sticky",
-          top: isMobile ? "auto" : 0,
-          alignSelf: "start",
-          height: isMobile ? "auto" : "100dvh",
-          padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
-          display: "grid",
-          gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
-          gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
-          background: palette.sidebar,
-          borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
-          borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
-          boxSizing: "border-box",
-          boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
-          zIndex: 2,
-          transition:
-            "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
-        }}
-      >
+      {!isProjectCreationFlow ? (
+        <aside
+          style={{
+            position: isMobile ? "relative" : "sticky",
+            top: isMobile ? "auto" : 0,
+            alignSelf: "start",
+            height: isMobile ? "auto" : "100dvh",
+            padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
+            display: "grid",
+            gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
+            gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
+            background: palette.sidebar,
+            borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
+            borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
+            boxSizing: "border-box",
+            boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
+            zIndex: 2,
+            transition:
+              "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
+          }}
+        >
         <div
           style={{
             position: "relative",
@@ -1434,50 +1440,62 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             </div>
           </div>
         ) : null}
-      </aside>
+        </aside>
+      ) : null}
 
       <div
         style={{
           minWidth: 0,
           minHeight: 0,
+          width: "100%",
+          maxWidth: isProjectCreationFlow ? 1320 : "100%",
+          marginInline: isProjectCreationFlow ? "auto" : undefined,
           padding: isMobile
-            ? "18px 18px 28px"
+            ? isProjectCreationFlow
+              ? "18px 18px 32px"
+              : "18px 18px 28px"
             : isTablet
-              ? isCompactSidebar
+              ? isProjectCreationFlow
+                ? "26px 24px 34px"
+                : isCompactSidebar
                 ? "24px 22px 32px 20px"
                 : "24px 32px 34px 28px"
-              : isCompactSidebar
+              : isProjectCreationFlow
+                ? "34px 42px 42px"
+                : isCompactSidebar
                 ? "24px 24px 34px 20px"
                 : "28px 52px 38px 46px",
           display: "grid",
-          gridTemplateRows: "auto 1fr",
-          gap: isMobile ? 20 : 28,
+          gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
+          gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
           boxSizing: "border-box",
           overflow: "hidden",
           transition: "padding 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingBottom: isMobile ? 16 : 18,
-            borderBottom: `1px solid ${palette.borderSoft}`,
-          }}
-        >
-          <h1
+        {!isProjectCreationFlow ? (
+          <header
             style={{
-              ...typography.title,
-              margin: 0,
-              color: palette.text,
-              fontSize: isMobile ? 24 : 28,
-              lineHeight: 1.1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingBottom: isMobile ? 16 : 18,
+              borderBottom: `1px solid ${palette.borderSoft}`,
             }}
           >
-            {pageMeta.title}
-          </h1>
-        </header>
+            <h1
+              style={{
+                ...typography.title,
+                margin: 0,
+                color: palette.text,
+                fontSize: isMobile ? 24 : 28,
+                lineHeight: 1.1,
+              }}
+            >
+              {pageMeta.title}
+            </h1>
+          </header>
+        ) : null}
 
         <main
           style={{

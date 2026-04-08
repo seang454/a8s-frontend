@@ -1,4 +1,4 @@
-import { getBackendApiBaseUrl } from "@/lib/git-provider-sync";
+import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 
 type BackendKeycloakOnboardingResult = {
   response: Response;

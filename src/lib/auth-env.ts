@@ -8,6 +8,16 @@ function getRequiredEnv(name: string) {
   return value;
 }
 
+function getBooleanEnv(name: string) {
+  const value = process.env[name]?.trim().toLowerCase();
+
+  if (!value) {
+    return false;
+  }
+
+  return ["1", "true", "yes", "on"].includes(value);
+}
+
 export function getAuthEnv() {
   const betterAuthUrl =
     process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
@@ -25,6 +35,7 @@ export function getAuthEnv() {
       process.env.AUTH_DATABASE_PATH?.trim() || ".local/auth.db",
     githubClientId,
     githubClientSecret,
+    githubUseAppUserTokens: getBooleanEnv("GITHUB_USE_APP_USER_TOKENS"),
     githubIdentityProviderAlias:
       process.env.KEYCLOAK_GITHUB_IDENTITY_PROVIDER_ALIAS?.trim() || "github",
     gitlabClientId,

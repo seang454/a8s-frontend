@@ -1,3 +1,5 @@
+import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
+
 type SupportedGitProvider = "github" | "gitlab";
 
 type BackendCallResult = {
@@ -34,15 +36,20 @@ export function buildGitConnectRequiredMessage(provider: SupportedGitProvider) {
   return `Connect ${getGitProviderLabel(provider)} to load repositories for this workspace.`;
 }
 
-export function getBackendApiBaseUrl() {
-  const configuredBaseUrl = process.env.BACKEND_API_BASE_URL?.trim();
-  const appBaseUrl = process.env.BETTER_AUTH_URL?.trim();
-  const fallbackBaseUrl =
-    appBaseUrl && appBaseUrl.startsWith("https://")
-      ? appBaseUrl
-      : "http://localhost:8080";
+export function buildGitProviderNotConfiguredMessage(
+  provider: SupportedGitProvider,
+) {
+  const providerLabel = getGitProviderLabel(provider);
 
-  return (configuredBaseUrl || fallbackBaseUrl).replace(/\/+$/, "");
+  return `${providerLabel} linking is not configured for this app yet. Add ${provider === "gitlab" ? "`GITLAB_CLIENT_ID` and `GITLAB_CLIENT_SECRET`" : "`GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`"} to enable it, then this same account can connect both GitHub and GitLab.`;
+}
+
+export function isGitProviderNotConfiguredMessage(message: string | null | undefined) {
+  if (!message) {
+    return false;
+  }
+
+  return /linking is not configured for this app yet/i.test(message);
 }
 
 export function buildBackendGitIntegrationUrl(

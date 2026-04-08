@@ -133,3 +133,30 @@ For consistency:
 2. Use `@/styles/colors` for color
 3. Use `@/styles/typography` for text
 4. Edit `public/locales/en/home.json` and `public/locales/km/home.json` for homepage translation
+
+## Backend API Base URL
+
+Backend fetch helpers read the backend origin from env instead of hard-coding it in the helper:
+
+- `NEXT_PUBLIC_BACKEND_API_BASE_URL` for calls that can run in the browser
+- `BACKEND_API_BASE_URL` as an optional server-side override
+
+Example local value:
+
+```env
+NEXT_PUBLIC_BACKEND_API_BASE_URL=http://localhost:8080
+```
+
+## GitHub Repo Auth
+
+To use refreshable GitHub App user tokens for the repository picker:
+
+1. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to your GitHub App client credentials
+2. Set `GITHUB_USE_APP_USER_TOKENS=true`
+3. In the GitHub App settings, enable `Optional Features > User-to-server token expiration`
+4. Grant only the permissions you need:
+   - `Account permissions > Email addresses: Read-only`
+   - `Repository permissions > Metadata: Read-only` for repository listing
+   - `Repository permissions > Webhooks: Read & write` only if you later create GitHub webhooks through the API
+
+In this mode, Better Auth stores the GitHub refresh token in the local auth database and refreshes the user access token automatically when it expires.

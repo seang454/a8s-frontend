@@ -42,17 +42,33 @@ function isKeycloakAccountProvider(providerId: string | null | undefined) {
   return providerId === "keycloak";
 }
 
-function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
+function createGithubProvider(authEnv: ReturnType<typeof getAuthEnv>) {
+  if (!(authEnv.githubClientId && authEnv.githubClientSecret)) {
+    return null;
+  }
+
+  if (authEnv.githubUseAppUserTokens) {
+    return {
+      clientId: authEnv.githubClientId,
+      clientSecret: authEnv.githubClientSecret,
+      // GitHub App user tokens are permission-based, so we should not request
+      // OAuth scopes in the authorize URL when this mode is enabled.
+      disableDefaultScope: true,
+    };
+  }
+
   return {
-    ...(authEnv.githubClientId && authEnv.githubClientSecret
-      ? {
-        github: {
-          clientId: authEnv.githubClientId,
-          clientSecret: authEnv.githubClientSecret,
-          scope: ["read:user", "user:email", "repo"],
-        },
-      }
-      : {}),
+    clientId: authEnv.githubClientId,
+    clientSecret: authEnv.githubClientSecret,
+    scope: ["repo"],
+  };
+}
+
+function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
+  const github = createGithubProvider(authEnv);
+
+  return {
+    ...(github ? { github } : {}),
     ...(authEnv.gitlabClientId && authEnv.gitlabClientSecret
       ? {
         gitlab: {

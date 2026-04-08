@@ -3,6 +3,7 @@ import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitConnectRequiredMessage,
+  buildGitProviderNotConfiguredMessage,
   callBackendGitProviderConnect,
   callBackendGitRepositories,
   extractGitProviderErrorMessage,
@@ -244,7 +245,7 @@ function resolveProviderAccessTokenErrorState(
       return {
         status: "error",
         repositories: [],
-        message: `${getGitProviderLabel(provider)} linking is not configured for this app yet.`,
+        message: buildGitProviderNotConfiguredMessage(provider),
       };
     }
 
@@ -268,7 +269,7 @@ function shouldAttemptDirectProviderSync(
 ) {
   return (
     isGitProviderConnectionMissing(status, message)
-    || /keycloak denied access to the stored .* token|broker\.read-token/i.test(message)
+    || /keycloak denied access to the stored .* token|broker\.read-token|no provider access token was available|token is invalid or does not have enough access/i.test(message)
   );
 }
 
@@ -449,7 +450,7 @@ export async function POST(
   if (!providerIsConfigured(normalizedProvider)) {
     return NextResponse.json(
       {
-        message: `${getGitProviderLabel(normalizedProvider)} linking is not configured for this app yet.`,
+        message: buildGitProviderNotConfiguredMessage(normalizedProvider),
       },
       { status: 409 },
     );

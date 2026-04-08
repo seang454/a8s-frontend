@@ -15,6 +15,7 @@ import {
 } from "@/data/deployments/deployment-data";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import { fontWeights, typography } from "@/styles/typography";
+import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 
 type ProviderKey = RepoProvider;
 
@@ -887,6 +888,11 @@ export function RepositoryListPanel({
         {visibleProviderErrors.length > 0 ? (
           <div style={{ display: "grid", gap: 10 }}>
             {visibleProviderErrors.map((provider) => (
+              (() => {
+                const providerMessage = providerStates[provider].message;
+                const isProviderNotConfigured = isGitProviderNotConfiguredMessage(providerMessage);
+
+                return (
               <div
                 key={provider}
                 style={{
@@ -913,7 +919,9 @@ export function RepositoryListPanel({
                       fontSize: 14,
                     }}
                   >
-                    {getRepositoryProviderLabel(provider)} needs attention
+                    {isProviderNotConfigured
+                      ? `Enable ${getRepositoryProviderLabel(provider)} first`
+                      : `${getRepositoryProviderLabel(provider)} needs attention`}
                   </strong>
                 </div>
                 <span
@@ -922,10 +930,12 @@ export function RepositoryListPanel({
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {providerStates[provider].message
+                  {providerMessage
                     || `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories.`}
                 </span>
               </div>
+                );
+              })()
             ))}
           </div>
         ) : null}

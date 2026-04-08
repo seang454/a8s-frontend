@@ -122,90 +122,98 @@ export function NewProjectSetupPageContent({
             flexWrap: "wrap",
           }}
         >
-          <div style={{ display: "grid", gap: 10, maxWidth: 760 }}>
+          <div
+            style={{
+              display: "grid",
+              gap: 16,
+              maxWidth: 760,
+              paddingBottom: 18,
+              borderBottom: "1px solid var(--dashboard-border-soft)",
+              flex: 1,
+            }}
+          >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 12,
+                justifyContent: "space-between",
+                gap: 16,
                 flexWrap: "wrap",
               }}
             >
-              <Link
-                href="/project/new"
-                aria-label="Back to architecture selection"
+              <div
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 999,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  color: "var(--dashboard-muted-strong)",
-                  display: "inline-flex",
+                  display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  textDecoration: "none",
+                  gap: 12,
                 }}
               >
-                <ArrowLeft size={16} />
-              </Link>
+                <Link
+                  href="/project/new"
+                  aria-label="Back to architecture selection"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 12,
+                    border: "1px solid var(--dashboard-border)",
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+                    color: "var(--dashboard-muted-strong)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textDecoration: "none",
+                    flexShrink: 0,
+                  }}
+                >
+                  <ArrowLeft size={16} />
+                </Link>
+                <h1
+                  style={{
+                    ...typography.title,
+                    margin: 0,
+                    color: "var(--dashboard-text)",
+                    fontSize: "clamp(28px, 4vw, 40px)",
+                    lineHeight: 1.05,
+                  }}
+                >
+                  Project Setup
+                </h1>
+              </div>
+                <span
+                  style={{
+                    minHeight: 34,
+                    padding: "0 12px",
+                    borderRadius: 999,
+                    border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
+                    background: "var(--dashboard-accent-soft)",
+                    color: "var(--dashboard-accent)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    width: "fit-content",
+                    ...typography.caption,
+                    fontWeight: fontWeights.bold,
+                    lineHeight: 1,
+                  }}
+                >
+                  <Sparkles size={14} />
+                  Step 2 of 2
+                </span>
+              </div>
 
-              <span
+              <p
                 style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-accent)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.12em",
+                  ...typography.body,
+                  margin: 0,
+                  color: "var(--dashboard-muted)",
+                  maxWidth: 760,
                 }}
               >
-                New project
-              </span>
-
-              <span
-                style={{
-                  minHeight: 34,
-                  padding: "0 12px",
-                  borderRadius: 999,
-                  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-                  background: "var(--dashboard-accent-soft)",
-                  color: "var(--dashboard-accent)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  width: "fit-content",
-                  ...typography.caption,
-                  fontWeight: fontWeights.bold,
-                  lineHeight: 1,
-                }}
-              >
-                <Sparkles size={14} />
-                Step 2 of 2
-              </span>
+                You already picked the base pattern. Now add the project details you need to prepare a cleaner production handoff.
+              </p>
             </div>
-            <h1
-              style={{
-                ...typography.bodyStrong,
-                margin: 0,
-                color: "var(--dashboard-text)",
-                fontSize: "clamp(36px, 6vw, 56px)",
-                lineHeight: 1,
-                letterSpacing: "-0.04em",
-              }}
-            >
-              Shape the first deployment after you choose the right architecture.
-            </h1>
-            <p
-              style={{
-                ...typography.body,
-                margin: 0,
-                color: "var(--dashboard-muted)",
-                maxWidth: 620,
-              }}
-            >
-              You already picked the base pattern. Now add the project details you need to prepare a cleaner production handoff.
-            </p>
-          </div>
 
           <div
             style={{

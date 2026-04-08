@@ -28,6 +28,7 @@ import {
   getRepositoryProviderLabel,
 } from "@/data/deployments/deployment-data";
 import type { RepoProvider } from "@/data/deployments/deployment-types";
+import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import { fontWeights, typography } from "@/styles/typography";
 
 type ProviderKey = RepoProvider;
@@ -78,8 +79,9 @@ type ImportCacheSnapshot = {
 const providers: ProviderKey[] = ["github", "gitlab"];
 const providerPreferenceStorageKey = "a8s-preferred-repo-provider";
 const importCacheStorageKey = "a8s-monolith-import-cache";
-const initialRepositoryLimit = 10;
-const repositoryLimitStep = 10;
+const initialRepositoryLimit = 5;
+const repositoryLimitStep = 5;
+const repositoryListMaxHeight = "min(48vh, 340px)";
 
 let inMemoryImportCacheSnapshot: ImportCacheSnapshot | null = null;
 
@@ -283,6 +285,8 @@ export function MonolithProjectSetupContent() {
   const [provider, setProvider] = useState<ProviderKey>(
     () => inMemoryImportCacheSnapshot?.provider ?? "github",
   );
+  const [providerMenuOpen, setProviderMenuOpen] = useState(false);
+  const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const [providerStates, setProviderStates] = useState<Record<ProviderKey, ProviderImportState>>(
     () =>
       inMemoryImportCacheSnapshot
@@ -298,10 +302,20 @@ export function MonolithProjectSetupContent() {
   const deferredSearchValue = useDeferredValue(searchValue.trim());
   const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
   const [selectedRepository, setSelectedRepository] = useState<RepositoryListItem | null>(null);
+  const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const skipNextSelectedRefreshRef = useRef(false);
+  const skipNextSearchPaginationRefreshRef = useRef(false);
 
   const activeState = providerStates[provider];
   const activeRepositories = activeState.repositories;
+  const isProviderNotConfigured = isGitProviderNotConfiguredMessage(activeState.message);
+  const visibleRepositories = useMemo(
+    () =>
+      activeState.status === "ready"
+        ? activeRepositories.slice(0, visibleLimit)
+        : [],
+    [activeRepositories, activeState.status, visibleLimit],
+  );
   const autoConnectProvider = providers.find(
     (candidateProvider) => providerStates[candidateProvider].status === "auto-connect",
   );
@@ -313,6 +327,10 @@ export function MonolithProjectSetupContent() {
     activeState.status === "connecting" || activeState.status === "auto-connect";
   const isSearchingAllRepositories = pendingAction === "search" && isRefreshingProvider;
   const isLoadingMoreRepositories = pendingAction === "more" && isRefreshingProvider;
+  const visibleRepositoryCount =
+    activeState.status === "ready" ? visibleRepositories.length : 0;
+  const canLoadMoreRepositories =
+    activeState.status === "ready" && activeState.totalCount > visibleRepositoryCount;
   const repositoryCountLabel = useMemo(() => {
     if (activeState.status !== "ready") {
       return null;
@@ -322,22 +340,20 @@ export function MonolithProjectSetupContent() {
       return "0 repositories";
     }
 
-    if (activeState.hasMore) {
-      return `Showing ${activeRepositories.length} of ${activeState.totalCount}`;
+    if (canLoadMoreRepositories) {
+      return `Showing ${visibleRepositoryCount} of ${activeState.totalCount}`;
     }
 
     return `${activeState.totalCount} repositories`;
-  }, [activeRepositories.length, activeState]);
-  const compactVisibleCount =
-    activeState.status === "ready" ? activeRepositories.length : 0;
+  }, [activeState.status, activeState.totalCount, canLoadMoreRepositories, visibleRepositoryCount]);
   const hasVisibleRepositories =
-    activeState.status === "ready" && compactVisibleCount > 0;
+    activeState.status === "ready" && visibleRepositoryCount > 0;
   const loadMoreSummary = hasVisibleRepositories
     ? deferredSearchValue.length > 0
-      ? `${activeState.totalCount} matching repositories across all ${getRepositoryProviderLabel(provider)} repos`
-      : activeState.hasMore
-      ? `Showing ${compactVisibleCount} of ${activeState.totalCount} repositories`
-      : `Showing all ${activeState.totalCount} repositories`
+      ? `Showing ${visibleRepositoryCount} of ${activeState.totalCount} matching repositories`
+      : canLoadMoreRepositories
+        ? `Showing ${visibleRepositoryCount} of ${activeState.totalCount} repositories`
+        : `Showing all ${activeState.totalCount} repositories`
     : null;
   const compactFieldStyle = {
     minHeight: 40,
@@ -350,6 +366,64 @@ export function MonolithProjectSetupContent() {
     boxSizing: "border-box" as const,
     ...typography.bodySm,
   };
+  const providerFieldStyle = {
+    ...compactFieldStyle,
+    minHeight: 42,
+    padding: "0 44px 0 56px",
+    border: "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
+    borderRadius: 18,
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #312115 10%), color-mix(in srgb, var(--dashboard-panel-soft) 94%, black 6%))",
+    boxShadow:
+      "inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 14px 26px color-mix(in srgb, black 6%, transparent)",
+    fontWeight: fontWeights.semibold,
+    letterSpacing: "-0.01em",
+    cursor: "pointer",
+  };
+  const providerMenuStyle = {
+    position: "absolute" as const,
+    top: "calc(100% + 10px)",
+    left: 0,
+    right: 0,
+    padding: 12,
+    borderRadius: 24,
+    border: "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #101010 18%) 100%)",
+    boxShadow: "0 24px 48px color-mix(in srgb, var(--dashboard-shadow) 88%, transparent)",
+    backdropFilter: "blur(18px)",
+    display: "grid",
+    gap: 8,
+    zIndex: 20,
+    boxSizing: "border-box" as const,
+    overflow: "hidden",
+  };
+
+  useEffect(() => {
+    if (!providerMenuOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!providerMenuRef.current?.contains(event.target as Node)) {
+        setProviderMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProviderMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [providerMenuOpen]);
 
   useEffect(() => {
     if (hasResolvedInitialProvider) {
@@ -426,6 +500,14 @@ export function MonolithProjectSetupContent() {
       && deferredSearchValue.length === 0
     ) {
       skipNextSelectedRefreshRef.current = false;
+      return;
+    }
+
+    if (
+      deferredSearchValue.length > 0
+      && skipNextSearchPaginationRefreshRef.current
+    ) {
+      skipNextSearchPaginationRefreshRef.current = false;
       return;
     }
 
@@ -603,91 +685,93 @@ export function MonolithProjectSetupContent() {
       >
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            flexWrap: "wrap",
-            paddingBottom: 6,
-          }}
-        >
-          <Link
-            href="/project/new"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              textDecoration: "none",
-              color: "var(--dashboard-muted-strong)",
-              ...typography.bodySm,
-            }}
-          >
-            <ArrowLeft size={16} />
-            Back
-          </Link>
-
-          <span
-            style={{
-              minHeight: 34,
-              padding: "0 12px",
-              borderRadius: 999,
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-              background: "var(--dashboard-accent-soft)",
-              color: "var(--dashboard-accent)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              width: "fit-content",
-              ...typography.caption,
-              fontWeight: fontWeights.bold,
-              lineHeight: 1,
-            }}
-          >
-            <Sparkles size={14} />
-            Monolithic setup
-          </span>
-        </div>
-
-        <div
-          style={{
             display: "grid",
-            gap: 6,
+            gap: 16,
+            paddingBottom: 6,
+            borderBottom: "1px solid var(--dashboard-border-soft)",
           }}
         >
-          <span
+          <div
             style={{
-              ...typography.caption,
-              color: "var(--dashboard-accent)",
-              textTransform: "uppercase",
-              letterSpacing: "0.12em",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              flexWrap: "wrap",
             }}
           >
-            New project
-          </span>
-          <h1
-            style={{
-              ...typography.bodyStrong,
-              margin: 0,
-              color: "var(--dashboard-text)",
-              fontSize: "clamp(22px, 3vw, 30px)",
-              lineHeight: 1.05,
-              letterSpacing: "-0.03em",
-            }}
-          >
-            Import repository
-          </h1>
-          <p
-            style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
-              maxWidth: 520,
-            }}
-          >
-            Pick one repo to start this monolithic project.
-          </p>
-        </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              <Link
+                href="/project/new"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 12,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  color: "var(--dashboard-muted-strong)",
+                  flexShrink: 0,
+                }}
+              >
+                <ArrowLeft size={16} />
+              </Link>
+              <h1
+                style={{
+                  ...typography.title,
+                  margin: 0,
+                  color: "var(--dashboard-text)",
+                  fontSize: "clamp(28px, 4vw, 40px)",
+                  lineHeight: 1.05,
+                }}
+              >
+                Import Repository
+              </h1>
+            </div>
+              <span
+                style={{
+                  minHeight: 34,
+                  padding: "0 12px",
+                  borderRadius: 999,
+                  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
+                  background: "var(--dashboard-accent-soft)",
+                  color: "var(--dashboard-accent)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  width: "fit-content",
+                  ...typography.caption,
+                  fontWeight: fontWeights.bold,
+                  lineHeight: 1,
+                }}
+              >
+                <Sparkles size={14} />
+                Monolithic setup
+              </span>
+            </div>
+
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+                maxWidth: 760,
+              }}
+            >
+              Pick one repo to start this monolithic project.
+            </p>
+          </div>
 
         <div
           style={{
@@ -708,19 +792,40 @@ export function MonolithProjectSetupContent() {
                 position: "relative",
                 display: "grid",
               }}
+              ref={providerMenuRef}
             >
-              <select
-                value={provider}
-                onChange={(event) => handleProviderChange(event.target.value as ProviderKey)}
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={providerMenuOpen}
+                onClick={() => setProviderMenuOpen((current) => !current)}
                 style={{
-                  ...compactFieldStyle,
-                  padding: "0 34px 0 44px",
-                  appearance: "none",
+                  ...providerFieldStyle,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  textAlign: "left",
+                  border: providerMenuOpen
+                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)"
+                    : providerFieldStyle.border,
+                  boxShadow: providerMenuOpen
+                    ? "inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 0 0 4px color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent), 0 14px 26px color-mix(in srgb, black 6%, transparent)"
+                    : providerFieldStyle.boxShadow,
                 }}
               >
-                <option value="github">GitHub</option>
-                <option value="gitlab">GitLab</option>
-              </select>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: "var(--dashboard-text)",
+                    ...typography.bodyStrong,
+                    fontSize: 18,
+                    lineHeight: 1,
+                  }}
+                >
+                  {getRepositoryProviderLabel(provider)}
+                </span>
+              </button>
 
               <span
                 style={{
@@ -737,15 +842,144 @@ export function MonolithProjectSetupContent() {
               <span
                 style={{
                   position: "absolute",
-                  insetInlineEnd: 10,
+                  insetInlineStart: 47,
+                  top: 9,
+                  bottom: 9,
+                  width: 1,
+                  background:
+                    "linear-gradient(180deg, transparent, color-mix(in srgb, var(--dashboard-border) 76%, white 24%), transparent)",
+                  pointerEvents: "none",
+                }}
+              />
+
+              <span
+                style={{
+                  position: "absolute",
+                  insetInlineEnd: 9,
                   top: "50%",
                   transform: "translateY(-50%)",
-                  color: "var(--dashboard-muted)",
+                  width: 22,
+                  height: 22,
+                  borderRadius: 999,
+                  border: "1px solid color-mix(in srgb, var(--dashboard-border) 72%, white 28%)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 94%, white 6%), color-mix(in srgb, var(--dashboard-panel) 86%, black 14%))",
+                  boxShadow: "inset 0 1px 0 color-mix(in srgb, white 10%, transparent)",
+                  color: "var(--dashboard-muted-strong)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                   pointerEvents: "none",
                 }}
               >
-                <ChevronDown size={16} />
+                <ChevronDown size={13} strokeWidth={2.25} />
               </span>
+
+              {providerMenuOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="Repository provider"
+                  style={providerMenuStyle}
+                >
+                  {providers.map((option) => {
+                    const active = option === provider;
+                    const hovered = hoveredProviderOption === option;
+
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onMouseEnter={() => setHoveredProviderOption(option)}
+                        onMouseLeave={() => setHoveredProviderOption(null)}
+                        onClick={() => {
+                          setProviderMenuOpen(false);
+                          setHoveredProviderOption(null);
+                          handleProviderChange(option);
+                        }}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "auto minmax(0, 1fr) auto",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: "12px 12px",
+                          width: "100%",
+                          borderRadius: 18,
+                          border: `1px solid ${
+                            active
+                              ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                              : hovered
+                                ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
+                                : "transparent"
+                          }`,
+                          background: active
+                            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 68%, var(--dashboard-panel) 32%) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)"
+                            : hovered
+                              ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, white 8%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
+                              : "transparent",
+                          color: "var(--dashboard-text)",
+                          cursor: "pointer",
+                          textAlign: "left",
+                          boxSizing: "border-box",
+                        }}
+                      >
+                        <RepoProviderMark provider={option} compact />
+                        <div
+                          style={{
+                            display: "grid",
+                            gap: 3,
+                            minWidth: 0,
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              fontSize: 14,
+                              lineHeight: 1.1,
+                              color: "var(--dashboard-text)",
+                            }}
+                          >
+                            {getRepositoryProviderLabel(option)}
+                          </span>
+                          <span
+                            style={{
+                              ...typography.caption,
+                              color: active ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
+                              textTransform: "none",
+                              letterSpacing: 0,
+                            }}
+                          >
+                            {option === "github"
+                              ? "Browse GitHub repositories"
+                              : "Browse GitLab repositories"}
+                          </span>
+                        </div>
+                        {active ? (
+                          <span
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: 999,
+                              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
+                              background: "var(--dashboard-panel)",
+                              color: "var(--dashboard-accent)",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Check size={13} strokeWidth={2.4} />
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </label>
 
             <label
@@ -814,7 +1048,7 @@ export function MonolithProjectSetupContent() {
                 {isInitialLoading
                   ? "Checking your active Git connection."
                   : isLoadingMoreRepositories
-                    ? `Loading 10 more ${getRepositoryProviderLabel(provider)} repositories...`
+                    ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
                     : isSearchingAllRepositories
                       ? `Searching across all ${getRepositoryProviderLabel(provider)} repositories...`
                   : isRefreshingProvider && activeRepositories.length > 0
@@ -909,10 +1143,16 @@ export function MonolithProjectSetupContent() {
                 <div
                   style={{
                     display: "grid",
-                    gap: 8,
+                    gap: 4,
+                    maxHeight: repositoryListMaxHeight,
+                    overflowY: visibleRepositoryCount > initialRepositoryLimit ? "auto" : "visible",
+                    paddingLeft: 10,
+                    paddingRight: visibleRepositoryCount > initialRepositoryLimit ? 14 : 10,
+                    alignContent: "start",
+                    boxSizing: "border-box",
                   }}
                 >
-                  {activeRepositories.map((repository) => {
+                  {visibleRepositories.map((repository) => {
                     const repositoryLabel = buildSelectionLabel(repository);
                     const repositoryUrl =
                       repository.htmlUrl
@@ -930,7 +1170,7 @@ export function MonolithProjectSetupContent() {
                           gridTemplateColumns: "minmax(0, 1fr) auto",
                           gap: 12,
                           alignItems: "center",
-                          padding: "10px 0",
+                          padding: "8px 0",
                           borderRadius: 0,
                           border: "none",
                           borderBottom: `1px solid ${
@@ -1100,18 +1340,22 @@ export function MonolithProjectSetupContent() {
                       {isLoadingMoreRepositories
                         ? "Pulling the next batch now. The list will expand as soon as it finishes."
                         : deferredSearchValue.length > 0
-                          ? "These results are searched across the full provider repository list."
-                          : activeState.hasMore
+                          ? "Showing the first matches first. Load more if you need the rest."
+                          : canLoadMoreRepositories
                             ? "Load the next batch only when you need it, so this screen stays fast."
                             : "You’ve reached the end of the repository list for this provider."}
                     </span>
                   </div>
 
-                  {activeState.hasMore ? (
+                  {canLoadMoreRepositories ? (
                     <button
                       type="button"
                       onClick={() => {
-                        setPendingAction("more");
+                        if (deferredSearchValue.length > 0) {
+                          skipNextSearchPaginationRefreshRef.current = true;
+                        } else {
+                          setPendingAction("more");
+                        }
                         startTransition(() => {
                           setVisibleLimit((current) => current + repositoryLimitStep);
                         });
@@ -1136,7 +1380,7 @@ export function MonolithProjectSetupContent() {
                       {isLoadingMoreRepositories ? (
                         <LoaderCircle size={15} className="animate-spin" />
                       ) : null}
-                      {isLoadingMoreRepositories ? "Loading more..." : "Load 10 more"}
+                      {isLoadingMoreRepositories ? "Loading more..." : `Load ${repositoryLimitStep} more`}
                     </button>
                   ) : null}
                 </div>
@@ -1308,7 +1552,9 @@ export function MonolithProjectSetupContent() {
                       fontSize: 15,
                     }}
                   >
-                    {getRepositoryProviderLabel(provider)} needs attention
+                    {isProviderNotConfigured
+                      ? `Enable ${getRepositoryProviderLabel(provider)} first`
+                      : `${getRepositoryProviderLabel(provider)} needs attention`}
                   </strong>
                 </div>
                 <span
