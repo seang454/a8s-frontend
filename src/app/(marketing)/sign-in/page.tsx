@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SignInPageContent } from "@/components/auth/SignInPageContent";
+import { getServerSession } from "@/lib/auth-session";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -15,6 +17,28 @@ export const metadata: Metadata = buildPageMetadata({
   ],
 });
 
-export default function SignInPage() {
-  return <SignInPageContent />;
+type SignInPageProps = {
+  searchParams: Promise<{
+    redirectTo?: string;
+  }>;
+};
+
+function resolveRedirectTo(value: string | undefined) {
+  if (value?.startsWith("/")) {
+    return value;
+  }
+
+  return "/dashboard";
+}
+
+export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const params = await searchParams;
+  const redirectTo = resolveRedirectTo(params.redirectTo);
+  const session = await getServerSession();
+
+  if (session) {
+    redirect(redirectTo);
+  }
+
+  return <SignInPageContent initialRedirectTo={redirectTo} />;
 }

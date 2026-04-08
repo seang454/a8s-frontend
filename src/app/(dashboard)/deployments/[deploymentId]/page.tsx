@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import {
+  buildRepositoryUrl,
   deploymentRows,
   getDeploymentById,
   getProjectById,
@@ -30,7 +31,7 @@ export default async function DeploymentDetailPage({
     relatedDeployments.find(
       (row) => row.id !== deployment.id && row.environment === deployment.environment,
     ) ?? relatedDeployments.find((row) => row.id !== deployment.id);
-  const repoUrl = `https://github.com/${deployment.repo}`;
+  const repoUrl = buildRepositoryUrl(deployment.repoProvider, deployment.repo);
   const projectHref = `/project/${deployment.projectId}`;
 
   return (

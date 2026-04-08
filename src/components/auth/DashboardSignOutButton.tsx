@@ -1,9 +1,8 @@
 "use client";
 
 import { LoaderCircle, LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { authClient } from "@/lib/auth-client";
+import { signOutCompletely } from "@/lib/auth-client";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { typography } from "@/styles/typography";
 
@@ -12,19 +11,11 @@ export function DashboardSignOutButton({
 }: {
   compact?: boolean;
 } = {}) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleSignOut = () => {
     startTransition(async () => {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            router.push("/home");
-            router.refresh();
-          },
-        },
-      });
+      await signOutCompletely("/home");
     });
   };
 

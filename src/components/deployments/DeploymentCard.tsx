@@ -8,7 +8,13 @@ import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { fontWeights, typography } from "@/styles/typography";
 
-export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
+export function DeploymentCard({
+  row,
+  isFirst = false,
+}: {
+  row: FlattenedDeployment;
+  isFirst?: boolean;
+}) {
   const status = getStatusPalette(row.status);
   const initials =
     row.author
@@ -24,10 +30,10 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 12,
+        gap: 16,
         flexWrap: "wrap",
-        padding: "10px 14px",
-        borderTop: "1px solid var(--dashboard-border)",
+        padding: "14px 18px",
+        borderTop: isFirst ? "none" : "1px solid var(--dashboard-border)",
         color: "inherit",
         textDecoration: "none",
       }}
@@ -37,7 +43,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           flex: "1 1 142px",
           minWidth: 0,
           display: "grid",
-          gap: 3,
+          gap: 4,
         }}
       >
         <strong
@@ -98,7 +104,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           flex: "0 1 112px",
           minWidth: 96,
           display: "grid",
-          gap: 3,
+          gap: 4,
         }}
       >
         <span
@@ -138,7 +144,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           flex: "1 1 200px",
           minWidth: 0,
           display: "grid",
-          gap: 3,
+          gap: 4,
         }}
       >
         <div
@@ -200,7 +206,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           flex: "1 1 224px",
           minWidth: 0,
           display: "grid",
-          gap: 3,
+          gap: 4,
         }}
       >
         <span

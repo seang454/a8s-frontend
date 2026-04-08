@@ -767,11 +767,16 @@ export function DeploymentsPageContent({
           background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
           boxShadow: "0 16px 32px var(--dashboard-shadow)",
           overflow: "hidden",
+          padding: filteredRows.length > 0 ? 8 : 0,
         }}
       >
         {filteredRows.length > 0 ? (
-          filteredRows.map((row) => (
-            <DeploymentCard key={`${row.projectId}-${row.id}`} row={row} />
+          filteredRows.map((row, index) => (
+            <DeploymentCard
+              key={`${row.projectId}-${row.id}`}
+              row={row}
+              isFirst={index === 0}
+            />
           ))
         ) : (
           <div

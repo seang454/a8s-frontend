@@ -10,7 +10,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Bell,
@@ -36,7 +36,7 @@ import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getProjectById } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { authClient } from "@/lib/auth-client";
+import { signOutCompletely } from "@/lib/auth-client";
 import { fontWeights, typography } from "@/styles/typography";
 
 type DashboardShellProps = {
@@ -241,7 +241,6 @@ function getDashboardPageMeta(pathname: string) {
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
@@ -339,6 +338,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProjectId = projectMatch?.[1] ? decodeURIComponent(projectMatch[1]) : null;
   const currentProject = currentProjectId ? getProjectById(currentProjectId) : undefined;
   const isProjectScoped = Boolean(currentProject);
+  const isProjectCreationFlow =
+    pathname === "/project/new" || pathname.startsWith("/project/new/");
   const pageMeta = getDashboardPageMeta(pathname);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
@@ -350,18 +351,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const navigationGroups = isProjectScoped && currentProject
     ? getProjectNavigation(currentProject.id)
     : dashboardNavigation;
+  const workspaceName = user.name?.trim()
+    ? `${user.name.trim()} Workspace`
+    : "A8S Workspace";
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
     startSignOutTransition(async () => {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            router.push("/home");
-            router.refresh();
-          },
-        },
-      });
+      await signOutCompletely("/home");
     });
   };
 
@@ -474,7 +471,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ...shellVars,
         height: "100dvh",
         display: "grid",
-        gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : `${sidebarWidth}px minmax(0, 1fr)`,
+        gridTemplateColumns:
+          isProjectCreationFlow || isMobile
+            ? "minmax(0, 1fr)"
+            : `${sidebarWidth}px minmax(0, 1fr)`,
         width: "100%",
         background: palette.page,
         color: palette.text,
@@ -483,26 +483,27 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
-      <aside
-        style={{
-          position: isMobile ? "relative" : "sticky",
-          top: isMobile ? "auto" : 0,
-          alignSelf: "start",
-          height: isMobile ? "auto" : "100dvh",
-          padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
-          display: "grid",
-          gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
-          gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
-          background: palette.sidebar,
-          borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
-          borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
-          boxSizing: "border-box",
-          boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
-          zIndex: 2,
-          transition:
-            "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
-        }}
-      >
+      {!isProjectCreationFlow ? (
+        <aside
+          style={{
+            position: isMobile ? "relative" : "sticky",
+            top: isMobile ? "auto" : 0,
+            alignSelf: "start",
+            height: isMobile ? "auto" : "100dvh",
+            padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
+            display: "grid",
+            gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
+            gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
+            background: palette.sidebar,
+            borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
+            borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
+            boxSizing: "border-box",
+            boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
+            zIndex: 2,
+            transition:
+              "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
+          }}
+        >
         <div
           style={{
             position: "relative",
@@ -791,20 +792,42 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 }}
               >
                 {showSidebarLabels ? (
-                  <p
+                  <div
                     style={{
-                      ...typography.caption,
-                      margin: 0,
-                      color: palette.muted,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      fontSize: 10,
-                      lineHeight: 1.2,
+                      display: "grid",
+                      gap: group.section === "Workspace" ? 4 : 0,
                       paddingLeft: 10,
                     }}
                   >
-                    {group.section}
-                  </p>
+                    <p
+                      style={{
+                        ...typography.caption,
+                        margin: 0,
+                        color: palette.muted,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        fontSize: 10,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {group.section}
+                    </p>
+                    {group.section === "Workspace" ? (
+                      <p
+                        style={{
+                          ...typography.bodySm,
+                          margin: 0,
+                      color: palette.mutedStrong,
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      letterSpacing: 0,
+                      paddingLeft: 1,
+                    }}
+                  >
+                    {workspaceName}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : null}
                 <div
                   style={{
@@ -1417,50 +1440,62 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             </div>
           </div>
         ) : null}
-      </aside>
+        </aside>
+      ) : null}
 
       <div
         style={{
           minWidth: 0,
           minHeight: 0,
+          width: "100%",
+          maxWidth: isProjectCreationFlow ? 1320 : "100%",
+          marginInline: isProjectCreationFlow ? "auto" : undefined,
           padding: isMobile
-            ? "18px 18px 28px"
+            ? isProjectCreationFlow
+              ? "18px 18px 32px"
+              : "18px 18px 28px"
             : isTablet
-              ? isCompactSidebar
+              ? isProjectCreationFlow
+                ? "26px 24px 34px"
+                : isCompactSidebar
                 ? "24px 22px 32px 20px"
                 : "24px 32px 34px 28px"
-              : isCompactSidebar
+              : isProjectCreationFlow
+                ? "34px 42px 42px"
+                : isCompactSidebar
                 ? "24px 24px 34px 20px"
                 : "28px 52px 38px 46px",
           display: "grid",
-          gridTemplateRows: "auto 1fr",
-          gap: isMobile ? 20 : 28,
+          gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
+          gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
           boxSizing: "border-box",
           overflow: "hidden",
           transition: "padding 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingBottom: isMobile ? 16 : 18,
-            borderBottom: `1px solid ${palette.borderSoft}`,
-          }}
-        >
-          <h1
+        {!isProjectCreationFlow ? (
+          <header
             style={{
-              ...typography.title,
-              margin: 0,
-              color: palette.text,
-              fontSize: isMobile ? 24 : 28,
-              lineHeight: 1.1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingBottom: isMobile ? 16 : 18,
+              borderBottom: `1px solid ${palette.borderSoft}`,
             }}
           >
-            {pageMeta.title}
-          </h1>
-        </header>
+            <h1
+              style={{
+                ...typography.title,
+                margin: 0,
+                color: palette.text,
+                fontSize: isMobile ? 24 : 28,
+                lineHeight: 1.1,
+              }}
+            >
+              {pageMeta.title}
+            </h1>
+          </header>
+        ) : null}
 
         <main
           style={{
@@ -1471,6 +1506,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             overflowY: "auto",
             overflowX: "hidden",
             paddingRight: isMobile ? 0 : 4,
+            userSelect: "text",
+            WebkitUserSelect: "text",
           }}
         >
           {children}

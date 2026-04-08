@@ -1,11 +1,12 @@
 import { mockDeploymentProjects, mockDeploymentRows } from "@/data/deployments/deployment-mock-data";
-import type { DeploymentStatus } from "@/data/deployments/deployment-types";
+import type { DeploymentStatus, RepoProvider } from "@/data/deployments/deployment-types";
 
 export type {
   DeploymentProject,
   DeploymentStatus,
   FlattenedDeployment,
   ProjectDeployment,
+  RepoProvider,
 } from "@/data/deployments/deployment-types";
 
 export const deploymentProjects = mockDeploymentProjects;
@@ -17,6 +18,16 @@ export function getDeploymentById(deploymentId: string) {
 
 export function getProjectById(projectId: string) {
   return deploymentProjects.find((project) => project.id === projectId);
+}
+
+export function buildRepositoryUrl(provider: RepoProvider, repo: string) {
+  const baseUrl = provider === "gitlab" ? "https://gitlab.com" : "https://github.com";
+
+  return `${baseUrl}/${repo}`;
+}
+
+export function getRepositoryProviderLabel(provider: RepoProvider) {
+  return provider === "gitlab" ? "GitLab" : "GitHub";
 }
 
 export function getStatusPalette(status: DeploymentStatus) {

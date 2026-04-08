@@ -1,4 +1,5 @@
 export type DeploymentStatus = "ready" | "building" | "queued" | "failed";
+export type RepoProvider = "github" | "gitlab";
 
 export type ProjectDeployment = {
   id: string;
@@ -19,6 +20,7 @@ export type DeploymentProject = {
   id: string;
   name: string;
   repo: string;
+  repoProvider: RepoProvider;
   domain: string;
   author: string;
   previewImage?: string;
@@ -29,6 +31,7 @@ export type FlattenedDeployment = ProjectDeployment & {
   projectId: string;
   projectName: string;
   repo: string;
+  repoProvider: RepoProvider;
   domain: string;
   author: string;
 };
