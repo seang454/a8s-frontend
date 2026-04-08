@@ -3,6 +3,13 @@
 import { LoaderCircle, LogOut } from "lucide-react";
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import {
+  resetAuthUiState,
+  setAuthUiFlowStatus,
+  setAuthUiPostLoginSyncStatus,
+} from "@/store/slices/auth-ui-slice";
 import {
   brandGradients,
   withBrandOpacity,
@@ -21,17 +28,77 @@ function resolveRedirectTo(value: string | null) {
 
 export function SignOutPageContent() {
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
   const redirectTo = resolveRedirectTo(searchParams.get("redirectTo"));
 
   useEffect(() => {
-    const logoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-    logoutUrl.searchParams.set("redirectTo", redirectTo);
+    dispatch(resetAuthUiState());
+    dispatch(setAuthUiPostLoginSyncStatus("idle"));
+    dispatch(setAuthUiFlowStatus("signing-out"));
+
+    return () => {
+      dispatch(resetAuthUiState());
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function finishSignOut() {
+      const fallbackLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
+      fallbackLogoutUrl.searchParams.set("redirectTo", redirectTo);
+
+      let logoutTarget = fallbackLogoutUrl.toString();
+
+      try {
+        const prepareLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
+        prepareLogoutUrl.searchParams.set("redirectTo", redirectTo);
+        prepareLogoutUrl.searchParams.set("mode", "prepare");
+
+        const response = await fetch(prepareLogoutUrl.toString(), {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          credentials: "include",
+        });
+
+        if (response.ok) {
+          const payload = await response.json().catch(() => null);
+
+          if (
+            payload
+            && typeof payload === "object"
+            && "logoutUrl" in payload
+            && typeof payload.logoutUrl === "string"
+            && payload.logoutUrl.trim().length > 0
+          ) {
+            logoutTarget = payload.logoutUrl.trim();
+          }
+        }
+      } catch {
+        logoutTarget = fallbackLogoutUrl.toString();
+      }
+
+      try {
+        await authClient.signOut();
+      } catch (error) {
+        console.error("Failed to clear Better Auth session during sign out", error);
+      }
+
+      if (cancelled) {
+        return;
+      }
+
+      window.location.replace(logoutTarget);
+    }
 
     const timeoutId = window.setTimeout(() => {
-      window.location.replace(logoutUrl.toString());
+      void finishSignOut();
     }, 120);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timeoutId);
     };
   }, [redirectTo]);
@@ -77,6 +144,18 @@ export function SignOutPageContent() {
         </div>
 
         <div style={{ display: "grid", gap: 10 }}>
+          <span
+            style={{
+              ...typography.caption,
+              margin: 0,
+              color: withBrandOpacity("primary", 0.86),
+              textTransform: "uppercase",
+              letterSpacing: "0.34em",
+              paddingLeft: "0.34em",
+            }}
+          >
+            Sign Out
+          </span>
           <h1
             style={{
               ...typography.display,
@@ -113,10 +192,13 @@ export function SignOutPageContent() {
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
             color: themeColors.text,
             ...typography.button,
+            textTransform: "uppercase",
+            letterSpacing: "0.28em",
+            paddingLeft: 24,
           }}
         >
           <LoaderCircle size={18} className="animate-spin" />
-          Please wait...
+          Signing Out
         </div>
       </section>
     </main>

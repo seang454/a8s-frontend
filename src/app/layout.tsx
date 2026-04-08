@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Script from "next/script";
-import { LocaleProvider } from "@/components/providers";
-import { ThemeProvider } from "@/components/theme";
+import { AppProviders } from "@/components/providers";
 import {
   getBaseMetadata,
   getOrganizationSchema,
@@ -78,9 +77,12 @@ export default async function RootLayout({
             __html: JSON.stringify(rootStructuredData),
           }}
         />
-        <LocaleProvider initialLocale={initialLocale}>
-          <ThemeProvider initialTheme={initialTheme}>{children}</ThemeProvider>
-        </LocaleProvider>
+        <AppProviders
+          initialLocale={initialLocale}
+          initialTheme={initialTheme}
+        >
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

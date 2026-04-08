@@ -21,9 +21,17 @@ import {
   X,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { authClient, signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
 import { getPublicAssetUrl } from "@/lib/assets";
+import {
+  resetAuthUiState,
+  setAuthUiErrorBanner,
+  setAuthUiFlowStatus,
+  setAuthUiPostLoginSyncStatus,
+  setAuthUiRedirectTo,
+} from "@/store/slices/auth-ui-slice";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -62,6 +70,7 @@ function getUserInitials(name: string) {
 }
 
 export function Navbar() {
+  const dispatch = useAppDispatch();
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -339,6 +348,10 @@ export function Navbar() {
   const handleSignIn = (callbackURL = "/dashboard") => {
     setProfileMenuOpen(false);
     startAuthTransition(async () => {
+      dispatch(setAuthUiRedirectTo(callbackURL));
+      dispatch(setAuthUiErrorBanner(null));
+      dispatch(setAuthUiPostLoginSyncStatus("idle"));
+      dispatch(setAuthUiFlowStatus("signing-in"));
       await signInWithKeycloak(callbackURL);
     });
   };
@@ -347,6 +360,9 @@ export function Navbar() {
     setProfileMenuOpen(false);
     startAuthTransition(async () => {
       setMobileMenuOpen(false);
+      dispatch(resetAuthUiState());
+      dispatch(setAuthUiPostLoginSyncStatus("idle"));
+      dispatch(setAuthUiFlowStatus("signing-out"));
       await signOutCompletely("/home");
     });
   };

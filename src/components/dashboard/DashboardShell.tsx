@@ -35,8 +35,15 @@ import {
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getProjectById } from "@/data/deployments/deployment-data";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
+import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
+import {
+  setSidebarCollapsed,
+  toggleSidebarCollapsed,
+} from "@/store/slices/ui-slice";
 import { fontWeights, typography } from "@/styles/typography";
 
 type DashboardShellProps = {
@@ -241,10 +248,11 @@ function getDashboardPageMeta(pathname: string) {
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname();
+  const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const sidebarCollapsed = useAppSelector(selectSidebarCollapsed);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [brandHovered, setBrandHovered] = useState(false);
@@ -263,7 +271,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       setViewportWidth(nextWidth);
 
       if (nextWidth < 860) {
-        setSidebarCollapsed(true);
+        dispatch(setSidebarCollapsed(true));
       }
     };
 
@@ -273,7 +281,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     return () => {
       window.removeEventListener("resize", syncViewport);
     };
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!accountMenuOpen) {
@@ -599,12 +607,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               ) : null}
             </Link>
           )}
-          <button
-            type="button"
-            aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}
-            onClick={() => setSidebarCollapsed((current) => !current)}
-            onMouseEnter={() => setToggleHovered(true)}
-            onMouseLeave={() => setToggleHovered(false)}
+            <button
+              type="button"
+              aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}
+              onClick={() => dispatch(toggleSidebarCollapsed())}
+              onMouseEnter={() => setToggleHovered(true)}
+              onMouseLeave={() => setToggleHovered(false)}
             style={{
               position: "absolute",
               top: isMobile ? 12 : isCompactSidebar ? 11 : 18,

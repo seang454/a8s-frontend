@@ -164,6 +164,30 @@ export async function callBackendGitRepositories(
   };
 }
 
+export async function callBackendGitRepositoryState(
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+): Promise<BackendCallResult> {
+  const response = await fetch(buildBackendGitIntegrationUrl(provider, "/state"), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+  const payload = await parseGitProviderPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractGitProviderErrorMessage(
+      payload,
+      `Failed to load ${getGitProviderLabel(provider)} repositories.`,
+    ),
+  };
+}
+
 export async function callBackendGitProviderDisconnect(
   provider: SupportedGitProvider,
   keycloakAccessToken: string,
@@ -184,6 +208,69 @@ export async function callBackendGitProviderDisconnect(
     message: extractGitProviderErrorMessage(
       payload,
       `Failed to disconnect ${getGitProviderLabel(provider)}.`,
+    ),
+  };
+}
+
+export async function callBackendGitProviderKeycloakSync(
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+): Promise<BackendCallResult> {
+  const response = await fetch(buildBackendGitIntegrationUrl(provider, "/sync-keycloak-token"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+  const payload = await parseGitProviderPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractGitProviderErrorMessage(
+      payload,
+      `Failed to sync ${getGitProviderLabel(provider)} access.`,
+    ),
+  };
+}
+
+export function extractLinkedGitProviders(payload: unknown): SupportedGitProvider[] {
+  if (
+    !payload
+    || typeof payload !== "object"
+    || !("providers" in payload)
+    || !Array.isArray(payload.providers)
+  ) {
+    return [];
+  }
+
+  return payload.providers
+    .filter((provider): provider is string => typeof provider === "string")
+    .map((provider) => provider.trim().toLowerCase())
+    .filter(isSupportedGitProvider);
+}
+
+export async function callBackendLinkedGitProviders(
+  keycloakAccessToken: string,
+): Promise<BackendCallResult> {
+  const response = await fetch(`${getBackendApiBaseUrl()}/api/v1/git-integrations/linked-providers`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+  const payload = await parseGitProviderPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractGitProviderErrorMessage(
+      payload,
+      "Failed to load linked Git providers from Keycloak.",
     ),
   };
 }

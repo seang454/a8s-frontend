@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
-import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import {
+  getAuth,
+  resolveFreshOAuthAccessToken,
+  resolveLinkedGitProvidersForSession,
+} from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
-  buildGitConnectRequiredMessage,
   buildGitProviderNotConfiguredMessage,
-  callBackendGitProviderConnect,
-  callBackendGitRepositories,
+  callBackendGitRepositoryState,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
-  isGitProviderConnectionMissing,
   isSupportedGitProvider,
   normalizeGitProvider,
   type SupportedGitProvider,
@@ -27,12 +28,6 @@ type RepositoryListStateResponse = {
   redirectUrl?: string;
   totalCount?: number;
   hasMore?: boolean;
-};
-
-type BetterAuthAccessTokenResult = {
-  accessToken: string | null;
-  message: string;
-  status: number;
 };
 
 function invalidProviderResponse() {
@@ -111,50 +106,6 @@ function shapeReadyRepositoriesResponse(
   };
 }
 
-function parseJwtPayload(token: string) {
-  const parts = token.split(".");
-  if (parts.length < 2) {
-    return null;
-  }
-
-  try {
-    const payload = Buffer.from(parts[1], "base64url").toString("utf8");
-    return JSON.parse(payload) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-
-function resolveBrokeredProviderFromKeycloakToken(token: string) {
-  const payload = parseJwtPayload(token);
-  if (!payload) {
-    return null;
-  }
-
-  const authEnv = getAuthEnv();
-  const rawProvider =
-    typeof payload.identity_provider === "string"
-      ? payload.identity_provider
-      : typeof payload.idp === "string"
-        ? payload.idp
-        : null;
-
-  if (!rawProvider) {
-    return null;
-  }
-
-  const normalizedProvider = rawProvider.trim().toLowerCase();
-  if (normalizedProvider === authEnv.githubIdentityProviderAlias.toLowerCase()) {
-    return "github" satisfies SupportedGitProvider;
-  }
-
-  if (normalizedProvider === authEnv.gitlabIdentityProviderAlias.toLowerCase()) {
-    return "gitlab" satisfies SupportedGitProvider;
-  }
-
-  return null;
-}
-
 function cleanRedirectUrl(value: string) {
   const url = new URL(value);
 
@@ -219,66 +170,54 @@ async function createProviderLinkResponse(
   });
 }
 
-async function resolveBetterAuthAccessToken(
-  headers: Headers,
-  providerId: string,
-  fallbackMessage: string,
-) {
-  const result = await resolveFreshOAuthAccessToken(
-    headers,
-    providerId,
-  );
-
-  return {
-    accessToken: result.accessToken,
-    message: extractGitProviderErrorMessage(result.payload, fallbackMessage),
-    status: result.status,
-  } satisfies BetterAuthAccessTokenResult;
-}
-
-function resolveProviderAccessTokenErrorState(
+async function resolveAutoConnectState(
+  request: Request,
   provider: SupportedGitProvider,
-  tokenResult: BetterAuthAccessTokenResult,
-): RepositoryListStateResponse {
-  if (tokenResult.status === 400 || tokenResult.status === 404) {
-    if (!providerIsConfigured(provider)) {
-      return {
-        status: "error",
-        repositories: [],
-        message: buildGitProviderNotConfiguredMessage(provider),
-      };
-    }
-
+): Promise<RepositoryListStateResponse> {
+  if (!providerIsConfigured(provider)) {
     return {
-      status: "connect-required",
+      status: "error",
       repositories: [],
-      message: buildGitConnectRequiredMessage(provider),
+      message: buildGitProviderNotConfiguredMessage(provider),
+    };
+  }
+
+  const linkResponse = await createProviderLinkResponse(request, provider);
+  const payload = await linkResponse.json().catch(() => null);
+
+  if (!linkResponse.ok) {
+    return {
+      status: "error",
+      repositories: [],
+      message: extractGitProviderErrorMessage(
+        payload,
+        `Failed to connect ${getGitProviderLabel(provider)}.`,
+      ),
+    };
+  }
+
+  const redirectUrl =
+    payload
+    && typeof payload === "object"
+    && "url" in payload
+    && typeof payload.url === "string"
+      ? payload.url.trim()
+      : "";
+
+  if (!redirectUrl) {
+    return {
+      status: "error",
+      repositories: [],
+      message: `A ${getGitProviderLabel(provider)} redirect URL was not returned.`,
     };
   }
 
   return {
-    status: "error",
+    status: "auto-connect",
     repositories: [],
-    message: tokenResult.message,
+    message: `Connecting ${getGitProviderLabel(provider)}...`,
+    redirectUrl,
   };
-}
-
-function buildBrokeredProviderTokenUnavailableMessage(
-  provider: SupportedGitProvider,
-) {
-  const providerLabel = getGitProviderLabel(provider);
-
-  return `${providerLabel} login was detected, but Keycloak could not provide a reusable ${providerLabel} token right now. Sign out and sign in with ${providerLabel} again.`;
-}
-
-function shouldAttemptDirectProviderSync(
-  status: number,
-  message: string,
-) {
-  return (
-    isGitProviderConnectionMissing(status, message)
-    || /keycloak denied access to the stored .* token|broker\.read-token|no provider access token was available|token is invalid or does not have enough access/i.test(message)
-  );
 }
 
 export async function GET(
@@ -294,128 +233,75 @@ export async function GET(
   const normalizedProvider = normalizeGitProvider(provider);
   const limit = parseRepositoryLimit(request);
   const query = parseRepositoryQuery(request);
-  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
     request.headers,
     "keycloak",
-    "A Keycloak access token is not available for this session, so the backend Git integration endpoint cannot be called yet.",
   );
 
   if (!keycloakTokenResult.accessToken) {
     return listStateResponse({
       status: "error",
       repositories: [],
-      message: keycloakTokenResult.message,
+      message: extractGitProviderErrorMessage(
+        keycloakTokenResult.payload,
+        "A Keycloak access token is not available for this session, so the backend Git integration endpoint cannot be called yet.",
+      ),
     });
   }
 
-  const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
-    keycloakTokenResult.accessToken,
-  );
-  const isBrokeredLoginForSelectedProvider =
-    brokeredProvider === normalizedProvider;
-
   try {
-    if (isBrokeredLoginForSelectedProvider) {
-      const repositoriesResult = await callBackendGitRepositories(
-        normalizedProvider,
-        keycloakTokenResult.accessToken,
-      );
+    const repositoriesResult = await callBackendGitRepositoryState(
+      normalizedProvider,
+      keycloakTokenResult.accessToken,
+    );
 
-      if (repositoriesResult.response.ok) {
+    if (
+      repositoriesResult.response.ok
+      && repositoriesResult.payload
+      && typeof repositoriesResult.payload === "object"
+      && "status" in repositoriesResult.payload
+      && "repositories" in repositoriesResult.payload
+      && Array.isArray(repositoriesResult.payload.repositories)
+    ) {
+      const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
+
+      if (repositoryState.status === "ready") {
         return listStateResponse(
           shapeReadyRepositoriesResponse(
-            Array.isArray(repositoriesResult.payload)
-              ? repositoriesResult.payload
-              : [],
+            repositoryState.repositories,
             limit,
             query,
           ),
         );
       }
 
-      if (
-        shouldAttemptDirectProviderSync(
-          repositoriesResult.response.status,
-          repositoriesResult.message,
-        )
-      ) {
-        return listStateResponse({
-          status: "error",
-          repositories: [],
-          message: buildBrokeredProviderTokenUnavailableMessage(normalizedProvider),
-        });
+      if (repositoryState.status === "auto-connect") {
+        return listStateResponse(
+          await resolveAutoConnectState(request, normalizedProvider),
+        );
       }
 
-      return listStateResponse({
-        status: "error",
-        repositories: [],
-        message: repositoriesResult.message,
-      });
-    }
+      if (repositoryState.status === "connect-required") {
+        const linkedProviders = await resolveLinkedGitProvidersForSession(
+          request.headers,
+        );
 
-    const providerTokenResult = await resolveBetterAuthAccessToken(
-      request.headers,
-      normalizedProvider,
-      buildGitConnectRequiredMessage(normalizedProvider),
-    );
+        if (linkedProviders.includes(normalizedProvider)) {
+          return listStateResponse(
+            await resolveAutoConnectState(request, normalizedProvider),
+          );
+        }
+      }
 
-    if (!providerTokenResult.accessToken) {
       return listStateResponse(
-        resolveProviderAccessTokenErrorState(
-          normalizedProvider,
-          providerTokenResult,
-        ),
+        repositoryState,
       );
-    }
-
-    const connectResult = await callBackendGitProviderConnect(
-      normalizedProvider,
-      keycloakTokenResult.accessToken,
-      providerTokenResult.accessToken,
-    );
-
-    if (!connectResult.response.ok) {
-      return listStateResponse({
-        status: "error",
-        repositories: [],
-        message: connectResult.message,
-      });
-    }
-
-    const retryRepositoriesResult = await callBackendGitRepositories(
-      normalizedProvider,
-      keycloakTokenResult.accessToken,
-    );
-
-    if (retryRepositoriesResult.response.ok) {
-      return listStateResponse(
-        shapeReadyRepositoriesResponse(
-          Array.isArray(retryRepositoriesResult.payload)
-            ? retryRepositoriesResult.payload
-            : [],
-          limit,
-          query,
-        ),
-      );
-    }
-
-    if (
-      shouldAttemptDirectProviderSync(
-        retryRepositoriesResult.response.status,
-        retryRepositoriesResult.message,
-      )
-    ) {
-      return listStateResponse({
-        status: "connect-required",
-        repositories: [],
-        message: buildGitConnectRequiredMessage(normalizedProvider),
-      });
     }
 
     return listStateResponse({
       status: "error",
       repositories: [],
-      message: retryRepositoriesResult.message,
+      message: repositoriesResult.message,
     });
   } catch {
     return listStateResponse({

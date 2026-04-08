@@ -66,6 +66,22 @@ function resolveLogoutRedirectPath(redirectTo: string) {
   return redirectTo;
 }
 
+function resolveSignInRedirectPath(redirectTo: string) {
+  if (!redirectTo.startsWith("/")) {
+    return "/dashboard";
+  }
+
+  return redirectTo;
+}
+
+function buildPostLoginSyncCallbackUrl(redirectTo: string) {
+  const params = new URLSearchParams({
+    redirectTo,
+  });
+
+  return `/api/auth/post-login-sync?${params.toString()}`;
+}
+
 function markNextKeycloakLoginAsFresh() {
   if (typeof document === "undefined") {
     return;
@@ -87,11 +103,13 @@ function markNextKeycloakLoginAsFresh() {
 }
 
 export async function signInWithKeycloak(callbackURL = "/dashboard") {
+  const safeRedirectPath = resolveSignInRedirectPath(callbackURL);
+
   return authClient.signIn.oauth2({
     providerId: "keycloak",
-    callbackURL,
+    callbackURL: buildPostLoginSyncCallbackUrl(safeRedirectPath),
     errorCallbackURL: `/sign-in?error=oauth&redirectTo=${encodeURIComponent(
-      callbackURL,
+      safeRedirectPath,
     )}`,
   });
 }
@@ -110,10 +128,6 @@ export async function signOutCompletely(redirectTo = "/home") {
         console.error("Failed to clear linked provider accounts during sign out", error);
       }
     }
-
-    await authClient.signOut();
-  } catch (error) {
-    console.error("Failed to clear Better Auth session during sign out", error);
   } finally {
     clearClientAuthArtifacts();
     markNextKeycloakLoginAsFresh();

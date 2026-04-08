@@ -2,14 +2,19 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import { betterAuth } from "better-auth";
+import { decryptOAuthToken } from "better-auth/oauth2";
 import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
+  callBackendLinkedGitProviders,
+  callBackendGitProviderKeycloakSync,
   callBackendGitProviderConnect,
+  extractLinkedGitProviders,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
+  isGitProviderConnectionMissing,
   parseGitProviderPayload,
   type SupportedGitProvider,
 } from "@/lib/git-provider-sync";
@@ -127,6 +132,50 @@ function resolveKeycloakAuthorizationUrlParams(context: { request?: Request | nu
   return params;
 }
 
+function parseJwtPayload(token: string) {
+  const parts = token.split(".");
+  if (parts.length < 2) {
+    return null;
+  }
+
+  try {
+    const payload = Buffer.from(parts[1], "base64url").toString("utf8");
+    return JSON.parse(payload) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function resolveBrokeredProviderFromKeycloakToken(token: string) {
+  const payload = parseJwtPayload(token);
+  if (!payload) {
+    return null;
+  }
+
+  const authEnv = getAuthEnv();
+  const rawProvider =
+    typeof payload.identity_provider === "string"
+      ? payload.identity_provider
+      : typeof payload.idp === "string"
+        ? payload.idp
+        : null;
+
+  if (!rawProvider) {
+    return null;
+  }
+
+  const normalizedProvider = rawProvider.trim().toLowerCase();
+  if (normalizedProvider === authEnv.githubIdentityProviderAlias.toLowerCase()) {
+    return "github" satisfies SupportedGitProvider;
+  }
+
+  if (normalizedProvider === authEnv.gitlabIdentityProviderAlias.toLowerCase()) {
+    return "gitlab" satisfies SupportedGitProvider;
+  }
+
+  return null;
+}
+
 export async function findFreshestProviderAccountId(
   userId: string | null | undefined,
   providerId: string,
@@ -197,8 +246,45 @@ export async function resolveFreshOAuthAccessToken(
       ? payload.accessToken.trim()
       : "";
 
+  if (accessToken) {
+    return {
+      accessToken,
+      payload: payload as BetterAuthTokenResponse | string | null,
+      status: response.status,
+    };
+  }
+
+  const authContext = await auth.$context;
+  const matchingAccounts = resolvedUserId
+    ? (await authContext.internalAdapter.findAccounts(resolvedUserId))
+      .filter((account) => account.providerId === providerId)
+      .sort((left, right) => {
+        const leftUpdatedAt = normalizeDate(left.updatedAt)?.getTime() ?? 0;
+        const rightUpdatedAt = normalizeDate(right.updatedAt)?.getTime() ?? 0;
+
+        return rightUpdatedAt - leftUpdatedAt;
+      })
+    : [];
+
+  const fallbackAccount = freshestAccountId
+    ? matchingAccounts.find((account) => account.accountId === freshestAccountId)
+    : matchingAccounts[0];
+  const fallbackAccessToken =
+    fallbackAccount?.accessToken
+      ? await decryptOAuthToken(
+        fallbackAccount.accessToken,
+        authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+      )
+      : "";
+  const fallbackAccessTokenExpiresAt = normalizeDate(
+    fallbackAccount?.accessTokenExpiresAt ?? null,
+  );
+  const fallbackTokenStillValid =
+    Boolean(fallbackAccessToken)
+    && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+
   return {
-    accessToken: accessToken || null,
+    accessToken: fallbackTokenStillValid ? fallbackAccessToken : null,
     payload: payload as BetterAuthTokenResponse | string | null,
     status: response.status,
   };
@@ -213,6 +299,41 @@ async function resolveBetterAuthAccessToken(
     headers,
     providerId,
     userId,
+  );
+}
+
+async function resolveLinkedGitProvidersForKeycloakAccessToken(
+  keycloakAccessToken: string,
+) {
+  try {
+    const linkedProvidersResult = await callBackendLinkedGitProviders(keycloakAccessToken);
+
+    if (!linkedProvidersResult.response.ok) {
+      return [] satisfies SupportedGitProvider[];
+    }
+
+    return extractLinkedGitProviders(linkedProvidersResult.payload);
+  } catch {
+    return [] satisfies SupportedGitProvider[];
+  }
+}
+
+export async function resolveLinkedGitProvidersForSession(
+  headers: Headers,
+  userId?: string | null,
+) {
+  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    "keycloak",
+    userId,
+  );
+
+  if (!keycloakTokenResult.accessToken) {
+    return [] satisfies SupportedGitProvider[];
+  }
+
+  return resolveLinkedGitProvidersForKeycloakAccessToken(
+    keycloakTokenResult.accessToken,
   );
 }
 
@@ -305,6 +426,63 @@ async function syncKeycloakAccountOnboarding(
   }
 }
 
+async function syncBrokeredKeycloakGitProviderToBackend(
+  account: AccountRecord,
+  context: AuthHookContext | null,
+) {
+  if (!isKeycloakAccountProvider(account.providerId)) {
+    return;
+  }
+
+  if (!(context?.headers instanceof Headers)) {
+    return;
+  }
+
+  try {
+    const keycloakTokenResult = await resolveBetterAuthAccessToken(
+      context.headers,
+      "keycloak",
+      account.userId,
+    );
+
+    if (!keycloakTokenResult.accessToken) {
+      return;
+    }
+
+    const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
+      keycloakTokenResult.accessToken,
+    );
+    const providersToTry: SupportedGitProvider[] = brokeredProvider
+      ? [brokeredProvider]
+      : ["github", "gitlab"];
+
+    for (const provider of providersToTry) {
+      const syncResult = await callBackendGitProviderKeycloakSync(
+        provider,
+        keycloakTokenResult.accessToken,
+      );
+
+      if (syncResult.response.ok) {
+        return;
+      }
+
+      if (isGitProviderConnectionMissing(syncResult.response.status, syncResult.message)) {
+        continue;
+      }
+
+      console.warn(
+        `Failed to sync ${getGitProviderLabel(provider)} repo access after Keycloak social login: ${syncResult.message}`,
+      );
+      return;
+    }
+  } catch (error) {
+    console.warn(
+      "Failed to sync brokered Keycloak Git provider into the backend Git integration store.",
+      error,
+    );
+  }
+}
+
 function scheduleAccountBackendSync(
   account: AccountRecord,
   context: AuthHookContext | null,
@@ -316,10 +494,147 @@ function scheduleAccountBackendSync(
         account,
         mode === "create" ? "POST" : "GET",
       );
+      void syncBrokeredKeycloakGitProviderToBackend(account, context);
     }
 
     void syncGitProviderAccountToBackend(account, context);
   });
+}
+
+type KeycloakPostLoginSyncResult = {
+  status: "ready" | "skipped" | "error";
+  provider: SupportedGitProvider | null;
+  message: string | null;
+};
+
+export async function connectBetterAuthGitProviderToBackend(
+  headers: Headers,
+  provider: SupportedGitProvider,
+  userId?: string | null,
+): Promise<KeycloakPostLoginSyncResult> {
+  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    "keycloak",
+    userId,
+  );
+
+  if (!keycloakTokenResult.accessToken) {
+    return {
+      status: "skipped",
+      provider,
+      message: "A Keycloak access token is not available for this session.",
+    };
+  }
+
+  const providerTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    provider,
+    userId,
+  );
+
+  if (!providerTokenResult.accessToken) {
+    return {
+      status: "skipped",
+      provider,
+      message: `A ${getGitProviderLabel(provider)} access token is not available for this session.`,
+    };
+  }
+
+  const connectResult = await callBackendGitProviderConnect(
+    provider,
+    keycloakTokenResult.accessToken,
+    providerTokenResult.accessToken,
+  );
+
+  if (connectResult.response.ok) {
+    return {
+      status: "ready",
+      provider,
+      message: null,
+    };
+  }
+
+  return {
+    status: "error",
+    provider,
+    message: connectResult.message,
+  };
+}
+
+export async function completeKeycloakPostLoginSync(
+  headers: Headers,
+  userId?: string | null,
+): Promise<KeycloakPostLoginSyncResult> {
+  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    "keycloak",
+    userId,
+  );
+
+  if (!keycloakTokenResult.accessToken) {
+    return {
+      status: "skipped",
+      provider: null,
+      message: "A Keycloak access token is not available for this session.",
+    };
+  }
+
+  const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
+    keycloakTokenResult.accessToken,
+  );
+  const linkedProviders = brokeredProvider
+    ? []
+    : await resolveLinkedGitProvidersForKeycloakAccessToken(
+      keycloakTokenResult.accessToken,
+    );
+  const providersToTry: SupportedGitProvider[] = brokeredProvider
+    ? [brokeredProvider]
+    : linkedProviders.length > 0
+      ? linkedProviders
+      : ["github", "gitlab"];
+
+  let firstHardFailure: {
+    provider: SupportedGitProvider;
+    message: string;
+  } | null = null;
+
+  for (const provider of providersToTry) {
+    const syncResult = await callBackendGitProviderKeycloakSync(
+      provider,
+      keycloakTokenResult.accessToken,
+    );
+
+    if (syncResult.response.ok) {
+      return {
+        status: "ready",
+        provider,
+        message: null,
+      };
+    }
+
+    if (isGitProviderConnectionMissing(syncResult.response.status, syncResult.message)) {
+      continue;
+    }
+
+    firstHardFailure ??= {
+      provider,
+      message: syncResult.message,
+    };
+  }
+
+  if (firstHardFailure) {
+    return {
+      status: "error",
+      provider: firstHardFailure.provider,
+      message: firstHardFailure.message,
+    };
+  }
+
+  return {
+    status: "skipped",
+    provider: null,
+    message: null,
+  };
 }
 
 function createAuth() {

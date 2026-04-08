@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { callBackendKeycloakOnboarding } from "@/lib/keycloak-onboarding-sync";
 
 type DashboardOnboardingConsoleLoggerProps = {
@@ -10,9 +11,16 @@ type DashboardOnboardingConsoleLoggerProps = {
 export function DashboardOnboardingConsoleLogger({
   keycloakUserId,
 }: DashboardOnboardingConsoleLoggerProps) {
+  const pathname = usePathname();
+
   useEffect(() => {
     const prefix = "[A8S onboarding]";
     const resolvedKeycloakUserId = keycloakUserId ?? "";
+    const shouldRunOnboardingProbe = pathname === "/dashboard";
+
+    if (!shouldRunOnboardingProbe) {
+      return;
+    }
 
     if (!resolvedKeycloakUserId) {
       console.warn(`${prefix} skipped: No linked Keycloak account was found for this session.`);
@@ -61,6 +69,11 @@ export function DashboardOnboardingConsoleLogger({
           return;
         }
 
+        if (/failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server/i.test(onboardingResult.message)) {
+          console.warn(`${prefix} waiting: ${onboardingResult.message}`);
+          return;
+        }
+
         console.error(`${prefix} error: ${onboardingResult.message}`);
       } catch (error) {
         if (cancelled) {
@@ -72,6 +85,11 @@ export function DashboardOnboardingConsoleLogger({
             ? error.message
             : `Failed to refresh backend onboarding for Keycloak user '${resolvedKeycloakUserId}'.`;
 
+        if (/failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server/i.test(errorMessage)) {
+          console.warn(`${prefix} waiting: ${errorMessage}`);
+          return;
+        }
+
         console.error(`${prefix} error: ${errorMessage}`);
       }
     }
@@ -81,7 +99,7 @@ export function DashboardOnboardingConsoleLogger({
     return () => {
       cancelled = true;
     };
-  }, [keycloakUserId]);
+  }, [keycloakUserId, pathname]);
 
   return null;
 }

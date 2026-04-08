@@ -32,22 +32,38 @@ import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
 } from "@/data/deployments/deployment-data";
-import type { RepoProvider } from "@/data/deployments/deployment-types";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
+import {
+  selectRepoImportHasResolvedInitialProvider,
+  selectRepoImportIsRefreshingProvider,
+  selectRepoImportPendingAction,
+  selectRepoImportProvider,
+  selectRepoImportProviderStates,
+  selectRepoImportSearchValue,
+  selectRepoImportSelectedRepository,
+  selectRepoImportVisibleLimit,
+} from "@/store/selectors/repo-import-selectors";
+import {
+  cloneProviderStates,
+  createLoadingProviderStates,
+  hydrateRepoImportState,
+  incrementRepoImportVisibleLimit,
+  setRepoImportHasResolvedInitialProvider,
+  setRepoImportIsRefreshingProvider,
+  setRepoImportPendingAction,
+  setRepoImportProvider,
+  setRepoImportProviderStates,
+  setRepoImportSearchValue,
+  setRepoImportSelectedRepository,
+  setRepoImportVisibleLimit,
+  updateRepoImportProviderState,
+  type ProviderImportState,
+  type ProviderKey,
+  type RepositoryListItem,
+} from "@/store/slices/repo-import-slice";
 import { fontWeights, typography } from "@/styles/typography";
-
-type ProviderKey = RepoProvider;
-
-type RepositoryListItem = {
-  provider: ProviderKey;
-  id: string | null;
-  name: string;
-  fullName: string | null;
-  htmlUrl: string | null;
-  cloneUrl: string | null;
-  defaultBranch: string | null;
-  privateRepo: boolean;
-};
 
 type RepositoryImportRouteResponse = {
   status: "ready" | "connect-required" | "auto-connect" | "error";
@@ -57,23 +73,6 @@ type RepositoryImportRouteResponse = {
   totalCount?: number;
   hasMore?: boolean;
 };
-
-type ProviderImportState = {
-  status:
-    | "loading"
-    | "ready"
-    | "connect-required"
-    | "auto-connect"
-    | "connecting"
-    | "error";
-  repositories: RepositoryListItem[];
-  message: string | null;
-  redirectUrl?: string | null;
-  totalCount: number;
-  hasMore: boolean;
-};
-
-type PendingRepositoryAction = "initial" | "search" | "more" | "provider" | null;
 
 type ImportCacheSnapshot = {
   cachedAt: number;
@@ -87,40 +86,17 @@ const importCacheStorageKey = "a8s-monolith-import-cache";
 const initialRepositoryLimit = 5;
 const repositoryLimitStep = 5;
 const repositoryListMaxHeight = "min(48vh, 340px)";
+const importCacheTtlMs = 1000 * 45;
 
 let inMemoryImportCacheSnapshot: ImportCacheSnapshot | null = null;
+const inFlightProviderStateLoads = new Map<string, Promise<ProviderImportState>>();
 
-function createLoadingProviderState(): ProviderImportState {
-  return {
-    status: "loading",
-    repositories: [],
-    message: null,
-    redirectUrl: null,
-    totalCount: 0,
-    hasMore: false,
-  };
-}
-
-function createLoadingProviderStates(): Record<ProviderKey, ProviderImportState> {
-  return {
-    github: createLoadingProviderState(),
-    gitlab: createLoadingProviderState(),
-  };
-}
-
-function cloneProviderState(state: ProviderImportState): ProviderImportState {
-  return {
-    ...state,
-    repositories: state.repositories.map((repository) => ({ ...repository })),
-    redirectUrl: state.redirectUrl ?? null,
-  };
-}
-
-function cloneProviderStates(states: Record<ProviderKey, ProviderImportState>) {
-  return {
-    github: cloneProviderState(states.github),
-    gitlab: cloneProviderState(states.gitlab),
-  } satisfies Record<ProviderKey, ProviderImportState>;
+function buildProviderStateLoadKey(
+  provider: ProviderKey,
+  limit: number | null,
+  query: string,
+) {
+  return `${provider}:${limit === null ? "all" : limit}:${query.trim().toLowerCase()}`;
 }
 
 function persistImportCacheSnapshot(
@@ -134,13 +110,19 @@ function persistImportCacheSnapshot(
   } satisfies ImportCacheSnapshot;
 
   inMemoryImportCacheSnapshot = snapshot;
+}
 
-  if (typeof window !== "undefined") {
-    window.sessionStorage.setItem(
-      importCacheStorageKey,
-      JSON.stringify(snapshot),
-    );
+function resolveFreshImportCacheSnapshot() {
+  if (!inMemoryImportCacheSnapshot) {
+    return null;
   }
+
+  if (Date.now() - inMemoryImportCacheSnapshot.cachedAt > importCacheTtlMs) {
+    inMemoryImportCacheSnapshot = null;
+    return null;
+  }
+
+  return inMemoryImportCacheSnapshot;
 }
 
 function extractErrorMessage(payload: unknown, fallback: string) {
@@ -167,71 +149,87 @@ async function loadProviderState(
     query: string;
   },
 ): Promise<ProviderImportState> {
-  try {
-    const params = new URLSearchParams();
-    if (limit !== null) {
-      params.set("limit", String(limit));
-    }
+  const requestKey = buildProviderStateLoadKey(provider, limit, query);
+  const existingLoad = inFlightProviderStateLoads.get(requestKey);
+  if (existingLoad) {
+    return existingLoad;
+  }
 
-    if (query.trim().length > 0) {
-      params.set("query", query.trim());
-    }
+  let loadPromise: Promise<ProviderImportState> | null = null;
+  loadPromise = (async () => {
+    try {
+      const params = new URLSearchParams();
+      if (limit !== null) {
+        params.set("limit", String(limit));
+      }
 
-    const response = await fetch(
-      `/api/git-integrations/${provider}?${params.toString()}`,
-      {
-        method: "GET",
-        cache: "no-store",
-      },
-    );
-    const payload = await response.json().catch(() => null);
+      if (query.trim().length > 0) {
+        params.set("query", query.trim());
+      }
 
-    if (
-      response.ok
-      && payload
-      && typeof payload === "object"
-      && "status" in payload
-      && "repositories" in payload
-      && Array.isArray(payload.repositories)
-    ) {
-      const normalizedPayload = payload as RepositoryImportRouteResponse;
+      const response = await fetch(
+        `/api/git-integrations/${provider}?${params.toString()}`,
+        {
+          method: "GET",
+          cache: "no-store",
+        },
+      );
+      const payload = await response.json().catch(() => null);
+
+      if (
+        response.ok
+        && payload
+        && typeof payload === "object"
+        && "status" in payload
+        && "repositories" in payload
+        && Array.isArray(payload.repositories)
+      ) {
+        const normalizedPayload = payload as RepositoryImportRouteResponse;
+
+        return {
+          status: normalizedPayload.status,
+          repositories: normalizedPayload.repositories,
+          message: normalizedPayload.message || null,
+          redirectUrl: normalizedPayload.redirectUrl || null,
+          totalCount:
+            typeof normalizedPayload.totalCount === "number"
+              ? normalizedPayload.totalCount
+              : normalizedPayload.repositories.length,
+          hasMore: Boolean(normalizedPayload.hasMore),
+        };
+      }
+
+      const message = extractErrorMessage(
+        payload,
+        `Failed to load ${getRepositoryProviderLabel(provider)} repositories.`,
+      );
 
       return {
-        status: normalizedPayload.status,
-        repositories: normalizedPayload.repositories,
-        message: normalizedPayload.message || null,
-        redirectUrl: normalizedPayload.redirectUrl || null,
-        totalCount:
-          typeof normalizedPayload.totalCount === "number"
-            ? normalizedPayload.totalCount
-            : normalizedPayload.repositories.length,
-        hasMore: Boolean(normalizedPayload.hasMore),
+        status: "error",
+        repositories: [],
+        message,
+        redirectUrl: null,
+        totalCount: 0,
+        hasMore: false,
       };
+    } catch {
+      return {
+        status: "error",
+        repositories: [],
+        message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
+        redirectUrl: null,
+        totalCount: 0,
+        hasMore: false,
+      };
+    } finally {
+      if (loadPromise && inFlightProviderStateLoads.get(requestKey) === loadPromise) {
+        inFlightProviderStateLoads.delete(requestKey);
+      }
     }
+  })();
 
-    const message = extractErrorMessage(
-      payload,
-      `Failed to load ${getRepositoryProviderLabel(provider)} repositories.`,
-    );
-
-    return {
-      status: "error",
-      repositories: [],
-      message,
-      redirectUrl: null,
-      totalCount: 0,
-      hasMore: false,
-    };
-  } catch {
-    return {
-      status: "error",
-      repositories: [],
-      message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
-      redirectUrl: null,
-      totalCount: 0,
-      hasMore: false,
-    };
-  }
+  inFlightProviderStateLoads.set(requestKey, loadPromise);
+  return loadPromise;
 }
 
 function createProviderOrder(preferredProvider: ProviderKey | null) {
@@ -336,32 +334,64 @@ function buildProviderCallbackErrorMessage(
 }
 
 export function MonolithProjectSetupContent() {
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [provider, setProvider] = useState<ProviderKey>(
-    () => inMemoryImportCacheSnapshot?.provider ?? "github",
+  const provider = useAppSelector(selectRepoImportProvider);
+  const providerStates = useAppSelector(selectRepoImportProviderStates);
+  const hasResolvedInitialProvider = useAppSelector(
+    selectRepoImportHasResolvedInitialProvider,
   );
+  const isRefreshingProvider = useAppSelector(
+    selectRepoImportIsRefreshingProvider,
+  );
+  const pendingAction = useAppSelector(selectRepoImportPendingAction);
+  const searchValue = useAppSelector(selectRepoImportSearchValue);
+  const visibleLimit = useAppSelector(selectRepoImportVisibleLimit);
+  const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
-  const [providerStates, setProviderStates] = useState<Record<ProviderKey, ProviderImportState>>(
-    () =>
-      inMemoryImportCacheSnapshot
-        ? cloneProviderStates(inMemoryImportCacheSnapshot.providerStates)
-        : createLoadingProviderStates(),
-  );
-  const [hasResolvedInitialProvider, setHasResolvedInitialProvider] = useState(
-    Boolean(inMemoryImportCacheSnapshot),
-  );
-  const [isRefreshingProvider, setIsRefreshingProvider] = useState(false);
-  const [pendingAction, setPendingAction] = useState<PendingRepositoryAction>(null);
-  const [searchValue, setSearchValue] = useState("");
   const deferredSearchValue = useDeferredValue(searchValue.trim());
-  const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
-  const [selectedRepository, setSelectedRepository] = useState<RepositoryListItem | null>(null);
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
-  const skipNextSelectedRefreshRef = useRef(Boolean(inMemoryImportCacheSnapshot));
+  const providerStatesRef = useRef(providerStates);
+  const hasHydratedImportCacheRef = useRef(false);
+  const skipNextSelectedRefreshRef = useRef(
+    hasResolvedInitialProvider || Boolean(resolveFreshImportCacheSnapshot()),
+  );
   const skipNextSearchPaginationRefreshRef = useRef(false);
+
+  useEffect(() => {
+    providerStatesRef.current = providerStates;
+  }, [providerStates]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(importCacheStorageKey);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hasHydratedImportCacheRef.current) {
+      return;
+    }
+
+    hasHydratedImportCacheRef.current = true;
+
+    const cachedSnapshot = resolveFreshImportCacheSnapshot();
+    if (!cachedSnapshot) {
+      return;
+    }
+
+    dispatch(
+      hydrateRepoImportState({
+        provider: cachedSnapshot.provider,
+        providerStates: cachedSnapshot.providerStates,
+        hasResolvedInitialProvider: true,
+      }),
+    );
+    skipNextSelectedRefreshRef.current = true;
+  }, [dispatch]);
 
   const activeState = providerStates[provider];
   const activeRepositories = activeState.repositories;
@@ -499,11 +529,13 @@ export function MonolithProjectSetupContent() {
     let cancelled = false;
 
     async function resolveInitialProvider() {
-      setPendingAction("initial");
-      setIsRefreshingProvider(true);
+      dispatch(setRepoImportPendingAction("initial"));
+      dispatch(setRepoImportIsRefreshingProvider(true));
 
       const preferredProvider = readPreferredProvider() ?? provider;
       let nextStates = cloneProviderStates(createLoadingProviderStates());
+
+      dispatch(setRepoImportProviderStates(nextStates));
 
       for (const candidateProvider of createProviderOrder(preferredProvider)) {
         const nextState = await loadProviderState(candidateProvider, {
@@ -519,10 +551,12 @@ export function MonolithProjectSetupContent() {
           ...nextStates,
           [candidateProvider]: nextState,
         };
-        setProviderStates((current) => ({
-          ...current,
-          [candidateProvider]: nextState,
-        }));
+        dispatch(
+          updateRepoImportProviderState({
+            provider: candidateProvider,
+            nextState,
+          }),
+        );
 
         if (nextState.status === "ready" || nextState.status === "auto-connect") {
           break;
@@ -539,13 +573,13 @@ export function MonolithProjectSetupContent() {
         persistPreferredProvider(nextProvider);
       }
 
-      setProvider(nextProvider);
-      setProviderStates(nextStates);
+      dispatch(setRepoImportProvider(nextProvider));
+      dispatch(setRepoImportProviderStates(nextStates));
       persistImportCacheSnapshot(nextProvider, nextStates);
       skipNextSelectedRefreshRef.current = true;
-      setHasResolvedInitialProvider(true);
-      setIsRefreshingProvider(false);
-      setPendingAction(null);
+      dispatch(setRepoImportHasResolvedInitialProvider(true));
+      dispatch(setRepoImportIsRefreshingProvider(false));
+      dispatch(setRepoImportPendingAction(null));
     }
 
     void resolveInitialProvider();
@@ -553,22 +587,24 @@ export function MonolithProjectSetupContent() {
     return () => {
       cancelled = true;
     };
-  }, [hasResolvedInitialProvider, provider]);
+  }, [dispatch, hasResolvedInitialProvider, provider]);
 
   useEffect(() => {
     if (!providerCallbackErrorMessage) {
       return;
     }
 
-    setProviderStates((current) => ({
-      ...current,
-      [provider]: {
-        ...current[provider],
-        status: "error",
-        message: providerCallbackErrorMessage,
-        redirectUrl: null,
-      },
-    }));
+    dispatch(
+      updateRepoImportProviderState({
+        provider,
+        nextState: {
+          ...providerStatesRef.current[provider],
+          status: "error",
+          message: providerCallbackErrorMessage,
+          redirectUrl: null,
+        },
+      }),
+    );
 
     const nextSearchParams = new URLSearchParams(searchParams.toString());
     nextSearchParams.delete("error");
@@ -583,7 +619,7 @@ export function MonolithProjectSetupContent() {
       : pathname;
 
     router.replace(nextUrl, { scroll: false });
-  }, [pathname, provider, providerCallbackErrorMessage, router, searchParams]);
+  }, [dispatch, pathname, provider, providerCallbackErrorMessage, router, searchParams]);
 
   useEffect(() => {
     if (!hasResolvedInitialProvider) {
@@ -610,7 +646,7 @@ export function MonolithProjectSetupContent() {
     let cancelled = false;
 
     async function refreshSelectedProvider() {
-      setIsRefreshingProvider(true);
+      dispatch(setRepoImportIsRefreshingProvider(true));
 
       const nextState = await loadProviderState(provider, {
         limit: deferredSearchValue.length > 0 ? null : visibleLimit,
@@ -625,23 +661,27 @@ export function MonolithProjectSetupContent() {
         persistPreferredProvider(provider);
       }
 
-      setProviderStates((current) => {
-        const nextStates = {
-          ...current,
-          [provider]: nextState,
-        };
+      const nextStates = {
+        ...providerStatesRef.current,
+        [provider]: nextState,
+      };
 
-        if (
-          visibleLimit === initialRepositoryLimit
-          && deferredSearchValue.length === 0
-        ) {
-          persistImportCacheSnapshot(provider, nextStates);
-        }
+      dispatch(
+        updateRepoImportProviderState({
+          provider,
+          nextState,
+        }),
+      );
 
-        return nextStates;
-      });
-      setIsRefreshingProvider(false);
-      setPendingAction(null);
+      if (
+        visibleLimit === initialRepositoryLimit
+        && deferredSearchValue.length === 0
+      ) {
+        persistImportCacheSnapshot(provider, nextStates);
+      }
+
+      dispatch(setRepoImportIsRefreshingProvider(false));
+      dispatch(setRepoImportPendingAction(null));
     }
 
     void refreshSelectedProvider();
@@ -649,7 +689,7 @@ export function MonolithProjectSetupContent() {
     return () => {
       cancelled = true;
     };
-  }, [deferredSearchValue, hasResolvedInitialProvider, provider, visibleLimit]);
+  }, [deferredSearchValue, dispatch, hasResolvedInitialProvider, provider, visibleLimit]);
 
   useEffect(() => {
     if (!autoConnectProvider) {
@@ -679,15 +719,17 @@ export function MonolithProjectSetupContent() {
   async function handleConnectProvider() {
     persistPreferredProvider(provider);
     clearProviderImportRedirectCache(provider);
-    setProviderStates((current) => ({
-      ...current,
-      [provider]: {
-        ...current[provider],
-        status: "connecting",
-        message: null,
-        redirectUrl: null,
-      },
-    }));
+    dispatch(
+      updateRepoImportProviderState({
+        provider,
+        nextState: {
+          ...providerStatesRef.current[provider],
+          status: "connecting",
+          message: null,
+          redirectUrl: null,
+        },
+      }),
+    );
 
     try {
       const response = await fetch(`/api/git-integrations/${provider}`, {
@@ -701,15 +743,17 @@ export function MonolithProjectSetupContent() {
           `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
         );
 
-        setProviderStates((current) => ({
-          ...current,
-          [provider]: {
-            ...current[provider],
-            status: "error",
-            message,
-            redirectUrl: null,
-          },
-        }));
+        dispatch(
+          updateRepoImportProviderState({
+            provider,
+            nextState: {
+              ...providerStatesRef.current[provider],
+              status: "error",
+              message,
+              redirectUrl: null,
+            },
+          }),
+        );
         return;
       }
 
@@ -722,29 +766,33 @@ export function MonolithProjectSetupContent() {
           : "";
 
       if (!redirectUrl) {
-        setProviderStates((current) => ({
-          ...current,
-          [provider]: {
-            ...current[provider],
-            status: "error",
-            message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
-            redirectUrl: null,
-          },
-        }));
+        dispatch(
+          updateRepoImportProviderState({
+            provider,
+            nextState: {
+              ...providerStatesRef.current[provider],
+              status: "error",
+              message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
+              redirectUrl: null,
+            },
+          }),
+        );
         return;
       }
 
       window.location.assign(redirectUrl);
     } catch {
-      setProviderStates((current) => ({
-        ...current,
-        [provider]: {
-          ...current[provider],
-          status: "error",
-          message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
-          redirectUrl: null,
-        },
-      }));
+      dispatch(
+        updateRepoImportProviderState({
+          provider,
+          nextState: {
+            ...providerStatesRef.current[provider],
+            status: "error",
+            message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
+            redirectUrl: null,
+          },
+        }),
+      );
     }
   }
 
@@ -754,15 +802,15 @@ export function MonolithProjectSetupContent() {
     }
 
     persistPreferredProvider(nextProvider);
-    setPendingAction("provider");
-    setProvider(nextProvider);
-    setVisibleLimit(initialRepositoryLimit);
-    setSearchValue("");
-    setSelectedRepository(null);
+    dispatch(setRepoImportPendingAction("provider"));
+    dispatch(setRepoImportProvider(nextProvider));
+    dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
+    dispatch(setRepoImportSearchValue(""));
+    dispatch(setRepoImportSelectedRepository(null));
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
-    setSelectedRepository(repository);
+    dispatch(setRepoImportSelectedRepository(repository));
   }
 
   return (
@@ -1089,10 +1137,10 @@ export function MonolithProjectSetupContent() {
                 type="search"
                 value={searchValue}
                 onChange={(event) => {
-                  setPendingAction("search");
-                  setSearchValue(event.target.value);
+                  dispatch(setRepoImportPendingAction("search"));
+                  dispatch(setRepoImportSearchValue(event.target.value));
                   startTransition(() => {
-                    setVisibleLimit(initialRepositoryLimit);
+                    dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
                   });
                 }}
                 placeholder="Search repositories"
@@ -1451,10 +1499,10 @@ export function MonolithProjectSetupContent() {
                         if (deferredSearchValue.length > 0) {
                           skipNextSearchPaginationRefreshRef.current = true;
                         } else {
-                          setPendingAction("more");
+                          dispatch(setRepoImportPendingAction("more"));
                         }
                         startTransition(() => {
-                          setVisibleLimit((current) => current + repositoryLimitStep);
+                          dispatch(incrementRepoImportVisibleLimit(repositoryLimitStep));
                         });
                       }}
                       disabled={isLoadingMoreRepositories}

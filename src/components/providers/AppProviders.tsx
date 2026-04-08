@@ -1,0 +1,26 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { ThemeProvider } from "@/components/theme";
+import { ReduxProvider } from "@/store/provider";
+import type { AppLocale } from "@/types/i18n";
+import type { ThemeMode } from "@/types/theme";
+
+export function AppProviders({
+  children,
+  initialLocale,
+  initialTheme,
+}: {
+  children: ReactNode;
+  initialLocale: AppLocale;
+  initialTheme: ThemeMode;
+}) {
+  return (
+    <ReduxProvider>
+      <LocaleProvider initialLocale={initialLocale}>
+        <ThemeProvider initialTheme={initialTheme}>{children}</ThemeProvider>
+      </LocaleProvider>
+    </ReduxProvider>
+  );
+}

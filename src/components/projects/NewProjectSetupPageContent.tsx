@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,8 +8,26 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { MonolithProjectSetupContent } from "@/components/projects/MonolithProjectSetupContent";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
+import {
+  selectProjectSetupArchitecture,
+  selectProjectSetupDeployTarget,
+  selectProjectSetupDraftState,
+  selectProjectSetupEntrypoint,
+  selectProjectSetupProjectName,
+  selectProjectSetupRepository,
+} from "@/store/selectors/project-setup-selectors";
+import {
+  setProjectSetupArchitecture,
+  setProjectSetupDeployTarget,
+  setProjectSetupDraftState,
+  setProjectSetupEntrypoint,
+  setProjectSetupProjectName,
+  setProjectSetupRepository,
+} from "@/store/slices/project-setup-slice";
 import { fontWeights, typography } from "@/styles/typography";
 
 const inputStyle: CSSProperties = {
@@ -74,12 +92,17 @@ type NewProjectSetupPageContentProps = {
 export function NewProjectSetupPageContent({
   initialArchitecture = "microservice",
 }: NewProjectSetupPageContentProps) {
-  const [architecture, setArchitecture] = useState<ArchitectureId>(initialArchitecture);
-  const [projectName, setProjectName] = useState("");
-  const [repository, setRepository] = useState("");
-  const [deployTarget, setDeployTarget] = useState("Web application");
-  const [entrypoint, setEntrypoint] = useState("");
-  const [draftState, setDraftState] = useState<"idle" | "saved" | "prepared">("idle");
+  const dispatch = useAppDispatch();
+  const architecture = useAppSelector(selectProjectSetupArchitecture);
+  const projectName = useAppSelector(selectProjectSetupProjectName);
+  const repository = useAppSelector(selectProjectSetupRepository);
+  const deployTarget = useAppSelector(selectProjectSetupDeployTarget);
+  const entrypoint = useAppSelector(selectProjectSetupEntrypoint);
+  const draftState = useAppSelector(selectProjectSetupDraftState);
+
+  useEffect(() => {
+    dispatch(setProjectSetupArchitecture(initialArchitecture));
+  }, [dispatch, initialArchitecture]);
 
   const selectedArchitecture = useMemo(
     () => architectureOptions.find((option) => option.id === architecture) ?? architectureOptions[1],
@@ -313,7 +336,7 @@ export function NewProjectSetupPageContent({
                 <button
                   key={option.id}
                   type="button"
-                  onClick={() => setArchitecture(option.id)}
+                  onClick={() => dispatch(setProjectSetupArchitecture(option.id))}
                   style={{
                     display: "grid",
                     gap: 14,
@@ -474,7 +497,9 @@ export function NewProjectSetupPageContent({
                     type="text"
                     placeholder="shopping-pinkpink"
                     value={projectName}
-                    onChange={(event) => setProjectName(event.target.value)}
+                    onChange={(event) =>
+                      dispatch(setProjectSetupProjectName(event.target.value))
+                    }
                     style={inputStyle}
                   />
                 </Field>
@@ -487,7 +512,9 @@ export function NewProjectSetupPageContent({
                     type="text"
                     placeholder="eric/shopping-pinkpink"
                     value={repository}
-                    onChange={(event) => setRepository(event.target.value)}
+                    onChange={(event) =>
+                      dispatch(setProjectSetupRepository(event.target.value))
+                    }
                     style={inputStyle}
                   />
                 </Field>
@@ -495,7 +522,9 @@ export function NewProjectSetupPageContent({
                 <Field label="Deploy target">
                   <select
                     value={deployTarget}
-                    onChange={(event) => setDeployTarget(event.target.value)}
+                    onChange={(event) =>
+                      dispatch(setProjectSetupDeployTarget(event.target.value))
+                    }
                     style={inputStyle}
                   >
                     <option>Web application</option>
@@ -513,7 +542,9 @@ export function NewProjectSetupPageContent({
                     type="text"
                     placeholder="apps/web or Dockerfile"
                     value={entrypoint}
-                    onChange={(event) => setEntrypoint(event.target.value)}
+                    onChange={(event) =>
+                      dispatch(setProjectSetupEntrypoint(event.target.value))
+                    }
                     style={inputStyle}
                   />
                 </Field>
@@ -554,7 +585,7 @@ export function NewProjectSetupPageContent({
                 >
                   <button
                     type="button"
-                    onClick={() => setDraftState("saved")}
+                    onClick={() => dispatch(setProjectSetupDraftState("saved"))}
                     style={{
                       minHeight: 42,
                       padding: "0 16px",
@@ -571,7 +602,7 @@ export function NewProjectSetupPageContent({
                   <button
                     type="button"
                     disabled={!isReady}
-                    onClick={() => setDraftState("prepared")}
+                    onClick={() => dispatch(setProjectSetupDraftState("prepared"))}
                     style={{
                       minHeight: 42,
                       padding: "0 18px",

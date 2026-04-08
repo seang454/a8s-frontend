@@ -1,0 +1,15 @@
+import type { RootState } from "@/store";
+
+export const selectProjectSetupState = (state: RootState) => state.projectSetup;
+export const selectProjectSetupArchitecture = (state: RootState) =>
+  state.projectSetup.architecture;
+export const selectProjectSetupProjectName = (state: RootState) =>
+  state.projectSetup.projectName;
+export const selectProjectSetupRepository = (state: RootState) =>
+  state.projectSetup.repository;
+export const selectProjectSetupDeployTarget = (state: RootState) =>
+  state.projectSetup.deployTarget;
+export const selectProjectSetupEntrypoint = (state: RootState) =>
+  state.projectSetup.entrypoint;
+export const selectProjectSetupDraftState = (state: RootState) =>
+  state.projectSetup.draftState;

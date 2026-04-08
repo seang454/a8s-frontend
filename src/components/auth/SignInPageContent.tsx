@@ -5,9 +5,22 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, LockKeyhole, LogIn } from "lucide-react";
 import { useEffect, useRef, useTransition } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { signInWithKeycloak, authClient } from "@/lib/auth-client";
+import {
+  selectAuthUiErrorBanner,
+  selectAuthUiIsBusy,
+} from "@/store/selectors/auth-ui-selectors";
+import {
+  resetAuthUiState,
+  setAuthUiErrorBanner,
+  setAuthUiFlowStatus,
+  setAuthUiPostLoginSyncStatus,
+  setAuthUiRedirectTo,
+} from "@/store/slices/auth-ui-slice";
 import {
   brandColors,
   brandGradients,
@@ -17,6 +30,30 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 
+function resolveAuthErrorBanner(
+  error: string | null,
+  errorReason: string | null,
+  fallbackMessage: string,
+) {
+  if (errorReason === "authentication_expired") {
+    return "Your last Keycloak login attempt expired, so please try signing in again.";
+  }
+
+  if (errorReason === "keycloak_unreachable") {
+    return "A8S could not reach Keycloak in time, so please try signing in again in a moment.";
+  }
+
+  if (errorReason === "oauth_callback_failed") {
+    return "Keycloak sign-in did not finish cleanly, so please restart the login flow.";
+  }
+
+  if (error) {
+    return fallbackMessage;
+  }
+
+  return "If nothing happens after a moment, use the button below to restart the sign-in flow.";
+}
+
 export function SignInPageContent({
   initialRedirectTo = "/dashboard",
 }: {
@@ -24,6 +61,7 @@ export function SignInPageContent({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
   const { messages } = useSiteI18n();
   const { theme } = useTheme();
   const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -32,8 +70,43 @@ export function SignInPageContent({
   const error = searchParams.get("error");
   const errorReason = searchParams.get("reason");
   const isLightTheme = theme === "light";
-  const isBusy = sessionPending || isSigningIn;
+  const authErrorBanner = useAppSelector(selectAuthUiErrorBanner);
+  const reduxBusy = useAppSelector(selectAuthUiIsBusy);
+  const isBusy = sessionPending || isSigningIn || reduxBusy;
   const hasStartedSignInRef = useRef(false);
+
+  useEffect(() => {
+    dispatch(setAuthUiRedirectTo(redirectTo));
+  }, [dispatch, redirectTo]);
+
+  useEffect(() => {
+    if (sessionPending) {
+      dispatch(setAuthUiFlowStatus("checking-session"));
+      return;
+    }
+
+    if (session) {
+      dispatch(setAuthUiFlowStatus("authenticated"));
+      dispatch(setAuthUiPostLoginSyncStatus("ready"));
+      dispatch(setAuthUiErrorBanner(null));
+      return;
+    }
+
+    dispatch(setAuthUiPostLoginSyncStatus("idle"));
+    dispatch(setAuthUiFlowStatus(error ? "error" : "idle"));
+  }, [dispatch, error, session, sessionPending]);
+
+  useEffect(() => {
+    dispatch(
+      setAuthUiErrorBanner(
+        resolveAuthErrorBanner(
+          error,
+          errorReason,
+          messages.auth.errorMessage,
+        ),
+      ),
+    );
+  }, [dispatch, error, errorReason, messages.auth.errorMessage]);
 
   useEffect(() => {
     if (session) {
@@ -52,12 +125,20 @@ export function SignInPageContent({
 
     hasStartedSignInRef.current = true;
     startTransition(async () => {
+      dispatch(setAuthUiFlowStatus("signing-in"));
+      dispatch(setAuthUiErrorBanner(null));
       await signInWithKeycloak(redirectTo);
     });
-  }, [error, isSigningIn, redirectTo, session, sessionPending]);
+  }, [dispatch, error, isSigningIn, redirectTo, session, sessionPending]);
+
+  useEffect(() => () => {
+    dispatch(resetAuthUiState());
+  }, [dispatch]);
 
   const handleSignIn = () => {
     startTransition(async () => {
+      dispatch(setAuthUiFlowStatus("signing-in"));
+      dispatch(setAuthUiErrorBanner(null));
       await signInWithKeycloak(redirectTo);
     });
   };
@@ -144,16 +225,10 @@ export function SignInPageContent({
             ...typography.bodySm,
           }}
         >
-          {errorReason === "authentication_expired" ? (
-            "Your last Keycloak login attempt expired, so please try signing in again."
-          ) : errorReason === "keycloak_unreachable" ? (
-            "A8S could not reach Keycloak in time, so please try signing in again in a moment."
-          ) : errorReason === "oauth_callback_failed" ? (
-            "Keycloak sign-in did not finish cleanly, so please restart the login flow."
-          ) : error ? (
+          {error && !authErrorBanner ? (
             <LocalizedText text={messages.auth.errorMessage} />
           ) : (
-            "If nothing happens after a moment, use the button below to restart the sign-in flow."
+            authErrorBanner
           )}
         </div>
 
