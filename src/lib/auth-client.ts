@@ -9,14 +9,17 @@ export const authClient = createAuthClient({
 
 const repoProviderPreferenceStorageKey = "a8s-preferred-repo-provider";
 const repositoryPanelCacheStorageKey = "a8s-repository-panel-cache";
+const monolithImportCacheStorageKey = "a8s-monolith-import-cache";
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 const authStoragePrefixes = [
   "better-auth",
   `${repoProviderPreferenceStorageKey}:auto-connect:`,
+  `${repoProviderPreferenceStorageKey}:monolith-auto-connect:`,
 ];
 const authStorageKeys = [
   repoProviderPreferenceStorageKey,
   repositoryPanelCacheStorageKey,
+  monolithImportCacheStorageKey,
 ];
 
 function clearMatchingStorageEntries(storage: Storage | undefined) {
@@ -97,6 +100,17 @@ export async function signOutCompletely(redirectTo = "/home") {
   const safeRedirectPath = resolveLogoutRedirectPath(redirectTo);
 
   try {
+    if (typeof window !== "undefined") {
+      try {
+        await fetch("/api/auth/provider-cleanup", {
+          method: "POST",
+          credentials: "include",
+        });
+      } catch (error) {
+        console.error("Failed to clear linked provider accounts during sign out", error);
+      }
+    }
+
     await authClient.signOut();
   } catch (error) {
     console.error("Failed to clear Better Auth session during sign out", error);

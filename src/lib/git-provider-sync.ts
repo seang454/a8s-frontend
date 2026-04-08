@@ -164,4 +164,28 @@ export async function callBackendGitRepositories(
   };
 }
 
+export async function callBackendGitProviderDisconnect(
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+): Promise<BackendCallResult> {
+  const response = await fetch(buildBackendGitIntegrationUrl(provider), {
+    method: "DELETE",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+  const payload = await parseGitProviderPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractGitProviderErrorMessage(
+      payload,
+      `Failed to disconnect ${getGitProviderLabel(provider)}.`,
+    ),
+  };
+}
+
 export type { BackendCallResult, SupportedGitProvider };

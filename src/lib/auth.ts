@@ -75,7 +75,9 @@ function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
           clientId: authEnv.gitlabClientId,
           clientSecret: authEnv.gitlabClientSecret,
           issuer: authEnv.gitlabOAuthBaseUrl,
-          scope: ["read_user", "api"],
+          // GitLab's standard OAuth applications commonly rely on `api`.
+          // Better Auth's GitLab provider already adds `read_user` by default.
+          scope: ["api"],
         },
       }
       : {}),
@@ -350,6 +352,7 @@ function createAuth() {
       accountLinking: {
         enabled: true,
         allowDifferentEmails: true,
+        trustedProviders: ["github", "gitlab"],
       },
     },
     databaseHooks: {

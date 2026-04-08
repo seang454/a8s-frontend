@@ -146,6 +146,10 @@ export function SignInPageContent({
         >
           {errorReason === "authentication_expired" ? (
             "Your last Keycloak login attempt expired, so please try signing in again."
+          ) : errorReason === "keycloak_unreachable" ? (
+            "A8S could not reach Keycloak in time, so please try signing in again in a moment."
+          ) : errorReason === "oauth_callback_failed" ? (
+            "Keycloak sign-in did not finish cleanly, so please restart the login flow."
           ) : error ? (
             <LocalizedText text={messages.auth.errorMessage} />
           ) : (

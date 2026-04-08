@@ -263,6 +263,14 @@ function resolveProviderAccessTokenErrorState(
   };
 }
 
+function buildBrokeredProviderTokenUnavailableMessage(
+  provider: SupportedGitProvider,
+) {
+  const providerLabel = getGitProviderLabel(provider);
+
+  return `${providerLabel} login was detected, but Keycloak could not provide a reusable ${providerLabel} token right now. Sign out and sign in with ${providerLabel} again.`;
+}
+
 function shouldAttemptDirectProviderSync(
   status: number,
   message: string,
@@ -303,31 +311,41 @@ export async function GET(
   const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
     keycloakTokenResult.accessToken,
   );
+  const isBrokeredLoginForSelectedProvider =
+    brokeredProvider === normalizedProvider;
 
   try {
-    const repositoriesResult = await callBackendGitRepositories(
-      normalizedProvider,
-      keycloakTokenResult.accessToken,
-    );
-
-    if (repositoriesResult.response.ok) {
-      return listStateResponse(
-        shapeReadyRepositoriesResponse(
-          Array.isArray(repositoriesResult.payload)
-            ? repositoriesResult.payload
-            : [],
-          limit,
-          query,
-        ),
+    if (isBrokeredLoginForSelectedProvider) {
+      const repositoriesResult = await callBackendGitRepositories(
+        normalizedProvider,
+        keycloakTokenResult.accessToken,
       );
-    }
 
-    if (
-      !shouldAttemptDirectProviderSync(
-        repositoriesResult.response.status,
-        repositoriesResult.message,
-      )
-    ) {
+      if (repositoriesResult.response.ok) {
+        return listStateResponse(
+          shapeReadyRepositoriesResponse(
+            Array.isArray(repositoriesResult.payload)
+              ? repositoriesResult.payload
+              : [],
+            limit,
+            query,
+          ),
+        );
+      }
+
+      if (
+        shouldAttemptDirectProviderSync(
+          repositoriesResult.response.status,
+          repositoriesResult.message,
+        )
+      ) {
+        return listStateResponse({
+          status: "error",
+          repositories: [],
+          message: buildBrokeredProviderTokenUnavailableMessage(normalizedProvider),
+        });
+      }
+
       return listStateResponse({
         status: "error",
         repositories: [],
@@ -342,33 +360,6 @@ export async function GET(
     );
 
     if (!providerTokenResult.accessToken) {
-      if (
-        brokeredProvider === normalizedProvider
-        && providerIsConfigured(normalizedProvider)
-      ) {
-        const linkResponse = await createProviderLinkResponse(
-          request,
-          normalizedProvider,
-        );
-        const payload = await linkResponse.json().catch(() => null);
-        const redirectUrl =
-          payload
-          && typeof payload === "object"
-          && "url" in payload
-          && typeof payload.url === "string"
-            ? payload.url.trim()
-            : "";
-
-        if (linkResponse.ok && redirectUrl) {
-          return listStateResponse({
-            status: "auto-connect",
-            repositories: [],
-            message: `Connecting ${getGitProviderLabel(normalizedProvider)} automatically for this Keycloak social login.`,
-            redirectUrl,
-          });
-        }
-      }
-
       return listStateResponse(
         resolveProviderAccessTokenErrorState(
           normalizedProvider,

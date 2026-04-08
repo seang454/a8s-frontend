@@ -163,6 +163,21 @@ function clearProviderStateSnapshotCache() {
   }
 }
 
+function clearProviderConnectRedirectCache(provider: ProviderKey) {
+  clearProviderStateSnapshotCache();
+
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(
+    `${providerPreferenceStorageKey}:auto-connect:${provider}`,
+  );
+  window.sessionStorage.removeItem(
+    `${providerPreferenceStorageKey}:monolith-auto-connect:${provider}`,
+  );
+}
+
 function resolveCachedProviderStates() {
   if (inMemoryProviderStateSnapshot) {
     return {
@@ -448,7 +463,7 @@ export function RepositoryListPanel({
 
   async function handleConnectProvider(provider: ProviderKey) {
     persistPreferredProvider(provider);
-    clearProviderStateSnapshotCache();
+    clearProviderConnectRedirectCache(provider);
     setProviderStates((current) => ({
       ...current,
         [provider]: {

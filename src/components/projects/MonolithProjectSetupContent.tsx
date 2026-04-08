@@ -10,6 +10,11 @@ import {
 } from "react";
 import Link from "next/link";
 import {
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import {
   ArrowLeft,
   ArrowUpRight,
   Check,
@@ -256,6 +261,22 @@ function persistPreferredProvider(provider: ProviderKey) {
   window.localStorage.setItem(providerPreferenceStorageKey, provider);
 }
 
+function clearProviderImportRedirectCache(provider: ProviderKey) {
+  inMemoryImportCacheSnapshot = null;
+
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(importCacheStorageKey);
+  window.sessionStorage.removeItem(
+    `${providerPreferenceStorageKey}:monolith-auto-connect:${provider}`,
+  );
+  window.sessionStorage.removeItem(
+    `${providerPreferenceStorageKey}:auto-connect:${provider}`,
+  );
+}
+
 function resolveVisibleProvider(
   states: Record<ProviderKey, ProviderImportState>,
   fallbackProvider: ProviderKey,
@@ -281,7 +302,43 @@ function buildSelectionLabel(repository: RepositoryListItem) {
   return repository.fullName || repository.name;
 }
 
+function buildProviderCallbackErrorMessage(
+  provider: ProviderKey,
+  errorCode: string | null,
+  errorDescription: string | null,
+) {
+  const providerLabel = getRepositoryProviderLabel(provider);
+  const normalizedCode = errorCode?.trim().toLowerCase() || "";
+  const normalizedDescription = errorDescription?.trim();
+
+  if (!normalizedCode) {
+    return null;
+  }
+
+  switch (normalizedCode) {
+    case "unable_to_link_account":
+      return `${providerLabel} could not be linked to this app session. Please try connecting ${providerLabel} again.`;
+    case "email_doesn't_match":
+      return `${providerLabel} returned a different email than the current app session, so the account could not be linked.`;
+    case "account_already_linked_to_different_user":
+      return `${providerLabel} is already linked to a different app user in this local auth store.`;
+    case "email_not_found":
+      return `${providerLabel} did not return an email address for this account, so linking could not finish.`;
+    case "unable_to_get_user_info":
+      return `${providerLabel} authorization succeeded, but we could not load your provider profile to finish linking.`;
+    case "invalid_code":
+      return `${providerLabel} returned an authorization code that could not be validated. Please try connecting again.`;
+    default:
+      return normalizedDescription
+        ? `${providerLabel} could not be connected: ${normalizedDescription}`
+        : `${providerLabel} could not be connected right now.`;
+  }
+}
+
 export function MonolithProjectSetupContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [provider, setProvider] = useState<ProviderKey>(
     () => inMemoryImportCacheSnapshot?.provider ?? "github",
   );
@@ -303,7 +360,7 @@ export function MonolithProjectSetupContent() {
   const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
   const [selectedRepository, setSelectedRepository] = useState<RepositoryListItem | null>(null);
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
-  const skipNextSelectedRefreshRef = useRef(false);
+  const skipNextSelectedRefreshRef = useRef(Boolean(inMemoryImportCacheSnapshot));
   const skipNextSearchPaginationRefreshRef = useRef(false);
 
   const activeState = providerStates[provider];
@@ -398,6 +455,15 @@ export function MonolithProjectSetupContent() {
     boxSizing: "border-box" as const,
     overflow: "hidden",
   };
+  const providerCallbackErrorMessage = useMemo(
+    () =>
+      buildProviderCallbackErrorMessage(
+        provider,
+        searchParams.get("error"),
+        searchParams.get("error_description"),
+      ),
+    [provider, searchParams],
+  );
 
   useEffect(() => {
     if (!providerMenuOpen) {
@@ -488,6 +554,36 @@ export function MonolithProjectSetupContent() {
       cancelled = true;
     };
   }, [hasResolvedInitialProvider, provider]);
+
+  useEffect(() => {
+    if (!providerCallbackErrorMessage) {
+      return;
+    }
+
+    setProviderStates((current) => ({
+      ...current,
+      [provider]: {
+        ...current[provider],
+        status: "error",
+        message: providerCallbackErrorMessage,
+        redirectUrl: null,
+      },
+    }));
+
+    const nextSearchParams = new URLSearchParams(searchParams.toString());
+    nextSearchParams.delete("error");
+    nextSearchParams.delete("error_description");
+    nextSearchParams.delete("code");
+    nextSearchParams.delete("state");
+    nextSearchParams.delete("session_state");
+    nextSearchParams.delete("iss");
+
+    const nextUrl = nextSearchParams.toString()
+      ? `${pathname}?${nextSearchParams.toString()}`
+      : pathname;
+
+    router.replace(nextUrl, { scroll: false });
+  }, [pathname, provider, providerCallbackErrorMessage, router, searchParams]);
 
   useEffect(() => {
     if (!hasResolvedInitialProvider) {
@@ -582,6 +678,7 @@ export function MonolithProjectSetupContent() {
 
   async function handleConnectProvider() {
     persistPreferredProvider(provider);
+    clearProviderImportRedirectCache(provider);
     setProviderStates((current) => ({
       ...current,
       [provider]: {
