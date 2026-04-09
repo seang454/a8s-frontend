@@ -170,7 +170,7 @@ export function DeploymentCard({
               width={22}
               height={14}
               sizes="22px"
-              style={{ width: "22px", height: "14px", objectFit: "contain" }}
+              style={{ objectFit: "contain" }}
             />
           </span>
           <strong

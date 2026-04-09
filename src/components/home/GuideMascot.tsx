@@ -403,6 +403,7 @@ export function GuideMascot({
                   width={92}
                   height={92}
                   sizes="(max-width: 720px) 80px, (max-width: 1100px) 84px, 92px"
+                  priority
                   className="hero-avatar-horn"
                   draggable={false}
                   onError={() => setHornVisible(false)}

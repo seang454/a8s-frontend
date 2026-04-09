@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import {
+  Geist_Mono,
+  Koh_Santepheap,
+  Poppins,
+} from "next/font/google";
 import Script from "next/script";
 import { AppProviders } from "@/components/providers";
 import {
@@ -22,8 +27,27 @@ export const metadata: Metadata = {
   ...getBaseMetadata(),
 };
 
-const fontStylesheetHref =
-  "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Koh+Santepheap:wght@300;400;700;900&family=Geist+Mono:wght@100..900&display=swap";
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-poppins-next",
+  display: "swap",
+});
+
+const kohSantepheap = Koh_Santepheap({
+  subsets: ["khmer"],
+  weight: ["300", "400", "700", "900"],
+  variable: "--font-koh-santepheap-next",
+  display: "swap",
+  preload: false,
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono-next",
+  display: "swap",
+  preload: false,
+});
 
 export default async function RootLayout({
   children,
@@ -47,13 +71,8 @@ export default async function RootLayout({
       data-locale={initialLocale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className="h-full antialiased"
+      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={fontStylesheetHref} />
-      </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         {googleAnalyticsId ? (
           <>

@@ -44,7 +44,7 @@ export function ProjectDetailHeader({
             width={24}
             height={16}
             sizes="24px"
-            style={{ width: "24px", height: "16px", objectFit: "contain" }}
+            style={{ objectFit: "contain" }}
           />
         </span>
         <Link

@@ -34,9 +34,9 @@
   --radius-xl: 24px;
   --radius-2xl: 28px;
   --radius-pill: 999px;
-  --font-poppins: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-koh-santepheap: "Koh Santepheap", "Noto Sans Khmer", var(--font-poppins);
-  --font-geist-mono: "Geist Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-poppins: var(--font-poppins-next, "Poppins"), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-koh-santepheap: var(--font-koh-santepheap-next, "Koh Santepheap"), "Noto Sans Khmer", var(--font-poppins);
+  --font-geist-mono: var(--font-geist-mono-next, "Geist Mono"), "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-body-latin: var(--font-poppins);
   --font-body-khmer: var(--font-koh-santepheap), var(--font-poppins);
   --font-body: var(--font-body-latin);

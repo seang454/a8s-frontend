@@ -247,13 +247,12 @@ function getDashboardPageMeta(pathname: string) {
 }
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
-  const livePathname = usePathname();
+  const pathname = usePathname() ?? "";
   const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const sidebarCollapsed = useAppSelector(selectSidebarCollapsed);
-  const [pathname, setPathname] = useState("");
   const [viewportWidth, setViewportWidth] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [brandHovered, setBrandHovered] = useState(false);
@@ -267,15 +266,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [isSigningOut, startSignOutTransition] = useTransition();
 
   useEffect(() => {
-    setPathname(livePathname);
-  }, [livePathname]);
-
-  useEffect(() => {
     const syncViewport = () => {
       const nextWidth = window.innerWidth;
-      setViewportWidth(nextWidth);
+      setViewportWidth((currentWidth) => (currentWidth === nextWidth ? currentWidth : nextWidth));
 
-      if (nextWidth < 860) {
+      if (nextWidth < 860 && !sidebarCollapsed) {
         dispatch(setSidebarCollapsed(true));
       }
     };
@@ -286,7 +281,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     return () => {
       window.removeEventListener("resize", syncViewport);
     };
-  }, [dispatch]);
+  }, [dispatch, sidebarCollapsed]);
 
   useEffect(() => {
     if (!accountMenuOpen) {
@@ -601,13 +596,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 alt="A8S logo"
                 width={isCompactSidebar ? 52 : 76}
                 height={isCompactSidebar ? 24 : 34}
+                sizes={isCompactSidebar ? "52px" : "76px"}
+                priority
                 unoptimized
                 style={{
                   display: "block",
-                  width: isCompactSidebar ? 52 : 76,
                   height: "auto",
                   objectFit: "contain",
-                  transition: "width 220ms ease",
                 }}
               />
               {showBrandText ? (
@@ -703,7 +698,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   width={24}
                   height={16}
                   sizes="24px"
-                  style={{ width: "24px", height: "16px", objectFit: "contain" }}
+                  style={{ objectFit: "contain" }}
                 />
               </span>
               {showSidebarLabels ? (

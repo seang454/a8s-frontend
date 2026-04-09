@@ -142,13 +142,6 @@ jobs:
               -v autonomous-frontend-auth:/app/.local \
               alpine sh -lc 'mkdir -p /app/.local && chmod -R 0777 /app/.local'
 
-            echo "=== Running Better Auth migrations ==="
-            docker run --rm \
-              -v autonomous-frontend-auth:/app/.local \
-              --env-file /tmp/autonomous-frontend.env \
-              "${IMAGE_TAG}" \
-              sh -lc "./node_modules/.bin/better-auth migrate --config auth-cli.ts -y"
-
             echo "=== Deploying container ==="
             docker stop autonomous-frontend 2>/dev/null || true
             docker rm autonomous-frontend 2>/dev/null || true
