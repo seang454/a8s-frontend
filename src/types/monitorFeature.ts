@@ -22,6 +22,35 @@ type MonitorFeatureTestingAuditKey =
   | "testing"
   | "audit";
 
+type MonitorFeaturePreviewSignalCardPosition =
+  | "leftTop"
+  | "leftMiddle"
+  | "leftBottom";
+
+type MonitorFeaturePreviewSignalCard = {
+  key: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  accent: string;
+  points: number[];
+  position: MonitorFeaturePreviewSignalCardPosition;
+};
+
+type MonitorFeaturePreviewAlertStatus = "warning" | "resolved";
+
+type MonitorFeaturePreviewAlertItem = {
+  key: string;
+  title: string;
+  status: MonitorFeaturePreviewAlertStatus;
+  statusLabel: string;
+  time: string;
+  detail: string;
+  accent: string;
+};
+
+type MonitorFeaturePreviewUptimeRow = readonly [string, string, string];
+
 type MonitorFeatureHeroCopy = {
   titleLineOne: string;
   titleLineTwo: string;
@@ -131,6 +160,11 @@ export type {
   MonitorFeaturePillarKey,
   MonitorFeaturePillarsCopy,
   MonitorFeaturePreviewCopy,
+  MonitorFeaturePreviewAlertItem,
+  MonitorFeaturePreviewAlertStatus,
+  MonitorFeaturePreviewSignalCard,
+  MonitorFeaturePreviewSignalCardPosition,
+  MonitorFeaturePreviewUptimeRow,
   MonitorFeatureTestingAuditCopy,
   MonitorFeatureTestingAuditItemCopy,
   MonitorFeatureTestingAuditKey,

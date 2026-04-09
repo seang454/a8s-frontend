@@ -1,29 +1,48 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import {
+  buildContentSecurityPolicy,
+} from "@/lib/csp";
+
+const PROTECTED_PATH_PREFIXES = [
+  "/dashboard",
+  "/project",
+  "/deployments",
+  "/profile",
+  "/settings",
+] as const;
+
+function isProtectedPath(pathname: string) {
+  return PROTECTED_PATH_PREFIXES.some((prefix) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 export function proxy(request: NextRequest) {
-  const sessionCookie = getSessionCookie(request);
+  const csp = buildContentSecurityPolicy();
 
-  if (!sessionCookie) {
+  if (isProtectedPath(request.nextUrl.pathname) && !getSessionCookie(request)) {
     const signInUrl = new URL("/sign-in", request.url);
     signInUrl.searchParams.set(
       "redirectTo",
       `${request.nextUrl.pathname}${request.nextUrl.search}`,
     );
 
-    return NextResponse.redirect(signInUrl);
+    const response = NextResponse.redirect(signInUrl);
+    response.headers.set("Content-Security-Policy", csp);
+
+    return response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  response.headers.set("Content-Security-Policy", csp);
+
+  return response;
 }
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/project/:path*",
-    "/deployments/:path*",
-    "/profile/:path*",
-    "/settings/:path*",
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.[^/]+$).*)",
   ],
 };

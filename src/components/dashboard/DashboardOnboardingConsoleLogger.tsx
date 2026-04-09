@@ -29,6 +29,10 @@ export function DashboardOnboardingConsoleLogger({
 
     let cancelled = false;
 
+    function isTransientOnboardingIssue(message: string) {
+      return /failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server|failed to fetch|load failed|networkerror/i.test(message);
+    }
+
     async function refreshOnboarding() {
       try {
         const onboardingResult = await callBackendKeycloakOnboarding(
@@ -69,7 +73,7 @@ export function DashboardOnboardingConsoleLogger({
           return;
         }
 
-        if (/failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server/i.test(onboardingResult.message)) {
+        if (isTransientOnboardingIssue(onboardingResult.message)) {
           console.warn(`${prefix} waiting: ${onboardingResult.message}`);
           return;
         }
@@ -85,7 +89,7 @@ export function DashboardOnboardingConsoleLogger({
             ? error.message
             : `Failed to refresh backend onboarding for Keycloak user '${resolvedKeycloakUserId}'.`;
 
-        if (/failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server/i.test(errorMessage)) {
+        if (isTransientOnboardingIssue(errorMessage)) {
           console.warn(`${prefix} waiting: ${errorMessage}`);
           return;
         }

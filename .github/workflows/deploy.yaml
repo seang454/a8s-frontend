@@ -7,6 +7,7 @@ on:
 
 env:
   DOMAIN: a8s.cambostack.app
+  CDN_DOMAIN: cdn.cambostack.app
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
@@ -111,6 +112,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
           DOMAIN_NAME: ${{ env.DOMAIN }}
+          CDN_DOMAIN: ${{ env.CDN_DOMAIN }}
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         with:
           host: ${{ secrets.VM_HOST }}
@@ -119,7 +121,7 @@ jobs:
           timeout: 300s
           command_timeout: 10m
           script_stop: true
-          envs: IMAGE_TAG,DOMAIN_NAME,ENV_PRODUCTION
+          envs: IMAGE_TAG,DOMAIN_NAME,CDN_DOMAIN,ENV_PRODUCTION
           script: |
             set -euo pipefail
 
@@ -167,7 +169,7 @@ jobs:
             printf '%s\n' \
             "server {" \
             "    listen 80;" \
-            "    server_name ${DOMAIN_NAME};" \
+            "    server_name ${DOMAIN_NAME} ${CDN_DOMAIN};" \
             "" \
             "    location / {" \
             "        proxy_pass http://127.0.0.1:3000;" \
@@ -198,9 +200,20 @@ jobs:
             sudo systemctl reload nginx
 
             echo "=== SSL configuration ==="
-            if [ ! -d "/etc/letsencrypt/live/${DOMAIN_NAME}" ]; then
+            if sudo certbot certificates --cert-name "${DOMAIN_NAME}" >/dev/null 2>&1; then
+              sudo certbot --nginx \
+                --cert-name "${DOMAIN_NAME}" \
+                -d "${DOMAIN_NAME}" \
+                -d "${CDN_DOMAIN}" \
+                --non-interactive \
+                --agree-tos \
+                -m admin@cambostack.app \
+                --redirect \
+                --expand
+            else
               sudo certbot --nginx \
                 -d "${DOMAIN_NAME}" \
+                -d "${CDN_DOMAIN}" \
                 --non-interactive \
                 --agree-tos \
                 -m admin@cambostack.app \

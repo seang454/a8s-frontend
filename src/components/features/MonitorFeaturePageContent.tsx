@@ -26,6 +26,9 @@ import {
   monitorFeaturePrimaryChartSeries,
   monitorFeatureSecondaryChartSeries,
   monitorFeatureTestingAuditMeta,
+  monitorPreviewAlertItems,
+  monitorPreviewSignalCards,
+  monitorPreviewUptimeRows,
 } from "@/data/monitorFeatureData";
 import { useInView } from "@/hooks/useInView";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
@@ -81,67 +84,6 @@ const testingAuditIconMap: Record<MonitorFeatureTestingAuditKey, LucideIcon> = {
   testing: FlaskConical,
   audit: ScrollText,
 };
-
-const monitorPreviewSignalCards = [
-  {
-    key: "cpu",
-    title: "CPU Usage",
-    subtitle: "api-gateway",
-    badge: "68%",
-    accent: "#f7b731",
-    points: [24, 28, 29, 32, 34, 33, 36, 35, 38, 36, 37, 40],
-    position: "leftTop",
-  },
-  {
-    key: "memory",
-    title: "Memory",
-    subtitle: "api-gateway",
-    badge: "54%",
-    accent: "#60a5fa",
-    points: [34, 30, 27, 28, 26, 29, 24, 27, 26, 28, 33, 30],
-    position: "leftMiddle",
-  },
-  {
-    key: "requests",
-    title: "Request Rate",
-    subtitle: "all services",
-    badge: "8,420 rps",
-    accent: "#7ee081",
-    points: [40, 36, 39, 37, 42, 38, 40, 35, 36, 34, 28, 31],
-    position: "leftBottom",
-  },
-] as const;
-
-const monitorPreviewAlertItems = [
-  {
-    key: "breach",
-    title: "Webhook Latency SLO Breach",
-    status: "warning",
-    statusLabel: "warning",
-    time: "1h 12m ago",
-    detail: "P99 2,400ms — exceeds 500ms threshold · payments · iad region",
-    accent: "#f5b31d",
-  },
-  {
-    key: "resolved",
-    title: "Disk Alert Resolved",
-    status: "resolved",
-    statusLabel: "resolved",
-    time: "5h ago",
-    detail: "Disk usage returned to 42% after log rotation · payments · sin",
-    accent: "#4ade80",
-  },
-] as const;
-
-const monitorPreviewUptimeRows = [
-  ["api-gateway", "99.99%", "#4ade80"],
-  ["frontend", "100%", "#4ade80"],
-  ["auth-service", "99.98%", "#4ade80"],
-  ["payments", "98.2%", "#f7b731"],
-  ["analytics", "99.95%", "#4ade80"],
-  ["admin", "0%", "#fb7185"],
-  ["email", "99.99%", "#4ade80"],
-] as const;
 
 function buildLinePath(points: readonly number[], width: number, height: number, padding = 10) {
   const min = Math.min(...points);
@@ -1135,7 +1077,7 @@ function MonitorLogWindow({
   );
 }
 
-export function MonitorFeaturePageContent() {
+function MonitorFeaturePageContent() {
   const { monitorFeature } = useMonitorFeatureI18n();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
@@ -1991,3 +1933,5 @@ export function MonitorFeaturePageContent() {
     </main>
   );
 }
+
+export { MonitorFeaturePageContent };

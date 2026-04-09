@@ -1,36 +1,13 @@
 import Link from "next/link";
 import { GuideMascot } from "@/components/home";
 import { GuideMascotStyles } from "@/components/GuideMascotStyles";
+import {
+  notFoundOrbitDots,
+  notFoundSignalNotes,
+  primaryNotFoundLinks,
+} from "@/data/notFoundData";
 
-const primaryLinks = [
-  { href: "/home", label: "Return Home" },
-  { href: "/features/deployment-features", label: "Explore Features" },
-];
-
-const signalNotes = [
-  {
-    style: { top: "12%", left: "18%" },
-    text: "Autonomous / A8S / lost-route / signal drift",
-  },
-  {
-    style: { top: "18%", right: "14%" },
-    text: "ERR-404 // page_not_found",
-  },
-  {
-    style: { bottom: "18%", left: "22%" },
-    text: "Last stable waypoint: /home",
-  },
-];
-
-const orbitDots = [
-  { top: "18%", left: "30%" },
-  { top: "31%", right: "18%" },
-  { top: "63%", left: "22%" },
-  { top: "74%", right: "29%" },
-  { top: "48%", left: "12%" },
-];
-
-export default function NotFound() {
+function NotFound() {
   return (
     <>
       <GuideMascotStyles />
@@ -559,7 +536,7 @@ export default function NotFound() {
       `}</style>
 
       <main className="not-found-cosmos">
-        {signalNotes.map((note) => (
+          {notFoundSignalNotes.map((note) => (
           <span
             key={note.text}
             className="not-found-note"
@@ -570,7 +547,7 @@ export default function NotFound() {
           </span>
         ))}
 
-        {orbitDots.map((dot, index) => (
+          {notFoundOrbitDots.map((dot, index) => (
           <span
             key={`${dot.top}-${dot.left ?? dot.right}-${index}`}
             className="not-found-orbit-dot"
@@ -605,7 +582,7 @@ export default function NotFound() {
             </div>
 
             <div className="not-found-actions">
-              {primaryLinks.map((link, index) => (
+            {primaryNotFoundLinks.map((link, index) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -625,3 +602,5 @@ export default function NotFound() {
     </>
   );
 }
+
+export default NotFound;

@@ -167,8 +167,19 @@ export async function callBackendGitRepositories(
 export async function callBackendGitRepositoryState(
   provider: SupportedGitProvider,
   keycloakAccessToken: string,
+  limit?: number | null,
+  query?: string,
 ): Promise<BackendCallResult> {
-  const response = await fetch(buildBackendGitIntegrationUrl(provider, "/state"), {
+  const queryParams = new URLSearchParams();
+  if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) {
+    queryParams.set("limit", String(limit));
+  }
+  if (typeof query === "string" && query.trim().length > 0) {
+    queryParams.set("query", query.trim());
+  }
+
+  const suffix = queryParams.size > 0 ? `/state?${queryParams.toString()}` : "/state";
+  const response = await fetch(buildBackendGitIntegrationUrl(provider, suffix), {
     method: "GET",
     headers: {
       Accept: "application/json",

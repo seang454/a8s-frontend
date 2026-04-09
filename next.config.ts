@@ -1,13 +1,5 @@
 import type { NextConfig } from "next";
 
-const rawAssetPrefix =
-  process.env.NEXT_PUBLIC_PUBLIC_ASSET_PREFIX?.trim()
-  || process.env.NEXT_PUBLIC_ASSET_PREFIX?.trim()
-  || process.env.PUBLIC_ASSET_PREFIX?.trim()
-  || process.env.ASSET_PREFIX?.trim()
-  || "";
-const assetPrefix = rawAssetPrefix.replace(/\/+$/, "");
-const assetPrefixUrl = assetPrefix ? new URL(assetPrefix) : null;
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -28,22 +20,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: "standalone",
   compress: true,
-  assetPrefix: process.env.NODE_ENV === "development" || !assetPrefix
-    ? undefined
-    : assetPrefix,
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,
-    remotePatterns: assetPrefixUrl
-      ? [
-          {
-            protocol: assetPrefixUrl.protocol.replace(":", "") as "http" | "https",
-            hostname: assetPrefixUrl.hostname,
-            port: assetPrefixUrl.port,
-            pathname: "/**",
-          },
-        ]
-      : undefined,
   },
   async redirects() {
     return [

@@ -3,6 +3,17 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { poweredTechStack, techStack } from "../../data/homeData";
+import {
+  poweredBoardCircuitNodes,
+  poweredBoardCircuitPaths,
+  poweredBoardCompactMobileCircuitNodes,
+  poweredBoardCompactMobileCircuitPaths,
+  poweredBoardCompactPhoneCircuitNodes,
+  poweredBoardCompactPhoneCircuitPaths,
+  poweredBoardCompactTabletCircuitNodes,
+  poweredBoardCompactTabletCircuitPaths,
+  serviceCardMeta,
+} from "@/data/home/homeVisualData";
 import { useInView } from "../../hooks/useInView";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
@@ -20,23 +31,11 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
-
-type PoweredCircuitPath = {
-  d: string;
-  baseStroke: string;
-  baseWidth: number;
-  activeWidth: number;
-  delay: string;
-  activeStroke?: string;
-  accent?: "primary" | "secondary" | "neutral";
-};
-
-type PoweredCircuitNode = {
-  x: number;
-  y: number;
-  fill: string;
-  delay: string;
-};
+import type {
+  PoweredCircuitNode,
+  PoweredCircuitPath,
+  ServiceVisualVariant,
+} from "@/types/homeVisual";
 
 function getPoweredCircuitStroke(path: PoweredCircuitPath) {
   return (
@@ -64,340 +63,6 @@ function getPoweredCircuitSparkStroke(path: PoweredCircuitPath) {
       ? "rgba(255, 246, 238, 0.98)"
       : withThemeOpacity("text", 0.96);
 }
-
-const poweredBoardCircuitPaths = [
-  {
-    d: "M600 84 V126 H165 V196",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0s, 0s",
-  },
-  {
-    d: "M600 84 V126 H600 V196",
-    accent: "neutral",
-    baseStroke: "rgba(255,255,255,0.09)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.24s, 0.12s",
-  },
-  {
-    d: "M600 84 V126 H1035 V196",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2.2,
-    delay: "0.4s, 0.2s",
-  },
-  {
-    d: "M600 84 V306 H140 V390",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.56s, 0.28s",
-  },
-  {
-    d: "M600 84 V306 H430 V390",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.76s, 0.38s",
-  },
-  {
-    d: "M600 84 V306 H725 V390",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.98s, 0.49s",
-  },
-  {
-    d: "M600 84 V306 H1055 V390",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.18s, 0.59s",
-  },
-] as const;
-
-const poweredBoardCircuitNodes = [
-  [600, 84],
-  [165, 196],
-  [600, 196],
-  [1035, 196],
-  [140, 390],
-  [430, 390],
-  [725, 390],
-  [1055, 390],
-] as const;
-
-const poweredBoardCompactTabletCircuitPaths = [
-  {
-    d: "M600 88 V204",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0s, 0s",
-  },
-  {
-    d: "M600 204 H200 V330",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.18s, 0.08s",
-  },
-  {
-    d: "M600 204 H600 V330",
-    accent: "neutral",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.3s, 0.14s",
-  },
-  {
-    d: "M600 204 H1000 V330",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0.42s, 0.2s",
-  },
-  {
-    d: "M600 204 V534",
-    accent: "neutral",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.56s, 0.28s",
-  },
-  {
-    d: "M600 534 H200",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.72s, 0.36s",
-  },
-  {
-    d: "M600 534 H600",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.86s, 0.42s",
-  },
-  {
-    d: "M600 534 H1000",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1s, 0.5s",
-  },
-  {
-    d: "M600 534 V710",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.14s, 0.56s",
-  },
-] as const;
-
-const poweredBoardCompactTabletCircuitNodes = [
-  [600, 88],
-  [600, 204],
-  [200, 330],
-  [600, 330],
-  [1000, 330],
-  [600, 534],
-  [200, 534],
-  [600, 534],
-  [1000, 534],
-  [600, 710],
-] as const;
-
-const poweredBoardCompactMobileCircuitPaths = [
-  {
-    d: "M500 92 V216",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0s, 0s",
-  },
-  {
-    d: "M500 216 H248 V352",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.16s, 0.08s",
-  },
-  {
-    d: "M500 216 H752 V352",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0.3s, 0.14s",
-  },
-  {
-    d: "M500 216 V560",
-    accent: "neutral",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.46s, 0.22s",
-  },
-  {
-    d: "M500 560 H248",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.62s, 0.3s",
-  },
-  {
-    d: "M500 560 H752",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.78s, 0.38s",
-  },
-  {
-    d: "M500 560 V902",
-    accent: "neutral",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.96s, 0.48s",
-  },
-  {
-    d: "M500 902 H248",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.12s, 0.56s",
-  },
-  {
-    d: "M500 902 H752",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.26s, 0.62s",
-  },
-  {
-    d: "M500 902 V1088",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.42s, 0.7s",
-  },
-] as const;
-
-const poweredBoardCompactMobileCircuitNodes = [
-  [500, 92],
-  [500, 216],
-  [248, 352],
-  [752, 352],
-  [500, 560],
-  [248, 560],
-  [752, 560],
-  [500, 902],
-  [248, 902],
-  [752, 902],
-  [500, 1088],
-] as const;
-
-const poweredBoardCompactPhoneCircuitPaths = [
-  {
-    d: "M500 88 V180 H210 V1200",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.08)",
-    baseWidth: 2,
-    activeWidth: 2.1,
-    delay: "0s, 0s",
-  },
-  {
-    d: "M210 248 H128",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.18s, 0.08s",
-  },
-  {
-    d: "M210 396 H128",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.07)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.32s, 0.14s",
-  },
-  {
-    d: "M210 544 H128",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.48s, 0.22s",
-  },
-  {
-    d: "M210 692 H128",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.06)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.64s, 0.3s",
-  },
-  {
-    d: "M210 840 H128",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.8s, 0.38s",
-  },
-  {
-    d: "M210 988 H128",
-    accent: "secondary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "0.96s, 0.46s",
-  },
-  {
-    d: "M210 1136 H128",
-    accent: "primary",
-    baseStroke: "rgba(255,255,255,0.05)",
-    baseWidth: 2,
-    activeWidth: 2,
-    delay: "1.12s, 0.54s",
-  },
-] as const;
-
-const poweredBoardCompactPhoneCircuitNodes = [
-  [500, 88],
-  [210, 180],
-  [210, 248],
-  [210, 396],
-  [210, 544],
-  [210, 692],
-  [210, 840],
-  [210, 988],
-  [210, 1136],
-] as const;
 
 function roundCircuitPoint(value: number) {
   return Number(value.toFixed(1));
@@ -551,35 +216,6 @@ function buildPoweredCircuitLayout({
     nodes,
   };
 }
-
-type ServiceVisualVariant = "stack" | "flow" | "observability" | "shield";
-
-const serviceCardMeta = [
-  {
-    key: "platformSetup",
-    accent: "#7c8cff",
-    variant: "stack",
-  },
-  {
-    key: "pipelineAutomation",
-    accent: brandColors.primary,
-    variant: "flow",
-  },
-  {
-    key: "observability",
-    accent: "#60a5fa",
-    variant: "observability",
-  },
-  {
-    key: "recoverySupport",
-    accent: "#a78bfa",
-    variant: "shield",
-  },
-] as const satisfies readonly {
-  key: "platformSetup" | "pipelineAutomation" | "observability" | "recoverySupport";
-  accent: string;
-  variant: ServiceVisualVariant;
-}[];
 
 function TechServiceVisual({
   accent,
@@ -1157,7 +793,7 @@ function TechStackMark({
   );
 }
 
-export function TechStack({
+function TechStack({
   servicesAnchorRef,
 }: {
   servicesAnchorRef?: (node: HTMLDivElement | null) => void;
@@ -2944,3 +2580,5 @@ export function TechStack({
     </section>
   );
 }
+
+export { TechStack };

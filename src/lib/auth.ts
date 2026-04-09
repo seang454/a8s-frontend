@@ -195,7 +195,7 @@ function resolveBrokeredProviderFromKeycloakToken(token: string) {
   return null;
 }
 
-export async function findFreshestProviderAccountId(
+async function findFreshestProviderAccount(
   userId: string | null | undefined,
   providerId: string,
 ) {
@@ -214,7 +214,87 @@ export async function findFreshestProviderAccountId(
       return rightUpdatedAt - leftUpdatedAt;
     });
 
-  return matchingAccounts[0]?.accountId ?? null;
+  return matchingAccounts[0] ?? null;
+}
+
+export async function findFreshestProviderAccountId(
+  userId: string | null | undefined,
+  providerId: string,
+) {
+  const account = await findFreshestProviderAccount(userId, providerId);
+  return account?.accountId ?? null;
+}
+
+async function decryptStoredAccountToken(
+  encryptedToken: string | null | undefined,
+  context: Parameters<typeof decryptOAuthToken>[1],
+) {
+  if (!encryptedToken) {
+    return "";
+  }
+
+  try {
+    return await decryptOAuthToken(
+      encryptedToken,
+      context,
+    );
+  } catch {
+    return "";
+  }
+}
+
+export async function resolveBrokeredProviderFromSession(
+  headers: Headers,
+  userId?: string | null,
+) {
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
+
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({
+      headers,
+    });
+
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
+  const fallbackAccount = await findFreshestProviderAccount(
+    resolvedUserId,
+    "keycloak",
+  );
+
+  if (!fallbackAccount) {
+    return null;
+  }
+
+  const authContext = await auth.$context;
+  const decryptedAccessToken = await decryptStoredAccountToken(
+    fallbackAccount.accessToken,
+    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+  );
+
+  if (decryptedAccessToken) {
+    const resolvedProvider = resolveBrokeredProviderFromKeycloakToken(
+      decryptedAccessToken,
+    );
+
+    if (resolvedProvider) {
+      return resolvedProvider;
+    }
+  }
+
+  const decryptedIdToken = await decryptStoredAccountToken(
+    fallbackAccount.idToken,
+    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+  );
+
+  if (!decryptedIdToken) {
+    return null;
+  }
+
+  return resolveBrokeredProviderFromKeycloakToken(
+    decryptedIdToken,
+  );
 }
 
 export async function resolveFreshOAuthAccessToken(
@@ -749,14 +829,14 @@ function createAuth() {
         maxAge: 60,
       },
     },
-    account: {
-      encryptOAuthTokens: true,
-      accountLinking: {
-        enabled: true,
-        allowDifferentEmails: true,
-        trustedProviders: ["github", "gitlab"],
+      account: {
+        encryptOAuthTokens: true,
+        accountLinking: {
+          enabled: true,
+          allowDifferentEmails: false,
+          trustedProviders: ["github", "gitlab"],
+        },
       },
-    },
     databaseHooks: {
       account: {
         create: {

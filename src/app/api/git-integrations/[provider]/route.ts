@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import {
   getAuth,
+  resolveBrokeredProviderFromSession,
   resolveFreshOAuthAccessToken,
   resolveLinkedGitProvidersForSession,
 } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
+  buildGitConnectRequiredMessage,
   buildGitProviderNotConfiguredMessage,
-  callBackendGitRepositories,
   callBackendGitRepositoryState,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
@@ -150,23 +151,6 @@ function shapeReadyRepositoriesResponse(
     totalCount,
     hasMore,
   };
-}
-
-function extractRepositoryArray(payload: unknown) {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
-
-  if (
-    payload
-    && typeof payload === "object"
-    && "repositories" in payload
-    && Array.isArray(payload.repositories)
-  ) {
-    return payload.repositories;
-  }
-
-  return null;
 }
 
 function cleanRedirectUrl(value: string) {
@@ -478,13 +462,27 @@ export async function GET(
       }
     }
 
+    const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
+      request.headers,
+    );
+
+    if (storedBrokeredProvider === normalizedProvider) {
+      return listStateResponse(
+        await resolveAutoConnectState(request, normalizedProvider),
+      );
+    }
+
     return listStateResponse({
-      status: "error",
+      status: providerIsConfigured(normalizedProvider)
+        ? "connect-required"
+        : "error",
       repositories: [],
-      message: extractGitProviderErrorMessage(
-        keycloakTokenResult.payload,
-        `Your app login to Keycloak is no longer active, and a valid ${getGitProviderLabel(normalizedProvider)} token is not available in the current app session.`,
-      ),
+      message: providerIsConfigured(normalizedProvider)
+        ? buildGitConnectRequiredMessage(normalizedProvider)
+        : extractGitProviderErrorMessage(
+          keycloakTokenResult.payload,
+          `Your app login to Keycloak is no longer active, and a valid ${getGitProviderLabel(normalizedProvider)} token is not available in the current app session.`,
+        ),
     });
   }
 
@@ -492,6 +490,8 @@ export async function GET(
     const repositoriesResult = await callBackendGitRepositoryState(
       normalizedProvider,
       keycloakTokenResult.accessToken,
+      limit,
+      query,
     );
 
     if (
@@ -505,38 +505,13 @@ export async function GET(
       const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
 
       if (repositoryState.status === "ready") {
-        let repositories = repositoryState.repositories;
-        let totalCount = repositoryState.totalCount;
-        let hasMore = repositoryState.hasMore;
-
-        const backendIndicatesMoreRepositories =
-          Boolean(repositoryState.hasMore)
-          || (
-            typeof repositoryState.totalCount === "number"
-            && repositoryState.totalCount > repositoryState.repositories.length
-          );
-
-        if (backendIndicatesMoreRepositories) {
-          const fullRepositoriesResult = await callBackendGitRepositories(
-            normalizedProvider,
-            keycloakTokenResult.accessToken,
-          );
-          const fullRepositories = extractRepositoryArray(fullRepositoriesResult.payload);
-
-          if (fullRepositoriesResult.response.ok && fullRepositories) {
-            repositories = fullRepositories;
-            totalCount = fullRepositories.length;
-            hasMore = false;
-          }
-        }
-
         return listStateResponse(
           shapeReadyRepositoriesResponse(
-            repositories,
+            repositoryState.repositories,
             limit,
             query,
-            totalCount,
-            hasMore,
+            repositoryState.totalCount,
+            repositoryState.hasMore,
           ),
         );
       }

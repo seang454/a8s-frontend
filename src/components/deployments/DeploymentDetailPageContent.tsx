@@ -1,4 +1,5 @@
 import type { DeploymentProject, FlattenedDeployment } from "@/data/deployments/deployment-data";
+import { buildDeploymentDetailLogLines } from "@/data/deployments/deployment-detail-data";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { DeploymentBuildLogsCard } from "@/components/deployments/DeploymentBuildLogsCard";
 import { DeploymentDetailHeader } from "@/components/deployments/DeploymentDetailHeader";
@@ -19,7 +20,7 @@ function getHealthState(status: ReturnType<typeof getStatusPalette>["label"]) {
   }
 }
 
-export function DeploymentDetailPageContent({
+function DeploymentDetailPageContent({
   deployment,
   project,
   rollbackHref,
@@ -35,20 +36,10 @@ export function DeploymentDetailPageContent({
   const status = getStatusPalette(deployment.status);
   const health = getHealthState(status.label);
   const previewImage = project?.previewImage || "/feature/deployment-detail.png";
-  const buildLogLines = [
-    `${deployment.createdAt} 07:06:12.014  Starting build for ${deployment.projectName}`,
-    `${deployment.createdAt} 07:06:13.222  Cloning ${deployment.repo} on branch ${deployment.branch}`,
-    `${deployment.createdAt} 07:06:15.049  Resolved commit ${deployment.commit}`,
-    `${deployment.createdAt} 07:06:18.634  Installing dependencies`,
-    `${deployment.createdAt} 07:06:24.192  Running next build`,
-    `${deployment.createdAt} 07:06:31.445  Compiling application routes`,
-    `${deployment.createdAt} 07:06:38.118  Generating static pages`,
-    `${deployment.createdAt} 07:06:43.906  Finalizing page optimization`,
-    `${deployment.createdAt} 07:06:46.236  Build completed in ${deployment.duration}`,
-    `${deployment.createdAt} 07:06:51.912  Deploying outputs to ${deployment.environment}`,
-    `${deployment.createdAt} 07:06:57.105  Health check status: ${health.healthLabel}`,
-    `${deployment.createdAt} 07:07:03.685  Deployment ${deployment.status === "ready" ? "completed" : "updated"} for ${deployment.domain}`,
-  ];
+  const buildLogLines = buildDeploymentDetailLogLines(
+    deployment,
+    health.healthLabel,
+  );
 
   return (
     <section
@@ -93,3 +84,5 @@ export function DeploymentDetailPageContent({
     </section>
   );
 }
+
+export { DeploymentDetailPageContent };

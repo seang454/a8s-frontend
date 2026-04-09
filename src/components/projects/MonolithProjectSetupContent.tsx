@@ -71,15 +71,7 @@ import {
   type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
 import { fontWeights, typography } from "@/styles/typography";
-
-type RepositoryImportRouteResponse = {
-  status: "ready" | "connect-required" | "auto-connect" | "error";
-  repositories: RepositoryListItem[];
-  message?: string;
-  redirectUrl?: string;
-  totalCount?: number;
-  hasMore?: boolean;
-};
+import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 const providers: ProviderKey[] = ["github", "gitlab"];
 const providerPreferenceStorageKey = "a8s-preferred-repo-provider";
@@ -368,7 +360,7 @@ function buildProviderCallbackErrorMessage(
   }
 }
 
-export function MonolithProjectSetupContent() {
+function MonolithProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -1856,3 +1848,5 @@ export function MonolithProjectSetupContent() {
     </section>
   );
 }
+
+export { MonolithProjectSetupContent };

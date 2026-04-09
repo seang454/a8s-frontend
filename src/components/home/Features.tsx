@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { featureCardLayout } from "@/data/home/homeVisualData";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { renderHomeIcon } from "./homeIcons";
@@ -16,16 +17,6 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { typography } from "@/styles/typography";
-
-const featureCardLayout = [
-  { gridColumn: "1 / span 6", gridRow: "1", minHeight: 170 },
-  { gridColumn: "7 / span 6", gridRow: "1", minHeight: 170 },
-  { gridColumn: "1 / span 3", gridRow: "2", minHeight: 146 },
-  { gridColumn: "4 / span 3", gridRow: "2", minHeight: 146 },
-  { gridColumn: "7 / span 6", gridRow: "2", minHeight: 146 },
-  { gridColumn: "1 / span 6", gridRow: "3", minHeight: 146 },
-  { gridColumn: "7 / span 6", gridRow: "3", minHeight: 146 },
-] as const;
 
 function FeatureWaveBackground() {
   return (
@@ -59,7 +50,7 @@ function FeatureWaveBackground() {
   );
 }
 
-export function Features() {
+function Features() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -236,3 +227,5 @@ export function Features() {
     </section>
   );
 }
+
+export { Features };
