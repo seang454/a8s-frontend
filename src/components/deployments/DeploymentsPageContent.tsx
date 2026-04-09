@@ -36,18 +36,16 @@ function getDateRangeLabel(value: DateRangeFilter) {
   return DATE_RANGE_OPTIONS.find((option) => option.value === value)?.label || "All time";
 }
 
-function getDateRangeThreshold(value: DateRangeFilter) {
-  const now = Date.now();
-
+function getDateRangeThreshold(value: DateRangeFilter, referenceNow: number) {
   switch (value) {
     case "24h":
-      return now - 24 * 60 * 60 * 1000;
+      return referenceNow - 24 * 60 * 60 * 1000;
     case "3d":
-      return now - 3 * 24 * 60 * 60 * 1000;
+      return referenceNow - 3 * 24 * 60 * 60 * 1000;
     case "7d":
-      return now - 7 * 24 * 60 * 60 * 1000;
+      return referenceNow - 7 * 24 * 60 * 60 * 1000;
     case "30d":
-      return now - 30 * 24 * 60 * 60 * 1000;
+      return referenceNow - 30 * 24 * 60 * 60 * 1000;
     case "all":
     default:
       return null;
@@ -238,7 +236,10 @@ export function DeploymentsPageContent({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, []);
 
-  const dateThreshold = getDateRangeThreshold(dateRange);
+  const referenceNow = rows.reduce((latest, row) => {
+    return Math.max(latest, new Date(row.createdAtIso).getTime());
+  }, 0);
+  const dateThreshold = getDateRangeThreshold(dateRange, referenceNow);
 
   const projectOptions = Array.from(
     new Map(

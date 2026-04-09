@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import Database from "better-sqlite3";
 import { betterAuth } from "better-auth";
 import { decryptOAuthToken } from "better-auth/oauth2";
+import { setTokenUtil } from "better-auth/oauth2";
 import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak } from "better-auth/plugins";
@@ -31,10 +32,28 @@ type BetterAuthTokenResponse = {
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 
 type AccountRecord = {
+  id?: string | null;
   accountId?: string | null;
   providerId?: string | null;
   userId?: string | null;
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  idToken?: string | null;
+  accessTokenExpiresAt?: Date | string | null;
+  refreshTokenExpiresAt?: Date | string | null;
+  scope?: string | null;
   updatedAt?: Date | string | null;
+};
+
+type KeycloakRefreshTokenResponse = {
+  access_token?: string;
+  expires_in?: number;
+  refresh_token?: string;
+  refresh_expires_in?: number;
+  id_token?: string;
+  scope?: string;
+  error?: string;
+  error_description?: string;
 };
 
 function isSupportedAccountProvider(
@@ -282,6 +301,74 @@ export async function resolveFreshOAuthAccessToken(
   const fallbackTokenStillValid =
     Boolean(fallbackAccessToken)
     && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+
+  if (
+    providerId === "keycloak"
+    && fallbackAccount?.id
+    && fallbackAccount.refreshToken
+    && !fallbackTokenStillValid
+  ) {
+    const decryptedRefreshToken = await decryptOAuthToken(
+      fallbackAccount.refreshToken,
+      authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+    );
+
+    if (decryptedRefreshToken) {
+      const authEnv = getAuthEnv();
+      const refreshResponse = await fetch(
+        `${authEnv.keycloakIssuer}/protocol/openid-connect/token`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            grant_type: "refresh_token",
+            client_id: authEnv.keycloakClientId,
+            client_secret: authEnv.keycloakClientSecret,
+            refresh_token: decryptedRefreshToken,
+          }),
+          cache: "no-store",
+        },
+      );
+      const refreshPayload = (await refreshResponse.json().catch(() => null)) as KeycloakRefreshTokenResponse | null;
+      const refreshedAccessToken = refreshPayload?.access_token?.trim() || "";
+
+      if (refreshResponse.ok && refreshedAccessToken) {
+        const refreshedRefreshToken = refreshPayload?.refresh_token?.trim() || decryptedRefreshToken;
+        const refreshedAccessTokenExpiresAt =
+          typeof refreshPayload?.expires_in === "number" && Number.isFinite(refreshPayload.expires_in)
+            ? new Date(Date.now() + refreshPayload.expires_in * 1000)
+            : undefined;
+        const refreshedRefreshTokenExpiresAt =
+          typeof refreshPayload?.refresh_expires_in === "number" && Number.isFinite(refreshPayload.refresh_expires_in)
+            ? new Date(Date.now() + refreshPayload.refresh_expires_in * 1000)
+            : undefined;
+
+        await authContext.internalAdapter.updateAccount(fallbackAccount.id, {
+          accessToken: await setTokenUtil(
+            refreshedAccessToken,
+            authContext as unknown as Parameters<typeof setTokenUtil>[1],
+          ),
+          refreshToken: await setTokenUtil(
+            refreshedRefreshToken,
+            authContext as unknown as Parameters<typeof setTokenUtil>[1],
+          ),
+          accessTokenExpiresAt: refreshedAccessTokenExpiresAt,
+          refreshTokenExpiresAt: refreshedRefreshTokenExpiresAt,
+          idToken: refreshPayload?.id_token?.trim() || fallbackAccount.idToken || undefined,
+          scope: refreshPayload?.scope?.trim() || fallbackAccount.scope || undefined,
+        });
+
+        return {
+          accessToken: refreshedAccessToken,
+          payload: refreshPayload,
+          status: refreshResponse.status,
+        };
+      }
+    }
+  }
 
   return {
     accessToken: fallbackTokenStillValid ? fallbackAccessToken : null,
@@ -655,7 +742,7 @@ function createAuth() {
     secret: authEnv.betterAuthSecret,
     database,
     session: {
-      expiresIn: 60 * 60 * 4, // 4 hours
+      expiresIn: authEnv.sessionExpiresInSeconds,
       updateAge: 60 * 5, // 5 minutes
       cookieCache: {
         enabled: true,

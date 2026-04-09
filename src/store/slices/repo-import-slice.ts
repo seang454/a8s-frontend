@@ -27,13 +27,25 @@ type ProviderImportState = {
   redirectUrl?: string | null;
   totalCount: number;
   hasMore: boolean;
+  requestQuery: string;
+  requestLimit: number | null;
+  resolvedAt: number | null;
 };
 
 type PendingRepositoryAction = "initial" | "search" | "more" | "provider" | null;
 
+type RepoImportRequestCacheEntry = {
+  provider: ProviderKey;
+  limit: number | null;
+  query: string;
+  cachedAt: number;
+  state: ProviderImportState;
+};
+
 type RepoImportState = {
   provider: ProviderKey;
   providerStates: Record<ProviderKey, ProviderImportState>;
+  requestCache: Record<string, RepoImportRequestCacheEntry>;
   hasResolvedInitialProvider: boolean;
   isRefreshingProvider: boolean;
   pendingAction: PendingRepositoryAction;
@@ -47,6 +59,18 @@ type RepoImportHydrationPayload = Pick<
   "provider" | "providerStates" | "hasResolvedInitialProvider"
 >;
 
+function normalizeRepoImportQuery(query: string) {
+  return query.trim().toLowerCase();
+}
+
+function buildRepoImportRequestCacheKey(
+  provider: ProviderKey,
+  limit: number | null,
+  query: string,
+) {
+  return `${provider}:${limit === null ? "all" : limit}:${normalizeRepoImportQuery(query)}`;
+}
+
 function createLoadingProviderState(): ProviderImportState {
   return {
     status: "loading",
@@ -55,6 +79,9 @@ function createLoadingProviderState(): ProviderImportState {
     redirectUrl: null,
     totalCount: 0,
     hasMore: false,
+    requestQuery: "",
+    requestLimit: null,
+    resolvedAt: null,
   };
 }
 
@@ -70,6 +97,9 @@ function cloneProviderState(state: ProviderImportState): ProviderImportState {
     ...state,
     repositories: state.repositories.map((repository) => ({ ...repository })),
     redirectUrl: state.redirectUrl ?? null,
+    requestQuery: state.requestQuery,
+    requestLimit: state.requestLimit ?? null,
+    resolvedAt: state.resolvedAt ?? null,
   };
 }
 
@@ -83,6 +113,7 @@ function cloneProviderStates(states: Record<ProviderKey, ProviderImportState>) {
 const initialState: RepoImportState = {
   provider: "github",
   providerStates: createLoadingProviderStates(),
+  requestCache: {},
   hasResolvedInitialProvider: false,
   isRefreshingProvider: false,
   pendingAction: null,
@@ -108,6 +139,59 @@ const repoImportSlice = createSlice({
       action: PayloadAction<Record<ProviderKey, ProviderImportState>>,
     ) {
       state.providerStates = cloneProviderStates(action.payload);
+    },
+    cacheRepoImportProviderState(
+      state,
+      action: PayloadAction<{
+        provider: ProviderKey;
+        limit: number | null;
+        query: string;
+        nextState: ProviderImportState;
+        cachedAt?: number;
+      }>,
+    ) {
+      const normalizedQuery = normalizeRepoImportQuery(action.payload.query);
+      const cacheKey = buildRepoImportRequestCacheKey(
+        action.payload.provider,
+        action.payload.limit,
+        normalizedQuery,
+      );
+
+      state.requestCache[cacheKey] = {
+        provider: action.payload.provider,
+        limit: action.payload.limit,
+        query: normalizedQuery,
+        cachedAt: action.payload.cachedAt ?? Date.now(),
+        state: cloneProviderState(action.payload.nextState),
+      };
+    },
+    clearRepoImportProviderCache(
+      state,
+      action: PayloadAction<ProviderKey | undefined>,
+    ) {
+      if (!action.payload) {
+        state.requestCache = {};
+        return;
+      }
+
+      state.requestCache = Object.fromEntries(
+        Object.entries(state.requestCache).filter(([, entry]) => entry.provider !== action.payload),
+      );
+    },
+    pruneRepoImportRequestCache(
+      state,
+      action: PayloadAction<{
+        maxAgeMs: number;
+        now?: number;
+      }>,
+    ) {
+      const now = action.payload.now ?? Date.now();
+
+      state.requestCache = Object.fromEntries(
+        Object.entries(state.requestCache).filter(
+          ([, entry]) => now - entry.cachedAt <= action.payload.maxAgeMs,
+        ),
+      );
     },
     updateRepoImportProviderState(
       state,
@@ -156,8 +240,11 @@ const repoImportSlice = createSlice({
 });
 
 export const {
+  cacheRepoImportProviderState,
+  clearRepoImportProviderCache,
   hydrateRepoImportState,
   incrementRepoImportVisibleLimit,
+  pruneRepoImportRequestCache,
   resetRepoImportState,
   setRepoImportHasResolvedInitialProvider,
   setRepoImportIsRefreshingProvider,
@@ -173,16 +260,19 @@ export const {
 export const repoImportReducer = repoImportSlice.reducer;
 
 export {
+  buildRepoImportRequestCacheKey,
   cloneProviderState,
   cloneProviderStates,
   createLoadingProviderState,
   createLoadingProviderStates,
+  normalizeRepoImportQuery,
 };
 
 export type {
   PendingRepositoryAction,
   ProviderImportState,
   ProviderKey,
+  RepoImportRequestCacheEntry,
   RepoImportHydrationPayload,
   RepoImportState,
   RepositoryListItem,

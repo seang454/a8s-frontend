@@ -7,6 +7,7 @@ import {
 import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitProviderNotConfiguredMessage,
+  callBackendGitRepositories,
   callBackendGitRepositoryState,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
@@ -30,6 +31,29 @@ type RepositoryListStateResponse = {
   hasMore?: boolean;
 };
 
+type DirectGitHubRepository = {
+  id?: number | null;
+  name?: string | null;
+  full_name?: string | null;
+  html_url?: string | null;
+  clone_url?: string | null;
+  default_branch?: string | null;
+  private?: boolean | null;
+};
+
+type DirectGitLabProject = {
+  id?: number | null;
+  name?: string | null;
+  path_with_namespace?: string | null;
+  web_url?: string | null;
+  http_url_to_repo?: string | null;
+  default_branch?: string | null;
+  visibility?: string | null;
+};
+
+const directProviderRepositoryPageSize = 100;
+const maxDirectProviderRepositoryPages = 100;
+
 function invalidProviderResponse() {
   return NextResponse.json(
     {
@@ -41,6 +65,16 @@ function invalidProviderResponse() {
 
 function listStateResponse(payload: RepositoryListStateResponse) {
   return NextResponse.json(payload);
+}
+
+async function parseProviderJsonPayload(response: Response) {
+  const contentType = response.headers.get("content-type") || "";
+
+  if (contentType.includes("application/json")) {
+    return response.json().catch(() => null);
+  }
+
+  return response.text().catch(() => null);
 }
 
 function parseRepositoryLimit(request: Request) {
@@ -56,7 +90,7 @@ function parseRepositoryLimit(request: Request) {
     return null;
   }
 
-  return Math.min(parsedLimit, 100);
+  return parsedLimit;
 }
 
 function parseRepositoryQuery(request: Request) {
@@ -92,18 +126,47 @@ function shapeReadyRepositoriesResponse(
   repositories: unknown[],
   limit: number | null,
   query: string,
+  upstreamTotalCount?: number,
+  upstreamHasMore?: boolean,
 ): RepositoryListStateResponse {
   const filteredRepositories = filterRepositories(repositories, query);
   const limitedRepositories = limit === null
     ? filteredRepositories
     : filteredRepositories.slice(0, limit);
+  const totalCount = query
+    ? filteredRepositories.length
+    : typeof upstreamTotalCount === "number" && Number.isFinite(upstreamTotalCount)
+      ? upstreamTotalCount
+      : filteredRepositories.length;
+  const hasMore = query
+    ? limit !== null && filteredRepositories.length > limitedRepositories.length
+    : typeof upstreamHasMore === "boolean"
+      ? upstreamHasMore || totalCount > limitedRepositories.length
+      : limit !== null && totalCount > limitedRepositories.length;
 
   return {
     status: "ready",
     repositories: limitedRepositories,
-    totalCount: filteredRepositories.length,
-    hasMore: limit !== null && filteredRepositories.length > limitedRepositories.length,
+    totalCount,
+    hasMore,
   };
+}
+
+function extractRepositoryArray(payload: unknown) {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (
+    payload
+    && typeof payload === "object"
+    && "repositories" in payload
+    && Array.isArray(payload.repositories)
+  ) {
+    return payload.repositories;
+  }
+
+  return null;
 }
 
 function cleanRedirectUrl(value: string) {
@@ -123,7 +186,7 @@ function cleanRedirectUrl(value: string) {
   return url.toString();
 }
 
-function resolveProviderLinkRedirectUrl(request: Request) {
+function resolveProviderLinkReturnPath(request: Request) {
   const requestUrl = new URL(request.url);
   const referer = request.headers.get("referer");
 
@@ -132,14 +195,25 @@ function resolveProviderLinkRedirectUrl(request: Request) {
       const refererUrl = new URL(referer);
 
       if (refererUrl.origin === requestUrl.origin) {
-        return cleanRedirectUrl(refererUrl.toString());
+        const cleanedRefererUrl = new URL(cleanRedirectUrl(refererUrl.toString()));
+        return `${cleanedRefererUrl.pathname}${cleanedRefererUrl.search}`;
       }
     } catch {
       // Ignore malformed referers and fall back to the dashboard.
     }
   }
 
-  return cleanRedirectUrl(new URL("/dashboard", requestUrl).toString());
+  return "/dashboard";
+}
+
+function buildProviderLinkSyncUrl(
+  request: Request,
+  provider: SupportedGitProvider,
+) {
+  const url = new URL("/api/auth/provider-link-sync", request.url);
+  url.searchParams.set("provider", provider);
+  url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request));
+  return url.toString();
 }
 
 function providerIsConfigured(provider: SupportedGitProvider) {
@@ -152,17 +226,149 @@ function providerIsConfigured(provider: SupportedGitProvider) {
   return Boolean(authEnv.githubClientId && authEnv.githubClientSecret);
 }
 
+function createDirectGithubHeaders(token: string) {
+  return {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
+function createDirectGitlabHeaders(token: string) {
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
+    "PRIVATE-TOKEN": token,
+  };
+}
+
+async function listGithubRepositoriesDirect(token: string) {
+  const repositories: RepositoryListStateResponse["repositories"] = [];
+
+  for (let page = 1; page <= maxDirectProviderRepositoryPages; page += 1) {
+    const response = await fetch(
+      `https://api.github.com/user/repos?per_page=${directProviderRepositoryPageSize}&page=${page}&sort=updated&direction=desc&affiliation=owner,collaborator,organization_member`,
+      {
+        method: "GET",
+        headers: createDirectGithubHeaders(token),
+        cache: "no-store",
+      },
+    );
+    const payload = await parseProviderJsonPayload(response);
+
+    if (!response.ok) {
+      throw new Error(
+        extractGitProviderErrorMessage(
+          payload,
+          "Failed to load GitHub repositories.",
+        ),
+      );
+    }
+
+    const currentPage = Array.isArray(payload)
+      ? payload as DirectGitHubRepository[]
+      : [];
+
+    if (currentPage.length === 0) {
+      break;
+    }
+
+    repositories.push(
+      ...currentPage.map((repository) => ({
+        provider: "github",
+        id: repository.id == null ? null : String(repository.id),
+        name: repository.name?.trim() || "Untitled repository",
+        fullName: repository.full_name?.trim() || repository.name?.trim() || null,
+        htmlUrl: repository.html_url?.trim() || null,
+        cloneUrl: repository.clone_url?.trim() || null,
+        defaultBranch: repository.default_branch?.trim() || null,
+        privateRepo: Boolean(repository.private),
+      })),
+    );
+
+    if (currentPage.length < directProviderRepositoryPageSize) {
+      break;
+    }
+  }
+
+  return repositories;
+}
+
+async function listGitlabRepositoriesDirect(token: string) {
+  const authEnv = getAuthEnv();
+  const apiBaseUrl = `${authEnv.gitlabOAuthBaseUrl.replace(/\/+$/, "")}/api/v4`;
+  const projects: RepositoryListStateResponse["repositories"] = [];
+
+  for (let page = 1; page <= maxDirectProviderRepositoryPages; page += 1) {
+    const response = await fetch(
+      `${apiBaseUrl}/projects?membership=true&simple=true&per_page=${directProviderRepositoryPageSize}&page=${page}&order_by=last_activity_at&sort=desc`,
+      {
+        method: "GET",
+        headers: createDirectGitlabHeaders(token),
+        cache: "no-store",
+      },
+    );
+    const payload = await parseProviderJsonPayload(response);
+
+    if (!response.ok) {
+      throw new Error(
+        extractGitProviderErrorMessage(
+          payload,
+          "Failed to load GitLab repositories.",
+        ),
+      );
+    }
+
+    const currentPage = Array.isArray(payload)
+      ? payload as DirectGitLabProject[]
+      : [];
+
+    if (currentPage.length === 0) {
+      break;
+    }
+
+    projects.push(
+      ...currentPage.map((project) => ({
+        provider: "gitlab",
+        id: project.id == null ? null : String(project.id),
+        name: project.name?.trim() || "Untitled project",
+        fullName: project.path_with_namespace?.trim() || project.name?.trim() || null,
+        htmlUrl: project.web_url?.trim() || null,
+        cloneUrl: project.http_url_to_repo?.trim() || null,
+        defaultBranch: project.default_branch?.trim() || null,
+        privateRepo: !project.visibility || project.visibility.toLowerCase() !== "public",
+      })),
+    );
+
+    if (currentPage.length < directProviderRepositoryPageSize) {
+      break;
+    }
+  }
+
+  return projects;
+}
+
+async function listRepositoriesDirectly(
+  provider: SupportedGitProvider,
+  providerAccessToken: string,
+) {
+  return provider === "gitlab"
+    ? listGitlabRepositoriesDirect(providerAccessToken)
+    : listGithubRepositoriesDirect(providerAccessToken);
+}
+
 async function createProviderLinkResponse(
   request: Request,
   provider: SupportedGitProvider,
 ) {
   const auth = getAuth();
+  const syncCallbackUrl = buildProviderLinkSyncUrl(request, provider);
 
   return auth.api.linkSocialAccount({
     body: {
       provider,
-      callbackURL: resolveProviderLinkRedirectUrl(request),
-      errorCallbackURL: resolveProviderLinkRedirectUrl(request),
+      callbackURL: syncCallbackUrl,
+      errorCallbackURL: syncCallbackUrl,
       disableRedirect: true,
     },
     headers: request.headers,
@@ -239,12 +445,45 @@ export async function GET(
   );
 
   if (!keycloakTokenResult.accessToken) {
+    const providerTokenResult = await resolveFreshOAuthAccessToken(
+      request.headers,
+      normalizedProvider,
+    );
+
+    if (providerTokenResult.accessToken) {
+      try {
+        const repositories = await listRepositoriesDirectly(
+          normalizedProvider,
+          providerTokenResult.accessToken,
+        );
+
+        return listStateResponse(
+          shapeReadyRepositoriesResponse(
+            repositories,
+            limit,
+            query,
+            repositories.length,
+            false,
+          ),
+        );
+      } catch (error) {
+        return listStateResponse({
+          status: "error",
+          repositories: [],
+          message:
+            error instanceof Error && error.message.trim().length > 0
+              ? error.message
+              : `Failed to load ${getGitProviderLabel(normalizedProvider)} repositories.`,
+        });
+      }
+    }
+
     return listStateResponse({
       status: "error",
       repositories: [],
       message: extractGitProviderErrorMessage(
         keycloakTokenResult.payload,
-        "A Keycloak access token is not available for this session, so the backend Git integration endpoint cannot be called yet.",
+        `Your app login to Keycloak is no longer active, and a valid ${getGitProviderLabel(normalizedProvider)} token is not available in the current app session.`,
       ),
     });
   }
@@ -266,11 +505,38 @@ export async function GET(
       const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
 
       if (repositoryState.status === "ready") {
+        let repositories = repositoryState.repositories;
+        let totalCount = repositoryState.totalCount;
+        let hasMore = repositoryState.hasMore;
+
+        const backendIndicatesMoreRepositories =
+          Boolean(repositoryState.hasMore)
+          || (
+            typeof repositoryState.totalCount === "number"
+            && repositoryState.totalCount > repositoryState.repositories.length
+          );
+
+        if (backendIndicatesMoreRepositories) {
+          const fullRepositoriesResult = await callBackendGitRepositories(
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+          );
+          const fullRepositories = extractRepositoryArray(fullRepositoriesResult.payload);
+
+          if (fullRepositoriesResult.response.ok && fullRepositories) {
+            repositories = fullRepositories;
+            totalCount = fullRepositories.length;
+            hasMore = false;
+          }
+        }
+
         return listStateResponse(
           shapeReadyRepositoriesResponse(
-            repositoryState.repositories,
+            repositories,
             limit,
             query,
+            totalCount,
+            hasMore,
           ),
         );
       }

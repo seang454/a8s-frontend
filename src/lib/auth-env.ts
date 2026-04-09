@@ -18,6 +18,22 @@ function getBooleanEnv(name: string) {
   return ["1", "true", "yes", "on"].includes(value);
 }
 
+function getPositiveIntegerEnv(name: string, fallback: number) {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    return fallback;
+  }
+
+  const parsed = Number.parseInt(value, 10);
+
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallback;
+  }
+
+  return parsed;
+}
+
 export function getAuthEnv() {
   const betterAuthUrl =
     process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
@@ -33,6 +49,10 @@ export function getAuthEnv() {
     betterAuthSecret: getRequiredEnv("BETTER_AUTH_SECRET"),
     databasePath:
       process.env.AUTH_DATABASE_PATH?.trim() || ".local/auth.db",
+    sessionExpiresInSeconds: getPositiveIntegerEnv(
+      "AUTH_SESSION_EXPIRES_IN_SECONDS",
+      60 * 60 * 24 * 30,
+    ),
     githubClientId,
     githubClientSecret,
     githubUseAppUserTokens: getBooleanEnv("GITHUB_USE_APP_USER_TOKENS"),

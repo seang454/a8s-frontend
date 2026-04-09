@@ -5,6 +5,8 @@ export const selectRepoImportProvider = (state: RootState) =>
   state.repoImport.provider;
 export const selectRepoImportProviderStates = (state: RootState) =>
   state.repoImport.providerStates;
+export const selectRepoImportRequestCache = (state: RootState) =>
+  state.repoImport.requestCache;
 export const selectRepoImportHasResolvedInitialProvider = (state: RootState) =>
   state.repoImport.hasResolvedInitialProvider;
 export const selectRepoImportIsRefreshingProvider = (state: RootState) =>

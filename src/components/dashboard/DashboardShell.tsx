@@ -247,12 +247,13 @@ function getDashboardPageMeta(pathname: string) {
 }
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
-  const pathname = usePathname();
+  const livePathname = usePathname();
   const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const sidebarCollapsed = useAppSelector(selectSidebarCollapsed);
+  const [pathname, setPathname] = useState("");
   const [viewportWidth, setViewportWidth] = useState(0);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [brandHovered, setBrandHovered] = useState(false);
@@ -264,6 +265,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [menuHover, setMenuHover] = useState<string | null>(null);
   const [signOutHover, setSignOutHover] = useState(false);
   const [isSigningOut, startSignOutTransition] = useTransition();
+
+  useEffect(() => {
+    setPathname(livePathname);
+  }, [livePathname]);
 
   useEffect(() => {
     const syncViewport = () => {
@@ -356,6 +361,21 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const showSidebarSearch = showSidebarSections && !isProjectScoped;
   const sidebarWidth = isCompactSidebar ? 96 : isTablet ? 236 : 250;
   const accountPanelWidth = isCompactSidebar ? 238 : 268;
+  const contentShellSpacing = isMobile
+    ? isProjectCreationFlow
+      ? { top: 18, right: 26, bottom: 32, left: 26 }
+      : { top: 18, right: 26, bottom: 28, left: 26 }
+    : isTablet
+      ? isProjectCreationFlow
+        ? { top: 24, right: 34, bottom: 32, left: 34 }
+        : isCompactSidebar
+          ? { top: 22, right: 30, bottom: 30, left: 30 }
+          : { top: 22, right: 38, bottom: 32, left: 36 }
+      : isProjectCreationFlow
+        ? { top: 28, right: 42, bottom: 34, left: 42 }
+        : isCompactSidebar
+          ? { top: 22, right: 34, bottom: 30, left: 32 }
+          : { top: 24, right: 48, bottom: 34, left: 44 };
   const navigationGroups = isProjectScoped && currentProject
     ? getProjectNavigation(currentProject.id)
     : dashboardNavigation;
@@ -1456,29 +1476,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           minWidth: 0,
           minHeight: 0,
           width: "100%",
-          maxWidth: isProjectCreationFlow ? 1320 : "100%",
-          marginInline: isProjectCreationFlow ? "auto" : undefined,
-          padding: isMobile
-            ? isProjectCreationFlow
-              ? "18px 18px 32px"
-              : "18px 18px 28px"
-            : isTablet
-              ? isProjectCreationFlow
-                ? "26px 24px 34px"
-                : isCompactSidebar
-                ? "24px 22px 32px 20px"
-                : "24px 32px 34px 28px"
-              : isProjectCreationFlow
-                ? "34px 42px 42px"
-                : isCompactSidebar
-                ? "24px 24px 34px 20px"
-                : "28px 52px 38px 46px",
+          maxWidth: "100%",
           display: "grid",
           gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
           gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
           boxSizing: "border-box",
           overflow: "hidden",
-          transition: "padding 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {!isProjectCreationFlow ? (
@@ -1487,7 +1491,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              paddingBottom: isMobile ? 16 : 18,
+              padding: `${contentShellSpacing.top}px ${contentShellSpacing.right}px ${
+                isMobile ? 16 : 18
+              }px ${contentShellSpacing.left}px`,
               borderBottom: `1px solid ${palette.borderSoft}`,
             }}
           >
@@ -1513,12 +1519,22 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             maxWidth: "100%",
             overflowY: "auto",
             overflowX: "hidden",
-            paddingRight: isMobile ? 0 : 4,
             userSelect: "text",
             WebkitUserSelect: "text",
           }}
         >
-          {children}
+          <div
+            style={{
+              minWidth: 0,
+              minHeight: "100%",
+              padding: `${
+                isProjectCreationFlow ? contentShellSpacing.top : 0
+              }px ${contentShellSpacing.right}px ${contentShellSpacing.bottom}px ${contentShellSpacing.left}px`,
+              boxSizing: "border-box",
+            }}
+          >
+            {children}
+          </div>
         </main>
       </div>
     </div>

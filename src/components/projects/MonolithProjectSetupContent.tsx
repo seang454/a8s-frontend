@@ -40,16 +40,22 @@ import {
   selectRepoImportIsRefreshingProvider,
   selectRepoImportPendingAction,
   selectRepoImportProvider,
+  selectRepoImportRequestCache,
   selectRepoImportProviderStates,
   selectRepoImportSearchValue,
   selectRepoImportSelectedRepository,
   selectRepoImportVisibleLimit,
 } from "@/store/selectors/repo-import-selectors";
 import {
+  buildRepoImportRequestCacheKey,
+  cacheRepoImportProviderState,
+  clearRepoImportProviderCache,
+  cloneProviderState,
   cloneProviderStates,
   createLoadingProviderStates,
-  hydrateRepoImportState,
   incrementRepoImportVisibleLimit,
+  normalizeRepoImportQuery,
+  pruneRepoImportRequestCache,
   setRepoImportHasResolvedInitialProvider,
   setRepoImportIsRefreshingProvider,
   setRepoImportPendingAction,
@@ -61,6 +67,7 @@ import {
   updateRepoImportProviderState,
   type ProviderImportState,
   type ProviderKey,
+  type RepoImportRequestCacheEntry,
   type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
 import { fontWeights, typography } from "@/styles/typography";
@@ -74,21 +81,12 @@ type RepositoryImportRouteResponse = {
   hasMore?: boolean;
 };
 
-type ImportCacheSnapshot = {
-  cachedAt: number;
-  provider: ProviderKey;
-  providerStates: Record<ProviderKey, ProviderImportState>;
-};
-
 const providers: ProviderKey[] = ["github", "gitlab"];
 const providerPreferenceStorageKey = "a8s-preferred-repo-provider";
-const importCacheStorageKey = "a8s-monolith-import-cache";
 const initialRepositoryLimit = 5;
 const repositoryLimitStep = 5;
 const repositoryListMaxHeight = "min(48vh, 340px)";
-const importCacheTtlMs = 1000 * 45;
-
-let inMemoryImportCacheSnapshot: ImportCacheSnapshot | null = null;
+const frontendRepoCacheTtlMs = 1000 * 60 * 2;
 const inFlightProviderStateLoads = new Map<string, Promise<ProviderImportState>>();
 
 function buildProviderStateLoadKey(
@@ -96,33 +94,7 @@ function buildProviderStateLoadKey(
   limit: number | null,
   query: string,
 ) {
-  return `${provider}:${limit === null ? "all" : limit}:${query.trim().toLowerCase()}`;
-}
-
-function persistImportCacheSnapshot(
-  provider: ProviderKey,
-  providerStates: Record<ProviderKey, ProviderImportState>,
-) {
-  const snapshot = {
-    cachedAt: Date.now(),
-    provider,
-    providerStates: cloneProviderStates(providerStates),
-  } satisfies ImportCacheSnapshot;
-
-  inMemoryImportCacheSnapshot = snapshot;
-}
-
-function resolveFreshImportCacheSnapshot() {
-  if (!inMemoryImportCacheSnapshot) {
-    return null;
-  }
-
-  if (Date.now() - inMemoryImportCacheSnapshot.cachedAt > importCacheTtlMs) {
-    inMemoryImportCacheSnapshot = null;
-    return null;
-  }
-
-  return inMemoryImportCacheSnapshot;
+  return buildRepoImportRequestCacheKey(provider, limit, query);
 }
 
 function extractErrorMessage(payload: unknown, fallback: string) {
@@ -150,6 +122,7 @@ async function loadProviderState(
   },
 ): Promise<ProviderImportState> {
   const requestKey = buildProviderStateLoadKey(provider, limit, query);
+  const normalizedQuery = normalizeRepoImportQuery(query);
   const existingLoad = inFlightProviderStateLoads.get(requestKey);
   if (existingLoad) {
     return existingLoad;
@@ -196,6 +169,9 @@ async function loadProviderState(
               ? normalizedPayload.totalCount
               : normalizedPayload.repositories.length,
           hasMore: Boolean(normalizedPayload.hasMore),
+          requestQuery: normalizedQuery,
+          requestLimit: limit,
+          resolvedAt: Date.now(),
         };
       }
 
@@ -211,6 +187,9 @@ async function loadProviderState(
         redirectUrl: null,
         totalCount: 0,
         hasMore: false,
+        requestQuery: normalizedQuery,
+        requestLimit: limit,
+        resolvedAt: Date.now(),
       };
     } catch {
       return {
@@ -220,6 +199,9 @@ async function loadProviderState(
         redirectUrl: null,
         totalCount: 0,
         hasMore: false,
+        requestQuery: normalizedQuery,
+        requestLimit: limit,
+        resolvedAt: Date.now(),
       };
     } finally {
       if (loadPromise && inFlightProviderStateLoads.get(requestKey) === loadPromise) {
@@ -260,13 +242,10 @@ function persistPreferredProvider(provider: ProviderKey) {
 }
 
 function clearProviderImportRedirectCache(provider: ProviderKey) {
-  inMemoryImportCacheSnapshot = null;
-
   if (typeof window === "undefined") {
     return;
   }
 
-  window.sessionStorage.removeItem(importCacheStorageKey);
   window.sessionStorage.removeItem(
     `${providerPreferenceStorageKey}:monolith-auto-connect:${provider}`,
   );
@@ -294,6 +273,62 @@ function resolveVisibleProvider(
   }
 
   return fallbackProvider;
+}
+
+function resolveFreshCachedProviderState(
+  cacheEntries: Record<string, RepoImportRequestCacheEntry>,
+  provider: ProviderKey,
+  {
+    limit,
+    query,
+  }: {
+    limit: number | null;
+    query: string;
+  },
+) {
+  const cacheKey = buildRepoImportRequestCacheKey(provider, limit, query);
+  const cacheEntry = cacheEntries[cacheKey];
+
+  if (!cacheEntry) {
+    return null;
+  }
+
+  if (Date.now() - cacheEntry.cachedAt > frontendRepoCacheTtlMs) {
+    return null;
+  }
+
+  return cloneProviderState(cacheEntry.state);
+}
+
+function canReuseResolvedProviderState(
+  state: ProviderImportState,
+  {
+    limit,
+    query,
+  }: {
+    limit: number | null;
+    query: string;
+  },
+) {
+  if (!state.resolvedAt || Date.now() - state.resolvedAt > frontendRepoCacheTtlMs) {
+    return false;
+  }
+
+  const normalizedQuery = normalizeRepoImportQuery(query);
+
+  if (state.status !== "ready" || state.requestQuery !== normalizedQuery) {
+    return false;
+  }
+
+  if (limit === null) {
+    return state.requestLimit === null;
+  }
+
+  if (state.requestLimit === null) {
+    return true;
+  }
+
+  return state.requestLimit >= limit;
 }
 
 function buildSelectionLabel(repository: RepositoryListItem) {
@@ -340,6 +375,7 @@ export function MonolithProjectSetupContent() {
   const searchParams = useSearchParams();
   const provider = useAppSelector(selectRepoImportProvider);
   const providerStates = useAppSelector(selectRepoImportProviderStates);
+  const requestCache = useAppSelector(selectRepoImportRequestCache);
   const hasResolvedInitialProvider = useAppSelector(
     selectRepoImportHasResolvedInitialProvider,
   );
@@ -355,9 +391,10 @@ export function MonolithProjectSetupContent() {
   const deferredSearchValue = useDeferredValue(searchValue.trim());
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const providerStatesRef = useRef(providerStates);
-  const hasHydratedImportCacheRef = useRef(false);
+  const requestCacheRef = useRef(requestCache);
+  const hasRecoveredAutoConnectAttemptRef = useRef(false);
   const skipNextSelectedRefreshRef = useRef(
-    hasResolvedInitialProvider || Boolean(resolveFreshImportCacheSnapshot()),
+    hasResolvedInitialProvider,
   );
   const skipNextSearchPaginationRefreshRef = useRef(false);
 
@@ -366,31 +403,15 @@ export function MonolithProjectSetupContent() {
   }, [providerStates]);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem(importCacheStorageKey);
-    }
-  }, []);
+    requestCacheRef.current = requestCache;
+  }, [requestCache]);
 
   useEffect(() => {
-    if (hasHydratedImportCacheRef.current) {
-      return;
-    }
-
-    hasHydratedImportCacheRef.current = true;
-
-    const cachedSnapshot = resolveFreshImportCacheSnapshot();
-    if (!cachedSnapshot) {
-      return;
-    }
-
     dispatch(
-      hydrateRepoImportState({
-        provider: cachedSnapshot.provider,
-        providerStates: cachedSnapshot.providerStates,
-        hasResolvedInitialProvider: true,
+      pruneRepoImportRequestCache({
+        maxAgeMs: frontendRepoCacheTtlMs,
       }),
     );
-    skipNextSelectedRefreshRef.current = true;
   }, [dispatch]);
 
   const activeState = providerStates[provider];
@@ -538,13 +559,31 @@ export function MonolithProjectSetupContent() {
       dispatch(setRepoImportProviderStates(nextStates));
 
       for (const candidateProvider of createProviderOrder(preferredProvider)) {
-        const nextState = await loadProviderState(candidateProvider, {
+        const request = {
           limit: initialRepositoryLimit,
           query: "",
-        });
+        };
+        const cachedState = resolveFreshCachedProviderState(
+          requestCacheRef.current,
+          candidateProvider,
+          request,
+        );
+        const nextState = cachedState
+          ?? await loadProviderState(candidateProvider, request);
 
         if (cancelled) {
           return;
+        }
+
+        if (!cachedState) {
+          dispatch(
+            cacheRepoImportProviderState({
+              provider: candidateProvider,
+              limit: request.limit,
+              query: request.query,
+              nextState,
+            }),
+          );
         }
 
         nextStates = {
@@ -575,7 +614,6 @@ export function MonolithProjectSetupContent() {
 
       dispatch(setRepoImportProvider(nextProvider));
       dispatch(setRepoImportProviderStates(nextStates));
-      persistImportCacheSnapshot(nextProvider, nextStates);
       skipNextSelectedRefreshRef.current = true;
       dispatch(setRepoImportHasResolvedInitialProvider(true));
       dispatch(setRepoImportIsRefreshingProvider(false));
@@ -648,13 +686,38 @@ export function MonolithProjectSetupContent() {
     async function refreshSelectedProvider() {
       dispatch(setRepoImportIsRefreshingProvider(true));
 
-      const nextState = await loadProviderState(provider, {
+      const request = {
         limit: deferredSearchValue.length > 0 ? null : visibleLimit,
         query: deferredSearchValue,
-      });
+      };
+      const currentState = providerStatesRef.current[provider];
+
+      if (canReuseResolvedProviderState(currentState, request)) {
+        dispatch(setRepoImportIsRefreshingProvider(false));
+        dispatch(setRepoImportPendingAction(null));
+        return;
+      }
+
+      const cachedState = resolveFreshCachedProviderState(
+        requestCacheRef.current,
+        provider,
+        request,
+      );
+      const nextState = cachedState ?? await loadProviderState(provider, request);
 
       if (cancelled) {
         return;
+      }
+
+      if (!cachedState) {
+        dispatch(
+          cacheRepoImportProviderState({
+            provider,
+            limit: request.limit,
+            query: request.query,
+            nextState,
+          }),
+        );
       }
 
       if (nextState.status === "ready") {
@@ -673,13 +736,6 @@ export function MonolithProjectSetupContent() {
         }),
       );
 
-      if (
-        visibleLimit === initialRepositoryLimit
-        && deferredSearchValue.length === 0
-      ) {
-        persistImportCacheSnapshot(provider, nextStates);
-      }
-
       dispatch(setRepoImportIsRefreshingProvider(false));
       dispatch(setRepoImportPendingAction(null));
     }
@@ -693,17 +749,96 @@ export function MonolithProjectSetupContent() {
 
   useEffect(() => {
     if (!autoConnectProvider) {
+      hasRecoveredAutoConnectAttemptRef.current = false;
       return;
     }
 
-    const redirectUrl = providerStates[autoConnectProvider].redirectUrl;
-    const attemptStorageKey = `${providerPreferenceStorageKey}:monolith-auto-connect:${autoConnectProvider}`;
+    const providerToRecover = autoConnectProvider;
+    const redirectUrl = providerStates[providerToRecover].redirectUrl;
+    const attemptStorageKey = `${providerPreferenceStorageKey}:monolith-auto-connect:${providerToRecover}`;
 
-    if (
-      typeof window !== "undefined"
-      && window.sessionStorage.getItem(attemptStorageKey) === "done"
-    ) {
+    if (typeof window === "undefined") {
       return;
+    }
+
+    const didAttemptAutoConnect = window.sessionStorage.getItem(attemptStorageKey) === "done";
+
+    if (didAttemptAutoConnect && hasRecoveredAutoConnectAttemptRef.current) {
+      return;
+    }
+
+    if (didAttemptAutoConnect) {
+      hasRecoveredAutoConnectAttemptRef.current = true;
+      window.sessionStorage.removeItem(attemptStorageKey);
+
+      let cancelled = false;
+
+      async function refreshProviderAfterReturn() {
+        dispatch(setRepoImportPendingAction("provider"));
+        dispatch(setRepoImportIsRefreshingProvider(true));
+
+        let nextState = providerStatesRef.current[providerToRecover];
+        const request = {
+          limit: initialRepositoryLimit,
+          query: "",
+        };
+
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          nextState = await loadProviderState(providerToRecover, request);
+
+          if (cancelled) {
+            return;
+          }
+
+          if (
+            nextState.status !== "auto-connect"
+            && nextState.status !== "connecting"
+          ) {
+            break;
+          }
+
+          if (attempt < 3) {
+            await new Promise((resolve) => {
+              setTimeout(resolve, 700);
+            });
+          }
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        dispatch(
+          cacheRepoImportProviderState({
+            provider: providerToRecover,
+            limit: request.limit,
+            query: request.query,
+            nextState,
+          }),
+        );
+
+        dispatch(setRepoImportProvider(providerToRecover));
+        dispatch(
+          updateRepoImportProviderState({
+            provider: providerToRecover,
+            nextState,
+          }),
+        );
+
+        if (nextState.status === "ready") {
+          persistPreferredProvider(providerToRecover);
+          skipNextSelectedRefreshRef.current = true;
+        }
+
+        dispatch(setRepoImportIsRefreshingProvider(false));
+        dispatch(setRepoImportPendingAction(null));
+      }
+
+      void refreshProviderAfterReturn();
+
+      return () => {
+        cancelled = true;
+      };
     }
 
     if (!redirectUrl) {
@@ -714,11 +849,12 @@ export function MonolithProjectSetupContent() {
       window.sessionStorage.setItem(attemptStorageKey, "done");
       window.location.assign(redirectUrl);
     }
-  }, [autoConnectProvider, providerStates]);
+  }, [autoConnectProvider, dispatch, providerStates]);
 
   async function handleConnectProvider() {
     persistPreferredProvider(provider);
     clearProviderImportRedirectCache(provider);
+    dispatch(clearRepoImportProviderCache(provider));
     dispatch(
       updateRepoImportProviderState({
         provider,
