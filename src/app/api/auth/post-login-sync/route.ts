@@ -3,8 +3,11 @@ import {
   completeKeycloakPostLoginSync,
   connectBetterAuthGitProviderToBackend,
   getAuth,
+  resolveFreshKeycloakBearerToken,
+  resolveLinkedGitProvidersForKeycloakAccessToken,
   resolveBrokeredProviderFromSession,
   resolveLinkedGitProvidersForSession,
+  upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import { isSupportedGitProvider, type SupportedGitProvider } from "@/lib/git-provider-sync";
@@ -104,6 +107,10 @@ export async function GET(request: Request) {
   const autoLinkProvider = rawAutoLinkProvider && isSupportedGitProvider(rawAutoLinkProvider)
     ? rawAutoLinkProvider
     : null;
+  const rawProviderHint = requestUrl.searchParams.get("providerHint");
+  const providerHint = rawProviderHint && isSupportedGitProvider(rawProviderHint)
+    ? rawProviderHint
+    : null;
   const auth = getAuth();
   const session = await auth.api.getSession({
     headers: request.headers,
@@ -118,29 +125,77 @@ export async function GET(request: Request) {
       request.headers,
       session.user.id,
     );
-
-    const linkedProviders = await resolveLinkedGitProvidersForSession(
+    const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
       request.headers,
       session.user.id,
     );
-    const brokeredProvider = await resolveBrokeredProviderFromSession(
+    const linkedProvidersFromKeycloak = keycloakAccessToken
+      ? await resolveLinkedGitProvidersForKeycloakAccessToken(keycloakAccessToken)
+      : [];
+
+    let linkedProviders = await resolveLinkedGitProvidersForSession(
       request.headers,
       session.user.id,
     );
-    const missingBrokeredProvider = brokeredProvider && !linkedProviders.includes(brokeredProvider)
-      ? brokeredProvider
-      : null;
+    const sessionBrokeredProvider = await resolveBrokeredProviderFromSession(
+      request.headers,
+      session.user.id,
+    );
+    const brokeredProvider = sessionBrokeredProvider ?? syncResult.provider ?? providerHint;
 
-    if (!autoLinkAttempted && missingBrokeredProvider) {
-      const autoLinkRedirectUrl = await buildAutoLinkRedirectUrl(
-        request,
-        missingBrokeredProvider,
-        redirectTo,
+    const providersToRepair = [...new Set([
+      ...(brokeredProvider ? [brokeredProvider] : []),
+      ...linkedProvidersFromKeycloak,
+    ])];
+
+    for (const provider of providersToRepair) {
+      const brokeredAccountUpsertResult = await upsertBrokeredGitProviderAccountFromKeycloak(
+        request.headers,
+        provider,
+        session.user.id,
       );
 
-      if (autoLinkRedirectUrl) {
-        return NextResponse.redirect(autoLinkRedirectUrl);
+      if (brokeredAccountUpsertResult.status === "ready") {
+        linkedProviders = [...new Set([...linkedProviders, provider])];
+      } else if (brokeredAccountUpsertResult.status === "error") {
+        console.warn(
+          `Post-login ${provider} brokered account upsert failed before redirecting to '${redirectTo}': ${brokeredAccountUpsertResult.message ?? "unknown error"}`,
+        );
       }
+    }
+
+    const singleLinkedProvider = linkedProviders.length === 1
+      ? linkedProviders[0]
+      : null;
+    const providersToSyncDirectly = [...new Set([
+      ...(autoLinkProvider && linkedProviders.includes(autoLinkProvider) ? [autoLinkProvider] : []),
+      ...(brokeredProvider && linkedProviders.includes(brokeredProvider) ? [brokeredProvider] : []),
+      ...linkedProviders,
+      ...(singleLinkedProvider ? [singleLinkedProvider] : []),
+    ])];
+    let directSyncSucceeded = false;
+
+    for (const provider of providersToSyncDirectly) {
+      const directSyncResult = await connectBetterAuthGitProviderToBackend(
+        request.headers,
+        provider,
+        session.user.id,
+      );
+
+      if (directSyncResult.status === "ready") {
+        directSyncSucceeded = true;
+        continue;
+      }
+
+      if (directSyncResult.status === "error") {
+        console.warn(
+          `Post-login ${provider} direct sync failed before redirecting to '${redirectTo}': ${directSyncResult.message ?? "unknown error"}`,
+        );
+      }
+    }
+
+    if (directSyncSucceeded) {
+      return NextResponse.redirect(new URL(redirectTo, request.url));
     }
 
     if (syncResult.status === "ready") {
@@ -153,35 +208,12 @@ export async function GET(request: Request) {
       );
     }
 
-    const singleLinkedProvider = linkedProviders.length === 1
-      ? linkedProviders[0]
-      : null;
-    const providerToSyncDirectly = autoLinkProvider && linkedProviders.includes(autoLinkProvider)
-      ? autoLinkProvider
-      : singleLinkedProvider;
+    const providerToAutoLink = autoLinkProvider ?? brokeredProvider ?? singleLinkedProvider;
 
-    if (providerToSyncDirectly) {
-      const directSyncResult = await connectBetterAuthGitProviderToBackend(
-        request.headers,
-        providerToSyncDirectly,
-        session.user.id,
-      );
-
-      if (directSyncResult.status === "ready") {
-        return NextResponse.redirect(new URL(redirectTo, request.url));
-      }
-
-      if (directSyncResult.status === "error") {
-        console.warn(
-          `Post-login ${providerToSyncDirectly} direct sync failed before redirecting to '${redirectTo}': ${directSyncResult.message ?? "unknown error"}`,
-        );
-      }
-    }
-
-    if (!autoLinkAttempted && singleLinkedProvider) {
+    if (!autoLinkAttempted && providerToAutoLink) {
       const autoLinkRedirectUrl = await buildAutoLinkRedirectUrl(
         request,
-        singleLinkedProvider,
+        providerToAutoLink,
         redirectTo,
       );
 

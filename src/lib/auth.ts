@@ -9,9 +9,11 @@ import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
+  callBackendBrokeredGitProviderAccount,
   callBackendLinkedGitProviders,
   callBackendGitProviderKeycloakSync,
   callBackendGitProviderConnect,
+  type BrokeredGitProviderAccountPayload,
   extractLinkedGitProviders,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
@@ -30,6 +32,7 @@ type BetterAuthTokenResponse = {
 };
 
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
+const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
 
 type AccountRecord = {
   id?: string | null;
@@ -140,13 +143,30 @@ function resolveKeycloakAuthorizationUrlParams(context: { request?: Request | nu
     context.request?.headers.get("cookie"),
     forceFreshKeycloakLoginCookieName,
   );
+  const providerHint = readCookieValue(
+    context.request?.headers.get("cookie"),
+    keycloakIdpHintCookieName,
+  );
+  const authEnv = getAuthEnv();
 
   if (!forceFreshLogin) {
+    if (providerHint === "github") {
+      params.kc_idp_hint = authEnv.githubIdentityProviderAlias;
+    } else if (providerHint === "gitlab") {
+      params.kc_idp_hint = authEnv.gitlabIdentityProviderAlias;
+    }
+
     return params;
   }
 
   params.max_age = "0";
   params.prompt = "login";
+
+  if (providerHint === "github") {
+    params.kc_idp_hint = authEnv.githubIdentityProviderAlias;
+  } else if (providerHint === "gitlab") {
+    params.kc_idp_hint = authEnv.gitlabIdentityProviderAlias;
+  }
 
   return params;
 }
@@ -539,7 +559,7 @@ async function resolveBetterAuthAccessToken(
   );
 }
 
-async function resolveLinkedGitProvidersForKeycloakAccessToken(
+export async function resolveLinkedGitProvidersForKeycloakAccessToken(
   keycloakAccessToken: string,
 ) {
   try {
@@ -580,6 +600,119 @@ export async function resolveLinkedGitProvidersForSession(
     .filter(isSupportedAccountProvider);
 
   return [...new Set(linkedProviders)].sort() as SupportedGitProvider[];
+}
+
+export async function upsertBrokeredGitProviderAccountFromKeycloak(
+  headers: Headers,
+  provider: SupportedGitProvider,
+  userId?: string | null,
+): Promise<KeycloakPostLoginSyncResult> {
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
+
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({
+      headers,
+    });
+
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
+  if (!resolvedUserId) {
+    return {
+      status: "skipped",
+      provider,
+      message: "An authenticated session is required to resolve the brokered provider account.",
+    };
+  }
+
+  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    "keycloak",
+    resolvedUserId,
+  );
+
+  if (!keycloakTokenResult.accessToken) {
+    return {
+      status: "skipped",
+      provider,
+      message: "A Keycloak access token is not available for this session.",
+    };
+  }
+
+  const brokeredAccountResult = await callBackendBrokeredGitProviderAccount(
+    provider,
+    keycloakTokenResult.accessToken,
+  );
+
+  if (!brokeredAccountResult.response.ok) {
+    return {
+      status: "error",
+      provider,
+      message: brokeredAccountResult.message,
+    };
+  }
+
+  const brokeredAccountPayload = brokeredAccountResult.payload as BrokeredGitProviderAccountPayload | null;
+  const accountId = brokeredAccountPayload?.accountId?.trim() || "";
+  const accessToken = brokeredAccountPayload?.accessToken?.trim() || "";
+
+  if (!accountId || !accessToken) {
+    return {
+      status: "error",
+      provider,
+      message: `The brokered ${getGitProviderLabel(provider)} account payload was incomplete.`,
+    };
+  }
+
+  const authContext = await auth.$context;
+  const providerAccounts = (await authContext.internalAdapter.findAccounts(resolvedUserId))
+    .filter((account) => account.providerId === provider)
+    .sort((left, right) => {
+      const leftUpdatedAt = normalizeDate(left.updatedAt)?.getTime() ?? 0;
+      const rightUpdatedAt = normalizeDate(right.updatedAt)?.getTime() ?? 0;
+
+      return rightUpdatedAt - leftUpdatedAt;
+    });
+  const encryptedAccessToken = await setTokenUtil(
+    accessToken,
+    authContext as unknown as Parameters<typeof setTokenUtil>[1],
+  );
+  const primaryProviderAccount = providerAccounts[0] ?? null;
+  const accountData = {
+    providerId: provider,
+    accountId,
+    accessToken: encryptedAccessToken,
+    refreshToken: null,
+    idToken: null,
+    accessTokenExpiresAt: null,
+    refreshTokenExpiresAt: null,
+    scope: null,
+  };
+
+  if (primaryProviderAccount?.id) {
+    await authContext.internalAdapter.updateAccount(
+      primaryProviderAccount.id,
+      accountData,
+    );
+  } else {
+    await authContext.internalAdapter.createAccount({
+      userId: resolvedUserId,
+      ...accountData,
+    });
+  }
+
+  for (const staleAccount of providerAccounts.slice(1)) {
+    if (staleAccount.id) {
+      await authContext.internalAdapter.deleteAccount(staleAccount.id);
+    }
+  }
+
+  return {
+    status: "ready",
+    provider,
+    message: null,
+  };
 }
 
 async function syncGitProviderAccountToBackend(
@@ -728,6 +861,60 @@ async function syncBrokeredKeycloakGitProviderToBackend(
   }
 }
 
+async function syncBrokeredKeycloakProviderAccount(
+  account: AccountRecord,
+  context: AuthHookContext | null,
+) {
+  if (!isKeycloakAccountProvider(account.providerId)) {
+    return;
+  }
+
+  if (!(context?.headers instanceof Headers)) {
+    return;
+  }
+
+  if (!account.userId) {
+    return;
+  }
+
+  try {
+    const keycloakTokenResult = await resolveBetterAuthAccessToken(
+      context.headers,
+      "keycloak",
+      account.userId,
+    );
+
+    if (!keycloakTokenResult.accessToken) {
+      return;
+    }
+
+    const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
+      keycloakTokenResult.accessToken,
+    );
+
+    if (!brokeredProvider) {
+      return;
+    }
+
+    const upsertResult = await upsertBrokeredGitProviderAccountFromKeycloak(
+      context.headers,
+      brokeredProvider,
+      account.userId,
+    );
+
+    if (upsertResult.status === "error") {
+      console.warn(
+        `Failed to upsert brokered ${getGitProviderLabel(brokeredProvider)} account after Keycloak sign-in: ${upsertResult.message ?? "unknown error"}`,
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "Failed to upsert the brokered Git provider account after Keycloak sign-in.",
+      error,
+    );
+  }
+}
+
 function scheduleAccountBackendSync(
   account: AccountRecord,
   context: AuthHookContext | null,
@@ -739,6 +926,7 @@ function scheduleAccountBackendSync(
         account,
         mode === "create" ? "POST" : "GET",
       );
+      void syncBrokeredKeycloakProviderAccount(account, context);
       void syncBrokeredKeycloakGitProviderToBackend(account, context);
     }
 

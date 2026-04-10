@@ -8,6 +8,13 @@ type BackendCallResult = {
   message: string;
 };
 
+type BrokeredGitProviderAccountPayload = {
+  provider?: string | null;
+  accountId?: string | null;
+  username?: string | null;
+  accessToken?: string | null;
+};
+
 const SUPPORTED_GIT_PROVIDERS = ["github", "gitlab"] as const;
 
 export function isSupportedGitProvider(
@@ -247,6 +254,30 @@ export async function callBackendGitProviderKeycloakSync(
   };
 }
 
+export async function callBackendBrokeredGitProviderAccount(
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+): Promise<BackendCallResult> {
+  const response = await fetch(buildBackendGitIntegrationUrl(provider, "/brokered-account"), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+  const payload = await parseGitProviderPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractGitProviderErrorMessage(
+      payload,
+      `Failed to resolve the brokered ${getGitProviderLabel(provider)} account.`,
+    ),
+  };
+}
+
 export function extractLinkedGitProviders(payload: unknown): SupportedGitProvider[] {
   if (
     !payload
@@ -286,4 +317,8 @@ export async function callBackendLinkedGitProviders(
   };
 }
 
-export type { BackendCallResult, SupportedGitProvider };
+export type {
+  BackendCallResult,
+  BrokeredGitProviderAccountPayload,
+  SupportedGitProvider,
+};

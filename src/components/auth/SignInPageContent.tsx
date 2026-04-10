@@ -73,6 +73,7 @@ export function SignInPageContent({
   const authErrorBanner = useAppSelector(selectAuthUiErrorBanner);
   const reduxBusy = useAppSelector(selectAuthUiIsBusy);
   const isBusy = sessionPending || isSigningIn || reduxBusy;
+  const providerHint = searchParams.get("providerHint");
   const hasStartedSignInRef = useRef(false);
 
   useEffect(() => {
@@ -127,9 +128,14 @@ export function SignInPageContent({
     startTransition(async () => {
       dispatch(setAuthUiFlowStatus("signing-in"));
       dispatch(setAuthUiErrorBanner(null));
-      await signInWithKeycloak(redirectTo);
+      await signInWithKeycloak(
+        redirectTo,
+        providerHint === "github" || providerHint === "gitlab"
+          ? providerHint
+          : undefined,
+      );
     });
-  }, [dispatch, error, isSigningIn, redirectTo, session, sessionPending]);
+  }, [dispatch, error, isSigningIn, providerHint, redirectTo, session, sessionPending]);
 
   useEffect(() => () => {
     dispatch(resetAuthUiState());
@@ -139,7 +145,12 @@ export function SignInPageContent({
     startTransition(async () => {
       dispatch(setAuthUiFlowStatus("signing-in"));
       dispatch(setAuthUiErrorBanner(null));
-      await signInWithKeycloak(redirectTo);
+      await signInWithKeycloak(
+        redirectTo,
+        providerHint === "github" || providerHint === "gitlab"
+          ? providerHint
+          : undefined,
+      );
     });
   };
 

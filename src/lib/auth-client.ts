@@ -11,6 +11,8 @@ const repoProviderPreferenceStorageKey = "a8s-preferred-repo-provider";
 const repositoryPanelCacheStorageKey = "a8s-repository-panel-cache";
 const monolithImportCacheStorageKey = "a8s-monolith-import-cache";
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
+const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
+type KeycloakBrokerProviderHint = "github" | "gitlab";
 const authStoragePrefixes = [
   "better-auth",
   `${repoProviderPreferenceStorageKey}:auto-connect:`,
@@ -74,10 +76,17 @@ function resolveSignInRedirectPath(redirectTo: string) {
   return redirectTo;
 }
 
-function buildPostLoginSyncCallbackUrl(redirectTo: string) {
+function buildPostLoginSyncCallbackUrl(
+  redirectTo: string,
+  providerHint?: KeycloakBrokerProviderHint | null,
+) {
   const params = new URLSearchParams({
     redirectTo,
   });
+
+  if (providerHint) {
+    params.set("providerHint", providerHint);
+  }
 
   return `/api/auth/post-login-sync?${params.toString()}`;
 }
@@ -102,12 +111,36 @@ function markNextKeycloakLoginAsFresh() {
   document.cookie = cookieParts.join("; ");
 }
 
-export async function signInWithKeycloak(callbackURL = "/dashboard") {
+function setKeycloakProviderHint(providerHint?: KeycloakBrokerProviderHint | null) {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const isSecure = window.location.protocol === "https:";
+  const cookieParts = [
+    `${keycloakIdpHintCookieName}=${providerHint ?? ""}`,
+    "Path=/",
+    providerHint ? "Max-Age=600" : "Max-Age=0",
+    "SameSite=Lax",
+  ];
+
+  if (isSecure) {
+    cookieParts.push("Secure");
+  }
+
+  document.cookie = cookieParts.join("; ");
+}
+
+export async function signInWithKeycloak(
+  callbackURL = "/dashboard",
+  providerHint?: KeycloakBrokerProviderHint | null,
+) {
   const safeRedirectPath = resolveSignInRedirectPath(callbackURL);
+  setKeycloakProviderHint(providerHint);
 
   return authClient.signIn.oauth2({
     providerId: "keycloak",
-    callbackURL: buildPostLoginSyncCallbackUrl(safeRedirectPath),
+    callbackURL: buildPostLoginSyncCallbackUrl(safeRedirectPath, providerHint),
     errorCallbackURL: `/sign-in?error=oauth&redirectTo=${encodeURIComponent(
       safeRedirectPath,
     )}`,

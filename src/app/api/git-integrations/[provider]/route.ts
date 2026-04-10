@@ -5,12 +5,14 @@ import {
   resolveBrokeredProviderFromSession,
   resolveFreshOAuthAccessToken,
   resolveLinkedGitProvidersForSession,
+  upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitConnectRequiredMessage,
   buildGitProviderNotConfiguredMessage,
   callBackendGitProviderDisconnect,
+  callBackendGitProviderKeycloakSync,
   callBackendGitRepositoryState,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
@@ -458,6 +460,76 @@ async function trySyncLinkedProviderIntoBackend(
   return null;
 }
 
+async function trySyncBrokeredProviderIntoBackendViaKeycloak(
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+  limit: number | null,
+  query: string,
+) {
+  const syncResult = await callBackendGitProviderKeycloakSync(
+    provider,
+    keycloakAccessToken,
+  ).catch(() => null);
+
+  if (!syncResult?.response.ok) {
+    return null;
+  }
+
+  const repositoriesResult = await callBackendGitRepositoryState(
+    provider,
+    keycloakAccessToken,
+    limit,
+    query,
+  );
+
+  if (
+    repositoriesResult.response.ok
+    && repositoriesResult.payload
+    && typeof repositoriesResult.payload === "object"
+    && "status" in repositoriesResult.payload
+    && repositoriesResult.payload.status === "ready"
+    && "repositories" in repositoriesResult.payload
+    && Array.isArray(repositoriesResult.payload.repositories)
+  ) {
+    const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
+
+    return shapeReadyRepositoriesResponse(
+      repositoryState.repositories,
+      limit,
+      query,
+      repositoryState.totalCount,
+      repositoryState.hasMore,
+    );
+  }
+
+  return null;
+}
+
+async function tryRepairBrokeredProviderIntoBackend(
+  request: Request,
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+  limit: number | null,
+  query: string,
+) {
+  const brokeredAccountUpsertResult = await upsertBrokeredGitProviderAccountFromKeycloak(
+    request.headers,
+    provider,
+  ).catch(() => null);
+
+  if (!brokeredAccountUpsertResult || brokeredAccountUpsertResult.status !== "ready") {
+    return null;
+  }
+
+  return trySyncLinkedProviderIntoBackend(
+    request,
+    provider,
+    keycloakAccessToken,
+    limit,
+    query,
+  );
+}
+
 export async function GET(
   request: Request,
   context: RouteContext,
@@ -565,6 +637,23 @@ export async function GET(
       }
 
       if (repositoryState.status === "auto-connect") {
+        const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
+          request.headers,
+        );
+
+        if (storedBrokeredProvider === normalizedProvider) {
+          const syncedBrokeredState = await trySyncBrokeredProviderIntoBackendViaKeycloak(
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+            limit,
+            query,
+          );
+
+          if (syncedBrokeredState) {
+            return listStateResponse(syncedBrokeredState);
+          }
+        }
+
         const linkedProviders = await resolveLinkedGitProvidersForSession(
           request.headers,
         );
@@ -583,6 +672,18 @@ export async function GET(
           }
         }
 
+        const repairedState = await tryRepairBrokeredProviderIntoBackend(
+          request,
+          normalizedProvider,
+          keycloakTokenResult.accessToken,
+          limit,
+          query,
+        );
+
+        if (repairedState) {
+          return listStateResponse(repairedState);
+        }
+
         return listStateResponse(
           await resolveAutoConnectState(request, normalizedProvider),
         );
@@ -594,6 +695,29 @@ export async function GET(
         );
 
         if (storedBrokeredProvider === normalizedProvider) {
+          const syncedBrokeredState = await trySyncBrokeredProviderIntoBackendViaKeycloak(
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+            limit,
+            query,
+          );
+
+          if (syncedBrokeredState) {
+            return listStateResponse(syncedBrokeredState);
+          }
+
+          const repairedState = await tryRepairBrokeredProviderIntoBackend(
+            request,
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+            limit,
+            query,
+          );
+
+          if (repairedState) {
+            return listStateResponse(repairedState);
+          }
+
           return listStateResponse(
             await resolveAutoConnectState(request, normalizedProvider),
           );
