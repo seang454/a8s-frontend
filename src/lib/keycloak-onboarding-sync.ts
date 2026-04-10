@@ -9,7 +9,13 @@ type BackendKeycloakOnboardingResult = {
 type BackendKeycloakOnboardingMethod = "GET" | "POST";
 
 function buildBackendKeycloakOnboardingUrl(keycloakUserId: string) {
-  return `${getBackendApiBaseUrl()}/api/v1/auth/keycloak/users/${encodeURIComponent(keycloakUserId)}/verify-email`;
+  const encodedKeycloakUserId = encodeURIComponent(keycloakUserId);
+
+  if (typeof window !== "undefined") {
+    return `/api/auth/keycloak/users/${encodedKeycloakUserId}/verify-email`;
+  }
+
+  return `${getBackendApiBaseUrl()}/api/v1/auth/keycloak/users/${encodedKeycloakUserId}/verify-email`;
 }
 
 export function extractKeycloakOnboardingErrorMessage(

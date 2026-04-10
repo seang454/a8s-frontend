@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Activity,
   BadgeCheck,
@@ -20,26 +20,20 @@ import {
 } from "lucide-react";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
 import { useLocale } from "@/hooks/useLocale";
+import {
+  deleteCurrentAvatar,
+  fetchCurrentProfile,
+  updateCurrentProfile,
+  uploadCurrentAvatar,
+} from "@/lib/profile-client";
 import type { AppLocale } from "@/types/i18n";
+import type {
+  ProfileLocaleState as LocaleFormState,
+  ProfilePersonalState as PersonalFormState,
+  ProfileProvider,
+  ProfileSnapshot,
+} from "@/types/profile";
 import { fontWeights, typography } from "@/styles/typography";
-
-type PersonalFormState = {
-  firstName: string;
-  lastName: string;
-  displayName: string;
-  email: string;
-  jobTitle: string;
-  department: string;
-  bio: string;
-};
-
-type LocaleFormState = {
-  city: string;
-  country: string;
-  timezone: string;
-  language: "English" | "Khmer";
-  dateFormat: string;
-};
 
 type ConnectedAccount = {
   id: "github" | "gitlab";
@@ -47,15 +41,76 @@ type ConnectedAccount = {
   subtitle: string;
   helper: string;
   connected: boolean;
+  actionHref: string | null;
+  actionLabel: string;
 };
 
 type ProfilePageContentProps = {
-  initialProfile: {
-    userId: string;
-    image?: string | null;
-    personal: PersonalFormState;
-    locale: LocaleFormState;
-  };
+  initialProfile: ProfileSnapshot;
+};
+
+type FeedbackState = {
+  tone: "success" | "error";
+  text: string;
+} | null;
+
+const dashboardGlassBackground =
+  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)";
+
+const dashboardInsetBackground =
+  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)";
+
+const dashboardGlassCardStyle: CSSProperties = {
+  border: "1px solid var(--dashboard-border)",
+  background: dashboardGlassBackground,
+  boxShadow: "0 16px 34px var(--dashboard-shadow)",
+};
+
+const dashboardSecondaryButtonStyle: CSSProperties = {
+  minHeight: 40,
+  padding: "0 16px",
+  borderRadius: 14,
+  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
+  background: "var(--dashboard-panel)",
+  color: "var(--dashboard-text)",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  textDecoration: "none",
+  ...typography.button,
+};
+
+const dashboardPrimaryButtonStyle: CSSProperties = {
+  minHeight: 40,
+  padding: "0 16px",
+  border: "1px solid transparent",
+  borderRadius: 14,
+  backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+  color: "#fff7ed",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  textDecoration: "none",
+  boxShadow: "0 12px 24px rgb(255 106 24 / 0.16)",
+  ...typography.button,
+};
+
+const dashboardPillStyle: CSSProperties = {
+  minHeight: 38,
+  padding: "0 16px",
+  borderRadius: 999,
+  border: "1px solid var(--dashboard-border)",
+  background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+  color: "var(--dashboard-muted-strong)",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  textDecoration: "none",
+  ...typography.bodySm,
+  fontWeight: fontWeights.medium,
 };
 
 const baseInputStyle: CSSProperties = {
@@ -64,8 +119,7 @@ const baseInputStyle: CSSProperties = {
   padding: "0 14px",
   borderRadius: 14,
   border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 100%)",
+  background: dashboardInsetBackground,
   color: "var(--dashboard-text)",
   outline: "none",
   boxSizing: "border-box",
@@ -84,24 +138,83 @@ function getInitials(name: string) {
   );
 }
 
+function joinNonEmpty(values: Array<string | null | undefined>, separator: string) {
+  return values
+    .map((value) => value?.trim() ?? "")
+    .filter(Boolean)
+    .join(separator);
+}
+
+function shortenValue(value: string, start = 8, end = 6) {
+  if (value.length <= start + end + 3) {
+    return value;
+  }
+
+  return `${value.slice(0, start)}...${value.slice(-end)}`;
+}
+
 function toLocaleValue(language: LocaleFormState["language"]): AppLocale {
   return language === "Khmer" ? "KH" : "EN";
+}
+
+function formatMemberSince(createdAt: string | null) {
+  if (!createdAt) {
+    return "Unknown";
+  }
+
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function buildConnectedAccounts(linkedProviders: ProfileProvider[]) {
+  return ([
+    {
+      id: "github",
+      label: "GitHub",
+      subtitle: "Repository access and deployment sync",
+      connected: linkedProviders.includes("github"),
+    },
+    {
+      id: "gitlab",
+      label: "GitLab",
+      subtitle: "Mirror pipelines and fallback repository sync",
+      connected: linkedProviders.includes("gitlab"),
+    },
+  ] as const).map((account) => ({
+    ...account,
+    helper: account.connected
+      ? "Connected for repository access in the current workspace flow."
+      : "Open the project setup flow when you want to connect this provider.",
+    actionHref: account.connected ? null : "/project/new/setup?architecture=monolith",
+    actionLabel: account.connected ? "Connected" : "Open setup",
+  })) satisfies ConnectedAccount[];
 }
 
 function Avatar({
   name,
   image,
+  size = 88,
 }: {
   name: string;
   image?: string | null;
+  size?: number;
 }) {
+  const borderRadius = Math.max(22, Math.round(size * 0.3));
+
   return (
     <div
       style={{
-        width: 88,
-        height: 88,
-        minWidth: 88,
-        borderRadius: 26,
+        width: size,
+        height: size,
+        minWidth: size,
+        borderRadius,
         overflow: "hidden",
         display: "grid",
         placeItems: "center",
@@ -118,7 +231,7 @@ function Avatar({
         <span
           style={{
             ...typography.bodyStrong,
-            fontSize: 24,
+            fontSize: Math.max(24, Math.round(size * 0.26)),
             fontWeight: fontWeights.extrabold,
             letterSpacing: "0.08em",
           }}
@@ -126,6 +239,119 @@ function Avatar({
           {getInitials(name)}
         </span>
       )}
+    </div>
+  );
+}
+
+function MetricHighlight({
+  label,
+  value,
+  helper,
+}: {
+  label: string;
+  value: string;
+  helper: string;
+}) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gap: 6,
+        padding: "16px 16px 15px",
+        borderRadius: 18,
+        border: "1px solid color-mix(in srgb, var(--dashboard-accent) 16%, var(--dashboard-border) 84%)",
+        background:
+          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, var(--dashboard-accent-soft) 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, transparent) 100%)",
+      }}
+    >
+      <span
+        style={{
+          ...typography.caption,
+          color: "var(--dashboard-muted)",
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+        }}
+      >
+        {label}
+      </span>
+      <span
+        style={{
+          ...typography.bodyStrong,
+          color: "var(--dashboard-text)",
+          fontSize: 22,
+        }}
+      >
+        {value}
+      </span>
+      <span
+        style={{
+          ...typography.caption,
+          color: "var(--dashboard-muted-strong)",
+        }}
+      >
+        {helper}
+      </span>
+    </div>
+  );
+}
+
+function ProfileReadinessRing({
+  value,
+}: {
+  value: number;
+}) {
+  const clampedValue = Math.max(0, Math.min(100, value));
+  const ringBackground = `conic-gradient(from 210deg, var(--primary) 0deg, var(--secondary) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) 360deg)`;
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: 126,
+        height: 126,
+        borderRadius: 999,
+        background: ringBackground,
+        display: "grid",
+        placeItems: "center",
+        boxShadow: "0 18px 34px rgb(255 106 24 / 0.14)",
+      }}
+    >
+      <div
+        style={{
+          width: 96,
+          height: 96,
+          borderRadius: 999,
+          display: "grid",
+          placeItems: "center",
+          textAlign: "center",
+          border: "1px solid color-mix(in srgb, var(--dashboard-border) 84%, white 16%)",
+          background:
+            "radial-gradient(circle at top, color-mix(in srgb, var(--dashboard-panel-soft) 96%, white 4%) 0%, var(--dashboard-panel) 100%)",
+        }}
+      >
+        <div style={{ display: "grid", gap: 2 }}>
+          <span
+            style={{
+              ...typography.bodyStrong,
+              color: "var(--dashboard-text)",
+              fontSize: 24,
+              lineHeight: 1,
+            }}
+          >
+            {clampedValue}%
+          </span>
+          <span
+            style={{
+              ...typography.caption,
+              color: "var(--dashboard-muted)",
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+            }}
+          >
+            Ready
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -198,7 +424,7 @@ function StatTile({
         padding: "16px",
         borderRadius: 18,
         border: "1px solid var(--dashboard-border)",
-        background: "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+        background: dashboardInsetBackground,
       }}
     >
       <span
@@ -221,6 +447,30 @@ function StatTile({
         {value}
       </span>
     </div>
+  );
+}
+
+function LoadingBlock({
+  width = "100%",
+  height = 14,
+  radius = 999,
+}: {
+  width?: CSSProperties["width"];
+  height?: number;
+  radius?: number;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "block",
+        width,
+        height,
+        borderRadius: radius,
+        background:
+          "linear-gradient(90deg, color-mix(in srgb, var(--dashboard-border) 78%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, white 12%) 50%, color-mix(in srgb, var(--dashboard-border) 78%, transparent) 100%)",
+      }}
+    />
   );
 }
 
@@ -250,16 +500,16 @@ function SectionCard({
         display: "grid",
         gap: 18,
         padding: "clamp(20px, 3vw, 26px)",
-        borderRadius: 24,
+        borderRadius: 22,
         border:
           tone === "warning"
             ? "1px solid color-mix(in srgb, #ff7a2f 26%, var(--dashboard-border) 74%)"
-            : "1px solid var(--dashboard-border)",
+            : dashboardGlassCardStyle.border,
         background:
           tone === "warning"
             ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #ff7a2f 10%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, #ff7a2f 6%) 100%)"
-            : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 34px var(--dashboard-shadow)",
+            : dashboardGlassBackground,
+        boxShadow: dashboardGlassCardStyle.boxShadow,
         scrollMarginTop: 96,
       }}
     >
@@ -383,16 +633,23 @@ function Field({
 function TextInput({
   value,
   onChange,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <input
       type="text"
       value={value}
+      disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
-      style={baseInputStyle}
+      style={{
+        ...baseInputStyle,
+        opacity: disabled ? 0.84 : 1,
+        cursor: disabled ? "not-allowed" : "text",
+      }}
     />
   );
 }
@@ -426,7 +683,7 @@ function SelectInput({
 }: {
   value: string;
   onChange: (value: string) => void;
-  options: string[];
+  options: ReadonlyArray<{ label: string; value: string }>;
 }) {
   return (
     <select
@@ -435,8 +692,8 @@ function SelectInput({
       style={baseInputStyle}
     >
       {options.map((option) => (
-        <option key={option} value={option}>
-          {option}
+        <option key={option.value} value={option.value}>
+          {option.label}
         </option>
       ))}
     </select>
@@ -447,11 +704,15 @@ function SectionButtons({
   dirty,
   onDiscard,
   onSave,
+  saving = false,
 }: {
   dirty: boolean;
   onDiscard: () => void;
   onSave: () => void;
+  saving?: boolean;
 }) {
+  const disabled = saving || !dirty;
+
   return (
     <div
       style={{
@@ -464,16 +725,12 @@ function SectionButtons({
       <button
         type="button"
         onClick={onDiscard}
-        disabled={!dirty}
+        disabled={disabled}
         style={{
-          minHeight: 40,
+          ...dashboardSecondaryButtonStyle,
           padding: "0 15px",
-          borderRadius: 14,
-          border: "1px solid var(--dashboard-border)",
-          background: "var(--dashboard-panel)",
-          color: dirty ? "var(--dashboard-text)" : "var(--dashboard-muted)",
-          cursor: dirty ? "pointer" : "not-allowed",
-          ...typography.button,
+          color: disabled ? "var(--dashboard-muted)" : "var(--dashboard-text)",
+          cursor: disabled ? "not-allowed" : "pointer",
         }}
       >
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -484,24 +741,19 @@ function SectionButtons({
       <button
         type="button"
         onClick={onSave}
-        disabled={!dirty}
+        disabled={disabled}
         style={{
-          minHeight: 40,
-          padding: "0 16px",
-          border: "none",
-          borderRadius: 14,
-          backgroundImage: dirty
+          ...dashboardPrimaryButtonStyle,
+          backgroundImage: !disabled
             ? "linear-gradient(135deg, var(--primary), var(--secondary))"
             : "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 44%, var(--dashboard-border) 56%), color-mix(in srgb, var(--dashboard-muted) 40%, var(--dashboard-border) 60%))",
-          color: "#fff7ed",
-          cursor: dirty ? "pointer" : "not-allowed",
-          boxShadow: dirty ? "0 12px 24px rgb(255 106 24 / 0.16)" : "none",
-          ...typography.button,
+          cursor: disabled ? "not-allowed" : "pointer",
+          boxShadow: !disabled ? "0 12px 24px rgb(255 106 24 / 0.16)" : "none",
         }}
       >
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <Save size={15} />
-          Save changes
+          {saving ? "Saving..." : "Save changes"}
         </span>
       </button>
     </div>
@@ -604,10 +856,8 @@ function ActivityRow({
 
 function ConnectedAccountRow({
   account,
-  onToggle,
 }: {
   account: ConnectedAccount;
-  onToggle: () => void;
 }) {
   return (
     <div
@@ -619,11 +869,14 @@ function ConnectedAccountRow({
         flexWrap: "wrap",
         padding: "16px 18px",
         borderRadius: 18,
-        border: "1px solid var(--dashboard-border)",
+        border: account.connected
+          ? "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)"
+          : "1px solid var(--dashboard-border)",
         background:
           account.connected
-            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)"
-            : "color-mix(in srgb, var(--dashboard-panel-soft) 76%, transparent)",
+            ? dashboardInsetBackground
+            : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
+        boxShadow: "0 12px 24px color-mix(in srgb, var(--dashboard-shadow) 72%, transparent)",
       }}
     >
       <div
@@ -691,22 +944,24 @@ function ConnectedAccountRow({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onToggle}
-        style={{
-          minHeight: 40,
-          padding: "0 16px",
-          borderRadius: 14,
-          border: "1px solid var(--dashboard-border)",
-          background: account.connected ? "var(--dashboard-panel)" : "var(--dashboard-accent-soft)",
-          color: account.connected ? "var(--dashboard-text)" : "var(--dashboard-accent)",
-          cursor: "pointer",
-          ...typography.button,
-        }}
-      >
-        {account.connected ? "Disconnect" : "Connect"}
-      </button>
+      {account.actionHref ? (
+        <a
+          href={account.actionHref}
+          style={{
+            ...dashboardSecondaryButtonStyle,
+          }}
+        >
+          {account.actionLabel}
+        </a>
+      ) : (
+        <span
+          style={{
+            ...dashboardSecondaryButtonStyle,
+          }}
+        >
+          {account.actionLabel}
+        </span>
+      )}
     </div>
   );
 }
@@ -714,7 +969,24 @@ function ConnectedAccountRow({
 export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) {
   const { locale, setLocale } = useLocale();
   const localeLanguage = locale === "KH" ? "Khmer" : "English";
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const localeOptions = [
+    { label: "Asia/Phnom Penh (UTC+7)", value: "Asia/Phnom Penh" },
+    { label: "Asia/Bangkok (UTC+7)", value: "Asia/Bangkok" },
+    { label: "Asia/Singapore (UTC+8)", value: "Asia/Singapore" },
+    { label: "UTC", value: "UTC" },
+  ] as const;
+  const languageOptions = [
+    { label: "English", value: "English" },
+    { label: "Khmer", value: "Khmer" },
+  ] as const;
+  const dateFormatOptions = [
+    { label: "DD/MM/YYYY", value: "DD/MM/YYYY" },
+    { label: "MM/DD/YYYY", value: "MM/DD/YYYY" },
+    { label: "YYYY-MM-DD", value: "YYYY-MM-DD" },
+  ] as const;
 
+  const [userId, setUserId] = useState(initialProfile.userId);
   const [savedPersonal, setSavedPersonal] = useState(initialProfile.personal);
   const [personal, setPersonal] = useState(initialProfile.personal);
   const [savedLocaleForm, setSavedLocaleForm] = useState<LocaleFormState>({
@@ -725,29 +997,140 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     ...initialProfile.locale,
     language: localeLanguage,
   });
-  const [accounts, setAccounts] = useState<ConnectedAccount[]>([
-    {
-      id: "github",
-      label: "GitHub",
-      subtitle: "Repository access and deployment sync",
-      helper: "Linked for project repository actions",
-      connected: true,
-    },
-    {
-      id: "gitlab",
-      label: "GitLab",
-      subtitle: "Mirror pipelines and fallback repository sync",
-      helper: "Available to connect when GitLab integration is ready",
-      connected: false,
-    },
-  ]);
+  const [image, setImage] = useState(initialProfile.image);
+  const [createdAt, setCreatedAt] = useState(initialProfile.createdAt);
+  const [linkedProviders, setLinkedProviders] = useState<ProfileProvider[]>(initialProfile.linkedProviders);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [savingPersonal, setSavingPersonal] = useState(false);
+  const [savingLocale, setSavingLocale] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [deletingAvatar, setDeletingAvatar] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackState>(null);
 
+  const hasResolvedBackendProfile =
+    userId.trim().length > 0
+    || personal.displayName.trim().length > 0
+    || personal.email.trim().length > 0
+    || createdAt !== null
+    || linkedProviders.length > 0;
+  const showInitialLoadingState = loadingProfile && !hasResolvedBackendProfile;
   const personalDirty = JSON.stringify(personal) !== JSON.stringify(savedPersonal);
   const localeDirty = JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
+  const accounts = buildConnectedAccounts(linkedProviders);
   const connectedCount = accounts.filter((account) => account.connected).length;
   const profileStrength = Math.round(
     (Object.values(personal).filter((value) => value.trim().length > 0).length / Object.keys(personal).length) * 100,
   );
+  const memberSince = formatMemberSince(createdAt);
+  const profileHeadline = personal.bio.trim()
+    || "Add a short bio so this profile reads clearly across workspace flows.";
+  const locationLabel = joinNonEmpty([localeForm.city, localeForm.country], ", ") || "Location not set";
+  const localeCode = localeForm.language === "Khmer" ? "KH" : "EN";
+  const completionTone =
+    profileStrength >= 85
+      ? "Ready for workspace handoff"
+      : profileStrength >= 60
+        ? "Solid foundation"
+        : "Needs a few more details";
+  const providerSummary =
+    connectedCount === 0
+      ? "No repository providers linked yet"
+      : connectedCount === accounts.length
+        ? "All repository providers are linked"
+        : `${connectedCount} of ${accounts.length} providers linked`;
+  const overviewRows = [
+    ["Account ID", userId ? shortenValue(userId) : "Not available"],
+    ["Member since", createdAt ? memberSince : "Not available"],
+    ["Location", locationLabel],
+    ["Timezone", localeForm.timezone],
+    ["Date format", localeForm.dateFormat],
+    ["Avatar", image ? "Custom image uploaded" : "Using generated initials"],
+  ] as const;
+  const readinessItems = [
+    {
+      title: "Identity details",
+      description:
+        profileStrength >= 85
+          ? "Core profile fields are filled in and ready for the rest of the platform."
+          : "Add a few more personal details so your workspace identity looks complete.",
+    },
+    {
+      title: "Provider access",
+      description: providerSummary,
+    },
+    {
+      title: "Locale preferences",
+      description: `${localeForm.language} with ${localeForm.dateFormat} in ${localeForm.timezone}.`,
+    },
+    {
+      title: "Avatar status",
+      description: image
+        ? "A custom avatar is active for this profile."
+        : "The profile is still using generated initials, which is okay to keep.",
+    },
+  ] as const;
+  const identityTags = [
+    { icon: UserRound, label: personal.displayName },
+    personal.email ? { icon: Mail, label: personal.email } : null,
+    personal.department ? { icon: Building2, label: personal.department } : null,
+    { icon: Languages, label: localeForm.language, tone: "accent" as const },
+    locationLabel !== "Location not set" ? { icon: MapPin, label: locationLabel } : null,
+  ].filter(Boolean) as Array<{ icon: LucideIcon; label: string; tone?: "default" | "accent" | "success" }>;
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      const result = await fetchCurrentProfile();
+
+      if (!active) {
+        return;
+      }
+
+      setLoadingProfile(false);
+
+      if (!result.ok || !result.data) {
+        if (result.message) {
+          setFeedback({
+            tone: "error",
+            text: result.message,
+          });
+        }
+        return;
+      }
+
+      setUserId(result.data.userId);
+      setSavedPersonal(result.data.personal);
+      setPersonal(result.data.personal);
+      setSavedLocaleForm(result.data.locale);
+      setLocaleForm(result.data.locale);
+      setImage(result.data.image);
+      setCreatedAt(result.data.createdAt);
+      setLinkedProviders(result.data.linkedProviders);
+      setFeedback(null);
+    }
+
+    void loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!feedback) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(
+      () => setFeedback(null),
+      feedback.tone === "error" ? 5000 : 3200,
+    );
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [feedback]);
 
   function updatePersonal<K extends keyof PersonalFormState>(key: K, value: PersonalFormState[K]) {
     setPersonal((current) => ({
@@ -763,37 +1146,111 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     }));
   }
 
-  function handleSavePersonal() {
-    setSavedPersonal(personal);
+  async function handleSavePersonal() {
+    setSavingPersonal(true);
+    const result = await updateCurrentProfile(personal, localeForm);
+    setSavingPersonal(false);
+
+    if (!result.ok || !result.data) {
+      setFeedback({
+        tone: "error",
+        text: result.message || "Failed to save the current profile.",
+      });
+      return;
+    }
+
+    setUserId(result.data.userId);
+    setSavedPersonal(result.data.personal);
+    setPersonal(result.data.personal);
+    setSavedLocaleForm(result.data.locale);
+    setLocaleForm(result.data.locale);
+    setImage(result.data.image);
+    setCreatedAt(result.data.createdAt);
+    setLinkedProviders(result.data.linkedProviders);
+    setFeedback({
+      tone: "success",
+      text: "Personal details saved.",
+    });
   }
 
   function handleDiscardPersonal() {
     setPersonal(savedPersonal);
   }
 
-  function handleSaveLocale() {
-    setSavedLocaleForm(localeForm);
-    setLocale(toLocaleValue(localeForm.language));
+  async function handleSaveLocale() {
+    setSavingLocale(true);
+    const result = await updateCurrentProfile(personal, localeForm);
+    setSavingLocale(false);
+
+    if (!result.ok || !result.data) {
+      setFeedback({
+        tone: "error",
+        text: result.message || "Failed to save locale settings.",
+      });
+      return;
+    }
+
+    setUserId(result.data.userId);
+    setSavedPersonal(result.data.personal);
+    setPersonal(result.data.personal);
+    setSavedLocaleForm(result.data.locale);
+    setLocaleForm(result.data.locale);
+    setImage(result.data.image);
+    setCreatedAt(result.data.createdAt);
+    setLinkedProviders(result.data.linkedProviders);
+    setLocale(toLocaleValue(result.data.locale.language));
+    setFeedback({
+      tone: "success",
+      text: "Locale settings saved.",
+    });
   }
 
   function handleDiscardLocale() {
     setLocaleForm(savedLocaleForm);
   }
 
-  function toggleAccount(id: ConnectedAccount["id"]) {
-    setAccounts((current) =>
-      current.map((account) =>
-        account.id === id
-          ? {
-              ...account,
-              connected: !account.connected,
-              helper: !account.connected
-                ? "Connected locally for profile preview"
-                : "Available to connect when needed again",
-            }
-          : account,
-      ),
-    );
+  async function handleAvatarSelection(file: File | null) {
+    if (!file) {
+      return;
+    }
+
+    setUploadingAvatar(true);
+    const result = await uploadCurrentAvatar(file);
+    setUploadingAvatar(false);
+
+    if (!result.ok || !result.data) {
+      setFeedback({
+        tone: "error",
+        text: result.message || "Failed to upload the avatar image.",
+      });
+      return;
+    }
+
+    setImage(result.data.image);
+    setFeedback({
+      tone: "success",
+      text: "Avatar updated.",
+    });
+  }
+
+  async function handleDeleteAvatar() {
+    setDeletingAvatar(true);
+    const result = await deleteCurrentAvatar();
+    setDeletingAvatar(false);
+
+    if (!result.ok) {
+      setFeedback({
+        tone: "error",
+        text: result.message || "Failed to delete the avatar image.",
+      });
+      return;
+    }
+
+    setImage(null);
+    setFeedback({
+      tone: "success",
+      text: "Avatar removed.",
+    });
   }
 
   return (
@@ -803,69 +1260,132 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
         gap: "clamp(18px, 2.6vw, 24px)",
       }}
     >
+      {feedback ? (
+        <div
+          style={{
+            padding: "14px 16px",
+            borderRadius: 18,
+            border:
+              feedback.tone === "error"
+                ? "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)"
+                : "1px solid color-mix(in srgb, #76d48a 28%, var(--dashboard-border) 72%)",
+            background:
+              feedback.tone === "error"
+                ? "color-mix(in srgb, #ff7a2f 12%, transparent)"
+                : "color-mix(in srgb, #76d48a 12%, transparent)",
+            color:
+              feedback.tone === "error"
+                ? "#ffb28d"
+                : "#93ddb0",
+            ...typography.bodySm,
+          }}
+        >
+          {feedback.text}
+        </div>
+      ) : null}
+
       <article
         style={{
           display: "grid",
-          gap: 20,
-          padding: "clamp(22px, 3.2vw, 28px)",
-          borderRadius: 28,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "radial-gradient(circle at top right, color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent) 0%, transparent 30%), linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow: "0 20px 40px var(--dashboard-shadow)",
+          gap: 18,
+          padding: "clamp(20px, 2.8vw, 24px)",
+          borderRadius: 22,
+          ...dashboardGlassCardStyle,
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 20,
-            flexWrap: "wrap",
-          }}
-        >
+        {showInitialLoadingState ? (
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
+              display: "grid",
               gap: 18,
-              flexWrap: "wrap",
             }}
           >
-            <Avatar name={personal.displayName} image={initialProfile.image} />
-            <div style={{ display: "grid", gap: 10, minWidth: 0 }}>
-              <div style={{ display: "grid", gap: 6 }}>
-                <span
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
+                gap: 20,
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+                <div
                   style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 16,
+                    flexWrap: "wrap",
                   }}
                 >
-                  Account identity
-                </span>
-                <h2
-                  style={{
-                    ...typography.bodyStrong,
-                    margin: 0,
-                    color: "var(--dashboard-text)",
-                    fontSize: "clamp(28px, 4vw, 34px)",
-                  }}
-                >
-                  {personal.displayName}
-                </h2>
+                  <div
+                    style={{
+                      width: 88,
+                      height: 88,
+                      borderRadius: 24,
+                      border: "1px solid var(--dashboard-border)",
+                      background: dashboardInsetBackground,
+                    }}
+                  />
+
+                  <div style={{ display: "grid", gap: 10, minWidth: 0, flex: "1 1 280px" }}>
+                    <LoadingBlock width={110} height={12} />
+                    <LoadingBlock width="min(280px, 72%)" height={30} radius={12} />
+                    <LoadingBlock width="100%" height={14} />
+                    <LoadingBlock width="82%" height={14} />
+                    <LoadingBlock width="58%" height={13} />
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <LoadingBlock width={120} height={38} radius={12} />
+                  <LoadingBlock width={92} height={38} radius={12} />
+                  <LoadingBlock width={112} height={34} radius={999} />
+                </div>
               </div>
 
-              <p
-                style={{
-                  ...typography.body,
-                  margin: 0,
-                  color: "var(--dashboard-muted-strong)",
-                }}
-              >
-                {personal.jobTitle} • {personal.department}
-              </p>
+              <div style={{ display: "grid", gap: 12 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 14,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 8, flex: "1 1 180px" }}>
+                    <LoadingBlock width={84} height={12} />
+                    <LoadingBlock width={170} height={24} radius={12} />
+                    <LoadingBlock width="100%" height={14} />
+                    <LoadingBlock width="76%" height={14} />
+                  </div>
+                  <div
+                    style={{
+                      width: 126,
+                      height: 126,
+                      borderRadius: 999,
+                      border: "1px solid var(--dashboard-border)",
+                      background: dashboardInsetBackground,
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "grid", gap: 8 }}>
+                  <LoadingBlock width="100%" height={10} radius={999} />
+                  <LoadingBlock width={150} height={12} />
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
               <p
                 style={{
                   ...typography.bodySm,
@@ -873,400 +1393,667 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {personal.email}
+                Loading profile data from backend...
               </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
+                gap: 20,
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 16,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 12,
+                      justifyItems: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        placeItems: "center",
+                        width: 88,
+                        height: 88,
+                        borderRadius: 24,
+                        border: "1px solid color-mix(in srgb, var(--dashboard-accent) 16%, var(--dashboard-border) 84%)",
+                        background: dashboardInsetBackground,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
+                    </div>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => {
+                        const selectedFile = event.target.files?.[0] || null;
+                        void handleAvatarSelection(selectedFile);
+                        event.currentTarget.value = "";
+                      }}
+                      style={{ display: "none" }}
+                    />
+                  </div>
+
+                  <div style={{ display: "grid", gap: 10, minWidth: 0, maxWidth: 560 }}>
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
+                        }}
+                      >
+                        Profile overview
+                      </span>
+                      <h2
+                        style={{
+                          ...typography.bodyStrong,
+                          margin: 0,
+                          color: "var(--dashboard-text)",
+                          fontSize: "clamp(28px, 3.8vw, 34px)",
+                          lineHeight: 1,
+                          letterSpacing: "-0.03em",
+                        }}
+                      >
+                        {personal.displayName || "Profile not set"}
+                      </h2>
+                      <p
+                        style={{
+                          ...typography.bodySm,
+                          margin: 0,
+                          color: "var(--dashboard-muted-strong)",
+                          maxWidth: 560,
+                        }}
+                      >
+                        {profileHeadline}
+                      </p>
+                    </div>
+
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <p
+                        style={{
+                          ...typography.bodySm,
+                          margin: 0,
+                          color: "var(--dashboard-text)",
+                        }}
+                      >
+                        {personal.email || "No email saved yet"}
+                      </p>
+                      <p
+                        style={{
+                          ...typography.bodySm,
+                          margin: 0,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        {locationLabel} · Member since {createdAt ? memberSince : "Not available"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={uploadingAvatar || deletingAvatar}
+                    style={{
+                      ...dashboardSecondaryButtonStyle,
+                      minHeight: 38,
+                      padding: "0 14px",
+                      borderRadius: 12,
+                      cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
+                  </button>
+                  {image ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAvatar()}
+                      disabled={uploadingAvatar || deletingAvatar}
+                      style={{
+                        ...dashboardSecondaryButtonStyle,
+                        minHeight: 38,
+                        padding: "0 14px",
+                        borderRadius: 12,
+                        border: "1px solid color-mix(in srgb, #ff7a2f 24%, var(--dashboard-border) 76%)",
+                        background: "color-mix(in srgb, var(--dashboard-panel) 92%, #ff7a2f 8%)",
+                        color: "var(--dashboard-text)",
+                        cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {deletingAvatar ? "Removing..." : "Remove"}
+                    </button>
+                  ) : null}
+                  <span
+                    style={{
+                      ...dashboardPillStyle,
+                      minHeight: 38,
+                      padding: "0 14px",
+                      borderRadius: 12,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <Languages size={15} />
+                    {localeForm.language} · {localeCode}
+                  </span>
+                </div>
+              </div>
 
               <div
                 style={{
-                  display: "flex",
-                  gap: 10,
-                  flexWrap: "wrap",
+                  display: "grid",
+                  gap: 12,
+                  alignSelf: "stretch",
                 }}
               >
-                <SoftPill icon={KeyRound} label="Keycloak" tone="accent" />
-                <SoftPill icon={ShieldCheck} label="Better Auth session" tone="success" />
-                <SoftPill icon={Languages} label={localeForm.language} />
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 14,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 6, maxWidth: 260 }}>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      Readiness
+                    </span>
+                    <h3
+                      style={{
+                        ...typography.bodyStrong,
+                        margin: 0,
+                        color: "var(--dashboard-text)",
+                        fontSize: 20,
+                      }}
+                    >
+                      Profile readiness
+                    </h3>
+                    <p
+                      style={{
+                        ...typography.bodySm,
+                        margin: 0,
+                        color: "var(--dashboard-muted-strong)",
+                      }}
+                    >
+                      {providerSummary}
+                    </p>
+                  </div>
+
+                  <ProfileReadinessRing value={profileStrength} />
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      height: 10,
+                      borderRadius: 999,
+                      overflow: "hidden",
+                      background: "color-mix(in srgb, var(--dashboard-panel) 84%, var(--dashboard-border) 16%)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${profileStrength}%`,
+                        height: "100%",
+                        borderRadius: 999,
+                        background: "linear-gradient(90deg, var(--primary), var(--secondary))",
+                        boxShadow: "0 10px 20px rgb(255 106 24 / 0.22)",
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    {connectedCount} connected · {localeForm.language} selected
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(76px, 1fr))",
-              gap: 12,
-              width: "min(100%, 300px)",
-            }}
-          >
-            <StatTile label="Strength" value={`${profileStrength}%`} />
-            <StatTile label="Accounts" value={String(connectedCount)} />
-            <StatTile label="Locale" value={localeForm.language === "Khmer" ? "KH" : "EN"} />
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          {[
-            ["#profile-personal", "Personal info"],
-            ["#profile-address", "Address & locale"],
-            ["#profile-connected", "Connected accounts"],
-            ["#profile-security", "Security"],
-          ].map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              style={{
-                minHeight: 38,
-                padding: "0 16px",
-                borderRadius: 999,
-                border: "1px solid var(--dashboard-border)",
-                background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                color: "var(--dashboard-muted-strong)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                textDecoration: "none",
-                ...typography.bodySm,
-                fontWeight: fontWeights.medium,
-              }}
-            >
-              {label}
-            </a>
-          ))}
-        </div>
-      </article>
-
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "clamp(18px, 2.5vw, 24px)",
-          alignItems: "flex-start",
-        }}
-      >
-        <div
-          style={{
-            flex: "1 1 760px",
-            minWidth: 0,
-            display: "grid",
-            gap: "clamp(18px, 2.4vw, 22px)",
-          }}
-        >
-          <SectionCard
-            id="profile-personal"
-            icon={UserRound}
-            eyebrow="Profile details"
-            title="Personal information"
-            description="Core identity and workspace profile fields, structured like your reference but with a cleaner editing surface."
-            actions={
-              <SectionButtons
-                dirty={personalDirty}
-                onDiscard={handleDiscardPersonal}
-                onSave={handleSavePersonal}
-              />
-            }
-          >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                gap: 16,
-              }}
-            >
-              <Field label="First name">
-                <TextInput
-                  value={personal.firstName}
-                  onChange={(value) => updatePersonal("firstName", value)}
-                />
-              </Field>
-              <Field label="Last name">
-                <TextInput
-                  value={personal.lastName}
-                  onChange={(value) => updatePersonal("lastName", value)}
-                />
-              </Field>
-              <Field label="Display name" full>
-                <TextInput
-                  value={personal.displayName}
-                  onChange={(value) => updatePersonal("displayName", value)}
-                />
-              </Field>
-              <Field
-                label="Email address"
-                helper="Seeded from the authenticated account email and ready to map to a backend profile record later."
-                full
-              >
-                <TextInput
-                  value={personal.email}
-                  onChange={(value) => updatePersonal("email", value)}
-                />
-              </Field>
-              <Field label="Job title">
-                <TextInput
-                  value={personal.jobTitle}
-                  onChange={(value) => updatePersonal("jobTitle", value)}
-                />
-              </Field>
-              <Field label="Department">
-                <TextInput
-                  value={personal.department}
-                  onChange={(value) => updatePersonal("department", value)}
-                />
-              </Field>
-              <Field label="Bio" full>
-                <TextAreaInput
-                  value={personal.bio}
-                  onChange={(value) => updatePersonal("bio", value)}
-                />
-              </Field>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="profile-address"
-            icon={MapPin}
-            eyebrow="Address & locale"
-            title="Address and locale"
-            description="Keeps the same practical fields from your reference while tying language into the real app locale switch."
-            actions={
-              <SectionButtons
-                dirty={localeDirty}
-                onDiscard={handleDiscardLocale}
-                onSave={handleSaveLocale}
-              />
-            }
-          >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                gap: 16,
-              }}
-            >
-              <Field label="City">
-                <TextInput
-                  value={localeForm.city}
-                  onChange={(value) => updateLocale("city", value)}
-                />
-              </Field>
-              <Field label="Country">
-                <TextInput
-                  value={localeForm.country}
-                  onChange={(value) => updateLocale("country", value)}
-                />
-              </Field>
-              <Field label="Timezone">
-                <SelectInput
-                  value={localeForm.timezone}
-                  onChange={(value) => updateLocale("timezone", value)}
-                  options={[
-                    "Asia/Phnom Penh (UTC+7)",
-                    "Asia/Bangkok (UTC+7)",
-                    "Asia/Singapore (UTC+8)",
-                    "UTC",
-                  ]}
-                />
-              </Field>
-              <Field label="Language">
-                <SelectInput
-                  value={localeForm.language}
-                  onChange={(value) => updateLocale("language", value as LocaleFormState["language"])}
-                  options={["English", "Khmer"]}
-                />
-              </Field>
-              <Field label="Date format" full>
-                <SelectInput
-                  value={localeForm.dateFormat}
-                  onChange={(value) => updateLocale("dateFormat", value)}
-                  options={["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]}
-                />
-              </Field>
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="profile-connected"
-            icon={Globe2}
-            eyebrow="Connections"
-            title="Connected accounts"
-            description="A calmer account-link block with clear connection states and simple actions."
-          >
-            <div style={{ display: "grid", gap: 12 }}>
-              {accounts.map((account) => (
-                <ConnectedAccountRow
-                  key={account.id}
-                  account={account}
-                  onToggle={() => toggleAccount(account.id)}
-                />
-              ))}
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="profile-security"
-            icon={ShieldCheck}
-            eyebrow="Danger zone"
-            title="Security actions"
-            description="Sign out is live. Account deletion stays disabled until a real backend ownership flow exists."
-            tone="warning"
-          >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: 16,
+                gap: 10,
                 flexWrap: "wrap",
               }}
             >
-              <div style={{ display: "grid", gap: 6, maxWidth: 560 }}>
-                <p
-                  style={{
-                    ...typography.bodyStrong,
-                    margin: 0,
-                    color: "var(--dashboard-text)",
-                  }}
-                >
-                  Session and account controls
-                </p>
-                <p
-                  style={{
-                    ...typography.bodySm,
-                    margin: 0,
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  Signing out clears your local session cookie. Delete account stays visible only as a future structure placeholder.
-                </p>
+              <div
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                {loadingProfile ? (
+                  <p
+                    style={{
+                      ...typography.bodySm,
+                      margin: 0,
+                      color: "var(--dashboard-muted)",
+                      alignSelf: "center",
+                    }}
+                  >
+                    Refreshing saved profile...
+                  </p>
+                ) : null}
               </div>
 
               <div
                 style={{
                   display: "flex",
-                  alignItems: "center",
-                  gap: 10,
+                  gap: 8,
                   flexWrap: "wrap",
                 }}
               >
-                <button
-                  type="button"
-                  disabled
-                  style={{
-                    minHeight: 40,
-                    padding: "0 15px",
-                    borderRadius: 14,
-                    border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
-                    background: "transparent",
-                    color: "var(--dashboard-muted)",
-                    cursor: "not-allowed",
-                    ...typography.button,
-                  }}
-                >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <Trash2 size={15} />
-                    Delete account
-                  </span>
-                </button>
-                <DashboardSignOutButton compact />
+                {[
+                  ["#profile-personal", "Personal info"],
+                  ["#profile-address", "Address & locale"],
+                  ["#profile-connected", "Connected accounts"],
+                  ["#profile-security", "Security"],
+                ].map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    style={{
+                      ...dashboardPillStyle,
+                    }}
+                  >
+                    {label}
+                  </a>
+                ))}
               </div>
             </div>
-          </SectionCard>
-        </div>
+          </>
+        )}
+      </article>
 
-        <aside
+      {showInitialLoadingState ? (
+        <div
           style={{
-            flex: "0 1 320px",
-            minWidth: "min(100%, 300px)",
             display: "grid",
-            gap: "clamp(18px, 2.4vw, 22px)",
-            alignSelf: "start",
+            gap: "clamp(18px, 2.5vw, 24px)",
           }}
         >
-          <SectionCard
-            id="profile-overview"
-            icon={Activity}
-            eyebrow="Account overview"
-            title="Snapshot"
-            description="Compact stats and details for the currently authenticated profile."
+          <div
+            style={{
+              padding: "clamp(20px, 2.8vw, 24px)",
+              borderRadius: 22,
+              ...dashboardGlassCardStyle,
+            }}
           >
-            <div
+            <p
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: 12,
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
               }}
             >
-              <StatTile label="Profile" value={`${profileStrength}%`} />
-              <StatTile label="Accounts" value={String(connectedCount)} />
-              <StatTile label="Routes" value="5" />
-              <StatTile label="Locale" value={localeForm.language === "Khmer" ? "KH" : "EN"} />
-            </div>
-
-            <div style={{ display: "grid", gap: 10 }}>
-              <OverviewRow label="Account ID" value={initialProfile.userId} />
-              <OverviewRow label="Member since" value="Apr 2026" />
-              <OverviewRow label="Plan" value="Workspace" />
-              <OverviewRow label="Storage quota" value="1.4 GB" />
-              <OverviewRow label="OAuth provider" value="Keycloak" />
-              <OverviewRow label="Last login" value="Today" />
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="profile-activity"
-            icon={Sparkles}
-            eyebrow="Recent activity"
-            title="Recent activity"
-            description="Short signals tied to the current profile and auth setup."
+              Loading profile forms and connected account state...
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "clamp(18px, 2.5vw, 24px)",
+            alignItems: "flex-start",
+          }}
+        >
+          <div
+            style={{
+              flex: "1 1 760px",
+              minWidth: 0,
+              display: "grid",
+              gap: "clamp(18px, 2.4vw, 22px)",
+            }}
           >
-            <div style={{ display: "grid", gap: 18 }}>
-              <ActivityRow
-                title="Authenticated through Keycloak"
-                description="This profile is backed by the same Keycloak identity used across the dashboard."
-              />
-              <ActivityRow
-                title="Session protected with Better Auth"
-                description="The browser keeps only the app session cookie while provider tokens stay server-side."
-              />
-              <ActivityRow
-                title="Locale options ready"
-                description="English and Khmer are both available and map to the app locale context."
-              />
-              <ActivityRow
-                title="Connected account block prepared"
-                description="GitHub and GitLab rows are ready for real integration status when the backend is added."
-              />
-            </div>
-          </SectionCard>
-
-          <SectionCard
-            id="profile-tags"
-            icon={Mail}
-            eyebrow="Quick references"
-            title="Identity tags"
-            description="A few small visual anchors instead of a busy badge wall."
-          >
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 10,
-              }}
+            <SectionCard
+              id="profile-personal"
+              icon={UserRound}
+              eyebrow="Profile details"
+              title="Personal information"
+              description="The details teammates, dashboards, and connected services will recognize first."
+              actions={
+                <SectionButtons
+                  dirty={personalDirty}
+                  onDiscard={handleDiscardPersonal}
+                  onSave={handleSavePersonal}
+                  saving={savingPersonal}
+                />
+              }
             >
-              <SoftPill icon={UserRound} label={personal.displayName} />
-              <SoftPill icon={Mail} label={personal.email} />
-              <SoftPill icon={Building2} label={personal.department} />
-              <SoftPill icon={Languages} label={localeForm.language} tone="accent" />
-              <SoftPill icon={MapPin} label={`${localeForm.city}, ${localeForm.country}`} />
-            </div>
-          </SectionCard>
-        </aside>
-      </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  gap: 16,
+                }}
+              >
+                <Field label="First name">
+                  <TextInput
+                    value={personal.firstName}
+                    onChange={(value) => updatePersonal("firstName", value)}
+                  />
+                </Field>
+                <Field label="Last name">
+                  <TextInput
+                    value={personal.lastName}
+                    onChange={(value) => updatePersonal("lastName", value)}
+                  />
+                </Field>
+                <Field label="Display name" full>
+                  <TextInput
+                    value={personal.displayName}
+                    onChange={(value) => updatePersonal("displayName", value)}
+                  />
+                </Field>
+              <Field
+                label="Email address"
+                helper="Managed by Keycloak for this account."
+                full
+              >
+                <TextInput
+                  value={personal.email}
+                  onChange={() => {}}
+                  disabled
+                />
+              </Field>
+                <Field label="Job title">
+                  <TextInput
+                    value={personal.jobTitle}
+                    onChange={(value) => updatePersonal("jobTitle", value)}
+                  />
+                </Field>
+                <Field label="Department">
+                  <TextInput
+                    value={personal.department}
+                    onChange={(value) => updatePersonal("department", value)}
+                  />
+                </Field>
+                <Field label="Bio" full>
+                  <TextAreaInput
+                    value={personal.bio}
+                    onChange={(value) => updatePersonal("bio", value)}
+                  />
+                </Field>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="profile-address"
+              icon={MapPin}
+              eyebrow="Address & locale"
+              title="Address and locale"
+              description="Keep your local preferences in one place so the interface and downstream flows stay consistent."
+              actions={
+                <SectionButtons
+                  dirty={localeDirty}
+                  onDiscard={handleDiscardLocale}
+                  onSave={handleSaveLocale}
+                  saving={savingLocale}
+                />
+              }
+            >
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  gap: 16,
+                }}
+              >
+                <Field label="City">
+                  <TextInput
+                    value={localeForm.city}
+                    onChange={(value) => updateLocale("city", value)}
+                  />
+                </Field>
+                <Field label="Country">
+                  <TextInput
+                    value={localeForm.country}
+                    onChange={(value) => updateLocale("country", value)}
+                  />
+                </Field>
+                <Field label="Timezone">
+                  <SelectInput
+                    value={localeForm.timezone}
+                    onChange={(value) => updateLocale("timezone", value)}
+                    options={localeOptions}
+                  />
+                </Field>
+                <Field label="Language">
+                  <SelectInput
+                    value={localeForm.language}
+                    onChange={(value) => updateLocale("language", value as LocaleFormState["language"])}
+                    options={languageOptions}
+                  />
+                </Field>
+                <Field label="Date format" full>
+                  <SelectInput
+                    value={localeForm.dateFormat}
+                    onChange={(value) => updateLocale("dateFormat", value)}
+                    options={dateFormatOptions}
+                  />
+                </Field>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="profile-connected"
+              icon={Globe2}
+              eyebrow="Connections"
+              title="Connected accounts"
+              description="These provider cards reflect live repository access status from the backend."
+            >
+              <div style={{ display: "grid", gap: 12 }}>
+                {accounts.map((account) => (
+                  <ConnectedAccountRow
+                    key={account.id}
+                    account={account}
+                  />
+                ))}
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="profile-security"
+              icon={ShieldCheck}
+              eyebrow="Danger zone"
+              title="Security actions"
+              description="Sign out is active now. Account deletion stays intentionally locked until ownership rules are implemented."
+              tone="warning"
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ display: "grid", gap: 6, maxWidth: 560 }}>
+                  <p
+                    style={{
+                      ...typography.bodyStrong,
+                      margin: 0,
+                      color: "var(--dashboard-text)",
+                    }}
+                  >
+                    Session and account controls
+                  </p>
+                  <p
+                    style={{
+                      ...typography.bodySm,
+                      margin: 0,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Signing out clears your local session cookie. Delete account stays visible only as a future structure placeholder.
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    disabled
+                    style={{
+                      minHeight: 40,
+                      padding: "0 15px",
+                      borderRadius: 14,
+                      border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
+                      background: "transparent",
+                      color: "var(--dashboard-muted)",
+                      cursor: "not-allowed",
+                      ...typography.button,
+                    }}
+                  >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <Trash2 size={15} />
+                      Delete account
+                    </span>
+                  </button>
+                  <DashboardSignOutButton compact />
+                </div>
+              </div>
+            </SectionCard>
+          </div>
+
+          <aside
+            style={{
+              flex: "0 1 320px",
+              minWidth: "min(100%, 300px)",
+              display: "grid",
+              gap: "clamp(18px, 2.4vw, 22px)",
+              alignSelf: "start",
+              position: "sticky",
+              top: 92,
+            }}
+          >
+            <SectionCard
+              id="profile-overview"
+              icon={Activity}
+              eyebrow="Account overview"
+              title="Snapshot"
+              description="A quick read on identity, preferences, and workspace readiness."
+            >
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  gap: 12,
+                }}
+              >
+                <StatTile label="Profile" value={`${profileStrength}%`} />
+                <StatTile label="Accounts" value={String(connectedCount)} />
+                <StatTile label="Locale" value={localeCode} />
+                <StatTile label="Avatar" value={image ? "Set" : "Auto"} />
+              </div>
+
+              <div style={{ display: "grid", gap: 10 }}>
+                {overviewRows.map(([label, value]) => (
+                  <OverviewRow key={label} label={label} value={value} />
+                ))}
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="profile-activity"
+              icon={Sparkles}
+              eyebrow="Readiness guide"
+              title="What this profile says right now"
+              description="Small live signals pulled from the actual profile, auth, and provider state."
+            >
+              <div style={{ display: "grid", gap: 18 }}>
+                {readinessItems.map((item) => (
+                  <ActivityRow
+                    key={item.title}
+                    title={item.title}
+                    description={item.description}
+                  />
+                ))}
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="profile-tags"
+              icon={Mail}
+              eyebrow="Quick references"
+              title="Identity tags"
+              description="A few small visual anchors instead of a busy badge wall."
+            >
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }}
+              >
+                {identityTags.map((tag) => (
+                  <SoftPill
+                    key={tag.label}
+                    icon={tag.icon}
+                    label={tag.label}
+                    tone={tag.tone}
+                  />
+                ))}
+              </div>
+            </SectionCard>
+          </aside>
+        </div>
+      )}
     </section>
   );
 }

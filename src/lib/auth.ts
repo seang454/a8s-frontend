@@ -165,6 +165,21 @@ function parseJwtPayload(token: string) {
   }
 }
 
+function isJwtExpired(token: string, clockSkewSeconds = 15) {
+  const payload = parseJwtPayload(token);
+  if (!payload) {
+    return false;
+  }
+
+  const exp = payload.exp;
+  if (typeof exp !== "number" || !Number.isFinite(exp)) {
+    return false;
+  }
+
+  const expiresAtMs = exp * 1000;
+  return expiresAtMs <= Date.now() + clockSkewSeconds * 1000;
+}
+
 function resolveBrokeredProviderFromKeycloakToken(token: string) {
   const payload = parseJwtPayload(token);
   if (!payload) {
@@ -337,13 +352,17 @@ export async function resolveFreshOAuthAccessToken(
     asResponse: true,
   });
   const payload = await parseGitProviderPayload(response);
-  const accessToken =
+  const rawAccessToken =
     payload
     && typeof payload === "object"
     && "accessToken" in payload
     && typeof payload.accessToken === "string"
       ? payload.accessToken.trim()
       : "";
+  const accessToken =
+    providerId === "keycloak" && rawAccessToken && isJwtExpired(rawAccessToken)
+      ? ""
+      : rawAccessToken;
 
   if (accessToken) {
     return {

@@ -2,8 +2,27 @@ function uniqueSources(sources: Array<string | null | undefined>) {
   return [...new Set(sources.filter(Boolean))].join(" ");
 }
 
+function readConfiguredBackendOrigin() {
+  const value =
+    process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.trim()
+    || process.env.BACKEND_API_BASE_URL?.trim()
+    || process.env.NEXT_PUBLIC_API_URL?.trim()
+    || process.env.API_URL?.trim();
+
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
 export function buildContentSecurityPolicy() {
   const isDevelopment = process.env.NODE_ENV !== "production";
+  const backendOrigin = readConfiguredBackendOrigin();
 
   const scriptSrc = uniqueSources([
     "'self'",
@@ -18,6 +37,7 @@ export function buildContentSecurityPolicy() {
 
   const connectSrc = uniqueSources([
     "'self'",
+    backendOrigin,
     isDevelopment ? "ws:" : null,
     isDevelopment ? "wss:" : null,
   ]);
