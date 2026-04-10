@@ -19,19 +19,25 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { useLocale } from "@/hooks/useLocale";
+import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
-  deleteCurrentAvatar,
-  fetchCurrentProfile,
-  updateCurrentProfile,
-  uploadCurrentAvatar,
-} from "@/lib/profile-client";
+  deleteProfileAvatar,
+  discardProfileLocaleChanges,
+  discardProfilePersonalChanges,
+  loadCurrentProfile,
+  saveCurrentProfile,
+  setProfileLocaleField,
+  setProfilePersonalField,
+  uploadProfileAvatar,
+} from "@/store/slices/profile-slice";
 import type { AppLocale } from "@/types/i18n";
 import type {
   ProfileLocaleState as LocaleFormState,
   ProfilePersonalState as PersonalFormState,
   ProfileProvider,
-  ProfileSnapshot,
 } from "@/types/profile";
 import { fontWeights, typography } from "@/styles/typography";
 
@@ -43,10 +49,6 @@ type ConnectedAccount = {
   connected: boolean;
   actionHref: string | null;
   actionLabel: string;
-};
-
-type ProfilePageContentProps = {
-  initialProfile: ProfileSnapshot;
 };
 
 type FeedbackState = {
@@ -966,9 +968,9 @@ function ConnectedAccountRow({
   );
 }
 
-export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) {
-  const { locale, setLocale } = useLocale();
-  const localeLanguage = locale === "KH" ? "Khmer" : "English";
+export function ProfilePageContent() {
+  const dispatch = useAppDispatch();
+  const { setLocale } = useLocale();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const localeOptions = [
     { label: "Asia/Phnom Penh (UTC+7)", value: "Asia/Phnom Penh" },
@@ -986,25 +988,21 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     { label: "YYYY-MM-DD", value: "YYYY-MM-DD" },
   ] as const;
 
-  const [userId, setUserId] = useState(initialProfile.userId);
-  const [savedPersonal, setSavedPersonal] = useState(initialProfile.personal);
-  const [personal, setPersonal] = useState(initialProfile.personal);
-  const [savedLocaleForm, setSavedLocaleForm] = useState<LocaleFormState>({
-    ...initialProfile.locale,
-    language: localeLanguage,
-  });
-  const [localeForm, setLocaleForm] = useState<LocaleFormState>({
-    ...initialProfile.locale,
-    language: localeLanguage,
-  });
-  const [image, setImage] = useState(initialProfile.image);
-  const [createdAt, setCreatedAt] = useState(initialProfile.createdAt);
-  const [linkedProviders, setLinkedProviders] = useState<ProfileProvider[]>(initialProfile.linkedProviders);
-  const [loadingProfile, setLoadingProfile] = useState(true);
-  const [savingPersonal, setSavingPersonal] = useState(false);
-  const [savingLocale, setSavingLocale] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [deletingAvatar, setDeletingAvatar] = useState(false);
+  const {
+    userId,
+    image,
+    createdAt,
+    linkedProviders,
+    loadingProfile,
+    savedPersonal,
+    personal,
+    savedLocale: savedLocaleForm,
+    locale: localeForm,
+    savingPersonal,
+    savingLocale,
+    uploadingAvatar,
+    deletingAvatar,
+  } = useAppSelector(selectProfileState);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
 
   const hasResolvedBackendProfile =
@@ -1026,12 +1024,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     || "Add a short bio so this profile reads clearly across workspace flows.";
   const locationLabel = joinNonEmpty([localeForm.city, localeForm.country], ", ") || "Location not set";
   const localeCode = localeForm.language === "Khmer" ? "KH" : "EN";
-  const completionTone =
-    profileStrength >= 85
-      ? "Ready for workspace handoff"
-      : profileStrength >= 60
-        ? "Solid foundation"
-        : "Needs a few more details";
   const providerSummary =
     connectedCount === 0
       ? "No repository providers linked yet"
@@ -1081,15 +1073,13 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     let active = true;
 
     async function loadProfile() {
-      const result = await fetchCurrentProfile();
+      const result = await dispatch(loadCurrentProfile());
 
       if (!active) {
         return;
       }
 
-      setLoadingProfile(false);
-
-      if (!result.ok || !result.data) {
+      if (!result.ok) {
         if (result.message) {
           setFeedback({
             tone: "error",
@@ -1099,14 +1089,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
         return;
       }
 
-      setUserId(result.data.userId);
-      setSavedPersonal(result.data.personal);
-      setPersonal(result.data.personal);
-      setSavedLocaleForm(result.data.locale);
-      setLocaleForm(result.data.locale);
-      setImage(result.data.image);
-      setCreatedAt(result.data.createdAt);
-      setLinkedProviders(result.data.linkedProviders);
       setFeedback(null);
     }
 
@@ -1115,7 +1097,7 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
     return () => {
       active = false;
     };
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!feedback) {
@@ -1133,25 +1115,27 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
   }, [feedback]);
 
   function updatePersonal<K extends keyof PersonalFormState>(key: K, value: PersonalFormState[K]) {
-    setPersonal((current) => ({
-      ...current,
-      [key]: value,
-    }));
+    dispatch(
+      setProfilePersonalField({
+        key,
+        value,
+      }),
+    );
   }
 
   function updateLocale<K extends keyof LocaleFormState>(key: K, value: LocaleFormState[K]) {
-    setLocaleForm((current) => ({
-      ...current,
-      [key]: value,
-    }));
+    dispatch(
+      setProfileLocaleField({
+        key,
+        value,
+      }),
+    );
   }
 
   async function handleSavePersonal() {
-    setSavingPersonal(true);
-    const result = await updateCurrentProfile(personal, localeForm);
-    setSavingPersonal(false);
+    const result = await dispatch(saveCurrentProfile("personal"));
 
-    if (!result.ok || !result.data) {
+    if (!result.ok) {
       setFeedback({
         tone: "error",
         text: result.message || "Failed to save the current profile.",
@@ -1159,14 +1143,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
       return;
     }
 
-    setUserId(result.data.userId);
-    setSavedPersonal(result.data.personal);
-    setPersonal(result.data.personal);
-    setSavedLocaleForm(result.data.locale);
-    setLocaleForm(result.data.locale);
-    setImage(result.data.image);
-    setCreatedAt(result.data.createdAt);
-    setLinkedProviders(result.data.linkedProviders);
     setFeedback({
       tone: "success",
       text: "Personal details saved.",
@@ -1174,13 +1150,11 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
   }
 
   function handleDiscardPersonal() {
-    setPersonal(savedPersonal);
+    dispatch(discardProfilePersonalChanges());
   }
 
   async function handleSaveLocale() {
-    setSavingLocale(true);
-    const result = await updateCurrentProfile(personal, localeForm);
-    setSavingLocale(false);
+    const result = await dispatch(saveCurrentProfile("locale"));
 
     if (!result.ok || !result.data) {
       setFeedback({
@@ -1190,14 +1164,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
       return;
     }
 
-    setUserId(result.data.userId);
-    setSavedPersonal(result.data.personal);
-    setPersonal(result.data.personal);
-    setSavedLocaleForm(result.data.locale);
-    setLocaleForm(result.data.locale);
-    setImage(result.data.image);
-    setCreatedAt(result.data.createdAt);
-    setLinkedProviders(result.data.linkedProviders);
     setLocale(toLocaleValue(result.data.locale.language));
     setFeedback({
       tone: "success",
@@ -1206,7 +1172,7 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
   }
 
   function handleDiscardLocale() {
-    setLocaleForm(savedLocaleForm);
+    dispatch(discardProfileLocaleChanges());
   }
 
   async function handleAvatarSelection(file: File | null) {
@@ -1214,11 +1180,9 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
       return;
     }
 
-    setUploadingAvatar(true);
-    const result = await uploadCurrentAvatar(file);
-    setUploadingAvatar(false);
+    const result = await dispatch(uploadProfileAvatar(file));
 
-    if (!result.ok || !result.data) {
+    if (!result.ok) {
       setFeedback({
         tone: "error",
         text: result.message || "Failed to upload the avatar image.",
@@ -1226,7 +1190,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
       return;
     }
 
-    setImage(result.data.image);
     setFeedback({
       tone: "success",
       text: "Avatar updated.",
@@ -1234,9 +1197,7 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
   }
 
   async function handleDeleteAvatar() {
-    setDeletingAvatar(true);
-    const result = await deleteCurrentAvatar();
-    setDeletingAvatar(false);
+    const result = await dispatch(deleteProfileAvatar());
 
     if (!result.ok) {
       setFeedback({
@@ -1246,7 +1207,6 @@ export function ProfilePageContent({ initialProfile }: ProfilePageContentProps) 
       return;
     }
 
-    setImage(null);
     setFeedback({
       tone: "success",
       text: "Avatar removed.",
