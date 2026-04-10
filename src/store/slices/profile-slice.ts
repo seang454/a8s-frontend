@@ -21,6 +21,7 @@ type ProfileState = {
   image: string | null;
   avatarVersion: string | null;
   createdAt: string | null;
+  requiresReauth: boolean;
   linkedProviders: ProfileProvider[];
   savedPersonal: ProfilePersonalState;
   personal: ProfilePersonalState;
@@ -86,6 +87,7 @@ function createEmptyProfileSnapshot(): ProfileSnapshot {
     image: null,
     avatarVersion: null,
     createdAt: null,
+    requiresReauth: false,
     linkedProviders: [],
     personal: clonePersonalState(emptyPersonalState),
     locale: cloneLocaleState(emptyLocaleState),
@@ -100,6 +102,7 @@ function createInitialProfileState(): ProfileState {
     image: snapshot.image,
     avatarVersion: snapshot.avatarVersion,
     createdAt: snapshot.createdAt,
+    requiresReauth: snapshot.requiresReauth,
     linkedProviders: [...snapshot.linkedProviders],
     savedPersonal: clonePersonalState(snapshot.personal),
     personal: clonePersonalState(snapshot.personal),
@@ -119,6 +122,7 @@ function applyProfileSnapshot(state: ProfileState, snapshot: ProfileSnapshot) {
   state.image = snapshot.image;
   state.avatarVersion = snapshot.avatarVersion;
   state.createdAt = snapshot.createdAt;
+  state.requiresReauth = snapshot.requiresReauth;
   state.linkedProviders = [...snapshot.linkedProviders];
   state.savedPersonal = clonePersonalState(snapshot.personal);
   state.personal = clonePersonalState(snapshot.personal);

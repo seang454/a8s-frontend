@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { resolveFreshOAuthAccessToken } from "@/lib/auth";
+import {
+  getAuth,
+  resolveFreshKeycloakBearerToken,
+  resolveLinkedGitProvidersForSession,
+} from "@/lib/auth";
 import {
   callBackendProfileGet,
+  callBackendProfileDelete,
   callBackendProfilePatch,
 } from "@/lib/profile-api";
 import type { ProfileSnapshot } from "@/types/profile";
@@ -29,6 +34,16 @@ type BackendProfileResponse = {
     dateFormat?: string | null;
   } | null;
 };
+
+type SessionUserShape = {
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+};
+
+const profileSessionRequiredMessage = "Sign in again to open your profile.";
+const profileEditSessionExpiredMessage = "Your profile session expired. Sign in again to continue editing your profile.";
 
 function createUnauthorizedResponse(message: string) {
   return NextResponse.json(
@@ -64,6 +79,7 @@ function mapBackendProfileToSnapshot(
     image: createImageUrl(payload.avatarVersion, payload.hasAvatar),
     avatarVersion: payload.avatarVersion?.trim() || null,
     createdAt: payload.createdAt?.trim() || null,
+    requiresReauth: false,
     linkedProviders,
     personal: {
       firstName: payload.personal?.firstName?.trim() || "",
@@ -84,21 +100,136 @@ function mapBackendProfileToSnapshot(
   };
 }
 
-async function requireKeycloakAccessToken(headers: Headers) {
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(headers, "keycloak");
+function mergeLinkedProviders(
+  snapshot: ProfileSnapshot,
+  extraLinkedProviders: Array<"github" | "gitlab">,
+) {
+  return {
+    ...snapshot,
+    linkedProviders: [...new Set([
+      ...snapshot.linkedProviders,
+      ...extraLinkedProviders,
+    ])].sort() as Array<"github" | "gitlab">,
+  } satisfies ProfileSnapshot;
+}
 
-  if (!keycloakTokenResult.accessToken) {
-    return null;
+function mapSessionUserToSnapshot(
+  user: SessionUserShape,
+  linkedProviders: Array<"github" | "gitlab">,
+): ProfileSnapshot {
+  const displayName = user.name?.trim()
+    || user.email?.split("@")[0]?.trim()
+    || "A8S User";
+
+  return {
+    userId: user.id?.trim() || "",
+    image: user.image?.trim() || null,
+    avatarVersion: null,
+    createdAt: null,
+    requiresReauth: true,
+    linkedProviders,
+    personal: {
+      firstName: "",
+      lastName: "",
+      displayName,
+      email: user.email?.trim() || "",
+      jobTitle: "",
+      department: "",
+      bio: "",
+    },
+    locale: {
+      city: "",
+      country: "",
+      timezone: "Asia/Phnom Penh",
+      language: "English",
+      dateFormat: "DD/MM/YYYY",
+    },
+  };
+}
+
+async function requireKeycloakBearerToken(headers: Headers) {
+  return resolveFreshKeycloakBearerToken(headers);
+}
+
+async function handleProfileDelete(request: Request) {
+  const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
+
+  if (!keycloakAccessToken) {
+    return createUnauthorizedResponse(profileEditSessionExpiredMessage);
   }
 
-  return keycloakTokenResult.accessToken;
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+
+  if (!session?.user?.id) {
+    return createUnauthorizedResponse("An authenticated session is required to deactivate this account.");
+  }
+
+  const backendResult = await callBackendProfileDelete(keycloakAccessToken);
+  if (!backendResult.response.ok) {
+    return NextResponse.json(
+      {
+        message: backendResult.message,
+      },
+      { status: backendResult.response.status },
+    );
+  }
+
+  const authContext = await auth.$context;
+  await authContext.internalAdapter.deleteSessions(session.user.id);
+
+  const response = NextResponse.json({
+    success: true,
+    ...(backendResult.payload && typeof backendResult.payload === "object"
+      ? backendResult.payload
+      : {}),
+  });
+
+  for (const cookieName of [
+    "better-auth.session_token",
+    "better-auth.session_data",
+    "better-auth.account_data",
+    "better-auth.dont_remember",
+    "__Secure-better-auth.session_token",
+    "__Secure-better-auth.session_data",
+    "__Secure-better-auth.account_data",
+    "__Secure-better-auth.dont_remember",
+    "__better-auth-cookie-store",
+  ]) {
+    response.cookies.set(cookieName, "", {
+      expires: new Date(0),
+      httpOnly: true,
+      path: "/",
+      sameSite: "lax",
+    });
+  }
+
+  return response;
 }
 
 export async function GET(request: Request) {
-  const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+  const betterAuthLinkedProviders = await resolveLinkedGitProvidersForSession(
+    request.headers,
+  ).catch(() => []);
+  const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
   if (!keycloakAccessToken) {
-    return createUnauthorizedResponse("A Keycloak access token is not available for this session.");
+    if (!session?.user) {
+      return createUnauthorizedResponse(profileSessionRequiredMessage);
+    }
+
+    return NextResponse.json(
+      mapSessionUserToSnapshot(
+        session.user as SessionUserShape,
+        betterAuthLinkedProviders,
+      ),
+    );
   }
 
   const backendResult = await callBackendProfileGet(keycloakAccessToken);
@@ -112,15 +243,18 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+    mergeLinkedProviders(
+      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+      betterAuthLinkedProviders,
+    ),
   );
 }
 
 export async function PATCH(request: Request) {
-  const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
+  const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
   if (!keycloakAccessToken) {
-    return createUnauthorizedResponse("A Keycloak access token is not available for this session.");
+    return createUnauthorizedResponse(profileEditSessionExpiredMessage);
   }
 
   const body = await request.json().catch(() => null);
@@ -143,7 +277,22 @@ export async function PATCH(request: Request) {
     );
   }
 
+  const betterAuthLinkedProviders = await resolveLinkedGitProvidersForSession(
+    request.headers,
+  ).catch(() => []);
+
   return NextResponse.json(
-    mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+    mergeLinkedProviders(
+      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+      betterAuthLinkedProviders,
+    ),
   );
+}
+
+export async function DELETE(request: Request) {
+  return handleProfileDelete(request);
+}
+
+export async function POST(request: Request) {
+  return handleProfileDelete(request);
 }

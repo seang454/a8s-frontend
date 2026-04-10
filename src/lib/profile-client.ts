@@ -1,7 +1,9 @@
 import type {
+  AccountLifecycleStatus,
   ProfileAvatarResponse,
   ProfileLocaleState,
   ProfilePersonalState,
+  ProfileProvider,
   ProfileSnapshot,
 } from "@/types/profile";
 
@@ -9,6 +11,7 @@ type ClientProfileResult<TData> = {
   ok: boolean;
   data: TData | null;
   message: string | null;
+  status: number;
 };
 
 async function parseClientPayload(response: Response) {
@@ -49,6 +52,18 @@ function extractClientMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
+function normalizeProfileClientMessage(message: string | null) {
+  if (!message) {
+    return message;
+  }
+
+  if (/A Keycloak access token is not available for this session\./i.test(message)) {
+    return "Your profile session expired. Sign in again to continue editing your profile.";
+  }
+
+  return message;
+}
+
 async function createClientResult<TData>(
   response: Response,
   fallbackMessage: string,
@@ -58,7 +73,12 @@ async function createClientResult<TData>(
   return {
     ok: response.ok,
     data: response.ok ? payload as TData : null,
-    message: response.ok ? null : extractClientMessage(payload, fallbackMessage),
+    status: response.status,
+    message: response.ok
+      ? null
+      : normalizeProfileClientMessage(
+        extractClientMessage(payload, fallbackMessage),
+      ),
   };
 }
 
@@ -119,6 +139,7 @@ export async function deleteCurrentAvatar() {
     return {
       ok: true,
       data: null,
+      status: response.status,
       message: null,
     } satisfies ClientProfileResult<null>;
   }
@@ -128,3 +149,59 @@ export async function deleteCurrentAvatar() {
     "Failed to delete the avatar image.",
   );
 }
+
+export async function beginCurrentProfileProviderLink(provider: ProfileProvider) {
+  const response = await fetch(`/api/git-integrations/${provider}`, {
+    method: "POST",
+    cache: "no-store",
+  });
+
+  return createClientResult<{ url?: string | null }>(
+    response,
+    `Failed to connect ${provider === "gitlab" ? "GitLab" : "GitHub"}.`,
+  );
+}
+
+export async function disconnectCurrentProfileProvider(provider: ProfileProvider) {
+  const response = await fetch(`/api/git-integrations/${provider}`, {
+    method: "DELETE",
+    cache: "no-store",
+  });
+
+  return createClientResult<null>(
+    response,
+    `Failed to disconnect ${provider === "gitlab" ? "GitLab" : "GitHub"}.`,
+  );
+}
+
+export async function deactivateCurrentProfileAccount() {
+  const response = await fetch("/api/profile/deactivate-account", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+  });
+
+  return createClientResult<AccountLifecycleStatus & { success?: boolean }>(
+    response,
+    "Failed to deactivate the current account.",
+  );
+}
+
+export async function reactivateCurrentProfileAccount() {
+  const response = await fetch("/api/profile/reactivate-account", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+  });
+
+  return createClientResult<AccountLifecycleStatus & { success?: boolean }>(
+    response,
+    "Failed to recover the current account.",
+  );
+}
+
+export const deleteCurrentProfileAccount = deactivateCurrentProfileAccount;

@@ -22,12 +22,19 @@ import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useLocale } from "@/hooks/useLocale";
+import { signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
+import {
+  beginCurrentProfileProviderLink,
+  deactivateCurrentProfileAccount,
+  disconnectCurrentProfileProvider,
+} from "@/lib/profile-client";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
   deleteProfileAvatar,
   discardProfileLocaleChanges,
   discardProfilePersonalChanges,
   loadCurrentProfile,
+  resetProfileState,
   saveCurrentProfile,
   setProfileLocaleField,
   setProfilePersonalField,
@@ -47,7 +54,6 @@ type ConnectedAccount = {
   subtitle: string;
   helper: string;
   connected: boolean;
-  actionHref: string | null;
   actionLabel: string;
 };
 
@@ -193,9 +199,8 @@ function buildConnectedAccounts(linkedProviders: ProfileProvider[]) {
     ...account,
     helper: account.connected
       ? "Connected for repository access in the current workspace flow."
-      : "Open the project setup flow when you want to connect this provider.",
-    actionHref: account.connected ? null : "/project/new/setup?architecture=monolith",
-    actionLabel: account.connected ? "Connected" : "Open setup",
+      : "Connect this provider here when you want repository access to feel instant.",
+    actionLabel: account.connected ? "Disconnect" : "Connect",
   })) satisfies ConnectedAccount[];
 }
 
@@ -858,8 +863,14 @@ function ActivityRow({
 
 function ConnectedAccountRow({
   account,
+  busy,
+  disabled,
+  onAction,
 }: {
   account: ConnectedAccount;
+  busy: boolean;
+  disabled?: boolean;
+  onAction: (provider: ProfileProvider) => void;
 }) {
   return (
     <div
@@ -946,24 +957,22 @@ function ConnectedAccountRow({
         </div>
       </div>
 
-      {account.actionHref ? (
-        <a
-          href={account.actionHref}
-          style={{
-            ...dashboardSecondaryButtonStyle,
-          }}
-        >
-          {account.actionLabel}
-        </a>
-      ) : (
-        <span
-          style={{
-            ...dashboardSecondaryButtonStyle,
-          }}
-        >
-          {account.actionLabel}
-        </span>
-      )}
+      <button
+        type="button"
+        onClick={() => onAction(account.id)}
+        disabled={busy || disabled}
+        style={{
+          ...(account.connected ? dashboardSecondaryButtonStyle : dashboardPrimaryButtonStyle),
+          opacity: busy || disabled ? 0.7 : 1,
+          cursor: busy || disabled ? "wait" : "pointer",
+        }}
+      >
+        {busy
+          ? account.connected
+            ? "Disconnecting..."
+            : "Connecting..."
+          : account.actionLabel}
+      </button>
     </div>
   );
 }
@@ -992,6 +1001,7 @@ export function ProfilePageContent() {
     userId,
     image,
     createdAt,
+    requiresReauth,
     linkedProviders,
     loadingProfile,
     savedPersonal,
@@ -1004,6 +1014,10 @@ export function ProfilePageContent() {
     deletingAvatar,
   } = useAppSelector(selectProfileState);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
+  const [activeProviderAction, setActiveProviderAction] = useState<ProfileProvider | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteDialogError, setDeleteDialogError] = useState<string | null>(null);
 
   const hasResolvedBackendProfile =
     userId.trim().length > 0
@@ -1211,6 +1225,112 @@ export function ProfilePageContent() {
       tone: "success",
       text: "Avatar removed.",
     });
+  }
+
+  async function handleProviderAction(provider: ProfileProvider) {
+    setActiveProviderAction(provider);
+
+    const currentAccount = accounts.find((account) => account.id === provider);
+
+    if (!currentAccount) {
+      setActiveProviderAction(null);
+      return;
+    }
+
+    if (!currentAccount.connected) {
+      const result = await beginCurrentProfileProviderLink(provider);
+
+      if (!result.ok || !result.data?.url) {
+        setFeedback({
+          tone: "error",
+          text: result.message || `Failed to connect ${currentAccount.label}.`,
+        });
+        setActiveProviderAction(null);
+        return;
+      }
+
+      window.location.assign(result.data.url);
+      return;
+    }
+
+    const result = await disconnectCurrentProfileProvider(provider);
+
+    if (!result.ok) {
+      setFeedback({
+        tone: "error",
+        text: result.message || `Failed to disconnect ${currentAccount.label}.`,
+      });
+      setActiveProviderAction(null);
+      return;
+    }
+
+    const refreshedProfile = await dispatch(loadCurrentProfile());
+
+    if (!refreshedProfile.ok) {
+      setFeedback({
+        tone: "error",
+        text: refreshedProfile.message || `Disconnected ${currentAccount.label}, but failed to refresh the profile state.`,
+      });
+      setActiveProviderAction(null);
+      return;
+    }
+
+    setFeedback({
+      tone: "success",
+      text: `${currentAccount.label} disconnected.`,
+    });
+    setActiveProviderAction(null);
+  }
+
+  async function handleDeleteAccount() {
+    setDeleteDialogError(null);
+    setDeleteDialogOpen(true);
+  }
+
+  function handleDeleteDialogClose() {
+    if (deletingAccount) {
+      return;
+    }
+
+    setDeleteDialogOpen(false);
+    setDeleteDialogError(null);
+  }
+
+  async function handleDeleteDialogConfirm() {
+    if (requiresReauth) {
+      await signInWithKeycloak("/profile");
+      return;
+    }
+
+    setDeletingAccount(true);
+    setDeleteDialogError(null);
+
+    const result = await deactivateCurrentProfileAccount();
+
+    if (!result.ok) {
+      if (result.status === 401) {
+        setDeletingAccount(false);
+        setDeleteDialogError("Your profile session expired. Sign in again to finish deactivating this account.");
+        setFeedback({
+          tone: "error",
+          text: "Your profile session expired. Redirecting to sign in again.",
+        });
+        await signInWithKeycloak("/profile");
+        return;
+      }
+
+      const errorMessage = result.message || "Failed to deactivate the current account.";
+      setDeleteDialogError(errorMessage);
+      setFeedback({
+        tone: "error",
+        text: errorMessage,
+      });
+      setDeletingAccount(false);
+      return;
+    }
+
+    dispatch(resetProfileState());
+    await signOutCompletely("/home");
   }
 
   return (
@@ -1855,6 +1975,9 @@ export function ProfilePageContent() {
                   <ConnectedAccountRow
                     key={account.id}
                     account={account}
+                    busy={activeProviderAction === account.id}
+                    disabled={deletingAccount}
+                    onAction={handleProviderAction}
                   />
                 ))}
               </div>
@@ -1865,7 +1988,7 @@ export function ProfilePageContent() {
               icon={ShieldCheck}
               eyebrow="Danger zone"
               title="Security actions"
-              description="Sign out is active now. Account deletion stays intentionally locked until ownership rules are implemented."
+              description="Deactivate your account now, keep it recoverable for 30 days, and let permanent deletion happen automatically after the grace period."
               tone="warning"
             >
               <div
@@ -1894,7 +2017,7 @@ export function ProfilePageContent() {
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Signing out clears your local session cookie. Delete account stays visible only as a future structure placeholder.
+                    Signing out clears this device session. Deactivate account signs you out now and keeps recovery available for the next 30 days.
                   </p>
                 </div>
 
@@ -1908,21 +2031,23 @@ export function ProfilePageContent() {
                 >
                   <button
                     type="button"
-                    disabled
+                    onClick={handleDeleteAccount}
+                    disabled={deletingAccount || activeProviderAction !== null}
                     style={{
                       minHeight: 40,
                       padding: "0 15px",
                       borderRadius: 14,
                       border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
-                      color: "var(--dashboard-muted)",
-                      cursor: "not-allowed",
+                      color: deletingAccount ? "var(--dashboard-muted)" : "#ffb28d",
+                      cursor: deletingAccount ? "wait" : "pointer",
+                      opacity: deletingAccount ? 0.7 : 1,
                       ...typography.button,
                     }}
                   >
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <Trash2 size={15} />
-                      Delete account
+                      Deactivate account
                     </span>
                   </button>
                   <DashboardSignOutButton compact />
@@ -2014,6 +2139,120 @@ export function ProfilePageContent() {
           </aside>
         </div>
       )}
+
+      {deleteDialogOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="profile-delete-dialog-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 120,
+            display: "grid",
+            placeItems: "center",
+            padding: 20,
+            background: "color-mix(in srgb, #080808 72%, transparent)",
+            backdropFilter: "blur(8px)",
+          }}
+        >
+          <div
+            style={{
+              width: "min(100%, 460px)",
+              display: "grid",
+              gap: 16,
+              padding: "22px 22px 20px",
+              borderRadius: 24,
+              ...dashboardGlassCardStyle,
+            }}
+          >
+            <div style={{ display: "grid", gap: 10 }}>
+              <span
+                style={{
+                  ...typography.eyebrow,
+                  color: "#ffb28d",
+                }}
+              >
+                Account Lifecycle
+              </span>
+              <h3
+                id="profile-delete-dialog-title"
+                style={{
+                  ...typography.cardTitle,
+                  margin: 0,
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                {requiresReauth ? "Sign in again to deactivate account" : "Deactivate account"}
+              </h3>
+              <p
+                style={{
+                  ...typography.bodySm,
+                  margin: 0,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {requiresReauth
+                  ? "Your Keycloak session is no longer active, so we need a fresh sign-in before this deactivation can continue."
+                  : "This signs you out now, keeps the account recoverable for 30 days, and permanently deletes it after the grace period unless you recover it."}
+              </p>
+            </div>
+
+            {deleteDialogError ? (
+              <div
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 16,
+                  border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
+                  background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
+                  color: "#ffb28d",
+                  ...typography.bodySm,
+                }}
+              >
+                {deleteDialogError}
+              </div>
+            ) : null}
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
+              <button
+                type="button"
+                onClick={handleDeleteDialogClose}
+                disabled={deletingAccount}
+                style={{
+                  ...dashboardSecondaryButtonStyle,
+                  opacity: deletingAccount ? 0.7 : 1,
+                  cursor: deletingAccount ? "wait" : "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteDialogConfirm}
+                disabled={deletingAccount}
+                style={{
+                  ...dashboardPrimaryButtonStyle,
+                  opacity: deletingAccount ? 0.7 : 1,
+                  cursor: deletingAccount ? "wait" : "pointer",
+                }}
+              >
+                {requiresReauth
+                  ? "Sign in again"
+                  : deletingAccount
+                    ? "Deactivating..."
+                    : "Deactivate now"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -140,3 +140,78 @@ export async function callBackendProfileAvatarGet(
     cache: "no-store",
   });
 }
+
+export async function callBackendProfileDelete(
+  keycloakAccessToken: string,
+) {
+  return callBackendProfileDeactivate(keycloakAccessToken);
+}
+
+export async function callBackendProfileAccountStatus(
+  keycloakAccessToken: string,
+) {
+  const response = await fetch(buildBackendProfileUrl("/account-status"), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  return createBackendCallResult(
+    response,
+    "Failed to load the current account status.",
+  );
+}
+
+export async function callBackendProfileDeactivate(
+  keycloakAccessToken: string,
+) {
+  const response = await fetch(buildBackendProfileUrl("/deactivate"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  return createBackendCallResult(
+    response,
+    "Failed to deactivate the current account.",
+  );
+}
+
+export async function callBackendProfileReactivate(
+  keycloakAccessToken: string,
+) {
+  const response = await fetch(buildBackendProfileUrl("/reactivate"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  return createBackendCallResult(
+    response,
+    "Failed to recover the current account.",
+  );
+}
+
+export async function callBackendLegacyProfileDelete(
+  keycloakAccessToken: string,
+) {
+  const response = await fetch(buildBackendProfileUrl("/delete"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  return createBackendCallResult(response, "Failed to deactivate the current account.");
+}

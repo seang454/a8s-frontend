@@ -476,6 +476,57 @@ export async function resolveFreshOAuthAccessToken(
   };
 }
 
+export async function resolveFreshKeycloakBearerToken(
+  headers: Headers,
+  userId?: string | null,
+) {
+  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+    headers,
+    "keycloak",
+    userId,
+  );
+
+  if (keycloakTokenResult.accessToken) {
+    return keycloakTokenResult.accessToken;
+  }
+
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
+
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({
+      headers,
+    });
+
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
+  if (!resolvedUserId) {
+    return null;
+  }
+
+  const fallbackAccount = await findFreshestProviderAccount(
+    resolvedUserId,
+    "keycloak",
+  );
+
+  if (!fallbackAccount?.idToken) {
+    return null;
+  }
+
+  const authContext = await auth.$context;
+  const decryptedIdToken = await decryptStoredAccountToken(
+    fallbackAccount.idToken,
+    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+  );
+
+  if (!decryptedIdToken || isJwtExpired(decryptedIdToken)) {
+    return null;
+  }
+
+  return decryptedIdToken;
+}
+
 async function resolveBetterAuthAccessToken(
   headers: Headers,
   providerId: string,
@@ -508,19 +559,27 @@ export async function resolveLinkedGitProvidersForSession(
   headers: Headers,
   userId?: string | null,
 ) {
-  const keycloakTokenResult = await resolveBetterAuthAccessToken(
-    headers,
-    "keycloak",
-    userId,
-  );
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
 
-  if (!keycloakTokenResult.accessToken) {
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({
+      headers,
+    });
+
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
+  if (!resolvedUserId) {
     return [] satisfies SupportedGitProvider[];
   }
 
-  return resolveLinkedGitProvidersForKeycloakAccessToken(
-    keycloakTokenResult.accessToken,
-  );
+  const authContext = await auth.$context;
+  const linkedProviders = (await authContext.internalAdapter.findAccounts(resolvedUserId))
+    .map((account) => account.providerId?.trim().toLowerCase() ?? "")
+    .filter(isSupportedAccountProvider);
+
+  return [...new Set(linkedProviders)].sort() as SupportedGitProvider[];
 }
 
 async function syncGitProviderAccountToBackend(

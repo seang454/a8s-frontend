@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  connectBetterAuthGitProviderToBackend,
   getAuth,
   resolveBrokeredProviderFromSession,
   resolveFreshOAuthAccessToken,
@@ -9,6 +10,7 @@ import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitConnectRequiredMessage,
   buildGitProviderNotConfiguredMessage,
+  callBackendGitProviderDisconnect,
   callBackendGitRepositoryState,
   extractGitProviderErrorMessage,
   getGitProviderLabel,
@@ -410,6 +412,52 @@ async function resolveAutoConnectState(
   };
 }
 
+async function trySyncLinkedProviderIntoBackend(
+  request: Request,
+  provider: SupportedGitProvider,
+  keycloakAccessToken: string,
+  limit: number | null,
+  query: string,
+) {
+  const syncResult = await connectBetterAuthGitProviderToBackend(
+    request.headers,
+    provider,
+  ).catch(() => null);
+
+  if (!syncResult || syncResult.status !== "ready") {
+    return null;
+  }
+
+  const repositoriesResult = await callBackendGitRepositoryState(
+    provider,
+    keycloakAccessToken,
+    limit,
+    query,
+  );
+
+  if (
+    repositoriesResult.response.ok
+    && repositoriesResult.payload
+    && typeof repositoriesResult.payload === "object"
+    && "status" in repositoriesResult.payload
+    && repositoriesResult.payload.status === "ready"
+    && "repositories" in repositoriesResult.payload
+    && Array.isArray(repositoriesResult.payload.repositories)
+  ) {
+    const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
+
+    return shapeReadyRepositoriesResponse(
+      repositoryState.repositories,
+      limit,
+      query,
+      repositoryState.totalCount,
+      repositoryState.hasMore,
+    );
+  }
+
+  return null;
+}
+
 export async function GET(
   request: Request,
   context: RouteContext,
@@ -517,17 +565,57 @@ export async function GET(
       }
 
       if (repositoryState.status === "auto-connect") {
+        const linkedProviders = await resolveLinkedGitProvidersForSession(
+          request.headers,
+        );
+
+        if (linkedProviders.includes(normalizedProvider)) {
+          const syncedState = await trySyncLinkedProviderIntoBackend(
+            request,
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+            limit,
+            query,
+          );
+
+          if (syncedState) {
+            return listStateResponse(syncedState);
+          }
+        }
+
         return listStateResponse(
           await resolveAutoConnectState(request, normalizedProvider),
         );
       }
 
       if (repositoryState.status === "connect-required") {
+        const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
+          request.headers,
+        );
+
+        if (storedBrokeredProvider === normalizedProvider) {
+          return listStateResponse(
+            await resolveAutoConnectState(request, normalizedProvider),
+          );
+        }
+
         const linkedProviders = await resolveLinkedGitProvidersForSession(
           request.headers,
         );
 
         if (linkedProviders.includes(normalizedProvider)) {
+          const syncedState = await trySyncLinkedProviderIntoBackend(
+            request,
+            normalizedProvider,
+            keycloakTokenResult.accessToken,
+            limit,
+            query,
+          );
+
+          if (syncedState) {
+            return listStateResponse(syncedState);
+          }
+
           return listStateResponse(
             await resolveAutoConnectState(request, normalizedProvider),
           );
@@ -575,4 +663,71 @@ export async function POST(
   }
 
   return createProviderLinkResponse(request, normalizedProvider);
+}
+
+export async function DELETE(
+  request: Request,
+  context: RouteContext,
+) {
+  const { provider } = await context.params;
+
+  if (!isSupportedGitProvider(provider)) {
+    return invalidProviderResponse();
+  }
+
+  const normalizedProvider = normalizeGitProvider(provider);
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      {
+        message: "An authenticated session is required to disconnect this provider.",
+      },
+      { status: 401 },
+    );
+  }
+
+  const authContext = await auth.$context;
+  const linkedAccounts = await authContext.internalAdapter.findAccounts(session.user.id);
+  const providerAccounts = linkedAccounts.filter(
+    (account) => account.providerId === normalizedProvider,
+  );
+  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+    request.headers,
+    "keycloak",
+    session.user.id,
+  ).catch(() => ({
+    accessToken: null,
+  }));
+
+  if (keycloakTokenResult.accessToken) {
+    const disconnectResult = await callBackendGitProviderDisconnect(
+      normalizedProvider,
+      keycloakTokenResult.accessToken,
+    );
+
+    if (!disconnectResult.response.ok && disconnectResult.response.status !== 404) {
+      return NextResponse.json(
+        {
+          message: disconnectResult.message,
+        },
+        { status: disconnectResult.response.status },
+      );
+    }
+  }
+
+  for (const account of providerAccounts) {
+    if (account.id) {
+      await authContext.internalAdapter.deleteAccount(account.id);
+    }
+  }
+
+  return NextResponse.json({
+    status: "ok",
+    provider: normalizedProvider,
+    unlinkedAccounts: providerAccounts.length,
+  });
 }

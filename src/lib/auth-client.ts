@@ -49,7 +49,7 @@ function clearMatchingStorageEntries(storage: Storage | undefined) {
   }
 }
 
-function clearClientAuthArtifacts() {
+export function clearClientAuthArtifacts() {
   if (typeof window === "undefined") {
     return;
   }
@@ -117,25 +117,60 @@ export async function signInWithKeycloak(callbackURL = "/dashboard") {
 export async function signOutCompletely(redirectTo = "/home") {
   const safeRedirectPath = resolveLogoutRedirectPath(redirectTo);
 
-  try {
-    if (typeof window !== "undefined") {
-      try {
-        await fetch("/api/auth/provider-cleanup", {
-          method: "POST",
-          credentials: "include",
-        });
-      } catch (error) {
-        console.error("Failed to clear linked provider accounts during sign out", error);
-      }
-    }
-  } finally {
-    clearClientAuthArtifacts();
-    markNextKeycloakLoginAsFresh();
+  clearClientAuthArtifacts();
+  markNextKeycloakLoginAsFresh();
 
-    if (typeof window !== "undefined") {
-      const nextUrl = new URL("/sign-out", window.location.origin);
-      nextUrl.searchParams.set("redirectTo", safeRedirectPath);
-      window.location.replace(nextUrl.toString());
+  if (typeof window !== "undefined") {
+    try {
+      await fetch("/api/auth/provider-cleanup", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (error) {
+      console.error("Failed to clear linked provider accounts during sign out", error);
     }
+
+    const fallbackLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
+    fallbackLogoutUrl.searchParams.set("redirectTo", safeRedirectPath);
+
+    let logoutTarget = fallbackLogoutUrl.toString();
+
+    try {
+      const prepareLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
+      prepareLogoutUrl.searchParams.set("redirectTo", safeRedirectPath);
+      prepareLogoutUrl.searchParams.set("mode", "prepare");
+
+      const response = await fetch(prepareLogoutUrl.toString(), {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        const payload = await response.json().catch(() => null);
+
+        if (
+          payload
+          && typeof payload === "object"
+          && "logoutUrl" in payload
+          && typeof payload.logoutUrl === "string"
+          && payload.logoutUrl.trim().length > 0
+        ) {
+          logoutTarget = payload.logoutUrl.trim();
+        }
+      }
+    } catch {
+      logoutTarget = fallbackLogoutUrl.toString();
+    }
+
+    try {
+      await authClient.signOut();
+    } catch (error) {
+      console.error("Failed to clear Better Auth session during sign out", error);
+    }
+
+    window.location.replace(logoutTarget);
   }
 }

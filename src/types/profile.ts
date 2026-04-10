@@ -18,11 +18,19 @@ export type ProfileLocaleState = {
 
 export type ProfileProvider = "github" | "gitlab";
 
+export type AccountLifecycleStatus = {
+  deactivated: boolean;
+  deactivatedAt: string | null;
+  scheduledDeletionAt: string | null;
+  daysUntilDeletion: number;
+};
+
 export type ProfileSnapshot = {
   userId: string;
   image: string | null;
   avatarVersion: string | null;
   createdAt: string | null;
+  requiresReauth: boolean;
   linkedProviders: ProfileProvider[];
   personal: ProfilePersonalState;
   locale: ProfileLocaleState;

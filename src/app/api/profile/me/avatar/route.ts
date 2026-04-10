@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { resolveFreshKeycloakBearerToken } from "@/lib/auth";
 import {
   callBackendProfileAvatarDelete,
   callBackendProfileAvatarGet,
@@ -10,6 +10,8 @@ type BackendAvatarResponse = {
   hasAvatar?: boolean | null;
   avatarVersion?: string | null;
 };
+
+const avatarSessionExpiredMessage = "Your profile session expired. Sign in again to manage your avatar.";
 
 function createUnauthorizedResponse(message: string) {
   return NextResponse.json(
@@ -33,13 +35,7 @@ function createImageUrl(avatarVersion: string | null | undefined, hasAvatar: boo
 }
 
 async function requireKeycloakAccessToken(headers: Headers) {
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(headers, "keycloak");
-
-  if (!keycloakTokenResult.accessToken) {
-    return null;
-  }
-
-  return keycloakTokenResult.accessToken;
+  return resolveFreshKeycloakBearerToken(headers);
 }
 
 export async function GET(request: Request) {
@@ -47,7 +43,7 @@ export async function GET(request: Request) {
     const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
 
     if (!keycloakAccessToken) {
-      return createUnauthorizedResponse("A Keycloak access token is not available for this session.");
+      return new NextResponse(null, { status: 404 });
     }
 
     const backendResponse = await callBackendProfileAvatarGet(keycloakAccessToken);
@@ -86,7 +82,7 @@ export async function POST(request: Request) {
     const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
 
     if (!keycloakAccessToken) {
-      return createUnauthorizedResponse("A Keycloak access token is not available for this session.");
+      return createUnauthorizedResponse(avatarSessionExpiredMessage);
     }
 
     const formData = await request.formData();
@@ -133,7 +129,7 @@ export async function DELETE(request: Request) {
     const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
 
     if (!keycloakAccessToken) {
-      return createUnauthorizedResponse("A Keycloak access token is not available for this session.");
+      return createUnauthorizedResponse(avatarSessionExpiredMessage);
     }
 
     const backendResult = await callBackendProfileAvatarDelete(keycloakAccessToken);

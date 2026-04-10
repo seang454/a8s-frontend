@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInPageContent } from "@/components/auth/SignInPageContent";
-import { getServerSession } from "@/lib/auth-session";
+import {
+  createAccountRecoveryRedirectPath,
+  getServerAccountLifecycle,
+  getServerSession,
+} from "@/lib/auth-session";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -37,6 +41,12 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const session = await getServerSession();
 
   if (session) {
+    const accountLifecycle = await getServerAccountLifecycle();
+
+    if (accountLifecycle?.deactivated) {
+      redirect(createAccountRecoveryRedirectPath(redirectTo));
+    }
+
     redirect(redirectTo);
   }
 

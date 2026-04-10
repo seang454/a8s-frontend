@@ -11,6 +11,7 @@ const PROTECTED_PATH_PREFIXES = [
   "/deployments",
   "/profile",
   "/settings",
+  "/account-recovery",
 ] as const;
 
 function isProtectedPath(pathname: string) {

@@ -3,6 +3,7 @@ import {
   completeKeycloakPostLoginSync,
   connectBetterAuthGitProviderToBackend,
   getAuth,
+  resolveBrokeredProviderFromSession,
   resolveLinkedGitProvidersForSession,
 } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
@@ -118,6 +119,30 @@ export async function GET(request: Request) {
       session.user.id,
     );
 
+    const linkedProviders = await resolveLinkedGitProvidersForSession(
+      request.headers,
+      session.user.id,
+    );
+    const brokeredProvider = await resolveBrokeredProviderFromSession(
+      request.headers,
+      session.user.id,
+    );
+    const missingBrokeredProvider = brokeredProvider && !linkedProviders.includes(brokeredProvider)
+      ? brokeredProvider
+      : null;
+
+    if (!autoLinkAttempted && missingBrokeredProvider) {
+      const autoLinkRedirectUrl = await buildAutoLinkRedirectUrl(
+        request,
+        missingBrokeredProvider,
+        redirectTo,
+      );
+
+      if (autoLinkRedirectUrl) {
+        return NextResponse.redirect(autoLinkRedirectUrl);
+      }
+    }
+
     if (syncResult.status === "ready") {
       return NextResponse.redirect(new URL(redirectTo, request.url));
     }
@@ -128,10 +153,6 @@ export async function GET(request: Request) {
       );
     }
 
-    const linkedProviders = await resolveLinkedGitProvidersForSession(
-      request.headers,
-      session.user.id,
-    );
     const singleLinkedProvider = linkedProviders.length === 1
       ? linkedProviders[0]
       : null;
