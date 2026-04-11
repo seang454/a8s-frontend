@@ -21,14 +21,14 @@ type ContactPageFormFieldsCopy = {
   firstName: string;
   lastName: string;
   email: string;
-  address: string;
+  message: string;
 };
 
 type ContactPageFormPlaceholdersCopy = {
   firstName: string;
   lastName: string;
   email: string;
-  address: string;
+  message: string;
 };
 
 type ContactPageFormValidationCopy = {
@@ -38,6 +38,8 @@ type ContactPageFormValidationCopy = {
   missingPrefix: string;
   missingSuffix: string;
   readyToSend: string;
+  sendFailed: string;
+  sent: string;
 };
 
 type ContactPageFormCopy = {
@@ -47,6 +49,7 @@ type ContactPageFormCopy = {
   placeholders: ContactPageFormPlaceholdersCopy;
   validation: ContactPageFormValidationCopy;
   send: string;
+  sending: string;
   privacy: string;
   mailSubject: string;
 };

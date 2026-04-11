@@ -27,13 +27,13 @@
       "firstName": "First Name",
       "lastName": "Last Name",
       "email": "Email",
-      "address": "Address"
+      "message": "Message"
     },
     "placeholders": {
       "firstName": "Dara",
       "lastName": "Kim",
       "email": "dara@example.com",
-      "address": "Phnom Penh, Cambodia"
+      "message": "Tell us what you want to build, deploy, or improve with A8S."
     },
     "validation": {
       "and": "and",
@@ -41,9 +41,12 @@
       "invalidEmail": "Oopsie, that email looks a little off. Can you check it for me?",
       "missingPrefix": "A tiny bit left. I still need",
       "missingSuffix": "before we can send your message.",
-      "readyToSend": "Yay, everything looks good now. Send it when you're ready!"
+      "readyToSend": "Yay, everything looks good now. Send it when you're ready!",
+      "sendFailed": "I could not send the message right now. Please try again in a moment.",
+      "sent": "Message sent. Thanks for reaching out, our team will reply soon."
     },
     "send": "Send Message",
+    "sending": "Sending...",
     "privacy": "By submitting, I acknowledge that I consent and agree to the Privacy Policy.",
     "mailSubject": "A8S Contact Request"
   },

@@ -54,18 +54,18 @@ const ScrollToTopButton = dynamic(
   { ssr: false },
 );
 
-type ContactFormFieldKey = "firstName" | "lastName" | "email" | "address";
+type ContactFormFieldKey = "firstName" | "lastName" | "email" | "message";
 
 const REQUIRED_CONTACT_FORM_FIELDS: readonly ContactFormFieldKey[] = [
   "firstName",
   "email",
-  "address",
+  "message",
 ];
 const EMPTY_CONTACT_FORM_ERRORS: Record<ContactFormFieldKey, boolean> = {
   firstName: false,
   lastName: false,
   email: false,
-  address: false,
+  message: false,
 };
 
 const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -405,8 +405,9 @@ export function ContactPageContent() {
     firstName: "",
     lastName: "",
     email: "",
-    address: "",
+    message: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLiveValidationEnabled, setIsLiveValidationEnabled] = useState(false);
   const [mascotMessage, setMascotMessage] = useState<string | null>(null);
   const [mascotMessageKey, setMascotMessageKey] = useState(0);
@@ -575,7 +576,7 @@ export function ContactPageContent() {
       firstName: values.firstName.trim(),
       lastName: values.lastName.trim(),
       email: values.email.trim(),
-      address: values.address.trim(),
+      message: values.message.trim(),
     };
     const missingFields = REQUIRED_CONTACT_FORM_FIELDS.filter(
       (field) => !trimmedValues[field],
@@ -601,7 +602,7 @@ export function ContactPageContent() {
         firstName: missingFields.includes("firstName"),
         lastName: false,
         email: missingFields.includes("email") || hasInvalidEmail,
-        address: missingFields.includes("address"),
+        message: missingFields.includes("message"),
       } satisfies Record<ContactFormFieldKey, boolean>,
       firstInvalidField:
         missingFields[0] ?? (hasInvalidEmail ? "email" : null),
@@ -657,7 +658,7 @@ export function ContactPageContent() {
     }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationState = liveValidationState;
 
@@ -683,22 +684,45 @@ export function ContactPageContent() {
     setIsLiveValidationEnabled(false);
     liveValidationMessageRef.current = null;
     setMascotMessage(null);
+    setIsSubmitting(true);
 
-    const fullName = [validationState.trimmedValues.firstName, validationState.trimmedValues.lastName]
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-    const subject = fullName
-      ? `${contact.form.mailSubject} - ${fullName}`
-      : contact.form.mailSubject;
-    const body = [
-      `${contact.form.fields.firstName}: ${validationState.trimmedValues.firstName || "-"}`,
-      `${contact.form.fields.lastName}: ${validationState.trimmedValues.lastName || "-"}`,
-      `${contact.form.fields.email}: ${validationState.trimmedValues.email || "-"}`,
-      `${contact.form.fields.address}: ${validationState.trimmedValues.address || "-"}`,
-    ].join("\n");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          firstName: validationState.trimmedValues.firstName,
+          lastName: validationState.trimmedValues.lastName,
+          email: validationState.trimmedValues.email,
+          message: validationState.trimmedValues.message,
+        }),
+      });
+      const payload = await response.json().catch(() => null) as {
+        message?: string;
+      } | null;
 
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      if (!response.ok) {
+        throw new Error(payload?.message || contact.form.validation.sendFailed);
+      }
+
+      setFormValues({
+        firstName: "",
+        lastName: "",
+        email: "",
+        message: "",
+      });
+      triggerMascotMessage(contact.form.validation.sent);
+    } catch (error) {
+      triggerMascotMessage(
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message
+          : contact.form.validation.sendFailed,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -1217,27 +1241,27 @@ export function ContactPageContent() {
                       textTransform: "uppercase",
                     }}
                   >
-                    <LocalizedText text={contact.form.fields.address} />
+                    <LocalizedText text={contact.form.fields.message} />
                   </span>
                   <textarea
-                    aria-invalid={displayedFieldErrors.address || undefined}
+                    aria-invalid={displayedFieldErrors.message || undefined}
                     className="contact-form-textarea select-text"
-                    name="address"
+                    name="message"
                     rows={4}
                     required
-                    value={formValues.address}
-                    placeholder={contact.form.placeholders.address}
+                    value={formValues.message}
+                    placeholder={contact.form.placeholders.message}
                     onChange={(event) => {
-                      setFormField("address", event.target.value);
+                      setFormField("message", event.target.value);
                     }}
                     style={{
                       padding: "14px",
                       resize: "vertical",
                       minHeight: 142,
-                      borderColor: displayedFieldErrors.address
+                      borderColor: displayedFieldErrors.message
                         ? withBrandOpacity("primary", 0.44)
                         : undefined,
-                      boxShadow: displayedFieldErrors.address
+                      boxShadow: displayedFieldErrors.message
                         ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                         : undefined,
                       ...typography.body,
@@ -1271,6 +1295,7 @@ export function ContactPageContent() {
 
                   <button
                     className="contact-submit-button"
+                    disabled={isSubmitting}
                     type="submit"
                     style={{
                       display: "inline-flex",
@@ -1284,7 +1309,8 @@ export function ContactPageContent() {
                       borderRadius: "14px",
                       background: brandGradients.horizontal,
                       color: "#ffffff",
-                      cursor: "pointer",
+                      cursor: isSubmitting ? "wait" : "pointer",
+                      opacity: isSubmitting ? 0.74 : 1,
                       ...typography.button,
                       fontSize: 14,
                       fontWeight: fontWeights.bold,
@@ -1292,7 +1318,7 @@ export function ContactPageContent() {
                       boxShadow: `0 14px 24px ${withBrandOpacity("primary", 0.2)}`,
                     }}
                   >
-                    <LocalizedText text={contact.form.send} />
+                    <LocalizedText text={isSubmitting ? contact.form.sending : contact.form.send} />
                     <ChevronRight size={18} strokeWidth={2.2} />
                   </button>
                 </div>
