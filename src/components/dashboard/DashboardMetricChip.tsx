@@ -8,7 +8,7 @@ export function DashboardMetricChip({
   value: string;
 }) {
   return (
-    <span className="inline-flex items-center justify-center gap-[7px] min-h-7.5 rounded-full type-body-sm"
+    <span className="inline-flex items-center justify-center gap-1.75 min-h-7.5 rounded-full type-body-sm"
       style={{
         padding: "0 12px",
         border: "1px solid var(--dashboard-border)",
