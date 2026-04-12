@@ -1,0 +1,107 @@
+import type { Edge, Node } from "@xyflow/react";
+
+export type CanvasEnvVar = {
+  id: string;
+  name: string;
+  value: string;
+};
+
+export type CanvasRelationship = {
+  id: string;
+  name: string;
+  value: string;
+};
+
+export type CanvasImportedService = {
+  id: string;
+  name: string;
+  path: string;
+  manifest: string;
+  repoUrl: string;
+  repoFullName: string;
+  branch: string;
+  serviceType: string;
+  framework: string;
+  appPort: number;
+  repoCredentialsId: string;
+  env: CanvasEnvVar[];
+  relationships: CanvasRelationship[];
+  dependsOn: string[];
+};
+
+export type CanvasImportRepository = {
+  fullName: string;
+  htmlUrl: string;
+  defaultBranch: string;
+  visibility: "public" | "private";
+};
+
+export type CanvasImportResponse = {
+  repository: CanvasImportRepository;
+  services: CanvasImportedService[];
+};
+
+export type ServiceCanvasNodeData = CanvasImportedService & {
+  summary: string;
+};
+
+export type CanvasEdgeData = {
+  kind: string;
+};
+
+export type CanvasFlowNode = Node<ServiceCanvasNodeData, "serviceCard">;
+export type CanvasFlowEdge = Edge<CanvasEdgeData>;
+
+export type CanvasDeployServicePayload = {
+  name: string;
+  repoUrl: string;
+  repoFullName: string;
+  branch: string;
+  appPort: number;
+  serviceType: string;
+  framework: string;
+  repoCredentialsId?: string;
+  env: Array<{
+    name: string;
+    value: string;
+  }>;
+  relationships: Array<{
+    name: string;
+    value: string;
+  }>;
+  dependsOn: string[];
+};
+
+export type CanvasDeployPayload = {
+  userId: string;
+  projectName: string;
+  branch: string;
+  services: CanvasDeployServicePayload[];
+};
+
+export type CanvasDeployResponse = {
+  projectId: string;
+  name: string;
+  architectureType: string;
+  status: string;
+  autoDeployEnabled: boolean;
+  deployUrl: string;
+  queueUrl: string;
+  queueItemId: string;
+  jenkinsJobName: string;
+  webhook: {
+    url: string;
+    events: string;
+    secret: string;
+  };
+  services: Array<{
+    id: string;
+    name: string;
+    repoFullName: string;
+    branch: string;
+    appPort: number;
+    serviceType: string;
+    framework: string;
+    dependsOn: string[];
+  }>;
+};
