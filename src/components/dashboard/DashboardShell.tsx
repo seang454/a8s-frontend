@@ -344,12 +344,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     pathname === "/project/new" || pathname.startsWith("/project/new/");
   const pageMeta = getDashboardPageMeta(pathname);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
+  const useCompactAccountMenu = isCompactSidebar;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
   const showSidebarLabels = !isCompactSidebar && showSidebarSections;
   const showBrandText = !isCompactSidebar;
   const showSidebarSearch = showSidebarSections && !isProjectScoped;
   const sidebarWidth = isCompactSidebar ? 96 : isTablet ? 236 : 250;
-  const accountPanelWidth = isCompactSidebar ? 238 : 268;
+  const accountPanelWidth = useCompactAccountMenu ? 316 : 268;
   const contentShellSpacing = isMobile
     ? isProjectCreationFlow
       ? { top: 18, right: 26, bottom: 32, left: 26 }
@@ -383,10 +384,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     const hovered = menuHover === id;
 
     return {
-      minHeight: 50,
+      minHeight: useCompactAccountMenu ? 44 : 50,
       width: "100%",
-      padding: "0 12px",
-      borderRadius: 14,
+      padding: useCompactAccountMenu ? "0 10px" : "0 12px",
+      borderRadius: useCompactAccountMenu ? 12 : 14,
       border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
       background: hovered
         ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
@@ -395,7 +396,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
-      gap: 12,
+      gap: useCompactAccountMenu ? 10 : 12,
       textDecoration: "none",
       cursor: "pointer",
       boxShadow: hovered ? `0 10px 18px ${palette.shadow}` : "0 1px 0 rgb(255 255 255 / 0.03)",
@@ -407,9 +408,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   };
 
   const preferenceChipStyle = (active: boolean): CSSProperties => ({
-    minHeight: 42,
-    padding: "0 10px",
-    borderRadius: 12,
+    minHeight: useCompactAccountMenu ? 36 : 42,
+    padding: useCompactAccountMenu ? "0 8px" : "0 10px",
+    borderRadius: useCompactAccountMenu ? 10 : 12,
     border: `1px solid ${
       active ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)" : "transparent"
     }`,
@@ -419,9 +420,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     color: active ? palette.accent : palette.mutedStrong,
     width: "100%",
     display: "grid",
-    gridTemplateColumns: "24px minmax(0, 1fr)",
+    gridTemplateColumns: `${useCompactAccountMenu ? 22 : 24}px minmax(0, 1fr)`,
     alignItems: "center",
-    gap: 8,
+    gap: useCompactAccountMenu ? 6 : 8,
     cursor: "pointer",
     ...typography.bodySm,
     fontWeight: active ? fontWeights.semibold : fontWeights.medium,
@@ -433,9 +434,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   });
 
   const preferenceIconStyle = (active: boolean): CSSProperties => ({
-    width: 24,
-    height: 24,
-    borderRadius: 8,
+    width: useCompactAccountMenu ? 22 : 24,
+    height: useCompactAccountMenu ? 22 : 24,
+    borderRadius: useCompactAccountMenu ? 7 : 8,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -498,7 +499,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       }}
     >
       {!isProjectCreationFlow ? (
-        <aside className="self-start grid box-border z-[2]"
+        <aside className="self-start grid box-border z-2"
           style={{
             position: isMobile ? "relative" : "sticky",
             top: isMobile ? "auto" : 0,
@@ -523,7 +524,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           }}
         >
           {isProjectScoped ? (
-            <Link className="inline-flex items-center no-underline rounded-[12px]"
+            <Link className="inline-flex items-center no-underline rounded-xl"
               href="/dashboard"
               style={{
                 justifyContent: isCompactSidebar ? "center" : "flex-start",
@@ -589,7 +590,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               ) : null}
             </Link>
           )}
-            <button className="absolute rounded-[8px] inline-flex items-center justify-center cursor-pointer"
+            <button className="absolute rounded-lg inline-flex items-center justify-center cursor-pointer"
               type="button"
               aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}
               onClick={() => dispatch(toggleSidebarCollapsed())}
@@ -695,7 +696,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 Search
               </p>
             ) : null}
-            <label className="rounded-[12px] flex items-center box-border"
+            <label className="rounded-xl flex items-center box-border"
               style={{
                 minHeight: isCompactSidebar ? 40 : 42,
                 minWidth: isCompactSidebar ? 42 : undefined,
@@ -858,7 +859,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 />
 
                 {showSidebarLabels ? (
-                  <div className="min-w-0 grid gap-[5px]"
+                  <div className="min-w-0 grid gap-1.25"
                   >
                     <p className="type-body-strong m-0 overflow-hidden"
                       style={{
@@ -886,7 +887,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   </div>
                 ) : null}
 
-                <button className="w-[34px] h-[34px] p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
+                <button className="w-8.5 h-8.5 p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
                   type="button"
                   aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
@@ -913,12 +914,27 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               </div>
 
               {accountMenuOpen ? (
-                <div className="absolute max-w-[calc(100vw_-_32px)] p-4 rounded-[28px] grid gap-4 z-[10] box-border overflow-hidden"
+                <div className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto"
                   style={{
-                    bottom: isMobile ? "calc(100% + 14px)" : 0,
-                    left: isMobile ? "auto" : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
+                    position: useCompactAccountMenu ? "fixed" : "absolute",
+                    bottom: isMobile
+                      ? "calc(100% + 14px)"
+                      : useCompactAccountMenu
+                        ? 20
+                        : 0,
+                    left: isMobile
+                      ? "auto"
+                      : useCompactAccountMenu
+                        ? sidebarWidth + 14
+                        : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
                     right: isMobile ? 0 : "auto",
                     width: accountPanelWidth,
+                    maxHeight: useCompactAccountMenu
+                      ? "calc(100dvh - 40px)"
+                      : "calc(100dvh - 32px)",
+                    padding: useCompactAccountMenu ? 12 : 16,
+                    gap: useCompactAccountMenu ? 12 : 16,
+                    borderRadius: useCompactAccountMenu ? 24 : 28,
                     border: `1px solid ${palette.border}`,
                     background:
                       theme === "dark"
@@ -928,11 +944,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     backdropFilter: "blur(18px)",
                   }}
                 >
-                  <div className="grid gap-3"
+                  <div className="grid"
+                    style={{
+                      gap: useCompactAccountMenu ? 10 : 12,
+                    }}
                   >
-                    <div className="grid gap-2.5 items-center min-w-0 p-3 rounded-[18px]"
+                    <div className="grid items-center min-w-0 rounded-[18px]"
                       style={{
+                        gap: useCompactAccountMenu ? 10 : 10,
                         gridTemplateColumns: "auto minmax(0, 1fr)",
+                        padding: useCompactAccountMenu ? 10 : 12,
                         border: `1px solid ${palette.borderSoft}`,
                         background:
                           theme === "dark"
@@ -949,7 +970,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             color: palette.text,
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
-                            fontSize: 15,
+                            fontSize: useCompactAccountMenu ? 14 : 15,
                           }}
                         >
                           {user.name}
@@ -959,7 +980,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             color: palette.muted,
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
-                            fontSize: 13,
+                            fontSize: useCompactAccountMenu ? 12 : 13,
                           }}
                         >
                           {user.email}
@@ -967,10 +988,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       </div>
                     </div>
 
-                    <div className="grid gap-2.5"
+                    <div className="grid"
+                      style={{
+                        gap: useCompactAccountMenu ? 9 : 10,
+                      }}
                     >
-                      <div className="grid gap-2 p-2.5 rounded-[18px]"
+                      <div className="grid rounded-[18px]"
                         style={{
+                          gap: useCompactAccountMenu ? 8 : 8,
+                          padding: useCompactAccountMenu ? 8 : 10,
                           background:
                             theme === "dark"
                               ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
@@ -981,9 +1007,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         <p className="type-caption m-0 uppercase"
                           style={{
                             color: palette.muted,
-                            letterSpacing: "0.08em",
-                            fontSize: 10,
-                            padding: "0 4px",
+                            letterSpacing: useCompactAccountMenu ? "0.12em" : "0.08em",
+                            fontSize: useCompactAccountMenu ? 9 : 10,
+                            padding: useCompactAccountMenu ? "0 2px" : "0 4px",
                           }}
                         >
                           Account
@@ -1008,7 +1034,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             <span className="type-body-strong"
                               style={{
                                 color: palette.text,
-                                fontSize: 14,
+                                fontSize: useCompactAccountMenu ? 13 : 14,
                                 lineHeight: 1,
                               }}
                             >
@@ -1038,7 +1064,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             <span className="type-body-strong"
                               style={{
                                 color: palette.text,
-                                fontSize: 14,
+                                fontSize: useCompactAccountMenu ? 13 : 14,
                                 lineHeight: 1,
                               }}
                             >
@@ -1057,7 +1083,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
                         <div className="grid gap-2.5"
                           style={{
-                            padding: "2px 2px 2px",
+                            padding: useCompactAccountMenu ? "0 1px 1px" : "2px 2px 2px",
                           }}
                         >
                           <div className="grid gap-2">
@@ -1067,7 +1093,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 style={{
                                   color: palette.mutedStrong,
                                   letterSpacing: "0.01em",
-                                  fontSize: 12,
+                                  fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
                                 Theme
@@ -1076,15 +1102,17 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 style={{
                                   color: palette.muted,
                                   letterSpacing: 0,
-                                  fontSize: 11,
+                                  fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
                                 {theme === "dark" ? "Dark mode" : "Light mode"}
                               </span>
                             </div>
-                            <div className="grid gap-2 p-1 rounded-[16px]"
+                            <div className="grid rounded-2xl"
                               style={{
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                                gap: useCompactAccountMenu ? 6 : 8,
+                                padding: useCompactAccountMenu ? 3 : 4,
                                 background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                                 border: `1px solid ${palette.border}`,
                               }}
@@ -1131,7 +1159,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 style={{
                                   color: palette.mutedStrong,
                                   letterSpacing: "0.01em",
-                                  fontSize: 12,
+                                  fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
                                 Language
@@ -1140,15 +1168,17 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 style={{
                                   color: palette.muted,
                                   letterSpacing: 0,
-                                  fontSize: 11,
+                                  fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
                                 {locale === "EN" ? "English" : "Khmer"}
                               </span>
                             </div>
-                            <div className="grid gap-2 p-1 rounded-[16px]"
+                            <div className="grid rounded-2xl"
                               style={{
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                                gap: useCompactAccountMenu ? 6 : 8,
+                                padding: useCompactAccountMenu ? 3 : 4,
                                 background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                                 border: `1px solid ${palette.border}`,
                               }}
@@ -1190,14 +1220,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         </div>
                       </div>
 
-                    <button className="min-h-[50px] w-full rounded-[14px] inline-flex items-center gap-3 type-body-strong justify-between"
+                    <button className="w-full rounded-[14px] inline-flex items-center type-body-strong justify-between"
                       type="button"
                       onClick={handleSignOut}
                       disabled={isSigningOut}
                       onMouseEnter={() => setSignOutHover(true)}
                       onMouseLeave={() => setSignOutHover(false)}
                       style={{
-                        padding: "0 12px",
+                        minHeight: useCompactAccountMenu ? 44 : 50,
+                        padding: useCompactAccountMenu ? "0 10px" : "0 12px",
+                        gap: useCompactAccountMenu ? 10 : 12,
                         border: `1px solid ${
                           signOutHover
                             ? "color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)"
@@ -1209,7 +1241,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         color: palette.text,
                         cursor: isSigningOut ? "wait" : "pointer",
                         boxShadow: signOutHover ? `0 14px 24px ${palette.shadow}` : "none",
-                        fontSize: 14,
+                        fontSize: useCompactAccountMenu ? 13 : 14,
                         transition:
                           "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
                         transform: signOutHover ? "translateY(-1px)" : "translateY(0)",
