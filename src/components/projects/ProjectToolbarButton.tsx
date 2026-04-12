@@ -49,11 +49,10 @@ export function ProjectToolbarButton({
 
   if (!href) {
     return (
-      <button
+      <button className="cursor-pointer"
         type="button"
         style={{
           ...style,
-          cursor: "pointer",
         }}
       >
         {content}

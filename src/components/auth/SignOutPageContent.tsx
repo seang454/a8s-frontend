@@ -10,13 +10,7 @@ import {
   setAuthUiFlowStatus,
   setAuthUiPostLoginSyncStatus,
 } from "@/store/slices/auth-ui-slice";
-import {
-  brandGradients,
-  withBrandOpacity,
-  withThemeOpacity,
-  themeColors,
-} from "@/styles/colors";
-import { typography } from "@/styles/typography";
+import { brandGradients, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function resolveRedirectTo(value: string | null) {
   if (value?.startsWith("/")) {
@@ -104,36 +98,23 @@ export function SignOutPageContent() {
   }, [redirectTo]);
 
   return (
-    <main
+    <main className="min-h-screen grid"
       style={{
-        minHeight: "100vh",
-        display: "grid",
         placeItems: "center",
         padding: "32px 20px",
         background:
           `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
       }}
     >
-      <section
+      <section className="w-[min(100%,460px)] p-8 rounded-[32px] grid gap-4.5 text-center justify-items-center"
         style={{
-          width: "min(100%, 460px)",
-          padding: "32px",
-          borderRadius: "32px",
           border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
           background: `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`,
           boxShadow: `0 30px 90px ${withThemeOpacity("shadow", 0.12)}`,
-          display: "grid",
-          gap: 18,
-          textAlign: "center",
-          justifyItems: "center",
         }}
       >
-        <div
+        <div className="w-14 h-14 rounded-[18px] grid"
           style={{
-            width: 56,
-            height: 56,
-            borderRadius: 18,
-            display: "grid",
             placeItems: "center",
             color: "#ffffff",
             background: brandGradients.diagonal,
@@ -143,58 +124,40 @@ export function SignOutPageContent() {
           <LogOut size={24} />
         </div>
 
-        <div style={{ display: "grid", gap: 10 }}>
-          <span
+        <div className="grid gap-2.5">
+          <span className="type-caption m-0 uppercase"
             style={{
-              ...typography.caption,
-              margin: 0,
               color: withBrandOpacity("primary", 0.86),
-              textTransform: "uppercase",
               letterSpacing: "0.34em",
               paddingLeft: "0.34em",
             }}
           >
             Sign Out
           </span>
-          <h1
+          <h1 className="type-display text-content m-0"
             style={{
-              ...typography.display,
               fontSize: "clamp(1.8rem, 5vw, 2.6rem)",
               lineHeight: 0.96,
-              color: themeColors.text,
-              margin: 0,
             }}
           >
             Signing you out
           </h1>
-          <p
+          <p className="type-body m-0 max-w-[360px]"
             style={{
-              ...typography.body,
-              margin: 0,
               color: withThemeOpacity("text", 0.72),
-              maxWidth: 360,
             }}
           >
             We&apos;re clearing your app session and finishing secure sign-out.
           </p>
         </div>
 
-        <div
+        <div className="min-h-12 inline-flex items-center justify-center gap-2.5 text-content type-button uppercase pl-6"
           style={{
-            minHeight: 48,
             padding: "0 20px",
             borderRadius: "var(--radius-lg)",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
             background: withThemeOpacity("surfaceStrong", 0.64),
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-            color: themeColors.text,
-            ...typography.button,
-            textTransform: "uppercase",
             letterSpacing: "0.28em",
-            paddingLeft: 24,
           }}
         >
           <LoaderCircle size={18} className="animate-spin" />

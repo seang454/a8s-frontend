@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { DeploymentProject } from "@/data/deployments/deployment-types";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectRowCard } from "@/components/dashboard/ProjectRowCard";
-import { fontWeights, typography } from "@/styles/typography";
 
 export function ProjectsDashboardContent({
   projects,
@@ -15,37 +14,21 @@ export function ProjectsDashboardContent({
   );
 
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 20,
-        width: "100%",
-      }}
+    <section className="grid gap-5 w-full"
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center justify-between gap-4 flex-wrap"
       >
-        <div style={{ display: "grid", gap: 8 }}>
-          <h2
+        <div className="grid gap-2">
+          <h2 className="type-body-strong m-0"
             style={{
-              ...typography.bodyStrong,
-              margin: 0,
               color: "var(--dashboard-text)",
               fontSize: 22,
             }}
           >
             Project workspace
           </h2>
-          <p
+          <p className="type-body-sm m-0"
             style={{
-              ...typography.bodySm,
-              margin: 0,
               color: "var(--dashboard-muted)",
             }}
           >
@@ -53,35 +36,19 @@ export function ProjectsDashboardContent({
           </p>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-          }}
+        <div className="flex items-center gap-2.5 flex-wrap justify-end"
         >
           <DashboardMetricChip label="projects" value={String(projects.length)} />
           <DashboardMetricChip label="deployments" value={String(deploymentCount)} />
-          <Link
+          <Link className="min-h-[42px] rounded-[14px] inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
             style={{
-              minHeight: 42,
               padding: "0 18px",
               border: "none",
-              borderRadius: 14,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
               color: "#ffffff",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
               boxShadow: "0 10px 24px rgb(255 106 24 / 0.18)",
-              ...typography.button,
               fontSize: 14,
-              cursor: "pointer",
-              textDecoration: "none",
             }}
           >
             Create Project
@@ -89,41 +56,23 @@ export function ProjectsDashboardContent({
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gap: 18,
-        }}
+      <div className="grid gap-4.5"
       >
-        <section
-          style={{
-            display: "grid",
-            gap: 14,
-          }}
+        <section className="grid gap-3.5"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
+          <div className="flex items-center justify-between gap-3 flex-wrap"
           >
-            <div style={{ display: "grid", gap: 5 }}>
-              <h3
+            <div className="grid gap-[5px]">
+              <h3 className="type-body-strong m-0"
                 style={{
-                  ...typography.bodyStrong,
-                  margin: 0,
                   color: "var(--dashboard-text)",
                   fontSize: 17,
                 }}
               >
                 All projects
               </h3>
-              <span
+              <span className="type-body-sm"
                 style={{
-                  ...typography.bodySm,
                   color: "var(--dashboard-muted)",
                 }}
               >
@@ -131,19 +80,12 @@ export function ProjectsDashboardContent({
               </span>
             </div>
 
-            <span
+            <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
               style={{
-                minHeight: 30,
                 padding: "0 12px",
-                borderRadius: 999,
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                ...typography.caption,
-                fontWeight: fontWeights.bold,
                 lineHeight: 1,
               }}
             >
@@ -151,7 +93,7 @@ export function ProjectsDashboardContent({
             </span>
           </div>
 
-          <div style={{ display: "grid", gap: 12 }}>
+          <div className="grid gap-3">
             {projects.map((project) => (
               <ProjectRowCard key={project.id} project={project} />
             ))}

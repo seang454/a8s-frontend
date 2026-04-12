@@ -53,26 +53,19 @@ function Particles() {
   }
 
   return (
-    <div
+    <div className="fixed inset-0 pointer-events-none z-[0] overflow-hidden"
       style={{
-        position: "fixed",
-        inset: 0,
-        pointerEvents: "none",
-        zIndex: 0,
-        overflow: "hidden",
         contain: "layout paint style",
       }}
     >
       {visibleParticles.map((particle) => (
-        <div
+        <div className="absolute rounded-full"
           key={particle.id}
           style={{
-            position: "absolute",
             left: `${particle.x}%`,
             top: `${particle.y}%`,
             width: particle.size,
             height: particle.size,
-            borderRadius: "50%",
             background: brandColors.primary,
             opacity: particle.opacity,
             animation: `particle-float ${particle.duration}s ease-in-out ${particle.delay}s infinite`,

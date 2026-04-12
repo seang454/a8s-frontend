@@ -56,7 +56,7 @@ export function RepoProviderMark({
   const iconSize = compact ? 15 : 18;
 
   return (
-    <span
+    <span className="inline-flex items-center justify-center"
       style={{
         width: size,
         height: size,
@@ -68,16 +68,13 @@ export function RepoProviderMark({
             : "linear-gradient(180deg, color-mix(in srgb, #343a40 50%, var(--dashboard-panel) 50%), color-mix(in srgb, #1b1f24 86%, var(--dashboard-panel) 14%))",
         boxShadow:
           "inset 0 1px 0 color-mix(in srgb, white 11%, transparent), 0 6px 14px color-mix(in srgb, black 10%, transparent)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
         flexShrink: 0,
       }}
     >
       {provider === "gitlab" ? (
         <GitLabMark compact={compact} />
       ) : (
-        <Image
+        <Image className="block"
           src="/how_it_work/GitHub_light_dark/GitHub_dark.svg"
           alt="GitHub"
           width={iconSize}
@@ -86,7 +83,6 @@ export function RepoProviderMark({
           style={{
             width: iconSize,
             height: iconSize,
-            display: "block",
           }}
         />
       )}

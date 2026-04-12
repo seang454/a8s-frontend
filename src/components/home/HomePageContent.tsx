@@ -50,35 +50,22 @@ export function HomePageContent() {
   } = useHomeGuide();
 
   return (
-    <main
+    <main className="min-h-screen text-content relative overflow-x-hidden isolate"
       style={{
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.02)} 26%, ${themeColors.background} 58%, ${withBrandOpacity("secondary", 0.018)} 100%)`,
-        minHeight: "100vh",
-        color: themeColors.text,
-        position: "relative",
-        overflowX: "hidden",
-        isolation: "isolate",
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
       <HomeStyles />
-      <div
+      <div className="absolute inset-0 z-[0] pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 0,
-          pointerEvents: "none",
           background: `radial-gradient(circle at 8% 14%, ${withBrandOpacity("primary", 0.08)} 0%, transparent 24%), radial-gradient(circle at 88% 26%, ${withBrandOpacity("secondary", 0.06)} 0%, transparent 22%), radial-gradient(circle at 54% 74%, ${withBrandOpacity("primary", 0.04)} 0%, transparent 26%)`,
         }}
       />
-      <div
+      <div className="absolute inset-0 z-[0] pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 0,
-          pointerEvents: "none",
           background:
             "linear-gradient(180deg, rgb(255 255 255 / 0.018) 0%, transparent 12%, transparent 88%, rgb(255 255 255 / 0.014) 100%)",
         }}
@@ -88,8 +75,7 @@ export function HomePageContent() {
       <Navbar />
       <div
         ref={stageRef}
-        className="home-guide-stage"
-        style={{ position: "relative", zIndex: 1 }}
+        className="home-guide-stage relative z-[1]"
       >
         <div className="home-guide-float">
           <div ref={guideTrackRef} className="home-guide-float-track">
@@ -149,7 +135,7 @@ export function HomePageContent() {
           </div>
         </div>
       </div>
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div className="relative z-[1]">
         <Footer />
       </div>
       <ScrollToTopButton />

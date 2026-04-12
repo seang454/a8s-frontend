@@ -6,14 +6,7 @@ import {
   isPhaseDone,
   phaseIndex,
 } from "@/data/home/howItWorksData";
-import {
-  brandColors,
-  mixWithTransparent,
-  themeColors,
-  withBrandOpacity,
-  withThemeOpacity,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, mixWithTransparent, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import type { MobileFlowDiagramProps } from "@/types/howItWorks";
 
 export function HowItWorksMobileDiagram({
@@ -29,23 +22,19 @@ export function HowItWorksMobileDiagram({
   const deliveryComplete = phaseIndex(activePhase) > phaseIndex("domain");
 
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div className="grid gap-3.5">
       {mainNodes.map((node, index) => {
         const active = isPhaseActive(activePhase, node.id);
         const completed = isPhaseDone(activePhase, node.id);
         const Icon = node.Icon;
 
         return (
-          <div key={node.id} style={{ position: "relative", paddingLeft: 28 }}>
+          <div className="relative pl-7" key={node.id}>
             {index < mainNodes.length - 1 && (
-              <div
+              <div className="absolute left-[12px] top-[48px] w-0.5"
                 aria-hidden="true"
                 style={{
-                  position: "absolute",
-                  left: 12,
-                  top: 48,
                   bottom: -16,
-                  width: 2,
                   borderRadius: "var(--radius-pill)",
                   background: completed
                     ? `linear-gradient(180deg, ${withBrandOpacity("primary", 0.56)} 0%, ${withBrandOpacity("secondary", 0.4)} 100%)`
@@ -54,21 +43,16 @@ export function HowItWorksMobileDiagram({
               />
             )}
 
-            <div
+            <div className="grid gap-3.5 items-start"
               style={{
-                display: "grid",
                 gridTemplateColumns: "56px minmax(0, 1fr)",
-                gap: 14,
-                alignItems: "start",
                 opacity: inView ? 1 : 0,
                 transform: inView ? "translateY(0)" : "translateY(16px)",
                 transition: `opacity 0.55s ease ${index * 0.05}s, transform 0.55s ease ${index * 0.05}s`,
               }}
             >
-              <div
+              <div className="w-14 h-14 flex items-center justify-center"
                 style={{
-                  width: 56,
-                  height: 56,
                   borderRadius: "var(--radius-lg)",
                   background: mixWithTransparent(node.color, active ? 0.16 : 0.08),
                   border: `1px solid ${
@@ -76,9 +60,6 @@ export function HowItWorksMobileDiagram({
                       ? mixWithTransparent(node.color, 0.42)
                       : withThemeOpacity("text", 0.08)
                   }`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                   color: node.color,
                   boxShadow: active
                     ? `0 10px 18px ${withThemeOpacity("shadow", 0.12)}`
@@ -110,19 +91,9 @@ export function HowItWorksMobileDiagram({
                   }`,
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                  }}
+                <div className="flex items-center gap-3"
                 >
-                  <h3
-                    style={{
-                      color: themeColors.text,
-                      ...typography.bodyStrong,
-                      margin: 0,
-                    }}
+                  <h3 className="text-content type-body-strong m-0"
                   >
                     <LocalizedText text={node.title} />
                   </h3>
@@ -131,14 +102,12 @@ export function HowItWorksMobileDiagram({
             </div>
 
             {node.id === "pipeline" && (
-              <div
+              <div className="grid gap-2.5"
                 style={{
                   margin: singleColumnSupport ? "12px 0 0 28px" : "14px 0 0 42px",
-                  display: "grid",
                   gridTemplateColumns: singleColumnSupport
                     ? "1fr"
                     : "repeat(2, minmax(0, 1fr))",
-                  gap: 10,
                 }}
               >
                 {supportNodes.map((support) => {
@@ -148,7 +117,7 @@ export function HowItWorksMobileDiagram({
                   const SupportIcon = support.Icon;
 
                   return (
-                    <div
+                    <div className="flex gap-2.5 items-center"
                       key={support.id}
                       style={{
                         borderRadius: "var(--radius-lg)",
@@ -161,21 +130,13 @@ export function HowItWorksMobileDiagram({
                             ? mixWithTransparent(support.color, 0.34)
                             : withThemeOpacity("text", 0.08)
                         }`,
-                        display: "flex",
-                        gap: 10,
-                        alignItems: "center",
                       }}
                     >
-                      <div
+                      <div className="w-9 h-9 flex items-center justify-center"
                         style={{
-                          width: 36,
-                          height: 36,
                           borderRadius: "var(--radius-md)",
                           background: mixWithTransparent(support.color, 0.1),
                           border: `1px solid ${mixWithTransparent(support.color, 0.18)}`,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
                           color: support.color,
                           flexShrink: 0,
                         }}
@@ -191,13 +152,7 @@ export function HowItWorksMobileDiagram({
                         />
                       </div>
                       <div>
-                        <p
-                          style={{
-                            color: themeColors.text,
-                            ...typography.caption,
-                            fontWeight: fontWeights.bold,
-                            margin: 0,
-                          }}
+                        <p className="text-content type-caption weight-bold m-0"
                         >
                           <LocalizedText text={support.title} />
                         </p>
@@ -211,7 +166,7 @@ export function HowItWorksMobileDiagram({
         );
       })}
 
-      <div
+      <div className="flex items-center gap-3"
         style={{
           borderRadius: "var(--radius-xl)",
           padding: "14px 14px 13px",
@@ -225,42 +180,31 @@ export function HowItWorksMobileDiagram({
                 ? mixWithTransparent("#2dd4bf", 0.24)
                 : withThemeOpacity("text", 0.08)
           }`,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(16px)",
           transition: "opacity 0.55s ease 0.24s, transform 0.55s ease 0.24s",
         }}
       >
-        <div
+        <div className="w-10 h-10 flex items-center justify-center"
           style={{
-            width: 40,
-            height: 40,
             borderRadius: "var(--radius-md)",
             background: mixWithTransparent("#2dd4bf", 0.1),
             border: `1px solid ${mixWithTransparent("#2dd4bf", 0.22)}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
             color: "#2dd4bf",
             flexShrink: 0,
           }}
         >
           <CheckCircle2 size={18} />
         </div>
-        <h3
+        <h3 className="text-content type-body-strong m-0"
           style={{
-            color: themeColors.text,
-            ...typography.bodyStrong,
-            margin: 0,
             lineHeight: 1.1,
           }}
         >
-          <span style={{ display: "block" }}>
+          <span className="block">
             <LocalizedText text={copy.deliveryLines[0]} />
           </span>
-          <span style={{ display: "block" }}>
+          <span className="block">
             <LocalizedText text={copy.deliveryLines[1]} />
           </span>
         </h3>
@@ -278,37 +222,20 @@ export function HowItWorksMobileDiagram({
           }`,
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 10,
-          }}
+        <div className="flex items-center gap-3 mb-2.5"
         >
-          <div
+          <div className="w-10 h-10 flex items-center justify-center text-secondary"
             style={{
-              width: 40,
-              height: 40,
               borderRadius: "var(--radius-md)",
               background: mixWithTransparent(brandColors.secondary, 0.1),
               border: `1px solid ${withBrandOpacity("secondary", 0.24)}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: brandColors.secondary,
               flexShrink: 0,
             }}
           >
             <RefreshCcw size={18} />
           </div>
           <div>
-            <h3
-              style={{
-                color: themeColors.text,
-                ...typography.bodyStrong,
-                margin: 0,
-              }}
+            <h3 className="text-content type-body-strong m-0"
             >
               <LocalizedText text={copy.rollbackTitleMobile} />
             </h3>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
-import { fontWeights, typography } from "@/styles/typography";
 
 export function NewProjectPageContent() {
   const [architecture, setArchitecture] = useState<ArchitectureId>("microservice");
@@ -21,61 +20,32 @@ export function NewProjectPageContent() {
   }, [architecture, router]);
 
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 28,
-        width: "100%",
-      }}
+    <section className="grid gap-7 w-full"
     >
-      <div
+      <div className="grid gap-4 pb-4.5"
         style={{
-          display: "grid",
-          gap: 16,
-          paddingBottom: 18,
           borderBottom: "1px solid var(--dashboard-border-soft)",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap",
-          }}
+        <div className="flex items-center justify-between gap-4 flex-wrap"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-            }}
+          <div className="flex items-center gap-3"
           >
-            <Link
+            <Link className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center no-underline"
               href="/dashboard"
               aria-label="Back to projects"
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 12,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
                 color: "var(--dashboard-muted-strong)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                textDecoration: "none",
                 flexShrink: 0,
               }}
             >
               <ArrowLeft size={16} />
             </Link>
-            <h1
+            <h1 className="type-title m-0"
               style={{
-                ...typography.title,
-                margin: 0,
                 color: "var(--dashboard-text)",
                 fontSize: "clamp(28px, 4vw, 40px)",
                 lineHeight: 1.05,
@@ -85,21 +55,13 @@ export function NewProjectPageContent() {
             </h1>
           </div>
 
-          <span
+          <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
             style={{
-              minHeight: 34,
               padding: "0 12px",
-              borderRadius: 999,
               border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
               background: "var(--dashboard-accent-soft)",
               color: "var(--dashboard-accent)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
               width: "fit-content",
-              ...typography.caption,
-              fontWeight: fontWeights.bold,
               lineHeight: 1,
             }}
           >
@@ -108,23 +70,18 @@ export function NewProjectPageContent() {
           </span>
         </div>
 
-        <p
+        <p className="type-body m-0 max-w-[760px]"
           style={{
-            ...typography.body,
-            margin: 0,
             color: "var(--dashboard-muted)",
-            maxWidth: 760,
           }}
         >
           Choose the architecture style you want to start with, then continue to the next setup screen.
         </p>
       </div>
 
-        <div
+        <div className="grid gap-4"
           style={{
-            display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
-            gap: 16,
           }}
         >
           {architectureOptions.map((option) => {
@@ -132,17 +89,14 @@ export function NewProjectPageContent() {
             const Icon = option.icon;
 
             return (
-              <button
+              <button className="grid gap-4 rounded-[26px] text-left cursor-pointer"
                 key={option.id}
                 type="button"
                 onClick={() => {
                   setArchitecture(option.id);
                 }}
                 style={{
-                  display: "grid",
-                  gap: 16,
                   padding: "22px 20px",
-                  borderRadius: 26,
                   border: `1px solid ${
                     active
                       ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
@@ -152,24 +106,12 @@ export function NewProjectPageContent() {
                     ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, var(--dashboard-panel) 22%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
                     : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
                   boxShadow: active ? "0 18px 30px var(--dashboard-shadow)" : "none",
-                  textAlign: "left",
-                  cursor: "pointer",
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "space-between",
-                    gap: 12,
-                  }}
+                <div className="flex items-start justify-between gap-3"
                 >
-                  <span
+                  <span className="w-14 h-14 rounded-[18px] grid"
                     style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 18,
-                      display: "grid",
                       placeItems: "center",
                       background: active
                         ? `linear-gradient(135deg, ${option.tone}, var(--secondary))`
@@ -187,19 +129,11 @@ export function NewProjectPageContent() {
                   </span>
 
                   {active ? (
-                    <span
+                    <span className="min-h-7 rounded-full inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
                       style={{
-                        minHeight: 28,
                         padding: "0 10px",
-                        borderRadius: 999,
                         background: "var(--dashboard-panel)",
                         color: "var(--dashboard-accent)",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 6,
-                        ...typography.caption,
-                        fontWeight: fontWeights.bold,
                         lineHeight: 1,
                       }}
                     >
@@ -209,32 +143,27 @@ export function NewProjectPageContent() {
                   ) : null}
                 </div>
 
-                <div style={{ display: "grid", gap: 8 }}>
-                  <div style={{ display: "grid", gap: 5 }}>
-                    <span
+                <div className="grid gap-2">
+                  <div className="grid gap-[5px]">
+                    <span className="type-body-strong"
                       style={{
-                        ...typography.bodyStrong,
                         color: "var(--dashboard-text)",
                         fontSize: 20,
                       }}
                     >
                       {option.label}
                     </span>
-                    <span
+                    <span className="type-caption uppercase"
                       style={{
-                        ...typography.caption,
                         color: active ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
-                        textTransform: "uppercase",
                         letterSpacing: "0.08em",
                       }}
                     >
                       {option.kicker}
                     </span>
                   </div>
-                  <p
+                  <p className="type-body-sm m-0"
                     style={{
-                      ...typography.bodySm,
-                      margin: 0,
                       color: "var(--dashboard-muted-strong)",
                     }}
                   >
@@ -246,71 +175,51 @@ export function NewProjectPageContent() {
           })}
         </div>
 
-        <div
+        <div className="flex items-center justify-between gap-4.5 flex-wrap rounded-[24px]"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 18,
-            flexWrap: "wrap",
             padding: "18px 20px",
-            borderRadius: 24,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
           }}
         >
-          <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-            <span
+          <div className="grid gap-1.5 min-w-0">
+            <span className="type-caption uppercase"
               style={{
-                ...typography.caption,
                 color: "var(--dashboard-muted)",
-                textTransform: "uppercase",
                 letterSpacing: "0.08em",
               }}
             >
               Selected option
             </span>
-            <span
+            <span className="type-body-strong"
               style={{
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
                 fontSize: 22,
               }}
             >
               {selectedArchitecture.label}
             </span>
-            <span
+            <span className="type-body-sm max-w-[640px]"
               style={{
-                ...typography.bodySm,
                 color: "var(--dashboard-muted-strong)",
-                maxWidth: 640,
               }}
             >
               {selectedArchitecture.highlights.join(" · ")}
             </span>
           </div>
 
-          <button
+          <button className="min-h-[46px] rounded-[16px] inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
             type="button"
             onClick={() => {
               router.push(`/project/new/setup?architecture=${architecture}`);
             }}
             style={{
-              minHeight: 46,
               padding: "0 18px",
               border: "none",
-              borderRadius: 16,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
               color: "#fff7ed",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
               boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
-              textDecoration: "none",
-              cursor: "pointer",
-              ...typography.button,
             }}
           >
             Next

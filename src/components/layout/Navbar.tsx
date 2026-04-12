@@ -161,11 +161,11 @@ export function Navbar() {
     };
   }, [profileMenuOpen]);
 
-  const useMobileMenu = viewportWidth < 900;
+  const useMobileMenu = viewportWidth < 1040;
   const useCompactNavbar = viewportWidth < 1160;
   const useTinyNavbar = viewportWidth < 460;
   const showLanguage = viewportWidth >= 360;
-  const showSecondaryAuthAction = viewportWidth >= 940 && !useMobileMenu;
+  const showSecondaryAuthAction = viewportWidth >= 1280 && !useMobileMenu;
   const navbarControlSize = useMobileMenu ? 38 : 40;
   const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
@@ -389,15 +389,11 @@ export function Navbar() {
   };
 
   const renderLanguageSwitcher = (mobile = false) => (
-    <button
+    <button className="inline-flex items-center justify-center gap-1.5 cursor-pointer"
       type="button"
       aria-label={`${messages.locale.switchLabel}. ${messages.locale.currentLabel} ${locale}`}
       onClick={toggleLocale}
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
         minHeight: navbarControlSize,
         height: navbarControlSize,
         minWidth: mobile ? 50 : 54,
@@ -408,7 +404,6 @@ export function Navbar() {
           ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.94)} 52%, ${withBrandOpacity("secondary", 0.1)} 100%)`
           : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
         color: isLightTheme ? themeColors.text : "#ffffff",
-        cursor: "pointer",
         boxShadow: isLightTheme
           ? `0 8px 18px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
           : `inset 0 1px 0 rgb(255 255 255 / 0.05)`,
@@ -425,13 +420,10 @@ export function Navbar() {
       }}
     >
       <Languages size={mobile ? 15 : 14} />
-      <span
+      <span className="type-caption weight-bold uppercase"
         style={{
-          ...typography.caption,
           fontSize: mobile ? 11 : 11,
-          fontWeight: fontWeights.bold,
           letterSpacing: "0.06em",
-          textTransform: "uppercase",
           whiteSpace: "nowrap",
         }}
       >
@@ -441,13 +433,14 @@ export function Navbar() {
   );
 
   const renderNavLinks = () => (
-    <div
+    <div className="pointer-events-auto absolute flex items-center"
       style={{
-        display: "flex",
-        alignItems: "center",
+        left: "50%",
+        top: "50%",
+        transform: "translate(-50%, -50%)",
         gap: useCompactNavbar ? 4 : 4,
-        overflowX: useCompactNavbar ? "auto" : "visible",
-        paddingBottom: useCompactNavbar ? 4 : 0,
+        overflowX: "visible",
+        paddingBottom: 0,
         scrollbarWidth: "none",
       }}
     >
@@ -469,9 +462,8 @@ export function Navbar() {
 
         if (hasDropdown) {
           return (
-            <div
+            <div className="relative"
               key={item.label}
-              style={{ position: "relative" }}
               onMouseEnter={() => {
                 setHoveredNavItem(item.label);
                 openMenu(item.label);
@@ -481,7 +473,7 @@ export function Navbar() {
                 closeMenu();
               }}
             >
-              <button
+              <button className="cursor-default"
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
@@ -494,7 +486,6 @@ export function Navbar() {
                   boxShadow: navItemShadow,
                   transform: navItemTransform,
                   animation: `nav-drop 0.5s ease ${0.08 + index * 0.06}s both`,
-                  cursor: "default",
                 }}
                 onMouseEnter={() => {
                   setHoveredNavItem(item.label);
@@ -518,16 +509,12 @@ export function Navbar() {
                   closeMenu();
                 }}
               >
-                <span
+                <span className="absolute bottom-[5px] rounded-full bg-brand-gradient"
                   aria-hidden="true"
                   style={{
-                    position: "absolute",
                     left: "50%",
-                    bottom: 5,
                     width: navIndicatorWidth,
                     height: navIndicatorHeight,
-                    borderRadius: 999,
-                    background: brandGradients.horizontal,
                     opacity: isHighlighted ? 0.95 : 0,
                     transform: isActive
                       ? "translateX(-50%) scaleX(1)"
@@ -539,13 +526,8 @@ export function Navbar() {
                       "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
                   }}
                 />
-                <span
+                <span className="relative z-[1] inline-flex items-center gap-1.5"
                   style={{
-                    position: "relative",
-                    zIndex: 1,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
                     letterSpacing: isActive ? "-0.02em" : "0em",
                     transition: "letter-spacing 0.26s ease",
                   }}
@@ -563,30 +545,21 @@ export function Navbar() {
                 </span>
               </button>
 
-              <div
+              <div className="absolute left-0 right-0 h-4.5"
                 aria-hidden="true"
                 style={{
-                  position: "absolute",
                   top: "100%",
-                  left: 0,
-                  right: 0,
-                  height: 18,
                 }}
               />
 
-              <div
+              <div className="absolute left-0 min-w-[620px] w-[620px] p-2 z-[24] overflow-hidden isolate"
                 style={{
-                  position: "absolute",
                   top: "calc(100% + 10px)",
-                  left: 0,
-                  minWidth: 620,
-                  width: 620,
                   transform: isOpen
                     ? "translateY(0) scale(1)"
                     : "translateY(14px) scale(0.97)",
                   opacity: isOpen ? 1 : 0,
                   pointerEvents: isOpen ? "auto" : "none",
-                  padding: 8,
                   borderRadius: "var(--radius-2xl)",
                   background: dropdownGlassBackground,
                   backdropFilter: dropdownGlassBlur,
@@ -596,42 +569,30 @@ export function Navbar() {
                     `0 16px 34px ${withThemeOpacity("shadow", isLightTheme ? 0.12 : 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, ${navInsetHighlight}`,
                   transition:
                     "opacity 0.34s cubic-bezier(.22, 1, .36, 1), transform 0.34s cubic-bezier(.22, 1, .36, 1), box-shadow 0.34s cubic-bezier(.22, 1, .36, 1)",
-                  zIndex: 24,
-                  overflow: "hidden",
-                  isolation: "isolate",
                   transformOrigin: "top left",
                 }}
               >
-                <div
+                <div className="absolute inset-0 pointer-events-none"
                   aria-hidden="true"
                   style={{
-                    position: "absolute",
-                    inset: 0,
                     borderRadius: "var(--radius-2xl)",
-                    pointerEvents: "none",
                     background: dropdownBackdropLayerBackground,
                     backdropFilter: dropdownGlassBlur,
                     WebkitBackdropFilter: dropdownGlassBlur,
                   }}
                 />
-                <div
+                <div className="absolute inset-0 pointer-events-none"
                   aria-hidden="true"
                   style={{
-                    position: "absolute",
-                    inset: 0,
-                    pointerEvents: "none",
                     background:
                       isLightTheme
                         ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.74)} 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.2)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 42%)`
                         : `linear-gradient(135deg, rgb(255 255 255 / 0.04) 0%, transparent 28%), linear-gradient(180deg, ${withThemeOpacity("background", 0.16)} 0%, transparent 60%), radial-gradient(circle at 14% 0%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 38%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 42%)`,
                   }}
                 />
-                <div
+                <div className="relative grid gap-0"
                   style={{
-                    position: "relative",
-                    display: "grid",
                     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                    gap: 0,
                   }}
                 >
                   {itemChildren?.map((child, childIndex) => {
@@ -646,18 +607,13 @@ export function Navbar() {
                     const childIsActive = matchesHref(child.href);
 
                     return (
-                      <Link
+                      <Link className="grid items-start gap-4.5 min-h-[112px] no-underline"
                         key={child.label}
                         href={child.href}
                         onClick={() => syncHashFromHref(child.href)}
                         style={{
-                          display: "grid",
                           gridTemplateColumns: "72px minmax(0, 1fr)",
-                          alignItems: "start",
-                          gap: 18,
                           padding: "16px 18px 18px",
-                          minHeight: 112,
-                          textDecoration: "none",
                           borderBottom: isTopRow
                             ? `1px solid ${withThemeOpacity("text", 0.08)}`
                             : "1px solid transparent",
@@ -683,17 +639,11 @@ export function Navbar() {
                             : "transparent";
                         }}
                       >
-                        <div
+                        <div className="w-13 h-13 flex items-center justify-center text-primary"
                           style={{
-                            width: 52,
-                            height: 52,
                             borderRadius: "var(--radius-lg)",
                             border: `1px solid ${withBrandOpacity("primary", 0.72)}`,
                             background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.14)} 100%)`,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: brandColors.primary,
                             boxShadow: isLightTheme
                               ? `0 8px 16px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
                               : `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
@@ -705,37 +655,22 @@ export function Navbar() {
                           </div>
 
                         <div>
-                          <span
+                          <span className="inline-flex items-center gap-2 flex-wrap type-body weight-semibold mb-2.5"
                             style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 8,
-                              flexWrap: "wrap",
                               color: childIsActive ? themeColors.text : brandColors.primary,
-                              ...typography.body,
                               fontSize: 13,
                               lineHeight: 1.15,
-                              fontWeight: fontWeights.semibold,
-                              marginBottom: 10,
                             }}
                           >
                             <LocalizedText text={child.label} />
                             {child.badge ? (
-                              <span
+                              <span className="inline-flex items-center justify-center rounded-full text-primary type-caption weight-bold uppercase"
                                 style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
                                   padding: "3px 8px",
-                                  borderRadius: 999,
                                   border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                                   background: withBrandOpacity("primary", 0.08),
-                                  color: brandColors.primary,
-                                  ...typography.caption,
                                   fontSize: 10.5,
-                                  fontWeight: fontWeights.bold,
                                   letterSpacing: "0.08em",
-                                  textTransform: "uppercase",
                                   whiteSpace: "nowrap",
                                 }}
                               >
@@ -743,14 +678,11 @@ export function Navbar() {
                               </span>
                             ) : null}
                           </span>
-                          <span
+                          <span className="block type-body max-w-[240px]"
                             style={{
-                              display: "block",
                               color: navMutedTextColor,
-                              ...typography.body,
                               fontSize: 14,
                               lineHeight: 1.4,
-                              maxWidth: 240,
                             }}
                           >
                             {child.description ? (
@@ -790,16 +722,12 @@ export function Navbar() {
               );
             }}
           >
-            <span
+            <span className="absolute bottom-[5px] rounded-full bg-brand-gradient"
               aria-hidden="true"
               style={{
-                position: "absolute",
                 left: "50%",
-                bottom: 5,
                 width: navIndicatorWidth,
                 height: navIndicatorHeight,
-                borderRadius: 999,
-                background: brandGradients.horizontal,
                 opacity: isHighlighted ? 0.95 : 0,
                 transform: isActive
                   ? "translateX(-50%) scaleX(1)"
@@ -811,10 +739,8 @@ export function Navbar() {
                   "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
               }}
             />
-            <span
+            <span className="relative z-[1]"
               style={{
-                position: "relative",
-                zIndex: 1,
                 letterSpacing: isActive ? "-0.02em" : "0em",
                 transition: "letter-spacing 0.26s ease",
               }}
@@ -828,13 +754,10 @@ export function Navbar() {
   );
 
   const renderProfileMenu = () => (
-    <div
+    <div className="relative"
       ref={profileMenuRef}
-      style={{
-        position: "relative",
-      }}
     >
-      <button
+      <button className="w-[42px] h-[42px] p-0 rounded-full inline-flex items-center justify-center"
         type="button"
         aria-haspopup="menu"
         aria-expanded={profileMenuOpen}
@@ -845,16 +768,9 @@ export function Navbar() {
         }}
         disabled={isAuthBusy}
         style={{
-          width: 42,
-          height: 42,
-          padding: 0,
-          borderRadius: 999,
           border: `1px solid ${profileChipBorder}`,
           background: profileChipBackground,
           color: isLightTheme ? themeColors.text : "#ffffff",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
           cursor: isAuthBusy ? "wait" : "pointer",
           boxShadow: isLightTheme
             ? `0 10px 22px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
@@ -882,14 +798,9 @@ export function Navbar() {
             : `0 10px 24px ${withThemeOpacity("shadow", 0.16)}, inset 0 1px 0 rgb(255 255 255 / 0.06)`;
         }}
       >
-        <span
+        <span className="w-[34px] h-[34px] rounded-full grid overflow-hidden type-caption weight-bold uppercase"
           style={{
-            width: 34,
-            height: 34,
-            borderRadius: 999,
-            display: "grid",
             placeItems: "center",
-            overflow: "hidden",
             flexShrink: 0,
             backgroundImage: profileImage
               ? `url(${profileImage})`
@@ -897,28 +808,22 @@ export function Navbar() {
             backgroundSize: "cover",
             backgroundPosition: "center",
             color: "#ffffff",
-            ...typography.caption,
-            fontWeight: fontWeights.bold,
             letterSpacing: "0.08em",
-            textTransform: "uppercase",
           }}
         >
           {profileImage ? null : profileInitials}
         </span>
       </button>
 
-      <div
+      <div className="absolute right-0 p-2 z-[30] overflow-hidden isolate"
         style={{
-          position: "absolute",
           top: "calc(100% + 12px)",
-          right: 0,
           width: profileMenuWidth,
           transform: profileMenuOpen
             ? "translateY(0) scale(1)"
             : "translateY(10px) scale(0.97)",
           opacity: profileMenuOpen ? 1 : 0,
           pointerEvents: profileMenuOpen ? "auto" : "none",
-          padding: 8,
           borderRadius: "var(--radius-2xl)",
           background: dropdownGlassBackground,
           backdropFilter: dropdownGlassBlur,
@@ -928,48 +833,31 @@ export function Navbar() {
             `0 16px 34px ${withThemeOpacity("shadow", isLightTheme ? 0.12 : 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.05)}, ${navInsetHighlight}`,
           transition:
             "opacity 0.24s cubic-bezier(.22, 1, .36, 1), transform 0.24s cubic-bezier(.22, 1, .36, 1)",
-          zIndex: 30,
-          overflow: "hidden",
-          isolation: "isolate",
           transformOrigin: "top right",
         }}
       >
-        <div
+        <div className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
-            inset: 0,
             borderRadius: "var(--radius-2xl)",
-            pointerEvents: "none",
             background: dropdownBackdropLayerBackground,
             backdropFilter: dropdownGlassBlur,
             WebkitBackdropFilter: dropdownGlassBlur,
           }}
         />
-        <div
+        <div className="relative grid gap-3.5"
           style={{
-            position: "relative",
-            display: "grid",
-            gap: 14,
             padding: "14px 14px 16px",
           }}
         >
-          <div
+          <div className="grid items-center gap-3"
             style={{
-              display: "grid",
               gridTemplateColumns: "auto minmax(0, 1fr)",
-              alignItems: "center",
-              gap: 12,
             }}
           >
-            <span
+            <span className="w-11 h-11 rounded-full grid overflow-hidden type-body-strong weight-bold uppercase"
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 999,
-                display: "grid",
                 placeItems: "center",
-                overflow: "hidden",
                 flexShrink: 0,
                 backgroundImage: profileImage
                   ? `url(${profileImage})`
@@ -977,34 +865,25 @@ export function Navbar() {
                 backgroundSize: "cover",
                 backgroundPosition: "center",
                 color: "#ffffff",
-                ...typography.bodyStrong,
-                fontWeight: fontWeights.bold,
                 letterSpacing: "0.08em",
-                textTransform: "uppercase",
                 boxShadow: `0 10px 20px ${withBrandOpacity("primary", 0.16)}`,
               }}
             >
               {profileImage ? null : profileInitials}
             </span>
-            <div style={{ minWidth: 0, display: "grid", gap: 3 }}>
-              <p
+            <div className="min-w-0 grid gap-[3px]">
+              <p className="type-body-strong m-0 overflow-hidden"
                 style={{
-                  ...typography.bodyStrong,
-                  margin: 0,
                   color: isLightTheme ? themeColors.text : "#ffffff",
-                  overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}
               >
                 {profileDisplayName}
               </p>
-              <p
+              <p className="type-caption m-0 overflow-hidden"
                 style={{
-                  ...typography.caption,
-                  margin: 0,
                   color: navMutedTextColor,
-                  overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}
@@ -1014,17 +893,12 @@ export function Navbar() {
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gap: 10,
-            }}
+          <div className="grid gap-2.5"
           >
-            <button
+            <button className="min-h-11 inline-flex items-center justify-start gap-3 cursor-pointer type-button text-left"
               type="button"
               onClick={handleProjectNavigation}
               style={{
-                minHeight: 44,
                 padding: "0 14px",
                 borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
@@ -1032,24 +906,16 @@ export function Navbar() {
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: 12,
-                cursor: "pointer",
-                ...typography.button,
                 fontSize: 13,
-                textAlign: "left",
               }}
             >
               <LayoutDashboard size={16} color={brandColors.primary} />
               <LocalizedText text={messages.navbar.project} />
             </button>
-            <button
+            <button className="min-h-11 inline-flex items-center justify-start gap-3 cursor-pointer type-button text-left"
               type="button"
               onClick={handleProfileNavigation}
               style={{
-                minHeight: 44,
                 padding: "0 14px",
                 borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
@@ -1057,24 +923,16 @@ export function Navbar() {
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: 12,
-                cursor: "pointer",
-                ...typography.button,
                 fontSize: 13,
-                textAlign: "left",
               }}
             >
               <User size={16} color={brandColors.primary} />
               <LocalizedText text={messages.navbar.profile} />
             </button>
-            <button
+            <button className="min-h-11 inline-flex items-center justify-start gap-3 cursor-pointer type-button text-left"
               type="button"
               onClick={handleSettingsNavigation}
               style={{
-                minHeight: 44,
                 padding: "0 14px",
                 borderRadius: "var(--radius-lg)",
                 border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
@@ -1082,37 +940,24 @@ export function Navbar() {
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: 12,
-                cursor: "pointer",
-                ...typography.button,
                 fontSize: 13,
-                textAlign: "left",
               }}
             >
               <Settings size={16} color={brandColors.primary} />
               <LocalizedText text={messages.navbar.settings} />
             </button>
-            <button
+            <button className="min-h-11 inline-flex items-center justify-start gap-3 type-button"
               type="button"
               onClick={handleSignOut}
               disabled={isAuthBusy}
               style={{
-                minHeight: 44,
                 padding: "0 14px",
                 borderRadius: "var(--radius-lg)",
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: 12,
                 cursor: isAuthBusy ? "wait" : "pointer",
                 opacity: isAuthBusy ? 0.84 : 1,
-                ...typography.button,
                 fontSize: 13,
                 boxShadow: `0 10px 22px ${withBrandOpacity("primary", 0.18)}`,
               }}
@@ -1131,14 +976,9 @@ export function Navbar() {
   );
 
   const renderMobileMenu = () => (
-    <div
+    <div className="relative mt-3 pt-3 grid gap-2.5"
       style={{
-        position: "relative",
-        marginTop: 12,
-        paddingTop: 12,
         borderTop: `1px solid ${withThemeOpacity("text", 0.08)}`,
-        display: "grid",
-        gap: 10,
       }}
     >
       {navigation.navbar.map((item) => {
@@ -1148,8 +988,8 @@ export function Navbar() {
 
         if (hasChildren) {
           return (
-            <div key={item.label} style={{ display: "grid", gap: 8 }}>
-              <button
+            <div className="grid gap-2" key={item.label}>
+              <button className="cursor-pointer"
                 type="button"
                 onClick={() => setMobileFeaturesOpen((current) => !current)}
                 style={{
@@ -1161,7 +1001,6 @@ export function Navbar() {
                     ? navLinkActiveBorder
                     : withThemeOpacity("text", 0.08),
                   boxShadow: itemIsActive ? navLinkActiveShadow : "none",
-                  cursor: "pointer",
                 }}
               >
                 <span>
@@ -1179,20 +1018,16 @@ export function Navbar() {
                 />
               </button>
 
-              <div
+              <div className="grid gap-2 pl-2.5 overflow-hidden"
                 style={{
-                  display: "grid",
-                  gap: 8,
-                  paddingLeft: 10,
                   maxHeight: mobileFeaturesOpen ? 420 : 0,
                   opacity: mobileFeaturesOpen ? 1 : 0,
-                  overflow: "hidden",
                   transition:
                     "max-height 0.34s cubic-bezier(.22, 1, .36, 1), opacity 0.24s ease",
                 }}
               >
                 {itemChildren?.map((child) => (
-                  <Link
+                  <Link className="min-h-11"
                     key={child.label}
                     href={child.href}
                     onClick={() => {
@@ -1202,7 +1037,6 @@ export function Navbar() {
                     }}
                     style={{
                       ...baseMobilePanelButtonStyle,
-                      minHeight: 44,
                       padding: "10px 12px",
                       fontSize: 13,
                       background: matchesHref(child.href)
@@ -1214,33 +1048,19 @@ export function Navbar() {
                       boxShadow: matchesHref(child.href) ? navLinkActiveShadow : "none",
                     }}
                   >
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 8,
-                        flexWrap: "wrap",
-                      }}
+                    <span className="inline-flex items-center gap-2 flex-wrap"
                     >
                       <span>
                         <LocalizedText text={child.label} />
                       </span>
                       {child.badge ? (
-                        <span
+                        <span className="inline-flex items-center justify-center rounded-full text-primary type-caption weight-bold uppercase"
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
                             padding: "3px 8px",
-                            borderRadius: 999,
                             border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                             background: withBrandOpacity("primary", 0.08),
-                            color: brandColors.primary,
-                            ...typography.caption,
                             fontSize: 10.5,
-                            fontWeight: fontWeights.bold,
                             letterSpacing: "0.08em",
-                            textTransform: "uppercase",
                             whiteSpace: "nowrap",
                           }}
                         >
@@ -1282,12 +1102,8 @@ export function Navbar() {
       })}
 
       {isAuthenticated ? (
-        <div
+        <div className="grid gap-3 mt-1 p-3.5"
           style={{
-            display: "grid",
-            gap: 12,
-            marginTop: 4,
-            padding: "14px",
             borderRadius: "var(--radius-xl)",
             border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
             background: isLightTheme
@@ -1298,55 +1114,38 @@ export function Navbar() {
               : `0 12px 26px ${withThemeOpacity("shadow", 0.16)}`,
           }}
         >
-          <div
+          <div className="grid gap-3 items-center"
             style={{
-              display: "grid",
               gridTemplateColumns: "auto minmax(0, 1fr)",
-              gap: 12,
-              alignItems: "center",
             }}
           >
-            <span
+            <span className="w-[42px] h-[42px] rounded-full grid overflow-hidden type-body-strong weight-bold uppercase"
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 999,
-                display: "grid",
                 placeItems: "center",
-                overflow: "hidden",
                 backgroundImage: profileImage
                   ? `url(${profileImage})`
                   : `linear-gradient(135deg, ${brandColors.primary}, ${brandColors.secondary})`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
                 color: "#ffffff",
-                ...typography.bodyStrong,
-                fontWeight: fontWeights.bold,
                 letterSpacing: "0.08em",
-                textTransform: "uppercase",
               }}
             >
               {profileImage ? null : profileInitials}
             </span>
-            <div style={{ minWidth: 0, display: "grid", gap: 2 }}>
-              <p
+            <div className="min-w-0 grid gap-0.5">
+              <p className="type-body-strong m-0 overflow-hidden"
                 style={{
-                  ...typography.bodyStrong,
-                  margin: 0,
                   color: isLightTheme ? themeColors.text : "#ffffff",
-                  overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}
               >
                 {profileDisplayName}
               </p>
-              <p
+              <p className="type-caption m-0 overflow-hidden"
                 style={{
-                  ...typography.caption,
-                  margin: 0,
                   color: navMutedTextColor,
-                  overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                 }}
@@ -1356,74 +1155,51 @@ export function Navbar() {
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gap: 10,
-            }}
+          <div className="grid gap-2.5"
           >
-            <button
+            <button className="min-h-11 justify-center gap-2 text-primary"
               type="button"
               onClick={handleProjectNavigation}
               style={{
                 ...baseMobilePanelButtonStyle,
-                minHeight: 44,
-                justifyContent: "center",
-                gap: 8,
-                color: brandColors.primary,
               }}
             >
               <LayoutDashboard size={16} />
               <LocalizedText text={messages.navbar.project} />
             </button>
-            <button
+            <button className="min-h-11 justify-center gap-2 text-primary"
               type="button"
               onClick={handleProfileNavigation}
               style={{
                 ...baseMobilePanelButtonStyle,
-                minHeight: 44,
-                justifyContent: "center",
-                gap: 8,
-                color: brandColors.primary,
               }}
             >
               <User size={16} />
               <LocalizedText text={messages.navbar.profile} />
             </button>
-            <button
+            <button className="min-h-11 justify-center gap-2 text-primary"
               type="button"
               onClick={handleSettingsNavigation}
               style={{
                 ...baseMobilePanelButtonStyle,
-                minHeight: 44,
-                justifyContent: "center",
-                gap: 8,
-                color: brandColors.primary,
               }}
             >
               <Settings size={16} />
               <LocalizedText text={messages.navbar.settings} />
             </button>
-            <button
+            <button className="min-h-11 type-button weight-bold inline-flex items-center justify-center gap-2"
               type="button"
               onClick={handleSignOut}
               disabled={isAuthBusy}
               style={{
-                minHeight: 44,
                 padding: "0 14px",
                 borderRadius: "var(--radius-lg)",
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
-                ...typography.button,
                 fontSize: 13,
                 lineHeight: 1.1,
-                fontWeight: fontWeights.bold,
                 cursor: isAuthBusy ? "wait" : "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
                 opacity: isAuthBusy ? 0.84 : 1,
               }}
             >
@@ -1437,61 +1213,44 @@ export function Navbar() {
           </div>
         </div>
       ) : (
-        <div
+        <div className="grid gap-2.5 mt-1"
           style={{
-            display: "grid",
-            gap: 10,
             gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            marginTop: 4,
           }}
         >
-          <button
+          <button className="min-h-11 text-primary type-button inline-flex items-center justify-center gap-2"
             type="button"
             onClick={() => handleSignIn("/dashboard")}
             disabled={isAuthBusy}
             style={{
-              minHeight: 44,
               padding: "0 14px",
               borderRadius: "var(--radius-lg)",
               border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
               background: isLightTheme
                 ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
                 : withThemeOpacity("surface", 0.18),
-              color: brandColors.primary,
-              ...typography.button,
               fontSize: 13,
               lineHeight: 1.1,
               cursor: isAuthBusy ? "wait" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
               opacity: isAuthBusy ? 0.84 : 1,
             }}
           >
             {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
             <LocalizedText text={messages.navbar.signIn} />
           </button>
-          <button
+          <button className="min-h-11 type-button weight-bold inline-flex items-center justify-center gap-2"
             type="button"
             onClick={() => handleSignIn("/dashboard")}
             disabled={isAuthBusy}
             style={{
-              minHeight: 44,
               padding: "0 14px",
               borderRadius: "var(--radius-lg)",
               border: "none",
               background: brandGradients.diagonal,
               color: "#ffffff",
-              ...typography.button,
               fontSize: 13,
               lineHeight: 1.1,
-              fontWeight: fontWeights.bold,
               cursor: isAuthBusy ? "wait" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
               opacity: isAuthBusy ? 0.84 : 1,
             }}
           >
@@ -1504,23 +1263,19 @@ export function Navbar() {
   );
 
   return (
-    <nav
+    <nav className="fixed z-[200]"
       style={{
-        position: "fixed",
         top: scrolled ? 0 : 18,
-        left: 0,
-        right: 0,
+        left: "50%",
         width: scrolled ? "100%" : restingNavbarWidth,
-        margin: "0 auto",
-        zIndex: 200,
+        translate: "-50% 0",
         animation: "nav-drop 0.5s ease both",
         transition:
           "top 0.34s cubic-bezier(.22, 1, .36, 1), width 0.34s cubic-bezier(.22, 1, .36, 1)",
       }}
     >
-      <div
+      <div className="relative overflow-visible isolate"
         style={{
-          position: "relative",
           padding: useMobileMenu
             ? "10px 12px 12px"
             : useCompactNavbar
@@ -1533,31 +1288,23 @@ export function Navbar() {
           border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
           boxShadow:
             `0 12px 26px ${withThemeOpacity("shadow", isLightTheme ? 0.08 : 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, ${navInsetHighlight}`,
-          overflow: "visible",
-          isolation: "isolate",
           transition:
             "border-radius 0.34s cubic-bezier(.22, 1, .36, 1), padding 0.34s cubic-bezier(.22, 1, .36, 1), border-color 0.34s ease, box-shadow 0.34s ease",
         }}
       >
-        <div
+        <div className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
-            inset: 0,
             borderRadius: scrolled ? 0 : "var(--radius-2xl)",
-            pointerEvents: "none",
             background: navBackdropLayerBackground,
             backdropFilter: navGlassBlur,
             WebkitBackdropFilter: navGlassBlur,
             transition: "border-radius 0.34s cubic-bezier(.22, 1, .36, 1)",
           }}
         />
-        <div
+        <div className="absolute inset-0 pointer-events-none"
           style={{
-            position: "absolute",
-            inset: 0,
             borderRadius: scrolled ? 0 : "var(--radius-2xl)",
-            pointerEvents: "none",
             background:
               isLightTheme
                 ? `linear-gradient(120deg, ${withThemeOpacity("surface", 0.76)} 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.24)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 30%)`
@@ -1566,51 +1313,38 @@ export function Navbar() {
           }}
         />
 
-        <div
+        <div className="relative flex items-center justify-between"
           style={{
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
             gap: useMobileMenu ? 10 : useCompactNavbar ? 14 : 12,
           }}
         >
-          <Link
+          <Link className="inline-flex items-center"
             href="/home"
             onClick={() => syncHashFromHref("/home")}
             style={{
-              display: "inline-flex",
-              alignItems: "center",
               flexShrink: 0,
               padding: useCompactNavbar ? "4px 8px" : "4px 10px",
             }}
           >
-            <Image
+            <Image className="object-contain"
               src={getPublicAssetUrl(BRAND_LOGO_SRC)}
               alt="A8S logo"
               width={brandLogoWidth}
               height={brandLogoHeight}
               sizes={`${brandLogoWidth}px`}
               loading="eager"
-              style={{
-                objectFit: "contain",
-              }}
             />
           </Link>
 
           {!useMobileMenu ? renderNavLinks() : null}
 
-          <div
+          <div className="ml-auto flex items-center justify-end"
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-end",
               gap: useMobileMenu ? 7 : showLanguage ? 10 : 10,
-              marginLeft: "auto",
               flexShrink: 0,
             }}
           >
-            <button
+            <button className="text-content cursor-pointer inline-flex items-center justify-center"
               aria-label={messages.theme.toggleLabel}
               onClick={toggleTheme}
               style={{
@@ -1621,11 +1355,6 @@ export function Navbar() {
                 background: isLightTheme
                   ? withThemeOpacity("surface", 0.88)
                   : withThemeOpacity("text", 0.04),
-                color: themeColors.text,
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
                 transition:
                   "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
               }}
@@ -1660,27 +1389,20 @@ export function Navbar() {
             {!useMobileMenu && isAuthenticated ? renderProfileMenu() : null}
 
             {showSecondaryAuthAction && !isAuthenticated ? (
-              <button
+              <button className="min-h-10 text-primary type-button inline-flex items-center justify-center gap-2"
                 type="button"
                 onClick={() => handleSignIn("/dashboard")}
                 disabled={isAuthBusy}
                 style={{
-                  minHeight: 40,
                   padding: useCompactNavbar ? "0 16px" : "0 18px",
                   borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
                   background: isLightTheme
                     ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.8)} 100%)`
                     : withThemeOpacity("surface", 0.18),
-                  color: brandColors.primary,
-                  ...typography.button,
                   fontSize: 13,
                   lineHeight: 1.1,
                   cursor: isAuthBusy ? "wait" : "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
                   opacity: isAuthBusy ? 0.84 : 1,
                   transition:
                     "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
@@ -1720,26 +1442,19 @@ export function Navbar() {
             ) : null}
 
             {!useMobileMenu && !isAuthenticated ? (
-              <button
+              <button className="min-h-10 type-button weight-bold inline-flex items-center justify-center gap-2"
                 type="button"
                 onClick={() => handleSignIn("/dashboard")}
                 disabled={isAuthBusy}
                 style={{
-                  minHeight: 40,
                   padding: useCompactNavbar ? "0 18px" : "0 21px",
                   borderRadius: "var(--radius-lg)",
                   border: "none",
                   background: brandGradients.diagonal,
                   color: "#ffffff",
-                  ...typography.button,
                   fontSize: 13,
                   lineHeight: 1.1,
-                  fontWeight: fontWeights.bold,
                   cursor: isAuthBusy ? "wait" : "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
                   opacity: isAuthBusy ? 0.84 : 1,
                   boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
                   transition: "transform 0.2s ease, box-shadow 0.2s ease",
@@ -1767,7 +1482,7 @@ export function Navbar() {
             ) : null}
 
             {useMobileMenu ? (
-              <button
+              <button className="cursor-pointer inline-flex items-center justify-center"
                 type="button"
                 aria-label={
                   mobileMenuOpen
@@ -1788,10 +1503,6 @@ export function Navbar() {
                     ? withThemeOpacity("surface", 0.9)
                     : withThemeOpacity("surface", 0.2),
                   color: isLightTheme ? themeColors.text : "#ffffff",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                 }}
               >
                 {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}

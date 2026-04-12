@@ -20,12 +20,7 @@ export function ProjectDetailPageContent({
   repoUrl: string;
 }) {
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 14,
-        width: "100%",
-      }}
+    <section className="grid gap-3.5 w-full"
     >
       <ProjectDetailHeader projectId={project.id} projectName={project.name} />
 
@@ -36,11 +31,9 @@ export function ProjectDetailPageContent({
         repoUrl={repoUrl}
       />
 
-      <div
+      <div className="grid gap-3.5"
         style={{
-          display: "grid",
           gridTemplateColumns: "minmax(260px, 0.82fr) minmax(340px, 1.12fr)",
-          gap: 14,
         }}
       >
         <ProjectChecklistCard

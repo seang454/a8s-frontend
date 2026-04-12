@@ -1,4 +1,4 @@
-import { fontWeights, typography } from "@/styles/typography";
+
 
 export function DashboardMetricChip({
   label,
@@ -8,26 +8,18 @@ export function DashboardMetricChip({
   value: string;
 }) {
   return (
-    <span
+    <span className="inline-flex items-center justify-center gap-[7px] min-h-7.5 rounded-full type-body-sm"
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 7,
-        minHeight: 30,
         padding: "0 12px",
-        borderRadius: 999,
         border: "1px solid var(--dashboard-border)",
         background: "var(--dashboard-panel)",
         color: "var(--dashboard-muted-strong)",
-        ...typography.bodySm,
         lineHeight: 1,
       }}
     >
-      <strong
+      <strong className="weight-bold"
         style={{
           color: "var(--dashboard-text)",
-          fontWeight: fontWeights.bold,
         }}
       >
         {value}

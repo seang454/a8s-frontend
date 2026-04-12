@@ -14,7 +14,7 @@ export function FlowNodeGraphic({
 }: FlowNodeGraphicProps) {
   if (imageSrc) {
     return (
-      <Image
+      <Image className="object-contain"
         src={getPublicAssetUrl(imageSrc)}
         alt={imageAlt ?? title}
         width={imageWidth ?? iconSize}
@@ -22,7 +22,6 @@ export function FlowNodeGraphic({
         style={{
           width: imageWidth ?? iconSize,
           height: imageHeight ?? iconSize,
-          objectFit: "contain",
         }}
       />
     );

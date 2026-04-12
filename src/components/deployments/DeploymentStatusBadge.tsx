@@ -1,4 +1,4 @@
-import { fontWeights, typography } from "@/styles/typography";
+
 
 export function DeploymentStatusBadge({
   label,
@@ -27,22 +27,14 @@ export function DeploymentStatusBadge({
           };
 
   return (
-    <span
+    <span className="min-h-6 rounded-full flex items-center justify-center type-caption weight-bold text-center"
       style={{
-        minHeight: 24,
         padding: "0 8px",
-        borderRadius: 999,
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: palette.color,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
         width: "fit-content",
-        ...typography.caption,
-        fontWeight: fontWeights.bold,
         lineHeight: 1,
-        textAlign: "center",
       }}
     >
       {label}

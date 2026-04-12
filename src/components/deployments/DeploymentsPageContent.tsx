@@ -17,7 +17,7 @@ import type {
 } from "@/data/deployments/deployment-data";
 import { DeploymentCard } from "@/components/deployments/DeploymentCard";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
-import { fontWeights, typography } from "@/styles/typography";
+import { fontWeights } from "@/styles/typography";
 
 type DateRangeFilter = "all" | "24h" | "3d" | "7d" | "30d";
 type OpenFilter = "date" | "project" | "environment" | "branch" | "status" | null;
@@ -70,74 +70,45 @@ function FilterDropdown({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      style={{
-        position: "relative",
-      }}
+    <div className="relative"
     >
-      <button
+      <button className="min-h-11 w-full rounded-[13px] flex items-center justify-between gap-3 cursor-pointer"
         type="button"
         onClick={() => onToggle(id)}
         style={{
-          minHeight: 44,
-          width: "100%",
           padding: "0 13px",
-          borderRadius: 13,
           border: "1px solid var(--dashboard-border)",
           background: isOpen
             ? "color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent)"
             : "var(--dashboard-panel)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
           color: "var(--dashboard-text)",
-          cursor: "pointer",
         }}
       >
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-            minWidth: 0,
-          }}
+        <span className="inline-flex items-center gap-2.5 min-w-0"
         >
           <Icon size={18} />
-          <span
+          <span className="type-body-sm overflow-hidden"
             style={{
-              ...typography.bodySm,
               color: "var(--dashboard-text)",
               whiteSpace: "nowrap",
-              overflow: "hidden",
               textOverflow: "ellipsis",
             }}
           >
             {value}
           </span>
         </span>
-        <span
+        <span className="inline-flex items-center gap-2"
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
             flexShrink: 0,
           }}
         >
           {badge ? (
-            <span
+            <span className="min-h-[26px] rounded-full inline-flex items-center justify-center type-caption weight-bold"
               style={{
-                minHeight: 26,
                 padding: "0 9px",
-                borderRadius: 999,
                 background: "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)",
                 border: "1px solid var(--dashboard-border)",
                 color: "var(--dashboard-muted-strong)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                ...typography.caption,
-                fontWeight: fontWeights.bold,
                 lineHeight: 1,
               }}
             >
@@ -149,16 +120,9 @@ function FilterDropdown({
       </button>
 
       {isOpen ? (
-        <div
+        <div className="absolute left-0 z-[30] w-[min(320px,100%)] min-w-full p-2.5 rounded-[16px]"
           style={{
-            position: "absolute",
             top: "calc(100% + 8px)",
-            left: 0,
-            zIndex: 30,
-            width: "min(320px, 100%)",
-            minWidth: "100%",
-            padding: 10,
-            borderRadius: 16,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
@@ -174,26 +138,18 @@ function FilterDropdown({
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
   return (
-    <span
+    <span className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        minHeight: 28,
         padding: "0 10px",
-        borderRadius: 999,
         border: "1px solid var(--dashboard-border)",
         background: "var(--dashboard-panel)",
         color: "var(--dashboard-muted-strong)",
-        ...typography.bodySm,
         lineHeight: 1,
       }}
     >
-      <strong
+      <strong className="weight-bold"
         style={{
           color: "var(--dashboard-text)",
-          fontWeight: fontWeights.bold,
         }}
       >
         {value}
@@ -347,19 +303,12 @@ export function DeploymentsPageContent({
   }
 
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 14,
-        width: "100%",
-      }}
+    <section className="grid gap-3.5 w-full"
     >
-      <div
+      <div className="grid gap-2.5"
         ref={filtersRef}
         style={{
-          display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-          gap: 10,
         }}
       >
         <FilterDropdown
@@ -369,9 +318,9 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "date"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div style={{ display: "grid", gap: 6 }}>
+          <div className="grid gap-1.5">
             {DATE_RANGE_OPTIONS.map((option) => (
-              <button
+              <button className="min-h-[38px] rounded-[12px] flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                 key={option.value}
                 type="button"
                 onClick={() => {
@@ -379,9 +328,7 @@ export function DeploymentsPageContent({
                   setOpenFilter(null);
                 }}
                 style={{
-                  minHeight: 38,
                   padding: "0 12px",
-                  borderRadius: 12,
                   border: "1px solid var(--dashboard-border)",
                   background:
                     dateRange === option.value
@@ -391,12 +338,6 @@ export function DeploymentsPageContent({
                     dateRange === option.value
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-text)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  cursor: "pointer",
-                  ...typography.bodySm,
                   fontWeight: dateRange === option.value ? fontWeights.bold : fontWeights.medium,
                 }}
               >
@@ -414,33 +355,27 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "project"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div style={{ display: "grid", gap: 8 }}>
-            <input
+          <div className="grid gap-2">
+            <input className="min-h-10 w-full rounded-[12px] type-body-sm"
               value={projectQuery}
               onChange={(event) => setProjectQuery(event.target.value)}
               placeholder="Search project"
               style={{
-                minHeight: 40,
-                width: "100%",
                 padding: "0 12px",
-                borderRadius: 12,
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 outline: "none",
-                ...typography.bodySm,
               }}
             />
-            <button
+            <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedProjectId("all");
                 setOpenFilter(null);
               }}
               style={{
-                minHeight: 38,
                 padding: "0 12px",
-                borderRadius: 12,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   selectedProjectId === "all"
@@ -450,11 +385,6 @@ export function DeploymentsPageContent({
                   selectedProjectId === "all"
                     ? "var(--dashboard-accent)"
                     : "var(--dashboard-text)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                cursor: "pointer",
-                ...typography.bodySm,
                 fontWeight:
                   selectedProjectId === "all" ? fontWeights.bold : fontWeights.medium,
               }}
@@ -462,10 +392,10 @@ export function DeploymentsPageContent({
               All projects
               {selectedProjectId === "all" ? <Check size={15} /> : null}
             </button>
-            <div style={{ display: "grid", gap: 6, maxHeight: 220, overflowY: "auto" }}>
+            <div className="grid gap-1.5 max-h-[220px] overflow-y-auto">
               {filteredProjectOptions.length > 0 ? (
                 filteredProjectOptions.map((project) => (
-                  <button
+                  <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
                     key={project.id}
                     type="button"
                     onClick={() => {
@@ -473,9 +403,7 @@ export function DeploymentsPageContent({
                       setOpenFilter(null);
                     }}
                     style={{
-                      minHeight: 38,
                       padding: "0 12px",
-                      borderRadius: 12,
                       border: "1px solid var(--dashboard-border)",
                       background:
                         selectedProjectId === project.id
@@ -485,11 +413,6 @@ export function DeploymentsPageContent({
                         selectedProjectId === project.id
                           ? "var(--dashboard-accent)"
                           : "var(--dashboard-text)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      cursor: "pointer",
-                      ...typography.bodySm,
                       fontWeight:
                         selectedProjectId === project.id
                           ? fontWeights.bold
@@ -501,14 +424,12 @@ export function DeploymentsPageContent({
                   </button>
                 ))
               ) : (
-                <div
+                <div className="rounded-[12px] type-body-sm"
                   style={{
                     padding: "10px 12px",
-                    borderRadius: 12,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
                     color: "var(--dashboard-muted)",
-                    ...typography.bodySm,
                   }}
                 >
                   No projects found.
@@ -525,11 +446,11 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "environment"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div style={{ display: "grid", gap: 6 }}>
+          <div className="grid gap-1.5">
             {["all", ...environmentOptions].map((environment) => {
               const isActive = selectedEnvironment === environment;
               return (
-                <button
+                <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
                   key={environment}
                   type="button"
                   onClick={() => {
@@ -537,17 +458,10 @@ export function DeploymentsPageContent({
                     setOpenFilter(null);
                   }}
                   style={{
-                    minHeight: 38,
                     padding: "0 12px",
-                    borderRadius: 12,
                     border: "1px solid var(--dashboard-border)",
                     background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
                     color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    cursor: "pointer",
-                    ...typography.bodySm,
                     fontWeight: isActive ? fontWeights.bold : fontWeights.medium,
                   }}
                 >
@@ -566,17 +480,15 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "branch"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div style={{ display: "grid", gap: 6, maxHeight: 260, overflowY: "auto" }}>
-            <button
+          <div className="grid gap-1.5 max-h-[260px] overflow-y-auto">
+            <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedBranch("all");
                 setOpenFilter(null);
               }}
               style={{
-                minHeight: 38,
                 padding: "0 12px",
-                borderRadius: 12,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   effectiveSelectedBranch === "all"
@@ -586,11 +498,6 @@ export function DeploymentsPageContent({
                   effectiveSelectedBranch === "all"
                     ? "var(--dashboard-accent)"
                     : "var(--dashboard-text)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                cursor: "pointer",
-                ...typography.bodySm,
                 fontWeight:
                   effectiveSelectedBranch === "all"
                     ? fontWeights.bold
@@ -601,7 +508,7 @@ export function DeploymentsPageContent({
               {effectiveSelectedBranch === "all" ? <Check size={15} /> : null}
             </button>
             {branchOptions.map((branch) => (
-              <button
+              <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
                 key={branch}
                 type="button"
                 onClick={() => {
@@ -609,9 +516,7 @@ export function DeploymentsPageContent({
                   setOpenFilter(null);
                 }}
                 style={{
-                  minHeight: 38,
                   padding: "0 12px",
-                  borderRadius: 12,
                   border: "1px solid var(--dashboard-border)",
                   background:
                     effectiveSelectedBranch === branch
@@ -621,11 +526,6 @@ export function DeploymentsPageContent({
                     effectiveSelectedBranch === branch
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-text)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  cursor: "pointer",
-                  ...typography.bodySm,
                   fontWeight:
                     effectiveSelectedBranch === branch
                       ? fontWeights.bold
@@ -647,34 +547,23 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "status"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div style={{ display: "grid", gap: 8 }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-              }}
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-3"
             >
-              <button
+              <button className="min-h-[34px] rounded-[10px] cursor-pointer type-body-sm"
                 type="button"
                 onClick={() => setSelectedStatuses([])}
                 style={{
-                  minHeight: 34,
                   padding: "0 10px",
-                  borderRadius: 10,
                   border: "1px solid var(--dashboard-border)",
                   background: "var(--dashboard-panel)",
                   color: "var(--dashboard-text)",
-                  cursor: "pointer",
-                  ...typography.bodySm,
                 }}
               >
                 Reset
               </button>
-              <span
+              <span className="type-body-sm"
                 style={{
-                  ...typography.bodySm,
                   color: "var(--dashboard-muted)",
                 }}
               >
@@ -687,49 +576,28 @@ export function DeploymentsPageContent({
               const matchCount = rows.filter((row) => row.status === status).length;
 
               return (
-                <button
+                <button className="min-h-10 rounded-[12px] flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                   key={status}
                   type="button"
                   onClick={() => toggleStatus(status)}
                   style={{
-                    minHeight: 40,
                     padding: "0 12px",
-                    borderRadius: 12,
                     border: `1px solid ${isActive ? palette.border : "var(--dashboard-border)"}`,
                     background: isActive ? palette.background : "var(--dashboard-panel)",
                     color: isActive ? palette.text : "var(--dashboard-text)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    cursor: "pointer",
-                    ...typography.bodySm,
                     fontWeight: isActive ? fontWeights.bold : fontWeights.medium,
                   }}
                 >
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
+                  <span className="inline-flex items-center gap-2"
                   >
-                    <span
+                    <span className="w-2 h-2 rounded-full"
                       style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 999,
                         background: palette.dot,
                       }}
                     />
                     {palette.label}
                   </span>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
+                  <span className="inline-flex items-center gap-2"
                   >
                     <span
                       style={{
@@ -747,13 +615,7 @@ export function DeploymentsPageContent({
         </FilterDropdown>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center gap-2.5 flex-wrap"
       >
         <SummaryPill label="projects" value={String(projectCount)} />
         <SummaryPill label="visible" value={String(filteredRows.length)} />
@@ -761,13 +623,11 @@ export function DeploymentsPageContent({
         <SummaryPill label="ready" value={String(filteredReadyCount)} />
       </div>
 
-      <div
+      <div className="rounded-[18px] overflow-hidden"
         style={{
-          borderRadius: 18,
           border: "1px solid var(--dashboard-border)",
           background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
           boxShadow: "0 16px 32px var(--dashboard-shadow)",
-          overflow: "hidden",
           padding: filteredRows.length > 0 ? 8 : 0,
         }}
       >
@@ -780,25 +640,20 @@ export function DeploymentsPageContent({
             />
           ))
         ) : (
-          <div
+          <div className="grid gap-1.5"
             style={{
               padding: "28px 18px",
-              display: "grid",
-              gap: 6,
             }}
           >
-            <strong
+            <strong className="type-body-strong"
               style={{
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
               }}
             >
               No deployments match the current filters.
             </strong>
-            <p
+            <p className="type-body-sm m-0"
               style={{
-                ...typography.bodySm,
-                margin: 0,
                 color: "var(--dashboard-muted)",
               }}
             >
@@ -808,10 +663,8 @@ export function DeploymentsPageContent({
         )}
       </div>
 
-      <p
+      <p className="type-body-sm m-0"
         style={{
-          ...typography.bodySm,
-          margin: 0,
           color: "var(--dashboard-muted)",
         }}
       >

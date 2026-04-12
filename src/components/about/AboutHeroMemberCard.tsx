@@ -7,7 +7,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { getPublicAssetUrl } from "@/lib/assets";
 import type { AboutHeroMemberCardProps } from "@/types/about";
 import { themeColors, withThemeOpacity } from "@/styles/colors";
-import { fontWeights } from "@/styles/typography";
 import {
   getAboutHeroCardMetrics,
   getAboutHeroInitials,
@@ -92,9 +91,8 @@ export function AboutHeroMemberCard({
                 ? "136px"
                 : "(max-width: 1440px) 106px, 106px"
           }
-          className="about-editorial-image"
+          className="about-editorial-image object-cover"
           style={{
-            objectFit: "cover",
             objectPosition: imagePosition,
             filter: imageFilter,
             transform: `scale(${responsiveImageScale})`,
@@ -106,18 +104,12 @@ export function AboutHeroMemberCard({
         />
       ) : (
         <div
-          className="about-editorial-image"
+          className="about-editorial-image absolute inset-0 flex items-center justify-center weight-black"
           style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
             background: `linear-gradient(160deg, ${person.accent}40 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 100%)`,
             color: withThemeOpacity("text", 0.24),
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: Math.max(28, width * 0.28),
-            fontWeight: fontWeights.black,
             letterSpacing: "-0.04em",
           }}
         >
@@ -126,99 +118,68 @@ export function AboutHeroMemberCard({
       )}
 
       <div
-        className="about-editorial-overlay"
+        className="about-editorial-overlay absolute inset-0 pointer-events-none"
         style={{
-          position: "absolute",
-          inset: 0,
           background: overlayBackground,
-          pointerEvents: "none",
         }}
       />
 
       <div
-        className="about-editorial-bottom-glow"
+        className="about-editorial-bottom-glow absolute inset-0 opacity-[0.34] pointer-events-none"
         style={{
-          position: "absolute",
-          inset: 0,
           background: `linear-gradient(180deg, transparent 0%, transparent 44%, ${person.accent}22 100%), linear-gradient(180deg, transparent 34%, ${person.accent}66 100%)`,
-          opacity: 0.34,
-          pointerEvents: "none",
         }}
       />
 
       <div
-        className="about-editorial-accent"
+        className="about-editorial-accent absolute left-0 top-0 bottom-0 w-[3px] opacity-[0] pointer-events-none"
         style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 3,
           background: `linear-gradient(180deg, ${person.accent} 0%, transparent 80%)`,
-          opacity: 0,
-          pointerEvents: "none",
         }}
       />
 
       <div
-        className="about-editorial-index"
+        className="about-editorial-index absolute top-[10px] right-[10px] weight-medium uppercase pointer-events-none"
         style={{
-          position: "absolute",
-          top: 10,
-          right: 10,
           fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
           fontSize: 10,
-          fontWeight: fontWeights.medium,
           letterSpacing: "0.12em",
           color: withThemeOpacity("text", 0.38),
-          textTransform: "uppercase",
-          pointerEvents: "none",
         }}
       >
         <span lang="en">{String(index + 1).padStart(2, "0")}</span>
       </div>
 
       <div
-        className="about-editorial-copy"
+        className="about-editorial-copy absolute left-[14px] right-[14px] bottom-[16px] opacity-[0] pointer-events-none"
         style={{
-          position: "absolute",
-          left: 14,
-          right: 14,
-          bottom: 16,
-          opacity: 0,
           transform: "translateY(18px)",
-          pointerEvents: "none",
         }}
       >
-        <div
+        <div className="weight-bold overflow-hidden"
           style={{
             color: nameColor,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: Math.max(13, width * 0.135),
             lineHeight: 1.14,
-            fontWeight: fontWeights.bold,
             letterSpacing: "-0.02em",
             textShadow: nameShadow,
             display: "-webkit-box",
             WebkitBoxOrient: "vertical",
             WebkitLineClamp: 2,
             minHeight: "2.28em",
-            overflow: "hidden",
             textWrap: "balance",
           }}
         >
           <LocalizedText text={person.name} />
         </div>
-        <div
+        <div className="mt-[5px] weight-semibold uppercase"
           style={{
-            marginTop: 5,
             color: person.accent,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: Math.max(10, width * 0.092),
             lineHeight: 1.15,
-            fontWeight: fontWeights.semibold,
             letterSpacing: "0.12em",
-            textTransform: "uppercase",
             textShadow: roleShadow,
           }}
         >

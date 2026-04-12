@@ -1,4 +1,4 @@
-import { typography } from "@/styles/typography";
+
 
 export function ProjectOverviewMetric({
   label,
@@ -8,23 +8,17 @@ export function ProjectOverviewMetric({
   value: string;
 }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gap: 8,
-      }}
+    <div className="grid gap-2"
     >
-      <span
+      <span className="type-body-sm"
         style={{
-          ...typography.bodySm,
           color: "var(--dashboard-muted)",
         }}
       >
         {label}
       </span>
-      <span
+      <span className="type-title"
         style={{
-          ...typography.title,
           color: "var(--dashboard-text)",
           fontSize: 18,
         }}

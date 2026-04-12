@@ -21,14 +21,7 @@ import {
   setAuthUiPostLoginSyncStatus,
   setAuthUiRedirectTo,
 } from "@/store/slices/auth-ui-slice";
-import {
-  brandColors,
-  brandGradients,
-  themeColors,
-  withBrandOpacity,
-  withThemeOpacity,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandGradients, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function resolveAuthErrorBanner(
   error: string | null,
@@ -155,10 +148,8 @@ export function SignInPageContent({
   };
 
   return (
-    <main
+    <main className="min-h-screen grid"
       style={{
-        minHeight: "100vh",
-        display: "grid",
         placeItems: "center",
         padding: "32px 20px",
         background: isLightTheme
@@ -166,11 +157,8 @@ export function SignInPageContent({
           : `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.2)} 0%, transparent 30%), linear-gradient(180deg, ${withThemeOpacity("background", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
       }}
     >
-      <section
+      <section className="w-[min(100%,540px)] p-8 rounded-[32px] grid gap-5 text-center justify-items-center"
         style={{
-          width: "min(100%, 540px)",
-          padding: "32px",
-          borderRadius: "32px",
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
             ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`
@@ -178,18 +166,10 @@ export function SignInPageContent({
           boxShadow: isLightTheme
             ? `0 30px 90px ${withThemeOpacity("shadow", 0.12)}`
             : `0 30px 90px ${withThemeOpacity("shadow", 0.3)}`,
-          display: "grid",
-          gap: 20,
-          textAlign: "center",
-          justifyItems: "center",
         }}
       >
-        <div
+        <div className="w-14 h-14 rounded-[18px] grid"
           style={{
-            width: 56,
-            height: 56,
-            borderRadius: 18,
-            display: "grid",
             placeItems: "center",
             color: "#ffffff",
             background: brandGradients.diagonal,
@@ -199,22 +179,17 @@ export function SignInPageContent({
           <LockKeyhole size={24} />
         </div>
 
-        <div style={{ display: "grid", gap: 10, justifyItems: "center" }}>
-          <h1
+        <div className="grid gap-2.5 justify-items-center">
+          <h1 className="type-display text-content"
             style={{
-              ...typography.display,
               fontSize: "clamp(1.8rem, 5vw, 2.6rem)",
               lineHeight: 0.96,
-              color: themeColors.text,
             }}
           >
             {error ? "Sign in needs another try" : "Redirecting to sign in"}
           </h1>
-          <p
+          <p className="type-body m-0 max-w-[420px]"
             style={{
-              ...typography.body,
-              margin: 0,
-              maxWidth: 420,
               color: withThemeOpacity("text", 0.72),
             }}
           >
@@ -224,16 +199,14 @@ export function SignInPageContent({
           </p>
         </div>
 
-        <div
+        <div className="rounded-[20px] type-body-sm"
           style={{
             padding: "16px 18px",
-            borderRadius: 20,
             border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.14)}`,
             background: isLightTheme
               ? withThemeOpacity("surfaceStrong", 0.56)
               : withThemeOpacity("text", 0.04),
             color: withThemeOpacity("text", 0.72),
-            ...typography.bodySm,
           }}
         >
           {error && !authErrorBanner ? (
@@ -243,25 +216,18 @@ export function SignInPageContent({
           )}
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
+        <div className="flex flex-wrap gap-3 justify-center">
           {error ? (
-            <button
+            <button className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button weight-bold"
               type="button"
               onClick={handleSignIn}
               disabled={isBusy}
               style={{
-                minHeight: 48,
                 padding: "0 20px",
                 borderRadius: "var(--radius-lg)",
                 border: "none",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 10,
                 background: brandGradients.diagonal,
                 color: "#ffffff",
-                ...typography.button,
-                fontWeight: fontWeights.bold,
                 cursor: isBusy ? "wait" : "pointer",
                 opacity: isBusy ? 0.84 : 1,
               }}
@@ -270,21 +236,14 @@ export function SignInPageContent({
               Try sign in again
             </button>
           ) : (
-            <div
+            <div className="min-h-12 inline-flex items-center justify-center gap-2.5 text-content type-button"
               style={{
-                minHeight: 48,
                 padding: "0 20px",
                 borderRadius: "var(--radius-lg)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 10,
                 background: isLightTheme
                   ? withThemeOpacity("surfaceStrong", 0.64)
                   : withThemeOpacity("surface", 0.18),
                 border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.14)}`,
-                color: themeColors.text,
-                ...typography.button,
               }}
             >
               <LoaderCircle size={18} className="animate-spin" />
@@ -292,22 +251,15 @@ export function SignInPageContent({
             </div>
           )}
 
-          <Link
+          <Link className="min-h-12 inline-flex items-center justify-center no-underline text-primary type-button"
             href="/home"
             style={{
-              minHeight: 48,
               padding: "0 18px",
               borderRadius: "var(--radius-lg)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              textDecoration: "none",
               border: `1px solid ${withBrandOpacity("primary", 0.38)}`,
               background: isLightTheme
                 ? withThemeOpacity("surface", 0.94)
                 : withThemeOpacity("surface", 0.16),
-              color: brandColors.primary,
-              ...typography.button,
             }}
           >
             <LocalizedText text={messages.auth.returnHome} />

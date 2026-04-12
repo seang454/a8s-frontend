@@ -15,7 +15,6 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
 import {
   getAboutHeroInitials,
 } from "./aboutHeroUtils";
@@ -84,31 +83,19 @@ export function AboutHeroSpotlightPanel({
         minHeight: isMobile ? 186 : 214,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-        }}
+      <div className="flex items-center justify-between gap-2"
       >
-        <div
+        <div className="type-caption weight-semibold uppercase"
           style={{
-            ...typography.caption,
-            fontWeight: fontWeights.semibold,
             letterSpacing: "0.12em",
-            textTransform: "uppercase",
             color: withThemeOpacity("text", 0.54),
           }}
         >
           <LocalizedText text={about.ui.mascotIntro} />
         </div>
-        <div
+        <div className="type-caption weight-semibold uppercase"
           style={{
-            ...typography.caption,
-            fontWeight: fontWeights.semibold,
             letterSpacing: "0.08em",
-            textTransform: "uppercase",
             color: person.accent,
           }}
         >
@@ -137,14 +124,10 @@ export function AboutHeroSpotlightPanel({
         </div>
       </div>
 
-      <div
+      <div className="mt-1 type-caption weight-medium text-center"
         style={{
-          marginTop: 4,
           color: withThemeOpacity("text", 0.58),
-          ...typography.caption,
-          fontWeight: fontWeights.medium,
           letterSpacing: "0.04em",
-          textAlign: "center",
         }}
       >
         <LocalizedText text={about.ui.clickMascotReplay} />
@@ -154,10 +137,8 @@ export function AboutHeroSpotlightPanel({
 
   return (
     <div
-      className="about-editorial-spotlight-panel"
+      className="about-editorial-spotlight-panel relative overflow-hidden"
       style={{
-        position: "relative",
-        overflow: "hidden",
         padding: isMobile ? "16px" : isTablet ? "18px 20px" : "22px 24px",
         borderRadius: "var(--radius-2xl)",
         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
@@ -167,80 +148,58 @@ export function AboutHeroSpotlightPanel({
         WebkitBackdropFilter: "blur(18px)",
       }}
     >
-      <div
+      <div className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
           background: `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.05)} 100%)`,
-          pointerEvents: "none",
         }}
       />
       <div
         aria-hidden="true"
-        className="about-editorial-spotlight-line"
+        className="about-editorial-spotlight-line absolute left-[18px] right-[18px] top-0 h-0.5 opacity-[0.9]"
         style={{
-          position: "absolute",
-          left: 18,
-          right: 18,
-          top: 0,
-          height: 2,
           background: `linear-gradient(90deg, transparent 0%, ${person.accent} 18%, ${brandColors.primary} 52%, ${person.accent} 82%, transparent 100%)`,
-          opacity: 0.9,
         }}
       />
-      <div
+      <div className="absolute weight-black pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
           right: isMobile ? 12 : 20,
           top: isMobile ? 12 : 14,
           fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
           fontSize: isMobile ? 58 : isTablet ? 78 : 110,
           lineHeight: 0.88,
-          fontWeight: fontWeights.black,
           letterSpacing: "-0.08em",
           color: withThemeOpacity("text", 0.045),
-          pointerEvents: "none",
         }}
       >
         <span lang="en">{String(position + 1).padStart(2, "0")}</span>
       </div>
-      <div
+      <div className="absolute rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
           left: isMobile ? -34 : -22,
           bottom: isMobile ? -48 : -72,
           width: isMobile ? 140 : 220,
           height: isMobile ? 140 : 220,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.16)} 0%, transparent 68%)`,
           filter: "blur(12px)",
-          pointerEvents: "none",
         }}
       />
 
       <button
         type="button"
-        className="about-editorial-close"
+        className="about-editorial-close absolute z-[2] rounded-full inline-flex items-center justify-center cursor-pointer"
         aria-label={about.ui.closeMemberSpotlightLabel}
         onClick={onClose}
         style={{
-          position: "absolute",
           right: isMobile ? 8 : 10,
           top: isMobile ? 8 : 10,
-          zIndex: 2,
           width: isMobile ? 30 : 32,
           height: isMobile ? 30 : 32,
-          borderRadius: "999px",
           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
           background: closeButtonBackground,
           color: withThemeOpacity("text", isLightTheme ? 0.7 : 0.58),
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
           backdropFilter: "blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
         }}
@@ -248,26 +207,19 @@ export function AboutHeroSpotlightPanel({
         <X size={isMobile ? 14 : 15} strokeWidth={2.2} />
       </button>
 
-      <div
+      <div className="relative z-[1] grid items-stretch"
         style={{
-          position: "relative",
-          zIndex: 1,
-          display: "grid",
           gridTemplateColumns: isMobile
             ? "1fr"
             : isTablet
               ? `${spotlightImageWidth}px minmax(0, 1fr)`
               : `${spotlightImageWidth}px minmax(0, 1.25fr) minmax(210px, 0.92fr)`,
           gap: isMobile ? 14 : isTablet ? 18 : 24,
-          alignItems: "stretch",
         }}
       >
-        <div
+        <div className="relative aspect-[0.76_/_1] overflow-hidden"
           style={{
-            position: "relative",
             width: isMobile ? "min(100%, 148px)" : spotlightImageWidth,
-            aspectRatio: "0.76 / 1",
-            overflow: "hidden",
             background: withThemeOpacity("surface", 0.72),
             borderRadius: "var(--radius-lg)",
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
@@ -275,40 +227,29 @@ export function AboutHeroSpotlightPanel({
             margin: isMobile ? "0 auto" : 0,
           }}
         >
-          <div
+          <div className="absolute inset-0 z-[1] pointer-events-none"
             aria-hidden="true"
             style={{
-              position: "absolute",
-              inset: 0,
               background: `linear-gradient(180deg, transparent 12%, ${withBrandOpacity("primary", 0.04)} 100%)`,
-              zIndex: 1,
-              pointerEvents: "none",
             }}
           />
           {person.imageSrc ? (
-            <Image
+            <Image className="object-cover"
               fill
               src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={`${spotlightImageWidth}px`}
               style={{
-                objectFit: "cover",
                 objectPosition: person.imagePosition ?? "center",
                 transform: `scale(${person.imageScale ?? 1})`,
               }}
             />
           ) : (
-            <div
+            <div className="absolute inset-0 flex items-center justify-center weight-black"
               style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 color: withThemeOpacity("text", 0.32),
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: isMobile ? 24 : 30,
-                fontWeight: fontWeights.black,
                 letterSpacing: "-0.04em",
                 background: `linear-gradient(160deg, ${person.accent}40 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 100%)`,
               }}
@@ -316,44 +257,26 @@ export function AboutHeroSpotlightPanel({
               <span lang="en">{getAboutHeroInitials(person.name)}</span>
             </div>
           )}
-          <div
-            style={{
-              position: "absolute",
-              left: 10,
-              right: 10,
-              bottom: 10,
-              zIndex: 2,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
+          <div className="absolute left-[10px] right-[10px] bottom-[10px] z-[2] flex items-center justify-between gap-2"
             >
-              <span
+              <span className="rounded-full type-caption weight-semibold uppercase"
                 style={{
-                padding: "5px 8px",
-                borderRadius: "999px",
-                background: portraitBadgeBackground,
-                border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                color: portraitBadgeColor,
-                ...typography.caption,
-                fontWeight: fontWeights.semibold,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                boxShadow: isLightTheme
+                  padding: "5px 8px",
+                  background: portraitBadgeBackground,
+                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                  color: portraitBadgeColor,
+                  letterSpacing: "0.1em",
+                  backdropFilter: "blur(10px)",
+                  WebkitBackdropFilter: "blur(10px)",
+                  boxShadow: isLightTheme
                   ? `0 10px 20px ${withThemeOpacity("shadow", 0.08)}`
                   : "none",
                 }}
               >
               <LocalizedText text={about.ui.selected} />
             </span>
-            <span
+            <span className="w-2.5 h-2.5 rounded-full"
               style={{
-                width: 10,
-                height: 10,
-                borderRadius: "50%",
                 background: person.accent,
                 boxShadow: `0 0 0 5px ${withBrandOpacity("primary", 0.16)}`,
                 flexShrink: 0,
@@ -362,30 +285,19 @@ export function AboutHeroSpotlightPanel({
           </div>
         </div>
 
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 8,
-            }}
+        <div className="min-w-0">
+          <div className="flex flex-wrap gap-2"
           >
             {spotlightTags.map((tag) => (
-                <span
+                <span className="inline-flex items-center rounded-full type-caption weight-semibold uppercase"
                   key={tag.key}
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
                     padding: "6px 10px",
-                    borderRadius: "999px",
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: withThemeOpacity("surface", 0.44),
                     color:
                       tag.tone === "muted" ? themeColors.textMuted : person.accent,
-                    ...typography.caption,
-                    fontWeight: fontWeights.semibold,
                     letterSpacing: "0.08em",
-                    textTransform: "uppercase",
                   }}
                 >
                   <LocalizedText text={tag.label} />
@@ -393,41 +305,33 @@ export function AboutHeroSpotlightPanel({
               ))}
           </div>
 
-          <div
+          <div className="text-content weight-black"
             style={{
               marginTop: isMobile ? 12 : 16,
-              color: themeColors.text,
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 26 : isTablet ? 34 : 42,
               lineHeight: 1.12,
-              fontWeight: fontWeights.black,
               letterSpacing: "-0.05em",
             }}
           >
             <LocalizedText text={person.name} />
           </div>
 
-          <div
+          <div className="mt-2 weight-semibold uppercase"
             style={{
-              marginTop: 8,
               color: roleColor,
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 12 : 13,
               lineHeight: 1.35,
-              fontWeight: fontWeights.semibold,
               letterSpacing: "0.14em",
-              textTransform: "uppercase",
             }}
           >
             <LocalizedText text={person.role} />
           </div>
 
-          <p
+          <p className="max-w-[580px] text-muted type-body"
             style={{
               margin: "14px 0 0",
-              maxWidth: 580,
-              color: themeColors.textMuted,
-              ...typography.body,
               fontSize: isMobile ? 14 : 15,
               lineHeight: 1.72,
             }}
@@ -436,10 +340,7 @@ export function AboutHeroSpotlightPanel({
           </p>
 
           {isMobile ? (
-            <div
-              style={{
-                marginTop: 16,
-              }}
+            <div className="mt-4"
             >
               {mascotCard}
             </div>
@@ -447,47 +348,35 @@ export function AboutHeroSpotlightPanel({
         </div>
 
         {!isMobile ? (
-          <div
+          <div className="grid gap-2.5 content-start"
             style={{
-              display: "grid",
               gridTemplateColumns: "1fr",
-              gap: 10,
-              alignContent: "start",
             }}
           >
             {mascotCard}
             {detailItems.map((item) => (
-              <div
+              <div className="min-h-[74px] flex flex-col justify-between"
                 key={item.label}
                 style={{
                   padding: "12px 14px",
                   borderRadius: "var(--radius-lg)",
                   border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                   background: withThemeOpacity("surface", 0.4),
-                  minHeight: 74,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
                 }}
               >
-                <div
+                <div className="type-caption weight-semibold uppercase"
                   style={{
-                    ...typography.caption,
-                    fontWeight: fontWeights.semibold,
                     letterSpacing: "0.12em",
-                    textTransform: "uppercase",
                     color: withThemeOpacity("text", 0.54),
                   }}
                 >
                   <LocalizedText text={item.label} />
                 </div>
-                <div
+                <div className="mt-2 weight-bold"
                   style={{
-                    marginTop: 8,
                     fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                     fontSize: item.key === "selected" ? 24 : 18,
                     lineHeight: 1,
-                    fontWeight: fontWeights.bold,
                     color: item.key === "lane" ? person.accent : themeColors.text,
                     letterSpacing: item.key === "selected" ? "-0.05em" : "-0.03em",
                   }}
@@ -498,34 +387,21 @@ export function AboutHeroSpotlightPanel({
             ))}
           </div>
         ) : (
-          <div
-            style={{
-              gridColumn: "1 / -1",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              paddingTop: 4,
-            }}
+          <div className="col-span-full flex items-center justify-between gap-3 pt-1"
           >
-            <div
+            <div className="type-caption weight-semibold uppercase"
               style={{
-                ...typography.caption,
-                fontWeight: fontWeights.semibold,
                 letterSpacing: "0.12em",
-                textTransform: "uppercase",
                 color: withThemeOpacity("text", 0.54),
-            }}
+              }}
           >
               <LocalizedText text={about.ui.tapPortraitsToSwitch} />
             </div>
-            <div
+            <div className="weight-bold text-content"
               style={{
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: 20,
                 lineHeight: 1,
-                fontWeight: fontWeights.bold,
-                color: themeColors.text,
                 letterSpacing: "-0.04em",
               }}
             >

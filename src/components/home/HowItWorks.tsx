@@ -8,16 +8,7 @@ import { getMainNodes, getSupportNodes, phaseOrder } from "@/data/home/howItWork
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import {
-  brandColors,
-  createGlassBorder,
-  createGlassShadow,
-  createGlassSurface,
-  withBrandOpacity,
-  withThemeOpacity,
-  themeColors,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -50,32 +41,24 @@ export function HowItWorks() {
   const activePhase = phaseOrder[frame];
 
   return (
-    <section
+    <section className="text-center max-w-[1320px] mx-auto"
       id="how-it-works"
       ref={sectionRef}
       style={{
         padding: isMobile ? "72px 20px" : compactLayout ? "76px 32px" : "80px 80px",
-        textAlign: "center",
         scrollMarginTop: 96,
-        maxWidth: 1320,
-        margin: "0 auto",
       }}
     >
-      <p
+      <p className="text-primary type-eyebrow mb-2"
         style={{
-          color: brandColors.primary,
-          ...typography.eyebrow,
-          marginBottom: 8,
           opacity: inView ? 1 : 0,
           transition: "opacity 0.6s",
         }}
       >
         <LocalizedText text={copy.eyebrow} />
       </p>
-      <h2
+      <h2 className="text-content type-title"
         style={{
-          color: themeColors.text,
-          ...typography.title,
           margin: "0 0 14px",
           opacity: inView ? 1 : 0,
           transform: inView ? "translateY(0)" : "translateY(20px)",
@@ -84,9 +67,8 @@ export function HowItWorks() {
       >
         <LocalizedText text={copy.title} />
       </h2>
-      <div
+      <div className="relative overflow-hidden"
         style={{
-          position: "relative",
           background: createGlassSurface({
             angle: 156,
             strongOpacity: 0.96,
@@ -96,101 +78,76 @@ export function HowItWorks() {
           border: createGlassBorder(0.16),
           borderRadius: "var(--radius-xl)",
           padding: compactLayout ? "22px 14px 18px" : "24px 24px 20px",
-          overflow: "hidden",
           opacity: inView ? 1 : 0,
           transform: inView ? "scale(1)" : "scale(0.98)",
           transition: "opacity 0.56s cubic-bezier(.16, 1, .3, 1) 0.14s, transform 0.56s cubic-bezier(.16, 1, .3, 1) 0.14s",
           boxShadow: createGlassShadow(0.12),
         }}
       >
-        <div
+        <div className="absolute inset-0 pointer-events-none opacity-[0.18]"
           aria-hidden="true"
           style={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
             backgroundImage:
               "radial-gradient(rgb(255 255 255 / 0.1) 1px, transparent 1px)",
             backgroundSize: compactLayout ? "16px 16px" : "18px 18px",
-            opacity: 0.18,
           }}
         />
-        <div
+        <div className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
             background:
               "linear-gradient(180deg, rgb(255 255 255 / 0.035) 0%, transparent 24%, transparent 100%)",
           }}
         />
-        <div
+        <div className="absolute rounded-full pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             top: isMobile ? -54 : -86,
             left: isMobile ? -36 : -28,
             width: isMobile ? 180 : 260,
             height: isMobile ? 180 : 260,
-            borderRadius: "50%",
             background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
             filter: "blur(14px)",
-            pointerEvents: "none",
           }}
         />
-        <div
+        <div className="absolute rounded-full pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             right: isMobile ? -48 : -72,
             bottom: isMobile ? -62 : -92,
             width: isMobile ? 220 : 320,
             height: isMobile ? 220 : 320,
-            borderRadius: "50%",
             background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 72%)`,
             filter: "blur(16px)",
-            pointerEvents: "none",
           }}
         />
 
-        <div
+        <div className="relative z-[1] flex justify-between"
           style={{
-            position: "relative",
-            zIndex: 1,
-            display: "flex",
-            justifyContent: "space-between",
             alignItems: compactLayout ? "flex-start" : "center",
             flexDirection: compactLayout ? "column" : "row",
             gap: compactLayout ? 12 : 12,
             marginBottom: compactLayout ? 16 : 18,
           }}
         >
-          <div style={{ textAlign: "left", width: compactLayout ? "100%" : "auto" }}>
-            <p
+          <div className="text-left" style={{
+            width: compactLayout ? "100%" : "auto",
+          }}>
+            <p className="text-primary type-caption weight-semibold uppercase"
               style={{
-                color: brandColors.primary,
-                ...typography.caption,
-                fontWeight: fontWeights.semibold,
                 margin: "0 0 4px",
                 letterSpacing: "0.08em",
-                textTransform: "uppercase",
               }}
             >
               <LocalizedText text={copy.boardEyebrow} />
             </p>
-            <h3
-              style={{
-                color: themeColors.text,
-                ...typography.cardTitle,
-                margin: 0,
-              }}
+            <h3 className="text-content type-card-title m-0"
             >
               <LocalizedText text={copy.boardTitle} />
             </h3>
           </div>
 
-          <div
+          <div className="type-caption weight-semibold"
             style={{
               width: useStackedStatus ? "100%" : "auto",
               alignSelf: compactLayout ? "stretch" : "center",
@@ -209,8 +166,6 @@ export function HowItWorks() {
                 activePhase === "rollback"
                   ? brandColors.secondary
                   : brandColors.primary,
-              ...typography.caption,
-              fontWeight: fontWeights.semibold,
             }}
           >
             {activePhase === "rollback" ? (
@@ -229,7 +184,7 @@ export function HowItWorks() {
           </div>
         </div>
 
-        <div style={{ position: "relative", zIndex: 1 }}>
+        <div className="relative z-[1]">
           {compactLayout ? (
             <HowItWorksMobileDiagram
               activePhase={activePhase}

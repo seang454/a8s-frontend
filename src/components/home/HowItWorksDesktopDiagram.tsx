@@ -14,14 +14,7 @@ import {
   phaseIndex,
   toPercent,
 } from "@/data/home/howItWorksData";
-import {
-  brandColors,
-  mixWithTransparent,
-  themeColors,
-  withBrandOpacity,
-  withThemeOpacity,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, mixWithTransparent, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import type { DesktopFlowDiagramProps } from "@/types/howItWorks";
 
 export function HowItWorksDesktopDiagram({
@@ -84,17 +77,14 @@ export function HowItWorksDesktopDiagram({
   const versionsTopY = versionsNode.y - versionsNode.size / 2;
 
   return (
-    <div
+    <div className="relative w-full"
       style={{
-        position: "relative",
-        width: "100%",
         aspectRatio: `${BOARD_WIDTH} / ${BOARD_HEIGHT}`,
       }}
     >
-      <svg
+      <svg className="absolute inset-0 w-full h-full"
         viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
         aria-hidden="true"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
       >
         <defs>
           <marker
@@ -189,10 +179,9 @@ export function HowItWorksDesktopDiagram({
         const Icon = node.Icon;
 
         return (
-          <div
+          <div className="absolute flex flex-col justify-between gap-3"
             key={node.id}
             style={{
-              position: "absolute",
               left: toPercent(node.x, BOARD_WIDTH),
               top: toPercent(node.y, BOARD_HEIGHT),
               width: toPercent(node.width, BOARD_WIDTH),
@@ -212,10 +201,6 @@ export function HowItWorksDesktopDiagram({
               boxShadow: active
                 ? `0 16px 30px ${withThemeOpacity("shadow", 0.14)}`
                 : `0 8px 16px ${withThemeOpacity("shadow", 0.06)}`,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 12,
               opacity: inView ? 1 : 0,
               transform: inView
                 ? active
@@ -227,40 +212,25 @@ export function HowItWorksDesktopDiagram({
             }}
           >
             {active && (
-              <div
+              <div className="absolute opacity-[0.7] pointer-events-none"
                 aria-hidden="true"
                 style={{
-                  position: "absolute",
                   inset: -10,
                   borderRadius: "calc(var(--radius-xl) + 10px)",
                   background: `radial-gradient(circle at 50% 0%, ${mixWithTransparent(node.color, 0.16)} 0%, transparent 68%)`,
                   filter: "blur(12px)",
-                  opacity: 0.7,
                   animation: "flow-halo 4.6s ease-in-out infinite",
-                  pointerEvents: "none",
                 }}
               />
             )}
 
-            <div
-              style={{
-                position: "relative",
-                zIndex: 1,
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-              }}
+            <div className="relative z-[1] flex items-center gap-3"
             >
-              <div
+              <div className="w-10 h-10 flex items-center justify-center"
                 style={{
-                  width: 40,
-                  height: 40,
                   borderRadius: "var(--radius-md)",
                   background: mixWithTransparent(node.color, active ? 0.14 : 0.08),
                   border: `1px solid ${mixWithTransparent(node.color, active ? 0.34 : 0.22)}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                   color: node.color,
                   flexShrink: 0,
                 }}
@@ -275,11 +245,8 @@ export function HowItWorksDesktopDiagram({
                   iconSize={18}
                 />
               </div>
-              <h3
+              <h3 className="text-content type-body-strong m-0"
                 style={{
-                  color: themeColors.text,
-                  ...typography.bodyStrong,
-                  margin: 0,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -297,27 +264,20 @@ export function HowItWorksDesktopDiagram({
         const Icon = node.Icon;
 
         return (
-          <div
+          <div className="absolute w-[112px] flex flex-col items-center gap-2.5"
             key={node.id}
             style={{
-              position: "absolute",
               left: toPercent(node.x, BOARD_WIDTH),
               top: `calc(${toPercent(node.y, BOARD_HEIGHT)} - 46px)`,
-              width: 112,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 10,
               transform: "translateX(-50%)",
               opacity: inView ? 1 : 0,
               transition: `opacity 0.65s ease ${0.14 + index * 0.06}s`,
             }}
           >
-            <div
+            <div className="rounded-full flex items-center justify-center"
               style={{
                 width: node.size,
                 height: node.size,
-                borderRadius: "50%",
                 background: active
                   ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.82)} 0%, ${withThemeOpacity("surface", 0.72)} 100%)`
                   : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.56)} 0%, ${withThemeOpacity("surface", 0.3)} 100%)`,
@@ -326,9 +286,6 @@ export function HowItWorksDesktopDiagram({
                     ? mixWithTransparent(node.color, 0.4)
                     : withThemeOpacity("text", 0.08)
                 }`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 color: node.color,
                 boxShadow: active
                   ? `0 12px 22px ${withThemeOpacity("shadow", 0.12)}`
@@ -346,14 +303,8 @@ export function HowItWorksDesktopDiagram({
                 iconSize={24}
               />
             </div>
-            <div style={{ textAlign: "center" }}>
-              <p
-                style={{
-                  color: themeColors.text,
-                  ...typography.caption,
-                  fontWeight: fontWeights.bold,
-                  margin: 0,
-                }}
+            <div className="text-center">
+              <p className="text-content type-caption weight-bold m-0"
               >
                 <LocalizedText text={node.title} />
               </p>
@@ -362,9 +313,8 @@ export function HowItWorksDesktopDiagram({
         );
       })}
 
-      <div
+      <div className="absolute"
         style={{
-          position: "absolute",
           left: toPercent(rollbackNode.x, BOARD_WIDTH),
           top: toPercent(rollbackNode.y, BOARD_HEIGHT),
           width: toPercent(rollbackNode.width, BOARD_WIDTH),
@@ -392,24 +342,13 @@ export function HowItWorksDesktopDiagram({
             "opacity 0.65s ease 0.28s, transform 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
+        <div className="flex items-center gap-3"
         >
-          <div
+          <div className="w-[42px] h-[42px] flex items-center justify-center text-secondary"
             style={{
-              width: 42,
-              height: 42,
               borderRadius: "var(--radius-md)",
               background: mixWithTransparent(brandColors.secondary, 0.1),
               border: `1px solid ${withBrandOpacity("secondary", 0.24)}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: brandColors.secondary,
               flexShrink: 0,
             }}
           >
@@ -417,12 +356,7 @@ export function HowItWorksDesktopDiagram({
           </div>
 
           <div>
-            <h3
-              style={{
-                color: themeColors.text,
-                ...typography.bodyStrong,
-                margin: 0,
-              }}
+            <h3 className="text-content type-body-strong m-0"
             >
               <LocalizedText text={copy.rollbackTitleDesktop} />
             </h3>
@@ -430,9 +364,8 @@ export function HowItWorksDesktopDiagram({
         </div>
       </div>
 
-      <div
+      <div className="absolute"
         style={{
-          position: "absolute",
           left: toPercent(deliveryNode.x, BOARD_WIDTH),
           top: toPercent(deliveryNode.y, BOARD_HEIGHT),
           width: toPercent(deliveryNode.width, BOARD_WIDTH),
@@ -462,23 +395,13 @@ export function HowItWorksDesktopDiagram({
             "opacity 0.65s ease 0.34s, transform 0.4s ease, border-color 0.3s ease, box-shadow 0.3s ease",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
+        <div className="flex items-center gap-3"
         >
-          <div
+          <div className="w-10 h-10 flex items-center justify-center"
             style={{
-              width: 40,
-              height: 40,
               borderRadius: "var(--radius-md)",
               background: mixWithTransparent("#2dd4bf", 0.1),
               border: `1px solid ${mixWithTransparent("#2dd4bf", 0.22)}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               color: "#2dd4bf",
               flexShrink: 0,
             }}
@@ -487,18 +410,15 @@ export function HowItWorksDesktopDiagram({
           </div>
 
           <div>
-            <h3
+            <h3 className="text-content type-body-strong m-0"
               style={{
-                color: themeColors.text,
-                ...typography.bodyStrong,
-                margin: 0,
                 lineHeight: 1.1,
               }}
             >
-              <span style={{ display: "block" }}>
+              <span className="block">
                 <LocalizedText text={copy.deliveryLines[0]} />
               </span>
-              <span style={{ display: "block" }}>
+              <span className="block">
                 <LocalizedText text={copy.deliveryLines[1]} />
               </span>
             </h3>

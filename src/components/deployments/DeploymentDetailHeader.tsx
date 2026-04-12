@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { typography } from "@/styles/typography";
 import { DeploymentActionButton } from "@/components/deployments/DeploymentActionButton";
 import { DeploymentStatusBadge } from "@/components/deployments/DeploymentStatusBadge";
 
@@ -19,39 +18,29 @@ export function DeploymentDetailHeader({
   healthTone: "success" | "warning" | "neutral";
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-        flexWrap: "wrap",
-      }}
+    <div className="flex items-center justify-between gap-4 flex-wrap"
     >
-      <div style={{ display: "grid", gap: 6 }}>
-        <div
+      <div className="grid gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap type-body-sm"
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexWrap: "wrap",
-            ...typography.bodySm,
             color: "var(--dashboard-muted)",
           }}
         >
-          <Link href="/deployments" style={{ color: "inherit", textDecoration: "none" }}>
+          <Link className="no-underline" href="/deployments" style={{
+            color: "inherit",
+          }}>
             Deployment
           </Link>
           <span>/</span>
-          <Link href={projectHref} style={{ color: "inherit", textDecoration: "none" }}>
+          <Link className="no-underline" href={projectHref} style={{
+            color: "inherit",
+          }}>
             {projectName}
           </Link>
           <span>/</span>
         </div>
-        <h2
+        <h2 className="type-body-strong m-0"
           style={{
-            ...typography.bodyStrong,
-            margin: 0,
             color: "var(--dashboard-text)",
             fontSize: 20,
           }}
@@ -60,13 +49,7 @@ export function DeploymentDetailHeader({
         </h2>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center gap-2.5 flex-wrap"
       >
         <DeploymentStatusBadge
           label={statusLabel}

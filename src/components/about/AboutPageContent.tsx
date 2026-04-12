@@ -39,12 +39,8 @@ export function AboutPageContent() {
 
   return (
     <main
-      className="about-page-shell"
+      className="about-page-shell min-h-screen relative overflow-x-clip text-content"
       style={{
-        minHeight: "100vh",
-        position: "relative",
-        overflowX: "clip",
-        color: themeColors.text,
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.03)} 20%, ${themeColors.background} 48%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
       }}
     >
@@ -54,11 +50,9 @@ export function AboutPageContent() {
       <Navbar />
 
       <div
-        className="about-page-grid"
+        className="about-page-grid absolute inset-0 opacity-[0.16] pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.045)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.045)} 1px, transparent 1px)`,
           backgroundSize: isPhone
             ? "30px 30px"
@@ -67,15 +61,12 @@ export function AboutPageContent() {
               : isTablet
                 ? "52px 52px"
                 : "64px 64px",
-          opacity: 0.16,
-          pointerEvents: "none",
         }}
       />
       <div
-        className="about-page-orb about-page-orb-primary"
+        className="about-page-orb about-page-orb-primary absolute rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
           top: -160,
           left: "50%",
           transform: "translateX(-50%)",
@@ -101,34 +92,26 @@ export function AboutPageContent() {
                   : isCompactDesktop
                     ? 520
                     : 620,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.24)} 0%, transparent 62%)`,
           filter: "blur(18px)",
-          pointerEvents: "none",
         }}
       />
       <div
-        className="about-page-orb about-page-orb-secondary"
+        className="about-page-orb about-page-orb-secondary absolute rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
           top: isNarrowPhone ? 240 : 280,
           right: isCompactTablet ? -86 : -120,
           width: isNarrowPhone ? 120 : isPhone ? 140 : isMobile ? 180 : 320,
           height: isNarrowPhone ? 120 : isPhone ? 140 : isMobile ? 180 : 320,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.12)} 0%, transparent 68%)`,
           filter: "blur(16px)",
-          pointerEvents: "none",
         }}
       />
 
       <section
-        className="about-page-stage"
+        className="about-page-stage relative z-[1] w-full"
         style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
           padding: isNarrowPhone
             ? "102px 12px 64px"
             : isPhone
@@ -164,8 +147,7 @@ export function AboutPageContent() {
       </section>
 
       <div
-        className="about-page-footer-wrap"
-        style={{ position: "relative", zIndex: 1 }}
+        className="about-page-footer-wrap relative z-[1]"
       >
         <Footer />
       </div>

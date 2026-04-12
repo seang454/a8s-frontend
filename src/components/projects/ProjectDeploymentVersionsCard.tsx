@@ -1,7 +1,6 @@
 import { Rows3 } from "lucide-react";
 import Link from "next/link";
 import type { DeploymentProject, ProjectDeployment } from "@/data/deployments/deployment-data";
-import { fontWeights, typography } from "@/styles/typography";
 import { ProjectVersionRow } from "@/components/projects/ProjectVersionRow";
 
 export function ProjectDeploymentVersionsCard({
@@ -14,79 +13,45 @@ export function ProjectDeploymentVersionsCard({
   productionDeployment: ProjectDeployment;
 }) {
   return (
-    <article
+    <article className="grid gap-3.5 p-4.5 rounded-[20px]"
       id="deployment-versions"
       style={{
-        display: "grid",
-        gap: 14,
-        padding: "18px",
-        borderRadius: 20,
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
         boxShadow: "0 16px 32px var(--dashboard-shadow)",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center justify-between gap-3 flex-wrap"
       >
-        <h3
+        <h3 className="type-body-strong m-0"
           style={{
-            ...typography.bodyStrong,
-            margin: 0,
             color: "var(--dashboard-text)",
             fontSize: 16,
           }}
         >
           Deployment Versions
         </h3>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
+        <div className="flex items-center gap-2.5 flex-wrap"
         >
-          <span
+          <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-body-sm weight-bold"
             style={{
-              minHeight: 30,
               padding: "0 10px",
-              borderRadius: 999,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-muted-strong)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              ...typography.bodySm,
-              fontWeight: fontWeights.bold,
               lineHeight: 1,
             }}
           >
             {projectHistory.length} versions
           </span>
-          <Link
+          <Link className="min-h-[34px] rounded-[10px] no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
             href={`/project/${project.id}/deployments`}
             style={{
-              minHeight: 34,
               padding: "0 12px",
-              borderRadius: 10,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              ...typography.bodySm,
-              fontWeight: fontWeights.semibold,
             }}
           >
             <Rows3 size={14} />
@@ -95,7 +60,7 @@ export function ProjectDeploymentVersionsCard({
         </div>
       </div>
 
-      <div style={{ display: "grid", gap: 10 }}>
+      <div className="grid gap-2.5">
         {projectHistory.map((deployment, index) => (
           <ProjectVersionRow
             key={deployment.id}

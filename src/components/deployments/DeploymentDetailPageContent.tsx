@@ -42,12 +42,7 @@ function DeploymentDetailPageContent({
   );
 
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 14,
-        width: "100%",
-      }}
+    <section className="grid gap-3.5 w-full"
     >
       <DeploymentDetailHeader
         projectHref={projectHref}
@@ -58,11 +53,7 @@ function DeploymentDetailPageContent({
         healthTone={health.tone}
       />
 
-      <div
-        style={{
-          display: "grid",
-          gap: 16,
-        }}
+      <div className="grid gap-4"
       >
         <DeploymentSummaryCard
           deployment={deployment}

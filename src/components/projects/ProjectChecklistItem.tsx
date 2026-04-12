@@ -1,6 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import { typography } from "@/styles/typography";
 
 export function ProjectChecklistItem({
   label,
@@ -14,15 +13,9 @@ export function ProjectChecklistItem({
   external?: boolean;
 }) {
   const content = (
-    <div
+    <div className="flex items-center justify-between gap-3 min-h-[54px] rounded-[14px]"
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        minHeight: 54,
         padding: "0 16px",
-        borderRadius: 14,
         border: checked
           ? "1px solid color-mix(in srgb, #2b7fff 38%, var(--dashboard-border) 62%)"
           : "1px solid var(--dashboard-border)",
@@ -31,9 +24,8 @@ export function ProjectChecklistItem({
           : "var(--dashboard-panel)",
       }}
     >
-      <span
+      <span className="type-body"
         style={{
-          ...typography.body,
           color: checked ? "#8ec0ff" : "var(--dashboard-text)",
           textDecoration: checked ? "line-through" : "none",
         }}
@@ -50,11 +42,10 @@ export function ProjectChecklistItem({
 
   if (external) {
     return (
-      <a
+      <a className="no-underline"
         href={href}
         target="_blank"
         rel="noreferrer"
-        style={{ textDecoration: "none" }}
       >
         {content}
       </a>
@@ -62,9 +53,8 @@ export function ProjectChecklistItem({
   }
 
   return (
-    <Link
+    <Link className="no-underline"
       href={href}
-      style={{ textDecoration: "none" }}
     >
       {content}
     </Link>

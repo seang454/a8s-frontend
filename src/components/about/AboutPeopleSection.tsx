@@ -19,7 +19,6 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
 import type {
   AboutPerson,
   AboutPersonSocial,
@@ -134,21 +133,15 @@ function CircleAvatar({
 
   return (
     <div
-      className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
+      className={`${inView ? "about-page-reveal is-visible" : "about-page-reveal"} grid justify-items-center gap-2.5`}
       style={{
-        display: "grid",
-        justifyItems: "center",
-        gap: 10,
         ["--about-reveal-delay" as string]: `${index * 80}ms`,
       }}
     >
-      <div
+      <div className="relative rounded-full p-1"
         style={{
-          position: "relative",
           width: size,
           height: size,
-          borderRadius: "50%",
-          padding: 4,
           background: createGlassSurface({
             angle: 180,
             strongOpacity: 0.28,
@@ -159,13 +152,8 @@ function CircleAvatar({
           boxShadow: createGlassShadow(0.08),
         }}
       >
-        <div
+        <div className="relative w-full h-full rounded-full overflow-hidden"
           style={{
-            position: "relative",
-            width: "100%",
-            height: "100%",
-            borderRadius: "50%",
-            overflow: "hidden",
             background: createGlassSurface({
               angle: 180,
               strongOpacity: 0.98,
@@ -175,31 +163,24 @@ function CircleAvatar({
           }}
         >
           {person.imageSrc && !imageFailed ? (
-            <Image
+            <Image className="object-cover"
               fill
               src={getPublicAssetUrl(person.imageSrc)}
               alt={person.name}
               sizes={`${size}px`}
               style={{
-                objectFit: "cover",
                 objectPosition: person.imagePosition ?? "center",
                 transform: `scale(${person.imageScale ?? 1})`,
               }}
               onError={() => setImageFailed(true)}
             />
           ) : (
-            <div
+            <div className="absolute inset-0 flex items-center justify-center weight-black"
               style={{
-                position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
                 color: isLightTheme ? themeColors.text : "#ffffff",
                 fontFamily:
                   "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: Math.max(16, size * 0.22),
-                fontWeight: fontWeights.black,
                 letterSpacing: "0.08em",
                 background: `radial-gradient(circle at 50% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", isLightTheme ? 0.94 : 0.56)} 100%)`,
               }}
@@ -210,21 +191,16 @@ function CircleAvatar({
         </div>
       </div>
 
-      <div style={{ textAlign: "center" }}>
-        <div
+      <div className="text-center">
+        <div className="text-content type-body-strong mb-0.5"
           style={{
-            color: themeColors.text,
-            ...typography.bodyStrong,
             fontSize: 14,
-            marginBottom: 2,
           }}
         >
           <LocalizedText text={person.name} />
         </div>
-        <div
+        <div className="text-muted type-caption"
           style={{
-            color: themeColors.textMuted,
-            ...typography.caption,
             fontSize: 12,
           }}
         >
@@ -426,45 +402,32 @@ function TeamMemberCard({
         <div className="about-team-card-frame" aria-hidden="true" />
         <div className="about-team-card-orbit" aria-hidden="true" />
         <div
-          className="about-team-card-accent"
+          className="about-team-card-accent absolute w-full opacity-[0.95] z-[2]"
           aria-hidden="true"
           style={{
-            position: "absolute",
             inset: "0 auto auto 0",
-            width: "100%",
             height: isExpandedCard ? 4 : 3,
             background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
-            opacity: 0.95,
-            zIndex: 2,
           }}
         />
         <div
           aria-hidden="true"
-          className="about-team-card-ghost"
+          className="about-team-card-ghost absolute weight-black pointer-events-none z-[2]"
           style={{
-            position: "absolute",
             right: isMobile ? 12 : 16,
             top: isMobile ? 14 : 18,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: isExpandedCard ? (isMobile ? 42 : 72) : isMobile ? 36 : 52,
             lineHeight: 0.88,
-            fontWeight: fontWeights.black,
             letterSpacing: "-0.08em",
             color: withThemeOpacity("text", 0.06),
-            pointerEvents: "none",
-            zIndex: 2,
           }}
         >
           <span lang="en">{initials}</span>
         </div>
 
         <div
-          className="about-team-card-media-stage"
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 0,
-          }}
+          className="about-team-card-media-stage absolute inset-0 z-[0]"
         >
           {person.imageSrc && !imageFailed ? (
             <Image
@@ -480,9 +443,8 @@ function TeamMemberCard({
                     ? "50vw"
                     : "(max-width: 1100px) 33vw, 22vw"
               }
-              className="about-team-card-image"
+              className="about-team-card-image object-cover"
               style={{
-                objectFit: "cover",
                 objectPosition: person.imagePosition ?? (isMobile ? "center 18%" : "center"),
                 filter: teamImageFilter,
                 transform: `scale(${responsiveImageScale})`,
@@ -494,18 +456,12 @@ function TeamMemberCard({
             />
           ) : (
             <div
-              className="about-team-card-image"
+              className="about-team-card-image absolute inset-0 flex items-center justify-center weight-black"
               style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 background: `radial-gradient(circle at 36% 24%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 78%)`,
                 color: footerTextColor,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: isExpandedCard ? (isMobile ? 36 : 56) : isMobile ? 28 : 40,
-                fontWeight: fontWeights.black,
                 letterSpacing: "-0.04em",
               }}
             >
@@ -513,38 +469,26 @@ function TeamMemberCard({
             </div>
           )}
 
-          <div
+          <div className="absolute inset-0"
             style={{
-              position: "absolute",
-              inset: 0,
               background: teamMediaOverlay,
             }}
           />
 
           <div
-            className="about-team-card-media-glow"
+            className="about-team-card-media-glow absolute rounded-full opacity-[0.92] z-[1]"
             style={{
-              position: "absolute",
               inset: "auto 18px 18px 18px",
               height: isExpandedCard ? 78 : 64,
-              borderRadius: "999px",
               background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.12)} 0%, ${withBrandOpacity("primary", 0.22)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
               filter: "blur(18px)",
-              opacity: 0.92,
-              zIndex: 1,
             }}
           />
         </div>
 
         <div
-          className="about-team-card-content-stage"
+          className="about-team-card-content-stage absolute inset-0 z-[3] flex flex-col justify-between"
           style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 3,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
             padding: isExpandedCard
               ? isMobile
                 ? "16px"
@@ -554,17 +498,12 @@ function TeamMemberCard({
                 : "16px",
           }}
         >
-          <div
-            style={{ display: "flex", justifyContent: "space-between", gap: 12 }}
+          <div className="flex justify-between gap-3"
           >
             <span
-              className="about-team-card-tag"
+              className="about-team-card-tag inline-flex items-center gap-1.5 min-h-7"
               aria-hidden="true"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                minHeight: 28,
                 padding: "7px 10px",
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
@@ -576,44 +515,33 @@ function TeamMemberCard({
               }}
             >
               <span
-                className="about-team-card-line"
+                className="about-team-card-line w-2 h-2 rounded-full"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
                   background: brandColors.primary,
                   boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.1)}`,
                 }}
               />
               <span
-                className="about-team-card-line"
+                className="about-team-card-line w-2 h-2 rounded-full"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
                   background: brandColors.secondary,
                   boxShadow: `0 0 0 4px ${withBrandOpacity("secondary", 0.08)}`,
                 }}
               />
               <span
-                className="about-team-card-line"
+                className="about-team-card-line w-2 h-2 rounded-full"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "999px",
                   background: withThemeOpacity("text", 0.56),
                 }}
               />
             </span>
 
             <span
-              className="about-team-card-index-badge"
+              className="about-team-card-index-badge type-caption uppercase"
               style={{
                 color: withThemeOpacity("text", 0.48),
-                ...typography.caption,
                 fontSize: 11,
                 letterSpacing: "0.18em",
-                textTransform: "uppercase",
               }}
               lang="en"
             >
@@ -622,19 +550,14 @@ function TeamMemberCard({
           </div>
 
           <div
-            className="about-team-card-copy"
+            className="about-team-card-copy min-w-0 grid self-end justify-items-end"
             style={{
-              minWidth: 0,
-              display: "grid",
               gap: isExpandedCard ? 12 : 10,
-              alignSelf: "end",
-              justifyItems: "end",
             }}
           >
             <div
-              className="about-team-card-footer"
+              className="about-team-card-footer grid"
               style={{
-                display: "grid",
                 gap: isMobile ? 10 : 12,
                 width: `min(100%, ${resolvedFooterWidth}px)`,
                 padding: isMobile ? "10px 10px 9px" : "12px 12px 11px",
@@ -646,12 +569,9 @@ function TeamMemberCard({
                 boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.14)}`,
               }}
             >
-              <h3
+              <h3 className="m-0 max-w-full type-title overflow-hidden"
                 style={{
-                  margin: 0,
-                  maxWidth: "100%",
                   color: footerTextColor,
-                  ...typography.title,
                   fontSize: isExpandedCard
                     ? isMobile
                       ? 22
@@ -672,7 +592,6 @@ function TeamMemberCard({
                     : isMobile
                       ? "2.3em"
                       : "2.38em",
-                  overflow: "hidden",
                   textWrap: "balance",
                 }}
               >
@@ -680,48 +599,32 @@ function TeamMemberCard({
               </h3>
 
               <div
-                className="about-team-card-socials"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 8,
-                }}
+                className="about-team-card-socials flex flex-wrap items-center gap-2"
               >
                 {socials.map((social) => (
                   <a
                     key={`${person.name}-${social.platform}`}
-                    className="about-team-card-social-link"
+                    className="about-team-card-social-link inline-flex items-center justify-center rounded-full text-content no-underline"
                     aria-label={social.label}
                     data-social-label={social.label}
                     href={social.href}
                     target="_blank"
                     rel="noreferrer"
                     style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
                       width: isMobile ? 30 : isExpandedCard ? 32 : 30,
                       height: isMobile ? 30 : isExpandedCard ? 32 : 30,
-                      borderRadius: "999px",
                       border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                       background: glassChipBackground,
-                      color: themeColors.text,
-                      textDecoration: "none",
                       backdropFilter: "blur(12px)",
                       WebkitBackdropFilter: "blur(12px)",
                       boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
                     }}
                   >
                     <span
-                      className="about-social-icon-glyph"
+                      className="about-social-icon-glyph rounded-full inline-flex items-center justify-center"
                       style={{
                         width: isMobile ? 18 : isExpandedCard ? 19 : 18,
                         height: isMobile ? 18 : isExpandedCard ? 19 : 18,
-                        borderRadius: "50%",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
                         background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
                         boxShadow: `inset 0 0 0 1px ${withBrandOpacity("primary", 0.12)}`,
                         flexShrink: 0,
@@ -853,24 +756,19 @@ function MentorFeatureCard({
       <div className="about-mentor-card-sheen" />
 
       <div
-        className="about-mentor-card-media"
+        className="about-mentor-card-media relative overflow-hidden"
         style={{
           order: reverse ? 1 : 0,
-          position: "relative",
           minHeight: isStackedLayout ? (isMobile ? 230 : 260) : "100%",
           borderRadius: "calc(var(--radius-2xl) - 10px)",
-          overflow: "hidden",
           background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.2)} 0%, ${withThemeOpacity("surfaceStrong", 0.86)} 100%)`,
           border: `1px solid ${withThemeOpacity("text", 0.06)}`,
         }}
       >
         <div
-          className="about-mentor-card-media-frame"
+          className="about-mentor-card-media-frame absolute inset-0 z-[1]"
           style={{
-            position: "absolute",
-            inset: 0,
             background: mentorMediaFrameBackground,
-            zIndex: 1,
           }}
         />
 
@@ -886,9 +784,8 @@ function MentorFeatureCard({
                   ? "100vw"
                   : "(max-width: 1100px) 42vw, 28vw"
             }
-            className="about-mentor-card-image"
+            className="about-mentor-card-image object-cover"
             style={{
-              objectFit: "cover",
               objectPosition: person.imagePosition ?? "center",
               transform: `scale(${imageBaseScale})`,
               ["--about-mentor-card-image-hover-scale" as string]: String(
@@ -898,18 +795,12 @@ function MentorFeatureCard({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div
+          <div className="absolute inset-0 flex items-center justify-center weight-black"
             style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               background: `radial-gradient(circle at 36% 26%, ${person.accent} 0%, ${withThemeOpacity("surfaceStrong", 0.8)} 76%)`,
               color: isLightTheme ? themeColors.text : "#ffffff",
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: isMobile ? 42 : 56,
-              fontWeight: fontWeights.black,
               letterSpacing: "-0.04em",
             }}
           >
@@ -918,32 +809,21 @@ function MentorFeatureCard({
         )}
 
         <div
-          className="about-mentor-card-media-glow"
+          className="about-mentor-card-media-glow absolute h-[76px] rounded-full opacity-[0.9] z-[1]"
           style={{
-            position: "absolute",
             inset: "auto 18px 18px 18px",
-            height: 76,
-            borderRadius: "999px",
             background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.16)} 0%, ${withBrandOpacity("primary", 0.24)} 52%, ${withBrandOpacity("secondary", 0.16)} 100%)`,
             filter: "blur(18px)",
-            opacity: 0.9,
-            zIndex: 1,
           }}
         />
 
         <div
-          className="about-mentor-card-index"
+          className="about-mentor-card-index absolute top-[14px] right-[16px] z-[2] weight-semibold uppercase"
           style={{
-            position: "absolute",
-            top: 14,
-            right: 16,
-            zIndex: 2,
             color: withThemeOpacity("text", 0.34),
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
             fontSize: 12,
-            fontWeight: fontWeights.semibold,
             letterSpacing: "0.18em",
-            textTransform: "uppercase",
           }}
         >
           <span lang="en">{String(index + 1).padStart(2, "0")}</span>
@@ -951,47 +831,27 @@ function MentorFeatureCard({
       </div>
 
       <div
-        className="about-mentor-card-content"
+        className="about-mentor-card-content relative z-[2] grid content-between gap-4"
           style={{
             order: reverse ? 0 : 1,
-            position: "relative",
-            zIndex: 2,
-            display: "grid",
-            alignContent: "space-between",
-            gap: 16,
             padding: isMobile ? "2px 4px 4px" : isStackedLayout ? "4px 6px 8px" : "6px 10px 8px",
           }}
         >
-        <div style={{ display: "grid", gap: 12 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              flexWrap: "wrap",
-            }}
+        <div className="grid gap-3">
+          <div className="flex items-center gap-3 flex-wrap"
           >
             <span
-              className="about-mentor-card-tag"
+              className="about-mentor-card-tag inline-flex items-center gap-2 min-h-[34px] text-primary type-eyebrow"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                minHeight: 34,
                 padding: "8px 14px",
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                 background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
-                color: brandColors.primary,
-                ...typography.eyebrow,
                 fontSize: 10,
               }}
             >
-              <span
+              <span className="w-2 h-2 rounded-full"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
                   background: `linear-gradient(135deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                   boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.08)}`,
                 }}
@@ -999,31 +859,24 @@ function MentorFeatureCard({
               <LocalizedText text={person.lane ?? person.role} />
             </span>
 
-            <span
+            <span className="type-caption uppercase"
               style={{
                 color: withThemeOpacity("text", 0.36),
-                ...typography.caption,
                 fontSize: 10,
                 letterSpacing: "0.18em",
-                textTransform: "uppercase",
               }}
             >
               <LocalizedText text={person.role} />
             </span>
           </div>
 
-          <div style={{ display: "grid", gap: 8 }}>
-            <h3
+          <div className="grid gap-2">
+            <h3 className="m-0 max-w-full overflow-hidden text-content type-title"
               style={{
-                margin: 0,
                 display: "-webkit-box",
-                maxWidth: "100%",
-                overflow: "hidden",
                 WebkitBoxOrient: "vertical",
                 WebkitLineClamp: 2,
                 minHeight: isMobile ? "2.28em" : "2.38em",
-                color: themeColors.text,
-                ...typography.title,
                 fontSize: isMobile ? "clamp(22px, 6.5vw, 28px)" : "clamp(24px, 2.1vw, 29px)",
                 lineHeight: 1.14,
                 letterSpacing: "-0.025em",
@@ -1032,22 +885,14 @@ function MentorFeatureCard({
               <LocalizedText text={person.name} />
             </h3>
 
-            <div
+            <div className="inline-flex items-center gap-2.5 text-primary type-body-strong"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                color: brandColors.primary,
-                ...typography.bodyStrong,
                 fontSize: isMobile ? 14 : 15,
               }}
             >
               <span
-                className="about-mentor-card-accent-line"
+                className="about-mentor-card-accent-line w-[42px] h-0.5 rounded-full"
                 style={{
-                  width: 42,
-                  height: 2,
-                  borderRadius: "999px",
                   background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                 }}
               />
@@ -1055,15 +900,12 @@ function MentorFeatureCard({
             </div>
           </div>
 
-          <p
+          <p className="m-0 text-muted type-body"
           style={{
-            margin: 0,
             maxWidth: isStackedLayout ? "100%" : 380,
-            color: themeColors.textMuted,
-            ...typography.body,
             fontSize: isMobile ? 13 : 14,
-              lineHeight: 1.65,
-            }}
+            lineHeight: 1.65,
+          }}
           >
             <LocalizedText
               text={
@@ -1074,18 +916,12 @@ function MentorFeatureCard({
           </p>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 8,
-          }}
+        <div className="flex flex-wrap items-center gap-2"
         >
           {socials.map((social) => (
             <a
               key={`${person.name}-${social.platform}`}
-              className="about-mentor-card-chip"
+              className="about-mentor-card-chip inline-flex items-center justify-center w-[34px] h-[34px] no-underline cursor-pointer"
               aria-label={social.label}
               data-social-label={social.label}
               href={social.href}
@@ -1095,30 +931,16 @@ function MentorFeatureCard({
                 event.stopPropagation();
               }}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 34,
-                height: 34,
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                 background: mentorChipBackground,
                 color: withThemeOpacity("text", 0.7),
-                textDecoration: "none",
-                cursor: "pointer",
               }}
             >
               <span
-                className="about-social-icon-glyph"
+                className="about-social-icon-glyph w-4.5 h-4.5 rounded-full inline-flex items-center justify-center text-primary"
                 style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: "50%",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
                   background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.16)} 0%, ${withBrandOpacity("secondary", 0.14)} 100%)`,
-                  color: brandColors.primary,
                   boxShadow: `inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`,
                   flexShrink: 0,
                 }}
@@ -1320,20 +1142,13 @@ export function AboutPeopleSection({
       }}
     >
       <div
-        className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
+        className={`${inView ? "about-page-reveal is-visible" : "about-page-reveal"} flex justify-center items-center mb-5.5`}
         style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          marginBottom: 22,
           ["--about-reveal-delay" as string]: "60ms",
         }}
       >
-        <h2
+        <h2 className="m-0 text-primary type-title"
           style={{
-            margin: 0,
-            color: brandColors.primary,
-            ...typography.title,
             fontSize: isPhone ? 26 : isMobile ? 28 : isTablet ? 32 : 36,
             lineHeight: 1.14,
             letterSpacing: "-0.03em",
@@ -1354,18 +1169,15 @@ export function AboutPeopleSection({
         }}
       >
         {variant === "team" ? (
-          <div
+          <div className="mx-auto grid"
             style={{
               maxWidth,
-              margin: "0 auto",
-              display: "grid",
               gap: isPhone ? 16 : isMobile ? 18 : 24,
             }}
           >
             {isMobile ? (
-              <div
+              <div className="grid"
                 style={{
-                  display: "grid",
                   gridTemplateColumns: "1fr",
                   gap: isPhone ? 16 : 18,
                 }}
@@ -1384,9 +1196,8 @@ export function AboutPeopleSection({
               </div>
             ) : (
               <>
-                <div
+                <div className="grid"
                   style={{
-                    display: "grid",
                     gridTemplateColumns: viewportWidth < 960
                       ? "1fr"
                       : "repeat(2, minmax(0, 1fr))",
@@ -1406,9 +1217,8 @@ export function AboutPeopleSection({
                   ))}
                 </div>
 
-                <div
+                <div className="grid"
                   style={{
-                    display: "grid",
                     gridTemplateColumns: isCompactTablet
                       ? "repeat(2, minmax(0, 1fr))"
                       : isTablet
@@ -1434,9 +1244,8 @@ export function AboutPeopleSection({
             )}
           </div>
         ) : (
-          <div
+          <div className="grid mx-auto"
             style={{
-              display: "grid",
               gridTemplateColumns:
                 variant === "mentors"
                   ? isCompactTablet
@@ -1459,7 +1268,6 @@ export function AboutPeopleSection({
                     ? 18
                     : 22,
               maxWidth,
-              margin: "0 auto",
               justifyItems: variant === "mentors" ? "stretch" : "center",
             }}
           >
@@ -1493,39 +1301,22 @@ export function AboutPeopleSection({
         <>
           <button
             type="button"
-            className={
-              isMentorSpotlightClosing
+            className={`${isMentorSpotlightClosing
                 ? "about-mentor-spotlight-backdrop is-exiting"
-                : "about-mentor-spotlight-backdrop"
-            }
+                : "about-mentor-spotlight-backdrop"} fixed inset-0 z-[20] p-0 m-0 cursor-pointer`}
             aria-label={about.ui.closeMentorSpotlightLabel}
             onClick={requestCloseMentorSpotlight}
             style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 20,
               border: 0,
-              padding: 0,
-              margin: 0,
-              cursor: "pointer",
             }}
           />
           <div
             ref={spotlightRef}
-            className={
-              isMentorSpotlightClosing
+            className={`${isMentorSpotlightClosing
                 ? "about-mentor-spotlight-wrap is-exiting"
-                : "about-mentor-spotlight-wrap"
-            }
+                : "about-mentor-spotlight-wrap"} fixed inset-0 z-[21] flex items-center justify-center overflow-auto`}
             style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 21,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
-              overflow: "auto",
             }}
           >
             <div

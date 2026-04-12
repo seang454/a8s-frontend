@@ -12,7 +12,6 @@ import Link from "next/link";
 import { getStatusPalette, type DeploymentProject } from "@/data/deployments/deployment-data";
 import type { ProjectDeployment } from "@/data/deployments/deployment-types";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { fontWeights, typography } from "@/styles/typography";
 import { ProjectOverviewMetric } from "@/components/projects/ProjectOverviewMetric";
 import { ProjectToolbarButton } from "@/components/projects/ProjectToolbarButton";
 
@@ -30,33 +29,22 @@ export function ProjectOverviewDeploymentCard({
   const status = getStatusPalette(productionDeployment.status);
 
   return (
-    <article
+    <article className="grid gap-0 rounded-[20px] overflow-hidden"
       style={{
-        display: "grid",
-        gap: 0,
-        borderRadius: 20,
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
         boxShadow: "0 18px 34px var(--dashboard-shadow)",
-        overflow: "hidden",
       }}
     >
-      <div
+      <div className="flex items-center justify-between gap-3 flex-wrap"
         style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
           padding: "14px 18px",
           borderBottom: "1px solid var(--dashboard-border)",
         }}
       >
-        <h2
+        <h2 className="type-body-strong m-0"
           style={{
-            ...typography.bodyStrong,
-            margin: 0,
             color: "var(--dashboard-text)",
             fontSize: 16,
           }}
@@ -64,13 +52,7 @@ export function ProjectOverviewDeploymentCard({
           Production Deployment
         </h2>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
+        <div className="flex items-center gap-2.5 flex-wrap"
         >
           <ProjectToolbarButton icon={GitBranch} label="Repository" href={repoUrl} external />
           <ProjectToolbarButton
@@ -88,54 +70,44 @@ export function ProjectOverviewDeploymentCard({
         </div>
       </div>
 
-      <div
+      <div className="grid gap-4 p-4.5"
         style={{
-          display: "grid",
           gridTemplateColumns: "minmax(280px, 1.05fr) minmax(240px, 0.9fr)",
-          gap: 16,
-          padding: "18px",
           borderBottom: "1px solid var(--dashboard-border)",
         }}
       >
-        <div
+        <div className="relative aspect-[16_/_9] overflow-hidden rounded-[16px]"
           style={{
-            position: "relative",
-            aspectRatio: "16 / 9",
-            overflow: "hidden",
-            borderRadius: 16,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, var(--dashboard-panel) 12%) 100%)",
           }}
         >
-          <Image
+          <Image className="object-cover"
             src={getPublicAssetUrl(project.previewImage || "/feature/deployment-detail.png")}
             alt={`${project.name} preview`}
             fill
             sizes="(max-width: 1024px) 100vw, 620px"
-            style={{ objectFit: "cover", objectPosition: "top center" }}
+            style={{
+              objectPosition: "top center",
+            }}
           />
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gap: 12,
-            alignContent: "start",
-          }}
+        <div className="grid gap-3 content-start"
         >
-          <div id="project-domains" style={{ display: "grid", gap: 8, scrollMarginTop: 88 }}>
-            <span
+          <div className="grid gap-2" id="project-domains" style={{
+            scrollMarginTop: 88,
+          }}>
+            <span className="type-body"
               style={{
-                ...typography.body,
                 color: "var(--dashboard-muted)",
               }}
             >
               Deployment
             </span>
-            <strong
+            <strong className="type-title"
               style={{
-                ...typography.title,
                 color: "var(--dashboard-text)",
                 fontSize: 22,
               }}
@@ -144,27 +116,21 @@ export function ProjectOverviewDeploymentCard({
             </strong>
           </div>
 
-          <div style={{ display: "grid", gap: 8 }}>
-            <span
+          <div className="grid gap-2">
+            <span className="type-body"
               style={{
-                ...typography.body,
                 color: "var(--dashboard-muted)",
               }}
             >
               Domains
             </span>
-            <a
+            <a className="inline-flex items-center gap-2 type-body-strong no-underline"
               href={productionDeployment.url || "#"}
               target={productionDeployment.url ? "_blank" : undefined}
               rel={productionDeployment.url ? "noreferrer" : undefined}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
                 width: "fit-content",
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
-                textDecoration: "none",
                 fontSize: 16,
               }}
             >
@@ -173,11 +139,9 @@ export function ProjectOverviewDeploymentCard({
             </a>
           </div>
 
-          <div
+          <div className="grid gap-3.5"
             style={{
-              display: "grid",
               gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 14,
             }}
           >
             <ProjectOverviewMetric label="Status" value={status.label} />
@@ -187,21 +151,16 @@ export function ProjectOverviewDeploymentCard({
             />
           </div>
 
-          <div style={{ display: "grid", gap: 10 }}>
-            <span
+          <div className="grid gap-2.5">
+            <span className="type-body"
               style={{
-                ...typography.body,
                 color: "var(--dashboard-muted)",
               }}
             >
               Source
             </span>
-            <div
+            <div className="inline-flex items-center gap-2.5 type-body-strong"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
                 fontSize: 16,
               }}
@@ -209,12 +168,8 @@ export function ProjectOverviewDeploymentCard({
               <GitBranch size={17} />
               {productionDeployment.branch}
             </div>
-            <div
+            <div className="inline-flex items-center gap-2.5 type-body"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                ...typography.body,
                 color: "var(--dashboard-muted)",
               }}
             >
@@ -225,58 +180,35 @@ export function ProjectOverviewDeploymentCard({
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gap: 0,
-        }}
+      <div className="grid gap-0"
       >
-        <Link
+        <Link className="min-h-15 flex items-center justify-between gap-3 no-underline"
           href={`/deployments/${productionDeployment.id}`}
           style={{
-            minHeight: 60,
             padding: "0 18px",
             border: "none",
             borderBottom: "1px solid var(--dashboard-border)",
             background: "transparent",
             color: "inherit",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            textDecoration: "none",
           }}
         >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 12,
-            }}
+          <span className="inline-flex items-center gap-3"
           >
             <Rows3 size={18} color="var(--dashboard-text)" />
-            <span
+            <span className="type-body-strong"
               style={{
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
                 fontSize: 14,
               }}
             >
               Deployment Settings
             </span>
-            <span
+            <span className="min-h-8 rounded-full inline-flex items-center justify-center type-body-sm weight-bold"
               style={{
-                minHeight: 32,
                 padding: "0 12px",
-                borderRadius: 999,
                 background: "color-mix(in srgb, #2b7fff 18%, var(--dashboard-panel) 82%)",
                 border: "1px solid color-mix(in srgb, #2b7fff 34%, var(--dashboard-border) 66%)",
                 color: "#7fb8ff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                ...typography.bodySm,
-                fontWeight: fontWeights.bold,
                 lineHeight: 1,
               }}
             >
@@ -286,48 +218,28 @@ export function ProjectOverviewDeploymentCard({
           <ChevronDown size={16} color="var(--dashboard-muted)" />
         </Link>
 
-        <div
+        <div className="flex items-center justify-between gap-3 flex-wrap"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            flexWrap: "wrap",
             padding: "14px 18px",
           }}
         >
-          <p
+          <p className="type-body m-0"
             style={{
-              ...typography.body,
-              margin: 0,
               color: "var(--dashboard-muted)",
             }}
           >
             To update your Production Deployment, push to the {productionDeployment.branch} branch.
           </p>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              flexWrap: "wrap",
-            }}
+          <div className="flex items-center gap-2.5 flex-wrap"
           >
-            <Link
+            <Link className="min-h-10 rounded-[12px] inline-flex items-center gap-2 no-underline type-button"
               href={`/project/${project.id}/deployments`}
               style={{
-                minHeight: 40,
                 padding: "0 16px",
-                borderRadius: 12,
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                textDecoration: "none",
-                ...typography.button,
                 fontSize: 13,
               }}
             >

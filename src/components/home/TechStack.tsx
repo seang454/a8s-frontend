@@ -30,7 +30,6 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
 import type {
   PoweredCircuitNode,
   PoweredCircuitPath,
@@ -233,27 +232,24 @@ function TechServiceVisual({
 
   if (variant === "stack") {
     return (
-      <div style={{ position: "relative", width: "100%", height: "100%" }}>
-        <div
+      <div className="relative w-full h-full">
+        <div className="absolute"
           aria-hidden="true"
           style={{
-            position: "absolute",
             inset: "12% 14% 18%",
             background: `radial-gradient(circle at 50% 26%, ${mixWithTransparent(accent, 0.22)} 0%, transparent 54%)`,
             filter: "blur(10px)",
           }}
         />
         {[0, 1, 2, 3].map((layer) => (
-          <div
+          <div className="absolute rounded-full"
             key={`stack-layer-${layer}`}
             style={{
-              position: "absolute",
               left: "50%",
               bottom: `${8 + layer * 18}px`,
               width: `${88 - layer * 11}%`,
               height: isPhone ? 18 : 20,
               transform: "translateX(-50%) perspective(180px) rotateX(62deg)",
-              borderRadius: 999,
               border: `1px solid ${mixWithTransparent(accent, 0.14)}`,
               background: `linear-gradient(180deg, rgb(255 255 255 / ${0.02 + layer * 0.01}) 0%, transparent 100%)`,
               boxShadow: layer === 3 ? `0 0 26px ${mixWithTransparent(accent, 0.32)}` : "none",
@@ -261,25 +257,22 @@ function TechServiceVisual({
           />
         ))}
         <div
-          className="home-tech-service-visual-flicker"
+          className="home-tech-service-visual-flicker absolute rounded-full"
           aria-hidden="true"
           style={{
-            position: "absolute",
             left: "50%",
             top: isPhone ? "33%" : "31%",
             width: isPhone ? 136 : 164,
             height: isPhone ? 18 : 20,
             transform: "translateX(-50%)",
-            borderRadius: 999,
             border: `2px solid ${mixWithTransparent(accent, 0.76)}`,
             background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.24)} 0%, transparent 72%)`,
             boxShadow: `0 0 30px ${mixWithTransparent(accent, 0.36)}`,
           }}
         />
         <div
-          className="home-tech-service-visual-float"
+          className="home-tech-service-visual-float absolute"
           style={{
-            position: "absolute",
             left: "50%",
             top: isPhone ? "10%" : "8%",
             width: iconSize,
@@ -290,34 +283,27 @@ function TechServiceVisual({
             boxShadow: `0 14px 36px ${mixWithTransparent(accent, 0.32)}`,
           }}
         >
-          <span
+          <span className="absolute inset-0 grid"
             aria-hidden="true"
             style={{
-              position: "absolute",
-              inset: 0,
-              display: "grid",
               placeItems: "center",
             }}
           >
-            <span
+            <span className="relative block"
               style={{
-                position: "relative",
-                display: "block",
                 width: isPhone ? 36 : 42,
                 height: isPhone ? 36 : 42,
               }}
             >
               {[["50%", "18%"], ["20%", "64%"], ["80%", "64%"]].map(([left, top], index) => (
-                <span
+                <span className="absolute rounded-full"
                   key={`stack-node-${index}`}
                   style={{
-                    position: "absolute",
                     left,
                     top,
                     width: isPhone ? 7 : 8,
                     height: isPhone ? 7 : 8,
                     transform: "translate(-50%, -50%)",
-                    borderRadius: "50%",
                     background: "rgb(255 255 255 / .94)",
                     boxShadow: "0 0 10px rgb(255 255 255 / .3)",
                   }}
@@ -328,16 +314,14 @@ function TechServiceVisual({
                 { left: "34%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: -27 },
                 { left: "66%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: 27 },
               ].map((line, index) => (
-                <span
+                <span className="absolute rounded-full"
                   key={`stack-line-${index}`}
                   style={{
-                    position: "absolute",
                     left: line.left,
                     top: line.top,
                     width: line.width,
                     height: line.height,
                     transform: `translate(-50%, -50%) rotate(${line.rotate}deg)`,
-                    borderRadius: 999,
                     background: "rgb(255 255 255 / .78)",
                   }}
                 />
@@ -351,11 +335,10 @@ function TechServiceVisual({
 
   if (variant === "flow") {
     return (
-      <div style={{ position: "relative", width: "100%", height: "100%" }}>
-        <div
+      <div className="relative w-full h-full">
+        <div className="absolute"
           aria-hidden="true"
           style={{
-            position: "absolute",
             inset: "0 0 auto auto",
             width: isPhone ? 120 : 164,
             height: isPhone ? 88 : 110,
@@ -364,15 +347,9 @@ function TechServiceVisual({
             filter: "blur(4px)",
           }}
         />
-        <svg
+        <svg className="absolute inset-0 w-full h-full"
           viewBox="0 0 320 170"
           aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-          }}
         >
           <path
             d="M-12 120 C42 108, 78 130, 128 102 S226 62, 336 72"
@@ -407,62 +384,41 @@ function TechServiceVisual({
 
   if (variant === "observability") {
     return (
-      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      <div className="relative w-full h-full">
         <div
-          className="home-tech-service-visual-float"
+          className="home-tech-service-visual-float absolute w-[58%] h-[62%] overflow-hidden"
           style={{
-            position: "absolute",
             left: "7%",
             top: "14%",
-            width: "58%",
-            height: "62%",
             borderRadius: isPhone ? 22 : 26,
             border: `1px solid ${mixWithTransparent(accent, 0.18)}`,
             background: `linear-gradient(180deg, rgb(255 255 255 / .035) 0%, rgb(255 255 255 / .01) 100%)`,
             boxShadow: `0 18px 32px ${mixWithTransparent(accent, 0.1)}`,
-            overflow: "hidden",
           }}
         >
-          <div
+          <div className="absolute left-0 right-0 top-0"
             style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
               height: isPhone ? 24 : 28,
               borderBottom: `1px solid ${mixWithTransparent(accent, 0.12)}`,
               background: "rgb(255 255 255 / .02)",
             }}
           />
-          <div
-            style={{
-              position: "absolute",
-              left: 12,
-              top: 10,
-              display: "flex",
-              gap: 6,
-            }}
+          <div className="absolute left-[12px] top-[10px] flex gap-1.5"
           >
             {["#ef4444", "#f59e0b", "#22c55e"].map((dot) => (
-              <span
+              <span className="w-1.5 h-1.5 rounded-full"
                 key={dot}
                 style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: "50%",
                   background: dot,
                 }}
               />
             ))}
           </div>
-          <svg
+          <svg className="absolute w-[calc(100%_-_32px)] h-[calc(100%_-_48px)]"
             viewBox="0 0 180 110"
             aria-hidden="true"
             style={{
-              position: "absolute",
               inset: isPhone ? "28px 12px 12px" : "32px 16px 16px",
-              width: "calc(100% - 32px)",
-              height: "calc(100% - 48px)",
             }}
           >
             <path
@@ -487,42 +443,30 @@ function TechServiceVisual({
           </svg>
         </div>
         <div
-          className="home-tech-service-visual-pulse"
+          className="home-tech-service-visual-pulse absolute rounded-full grid"
           style={{
-            position: "absolute",
             right: "8%",
             top: "18%",
             width: orbSize,
             height: orbSize,
-            borderRadius: "50%",
             background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.32)} 0%, transparent 68%)`,
-            display: "grid",
             placeItems: "center",
           }}
         >
-          <span
+          <span className="absolute w-full h-full rounded-full"
             style={{
-              position: "absolute",
-              width: "100%",
-              height: "100%",
-              borderRadius: "50%",
               border: `1px solid ${mixWithTransparent(accent, 0.22)}`,
             }}
           />
-          <span
+          <span className="absolute w-[72%] h-[72%] rounded-full"
             style={{
-              position: "absolute",
-              width: "72%",
-              height: "72%",
-              borderRadius: "50%",
               border: `1px solid ${mixWithTransparent(accent, 0.3)}`,
             }}
           />
-          <span
+          <span className="rounded-full"
             style={{
               width: isPhone ? 10 : 12,
               height: isPhone ? 10 : 12,
-              borderRadius: "50%",
               background: accent,
               boxShadow: `0 0 18px ${mixWithTransparent(accent, 0.42)}`,
             }}
@@ -533,34 +477,25 @@ function TechServiceVisual({
   }
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <div
+    <div className="relative w-full h-full">
+      <div className="absolute w-[50%] h-[58%] overflow-hidden"
         style={{
-          position: "absolute",
           left: "7%",
           top: "16%",
-          width: "50%",
-          height: "58%",
           borderRadius: isPhone ? 24 : 28,
           border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
           background: `linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 100%)`,
-          overflow: "hidden",
         }}
       >
-        <div
+        <div className="absolute left-0 right-0 top-0"
           style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 0,
             height: isPhone ? 24 : 28,
             borderBottom: `1px solid ${mixWithTransparent(accent, 0.1)}`,
             background: "rgb(255 255 255 / .015)",
           }}
         />
-        <div
+        <div className="absolute"
           style={{
-            position: "absolute",
             inset: isPhone ? "44px 18px 18px" : "50px 22px 22px",
             borderLeft: `1px solid ${mixWithTransparent(accent, 0.14)}`,
             borderRight: `1px solid ${mixWithTransparent(accent, 0.08)}`,
@@ -568,41 +503,29 @@ function TechServiceVisual({
         />
       </div>
       <div
-        className="home-tech-service-visual-float"
+        className="home-tech-service-visual-float absolute rounded-full grid"
         style={{
-          position: "absolute",
           right: "8%",
           top: "8%",
           width: isPhone ? 122 : 142,
           height: isPhone ? 122 : 142,
-          borderRadius: "50%",
           background: `radial-gradient(circle at 50% 50%, ${mixWithTransparent(accent, 0.12)} 0%, transparent 72%)`,
-          display: "grid",
           placeItems: "center",
         }}
       >
-        <span
+        <span className="absolute w-full h-full rounded-full"
           style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            borderRadius: "50%",
             border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
           }}
         />
-        <span
+        <span className="absolute w-[72%] h-[72%] rounded-full"
           style={{
-            position: "absolute",
-            width: "72%",
-            height: "72%",
-            borderRadius: "50%",
             border: `2px solid ${mixWithTransparent(accent, 0.28)}`,
             boxShadow: `0 0 24px ${mixWithTransparent(accent, 0.14)}`,
           }}
         />
-        <span
+        <span className="relative"
           style={{
-            position: "relative",
             width: isPhone ? 50 : 58,
             height: isPhone ? 60 : 68,
             clipPath: "polygon(50% 0%, 86% 17%, 86% 54%, 50% 100%, 14% 54%, 14% 17%)",
@@ -610,15 +533,13 @@ function TechServiceVisual({
             boxShadow: `0 0 18px ${mixWithTransparent(accent, 0.28)}`,
           }}
         >
-          <span
+          <span className="absolute rounded-full"
             style={{
-              position: "absolute",
               left: "50%",
               top: "50%",
               width: isPhone ? 14 : 16,
               height: isPhone ? 18 : 20,
               transform: "translate(-50%, -50%)",
-              borderRadius: 999,
               border: "2px solid rgb(255 255 255 / .88)",
             }}
           />
@@ -647,7 +568,7 @@ function TechStackMark({
 }) {
   if (src) {
     return (
-      <Image
+      <Image className="object-contain"
         src={getPublicAssetUrl(src)}
         alt={`${name} logo`}
         width={size}
@@ -656,7 +577,6 @@ function TechStackMark({
         style={{
           width: size,
           height: size,
-          objectFit: "contain",
         }}
       />
     );
@@ -664,13 +584,9 @@ function TechStackMark({
 
   if (srcGroup?.length) {
     return (
-      <span
+      <span className="relative inline-flex items-center justify-center"
         aria-hidden="true"
         style={{
-          position: "relative",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
           minWidth: size + 12,
           height: size,
           paddingInline: 4,
@@ -680,16 +596,12 @@ function TechStackMark({
           const badgeSize = Math.max(24, Math.round(size * 0.74));
 
           return (
-            <span
+            <span className="inline-flex items-center justify-center rounded-full overflow-hidden"
               key={`${name}-${entry.alt}`}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
                 width: badgeSize,
                 height: badgeSize,
                 marginLeft: index === 0 ? 0 : -Math.round(size * 0.18),
-                borderRadius: "50%",
                 border: createGlassBorder(0.08),
                 background: createGlassSurface({
                   angle: 145,
@@ -698,10 +610,9 @@ function TechStackMark({
                   accentOpacity: 0.06,
                 }),
                 boxShadow: createGlassShadow(0.08),
-                overflow: "hidden",
               }}
             >
-              <Image
+              <Image className="object-contain"
                 src={getPublicAssetUrl(entry.src)}
                 alt={`${entry.alt} logo`}
                 width={Math.round(badgeSize * 0.64)}
@@ -710,7 +621,6 @@ function TechStackMark({
                 style={{
                   width: Math.round(badgeSize * 0.64),
                   height: Math.round(badgeSize * 0.64),
-                  objectFit: "contain",
                 }}
               />
             </span>
@@ -722,29 +632,21 @@ function TechStackMark({
 
   if (symbolGroup?.length) {
     return (
-      <span
+      <span className="relative inline-flex items-center justify-center"
         aria-hidden="true"
         style={{
-          position: "relative",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
           minWidth: size + 8,
           height: size,
           paddingInline: 4,
         }}
       >
         {symbolGroup.map((entry, index) => (
-          <span
+          <span className="inline-flex items-center justify-center rounded-full weight-black"
             key={`${name}-${entry.label}`}
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
               width: Math.max(24, Math.round(size * 0.74)),
               height: Math.max(24, Math.round(size * 0.74)),
               marginLeft: index === 0 ? 0 : -Math.round(size * 0.18),
-              borderRadius: "50%",
               border: createGlassBorder(0.08),
               background: createGlassSurface({
                 angle: 145,
@@ -756,7 +658,6 @@ function TechStackMark({
               fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: Math.max(14, Math.round(size * 0.28)),
               lineHeight: 1,
-              fontWeight: fontWeights.black,
               letterSpacing: "-0.04em",
               boxShadow: createGlassShadow(0.08),
             }}
@@ -769,12 +670,9 @@ function TechStackMark({
   }
 
   return (
-    <span
+    <span className="inline-flex items-center justify-center weight-black"
       aria-hidden="true"
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
         minWidth: size,
         height: size,
         paddingInline: Math.max(8, Math.round(size * 0.18)),
@@ -784,7 +682,6 @@ function TechStackMark({
         fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
         fontSize: Math.max(16, Math.round(size * 0.38)),
         lineHeight: 1,
-        fontWeight: fontWeights.black,
         letterSpacing: symbol === "Go" ? "-0.06em" : "-0.04em",
       }}
     >
@@ -1062,12 +959,10 @@ function TechStack({
   }, [isMobile, isPhone, viewportWidth]);
 
   return (
-    <section
+    <section className="relative overflow-hidden"
       ref={sectionRef}
       style={{
         padding: sectionPadding,
-        position: "relative",
-        overflow: "hidden",
       }}
     >
       <style>{`
@@ -1796,49 +1691,37 @@ function TechStack({
         }
       `}</style>
 
-      <div
+      <div className="absolute top-[52px] rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          top: 52,
           left: "-4%",
           width: isPhone ? 160 : isMobile ? 210 : 280,
           height: isPhone ? 160 : isMobile ? 210 : 280,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, transparent 72%)`,
           filter: "blur(14px)",
-          pointerEvents: "none",
         }}
       />
-      <div
+      <div className="absolute bottom-[20px] rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
           right: "-4%",
-          bottom: 20,
           width: isPhone ? 180 : isMobile ? 220 : 320,
           height: isPhone ? 180 : isMobile ? 220 : 320,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.09)} 0%, transparent 72%)`,
           filter: "blur(16px)",
-          pointerEvents: "none",
         }}
       />
 
-      <div
+      <div className="mx-auto relative z-[1]"
         style={{
           maxWidth: isDesktopBoard ? 1460 : isTablet ? 1200 : 960,
-          margin: "0 auto",
           paddingInline: isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52,
-          position: "relative",
-          zIndex: 1,
         }}
       >
-        <div
+        <div className="text-center"
           style={{
             padding: marqueeHeadingPadding,
             marginBottom: isPhone ? 24 : isMobile ? 28 : 34,
-            textAlign: "center",
           }}
         >
           <div
@@ -1848,35 +1731,19 @@ function TechStack({
               transition: "opacity 0.6s ease, transform 0.6s ease",
             }}
           >
-            <p
-              style={{
-                color: brandColors.primary,
-                ...typography.eyebrow,
-                marginBottom: 8,
-              }}
+            <p className="text-primary type-eyebrow mb-2"
             >
               <LocalizedText text={messages.techStack.eyebrow} />
             </p>
-            <h2
-              style={{
-                color: themeColors.text,
-                ...typography.title,
-                margin: 0,
-              }}
+            <h2 className="text-content type-title m-0"
             >
               <LocalizedText text={messages.techStack.title} />
             </h2>
           </div>
         </div>
 
-        <div
+        <div className="relative z-[1] ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)] w-screen overflow-hidden"
           style={{
-            position: "relative",
-            zIndex: 1,
-            marginLeft: "calc(50% - 50vw)",
-            marginRight: "calc(50% - 50vw)",
-            width: "100vw",
-            overflow: "hidden",
             padding: `${marqueeLaneVerticalPadding}px 0`,
             borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
             borderBottom: `1px solid ${withThemeOpacity("text", 0.05)}`,
@@ -1884,57 +1751,35 @@ function TechStack({
             boxShadow: `inset 0 46px 110px ${withThemeOpacity("background", 0.72)}, inset 0 -46px 110px ${withThemeOpacity("background", 0.72)}`,
           }}
         >
-          <div
+          <div className="absolute inset-0 pointer-events-none"
             aria-hidden="true"
             style={{
-              position: "absolute",
-              inset: 0,
               background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.07)} 0%, transparent 18%, transparent 82%, ${withBrandOpacity("secondary", 0.07)} 100%), linear-gradient(180deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px), linear-gradient(90deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px)`,
               backgroundSize: "auto, 100% 42px, 92px 100%",
-              pointerEvents: "none",
             }}
           />
-          <div
+          <div className="absolute left-0 top-0 bottom-0 z-[2] pointer-events-none"
             style={{
-              position: "absolute",
-              left: 0,
-              top: 0,
-              bottom: 0,
               width: edgeFadeWidth,
-              zIndex: 2,
               background: `linear-gradient(90deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
-              pointerEvents: "none",
             }}
           />
-          <div
+          <div className="absolute right-0 top-0 bottom-0 z-[2] pointer-events-none"
             style={{
-              position: "absolute",
-              right: 0,
-              top: 0,
-              bottom: 0,
               width: edgeFadeWidth,
-              zIndex: 2,
               background: `linear-gradient(270deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
-              pointerEvents: "none",
             }}
           />
-          <div
+          <div className="relative z-[1]"
             style={{
-              position: "relative",
-              zIndex: 1,
               paddingInline: marqueeLanePadding,
             }}
           >
             <div className="marquee-track">
               {items.map((item, index) => (
-                <div
+                <div className="flex flex-col items-center gap-2.5 cursor-pointer"
                   key={`${item.name}-${index}`}
                   style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 10,
-                    cursor: "pointer",
                     flexShrink: 0,
                   }}
                 >
@@ -1963,7 +1808,7 @@ function TechStack({
                       event.currentTarget.style.borderColor = themeColors.border;
                     }}
                   >
-                    <Image
+                    <Image className="object-contain"
                       src={
                         !themeAssetsReady
                           ? getPublicAssetUrl(item.src)
@@ -1978,15 +1823,12 @@ function TechStack({
                       style={{
                         width: marqueeIconSize,
                         height: marqueeIconSize,
-                        objectFit: "contain",
                       }}
                     />
                   </div>
-                  <span
+                  <span className="type-caption text-soft"
                     style={{
-                      ...typography.caption,
                       fontSize: isMobile ? 11 : 12,
-                      color: themeColors.textSoft,
                     }}
                   >
                     <LocalizedText text={item.name} />
@@ -1997,12 +1839,11 @@ function TechStack({
           </div>
         </div>
 
-        <div
+        <div className="text-center"
           style={{
             padding: headingPadding,
             marginTop: isPhone ? 64 : isMobile ? 72 : isTablet ? 86 : 98,
             marginBottom: isPhone ? 22 : isMobile ? 28 : 34,
-            textAlign: "center",
           }}
         >
           <div
@@ -2012,20 +1853,12 @@ function TechStack({
               transition: "opacity 0.6s ease, transform 0.6s ease",
             }}
           >
-            <p
-              style={{
-                color: brandColors.primary,
-                ...typography.eyebrow,
-                marginBottom: 10,
-              }}
+            <p className="text-primary type-eyebrow mb-2.5"
             >
               <LocalizedText text={messages.poweredStack.eyebrow} />
             </p>
-            <h2
+            <h2 className="text-content type-title m-0"
               style={{
-                color: themeColors.text,
-                ...typography.title,
-                margin: 0,
                 maxWidth: isPhone ? 360 : 980,
                 marginInline: "auto",
                 textWrap: "balance",
@@ -2056,18 +1889,12 @@ function TechStack({
           }}
         >
           <svg
-            className="home-tech-powered-circuit"
+            className="home-tech-powered-circuit absolute inset-0 w-full h-full pointer-events-none z-[0]"
             viewBox={poweredCircuitViewBox}
             preserveAspectRatio="none"
             aria-hidden="true"
             style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              pointerEvents: "none",
               opacity: poweredCircuitOpacity,
-              zIndex: 0,
             }}
           >
             <defs>
@@ -2155,10 +1982,9 @@ function TechStack({
           </svg>
 
           <div
-            className="home-tech-powered-core"
+            className="home-tech-powered-core absolute flex items-center justify-center gap-3 z-[1]"
             ref={poweredCoreRef}
             style={{
-              position: "absolute",
               left: "50%",
               top: poweredCoreTop,
               minWidth: poweredCoreMinWidth,
@@ -2172,11 +1998,6 @@ function TechStack({
                 accentOpacity: 0.08,
               }),
               boxShadow: createGlassShadow(0.14),
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 12,
-              zIndex: 1,
             }}
           >
             <div className="home-tech-powered-core-pin-row is-top" aria-hidden="true">
@@ -2216,21 +2037,18 @@ function TechStack({
               ))}
             </div>
             <div className="home-tech-powered-core-connector" aria-hidden="true" />
-            <span
+            <span className="rounded-full"
               aria-hidden="true"
               style={{
                 width: isPhone ? 10 : 12,
                 height: isPhone ? 10 : 12,
-                borderRadius: "50%",
                 background: brandColors.primary,
                 boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.1)}`,
                 flexShrink: 0,
               }}
             />
-            <span
+            <span className="text-content type-body-strong"
               style={{
-                color: themeColors.text,
-                ...typography.bodyStrong,
                 fontSize: isPhone ? 16 : isMobile ? 17 : 22,
                 letterSpacing: "-0.03em",
               }}
@@ -2239,9 +2057,8 @@ function TechStack({
             </span>
           </div>
 
-          <div
+          <div className="grid"
             style={{
-              display: "grid",
               gridTemplateColumns: poweredGridTemplateColumns,
               gap: isPhone ? 12 : isMobile ? 14 : isTablet ? 16 : 18,
               paddingTop: poweredGridPaddingTop,
@@ -2274,7 +2091,7 @@ function TechStack({
                 }}
               >
                 <article
-                  className="home-tech-powered-card"
+                  className="home-tech-powered-card grid content-between"
                   ref={(node) => {
                     poweredCardRefs.current[index] = node;
                   }}
@@ -2289,44 +2106,27 @@ function TechStack({
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
                     boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.08)}`,
-                    display: "grid",
-                    alignContent: "space-between",
                     gap: isPhone ? 14 : 18,
                   }}
                 >
                   <div
-                    className="home-tech-powered-card-accent"
+                    className="home-tech-powered-card-accent absolute top-0 left-0 w-full h-[3px] opacity-[0.96]"
                     aria-hidden="true"
                     style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "100%",
-                      height: 3,
                       background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
-                      opacity: 0.96,
                     }}
                   />
 
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
+                  <div className="flex items-start justify-between gap-3"
                   >
                     <div
-                      className="home-tech-powered-icon-shell"
+                      className="home-tech-powered-icon-shell inline-flex items-center justify-center"
                       style={{
                         width: isPhone ? 58 : isMobile ? 66 : 74,
                         height: isPhone ? 58 : isMobile ? 66 : 74,
                         borderRadius: isPhone ? 18 : 22,
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
                         boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
                       }}
                     >
@@ -2342,37 +2142,31 @@ function TechStack({
                     </div>
 
                     <span
-                      className="home-tech-powered-arrow"
+                      className="home-tech-powered-arrow type-body-strong opacity-[0.82]"
                       aria-hidden="true"
                       style={{
                         color: withThemeOpacity("text", 0.36),
-                        ...typography.bodyStrong,
                         fontSize: isPhone ? 18 : 20,
                         lineHeight: 1,
-                        opacity: 0.82,
                       }}
                     >
                       <span lang="en">↗</span>
                     </span>
                   </div>
 
-                  <div style={{ display: "grid", gap: isPhone ? 8 : 10 }}>
+                  <div className="grid" style={{
+                    gap: isPhone ? 8 : 10,
+                  }}>
                     <h3
-                      className="home-tech-powered-card-title"
+                      className="home-tech-powered-card-title m-0 text-content type-card-title"
                       style={{
-                        margin: 0,
-                        color: themeColors.text,
-                        ...typography.cardTitle,
                         transition: "letter-spacing .28s ease",
                       }}
                     >
                       <LocalizedText text={item.name} />
                     </h3>
-                    <p
+                    <p className="m-0 text-muted type-caption"
                       style={{
-                        margin: 0,
-                        color: themeColors.textMuted,
-                        ...typography.caption,
                         maxWidth: isDesktopBoard ? 360 : "100%",
                         textWrap: "pretty",
                       }}
@@ -2393,45 +2187,28 @@ function TechStack({
             position: "relative",
           }}
         >
-          <div
+          <div className="absolute w-[220px] h-[220px] pointer-events-none opacity-[0]"
             ref={servicesAnchorRef}
             aria-hidden="true"
             style={{
-              position: "absolute",
               top: isPhone ? 0 : isMobile ? 0 : 288,
               right: isPhone ? 0 : isMobile ? 0 : 48,
-              width: 220,
-              height: 220,
-              pointerEvents: "none",
-              opacity: 0,
             }}
           />
-          <div
+          <div className="grid gap-3 text-center justify-items-center"
             style={{
               padding: headingPadding,
               marginBottom: isPhone ? 22 : isMobile ? 26 : 30,
-              display: "grid",
-              gap: 12,
               maxWidth: isPhone ? "100%" : 760,
               marginInline: "auto",
-              textAlign: "center",
-              justifyItems: "center",
             }}
           >
-            <p
-              style={{
-                margin: 0,
-                color: brandColors.primary,
-                ...typography.eyebrow,
-              }}
+            <p className="m-0 text-primary type-eyebrow"
             >
               <LocalizedText text={messages.servicesSection.eyebrow} />
             </p>
-            <h3
+            <h3 className="m-0 text-content type-card-title"
               style={{
-                margin: 0,
-                color: themeColors.text,
-                ...typography.cardTitle,
                 fontSize: isPhone ? 26 : isMobile ? 30 : 38,
                 lineHeight: isPhone ? 1.18 : 1.12,
                 letterSpacing: "-0.04em",
@@ -2482,21 +2259,15 @@ function TechStack({
                 }}
               >
                 <div
-                  className="home-tech-service-card-meta"
+                  className="home-tech-service-card-meta flex items-center gap-3"
                   aria-hidden="true"
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
                     marginBottom: isPhone ? 14 : 16,
                   }}
                 >
                   <span
-                    className="home-tech-service-card-dot"
+                    className="home-tech-service-card-dot w-2.5 h-2.5 rounded-full"
                     style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
                       background: "var(--service-accent)",
                       boxShadow:
                         "0 0 0 7px color-mix(in srgb, var(--service-accent) 10%, transparent), 0 0 18px color-mix(in srgb, var(--service-accent) 18%, transparent)",
@@ -2504,27 +2275,23 @@ function TechStack({
                     }}
                   />
                   <span
-                    className="home-tech-service-card-line"
+                    className="home-tech-service-card-line h-0.5 rounded-full opacity-[0.82]"
                     style={{
                       width: isPhone ? 52 : 72,
-                      height: 2,
-                      borderRadius: 999,
                       background:
                         "linear-gradient(90deg, color-mix(in srgb, var(--service-accent) 72%, white 6%) 0%, color-mix(in srgb, var(--service-accent) 12%, transparent) 100%)",
-                      opacity: 0.82,
                     }}
                   />
                 </div>
 
                 <div
-                  className="home-tech-service-visual-stage"
+                  className="home-tech-service-visual-stage overflow-hidden"
                   style={{
                     height: serviceVisualHeight,
                     marginBottom: isPhone ? 18 : 22,
                     borderRadius: isPhone ? 22 : 26,
                     border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.16 : 0.12)}`,
                     background: serviceStageBackground,
-                    overflow: "hidden",
                     boxShadow: serviceStageShadow,
                     transition:
                       "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease, filter .28s ease",
@@ -2539,15 +2306,15 @@ function TechStack({
                 </div>
 
                 <div
-                  className="home-tech-service-body"
-                  style={{ display: "grid", gap: isPhone ? 10 : 12 }}
+                  className="home-tech-service-body grid"
+                  style={{
+                    gap: isPhone ? 10 : 12,
+                  }}
                 >
                   <h3
-                    className="home-tech-service-title"
+                    className="home-tech-service-title m-0 type-card-title"
                     style={{
-                      margin: 0,
                       color: serviceTitleColor,
-                      ...typography.cardTitle,
                       fontSize: isPhone ? 24 : isMobile ? 28 : 32,
                       lineHeight: isPhone ? 1.18 : 1.14,
                       letterSpacing: "-0.045em",
@@ -2558,11 +2325,9 @@ function TechStack({
                     <LocalizedText text={card.title} />
                   </h3>
                   <p
-                    className="home-tech-service-copy"
+                    className="home-tech-service-copy m-0 type-body"
                     style={{
-                      margin: 0,
                       color: serviceCopyColor,
-                      ...typography.body,
                       fontSize: isPhone ? 15 : undefined,
                       textWrap: "pretty",
                       transition: "color .28s ease",

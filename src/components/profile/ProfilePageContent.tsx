@@ -1,23 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  Activity,
-  BadgeCheck,
-  Building2,
-  Globe2,
-  KeyRound,
-  Languages,
-  Mail,
-  MapPin,
-  RotateCcw,
-  Save,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, BadgeCheck, Building2, Globe2, Languages, Mail, MapPin, RotateCcw, Save, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -216,14 +200,12 @@ function Avatar({
   const borderRadius = Math.max(22, Math.round(size * 0.3));
 
   return (
-    <div
+    <div className="overflow-hidden grid"
       style={{
         width: size,
         height: size,
         minWidth: size,
         borderRadius,
-        overflow: "hidden",
-        display: "grid",
         placeItems: "center",
         backgroundImage: image
           ? `url(${image})`
@@ -235,69 +217,15 @@ function Avatar({
       }}
     >
       {image ? null : (
-        <span
+        <span className="type-body-strong weight-extrabold"
           style={{
-            ...typography.bodyStrong,
             fontSize: Math.max(24, Math.round(size * 0.26)),
-            fontWeight: fontWeights.extrabold,
             letterSpacing: "0.08em",
           }}
         >
           {getInitials(name)}
         </span>
       )}
-    </div>
-  );
-}
-
-function MetricHighlight({
-  label,
-  value,
-  helper,
-}: {
-  label: string;
-  value: string;
-  helper: string;
-}) {
-  return (
-    <div
-      style={{
-        display: "grid",
-        gap: 6,
-        padding: "16px 16px 15px",
-        borderRadius: 18,
-        border: "1px solid color-mix(in srgb, var(--dashboard-accent) 16%, var(--dashboard-border) 84%)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, var(--dashboard-accent-soft) 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, transparent) 100%)",
-      }}
-    >
-      <span
-        style={{
-          ...typography.caption,
-          color: "var(--dashboard-muted)",
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-        }}
-      >
-        {label}
-      </span>
-      <span
-        style={{
-          ...typography.bodyStrong,
-          color: "var(--dashboard-text)",
-          fontSize: 22,
-        }}
-      >
-        {value}
-      </span>
-      <span
-        style={{
-          ...typography.caption,
-          color: "var(--dashboard-muted-strong)",
-        }}
-      >
-        {helper}
-      </span>
     </div>
   );
 }
@@ -311,35 +239,24 @@ function ProfileReadinessRing({
   const ringBackground = `conic-gradient(from 210deg, var(--primary) 0deg, var(--secondary) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) 360deg)`;
 
   return (
-    <div
+    <div className="relative w-[126px] h-[126px] rounded-full grid"
       style={{
-        position: "relative",
-        width: 126,
-        height: 126,
-        borderRadius: 999,
         background: ringBackground,
-        display: "grid",
         placeItems: "center",
         boxShadow: "0 18px 34px rgb(255 106 24 / 0.14)",
       }}
     >
-      <div
+      <div className="w-24 h-24 rounded-full grid text-center"
         style={{
-          width: 96,
-          height: 96,
-          borderRadius: 999,
-          display: "grid",
           placeItems: "center",
-          textAlign: "center",
           border: "1px solid color-mix(in srgb, var(--dashboard-border) 84%, white 16%)",
           background:
             "radial-gradient(circle at top, color-mix(in srgb, var(--dashboard-panel-soft) 96%, white 4%) 0%, var(--dashboard-panel) 100%)",
         }}
       >
-        <div style={{ display: "grid", gap: 2 }}>
-          <span
+        <div className="grid gap-0.5">
+          <span className="type-body-strong"
             style={{
-              ...typography.bodyStrong,
               color: "var(--dashboard-text)",
               fontSize: 24,
               lineHeight: 1,
@@ -347,11 +264,9 @@ function ProfileReadinessRing({
           >
             {clampedValue}%
           </span>
-          <span
+          <span className="type-caption uppercase"
             style={{
-              ...typography.caption,
               color: "var(--dashboard-muted)",
-              textTransform: "uppercase",
               letterSpacing: "0.08em",
             }}
           >
@@ -392,21 +307,13 @@ function SoftPill({
           };
 
   return (
-    <span
+    <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
       style={{
-        minHeight: 34,
         padding: "0 12px",
-        borderRadius: 999,
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: palette.text,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
         width: "fit-content",
-        ...typography.caption,
-        fontWeight: fontWeights.bold,
         lineHeight: 1,
       }}
     >
@@ -424,29 +331,22 @@ function StatTile({
   value: string;
 }) {
   return (
-    <div
+    <div className="grid gap-1.5 p-4 rounded-[18px]"
       style={{
-        display: "grid",
-        gap: 6,
-        padding: "16px",
-        borderRadius: 18,
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
       }}
     >
-      <span
+      <span className="type-caption uppercase"
         style={{
-          ...typography.caption,
           color: "var(--dashboard-muted)",
-          textTransform: "uppercase",
           letterSpacing: "0.08em",
         }}
       >
         {label}
       </span>
-      <span
+      <span className="type-body-strong"
         style={{
-          ...typography.bodyStrong,
           color: "var(--dashboard-text)",
           fontSize: 22,
         }}
@@ -467,10 +367,9 @@ function LoadingBlock({
   radius?: number;
 }) {
   return (
-    <span
+    <span className="block"
       aria-hidden="true"
       style={{
-        display: "block",
         width,
         height,
         borderRadius: radius,
@@ -501,13 +400,10 @@ function SectionCard({
   tone?: "default" | "warning";
 }) {
   return (
-    <section
+    <section className="grid gap-4.5 rounded-[22px]"
       id={id}
       style={{
-        display: "grid",
-        gap: 18,
         padding: "clamp(20px, 3vw, 26px)",
-        borderRadius: 22,
         border:
           tone === "warning"
             ? "1px solid color-mix(in srgb, #ff7a2f 26%, var(--dashboard-border) 74%)"
@@ -520,30 +416,16 @@ function SectionCard({
         scrollMarginTop: 96,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-start justify-between gap-4 flex-wrap"
       >
-        <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
-          <div
+        <div className="grid gap-2 min-w-0">
+          <div className="inline-flex items-center gap-2.5"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
               color: tone === "warning" ? "#ff9d74" : "var(--dashboard-accent)",
             }}
           >
-            <span
+            <span className="w-[34px] h-[34px] rounded-[12px] grid"
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 12,
-                display: "grid",
                 placeItems: "center",
                 border: "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
                 background:
@@ -554,34 +436,27 @@ function SectionCard({
             >
               <Icon size={16} />
             </span>
-            <span
+            <span className="type-caption uppercase"
               style={{
-                ...typography.caption,
                 color: "var(--dashboard-muted)",
-                textTransform: "uppercase",
                 letterSpacing: "0.08em",
               }}
             >
               {eyebrow}
             </span>
           </div>
-          <div style={{ display: "grid", gap: 6 }}>
-            <h2
+          <div className="grid gap-1.5">
+            <h2 className="type-body-strong m-0"
               style={{
-                ...typography.bodyStrong,
-                margin: 0,
                 color: "var(--dashboard-text)",
                 fontSize: 20,
               }}
             >
               {title}
             </h2>
-            <p
+            <p className="type-body-sm m-0 max-w-[640px]"
               style={{
-                ...typography.bodySm,
-                margin: 0,
                 color: "var(--dashboard-muted)",
-                maxWidth: 640,
               }}
             >
               {description}
@@ -607,16 +482,13 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <label
+    <label className="grid gap-2"
       style={{
-        display: "grid",
-        gap: 8,
         gridColumn: full ? "1 / -1" : undefined,
       }}
     >
-      <span
+      <span className="type-caption"
         style={{
-          ...typography.caption,
           color: "var(--dashboard-muted)",
         }}
       >
@@ -624,9 +496,8 @@ function Field({
       </span>
       {children}
       {helper ? (
-        <span
+        <span className="type-caption"
           style={{
-            ...typography.caption,
             color: "var(--dashboard-muted)",
           }}
         >
@@ -669,15 +540,12 @@ function TextAreaInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <textarea
+    <textarea className="min-h-[124px] p-3.5 resize-y"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       rows={4}
       style={{
         ...baseInputStyle,
-        minHeight: 124,
-        padding: "14px",
-        resize: "vertical",
       }}
     />
   );
@@ -721,13 +589,7 @@ function SectionButtons({
   const disabled = saving || !dirty;
 
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        flexWrap: "wrap",
-      }}
+    <div className="flex items-center gap-2.5 flex-wrap"
     >
       <button
         type="button"
@@ -740,7 +602,7 @@ function SectionButtons({
           cursor: disabled ? "not-allowed" : "pointer",
         }}
       >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span className="inline-flex items-center gap-2">
           <RotateCcw size={15} />
           Discard
         </span>
@@ -758,7 +620,7 @@ function SectionButtons({
           boxShadow: !disabled ? "0 12px 24px rgb(255 106 24 / 0.16)" : "none",
         }}
       >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span className="inline-flex items-center gap-2">
           <Save size={15} />
           {saving ? "Saving..." : "Save changes"}
         </span>
@@ -775,32 +637,22 @@ function OverviewRow({
   value: string;
 }) {
   return (
-    <div
+    <div className="flex items-center justify-between gap-3 pb-2.5"
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        paddingBottom: 10,
         borderBottom: "1px solid var(--dashboard-border)",
       }}
     >
-      <span
+      <span className="type-caption"
         style={{
-          ...typography.caption,
           color: "var(--dashboard-muted)",
         }}
       >
         {label}
       </span>
-      <span
+      <span className="type-body-sm text-right max-w-[190px] overflow-hidden"
         style={{
-          ...typography.bodySm,
           color: "var(--dashboard-text)",
-          textAlign: "right",
-          maxWidth: 190,
           whiteSpace: "nowrap",
-          overflow: "hidden",
           textOverflow: "ellipsis",
         }}
       >
@@ -818,39 +670,28 @@ function ActivityRow({
   description: string;
 }) {
   return (
-    <div
+    <div className="grid gap-3 items-start"
       style={{
-        display: "grid",
         gridTemplateColumns: "auto minmax(0, 1fr)",
-        gap: 12,
-        alignItems: "flex-start",
       }}
     >
-      <span
+      <span className="w-2.5 h-2.5 rounded-full mt-1.5"
         style={{
-          width: 10,
-          height: 10,
-          borderRadius: 999,
           background: "var(--dashboard-accent)",
-          marginTop: 6,
           boxShadow: "0 0 0 5px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)",
         }}
       />
-      <div style={{ display: "grid", gap: 4 }}>
-        <p
+      <div className="grid gap-1">
+        <p className="type-body-strong m-0"
           style={{
-            ...typography.bodyStrong,
-            margin: 0,
             color: "var(--dashboard-text)",
             fontSize: 14,
           }}
         >
           {title}
         </p>
-        <p
+        <p className="type-body-sm m-0"
           style={{
-            ...typography.bodySm,
-            margin: 0,
             color: "var(--dashboard-muted)",
           }}
         >
@@ -873,15 +714,9 @@ function ConnectedAccountRow({
   onAction: (provider: ProfileProvider) => void;
 }) {
   return (
-    <div
+    <div className="flex items-center justify-between gap-4 flex-wrap rounded-[18px]"
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-        flexWrap: "wrap",
         padding: "16px 18px",
-        borderRadius: 18,
         border: account.connected
           ? "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)"
           : "1px solid var(--dashboard-border)",
@@ -892,20 +727,10 @@ function ConnectedAccountRow({
         boxShadow: "0 12px 24px color-mix(in srgb, var(--dashboard-shadow) 72%, transparent)",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          minWidth: 0,
-        }}
+      <div className="flex items-center gap-3.5 min-w-0"
       >
-        <span
+        <span className="w-[42px] h-[42px] rounded-[14px] grid"
           style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            display: "grid",
             placeItems: "center",
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
@@ -915,18 +740,11 @@ function ConnectedAccountRow({
         >
           {account.id === "github" ? <BadgeCheck size={18} /> : <Globe2 size={18} />}
         </span>
-        <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              flexWrap: "wrap",
-            }}
+        <div className="grid gap-1 min-w-0">
+          <div className="inline-flex items-center gap-2.5 flex-wrap"
           >
-            <span
+            <span className="type-body-strong"
               style={{
-                ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
               }}
             >
@@ -938,17 +756,15 @@ function ConnectedAccountRow({
               tone={account.connected ? "success" : "default"}
             />
           </div>
-          <span
+          <span className="type-body-sm"
             style={{
-              ...typography.bodySm,
               color: "var(--dashboard-muted-strong)",
             }}
           >
             {account.subtitle}
           </span>
-          <span
+          <span className="type-caption"
             style={{
-              ...typography.caption,
               color: "var(--dashboard-muted)",
             }}
           >
@@ -1334,17 +1150,15 @@ export function ProfilePageContent() {
   }
 
   return (
-    <section
+    <section className="grid"
       style={{
-        display: "grid",
         gap: "clamp(18px, 2.6vw, 24px)",
       }}
     >
       {feedback ? (
-        <div
+        <div className="rounded-[18px] type-body-sm"
           style={{
             padding: "14px 16px",
-            borderRadius: 18,
             border:
               feedback.tone === "error"
                 ? "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)"
@@ -1357,57 +1171,39 @@ export function ProfilePageContent() {
               feedback.tone === "error"
                 ? "#ffb28d"
                 : "#93ddb0",
-            ...typography.bodySm,
           }}
         >
           {feedback.text}
         </div>
       ) : null}
 
-      <article
+      <article className="grid gap-4.5 rounded-[22px]"
         style={{
-          display: "grid",
-          gap: 18,
           padding: "clamp(20px, 2.8vw, 24px)",
-          borderRadius: 22,
           ...dashboardGlassCardStyle,
         }}
       >
         {showInitialLoadingState ? (
-          <div
-            style={{
-              display: "grid",
-              gap: 18,
-            }}
+          <div className="grid gap-4.5"
           >
-            <div
+            <div className="grid gap-5 items-center"
               style={{
-                display: "grid",
                 gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
-                gap: 20,
-                alignItems: "center",
               }}
             >
-              <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 16,
-                    flexWrap: "wrap",
-                  }}
+              <div className="grid gap-4 min-w-0">
+                <div className="flex items-center gap-4 flex-wrap"
                 >
-                  <div
+                  <div className="w-[88px] h-[88px] rounded-[24px]"
                     style={{
-                      width: 88,
-                      height: 88,
-                      borderRadius: 24,
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
                     }}
                   />
 
-                  <div style={{ display: "grid", gap: 10, minWidth: 0, flex: "1 1 280px" }}>
+                  <div className="grid gap-2.5 min-w-0" style={{
+                    flex: "1 1 280px",
+                  }}>
                     <LoadingBlock width={110} height={12} />
                     <LoadingBlock width="min(280px, 72%)" height={30} radius={12} />
                     <LoadingBlock width="100%" height={14} />
@@ -1416,60 +1212,43 @@ export function ProfilePageContent() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <div className="flex gap-2 flex-wrap">
                   <LoadingBlock width={120} height={38} radius={12} />
                   <LoadingBlock width={92} height={38} radius={12} />
                   <LoadingBlock width={112} height={34} radius={999} />
                 </div>
               </div>
 
-              <div style={{ display: "grid", gap: 12 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 14,
-                    flexWrap: "wrap",
-                  }}
+              <div className="grid gap-3">
+                <div className="flex items-center justify-between gap-3.5 flex-wrap"
                 >
-                  <div style={{ display: "grid", gap: 8, flex: "1 1 180px" }}>
+                  <div className="grid gap-2" style={{
+                    flex: "1 1 180px",
+                  }}>
                     <LoadingBlock width={84} height={12} />
                     <LoadingBlock width={170} height={24} radius={12} />
                     <LoadingBlock width="100%" height={14} />
                     <LoadingBlock width="76%" height={14} />
                   </div>
-                  <div
+                  <div className="w-[126px] h-[126px] rounded-full"
                     style={{
-                      width: 126,
-                      height: 126,
-                      borderRadius: 999,
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
                     }}
                   />
                 </div>
 
-                <div style={{ display: "grid", gap: 8 }}>
+                <div className="grid gap-2">
                   <LoadingBlock width="100%" height={10} radius={999} />
                   <LoadingBlock width={150} height={12} />
                 </div>
               </div>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexWrap: "wrap",
-              }}
+            <div className="flex items-center justify-between gap-2.5 flex-wrap"
             >
-              <p
+              <p className="type-body-sm m-0"
                 style={{
-                  ...typography.bodySm,
-                  margin: 0,
                   color: "var(--dashboard-muted)",
                 }}
               >
@@ -1479,45 +1258,26 @@ export function ProfilePageContent() {
           </div>
         ) : (
           <>
-            <div
+            <div className="grid gap-5 items-center"
               style={{
-                display: "grid",
                 gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
-                gap: 20,
-                alignItems: "center",
               }}
             >
-              <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 16,
-                    flexWrap: "wrap",
-                  }}
+              <div className="grid gap-4 min-w-0">
+                <div className="flex items-center gap-4 flex-wrap"
                 >
-                  <div
-                    style={{
-                      display: "grid",
-                      gap: 12,
-                      justifyItems: "center",
-                    }}
+                  <div className="grid gap-3 justify-items-center"
                   >
-                    <div
+                    <div className="grid w-[88px] h-[88px] rounded-[24px] overflow-hidden"
                       style={{
-                        display: "grid",
                         placeItems: "center",
-                        width: 88,
-                        height: 88,
-                        borderRadius: 24,
                         border: "1px solid color-mix(in srgb, var(--dashboard-accent) 16%, var(--dashboard-border) 84%)",
                         background: dashboardInsetBackground,
-                        overflow: "hidden",
                       }}
                     >
                       <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
                     </div>
-                    <input
+                    <input className="hidden"
                       ref={avatarInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -1526,26 +1286,21 @@ export function ProfilePageContent() {
                         void handleAvatarSelection(selectedFile);
                         event.currentTarget.value = "";
                       }}
-                      style={{ display: "none" }}
                     />
                   </div>
 
-                  <div style={{ display: "grid", gap: 10, minWidth: 0, maxWidth: 560 }}>
-                    <div style={{ display: "grid", gap: 6 }}>
-                      <span
+                  <div className="grid gap-2.5 min-w-0 max-w-[560px]">
+                    <div className="grid gap-1.5">
+                      <span className="type-caption uppercase"
                         style={{
-                          ...typography.caption,
                           color: "var(--dashboard-muted)",
-                          textTransform: "uppercase",
                           letterSpacing: "0.08em",
                         }}
                       >
                         Profile overview
                       </span>
-                      <h2
+                      <h2 className="type-body-strong m-0"
                         style={{
-                          ...typography.bodyStrong,
-                          margin: 0,
                           color: "var(--dashboard-text)",
                           fontSize: "clamp(28px, 3.8vw, 34px)",
                           lineHeight: 1,
@@ -1554,32 +1309,25 @@ export function ProfilePageContent() {
                       >
                         {personal.displayName || "Profile not set"}
                       </h2>
-                      <p
+                      <p className="type-body-sm m-0 max-w-[560px]"
                         style={{
-                          ...typography.bodySm,
-                          margin: 0,
                           color: "var(--dashboard-muted-strong)",
-                          maxWidth: 560,
                         }}
                       >
                         {profileHeadline}
                       </p>
                     </div>
 
-                    <div style={{ display: "grid", gap: 4 }}>
-                      <p
+                    <div className="grid gap-1">
+                      <p className="type-body-sm m-0"
                         style={{
-                          ...typography.bodySm,
-                          margin: 0,
                           color: "var(--dashboard-text)",
                         }}
                       >
                         {personal.email || "No email saved yet"}
                       </p>
-                      <p
+                      <p className="type-body-sm m-0"
                         style={{
-                          ...typography.bodySm,
-                          margin: 0,
                           color: "var(--dashboard-muted)",
                         }}
                       >
@@ -1589,38 +1337,28 @@ export function ProfilePageContent() {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                  }}
+                <div className="flex items-center gap-2 flex-wrap"
                 >
-                  <button
+                  <button className="min-h-[38px] rounded-[12px]"
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={uploadingAvatar || deletingAvatar}
                     style={{
                       ...dashboardSecondaryButtonStyle,
-                      minHeight: 38,
                       padding: "0 14px",
-                      borderRadius: 12,
                       cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
                     }}
                   >
                     {uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
                   </button>
                   {image ? (
-                    <button
+                    <button className="min-h-[38px] rounded-[12px]"
                       type="button"
                       onClick={() => void handleDeleteAvatar()}
                       disabled={uploadingAvatar || deletingAvatar}
                       style={{
                         ...dashboardSecondaryButtonStyle,
-                        minHeight: 38,
                         padding: "0 14px",
-                        borderRadius: 12,
                         border: "1px solid color-mix(in srgb, #ff7a2f 24%, var(--dashboard-border) 76%)",
                         background: "color-mix(in srgb, var(--dashboard-panel) 92%, #ff7a2f 8%)",
                         color: "var(--dashboard-text)",
@@ -1630,12 +1368,10 @@ export function ProfilePageContent() {
                       {deletingAvatar ? "Removing..." : "Remove"}
                     </button>
                   ) : null}
-                  <span
+                  <span className="min-h-[38px] rounded-[12px]"
                     style={{
                       ...dashboardPillStyle,
-                      minHeight: 38,
                       padding: "0 14px",
-                      borderRadius: 12,
                       whiteSpace: "nowrap",
                     }}
                   >
@@ -1645,47 +1381,29 @@ export function ProfilePageContent() {
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gap: 12,
-                  alignSelf: "stretch",
-                }}
+              <div className="grid gap-3 self-stretch"
               >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 14,
-                    flexWrap: "wrap",
-                  }}
+                <div className="flex items-center justify-between gap-3.5 flex-wrap"
                 >
-                  <div style={{ display: "grid", gap: 6, maxWidth: 260 }}>
-                    <span
+                  <div className="grid gap-1.5 max-w-[260px]">
+                    <span className="type-caption uppercase"
                       style={{
-                        ...typography.caption,
                         color: "var(--dashboard-muted)",
-                        textTransform: "uppercase",
                         letterSpacing: "0.08em",
                       }}
                     >
                       Readiness
                     </span>
-                    <h3
+                    <h3 className="type-body-strong m-0"
                       style={{
-                        ...typography.bodyStrong,
-                        margin: 0,
                         color: "var(--dashboard-text)",
                         fontSize: 20,
                       }}
                     >
                       Profile readiness
                     </h3>
-                    <p
+                    <p className="type-body-sm m-0"
                       style={{
-                        ...typography.bodySm,
-                        margin: 0,
                         color: "var(--dashboard-muted-strong)",
                       }}
                     >
@@ -1696,33 +1414,23 @@ export function ProfilePageContent() {
                   <ProfileReadinessRing value={profileStrength} />
                 </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gap: 8,
-                  }}
+                <div className="grid gap-2"
                 >
-                  <div
+                  <div className="h-2.5 rounded-full overflow-hidden"
                     style={{
-                      height: 10,
-                      borderRadius: 999,
-                      overflow: "hidden",
                       background: "color-mix(in srgb, var(--dashboard-panel) 84%, var(--dashboard-border) 16%)",
                     }}
                   >
-                    <div
+                    <div className="h-full rounded-full"
                       style={{
                         width: `${profileStrength}%`,
-                        height: "100%",
-                        borderRadius: 999,
                         background: "linear-gradient(90deg, var(--primary), var(--secondary))",
                         boxShadow: "0 10px 20px rgb(255 106 24 / 0.22)",
                       }}
                     />
                   </div>
-                  <span
+                  <span className="type-caption"
                     style={{
-                      ...typography.caption,
                       color: "var(--dashboard-muted)",
                     }}
                   >
@@ -1732,29 +1440,14 @@ export function ProfilePageContent() {
               </div>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                flexWrap: "wrap",
-              }}
+            <div className="flex items-center justify-between gap-2.5 flex-wrap"
             >
-              <div
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
+              <div className="flex gap-2 flex-wrap"
               >
                 {loadingProfile ? (
-                  <p
+                  <p className="type-body-sm m-0 self-center"
                     style={{
-                      ...typography.bodySm,
-                      margin: 0,
                       color: "var(--dashboard-muted)",
-                      alignSelf: "center",
                     }}
                   >
                     Refreshing saved profile...
@@ -1762,12 +1455,7 @@ export function ProfilePageContent() {
                 ) : null}
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
+              <div className="flex gap-2 flex-wrap"
               >
                 {[
                   ["#profile-personal", "Personal info"],
@@ -1792,23 +1480,19 @@ export function ProfilePageContent() {
       </article>
 
       {showInitialLoadingState ? (
-        <div
+        <div className="grid"
           style={{
-            display: "grid",
             gap: "clamp(18px, 2.5vw, 24px)",
           }}
         >
-          <div
+          <div className="rounded-[22px]"
             style={{
               padding: "clamp(20px, 2.8vw, 24px)",
-              borderRadius: 22,
               ...dashboardGlassCardStyle,
             }}
           >
-            <p
+            <p className="type-body-sm m-0"
               style={{
-                ...typography.bodySm,
-                margin: 0,
                 color: "var(--dashboard-muted)",
               }}
             >
@@ -1817,19 +1501,14 @@ export function ProfilePageContent() {
           </div>
         </div>
       ) : (
-        <div
+        <div className="flex flex-wrap items-start"
           style={{
-            display: "flex",
-            flexWrap: "wrap",
             gap: "clamp(18px, 2.5vw, 24px)",
-            alignItems: "flex-start",
           }}
         >
-          <div
+          <div className="min-w-0 grid"
             style={{
               flex: "1 1 760px",
-              minWidth: 0,
-              display: "grid",
               gap: "clamp(18px, 2.4vw, 22px)",
             }}
           >
@@ -1848,11 +1527,9 @@ export function ProfilePageContent() {
                 />
               }
             >
-              <div
+              <div className="grid gap-4"
                 style={{
-                  display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                  gap: 16,
                 }}
               >
                 <Field label="First name">
@@ -1920,11 +1597,9 @@ export function ProfilePageContent() {
                 />
               }
             >
-              <div
+              <div className="grid gap-4"
                 style={{
-                  display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                  gap: 16,
                 }}
               >
                 <Field label="City">
@@ -1970,7 +1645,7 @@ export function ProfilePageContent() {
               title="Connected accounts"
               description="These provider cards reflect live repository access status from the backend."
             >
-              <div style={{ display: "grid", gap: 12 }}>
+              <div className="grid gap-3">
                 {accounts.map((account) => (
                   <ConnectedAccountRow
                     key={account.id}
@@ -1991,29 +1666,18 @@ export function ProfilePageContent() {
               description="Deactivate your account now, keep it recoverable for 30 days, and let permanent deletion happen automatically after the grace period."
               tone="warning"
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 16,
-                  flexWrap: "wrap",
-                }}
+              <div className="flex items-center justify-between gap-4 flex-wrap"
               >
-                <div style={{ display: "grid", gap: 6, maxWidth: 560 }}>
-                  <p
+                <div className="grid gap-1.5 max-w-[560px]">
+                  <p className="type-body-strong m-0"
                     style={{
-                      ...typography.bodyStrong,
-                      margin: 0,
                       color: "var(--dashboard-text)",
                     }}
                   >
                     Session and account controls
                   </p>
-                  <p
+                  <p className="type-body-sm m-0"
                     style={{
-                      ...typography.bodySm,
-                      margin: 0,
                       color: "var(--dashboard-muted)",
                     }}
                   >
@@ -2021,31 +1685,22 @@ export function ProfilePageContent() {
                   </p>
                 </div>
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    flexWrap: "wrap",
-                  }}
+                <div className="flex items-center gap-2.5 flex-wrap"
                 >
-                  <button
+                  <button className="min-h-10 rounded-[14px] type-button"
                     type="button"
                     onClick={handleDeleteAccount}
                     disabled={deletingAccount || activeProviderAction !== null}
                     style={{
-                      minHeight: 40,
                       padding: "0 15px",
-                      borderRadius: 14,
                       border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
                       color: deletingAccount ? "var(--dashboard-muted)" : "#ffb28d",
                       cursor: deletingAccount ? "wait" : "pointer",
                       opacity: deletingAccount ? 0.7 : 1,
-                      ...typography.button,
                     }}
                   >
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span className="inline-flex items-center gap-2">
                       <Trash2 size={15} />
                       Deactivate account
                     </span>
@@ -2056,15 +1711,10 @@ export function ProfilePageContent() {
             </SectionCard>
           </div>
 
-          <aside
+          <aside className="min-w-[min(100%,300px)] grid self-start sticky top-[92px]"
             style={{
               flex: "0 1 320px",
-              minWidth: "min(100%, 300px)",
-              display: "grid",
               gap: "clamp(18px, 2.4vw, 22px)",
-              alignSelf: "start",
-              position: "sticky",
-              top: 92,
             }}
           >
             <SectionCard
@@ -2074,11 +1724,9 @@ export function ProfilePageContent() {
               title="Snapshot"
               description="A quick read on identity, preferences, and workspace readiness."
             >
-              <div
+              <div className="grid gap-3"
                 style={{
-                  display: "grid",
                   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                  gap: 12,
                 }}
               >
                 <StatTile label="Profile" value={`${profileStrength}%`} />
@@ -2087,7 +1735,7 @@ export function ProfilePageContent() {
                 <StatTile label="Avatar" value={image ? "Set" : "Auto"} />
               </div>
 
-              <div style={{ display: "grid", gap: 10 }}>
+              <div className="grid gap-2.5">
                 {overviewRows.map(([label, value]) => (
                   <OverviewRow key={label} label={label} value={value} />
                 ))}
@@ -2101,7 +1749,7 @@ export function ProfilePageContent() {
               title="What this profile says right now"
               description="Small live signals pulled from the actual profile, auth, and provider state."
             >
-              <div style={{ display: "grid", gap: 18 }}>
+              <div className="grid gap-4.5">
                 {readinessItems.map((item) => (
                   <ActivityRow
                     key={item.title}
@@ -2119,12 +1767,7 @@ export function ProfilePageContent() {
               title="Identity tags"
               description="A few small visual anchors instead of a busy badge wall."
             >
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 10,
-                }}
+              <div className="flex flex-wrap gap-2.5"
               >
                 {identityTags.map((tag) => (
                   <SoftPill
@@ -2141,54 +1784,40 @@ export function ProfilePageContent() {
       )}
 
       {deleteDialogOpen ? (
-        <div
+        <div className="fixed inset-0 z-[120] grid p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-delete-dialog-title"
           style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 120,
-            display: "grid",
             placeItems: "center",
-            padding: 20,
             background: "color-mix(in srgb, #080808 72%, transparent)",
             backdropFilter: "blur(8px)",
           }}
         >
-          <div
+          <div className="w-[min(100%,460px)] grid gap-4 rounded-[24px]"
             style={{
-              width: "min(100%, 460px)",
-              display: "grid",
-              gap: 16,
               padding: "22px 22px 20px",
-              borderRadius: 24,
               ...dashboardGlassCardStyle,
             }}
           >
-            <div style={{ display: "grid", gap: 10 }}>
-              <span
+            <div className="grid gap-2.5">
+              <span className="type-eyebrow"
                 style={{
-                  ...typography.eyebrow,
                   color: "#ffb28d",
                 }}
               >
                 Account Lifecycle
               </span>
-              <h3
+              <h3 className="type-card-title m-0"
                 id="profile-delete-dialog-title"
                 style={{
-                  ...typography.cardTitle,
-                  margin: 0,
                   color: "var(--dashboard-text)",
                 }}
               >
                 {requiresReauth ? "Sign in again to deactivate account" : "Deactivate account"}
               </h3>
-              <p
+              <p className="type-body-sm m-0"
                 style={{
-                  ...typography.bodySm,
-                  margin: 0,
                   color: "var(--dashboard-muted)",
                 }}
               >
@@ -2199,27 +1828,19 @@ export function ProfilePageContent() {
             </div>
 
             {deleteDialogError ? (
-              <div
+              <div className="rounded-[16px] type-body-sm"
                 style={{
                   padding: "12px 14px",
-                  borderRadius: 16,
                   border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
                   color: "#ffb28d",
-                  ...typography.bodySm,
                 }}
               >
                 {deleteDialogError}
               </div>
             ) : null}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                flexWrap: "wrap",
-              }}
+            <div className="flex justify-end gap-2.5 flex-wrap"
             >
               <button
                 type="button"

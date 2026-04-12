@@ -2,7 +2,6 @@ import { ArrowUpRight, Clock3 } from "lucide-react";
 import Link from "next/link";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import type { ProjectDeployment } from "@/data/deployments/deployment-types";
-import { fontWeights, typography } from "@/styles/typography";
 
 export function ProjectVersionRow({
   deployment,
@@ -18,7 +17,7 @@ export function ProjectVersionRow({
   const deploymentStatus = getStatusPalette(deployment.status);
 
   return (
-    <Link
+    <Link className="no-underline"
       href={`/deployments/${deployment.id}`}
       style={{
         display: compact ? "flex" : "grid",
@@ -37,76 +36,50 @@ export function ProjectVersionRow({
           ? "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)"
           : "var(--dashboard-panel)",
         color: "inherit",
-        textDecoration: "none",
       }}
     >
-      <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
+      <div className="grid gap-1.5 min-w-0">
+        <div className="flex items-center gap-2.5 flex-wrap"
         >
-          <strong
+          <strong className="type-body-strong"
             style={{
-              ...typography.bodyStrong,
               color: "var(--dashboard-text)",
               fontSize: compact ? 14 : 16,
             }}
           >
             {versionLabel}
           </strong>
-          <span
+          <span className="min-h-6 rounded-full flex items-center justify-center type-caption weight-bold text-center"
             style={{
-              minHeight: 24,
               padding: "0 8px",
-              borderRadius: 999,
               border: `1px solid ${deploymentStatus.border}`,
               background: deploymentStatus.background,
               color: deploymentStatus.text,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               width: "fit-content",
-              ...typography.caption,
-              fontWeight: fontWeights.bold,
               lineHeight: 1,
-              textAlign: "center",
             }}
           >
             {deploymentStatus.label}
           </span>
           {isCurrent ? (
-            <span
+            <span className="min-h-6 rounded-full flex items-center justify-center type-caption weight-bold text-center"
               style={{
-                minHeight: 24,
                 padding: "0 8px",
-                borderRadius: 999,
                 background: "color-mix(in srgb, #2670ff 14%, transparent)",
                 border: "1px solid color-mix(in srgb, #2670ff 34%, var(--dashboard-border) 66%)",
                 color: "#7fb8ff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 width: "fit-content",
-                ...typography.caption,
-                fontWeight: fontWeights.bold,
                 lineHeight: 1,
-                textAlign: "center",
               }}
             >
               Current
             </span>
           ) : null}
         </div>
-        <span
+        <span className="type-body-sm overflow-hidden"
           style={{
-            ...typography.bodySm,
             color: "var(--dashboard-muted)",
             whiteSpace: "nowrap",
-            overflow: "hidden",
             textOverflow: "ellipsis",
           }}
         >
@@ -117,20 +90,13 @@ export function ProjectVersionRow({
       </div>
 
       {compact ? (
-        <div
+        <div className="flex items-center gap-3"
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
             flexShrink: 0,
           }}
         >
-          <span
+          <span className="inline-flex items-center gap-2 type-body-sm"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              ...typography.bodySm,
               color: "var(--dashboard-muted)",
             }}
           >
@@ -141,30 +107,17 @@ export function ProjectVersionRow({
         </div>
       ) : (
         <>
-          <div
-            style={{
-              display: "grid",
-              gap: 6,
-              minWidth: 0,
-            }}
+          <div className="grid gap-1.5 min-w-0"
           >
-            <span
+            <span className="inline-flex items-center gap-2 type-body-sm"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                ...typography.bodySm,
                 color: "var(--dashboard-text)",
               }}
             >
               {deployment.environment}
             </span>
-            <span
+            <span className="inline-flex items-center gap-2 type-body-sm"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                ...typography.bodySm,
                 color: "var(--dashboard-muted)",
               }}
             >
@@ -173,30 +126,21 @@ export function ProjectVersionRow({
             </span>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gap: 6,
-              minWidth: 0,
-            }}
+          <div className="grid gap-1.5 min-w-0"
           >
-            <span
+            <span className="type-body-sm overflow-hidden"
               style={{
-                ...typography.bodySm,
                 color: "var(--dashboard-text)",
                 whiteSpace: "nowrap",
-                overflow: "hidden",
                 textOverflow: "ellipsis",
               }}
             >
               {deployment.branch}
             </span>
-            <span
+            <span className="type-body-sm overflow-hidden"
               style={{
-                ...typography.bodySm,
                 color: "var(--dashboard-muted)",
                 whiteSpace: "nowrap",
-                overflow: "hidden",
                 textOverflow: "ellipsis",
               }}
             >
@@ -204,12 +148,8 @@ export function ProjectVersionRow({
             </span>
           </div>
 
-          <span
+          <span className="inline-flex items-center gap-2 type-body-sm"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              ...typography.bodySm,
               color: "var(--dashboard-muted)",
               flexShrink: 0,
             }}

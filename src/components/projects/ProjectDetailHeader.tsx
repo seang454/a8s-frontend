@@ -2,7 +2,6 @@ import { ChevronDown, CircleEllipsis } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { typography } from "@/styles/typography";
 
 export function ProjectDetailHeader({
   projectId,
@@ -12,51 +11,31 @@ export function ProjectDetailHeader({
   projectName: string;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-        flexWrap: "wrap",
-      }}
+    <div className="flex items-center justify-between gap-4 flex-wrap"
     >
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 12,
-          minWidth: 0,
-        }}
+      <div className="inline-flex items-center gap-3 min-w-0"
       >
-        <span
+        <span className="w-6 h-4 grid"
           style={{
-            width: 24,
-            height: 16,
-            display: "grid",
             placeItems: "center",
             flexShrink: 0,
           }}
         >
-          <Image
+          <Image className="object-contain"
             src={getPublicAssetUrl("/logo/Logo.svg")}
             alt="A8S"
             width={24}
             height={16}
             sizes="24px"
-            style={{ objectFit: "contain" }}
           />
         </span>
-        <Link
+        <Link className="type-body-strong overflow-hidden no-underline"
           href="/dashboard"
           style={{
-            ...typography.bodyStrong,
             color: "var(--dashboard-text)",
             fontSize: 16,
             whiteSpace: "nowrap",
-            overflow: "hidden",
             textOverflow: "ellipsis",
-            textDecoration: "none",
           }}
         >
           {projectName}
@@ -64,35 +43,23 @@ export function ProjectDetailHeader({
         <ChevronDown size={16} color="var(--dashboard-muted)" />
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center gap-3 flex-wrap"
       >
-        <span
+        <span className="type-body-strong"
           style={{
-            ...typography.bodyStrong,
             color: "var(--dashboard-text)",
             fontSize: 16,
           }}
         >
           Overview
         </span>
-        <Link
+        <Link className="w-11 h-11 rounded-[12px] grid no-underline"
           href={`/project/${projectId}/deployments`}
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
-            display: "grid",
             placeItems: "center",
             color: "var(--dashboard-text)",
-            textDecoration: "none",
           }}
         >
           <CircleEllipsis size={18} />

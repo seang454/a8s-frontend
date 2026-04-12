@@ -8,8 +8,7 @@ import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
 import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { brandColors, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { AboutHeroMemberCard } from "./AboutHeroMemberCard";
 import { AboutHeroSpotlightPanel } from "./AboutHeroSpotlightPanel";
 import { AboutHeroStyles } from "./AboutHeroStyles";
@@ -255,29 +254,20 @@ export function AboutHero() {
   }, [hasVisibleSpotlight, isMobile, isTablet]);
 
   return (
-    <section
+    <section className="relative overflow-hidden w-screen ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)]"
       ref={sectionRef}
-      style={{
-        position: "relative",
-        overflow: "hidden",
-        width: "100vw",
-        marginLeft: "calc(50% - 50vw)",
-        marginRight: "calc(50% - 50vw)",
-      }}
     >
       <AboutHeroStyles />
 
-      <div
+      <div className="relative"
         style={{
-          position: "relative",
           paddingBottom: isPhone ? 34 : isMobile ? 42 : isTablet ? 50 : 58,
           paddingInline: isPhone ? 14 : isMobile ? 20 : isTablet ? 32 : 48,
         }}
       >
-        <div
+        <div className="absolute pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             top: -86,
             left: "50%",
             transform: "translateX(-50%)",
@@ -285,45 +275,35 @@ export function AboutHero() {
             height: isMobile ? 260 : 420,
             background: `radial-gradient(ellipse at center, ${withBrandOpacity("primary", 0.13)} 0%, transparent 70%)`,
             filter: "blur(30px)",
-            pointerEvents: "none",
           }}
         />
-        <div
+        <div className="absolute pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             left: -92,
             bottom: isMobile ? 22 : 42,
             width: isMobile ? 200 : 360,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.11)} 0%, transparent 72%)`,
             filter: "blur(34px)",
-            pointerEvents: "none",
           }}
         />
-        <div
+        <div className="absolute pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             right: -84,
             top: isMobile ? 84 : 110,
             width: isMobile ? 200 : 340,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, transparent 74%)`,
             filter: "blur(36px)",
-            pointerEvents: "none",
           }}
         />
-        <div
+        <div className="absolute left-0 right-0 h-px pointer-events-none"
           aria-hidden="true"
           style={{
-            position: "absolute",
             top: isMobile ? 74 : 96,
-            left: 0,
-            right: 0,
-            height: 1,
             background: `linear-gradient(90deg, transparent 0%, ${withThemeOpacity("text", 0.08)} 18%, ${withThemeOpacity("text", 0.08)} 82%, transparent 100%)`,
-            pointerEvents: "none",
           }}
         />
 
@@ -333,13 +313,9 @@ export function AboutHero() {
             ["--about-reveal-delay" as string]: "40ms",
           }}
         >
-          <div
+          <div className="relative z-[1] mx-auto text-center"
             style={{
-              position: "relative",
-              zIndex: 1,
               maxWidth: isCompactTablet ? 660 : isTablet ? 720 : 860,
-              margin: "0 auto",
-              textAlign: "center",
               filter: hasVisibleSpotlight ? "blur(10px)" : "none",
               opacity: hasVisibleSpotlight ? 0.26 : 1,
               transform: hasVisibleSpotlight ? "scale(0.99)" : "scale(1)",
@@ -349,37 +325,27 @@ export function AboutHero() {
             }}
           >
             <div
-              className="about-editorial-badge"
+              className="about-editorial-badge inline-flex items-center gap-[9px] text-primary"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 9,
                 padding: "8px 16px 8px 12px",
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                 background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
                 marginBottom: isMobile ? 24 : 28,
-                color: brandColors.primary,
               }}
             >
-              <span
+              <span className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
                   background: brandColors.primary,
                   boxShadow: `0 0 0 4px ${withBrandOpacity("primary", 0.16)}`,
                   flexShrink: 0,
                 }}
               />
               <Users size={14} />
-              <span
+              <span className="type-caption weight-semibold uppercase"
                 style={{
-                  ...typography.caption,
-                  fontWeight: fontWeights.semibold,
                   letterSpacing: "0.1em",
-                  textTransform: "uppercase",
                   fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 }}
               >
@@ -387,12 +353,9 @@ export function AboutHero() {
               </span>
             </div>
 
-            <h1
+            <h1 className="m-0 text-content weight-black"
               style={{
-                margin: 0,
-                color: themeColors.text,
                 fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                fontWeight: fontWeights.black,
                 lineHeight: isKhmer ? 1.14 : 0.98,
                 letterSpacing: isKhmer ? "-0.02em" : "-0.06em",
                 paddingTop: isKhmer ? "0.1em" : "0.02em",
@@ -417,11 +380,9 @@ export function AboutHero() {
                 <LocalizedText text={about.hero.titleLead} />
               </span>
               <span
-                className="about-editorial-title-word"
+                className="about-editorial-title-word inline-flex justify-center"
                 style={{
                   animationDelay: "0.32s",
-                  display: "inline-flex",
-                  justifyContent: "center",
                   marginLeft: "0.22em",
                   minWidth: isPhone ? "1.78em" : isMobile ? "1.9em" : "2.02em",
                   paddingInline: isPhone ? "0.02em" : "0.04em",
@@ -440,12 +401,10 @@ export function AboutHero() {
             </h1>
 
             <p
-              className="about-editorial-sub"
+              className="about-editorial-sub text-muted type-body"
               style={{
                 margin: isPhone ? "16px auto 0" : isMobile ? "18px auto 0" : "22px auto 0",
                 maxWidth: isPhone ? 360 : 520,
-                color: themeColors.textMuted,
-                ...typography.body,
                 fontSize: isPhone ? 14 : isMobile ? 15 : 17,
                 lineHeight: 1.7,
                 animationDelay: "0.46s",
@@ -455,41 +414,32 @@ export function AboutHero() {
             </p>
 
             <div
-              className="about-editorial-count"
+              className="about-editorial-count inline-flex items-center gap-3 text-muted"
               style={{
                 marginTop: isMobile ? 24 : 28,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 12,
-                color: themeColors.textMuted,
                 animationDelay: "0.56s",
               }}
             >
-              <span
+              <span className="h-px"
                 aria-hidden="true"
                 style={{
                   width: isMobile ? 36 : 48,
-                  height: 1,
                   background: withThemeOpacity("text", 0.14),
                 }}
               />
-              <span
+              <span className="type-caption weight-semibold uppercase"
                 style={{
-                  ...typography.caption,
-                  fontWeight: fontWeights.semibold,
                   letterSpacing: "0.12em",
-                  textTransform: "uppercase",
                   fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 }}
               >
                 <span lang="en">{total}</span>{" "}
                 <LocalizedText text={about.hero.membersLabel} />
               </span>
-              <span
+              <span className="h-px"
                 aria-hidden="true"
                 style={{
                   width: isMobile ? 36 : 48,
-                  height: 1,
                   background: withThemeOpacity("text", 0.14),
                 }}
               />
@@ -503,12 +453,9 @@ export function AboutHero() {
             ["--about-reveal-delay" as string]: "180ms",
           }}
         >
-          <div
+          <div className="relative z-[1] w-full"
             style={{
-              position: "relative",
-              zIndex: 1,
               marginTop: isPhone ? 30 : isMobile ? 38 : isCompactTablet ? 48 : 58,
-              width: "100%",
               marginInline: "auto",
               maxWidth: isCompactTablet ? 960 : isCompactDesktop ? 1480 : 1680,
               paddingInline: isPhone ? 2 : isMobile ? 0 : isCompactTablet ? 4 : isCompactDesktop ? 12 : 0,
@@ -522,11 +469,9 @@ export function AboutHero() {
           >
             <div
               ref={stripRef}
-              className="about-editorial-strip"
+              className="about-editorial-strip flex items-end"
               style={{
-                display: "flex",
                 gap: isPhone ? 6 : isMobile ? 8 : 10,
-                alignItems: "flex-end",
                 justifyContent: isTablet ? "flex-start" : "center",
                 overflowX: isTablet ? "auto" : "visible",
                 paddingInline: isTablet ? (isPhone ? 4 : isMobile ? 8 : 12) : 0,
@@ -556,39 +501,22 @@ export function AboutHero() {
               <>
             <button
               type="button"
-              className={
-                isSpotlightClosing
+              className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-backdrop is-exiting"
-                  : "about-editorial-spotlight-backdrop"
-              }
+                  : "about-editorial-spotlight-backdrop"} fixed inset-0 z-[20] p-0 m-0 cursor-pointer`}
               aria-label={about.hero.closeMemberSpotlightLabel}
               onClick={requestCloseSpotlight}
               style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 20,
                 border: 0,
-                padding: 0,
-                margin: 0,
-                cursor: "pointer",
               }}
             />
             <div
               ref={spotlightRef}
-              className={
-                isSpotlightClosing
+              className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-wrap is-exiting"
-                  : "about-editorial-spotlight-wrap"
-              }
+                  : "about-editorial-spotlight-wrap"} fixed inset-0 z-[21] flex items-center justify-center overflow-auto`}
               style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 21,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
                 padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
-                overflow: "auto",
               }}
             >
               <div

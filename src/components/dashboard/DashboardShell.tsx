@@ -154,16 +154,12 @@ function DashboardAvatar({
   const initials = getInitials(name) || "A8";
 
   return (
-    <div
+    <div className="relative rounded-full overflow-hidden grid"
       style={{
         width: avatarSize,
         height: avatarSize,
         minWidth: avatarSize,
         minHeight: avatarSize,
-        position: "relative",
-        borderRadius: 999,
-        overflow: "hidden",
-        display: "grid",
         placeItems: "center",
         color: "#fff7ed",
         backgroundImage: image
@@ -175,10 +171,8 @@ function DashboardAvatar({
       }}
     >
       {image ? null : (
-        <span
+        <span className="type-body-strong weight-extrabold"
           style={{
-            ...typography.bodyStrong,
-            fontWeight: fontWeights.extrabold,
             letterSpacing: "0.06em",
             fontSize: size === "md" ? 14 : 12,
           }}
@@ -489,83 +483,66 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   } as CSSProperties;
 
   return (
-    <div
+    <div className="grid w-full overflow-hidden"
       style={{
         ...shellVars,
         height: "100dvh",
-        display: "grid",
         gridTemplateColumns:
           isProjectCreationFlow || isMobile
             ? "minmax(0, 1fr)"
             : `${sidebarWidth}px minmax(0, 1fr)`,
-        width: "100%",
         background: palette.page,
         color: palette.text,
         colorScheme: theme,
-        overflow: "hidden",
         transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
       {!isProjectCreationFlow ? (
-        <aside
+        <aside className="self-start grid box-border z-[2]"
           style={{
             position: isMobile ? "relative" : "sticky",
             top: isMobile ? "auto" : 0,
-            alignSelf: "start",
             height: isMobile ? "auto" : "100dvh",
             padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
-            display: "grid",
             gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
             gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
             background: palette.sidebar,
             borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
             borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
-            boxSizing: "border-box",
             boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
-            zIndex: 2,
             transition:
               "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
           }}
         >
-        <div
+        <div className="relative flex items-center gap-2.5"
           style={{
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
             justifyContent: isCompactSidebar ? "center" : "flex-start",
-            gap: 10,
             minHeight: isCompactSidebar ? 40 : isMobile ? 44 : 48,
             paddingRight: isMobile ? 40 : 0,
             transition: "min-height 240ms ease, justify-content 240ms ease",
           }}
         >
           {isProjectScoped ? (
-            <Link
+            <Link className="inline-flex items-center no-underline rounded-[12px]"
               href="/dashboard"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
                 justifyContent: isCompactSidebar ? "center" : "flex-start",
                 gap: showBrandText ? 10 : 0,
-                textDecoration: "none",
                 transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
                 opacity: brandHovered ? 0.92 : 1,
                 transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
                 color: palette.text,
                 minHeight: isCompactSidebar ? 40 : 42,
                 padding: isCompactSidebar ? 0 : "0 10px 0 2px",
-                borderRadius: 12,
               }}
               onMouseEnter={() => setBrandHovered(true)}
               onMouseLeave={() => setBrandHovered(false)}
             >
               <ChevronLeft size={showBrandText ? 20 : 18} strokeWidth={2.2} />
               {showBrandText ? (
-                <span
+                <span className="type-body-strong weight-semibold"
                   style={{
-                    ...typography.bodyStrong,
                     color: palette.text,
-                    fontWeight: fontWeights.semibold,
                     fontSize: isMobile ? 18 : 16,
                     lineHeight: 1,
                     whiteSpace: "nowrap",
@@ -576,14 +553,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               ) : null}
             </Link>
           ) : (
-            <Link
+            <Link className="inline-flex items-center no-underline"
               href="/home"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
                 justifyContent: isCompactSidebar ? "center" : "flex-start",
                 gap: showBrandText ? 12 : 0,
-                textDecoration: "none",
                 transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
                 opacity: brandHovered ? 0.92 : 1,
                 transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
@@ -591,7 +565,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               onMouseEnter={() => setBrandHovered(true)}
               onMouseLeave={() => setBrandHovered(false)}
             >
-              <Image
+              <Image className="block h-auto object-contain"
                 src={getPublicAssetUrl("/logo/Logo.svg")}
                 alt="A8S logo"
                 width={isCompactSidebar ? 52 : 76}
@@ -599,18 +573,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 sizes={isCompactSidebar ? "52px" : "76px"}
                 priority
                 unoptimized
-                style={{
-                  display: "block",
-                  height: "auto",
-                  objectFit: "contain",
-                }}
               />
               {showBrandText ? (
-                <span
+                <span className="type-body-strong weight-bold"
                   style={{
-                    ...typography.bodyStrong,
                     color: palette.accent,
-                    fontWeight: fontWeights.bold,
                     fontSize: isMobile ? 23 : 19,
                     lineHeight: 1,
                     letterSpacing: "0.01em",
@@ -622,26 +589,20 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               ) : null}
             </Link>
           )}
-            <button
+            <button className="absolute rounded-[8px] inline-flex items-center justify-center cursor-pointer"
               type="button"
               aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}
               onClick={() => dispatch(toggleSidebarCollapsed())}
               onMouseEnter={() => setToggleHovered(true)}
               onMouseLeave={() => setToggleHovered(false)}
             style={{
-              position: "absolute",
               top: isMobile ? 12 : isCompactSidebar ? 11 : 18,
               right: isMobile ? 0 : isCompactSidebar ? -22 : -31,
               width: isMobile ? 28 : 22,
               height: isMobile ? 28 : 22,
               border: `1px solid ${palette.border}`,
-              borderRadius: 8,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
               background: toggleHovered ? palette.panelSoft : palette.panel,
               color: toggleHovered ? palette.text : palette.mutedStrong,
-              cursor: "pointer",
               boxShadow: `0 6px 14px ${palette.shadow}`,
               transform: toggleHovered ? "scale(1.05)" : "scale(1)",
               transition:
@@ -660,12 +621,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </div>
 
         {isProjectScoped && currentProject ? (
-          <div
+          <div className="grid gap-2 rounded-[18px]"
             style={{
-              display: "grid",
-              gap: 8,
               padding: showSidebarLabels ? "10px 12px" : "10px 0",
-              borderRadius: 18,
               border: `1px solid ${palette.borderSoft}`,
               background:
                 theme === "dark"
@@ -674,50 +632,40 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               justifyItems: showSidebarLabels ? "stretch" : "center",
             }}
           >
-            <div
+            <div className="inline-flex items-center min-w-0"
               style={{
-                display: "inline-flex",
-                alignItems: "center",
                 justifyContent: showSidebarLabels ? "flex-start" : "center",
                 gap: showSidebarLabels ? 10 : 0,
-                minWidth: 0,
               }}
             >
-              <span
+              <span className="w-6 h-4 grid"
                 style={{
-                  width: 24,
-                  height: 16,
-                  display: "grid",
                   placeItems: "center",
                   flexShrink: 0,
                 }}
               >
-                <Image
+                <Image className="object-contain"
                   src={getPublicAssetUrl("/logo/Logo.svg")}
                   alt="Project logo"
                   width={24}
                   height={16}
                   sizes="24px"
-                  style={{ objectFit: "contain" }}
                 />
               </span>
               {showSidebarLabels ? (
-                <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <span
+                <div className="grid gap-0.5 min-w-0">
+                  <span className="type-body-strong overflow-hidden"
                     style={{
-                      ...typography.bodyStrong,
                       color: palette.text,
                       whiteSpace: "nowrap",
-                      overflow: "hidden",
                       textOverflow: "ellipsis",
                       fontSize: 14,
                     }}
                   >
                     {currentProject.name}
                   </span>
-                  <span
+                  <span className="type-body-sm"
                     style={{
-                      ...typography.bodySm,
                       color: palette.muted,
                     }}
                   >
@@ -730,63 +678,51 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ) : null}
 
         {showSidebarSearch ? (
-          <div
+          <div className="grid gap-1.5"
             style={{
-              display: "grid",
-              gap: 6,
               paddingBottom: showSidebarLabels ? 8 : 4,
             }}
           >
             {showSidebarLabels ? (
-              <p
+              <p className="type-caption m-0 uppercase pl-2.5"
                 style={{
-                  ...typography.caption,
-                  margin: 0,
                   color: palette.muted,
-                  textTransform: "uppercase",
                   letterSpacing: "0.08em",
                   fontSize: 10,
                   lineHeight: 1.2,
-                  paddingLeft: 10,
                 }}
               >
                 Search
               </p>
             ) : null}
-            <label
+            <label className="rounded-[12px] flex items-center box-border"
               style={{
                 minHeight: isCompactSidebar ? 40 : 42,
                 minWidth: isCompactSidebar ? 42 : undefined,
                 width: isCompactSidebar ? 46 : "100%",
                 padding: isCompactSidebar ? 0 : "0 12px",
-                borderRadius: 12,
                 border: `1px solid ${searchFocused ? palette.accent : palette.border}`,
                 background: palette.panel,
-                display: "flex",
-                alignItems: "center",
                 justifyContent: isCompactSidebar ? "center" : "flex-start",
                 justifySelf: isCompactSidebar ? "center" : "stretch",
                 gap: isCompactSidebar ? 0 : 10,
                 boxShadow: searchFocused ? `0 0 0 4px ${palette.accentSoft}` : "none",
                 transition: "border-color 180ms ease, box-shadow 180ms ease",
-                boxSizing: "border-box",
               }}
             >
               <Search size={16} color={palette.text} />
               {showSidebarLabels ? (
-                <input
+                <input className="w-full type-body-sm"
                   type="text"
                   placeholder="Search workspace"
                   aria-label="Search workspace"
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setSearchFocused(false)}
                   style={{
-                    width: "100%",
                     border: "none",
                     outline: "none",
                     background: "transparent",
                     color: palette.text,
-                    ...typography.bodySm,
                     fontSize: 13,
                   }}
                 />
@@ -796,38 +732,22 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ) : null}
 
         {showSidebarSections ? (
-          <nav
+          <nav className="grid gap-3 content-start min-h-0 overflow-hidden"
             aria-label="Dashboard sections"
-            style={{
-              display: "grid",
-              gap: 12,
-              alignContent: "start",
-              minHeight: 0,
-              overflow: "hidden",
-            }}
           >
             {navigationGroups.map((group) => (
-              <div
+              <div className="grid gap-1.5"
                 key={group.section}
-                style={{
-                  display: "grid",
-                  gap: 6,
-                }}
               >
                 {showSidebarLabels ? (
-                  <div
+                  <div className="grid pl-2.5"
                     style={{
-                      display: "grid",
                       gap: group.section === "Workspace" ? 4 : 0,
-                      paddingLeft: 10,
                     }}
                   >
-                    <p
+                    <p className="type-caption m-0 uppercase"
                       style={{
-                        ...typography.caption,
-                        margin: 0,
                         color: palette.muted,
-                        textTransform: "uppercase",
                         letterSpacing: "0.08em",
                         fontSize: 10,
                         lineHeight: 1.2,
@@ -836,27 +756,20 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       {group.section}
                     </p>
                     {group.section === "Workspace" ? (
-                      <p
+                      <p className="type-body-sm m-0 pl-px"
                         style={{
-                          ...typography.bodySm,
-                          margin: 0,
-                      color: palette.mutedStrong,
-                      fontSize: 12,
-                      lineHeight: 1.35,
-                      letterSpacing: 0,
-                      paddingLeft: 1,
-                    }}
+                          color: palette.mutedStrong,
+                          fontSize: 12,
+                          lineHeight: 1.35,
+                          letterSpacing: 0,
+                        }}
                   >
                     {workspaceName}
                       </p>
                     ) : null}
                   </div>
                 ) : null}
-                <div
-                  style={{
-                    display: "grid",
-                    gap: 2,
-                  }}
+                <div className="grid gap-0.5"
                 >
                   {group.items.map((item) => {
                     const Icon = item.icon;
@@ -902,32 +815,24 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ) : null}
 
         {showSidebarSections ? (
-          <div
+          <div className="grid gap-2"
             style={{
-              display: "grid",
-              gap: 8,
               marginTop: showSidebarLabels ? 18 : 12,
               paddingTop: showSidebarLabels ? 16 : 12,
               borderTop: `1px solid ${palette.borderSoft}`,
             }}
           >
-            <div
+            <div className="relative"
               ref={accountMenuRef}
-              style={{
-                position: "relative",
-              }}
             >
-              <div
+              <div className="grid items-center rounded-[18px]"
                 style={{
-                  display: "grid",
                   gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr) auto",
-                  alignItems: "center",
                   justifyItems: isCompactSidebar ? "center" : "stretch",
                   gap: isCompactSidebar ? 10 : 12,
                   padding: isCompactSidebar ? "12px 0 12px" : "12px 12px",
                   width: isCompactSidebar ? 56 : "100%",
                   marginInline: isCompactSidebar ? "auto" : undefined,
-                  borderRadius: 18,
                   border: `1px solid ${
                     profileHover || accountMenuOpen ? palette.accent : palette.borderSoft
                   }`,
@@ -953,19 +858,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 />
 
                 {showSidebarLabels ? (
-                  <div
-                    style={{
-                      minWidth: 0,
-                      display: "grid",
-                      gap: 5,
-                    }}
+                  <div className="min-w-0 grid gap-[5px]"
                   >
-                    <p
+                    <p className="type-body-strong m-0 overflow-hidden"
                       style={{
-                        ...typography.bodyStrong,
-                        margin: 0,
                         color: palette.text,
-                        overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
                         fontSize: 14,
@@ -973,23 +870,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     >
                       {user.name}
                     </p>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 0,
-                        minWidth: 0,
-                      }}
+                    <div className="inline-flex items-center gap-0 min-w-0"
                     >
-                      <p
+                      <p className="type-caption m-0 overflow-hidden normal-case"
                         style={{
-                          ...typography.caption,
-                          margin: 0,
                           color: palette.muted,
-                          overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
-                          textTransform: "none",
                           letterSpacing: 0,
                         }}
                       >
@@ -999,7 +886,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   </div>
                 ) : null}
 
-                <button
+                <button className="w-[34px] h-[34px] p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
                   type="button"
                   aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
@@ -1007,10 +894,6 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   onMouseEnter={() => setAccountButtonHover(true)}
                   onMouseLeave={() => setAccountButtonHover(false)}
                   style={{
-                    width: 34,
-                    height: 34,
-                    padding: 0,
-                    borderRadius: 999,
                     border: `1px solid ${
                       accountButtonHover || accountMenuOpen ? palette.accent : "transparent"
                     }`,
@@ -1020,10 +903,6 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       accountButtonHover || accountMenuOpen
                         ? palette.accent
                         : palette.mutedStrong,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
                     justifySelf: isCompactSidebar ? "center" : "end",
                     transition: "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease",
                     transform: accountButtonHover ? "translateY(-1px)" : "translateY(0)",
@@ -1034,16 +913,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               </div>
 
               {accountMenuOpen ? (
-                <div
+                <div className="absolute max-w-[calc(100vw_-_32px)] p-4 rounded-[28px] grid gap-4 z-[10] box-border overflow-hidden"
                   style={{
-                    position: "absolute",
                     bottom: isMobile ? "calc(100% + 14px)" : 0,
                     left: isMobile ? "auto" : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
                     right: isMobile ? 0 : "auto",
                     width: accountPanelWidth,
-                    maxWidth: "calc(100vw - 32px)",
-                    padding: 16,
-                    borderRadius: 28,
                     border: `1px solid ${palette.border}`,
                     background:
                       theme === "dark"
@@ -1051,28 +926,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
                     boxShadow: `0 30px 56px ${palette.shadow}`,
                     backdropFilter: "blur(18px)",
-                    display: "grid",
-                    gap: 16,
-                    zIndex: 10,
-                    boxSizing: "border-box",
-                    overflow: "hidden",
                   }}
                 >
-                  <div
-                    style={{
-                      display: "grid",
-                      gap: 12,
-                    }}
+                  <div className="grid gap-3"
                   >
-                    <div
+                    <div className="grid gap-2.5 items-center min-w-0 p-3 rounded-[18px]"
                       style={{
-                        display: "grid",
                         gridTemplateColumns: "auto minmax(0, 1fr)",
-                        gap: 10,
-                        alignItems: "center",
-                        minWidth: 0,
-                        padding: "12px",
-                        borderRadius: 18,
                         border: `1px solid ${palette.borderSoft}`,
                         background:
                           theme === "dark"
@@ -1082,19 +942,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       }}
                     >
                       <DashboardAvatar image={user.image} name={user.name} size="md" />
-                      <div
-                        style={{
-                          minWidth: 0,
-                          display: "grid",
-                          gap: 2,
-                        }}
+                      <div className="min-w-0 grid gap-0.5"
                       >
-                        <p
+                        <p className="type-body-strong m-0 overflow-hidden"
                           style={{
-                            ...typography.bodyStrong,
-                            margin: 0,
                             color: palette.text,
-                            overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                             fontSize: 15,
@@ -1102,12 +954,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         >
                           {user.name}
                         </p>
-                        <p
+                        <p className="type-body m-0 overflow-hidden"
                           style={{
-                            ...typography.body,
-                            margin: 0,
                             color: palette.muted,
-                            overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                             fontSize: 13,
@@ -1118,18 +967,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "grid",
-                        gap: 10,
-                      }}
+                    <div className="grid gap-2.5"
                     >
-                      <div
+                      <div className="grid gap-2 p-2.5 rounded-[18px]"
                         style={{
-                          display: "grid",
-                          gap: 8,
-                          padding: "10px",
-                          borderRadius: 18,
                           background:
                             theme === "dark"
                               ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
@@ -1137,12 +978,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           border: `1px solid ${palette.borderSoft}`,
                         }}
                       >
-                        <p
+                        <p className="type-caption m-0 uppercase"
                           style={{
-                            ...typography.caption,
-                            margin: 0,
                             color: palette.muted,
-                            textTransform: "uppercase",
                             letterSpacing: "0.08em",
                             fontSize: 10,
                             padding: "0 4px",
@@ -1157,12 +995,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           onMouseLeave={() => setMenuHover(null)}
                           style={accountActionStyle("profile")}
                         >
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 10,
-                            }}
+                          <span className="inline-flex items-center gap-2.5"
                           >
                             <span
                               style={{
@@ -1172,9 +1005,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             >
                               <UserRound size={14} />
                             </span>
-                            <span
+                            <span className="type-body-strong"
                               style={{
-                                ...typography.bodyStrong,
                                 color: palette.text,
                                 fontSize: 14,
                                 lineHeight: 1,
@@ -1193,12 +1025,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           onMouseLeave={() => setMenuHover(null)}
                           style={accountActionStyle("settings")}
                         >
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 10,
-                            }}
+                          <span className="inline-flex items-center gap-2.5"
                           >
                             <span
                               style={{
@@ -1208,9 +1035,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             >
                               <Settings size={14} />
                             </span>
-                            <span
+                            <span className="type-body-strong"
                               style={{
-                                ...typography.bodyStrong,
                                 color: palette.text,
                                 fontSize: 14,
                                 lineHeight: 1,
@@ -1222,46 +1048,33 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           <Settings size={14} color={palette.muted} />
                         </Link>
 
-                        <div
+                        <div className="h-px"
                           style={{
-                            height: 1,
                             background: palette.borderSoft,
                             margin: "0 4px",
                           }}
                         />
 
-                        <div
+                        <div className="grid gap-2.5"
                           style={{
-                            display: "grid",
-                            gap: 10,
                             padding: "2px 2px 2px",
                           }}
                         >
-                          <div style={{ display: "grid", gap: 8 }}>
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 12,
-                              }}
+                          <div className="grid gap-2">
+                            <div className="flex items-center justify-between gap-3"
                             >
-                              <span
+                              <span className="type-body-sm weight-semibold"
                                 style={{
-                                  ...typography.bodySm,
                                   color: palette.mutedStrong,
-                                  fontWeight: fontWeights.semibold,
                                   letterSpacing: "0.01em",
                                   fontSize: 12,
                                 }}
                               >
                                 Theme
                               </span>
-                              <span
+                              <span className="type-caption normal-case"
                                 style={{
-                                  ...typography.caption,
                                   color: palette.muted,
-                                  textTransform: "none",
                                   letterSpacing: 0,
                                   fontSize: 11,
                                 }}
@@ -1269,13 +1082,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 {theme === "dark" ? "Dark mode" : "Light mode"}
                               </span>
                             </div>
-                            <div
+                            <div className="grid gap-2 p-1 rounded-[16px]"
                               style={{
-                                display: "grid",
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                                gap: 8,
-                                padding: 4,
-                                borderRadius: 16,
                                 background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                                 border: `1px solid ${palette.border}`,
                               }}
@@ -1288,11 +1097,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 <span style={preferenceIconStyle(theme === "light")}>
                                   <SunMedium size={13} />
                                 </span>
-                                <span
+                                <span className="justify-self-center text-center"
                                   style={{
                                     color: theme === "light" ? palette.accent : palette.text,
-                                    justifySelf: "center",
-                                    textAlign: "center",
                                   }}
                                 >
                                   Light
@@ -1306,11 +1113,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 <span style={preferenceIconStyle(theme === "dark")}>
                                   <MoonStar size={13} />
                                 </span>
-                                <span
+                                <span className="justify-self-center text-center"
                                   style={{
                                     color: theme === "dark" ? palette.accent : palette.text,
-                                    justifySelf: "center",
-                                    textAlign: "center",
                                   }}
                                 >
                                   Dark
@@ -1319,31 +1124,21 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             </div>
                           </div>
 
-                          <div style={{ display: "grid", gap: 8 }}>
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 12,
-                              }}
+                          <div className="grid gap-2">
+                            <div className="flex items-center justify-between gap-3"
                             >
-                              <span
+                              <span className="type-body-sm weight-semibold"
                                 style={{
-                                  ...typography.bodySm,
                                   color: palette.mutedStrong,
-                                  fontWeight: fontWeights.semibold,
                                   letterSpacing: "0.01em",
                                   fontSize: 12,
                                 }}
                               >
                                 Language
                               </span>
-                              <span
+                              <span className="type-caption normal-case"
                                 style={{
-                                  ...typography.caption,
                                   color: palette.muted,
-                                  textTransform: "none",
                                   letterSpacing: 0,
                                   fontSize: 11,
                                 }}
@@ -1351,13 +1146,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 {locale === "EN" ? "English" : "Khmer"}
                               </span>
                             </div>
-                            <div
+                            <div className="grid gap-2 p-1 rounded-[16px]"
                               style={{
-                                display: "grid",
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                                gap: 8,
-                                padding: 4,
-                                borderRadius: 16,
                                 background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                                 border: `1px solid ${palette.border}`,
                               }}
@@ -1370,11 +1161,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 <span style={preferenceIconStyle(locale === "EN")}>
                                   <Languages size={13} />
                                 </span>
-                                <span
+                                <span className="justify-self-center text-center"
                                   style={{
                                     color: locale === "EN" ? palette.accent : palette.text,
-                                    justifySelf: "center",
-                                    textAlign: "center",
                                   }}
                                 >
                                   English
@@ -1388,11 +1177,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 <span style={preferenceIconStyle(locale === "KH")}>
                                   <Languages size={13} />
                                 </span>
-                                <span
+                                <span className="justify-self-center text-center"
                                   style={{
                                     color: locale === "KH" ? palette.accent : palette.text,
-                                    justifySelf: "center",
-                                    textAlign: "center",
                                   }}
                                 >
                                   Khmer
@@ -1403,17 +1190,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         </div>
                       </div>
 
-                    <button
+                    <button className="min-h-[50px] w-full rounded-[14px] inline-flex items-center gap-3 type-body-strong justify-between"
                       type="button"
                       onClick={handleSignOut}
                       disabled={isSigningOut}
                       onMouseEnter={() => setSignOutHover(true)}
                       onMouseLeave={() => setSignOutHover(false)}
                       style={{
-                        minHeight: 50,
-                        width: "100%",
                         padding: "0 12px",
-                        borderRadius: 14,
                         border: `1px solid ${
                           signOutHover
                             ? "color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)"
@@ -1423,25 +1207,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
                           : palette.panel,
                         color: palette.text,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 12,
                         cursor: isSigningOut ? "wait" : "pointer",
                         boxShadow: signOutHover ? `0 14px 24px ${palette.shadow}` : "none",
-                        ...typography.bodyStrong,
                         fontSize: 14,
-                        justifyContent: "space-between",
                         transition:
                           "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
                         transform: signOutHover ? "translateY(-1px)" : "translateY(0)",
                       }}
                     >
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
+                      <span className="inline-flex items-center gap-2.5"
                       >
                         <span
                           style={{
@@ -1466,36 +1240,24 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </aside>
       ) : null}
 
-      <div
+      <div className="min-w-0 min-h-0 w-full max-w-full grid box-border overflow-hidden"
         style={{
-          minWidth: 0,
-          minHeight: 0,
-          width: "100%",
-          maxWidth: "100%",
-          display: "grid",
           gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
           gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
-          boxSizing: "border-box",
-          overflow: "hidden",
           transition: "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {!isProjectCreationFlow ? (
-          <header
+          <header className="flex items-center justify-between"
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
               padding: `${contentShellSpacing.top}px ${contentShellSpacing.right}px ${
                 isMobile ? 16 : 18
               }px ${contentShellSpacing.left}px`,
               borderBottom: `1px solid ${palette.borderSoft}`,
             }}
           >
-            <h1
+            <h1 className="type-title m-0"
               style={{
-                ...typography.title,
-                margin: 0,
                 color: palette.text,
                 fontSize: isMobile ? 24 : 28,
                 lineHeight: 1.1,
@@ -1506,26 +1268,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           </header>
         ) : null}
 
-        <main
+        <main className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text"
           style={{
-            minWidth: 0,
-            minHeight: 0,
-            width: "100%",
-            maxWidth: "100%",
-            overflowY: "auto",
-            overflowX: "hidden",
-            userSelect: "text",
             WebkitUserSelect: "text",
           }}
         >
-          <div
+          <div className="min-w-0 min-h-full box-border"
             style={{
-              minWidth: 0,
-              minHeight: "100%",
               padding: `${
                 isProjectCreationFlow ? contentShellSpacing.top : 0
               }px ${contentShellSpacing.right}px ${contentShellSpacing.bottom}px ${contentShellSpacing.left}px`,
-              boxSizing: "border-box",
             }}
           >
             {children}

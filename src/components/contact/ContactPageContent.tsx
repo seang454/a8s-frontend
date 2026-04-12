@@ -28,17 +28,7 @@ import { useContactI18n } from "@/hooks/useContactI18n";
 import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import {
-  brandColors,
-  brandGradients,
-  createGlassBorder,
-  createGlassShadow,
-  createGlassSurface,
-  themeColors,
-  withBrandOpacity,
-  withThemeOpacity,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { ContactPageStyles } from "./ContactPageStyles";
 
 const CursorGlow = dynamic(
@@ -118,13 +108,10 @@ function ContactMascotMark({
 
 function ContactMessageIllustration() {
   return (
-    <svg
+    <svg className="w-[108px] h-[82px] overflow-visible"
       aria-hidden="true"
       viewBox="0 0 150 112"
       style={{
-        width: 108,
-        height: 82,
-        overflow: "visible",
         shapeRendering: "geometricPrecision",
         filter: `drop-shadow(0 8px 16px ${withThemeOpacity("shadow", 0.16)}) drop-shadow(0 0 12px ${withBrandOpacity("primary", 0.1)})`,
       }}
@@ -176,13 +163,10 @@ function ContactMessageIllustration() {
 
 function ContactPhoneIllustration() {
   return (
-    <svg
+    <svg className="w-[118px] h-[92px] overflow-visible"
       aria-hidden="true"
       viewBox="0 0 126 100"
       style={{
-        width: 118,
-        height: 92,
-        overflow: "visible",
         shapeRendering: "geometricPrecision",
         filter: `drop-shadow(0 8px 16px ${withThemeOpacity("shadow", 0.16)})`,
       }}
@@ -241,13 +225,10 @@ function ContactPhoneIllustration() {
 
 function ContactPinIllustration() {
   return (
-    <svg
+    <svg className="w-[98px] h-[82px] overflow-visible"
       aria-hidden="true"
       viewBox="0 0 126 108"
       style={{
-        width: 98,
-        height: 82,
-        overflow: "visible",
         shapeRendering: "geometricPrecision",
         filter: `drop-shadow(0 8px 16px ${withThemeOpacity("shadow", 0.16)}) drop-shadow(0 0 12px ${withBrandOpacity("primary", 0.1)})`,
       }}
@@ -299,16 +280,14 @@ function ContactInfoCard({
 
   return (
     <div
-      className={isVisible
-        ? "contact-page-reveal contact-info-card is-visible"
-        : "contact-page-reveal contact-info-card"}
+      className={
+        isVisible
+          ? "contact-page-reveal contact-info-card is-visible grid gap-3.5 rounded-3xl px-[30px] pb-[22px] pt-7 no-underline text-content"
+          : "contact-page-reveal contact-info-card grid gap-3.5 rounded-3xl px-[30px] pb-[22px] pt-7 no-underline text-content"
+      }
       style={{
         ["--contact-reveal-delay" as string]: `${delay}ms`,
-        display: "grid",
-        gap: 14,
         minHeight,
-        padding: "28px 30px 22px",
-        borderRadius: "24px",
         border: createGlassBorder(0.22),
         background: createGlassSurface({
           angle: 154,
@@ -317,73 +296,32 @@ function ContactInfoCard({
           accentOpacity: 0.08,
         }),
         boxShadow: createGlassShadow(0.14),
-        textDecoration: "none",
-        color: themeColors.text,
       }}
     >
-      <div
-        className="contact-info-card-visual"
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: 104,
-          height: 82,
-          display: "grid",
-          placeItems: "center",
-        }}
-      >
+      <div className="contact-info-card-visual relative z-[1] grid h-[82px] w-[104px] place-items-center">
         {visual}
       </div>
 
-      <div
-        className="contact-info-card-body"
-        style={{ position: "relative", zIndex: 1 }}
-      >
-        <div
-          style={{
-            color: themeColors.text,
-            ...typography.cardTitle,
-            fontSize: 23,
-            lineHeight: 1.16,
-            fontWeight: fontWeights.extrabold,
-          }}
-        >
+      <div className="contact-info-card-body relative z-[1]">
+        <div className="type-card-title text-[23px] leading-[1.16] text-content weight-extrabold">
           <LocalizedText text={title} />
         </div>
 
-        <p
-          style={{
-            margin: "12px 0 0",
-            maxWidth: 320,
-            color: themeColors.textMuted,
-            ...typography.body,
-            fontSize: 15,
-            lineHeight: 1.58,
-          }}
-        >
+        <p className="mb-0 mt-3 max-w-[320px] text-[15px] leading-[1.58] text-muted type-body">
           <LocalizedText text={description} />
         </p>
       </div>
 
       <div
-        className="contact-info-card-detail"
+        className={`contact-info-card-detail relative z-[1] mt-auto flex gap-2.5 border-t pt-4 text-sm text-soft type-body weight-semibold ${
+          detailLines.length > 1 ? "items-start" : "items-center"
+        }`}
         style={{
-          position: "relative",
-          zIndex: 1,
-          display: "flex",
-          alignItems: detailLines.length > 1 ? "flex-start" : "center",
-          gap: 10,
-          marginTop: "auto",
-          paddingTop: 16,
-          borderTop: `1px solid ${withThemeOpacity("text", 0.08)}`,
-          color: themeColors.textSoft,
-          ...typography.body,
-          fontSize: 14,
-          fontWeight: fontWeights.semibold,
+          borderColor: withThemeOpacity("text", 0.08),
         }}
       >
         <DetailIcon size={16} strokeWidth={2.1} />
-        <div style={{ display: "grid", gap: 3 }}>
+        <div className="grid gap-[3px]">
           {detailLines.map((line) => (
             <span key={line}>
               <LocalizedText text={line} />
@@ -727,12 +665,8 @@ export function ContactPageContent() {
 
   return (
     <main
-      className="contact-page-shell"
+      className="contact-page-shell relative min-h-screen overflow-x-clip text-content"
       style={{
-        minHeight: "100vh",
-        position: "relative",
-        overflowX: "clip",
-        color: themeColors.text,
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("secondary", 0.028)} 16%, ${themeColors.background} 44%, ${withBrandOpacity("primary", 0.026)} 100%)`,
       }}
     >
@@ -742,11 +676,9 @@ export function ContactPageContent() {
       <Navbar />
 
       <div
-        className="contact-page-grid"
+        className="contact-page-grid pointer-events-none absolute inset-0 opacity-[0.07]"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.04)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.04)} 1px, transparent 1px)`,
           backgroundSize: isPhone
             ? "28px 28px"
@@ -755,115 +687,80 @@ export function ContactPageContent() {
               : isTablet
                 ? "48px 48px"
                 : "60px 60px",
-          opacity: 0.07,
-          pointerEvents: "none",
         }}
       />
       <div
-        className="contact-page-orb contact-page-orb-primary"
+        className="contact-page-orb contact-page-orb-primary pointer-events-none absolute rounded-full blur-[18px]"
         aria-hidden="true"
         style={{
-          position: "absolute",
           top: -160,
           left: isMobile ? -80 : -40,
           width: isPhone ? 220 : isMobile ? 280 : isTablet ? 420 : 540,
           height: isPhone ? 220 : isMobile ? 280 : isTablet ? 420 : 540,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.24)} 0%, transparent 66%)`,
-          filter: "blur(18px)",
-          pointerEvents: "none",
         }}
       />
       <div
-        className="contact-page-orb contact-page-orb-secondary"
+        className="contact-page-orb contact-page-orb-secondary pointer-events-none absolute rounded-full blur-[16px] bottom-[180px]"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          bottom: 180,
           right: isPhone ? -80 : isMobile ? -60 : -20,
           width: isPhone ? 180 : isMobile ? 220 : isTablet ? 300 : 380,
           height: isPhone ? 180 : isMobile ? 220 : isTablet ? 300 : 380,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.2)} 0%, transparent 70%)`,
-          filter: "blur(16px)",
-          pointerEvents: "none",
         }}
       />
 
       <section
-        className="contact-page-stage"
+        className="contact-page-stage relative z-[1] w-full"
         style={{
-          position: "relative",
-          zIndex: 1,
-          width: "100%",
           padding: stagePadding,
         }}
       >
         <div
+          className="relative mx-auto"
           style={{
-            position: "relative",
             maxWidth: heroSectionMaxWidth,
-            margin: "0 auto",
           }}
         >
           <div
             aria-hidden="true"
-            className="contact-hero-stars"
+            className="contact-hero-stars pointer-events-none absolute"
             style={{
-              position: "absolute",
               inset: isPhone ? "10px 8px auto" : "18px 26px auto 12px",
               height: isPhone ? 330 : isMobile ? 380 : 450,
-              pointerEvents: "none",
             }}
           />
 
           <div
             ref={heroIntroRef}
-            className={heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"}
+            className={`${heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"} relative z-[1] ${
+              useSingleColumnForm ? "mx-auto text-center" : "text-left"
+            }`}
             style={{
               ["--contact-reveal-delay" as string]: "40ms",
-              position: "relative",
-              zIndex: 1,
               maxWidth: useSingleColumnForm ? "100%" : 760,
-              margin: useSingleColumnForm ? "0 auto" : 0,
-              textAlign: useSingleColumnForm ? "center" : "left",
             }}
           >
             <h1
-              className="contact-hero-title"
+              className="contact-hero-title m-0 max-w-[760px] text-content weight-black"
               style={{
-                margin: 0,
-                maxWidth: 760,
                 minHeight: isPhone ? 160 : isMobile ? 196 : useSingleColumnForm ? 220 : isTablet ? 242 : 270,
-                color: themeColors.text,
                 fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
                 lineHeight: isPhone ? 1.12 : isMobile ? 1.08 : 1.06,
-                fontWeight: fontWeights.black,
                 letterSpacing: isPhone ? "-0.05em" : "-0.055em",
               }}
             >
-              <span
-                className="contact-hero-title-line"
-                style={{
-                  display: "block",
-                }}
-              >
+              <span className="contact-hero-title-line block">
                 <LocalizedText text={contact.hero.titleLineOne} />
               </span>
-              <span
-                className="contact-hero-title-line"
-                style={{
-                  display: "block",
-                }}
-              >
+              <span className="contact-hero-title-line block">
                 <LocalizedText text={contact.hero.titleLineTwo} />
               </span>
               <span
-                className="contact-hero-title-line contact-hero-title-accent"
+                className="contact-hero-title-line contact-hero-title-accent block bg-brand-gradient"
                 style={{
-                  display: "block",
-                  background: brandGradients.horizontal,
                   color: heroAccentColor,
                 }}
               >
@@ -872,11 +769,9 @@ export function ContactPageContent() {
             </h1>
 
             <p
+              className="max-w-[620px] text-muted type-body-lg"
               style={{
                 margin: useSingleColumnForm ? "18px auto 0" : "18px 0 0",
-                maxWidth: 620,
-                color: themeColors.textMuted,
-                ...typography.bodyLg,
                 fontSize: isPhone ? 15 : 16,
                 lineHeight: 1.62,
               }}
@@ -887,10 +782,8 @@ export function ContactPageContent() {
 
           <div
             ref={heroCardsRef}
+            className="relative z-[1] grid"
             style={{
-              position: "relative",
-              zIndex: 1,
-              display: "grid",
               gridTemplateColumns: heroCardsColumns,
               gap: isMobile ? 14 : 24,
               marginTop: heroToCardsGap,
@@ -914,12 +807,13 @@ export function ContactPageContent() {
 
         <div
           ref={formRef}
-          className={formInView
-            ? "contact-page-reveal contact-form-shell is-visible"
-            : "contact-page-reveal contact-form-shell"}
+          className={
+            formInView
+              ? "contact-page-reveal contact-form-shell is-visible mx-auto max-w-[1320px]"
+              : "contact-page-reveal contact-form-shell mx-auto max-w-[1320px]"
+          }
           style={{
             ["--contact-reveal-delay" as string]: "320ms",
-            maxWidth: 1320,
             margin: `${cardsToFormGap}px auto 0`,
             padding: isPhone
               ? "18px"
@@ -935,26 +829,21 @@ export function ContactPageContent() {
           }}
         >
           <div
+            className="grid items-stretch"
             style={{
-              display: "grid",
               gridTemplateColumns: useSingleColumnForm ? "1fr" : "minmax(300px, 0.82fr) minmax(0, 1.18fr)",
               gap: isPhone ? 18 : isMobile ? 22 : 30,
-              alignItems: "stretch",
             }}
           >
             <div
-              className={formInView
-                ? "contact-page-reveal contact-form-side-panel is-visible"
-                : "contact-page-reveal contact-form-side-panel"}
+              className={
+                formInView
+                  ? `contact-page-reveal contact-form-side-panel is-visible relative z-[1] grid content-start gap-[18px] ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
+                  : `contact-page-reveal contact-form-side-panel relative z-[1] grid content-start gap-[18px] ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
+              }
               style={{
                 ["--contact-reveal-delay" as string]: "400ms",
-                position: "relative",
-                zIndex: 1,
-                display: "grid",
                 gridTemplateRows: "auto auto auto 1fr",
-                alignContent: "start",
-                justifyItems: useSingleColumnForm ? "center" : "start",
-                gap: 18,
                 padding: isPhone
                   ? "4px 2px 6px"
                   : isMobile
@@ -965,65 +854,44 @@ export function ContactPageContent() {
               }}
             >
               <h2
+                className={`m-0 text-content type-title weight-extrabold ${
+                  useSingleColumnForm ? "text-center" : "text-left"
+                }`}
                 style={{
-                  margin: 0,
-                  color: themeColors.text,
-                  ...typography.title,
                   fontSize: isPhone ? 26 : isMobile ? 30 : 34,
                   lineHeight: isPhone ? 1.14 : 1.08,
-                  fontWeight: fontWeights.extrabold,
-                  textAlign: useSingleColumnForm ? "center" : "left",
                 }}
               >
                 <LocalizedText text={contact.form.title} />
               </h2>
 
               <p
+                className={`m-0 max-w-[340px] text-muted type-body ${
+                  useSingleColumnForm ? "text-center" : "text-left"
+                }`}
                 style={{
-                  margin: 0,
-                  maxWidth: 340,
-                  color: themeColors.textMuted,
-                  ...typography.body,
                   fontSize: isPhone ? 14 : 15,
                   lineHeight: 1.68,
-                  textAlign: useSingleColumnForm ? "center" : "left",
                 }}
               >
                 <LocalizedText text={contact.form.description} />
               </p>
 
-              <div
-                style={{
-                  display: "grid",
-                  gap: 8,
-                  width: "100%",
-                  marginTop: 4,
-                }}
-              >
+              <div className="mt-1 grid w-full gap-2">
                 {formMetaItems.map(({ key, title, value, Icon }, index) => (
                   <div
                     key={key}
-                    className="contact-form-meta-chip"
+                    className="contact-form-meta-chip grid grid-cols-[42px_minmax(0,1fr)] items-center gap-3 rounded-[18px] border border-transparent bg-transparent p-3"
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "42px minmax(0, 1fr)",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: "12px 12px",
-                      borderRadius: "18px",
-                      border: "1px solid transparent",
-                      borderBottom: index === formMetaItems.length - 1 ? "1px solid transparent" : `1px solid ${withThemeOpacity("text", 0.08)}`,
-                      background: "transparent",
+                      borderBottom:
+                        index === formMetaItems.length - 1
+                          ? "1px solid transparent"
+                          : `1px solid ${withThemeOpacity("text", 0.08)}`,
                     }}
                   >
                     <span
-                      className="contact-form-meta-chip-icon"
+                      className="contact-form-meta-chip-icon grid h-[42px] w-[42px] place-items-center rounded-[14px]"
                       style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: "14px",
-                        display: "grid",
-                        placeItems: "center",
                         background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
                         color: heroAccentColor,
                         boxShadow: `inset 0 1px 0 ${withThemeOpacity("text", 0.04)}`,
@@ -1032,27 +900,11 @@ export function ContactPageContent() {
                       <Icon size={19} strokeWidth={2.1} />
                     </span>
 
-                    <span style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                      <span
-                        style={{
-                          color: themeColors.textMuted,
-                          ...typography.caption,
-                          fontWeight: fontWeights.semibold,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                        }}
-                      >
+                    <span className="grid min-w-0 gap-[3px]">
+                      <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                         <LocalizedText text={title} />
                       </span>
-                      <span
-                        style={{
-                          color: themeColors.text,
-                          ...typography.bodyStrong,
-                          fontSize: 14,
-                          lineHeight: 1.45,
-                          overflowWrap: "anywhere",
-                        }}
-                      >
+                      <span className="text-sm leading-[1.45] text-content type-body-strong [overflow-wrap:anywhere]">
                         <LocalizedText text={value} />
                       </span>
                     </span>
@@ -1060,17 +912,14 @@ export function ContactPageContent() {
                 ))}
               </div>
 
-              <div
+              <div className="self-end"
                 style={{
                   justifySelf: useSingleColumnForm ? "center" : "start",
-                  alignSelf: "end",
                   marginTop: useSingleColumnForm ? 12 : 22,
                 }}
               >
                 <ContactMascotMark
-                  autoMessageKey={
-                    mascotMessage ? `contact-form-message-${mascotMessageKey}` : undefined
-                  }
+                  autoMessageKey={mascotMessage ? `contact-form-message-${mascotMessageKey}` : undefined}
                   autoShowMessage={Boolean(mascotMessage)}
                   greetingText={mascotMessage ?? contact.form.validation.idle}
                 />
@@ -1078,16 +927,13 @@ export function ContactPageContent() {
             </div>
 
             <div
-              className={formInView
-                ? "contact-page-reveal contact-form-main-panel is-visible"
-                : "contact-page-reveal contact-form-main-panel"}
+              className={
+                formInView
+                  ? "contact-page-reveal contact-form-main-panel is-visible relative z-[1] grid content-start gap-[18px]"
+                  : "contact-page-reveal contact-form-main-panel relative z-[1] grid content-start gap-[18px]"
+              }
               style={{
                 ["--contact-reveal-delay" as string]: "480ms",
-                position: "relative",
-                zIndex: 1,
-                display: "grid",
-                alignContent: "start",
-                gap: 18,
                 padding: isPhone
                   ? "18px 2px 2px"
                   : isMobile
@@ -1100,11 +946,8 @@ export function ContactPageContent() {
               }}
             >
               <div
+                className="h-1 w-[62px] rounded-full bg-brand-gradient"
                 style={{
-                  width: 62,
-                  height: 4,
-                  borderRadius: "999px",
-                  background: brandGradients.horizontal,
                   boxShadow: `0 0 14px ${withBrandOpacity("primary", 0.16)}`,
                 }}
               />
@@ -1112,35 +955,16 @@ export function ContactPageContent() {
               <form
                 noValidate
                 onSubmit={handleSubmit}
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  display: "grid",
-                  gap: 18,
-                }}
+                className="relative z-[1] grid gap-[18px]"
               >
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
-                    gap: 14,
-                  }}
-                >
-                  <label style={{ display: "grid", gap: 8 }}>
-                    <span
-                      style={{
-                        color: themeColors.textMuted,
-                        ...typography.caption,
-                        fontWeight: fontWeights.semibold,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                      }}
-                    >
+                <div className="grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2">
+                  <label className="grid gap-2">
+                    <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                       <LocalizedText text={contact.form.fields.firstName} />
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.firstName || undefined}
-                      className="contact-form-input select-text"
+                      className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
                       name="firstName"
                       type="text"
                       required
@@ -1150,34 +974,23 @@ export function ContactPageContent() {
                         setFormField("firstName", event.target.value);
                       }}
                       style={{
-                        minHeight: 54,
-                        padding: "0 14px",
                         borderColor: displayedFieldErrors.firstName
                           ? withBrandOpacity("primary", 0.44)
                           : undefined,
                         boxShadow: displayedFieldErrors.firstName
                           ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                           : undefined,
-                        ...typography.body,
                       }}
                     />
                   </label>
 
-                  <label style={{ display: "grid", gap: 8 }}>
-                    <span
-                      style={{
-                        color: themeColors.textMuted,
-                        ...typography.caption,
-                        fontWeight: fontWeights.semibold,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                      }}
-                    >
+                  <label className="grid gap-2">
+                    <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                       <LocalizedText text={contact.form.fields.lastName} />
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.lastName || undefined}
-                      className="contact-form-input select-text"
+                      className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
                       name="lastName"
                       type="text"
                       value={formValues.lastName}
@@ -1185,30 +998,17 @@ export function ContactPageContent() {
                       onChange={(event) => {
                         setFormField("lastName", event.target.value);
                       }}
-                      style={{
-                        minHeight: 54,
-                        padding: "0 14px",
-                        ...typography.body,
-                      }}
                     />
                   </label>
                 </div>
 
-                <label style={{ display: "grid", gap: 8 }}>
-                  <span
-                    style={{
-                      color: themeColors.textMuted,
-                      ...typography.caption,
-                      fontWeight: fontWeights.semibold,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
+                <label className="grid gap-2">
+                  <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                     <LocalizedText text={contact.form.fields.email} />
                   </span>
-                    <input
+                  <input
                     aria-invalid={displayedFieldErrors.email || undefined}
-                    className="contact-form-input select-text"
+                    className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
                     name="email"
                     type="email"
                     required
@@ -1218,34 +1018,23 @@ export function ContactPageContent() {
                       setFormField("email", event.target.value);
                     }}
                     style={{
-                      minHeight: 54,
-                      padding: "0 14px",
                       borderColor: displayedFieldErrors.email
                         ? withBrandOpacity("primary", 0.44)
                         : undefined,
                       boxShadow: displayedFieldErrors.email
                         ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                         : undefined,
-                      ...typography.body,
                     }}
                   />
                 </label>
 
-                <label style={{ display: "grid", gap: 8 }}>
-                  <span
-                    style={{
-                      color: themeColors.textMuted,
-                      ...typography.caption,
-                      fontWeight: fontWeights.semibold,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
+                <label className="grid gap-2">
+                  <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                     <LocalizedText text={contact.form.fields.message} />
                   </span>
                   <textarea
                     aria-invalid={displayedFieldErrors.message || undefined}
-                    className="contact-form-textarea select-text"
+                    className="contact-form-textarea min-h-[142px] resize-y p-3.5 select-text type-body"
                     name="message"
                     rows={4}
                     required
@@ -1255,66 +1044,28 @@ export function ContactPageContent() {
                       setFormField("message", event.target.value);
                     }}
                     style={{
-                      padding: "14px",
-                      resize: "vertical",
-                      minHeight: 142,
                       borderColor: displayedFieldErrors.message
                         ? withBrandOpacity("primary", 0.44)
                         : undefined,
                       boxShadow: displayedFieldErrors.message
                         ? `0 0 0 4px ${withBrandOpacity("primary", 0.12)}`
                         : undefined,
-                      ...typography.body,
                     }}
                   />
                 </label>
 
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: isPhone ? "column" : "row",
-                    alignItems: isPhone ? "stretch" : "center",
-                    justifyContent: "space-between",
-                    gap: 14,
-                    paddingTop: 10,
-                    marginTop: 2,
-                  }}
-                >
-                  <p
-                    className="contact-form-note"
-                    style={{
-                      margin: 0,
-                      color: themeColors.textMuted,
-                      ...typography.bodySm,
-                      fontSize: 13,
-                      lineHeight: 1.6,
-                    }}
-                  >
+                <div className="mt-0.5 flex flex-col gap-3.5 pt-2.5 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
+                  <p className="contact-form-note m-0 text-[13px] leading-[1.6] text-muted type-body-sm">
                     <LocalizedText text={contact.form.privacy} />
                   </p>
 
                   <button
-                    className="contact-submit-button"
+                    className="contact-submit-button inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border-0 px-[18px] text-sm tracking-[0.02em] text-white type-button weight-bold min-[480px]:w-auto min-[480px]:min-w-44 bg-brand-gradient"
                     disabled={isSubmitting}
                     type="submit"
                     style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      minWidth: isPhone ? "100%" : 176,
-                      minHeight: 52,
-                      padding: "0 18px",
-                      border: "none",
-                      borderRadius: "14px",
-                      background: brandGradients.horizontal,
-                      color: "#ffffff",
                       cursor: isSubmitting ? "wait" : "pointer",
                       opacity: isSubmitting ? 0.74 : 1,
-                      ...typography.button,
-                      fontSize: 14,
-                      fontWeight: fontWeights.bold,
-                      letterSpacing: "0.02em",
                       boxShadow: `0 14px 24px ${withBrandOpacity("primary", 0.2)}`,
                     }}
                   >
@@ -1329,46 +1080,34 @@ export function ContactPageContent() {
 
         <div
           ref={faqRef}
-          className={faqInView ? "contact-page-reveal is-visible" : "contact-page-reveal"}
+          className={faqInView ? "contact-page-reveal is-visible mx-auto max-w-[1320px]" : "contact-page-reveal mx-auto max-w-[1320px]"}
           style={{
             ["--contact-reveal-delay" as string]: "420ms",
-            maxWidth: 1320,
             margin: `${formToFaqGap}px auto ${faqToFooterGap}px`,
           }}
         >
           <h2
+            className="m-0 text-content type-title weight-extrabold"
             style={{
-              margin: 0,
-              color: themeColors.text,
-              ...typography.title,
               fontSize: isPhone ? 28 : isMobile ? 34 : 42,
               lineHeight: isPhone ? 1.18 : 1.08,
-              fontWeight: fontWeights.extrabold,
             }}
           >
             <LocalizedText text={contact.faq.title} />
           </h2>
 
           <div
-            className="contact-faq-shell"
+            className="contact-faq-shell rounded-[30px]"
             style={{
               marginTop: faqTitleToPanelGap,
               padding: useFaqAccordion ? (isPhone ? "16px" : "18px") : 0,
-              borderRadius: "30px",
               border: useFaqAccordion ? `1px solid ${withThemeOpacity("text", 0.08)}` : "none",
               background: useFaqAccordion ? pagePanelBackground : "transparent",
               boxShadow: useFaqAccordion ? `0 20px 38px ${withThemeOpacity("shadow", 0.1)}` : "none",
             }}
           >
             {useFaqAccordion ? (
-              <div
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  display: "grid",
-                  gap: 10,
-                }}
-              >
+              <div className="relative z-[1] grid gap-2.5">
                 {contact.faq.items.map((item, index) => {
                   const isActive = index === activeFaqIndex;
 
@@ -1376,51 +1115,23 @@ export function ContactPageContent() {
                     <div key={item.question}>
                       <button
                         type="button"
-                        className={`contact-faq-trigger${isActive ? " is-active" : ""}`}
+                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between gap-3 rounded-[18px] px-4 py-3.5 text-left text-content${isActive ? " is-active" : ""}`}
                         onClick={() => {
-                          setActiveFaqIndex((current) =>
-                            current === index ? -1 : index,
-                          );
+                          setActiveFaqIndex((current) => (current === index ? -1 : index));
                         }}
                         style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 12,
-                          padding: "14px 14px 14px 16px",
-                          borderRadius: "18px",
                           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                           background: withThemeOpacity("surface", 0.56),
-                          color: themeColors.text,
-                          cursor: "pointer",
-                          textAlign: "left",
                         }}
                       >
-                        <span
-                          className="contact-faq-trigger-copy"
-                          style={{
-                            minWidth: 0,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 14,
-                            flex: 1,
-                          }}
-                        >
+                        <span className="contact-faq-trigger-copy flex min-w-0 flex-1 items-center gap-3.5">
                           <span
                             className="contact-faq-dot"
                             style={{
                               background: isActive ? brandColors.primary : faqMutedAccent,
                             }}
                           />
-                          <span
-                            style={{
-                              ...typography.bodyStrong,
-                              fontSize: 15,
-                              lineHeight: 1.45,
-                              fontWeight: fontWeights.semibold,
-                            }}
-                          >
+                          <span className="text-[15px] leading-[1.45] type-body-strong weight-semibold">
                             <LocalizedText text={item.question} />
                           </span>
                         </span>
@@ -1437,16 +1148,10 @@ export function ContactPageContent() {
 
                       {isActive ? (
                         <div
-                          className="contact-faq-answer-panel"
+                          className="contact-faq-answer-panel mt-2.5 rounded-[20px] p-4 text-muted type-body leading-[1.7]"
                           style={{
-                            marginTop: 10,
-                            padding: "16px",
-                            borderRadius: "20px",
                             border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
                             background: answerPanelBackground,
-                            color: themeColors.textMuted,
-                            ...typography.body,
-                            lineHeight: 1.7,
                           }}
                         >
                           <LocalizedText text={item.answer} />
@@ -1458,7 +1163,7 @@ export function ContactPageContent() {
               </div>
             ) : (
               <div
-                className="contact-faq-desktop-layout"
+                className="contact-faq-desktop-layout relative z-[1] mx-auto grid w-[min(100%,1120px)] items-center"
                 onMouseEnter={() => {
                   setIsFaqAutoPaused(true);
                 }}
@@ -1474,35 +1179,25 @@ export function ContactPageContent() {
                   }
                 }}
                 style={{
-                  position: "relative",
-                  zIndex: 1,
-                  display: "grid",
-                  width: "min(100%, 1120px)",
-                  margin: "0 auto",
                   gridTemplateColumns: useCompactFaqDesktop
                     ? "minmax(0, 0.96fr) minmax(320px, 0.98fr)"
                     : "minmax(0, 560px) minmax(460px, 1fr)",
                   gap: useCompactFaqDesktop ? 6 : 0,
-                  alignItems: "center",
                   minHeight: useCompactFaqDesktop ? 378 : 458,
                 }}
               >
                 <div
-                  className={faqInView
-                    ? "contact-page-reveal contact-faq-list-panel is-visible"
-                    : "contact-page-reveal contact-faq-list-panel"}
+                  className={`${faqInView
+                      ? "contact-page-reveal contact-faq-list-panel is-visible grid self-center backdrop-blur-[22px]"
+                      : "contact-page-reveal contact-faq-list-panel grid self-center backdrop-blur-[22px]"} gap-2`}
                   style={{
                     ["--contact-reveal-delay" as string]: "500ms",
-                    display: "grid",
-                    gap: 8,
-                    alignSelf: "center",
                     marginTop: useCompactFaqDesktop ? 0 : 8,
                     padding: useCompactFaqDesktop ? "14px" : "18px",
                     paddingRight: useCompactFaqDesktop ? 28 : 72,
                     borderRadius: useCompactFaqDesktop ? "26px" : "30px",
                     border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                     background: faqListPanelBackground,
-                    backdropFilter: "blur(22px)",
                     minHeight: useCompactFaqDesktop ? 288 : 350,
                     boxShadow: `0 20px 42px ${withThemeOpacity("shadow", 0.08)}`,
                   }}
@@ -1514,37 +1209,25 @@ export function ContactPageContent() {
                       <button
                         key={item.question}
                         type="button"
-                        className={`contact-faq-trigger${isActive ? " is-active" : ""}`}
+                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between rounded-[18px] text-left text-content${isActive ? " is-active" : ""}`}
                         onClick={() => {
                           setActiveFaqIndex(index);
                         }}
                         style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
                           gap: 16,
                           padding: isTablet ? "16px 16px" : "18px 18px",
-                          borderRadius: "18px",
                           border: isActive
                             ? `1px solid ${withBrandOpacity("primary", 0.74)}`
                             : "1px solid transparent",
                           background: isActive
                             ? withThemeOpacity("surfaceStrong", isLightTheme ? 0.22 : 0.14)
                             : "transparent",
-                          color: themeColors.text,
-                          cursor: "pointer",
-                          textAlign: "left",
                         }}
                       >
                         <span
-                          className="contact-faq-trigger-copy"
+                          className="contact-faq-trigger-copy flex min-w-0 flex-1 items-center"
                           style={{
-                            minWidth: 0,
-                            display: "flex",
-                            alignItems: "center",
                             gap: useCompactFaqDesktop ? 14 : 16,
-                            flex: 1,
                           }}
                         >
                           <span
@@ -1554,11 +1237,9 @@ export function ContactPageContent() {
                             }}
                           />
                           <span
+                            className="leading-[1.45] type-body-strong weight-semibold"
                             style={{
-                              ...typography.bodyStrong,
                               fontSize: useCompactFaqDesktop ? 15 : 16,
-                              lineHeight: 1.45,
-                              fontWeight: fontWeights.semibold,
                             }}
                           >
                             <LocalizedText text={item.question} />
@@ -1578,44 +1259,29 @@ export function ContactPageContent() {
                 </div>
 
                 <div
-                  className={faqInView
-                    ? "contact-page-reveal contact-faq-answer-panel is-visible"
-                    : "contact-page-reveal contact-faq-answer-panel"}
+                  className={`${faqInView
+                      ? "contact-page-reveal contact-faq-answer-panel is-visible flex items-center self-center backdrop-blur-[24px]"
+                      : "contact-page-reveal contact-faq-answer-panel flex items-center self-center backdrop-blur-[24px]"} mt-0`}
                   style={{
                     ["--contact-reveal-delay" as string]: "580ms",
-                    alignSelf: "center",
                     minHeight: useCompactFaqDesktop ? 384 : 468,
                     marginLeft: useCompactFaqDesktop ? -4 : -16,
-                    marginTop: 0,
                     padding: useCompactFaqDesktop ? "34px 24px" : "54px 42px",
                     borderRadius: useCompactFaqDesktop ? "26px" : "28px",
                     border: `1px solid ${withThemeOpacity("text", 0.12)}`,
                     background: faqDesktopAnswerBackground,
                     boxShadow: `0 28px 54px ${withThemeOpacity("shadow", 0.12)}`,
-                    backdropFilter: "blur(24px)",
-                    display: "flex",
-                    alignItems: "center",
                   }}
                 >
                   <div
                     key={activeFaqAnimationKey}
-                    className="contact-faq-answer-copy"
-                    style={{
-                      position: "relative",
-                      zIndex: 1,
-                      display: "grid",
-                      gap: 22,
-                      width: "100%",
-                      alignContent: "center",
-                    }}
+                    className="contact-faq-answer-copy relative z-[1] grid w-full content-center gap-[22px]"
                   >
                     <div
+                      className="text-content type-card-title weight-extrabold"
                       style={{
-                        color: themeColors.text,
-                        ...typography.cardTitle,
                         fontSize: useCompactFaqDesktop ? 28 : 36,
                         lineHeight: useCompactFaqDesktop ? 1.16 : 1.12,
-                        fontWeight: fontWeights.extrabold,
                         maxWidth: useCompactFaqDesktop ? "100%" : 460,
                       }}
                     >
@@ -1623,10 +1289,8 @@ export function ContactPageContent() {
                     </div>
 
                     <p
+                      className="m-0 text-muted type-body"
                       style={{
-                        margin: 0,
-                        color: themeColors.textMuted,
-                        ...typography.body,
                         fontSize: useCompactFaqDesktop ? 15 : 17,
                         lineHeight: useCompactFaqDesktop ? 1.78 : 1.72,
                         maxWidth: useCompactFaqDesktop ? "100%" : 440,
@@ -1642,7 +1306,7 @@ export function ContactPageContent() {
         </div>
       </section>
 
-      <div style={{ position: "relative", zIndex: 1 }}>
+      <div className="relative z-[1]">
         <Footer />
       </div>
       <ScrollToTopButton />

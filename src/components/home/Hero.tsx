@@ -15,7 +15,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { typography } from "@/styles/typography";
 
 export function Hero() {
   const [activeCard, setActiveCard] = useState(0);
@@ -72,25 +72,21 @@ export function Hero() {
   }, [heroCards.length]);
 
   return (
-    <section
+    <section className="flex relative overflow-hidden"
       ref={sectionRef}
       id="about"
       style={{
         minHeight: isTablet ? "auto" : "100vh",
-        display: "flex",
         flexDirection: isTablet ? "column" : "row",
         alignItems: isTablet ? "stretch" : "center",
         justifyContent: isTablet ? "flex-start" : "space-between",
         gap: isMobile ? 34 : isTablet ? 42 : 56,
         padding: heroPadding,
-        position: "relative",
-        overflow: "hidden",
         scrollMarginTop: 96,
       }}
     >
-      <div
+      <div className="absolute pointer-events-none"
         style={{
-          position: "absolute",
           bottom: isMobile ? -16 : -22,
           left: "52%",
           width: isMobile ? 280 : isTablet ? 380 : 500,
@@ -98,46 +94,34 @@ export function Hero() {
           transform: "translateX(-8%)",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.22)} 0%, ${withBrandOpacity("secondary", 0.12)} 38%, transparent 74%)`,
           filter: "blur(24px)",
-          pointerEvents: "none",
         }}
       />
 
-      <div
+      <div className="absolute inset-0 pointer-events-none"
         style={{
-          position: "absolute",
-          inset: 0,
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.03)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.03)} 1px, transparent 1px)`,
           backgroundSize: "60px 60px",
-          pointerEvents: "none",
           opacity: isMobile ? 0.72 : 1,
         }}
       />
 
-      <div
+      <div className="w-full grid z-[1]"
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 56%",
           maxWidth: isTablet ? "100%" : 820,
-          width: "100%",
-          display: "grid",
           justifyItems: isTablet ? "center" : "start",
           textAlign: isTablet ? "center" : "left",
-          zIndex: 1,
         }}
       >
         <div
-          className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
+          className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} inline-flex items-center gap-2 text-primary weight-semibold`}
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
             background: withBrandOpacity("primary", 0.1),
             border: `1px solid ${withBrandOpacity("primary", 0.25)}`,
             borderRadius: "var(--radius-lg)",
             padding: isMobile ? "5px 12px" : "5px 14px",
             marginBottom: isMobile ? 22 : 28,
             fontSize: isMobile ? 12 : 13,
-            color: brandColors.primary,
-            fontWeight: fontWeights.semibold,
             ["--home-reveal-delay" as string]: "80ms",
           }}
         >
@@ -145,8 +129,7 @@ export function Hero() {
         </div>
 
         <h1
-          className="hero-headline-block"
-          style={{ margin: 0, width: "100%" }}
+          className="hero-headline-block m-0 w-full"
         >
           {messages.hero.headline.map((word, index) => (
             <span
@@ -209,24 +192,18 @@ export function Hero() {
               ["--home-reveal-delay" as string]: "620ms",
             }}
           >
-            <p
+            <p className="text-muted type-body-lg max-w-full"
               style={{
-                color: themeColors.textMuted,
-                ...typography.bodyLg,
                 margin: "0 0 22px",
-                maxWidth: "100%",
                 fontSize: isMobile ? 15 : undefined,
                 lineHeight: isMobile ? 1.7 : undefined,
               }}
             >
-              <strong
+              <strong className="weight-extrabold inline-block bg-brand-gradient"
                 lang="en"
                 style={{
                   fontFamily:
                     "var(--font-body-latin), Arial, Helvetica, sans-serif",
-                  fontWeight: fontWeights.extrabold,
-                  display: "inline-block",
-                  background: brandGradients.horizontal,
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                 }}
@@ -236,35 +213,23 @@ export function Hero() {
               <LocalizedText text={messages.hero.descriptionAfterBrand} />
             </p>
 
-            <div
+            <div className="flex flex-wrap items-center w-full"
               style={{
-                display: "flex",
                 gap: isMobile ? 10 : 12,
-                flexWrap: "wrap",
-                alignItems: "center",
                 justifyContent: isTablet ? "center" : "flex-start",
-                width: "100%",
               }}
             >
-              <button
+              <button className="type-button cursor-pointer flex items-center justify-center gap-[9px] relative overflow-hidden"
                 style={{
                   background: brandGradients.diagonal,
                   border: "none",
                   color: "white",
                   padding: isMobile ? "12px 22px" : "14px 28px",
                   borderRadius: "var(--radius-sm)",
-                  ...typography.button,
                   fontSize: isMobile ? 13 : undefined,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 9,
                   width: isPhone ? "100%" : undefined,
                   boxShadow: `0 4px 14px ${withBrandOpacity("primary", 0.24)}`,
                   transition: "transform 0.2s, box-shadow 0.2s",
-                  position: "relative",
-                  overflow: "hidden",
                 }}
                 onMouseEnter={(event) => {
                   event.currentTarget.style.transform =
@@ -280,21 +245,13 @@ export function Hero() {
               >
                 <LocalizedText text={messages.hero.getStarted} /> <ArrowRight size={15} />
               </button>
-              <button
+              <button className="text-content type-button weight-semibold cursor-pointer flex items-center justify-center gap-[7px]"
                 style={{
                   background: withThemeOpacity("surface", 0.72),
                   border: `1px solid ${themeColors.borderStrong}`,
-                  color: themeColors.text,
                   padding: isMobile ? "12px 20px" : "14px 26px",
                   borderRadius: "var(--radius-sm)",
-                  ...typography.button,
                   fontSize: isMobile ? 13 : undefined,
-                  fontWeight: fontWeights.semibold,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 7,
                   width: isPhone ? "100%" : undefined,
                   transition: "all 0.2s",
                 }}
@@ -327,22 +284,15 @@ export function Hero() {
       </div>
 
       <div
-        className={heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"}
+        className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} w-full flex justify-center items-center relative z-[1]`}
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 46%",
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          position: "relative",
-          zIndex: 1,
           minHeight: isMobile ? (isPhone ? 286 : 304) : isTablet ? 392 : 590,
           ["--home-reveal-delay" as string]: "360ms",
         }}
       >
-        <div
+        <div className="absolute pointer-events-none"
           style={{
-            position: "absolute",
             inset: isMobile
               ? "12% 2% 10% 8%"
               : isTablet
@@ -351,14 +301,11 @@ export function Hero() {
             borderRadius: "var(--radius-2xl)",
             background: `radial-gradient(circle at 14% 18%, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), radial-gradient(circle at 84% 78%, ${withBrandOpacity("secondary", 0.18)} 0%, transparent 38%)`,
             filter: "blur(18px)",
-            pointerEvents: "none",
           }}
         />
-        <div
+        <div className="relative max-w-full"
           style={{
-            position: "relative",
             width: heroVisualWidth,
-            maxWidth: "100%",
             height: heroVisualHeight,
           }}
         >
@@ -374,18 +321,15 @@ export function Hero() {
             />
           ))}
         </div>
-        <div
+        <div className="absolute flex gap-2"
           style={{
-            position: "absolute",
             bottom: isPhone ? -4 : -10,
             left: "50%",
             transform: "translateX(-50%)",
-            display: "flex",
-            gap: 8,
           }}
         >
           {heroCards.map((_, index) => (
-            <button
+            <button className="h-2 cursor-pointer p-0"
               key={index}
               type="button"
               aria-label={`Show ${heroCards[index]?.title ?? "hero"} card`}
@@ -393,15 +337,12 @@ export function Hero() {
               onClick={() => setActiveCard(index)}
               style={{
                 width: index === activeCard ? 26 : 8,
-                height: 8,
                 borderRadius: "var(--radius-pill)",
                 background:
                   index === activeCard
                     ? brandColors.primary
                     : themeColors.borderStrong,
                 border: "none",
-                cursor: "pointer",
-                padding: 0,
                 transition: "all 0.4s ease",
               }}
             />

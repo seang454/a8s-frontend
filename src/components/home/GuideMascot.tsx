@@ -378,17 +378,14 @@ export function GuideMascot({
         </div>
       ) : null}
 
-      <div
+      <div className="absolute rounded-full pointer-events-none"
         style={{
-          position: "absolute",
           inset: "18% 8% 2% 8%",
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.26)} 0%, transparent 66%)`,
           filter: "blur(18px)",
           transform:
             "translate3d(var(--avatar-glow-x, 0px), var(--avatar-glow-y, 0px), 0)",
           transition: "transform 0.22s ease-out",
-          pointerEvents: "none",
         }}
       />
 

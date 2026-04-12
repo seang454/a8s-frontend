@@ -1,7 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { DeploymentProject, ProjectDeployment } from "@/data/deployments/deployment-data";
-import { fontWeights, typography } from "@/styles/typography";
 import { ProjectVersionRow } from "@/components/projects/ProjectVersionRow";
 
 function SummaryChip({
@@ -12,26 +11,18 @@ function SummaryChip({
   value: string;
 }) {
   return (
-    <span
+    <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-body-sm"
       style={{
-        minHeight: 34,
         padding: "0 12px",
-        borderRadius: 999,
         border: "1px solid var(--dashboard-border)",
         background: "var(--dashboard-panel)",
         color: "var(--dashboard-muted-strong)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        ...typography.bodySm,
         lineHeight: 1,
       }}
     >
-      <strong
+      <strong className="weight-bold"
         style={{
           color: "var(--dashboard-text)",
-          fontWeight: fontWeights.bold,
         }}
       >
         {value}
@@ -53,43 +44,23 @@ export function ProjectDeploymentsPageContent({
   const environmentCount = new Set(projectHistory.map((deployment) => deployment.environment)).size;
 
   return (
-    <section
-      style={{
-        display: "grid",
-        gap: 18,
-        width: "100%",
-      }}
+    <section className="grid gap-4.5 w-full"
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
+      <div className="flex items-center justify-between gap-3 flex-wrap"
       >
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div className="flex gap-2.5 flex-wrap">
           <SummaryChip label="versions" value={String(projectHistory.length)} />
           <SummaryChip label="environments" value={String(environmentCount)} />
           <SummaryChip label="current" value={currentDeployment.id} />
         </div>
 
-        <Link
+        <Link className="min-h-[38px] rounded-[12px] no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
           href={`/project/${project.id}`}
           style={{
-            minHeight: 38,
             padding: "0 14px",
-            borderRadius: 12,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
             color: "var(--dashboard-text)",
-            textDecoration: "none",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            ...typography.bodySm,
-            fontWeight: fontWeights.semibold,
           }}
         >
           Overview
@@ -97,12 +68,8 @@ export function ProjectDeploymentsPageContent({
         </Link>
       </div>
 
-      <article
+      <article className="grid gap-2.5 p-4.5 rounded-[22px]"
         style={{
-          display: "grid",
-          gap: 10,
-          padding: "18px",
-          borderRadius: 22,
           border: "1px solid var(--dashboard-border)",
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",

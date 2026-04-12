@@ -33,13 +33,7 @@ import { useArtifactFeatureI18n } from "@/hooks/useArtifactFeatureI18n";
 import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import {
-  brandColors,
-  brandGradients,
-  themeColors,
-  withBrandOpacity,
-} from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { brandColors, withBrandOpacity } from "@/styles/colors";
 import type {
   ArtifactFeatureBenefitKey,
   ArtifactFeatureDeployCardKey,
@@ -88,23 +82,14 @@ const integrationPanelIconMap: Record<ArtifactFeatureIntegrationsPanelKey, Lucid
 
 function WindowDots() {
   return (
-    <div
+    <div className="inline-flex gap-1.5 items-center"
       aria-hidden="true"
-      style={{
-        display: "inline-flex",
-        gap: 6,
-        alignItems: "center",
-      }}
     >
       {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
-        <span
+        <span className="w-2 h-2 rounded-full inline-block"
           key={color}
           style={{
-            width: 8,
-            height: 8,
-            borderRadius: 999,
             background: color,
-            display: "inline-block",
           }}
         />
       ))}
@@ -124,45 +109,31 @@ function ArtifactScanWindow({
   return (
     <div className="artifact-scan-report-stage artifact-stage-rise" style={{ ["--artifact-item-delay" as string]: "210ms" }}>
       <div
-        className="artifact-scan-window"
-        style={{
-          borderRadius: 26,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
+        className="artifact-scan-window rounded-[26px] flex flex-col overflow-hidden"
       >
         <div
-          className="artifact-scan-window-head"
+          className="artifact-scan-window-head flex items-center justify-between gap-3"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
             padding: isPhone ? "14px 16px" : "16px 20px",
             borderBottom: "1px solid rgba(255,255,255,0.06)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="flex items-center gap-3">
             <WindowDots />
             <span
-              className="artifact-scan-window-title"
+              className="artifact-scan-window-title type-body weight-semibold"
               style={{
-                ...typography.body,
                 fontSize: isPhone ? 11.5 : 12.5,
-                fontWeight: fontWeights.semibold,
               }}
             >
               <LocalizedText text={title} />
             </span>
           </div>
           <span
-            className="artifact-scan-window-time"
+            className="artifact-scan-window-time type-caption uppercase"
             style={{
-              ...typography.caption,
               fontSize: 10.5,
               letterSpacing: "0.06em",
-              textTransform: "uppercase",
               whiteSpace: "nowrap",
             }}
           >
@@ -173,13 +144,11 @@ function ArtifactScanWindow({
         <div className="artifact-scan-summary-grid">
           {artifactFeatureScanSeverityMeta.map((item) => (
             <div key={item.label} className="artifact-scan-summary-cell">
-              <div
+              <div className="type-display weight-bold"
                 style={{
                   color: item.accent,
-                  ...typography.display,
                   fontSize: isPhone ? 20 : 24,
                   lineHeight: 1,
-                  fontWeight: fontWeights.bold,
                 }}
               >
                 {item.count}
@@ -328,64 +297,49 @@ export function ArtifactFeaturePageContent() {
 
   return (
     <main
-      className="artifact-feature-shell"
+      className="artifact-feature-shell min-h-screen text-content relative overflow-hidden"
       style={{
-        minHeight: "100vh",
         background: pageBackground,
-        color: themeColors.text,
-        position: "relative",
-        overflow: "hidden",
       }}
     >
       <ArtifactFeaturePageStyles />
       <CursorGlow />
       <Particles />
 
-      <div
+      <div className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          inset: 0,
           backgroundImage: `linear-gradient(${gridColor} 1px, transparent 1px), linear-gradient(90deg, ${gridColor} 1px, transparent 1px)`,
           backgroundSize: isPhone ? "46px 46px" : "58px 58px",
           opacity: isDarkTheme ? 0.62 : 0.54,
-          pointerEvents: "none",
         }}
       />
 
-      <div
+      <div className="absolute top-[80px] rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          position: "absolute",
-          top: 80,
           right: "-10%",
           width: isPhone ? 220 : 380,
           height: isPhone ? 220 : 380,
-          borderRadius: "50%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.16)} 0%, transparent 72%)`,
           filter: "blur(18px)",
-          pointerEvents: "none",
         }}
       />
 
       <Navbar />
 
-      <section
+      <section className="relative"
         style={{
-          position: "relative",
           paddingTop: isPhone ? 110 : 136,
           paddingBottom: sectionSpacing,
         }}
       >
         <div
           ref={heroRef}
-          className={heroInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+          className={`${heroInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative z-[1]`}
           style={{
             ["--artifact-reveal-delay" as string]: "40ms",
             width: sectionMaxWidth,
-            margin: "0 auto",
-            position: "relative",
-            zIndex: 1,
           }}
         >
           <div className="artifact-hero-grid">
@@ -396,14 +350,11 @@ export function ArtifactFeaturePageContent() {
                 textAlign: isHeroStacked ? "center" : "left",
               }}
             >
-              <h1
+              <h1 className="m-0 text-content weight-black"
                 style={{
-                  margin: 0,
-                  color: themeColors.text,
                   fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
                   fontSize: isPhone ? 42 : isMobile ? 60 : 74,
                   lineHeight: isPhone ? 1.08 : 1.03,
-                  fontWeight: fontWeights.black,
                   letterSpacing: isPhone ? "-0.05em" : "-0.055em",
                   textWrap: "balance",
                 }}
@@ -415,22 +366,16 @@ export function ArtifactFeaturePageContent() {
                   <LocalizedText text={artifactFeature.hero.titleLineTwo} />
                 </span>
                 <span
-                  className="artifact-hero-title-line artifact-hero-accent"
-                  style={{
-                    background: brandGradients.horizontal,
-                    display: "inline-block",
-                  }}
+                  className="artifact-hero-title-line artifact-hero-accent bg-brand-gradient inline-block"
                 >
                   <LocalizedText text={artifactFeature.hero.titleAccent} />
                 </span>
               </h1>
 
-              <p
+              <p className="text-muted type-body-lg"
                 style={{
                   margin: isHeroStacked ? "18px auto 0" : "18px 0 0",
                   maxWidth: isHeroStacked ? 620 : 560,
-                  color: themeColors.textMuted,
-                  ...typography.bodyLg,
                   fontSize: isPhone ? 15 : 16,
                   lineHeight: 1.66,
                 }}
@@ -439,33 +384,20 @@ export function ArtifactFeaturePageContent() {
               </p>
 
               <div
-                className="artifact-hero-actions artifact-stage-fade"
+                className="artifact-hero-actions artifact-stage-fade flex flex-wrap gap-3 mt-6"
                 style={{
                   ["--artifact-item-delay" as string]: "170ms",
-                  display: "flex",
-                  flexWrap: "wrap",
                   justifyContent: isHeroStacked ? "center" : "flex-start",
-                  gap: 12,
-                  marginTop: 24,
                 }}
               >
                 <button
                   type="button"
-                  className="artifact-hero-button artifact-hero-button-primary"
+                  className="artifact-hero-button artifact-hero-button-primary min-h-11 rounded-full bg-brand-gradient type-body weight-bold inline-flex items-center gap-2 cursor-pointer"
                   style={{
-                    minHeight: 44,
                     padding: "0 18px",
-                    borderRadius: 999,
                     border: "none",
-                    background: brandGradients.horizontal,
                     color: "#ffffff",
-                    ...typography.body,
                     fontSize: 14,
-                    fontWeight: fontWeights.bold,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    cursor: "pointer",
                     boxShadow: "0 12px 24px rgba(255,106,34,0.16)",
                   }}
                 >
@@ -474,20 +406,14 @@ export function ArtifactFeaturePageContent() {
                 </button>
                 <button
                   type="button"
-                  className="artifact-hero-button artifact-hero-button-secondary"
+                  className="artifact-hero-button artifact-hero-button-secondary min-h-11 rounded-full text-content type-body weight-semibold cursor-pointer"
                   style={{
-                    minHeight: 44,
                     padding: "0 18px",
-                    borderRadius: 999,
                     border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
                     background: isDarkTheme
                       ? "rgba(255,255,255,0.08)"
                       : "rgba(255,252,248,0.9)",
-                    color: themeColors.text,
-                    ...typography.body,
                     fontSize: 14,
-                    fontWeight: fontWeights.semibold,
-                    cursor: "pointer",
                   }}
                 >
                   <LocalizedText text={artifactFeature.hero.secondaryCta} />
@@ -525,14 +451,12 @@ export function ArtifactFeaturePageContent() {
 
       <section
         ref={registryRef}
-        className={registryInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+        className={`${registryInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
         style={{
           ["--artifact-reveal-delay" as string]: "66ms",
           width: sectionMaxWidth,
-          margin: "0 auto",
           paddingTop: sectionSeparation,
           paddingBottom: sectionSpacing,
-          position: "relative",
         }}
       >
         <ArtifactSectionHeader
@@ -551,35 +475,24 @@ export function ArtifactFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="artifact-benefit-card artifact-stage-rise"
+                className="artifact-benefit-card artifact-stage-rise rounded-[26px]"
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 55}ms`,
                   ["--artifact-card-accent" as string]: item.accent,
-                  borderRadius: 26,
                   padding: isPhone ? "22px 20px" : "24px 22px",
                 }}
               >
-                <div
+                <div className="w-[50px] h-[50px] rounded-[18px] inline-flex items-center justify-center mb-4.5"
                   style={{
-                    width: 50,
-                    height: 50,
-                    borderRadius: 18,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}14`,
                     color: item.accent,
-                    marginBottom: 18,
                   }}
                 >
                   <Icon size={22} strokeWidth={2.05} />
                 </div>
-                <h3
+                <h3 className="m-0 text-content type-card-title"
                   style={{
-                    margin: 0,
-                    color: themeColors.text,
-                    ...typography.cardTitle,
                     fontSize: 21,
                     lineHeight: 1.14,
                     letterSpacing: "-0.04em",
@@ -587,11 +500,9 @@ export function ArtifactFeaturePageContent() {
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
-                <p
+                <p className="text-muted type-body"
                   style={{
                     margin: "12px 0 0",
-                    color: themeColors.textMuted,
-                    ...typography.body,
                     fontSize: 15,
                     lineHeight: 1.64,
                   }}
@@ -606,23 +517,21 @@ export function ArtifactFeaturePageContent() {
 
       <section
         ref={scansRef}
-        className={scansInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+        className={`${scansInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
         style={{
           ["--artifact-reveal-delay" as string]: "74ms",
           width: sectionMaxWidth,
-          margin: "0 auto",
           paddingTop: sectionSeparation,
           paddingBottom: sectionSpacing,
-          position: "relative",
         }}
       >
         <ArtifactSectionHeader
           title={
             <>
-              <span style={{ display: "block" }}>
+              <span className="block">
                 <LocalizedText text={artifactFeature.scans.titleLineOne} />
               </span>
-              <span style={{ display: "block" }}>
+              <span className="block">
                 <LocalizedText text={artifactFeature.scans.titleLineTwo} />
               </span>
             </>
@@ -635,20 +544,14 @@ export function ArtifactFeaturePageContent() {
 
         <div className="artifact-scan-shell">
           <div
-            className="artifact-scan-copy artifact-stage-rise"
+            className="artifact-scan-copy artifact-stage-rise flex flex-col justify-center"
             style={{
               ["--artifact-item-delay" as string]: "150ms",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
             }}
           >
-            <p
+            <p className="m-0 text-muted type-body-lg"
               style={{
-                margin: 0,
                 maxWidth: isPhone ? "100%" : 520,
-                color: themeColors.textMuted,
-                ...typography.bodyLg,
                 fontSize: isPhone ? 15.5 : 16,
                 lineHeight: 1.64,
               }}
@@ -656,40 +559,23 @@ export function ArtifactFeaturePageContent() {
               <LocalizedText text={artifactFeature.scans.description} />
             </p>
             <div
-              className="artifact-scan-points"
-              style={{
-                display: "grid",
-                gap: 10,
-                marginTop: 24,
-              }}
+              className="artifact-scan-points grid gap-2.5 mt-6"
             >
               {artifactFeature.scans.points.map((point) => (
-                <div
+                <div className="flex items-start gap-3"
                   key={point}
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: 12,
-                  }}
                 >
-                  <span
+                  <span className="text-primary type-display weight-bold mt-[5px]"
                     style={{
-                      color: brandColors.primary,
-                      ...typography.display,
                       fontSize: 16,
                       lineHeight: 1,
-                      fontWeight: fontWeights.bold,
-                      marginTop: 5,
                       flexShrink: 0,
                     }}
                   >
                     ✓
                   </span>
-                  <p
+                  <p className="m-0 text-muted type-body-lg"
                     style={{
-                      margin: 0,
-                      color: themeColors.textMuted,
-                      ...typography.bodyLg,
                       fontSize: isPhone ? 15 : 16,
                       lineHeight: 1.58,
                     }}
@@ -711,14 +597,12 @@ export function ArtifactFeaturePageContent() {
 
       <section
         ref={versioningRef}
-        className={versioningInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+        className={`${versioningInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
         style={{
           ["--artifact-reveal-delay" as string]: "78ms",
           width: sectionMaxWidth,
-          margin: "0 auto",
           paddingTop: sectionSeparation,
           paddingBottom: sectionSpacing,
-          position: "relative",
         }}
       >
           <ArtifactSectionHeader
@@ -737,7 +621,7 @@ export function ArtifactFeaturePageContent() {
               }}
             >
               <div className="artifact-version-browser-head">
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="flex items-center gap-3">
                   <WindowDots />
                   <span className="artifact-version-browser-title">
                     <LocalizedText text={artifactFeature.versioning.browserTitle} />
@@ -793,14 +677,12 @@ export function ArtifactFeaturePageContent() {
 
         <section
           ref={deploymentRef}
-          className={deploymentInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+          className={`${deploymentInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
           style={{
             ["--artifact-reveal-delay" as string]: "80ms",
             width: sectionMaxWidth,
-            margin: "0 auto",
             paddingTop: sectionSeparation,
             paddingBottom: sectionSpacing,
-            position: "relative",
           }}
         >
           <ArtifactSectionHeader
@@ -888,7 +770,7 @@ export function ArtifactFeaturePageContent() {
                 }}
               >
                 <div className="artifact-control-panel-head">
-                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div className="flex items-center gap-3">
                     <WindowDots />
                     <span className="artifact-control-panel-title">
                       <LocalizedText text={artifactFeature.versioning.browserTitle} />
@@ -1043,14 +925,12 @@ export function ArtifactFeaturePageContent() {
 
         <section
           ref={integrationsRef}
-          className={integrationsInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+          className={`${integrationsInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
           style={{
             ["--artifact-reveal-delay" as string]: "84ms",
             width: sectionMaxWidth,
-            margin: "0 auto",
             paddingTop: sectionSeparation,
             paddingBottom: sectionSpacing,
-            position: "relative",
           }}
         >
           <ArtifactSectionHeader
@@ -1129,14 +1009,12 @@ export function ArtifactFeaturePageContent() {
 
         <section
           ref={rbacRef}
-          className={rbacInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"}
+          className={`${rbacInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative`}
           style={{
             ["--artifact-reveal-delay" as string]: "82ms",
             width: sectionMaxWidth,
-            margin: "0 auto",
             paddingTop: sectionSeparation,
             paddingBottom: isPhone ? 108 : 136,
-            position: "relative",
           }}
         >
         <ArtifactSectionHeader
@@ -1156,36 +1034,25 @@ export function ArtifactFeaturePageContent() {
             return (
               <article
                 key={key}
-                className="artifact-rbac-panel artifact-stage-rise"
+                className="artifact-rbac-panel artifact-stage-rise rounded-[28px]"
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 60}ms`,
                   ["--artifact-card-accent" as string]: accent,
-                  borderRadius: 28,
                   padding: isPhone ? "22px 20px" : "26px 24px",
                 }}
                 data-artifact-rbac-panel={key}
               >
-                <div
+                <div className="w-13 h-13 rounded-[18px] inline-flex items-center justify-center mb-4.5"
                   style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 18,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
                     border: `1px solid ${accent}34`,
                     background: `${accent}14`,
                     color: accent,
-                    marginBottom: 18,
                   }}
                 >
                   <Icon size={22} strokeWidth={2.05} />
                 </div>
-                <h3
+                <h3 className="m-0 text-content type-card-title"
                   style={{
-                    margin: 0,
-                    color: themeColors.text,
-                    ...typography.cardTitle,
                     fontSize: 22,
                     lineHeight: 1.14,
                     letterSpacing: "-0.04em",
@@ -1193,44 +1060,31 @@ export function ArtifactFeaturePageContent() {
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
-                <p
+                <p className="text-muted type-body"
                   style={{
                     margin: "12px 0 0",
-                    color: themeColors.textMuted,
-                    ...typography.body,
                     fontSize: 15,
                     lineHeight: 1.64,
                   }}
                 >
                   <LocalizedText text={copy.description} />
                 </p>
-                <div
-                  style={{
-                    display: "grid",
-                    gap: 10,
-                    marginTop: 18,
-                  }}
+                <div className="grid gap-2.5 mt-4.5"
                 >
                   {copy.points.map((point) => (
-                    <div
+                    <div className="flex items-start gap-2.5"
                       key={point}
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 10,
-                      }}
                     >
-                      <CheckCircle2
+                      <CheckCircle2 className="mt-[3px]"
                         size={16}
                         strokeWidth={2.2}
                         color={accent}
-                        style={{ marginTop: 3, flexShrink: 0 }}
-                      />
-                      <p
                         style={{
-                          margin: 0,
-                          color: themeColors.textMuted,
-                          ...typography.body,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <p className="m-0 text-muted type-body"
+                        style={{
                           fontSize: 14.5,
                           lineHeight: 1.58,
                         }}
@@ -1246,23 +1100,16 @@ export function ArtifactFeaturePageContent() {
         </div>
 
         <article
-          className="artifact-rbac-table artifact-stage-rise"
+          className="artifact-rbac-table artifact-stage-rise rounded-[28px]"
           style={{
             ["--artifact-item-delay" as string]: "240ms",
-            borderRadius: 28,
             padding: isPhone ? "20px 16px" : "22px 20px",
           }}
         >
-          <div
-            style={{
-              marginBottom: 14,
-            }}
+          <div className="mb-3.5"
           >
-            <h3
+            <h3 className="m-0 text-content type-card-title"
               style={{
-                margin: 0,
-                color: themeColors.text,
-                ...typography.cardTitle,
                 fontSize: 21,
                 lineHeight: 1.14,
                 letterSpacing: "-0.04em",
@@ -1270,11 +1117,9 @@ export function ArtifactFeaturePageContent() {
             >
               <LocalizedText text={artifactFeature.rbac.matrix.title} />
             </h3>
-            <p
+            <p className="text-muted type-body"
               style={{
                 margin: "10px 0 0",
-                color: themeColors.textMuted,
-                ...typography.body,
                 fontSize: 14.5,
                 lineHeight: 1.6,
               }}
@@ -1283,36 +1128,25 @@ export function ArtifactFeaturePageContent() {
             </p>
           </div>
 
-          <div
-            style={{
-              overflowX: "auto",
-            }}
+          <div className="overflow-x-auto"
           >
             <table>
               <thead>
                 <tr>
-                  <th
+                  <th className="text-muted type-caption weight-bold uppercase"
                     style={{
-                      color: themeColors.textMuted,
-                      ...typography.caption,
                       fontSize: 11.5,
-                      fontWeight: fontWeights.bold,
                       letterSpacing: "0.08em",
-                      textTransform: "uppercase",
                     }}
                   >
                     <LocalizedText text={artifactFeature.rbac.matrix.actionHeader} />
                   </th>
                   {(["user", "admin"] as const).map((role) => (
-                    <th
+                    <th className="text-muted type-caption weight-bold uppercase"
                       key={role}
                       style={{
-                        color: themeColors.textMuted,
-                        ...typography.caption,
                         fontSize: 11.5,
-                        fontWeight: fontWeights.bold,
                         letterSpacing: "0.08em",
-                        textTransform: "uppercase",
                       }}
                     >
                       <LocalizedText text={artifactFeature.rbac.matrix.roleHeaders[role]} />
@@ -1323,13 +1157,10 @@ export function ArtifactFeaturePageContent() {
               <tbody>
                 {artifactFeature.rbac.matrix.rows.map((row) => (
                   <tr key={row.action}>
-                    <td
+                    <td className="text-content type-body weight-medium"
                       style={{
                         minWidth: isPhone ? 150 : 220,
-                        color: themeColors.text,
-                        ...typography.body,
                         fontSize: 14.5,
-                        fontWeight: fontWeights.medium,
                       }}
                     >
                       <LocalizedText text={row.action} />
@@ -1340,13 +1171,11 @@ export function ArtifactFeaturePageContent() {
                       const accent = isAllowed ? "#22c55e" : "#f87171";
 
                       return (
-                        <td
+                        <td className="type-body weight-semibold"
                           key={`${row.action}-${role}`}
                           style={{
                             color: accent,
-                            ...typography.body,
                             fontSize: 14,
-                            fontWeight: fontWeights.semibold,
                           }}
                         >
                           {value}

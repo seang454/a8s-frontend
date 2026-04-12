@@ -13,7 +13,7 @@ import {
   createGlassSurface,
   withThemeOpacity,
 } from "@/styles/colors";
-import { fontWeights, typography } from "@/styles/typography";
+import { typography } from "@/styles/typography";
 
 export function AboutStats() {
   const { about } = useAboutI18n();
@@ -33,34 +33,27 @@ export function AboutStats() {
         paddingBottom: isPhone ? 64 : isMobile ? 76 : isTablet ? 104 : 128,
       }}
     >
-      <div
+      <div className="w-full grid"
         style={{
-          width: "100%",
-          display: "grid",
           gap: isPhone ? 44 : isMobile ? 52 : isTablet ? 60 : 72,
         }}
       >
         <div
-          className={inView ? "about-page-reveal is-visible" : "about-page-reveal"}
+          className={`${inView ? "about-page-reveal is-visible" : "about-page-reveal"} mx-auto text-center`}
           style={{
             maxWidth: isPhone ? "100%" : 760,
-            margin: "0 auto",
-            textAlign: "center",
             ["--about-reveal-delay" as string]: "40ms",
           }}
         >
-          <h2
+          <h2 className="m-0 type-title weight-black"
             style={{
-              margin: 0,
               background: brandGradients.diagonal,
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
               color: "transparent",
-              ...typography.title,
               fontSize: isPhone ? 30 : isMobile ? 34 : isTablet ? 44 : 52,
               lineHeight: isPhone ? 1.26 : isMobile ? 1.22 : isTablet ? 1.16 : 1.12,
               letterSpacing: "-0.05em",
-              fontWeight: fontWeights.black,
               paddingTop: "0.06em",
               paddingBottom: "0.14em",
               minHeight: isPhone ? "1.46em" : isMobile ? "1.4em" : "1.34em",
@@ -68,12 +61,11 @@ export function AboutStats() {
           >
             <LocalizedText text={about.stats.heading} />
           </h2>
-          <p
+          <p className="type-body"
             style={{
               margin: isPhone ? "12px auto 0" : isMobile ? "14px auto 0" : "18px auto 0",
               maxWidth: isPhone ? "100%" : 720,
               color: withThemeOpacity("text", 0.58),
-              ...typography.body,
               fontSize: isPhone ? 14 : isMobile ? 15 : isTablet ? 16 : 17,
               lineHeight: 1.65,
             }}
@@ -82,9 +74,8 @@ export function AboutStats() {
           </p>
         </div>
 
-        <div
+        <div className="grid"
           style={{
-            display: "grid",
             gridTemplateColumns: isPhone
               ? "1fr"
               : isMobile || isTablet
@@ -96,11 +87,9 @@ export function AboutStats() {
           {about.impactStats.map((stat, index) => (
             <div
               key={stat.label}
-              className={
-                inView
+              className={`${inView
                   ? "about-page-reveal about-stat-card is-visible"
-                  : "about-page-reveal about-stat-card"
-              }
+                  : "about-page-reveal about-stat-card"} text-center flex flex-col justify-between`}
               style={{
                 minHeight: isPhone ? 120 : isMobile ? 132 : isTablet ? 154 : 176,
                 padding: isPhone
@@ -118,23 +107,14 @@ export function AboutStats() {
                   surfaceOpacity: 0.88,
                   accentOpacity: 0.08,
                 }),
-                textAlign: "center",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
                 boxShadow: createGlassShadow(0.1),
                 ["--about-reveal-delay" as string]: `${120 + index * 90}ms`,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                }}
+              <div className="flex justify-end"
               >
                 <div
-                  className="about-stat-card-top"
-                  style={{ width: "100%" }}
+                  className="about-stat-card-top w-full"
                 >
                   <span
                     className="about-stat-card-index"
@@ -150,11 +130,10 @@ export function AboutStats() {
               <div className="about-stat-card-value-wrap">
                 <div className="about-stat-card-stripe" aria-hidden="true" />
                 <div
-                  className="about-stat-card-value"
+                  className="about-stat-card-value type-title"
                   style={{
                     marginTop: isPhone ? 12 : isMobile ? 14 : 18,
                     marginBottom: isPhone ? 8 : isMobile ? 10 : 12,
-                    ...typography.title,
                     fontSize: isPhone ? 34 : isMobile ? 36 : isTablet ? 48 : 56,
                     lineHeight: 1,
                     letterSpacing: "-0.05em",
@@ -164,10 +143,9 @@ export function AboutStats() {
                 </div>
               </div>
               <div
-                className="about-stat-card-label"
+                className="about-stat-card-label type-body-strong"
                 style={{
                   color: withThemeOpacity("text", 0.58),
-                  ...typography.bodyStrong,
                   fontSize: isPhone ? 14 : isMobile ? 13 : isTablet ? 15 : 17,
                 }}
               >

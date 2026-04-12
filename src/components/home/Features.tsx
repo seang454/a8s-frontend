@@ -6,17 +6,7 @@ import { featureCardLayout } from "@/data/home/homeVisualData";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { renderHomeIcon } from "./homeIcons";
-import {
-  brandColors,
-  createGlassBorder,
-  createGlassShadow,
-  createGlassSurface,
-  mixWithTransparent,
-  themeColors,
-  withBrandOpacity,
-  withThemeOpacity,
-} from "@/styles/colors";
-import { typography } from "@/styles/typography";
+import { createGlassBorder, createGlassShadow, createGlassSurface, mixWithTransparent, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function FeatureWaveBackground() {
   return (
@@ -63,12 +53,9 @@ function Features() {
       className="features-section"
       style={{ scrollMarginTop: 96 }}
     >
-      <div style={{ textAlign: "center", marginBottom: 52 }}>
-        <p
+      <div className="text-center mb-13">
+        <p className="text-primary type-eyebrow mb-2"
           style={{
-            color: brandColors.primary,
-            ...typography.eyebrow,
-            marginBottom: 8,
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(16px)",
             transition: "opacity 0.6s, transform 0.6s",
@@ -76,11 +63,8 @@ function Features() {
         >
           <LocalizedText text={messages.featuresSection.eyebrow} />
         </p>
-        <h2
+        <h2 className="text-content type-title m-0"
           style={{
-            color: themeColors.text,
-            ...typography.title,
-            margin: 0,
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(20px)",
             transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
@@ -101,7 +85,7 @@ function Features() {
               <div
                 key={title}
                 id={id}
-                className="feature-card"
+                className="feature-card cursor-default"
                 onMouseEnter={() => setHovered(index)}
                 onMouseLeave={() => setHovered(null)}
                 style={{
@@ -127,47 +111,25 @@ function Features() {
                     hovered === index
                       ? `0 14px 30px ${withThemeOpacity("shadow", 0.14)}`
                       : createGlassShadow(0.08),
-                  cursor: "default",
                 }}
               >
-                <div
+                <div className="absolute inset-0 pointer-events-none"
                   style={{
-                    position: "absolute",
-                    inset: 0,
                     background: `radial-gradient(circle at 80% 100%, ${withBrandOpacity("primary", hovered === index ? 0.24 : 0.14)} 0%, transparent 38%)`,
-                    pointerEvents: "none",
                   }}
                 />
-                <div
+                <div className="absolute inset-0 pointer-events-none"
                   style={{
-                    position: "absolute",
-                    inset: 0,
                     background: `radial-gradient(circle at 18% 16%, ${withThemeOpacity("text", 0.05)} 0%, transparent 34%)`,
-                    pointerEvents: "none",
                   }}
                 />
 
-                <div
-                  style={{
-                    position: "relative",
-                    zIndex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 16,
-                    height: "100%",
-                  }}
+                <div className="relative z-[1] flex flex-col gap-4 h-full"
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 18,
-                    }}
+                  <div className="flex items-start gap-4.5"
                   >
-                    <div
+                    <div className="w-12 h-12 flex items-center justify-center"
                       style={{
-                        width: 48,
-                        height: 48,
                         flexShrink: 0,
                         borderRadius: "var(--radius-md)",
                         background: createGlassSurface({
@@ -179,9 +141,6 @@ function Features() {
                         border: hovered === index
                           ? `1px solid ${mixWithTransparent(color, 0.95)}`
                           : createGlassBorder(0.12),
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
                         transition: "transform 0.3s, box-shadow 0.3s",
                         transform:
                           hovered === index
@@ -196,23 +155,15 @@ function Features() {
                       {renderHomeIcon(iconKey, { size: 22, color })}
                     </div>
 
-                    <div style={{ minWidth: 0 }}>
-                      <h3
+                    <div className="min-w-0">
+                      <h3 className="text-content type-card-title"
                         style={{
-                          color: themeColors.text,
-                          ...typography.cardTitle,
                           margin: "2px 0 10px",
                         }}
                       >
                         <LocalizedText text={title} />
                       </h3>
-                      <p
-                        style={{
-                          color: themeColors.textMuted,
-                          ...typography.caption,
-                          margin: 0,
-                          maxWidth: 420,
-                        }}
+                      <p className="text-muted type-caption m-0 max-w-[420px]"
                       >
                         <LocalizedText text={desc} />
                       </p>

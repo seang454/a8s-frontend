@@ -354,7 +354,7 @@ export default function ScrollStack({
           }}
         >
           {children}
-          <div className="scroll-stack-end" style={{ width: "100%", height: 1 }} />
+          <div className="scroll-stack-end w-full h-px" />
         </div>
       </div>
     );
@@ -362,14 +362,9 @@ export default function ScrollStack({
 
   return (
     <div
-      className={className}
+      className={`${className} relative w-full h-full overflow-y-auto overflow-x-visible`}
       ref={scrollerRef}
       style={{
-        position: "relative",
-        width: "100%",
-        height: "100%",
-        overflowY: "auto",
-        overflowX: "visible",
         overscrollBehavior: "contain",
         WebkitOverflowScrolling: "touch",
       }}
@@ -385,7 +380,7 @@ export default function ScrollStack({
         }}
       >
         {children}
-        <div className="scroll-stack-end" style={{ width: "100%", height: 1 }} />
+        <div className="scroll-stack-end w-full h-px" />
       </div>
     </div>
   );

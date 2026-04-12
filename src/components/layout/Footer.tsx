@@ -13,7 +13,6 @@ import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { fontWeights, typography } from "@/styles/typography";
 
 const BRAND_LOGO_SRC = "/logo/Logo.svg";
 const BRAND_LOGO_FALLBACK = "/logo/Logo.svg";
@@ -53,47 +52,38 @@ export function Footer() {
   });
 
   return (
-    <footer
+    <footer className="relative overflow-hidden"
       id="contact"
       ref={footerRef}
       style={{
-        position: "relative",
-        overflow: "hidden",
         padding: footerPadding,
         color: "#ffffff",
         background:
           "linear-gradient(110deg, #b30c00 0%, #ec2007 44%, #ff6d1b 100%)",
       }}
     >
-      <div
+      <div className="absolute inset-0 pointer-events-none"
         style={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
           background:
             "radial-gradient(circle at 16% 18%, rgba(255,255,255,0.08) 0%, transparent 30%), radial-gradient(circle at 82% 76%, rgba(255,255,255,0.08) 0%, transparent 34%)",
         }}
       />
 
-      <div
-        style={{
-          position: "relative",
-          maxWidth: 1320,
-          margin: "0 auto",
-        }}
+      <div className="relative max-w-[1320px] mx-auto"
       >
-        <div
+        <div className="grid items-start"
           style={{
-            display: "grid",
             gridTemplateColumns: footerGridColumns,
             gap: isMobile ? 28 : 36,
-            alignItems: "start",
             justifyItems: isMobile ? "center" : "stretch",
           }}
         >
-          <div style={{ ...columnTransition(0), maxWidth: 280, textAlign: isMobile ? "center" : "left" }}>
-            <div style={{ marginBottom: 18 }}>
-              <Image
+          <div className="max-w-[280px]" style={{
+            ...columnTransition(0),
+            textAlign: isMobile ? "center" : "left",
+          }}>
+            <div className="mb-4.5">
+              <Image className="object-contain"
                 src={getPublicAssetUrl(brandLogoSrc)}
                 alt="A8S logo"
                 width={brandLogoWidth}
@@ -101,7 +91,6 @@ export function Footer() {
                 sizes={`${brandLogoWidth}px`}
                 loading="eager"
                 style={{
-                  objectFit: "contain",
                   objectPosition: isMobile ? "center center" : "left center",
                 }}
                 onError={() => {
@@ -112,15 +101,11 @@ export function Footer() {
               />
             </div>
 
-            <p
+            <p className="m-0 max-w-[250px] type-body-strong weight-bold"
               style={{
-                margin: 0,
-                maxWidth: 250,
                 color: "#ffffff",
-                ...typography.bodyStrong,
                 fontSize: isMobile ? 16 : 18,
                 lineHeight: 1.45,
-                fontWeight: fontWeights.bold,
               }}
             >
               <LocalizedText text={messages.footer.tagline} />
@@ -128,38 +113,24 @@ export function Footer() {
           </div>
 
           <div style={{ ...columnTransition(1), textAlign: isMobile ? "center" : "left" }}>
-            <h4
+            <h4 className="type-body-strong weight-bold"
               style={{
                 margin: "0 0 18px",
                 color: "#ffffff",
-                ...typography.bodyStrong,
                 fontSize: 16,
-                fontWeight: fontWeights.bold,
               }}
             >
               <LocalizedText text={messages.footer.explore} />
             </h4>
 
-            <ul
-              style={{
-                listStyle: "none",
-                margin: 0,
-                padding: 0,
-                display: "grid",
-                gap: 16,
-              }}
+            <ul className="list-none m-0 p-0 grid gap-4"
             >
               {navigation.footer.map((item) => (
                 <li key={item.label}>
-                  <Link
+                  <Link className="inline-flex items-center no-underline type-body weight-medium"
                     href={item.href}
                     style={{
-                      display: "inline-flex",
-                      alignItems: "center",
                       color: "rgba(255,255,255,0.94)",
-                      textDecoration: "none",
-                      ...typography.body,
-                      fontWeight: fontWeights.medium,
                       transition: "transform 0.2s ease, color 0.2s ease, opacity 0.2s ease",
                     }}
                     onMouseEnter={(event) => {
@@ -180,25 +151,24 @@ export function Footer() {
             </ul>
           </div>
 
-          <div style={{ ...columnTransition(2), maxWidth: 390, textAlign: isMobile ? "center" : "left" }}>
-            <h4
+          <div className="max-w-[390px]" style={{
+            ...columnTransition(2),
+            textAlign: isMobile ? "center" : "left",
+          }}>
+            <h4 className="type-body-strong weight-bold"
               style={{
                 margin: "0 0 18px",
                 color: "#ffffff",
-                ...typography.bodyStrong,
                 fontSize: 16,
-                fontWeight: fontWeights.bold,
               }}
             >
               <LocalizedText text={messages.footer.contact} />
             </h4>
 
-            <p
+            <p className="type-body weight-medium"
               style={{
                 margin: "0 0 18px",
                 color: "rgba(255,255,255,0.96)",
-                ...typography.body,
-                fontWeight: fontWeights.medium,
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
@@ -212,30 +182,21 @@ export function Footer() {
                 ))}
             </p>
 
-            <a
+            <a className="inline-block no-underline type-body weight-medium"
               href={`mailto:${CONTACT_EMAIL}`}
               style={{
-                display: "inline-block",
                 margin: "0 0 18px",
                 color: "rgba(255,255,255,0.96)",
-                textDecoration: "none",
-                ...typography.body,
-                fontWeight: fontWeights.medium,
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
               {CONTACT_EMAIL}
             </a>
 
-            <a
+            <a className="inline-block m-0 no-underline type-body weight-medium"
               href={`tel:${CONTACT_PHONE_HREF}`}
               style={{
-                display: "inline-block",
-                margin: 0,
                 color: "rgba(255,255,255,0.96)",
-                textDecoration: "none",
-                ...typography.body,
-                fontWeight: fontWeights.medium,
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
@@ -243,29 +204,29 @@ export function Footer() {
             </a>
           </div>
 
-          <div style={{ ...columnTransition(3), maxWidth: 360, textAlign: isMobile ? "center" : "left" }}>
-            <h4
+          <div className="max-w-[360px]" style={{
+            ...columnTransition(3),
+            textAlign: isMobile ? "center" : "left",
+          }}>
+            <h4 className="type-body-strong weight-bold"
               style={{
                 margin: "0 0 18px",
                 color: "#ffffff",
-                ...typography.bodyStrong,
                 fontSize: 16,
-                fontWeight: fontWeights.bold,
               }}
             >
               <LocalizedText text={messages.footer.address} />
             </h4>
 
             {showSchoolLogo ? (
-              <div style={{ marginBottom: 16 }}>
-                <Image
+              <div className="mb-4">
+                <Image className="object-contain"
                   src={getPublicAssetUrl(SCHOOL_LOGO_SRC)}
                   alt="ISTAD logo"
                   width={schoolLogoWidth}
                   height={schoolLogoHeight}
                   sizes={`${schoolLogoWidth}px`}
                   style={{
-                    objectFit: "contain",
                     objectPosition: "left center",
                   }}
                   onError={() => setShowSchoolLogo(false)}
@@ -273,12 +234,9 @@ export function Footer() {
               </div>
             ) : null}
 
-            <p
+            <p className="m-0 type-body weight-medium"
               style={{
-                margin: 0,
                 color: "rgba(255,255,255,0.96)",
-                ...typography.body,
-                fontWeight: fontWeights.medium,
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
@@ -294,28 +252,23 @@ export function Footer() {
           </div>
         </div>
 
-        <div
+        <div className="w-[min(100%,1068px)] h-px"
           style={{
-            width: "min(100%, 1068px)",
-            height: 1,
             margin: isMobile ? "34px auto 18px" : "50px auto 20px",
             background: "rgba(255,255,255,0.56)",
           }}
         />
 
-        <div
+        <div className="text-center type-body weight-medium"
           style={{
-            textAlign: "center",
             color: "rgba(255,255,255,0.96)",
-            ...typography.body,
-            fontWeight: fontWeights.medium,
             fontSize: isMobile ? 13 : undefined,
           }}
         >
           <p style={{ margin: "0 0 6px" }}>
             © {currentYear} A8S. <LocalizedText text={messages.footer.rightsReserved} />
           </p>
-          <p style={{ margin: 0 }}>
+          <p className="m-0">
             <LocalizedText text={messages.footer.builtBy} />
           </p>
         </div>

@@ -83,18 +83,10 @@ export function CursorGlow() {
   }, []);
 
   return (
-    <div
+    <div className="fixed pointer-events-none z-[0] left-0 top-0 w-[640px] h-[640px] rounded-full"
       ref={glowRef}
       aria-hidden="true"
       style={{
-        position: "fixed",
-        pointerEvents: "none",
-        zIndex: 0,
-        left: 0,
-        top: 0,
-        width: 640,
-        height: 640,
-        borderRadius: "50%",
         background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, ${withBrandOpacity("secondary", 0.06)} 26%, transparent 66%)`,
         transform: "translate3d(-640px, -640px, 0)",
         transition: "transform 0.14s ease, opacity 0.2s ease",
