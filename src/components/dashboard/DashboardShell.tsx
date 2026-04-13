@@ -39,6 +39,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
+import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
   setSidebarCollapsed,
@@ -139,6 +140,32 @@ function getInitials(name: string) {
     .map((part) => part[0]?.toUpperCase())
     .join("")
     .slice(0, 2);
+}
+
+function getDashboardProfileName(user: DashboardShellProps["user"], hasLoadedProfile: boolean, personal: {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  email: string;
+}) {
+  if (!hasLoadedProfile) {
+    return user.name;
+  }
+
+  const joinedName = [personal.firstName, personal.lastName]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return (
+    personal.displayName.trim()
+    || joinedName
+    || user.name.trim()
+    || personal.email.trim()
+    || user.email.trim()
+    || "A8S User"
+  );
 }
 
 function DashboardAvatar({
@@ -245,6 +272,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
+  const {
+    hasLoadedProfile,
+    image: profileImage,
+    personal: profilePersonal,
+  } = useAppSelector(selectProfileState);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const sidebarCollapsed = useAppSelector(selectSidebarCollapsed);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -369,8 +401,17 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const navigationGroups = isProjectScoped && currentProject
     ? getProjectNavigation(currentProject.id)
     : dashboardNavigation;
-  const workspaceName = user.name?.trim()
-    ? `${user.name.trim()} Workspace`
+  const dashboardUserName = getDashboardProfileName(
+    user,
+    hasLoadedProfile,
+    profilePersonal,
+  );
+  const dashboardUserEmail = hasLoadedProfile
+    ? profilePersonal.email.trim() || user.email.trim() || "Signed in user"
+    : user.email;
+  const dashboardUserImage = hasLoadedProfile ? profileImage : user.image;
+  const workspaceName = dashboardUserName.trim()
+    ? `${dashboardUserName.trim()} Workspace`
     : "A8S Workspace";
 
   const handleSignOut = () => {
@@ -853,8 +894,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 onMouseLeave={() => setProfileHover(false)}
               >
                 <DashboardAvatar
-                  image={user.image}
-                  name={user.name}
+                  image={dashboardUserImage}
+                  name={dashboardUserName}
                   size={isCompactSidebar ? "sm" : "md"}
                 />
 
@@ -868,8 +909,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         whiteSpace: "nowrap",
                         fontSize: 14,
                       }}
-                    >
-                      {user.name}
+                      >
+                      {dashboardUserName}
                     </p>
                     <div className="inline-flex items-center gap-0 min-w-0"
                     >
@@ -881,7 +922,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           letterSpacing: 0,
                         }}
                       >
-                        {user.email}
+                        {dashboardUserEmail}
                       </p>
                     </div>
                   </div>
@@ -962,7 +1003,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${theme === "dark" ? "0.04" : "0.75"})`,
                       }}
                     >
-                      <DashboardAvatar image={user.image} name={user.name} size="md" />
+                      <DashboardAvatar image={dashboardUserImage} name={dashboardUserName} size="md" />
                       <div className="min-w-0 grid gap-0.5"
                       >
                         <p className="type-body-strong m-0 overflow-hidden"
@@ -972,8 +1013,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             whiteSpace: "nowrap",
                             fontSize: useCompactAccountMenu ? 14 : 15,
                           }}
-                        >
-                          {user.name}
+                          >
+                          {dashboardUserName}
                         </p>
                         <p className="type-body m-0 overflow-hidden"
                           style={{
@@ -982,8 +1023,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             whiteSpace: "nowrap",
                             fontSize: useCompactAccountMenu ? 12 : 13,
                           }}
-                        >
-                          {user.email}
+                          >
+                          {dashboardUserEmail}
                         </p>
                       </div>
                     </div>
