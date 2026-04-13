@@ -11,6 +11,11 @@ export function ArtifactFeaturePageStyles() {
         50% { transform: translate3d(0, -5px, 0); }
       }
 
+      @keyframes artifact-control-dock-bob {
+        0%, 100% { transform: translate3d(var(--artifact-control-dock-x, -50%), 0, 0); }
+        50% { transform: translate3d(var(--artifact-control-dock-x, -50%), -5px, 0); }
+      }
+
       @keyframes artifact-soft-bob-reverse {
         0%, 100% { transform: translate3d(0, 0, 0); }
         50% { transform: translate3d(0, 5px, 0); }
@@ -720,7 +725,7 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-feature-reveal.is-visible .artifact-control-dock {
-        animation: artifact-soft-bob 7.2s ease-in-out infinite;
+        animation: artifact-control-dock-bob 7.2s ease-in-out infinite;
       }
 
       .artifact-feature-reveal.is-visible .artifact-control-step-node {
@@ -1679,10 +1684,11 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-control-dock {
+        --artifact-control-dock-x: -50%;
         position: absolute;
         left: 50%;
         bottom: 18px;
-        transform: translateX(-50%);
+        transform: translate3d(var(--artifact-control-dock-x), 0, 0);
         display: inline-flex;
         align-items: center;
         gap: 10px;
@@ -1957,6 +1963,9 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-integrations-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
         background:
           linear-gradient(145deg, color-mix(in srgb, var(--artifact-card-accent) 10%, rgb(var(--app-surface-strong-rgb))) 0%, rgb(var(--app-surface-rgb) / .92) 100%);
         padding: 26px 24px;
@@ -1965,8 +1974,10 @@ export function ArtifactFeaturePageStyles() {
       .artifact-integrations-credentials,
       .artifact-metadata-list {
         display: grid;
+        grid-template-rows: repeat(3, minmax(58px, auto));
         gap: 10px;
-        margin-top: 20px;
+        margin-top: auto;
+        padding-top: 20px;
       }
 
       .artifact-credential-row,
@@ -1975,6 +1986,7 @@ export function ArtifactFeaturePageStyles() {
         grid-template-columns: auto 1fr;
         align-items: center;
         gap: 12px 16px;
+        min-height: 58px;
         padding: 14px 16px;
         border-radius: 18px;
         border: 1px solid var(--artifact-panel-border);
@@ -2421,10 +2433,11 @@ export function ArtifactFeaturePageStyles() {
         }
 
         .artifact-control-dock {
+          --artifact-control-dock-x: 0;
           position: relative;
           left: auto;
           bottom: auto;
-          transform: none;
+          transform: translate3d(0, 0, 0);
           width: fit-content;
           margin: 18px auto 0;
         }

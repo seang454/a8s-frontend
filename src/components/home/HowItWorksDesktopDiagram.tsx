@@ -37,13 +37,13 @@ export function HowItWorksDesktopDiagram({
   const scanNode = supportNodes[2];
   const versionsNode = supportNodes[3];
   const deliveryNode = {
-    x: 1086,
+    x: 1064,
     y: 494,
     width: DELIVERY_NODE_WIDTH,
     height: DELIVERY_NODE_HEIGHT,
   };
   const rollbackNode = {
-    x: 792,
+    x: 770,
     y: 494,
     width: ROLLBACK_NODE_WIDTH,
     height: ROLLBACK_NODE_HEIGHT,
