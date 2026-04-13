@@ -111,6 +111,61 @@ function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
   };
 }
 
+function ensureBetterAuthSqliteSchema(database: Database.Database) {
+  // Better Auth expects these base tables for the direct SQLite adapter.
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS "user" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "name" TEXT NOT NULL,
+      "email" TEXT NOT NULL UNIQUE,
+      "emailVerified" INTEGER NOT NULL,
+      "image" TEXT,
+      "createdAt" DATE NOT NULL,
+      "updatedAt" DATE NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS "session" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "expiresAt" DATE NOT NULL,
+      "token" TEXT NOT NULL UNIQUE,
+      "createdAt" DATE NOT NULL,
+      "updatedAt" DATE NOT NULL,
+      "ipAddress" TEXT,
+      "userAgent" TEXT,
+      "userId" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS "account" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "accountId" TEXT NOT NULL,
+      "providerId" TEXT NOT NULL,
+      "userId" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
+      "accessToken" TEXT,
+      "refreshToken" TEXT,
+      "idToken" TEXT,
+      "accessTokenExpiresAt" DATE,
+      "refreshTokenExpiresAt" DATE,
+      "scope" TEXT,
+      "password" TEXT,
+      "createdAt" DATE NOT NULL,
+      "updatedAt" DATE NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS "verification" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "identifier" TEXT NOT NULL,
+      "value" TEXT NOT NULL,
+      "expiresAt" DATE NOT NULL,
+      "createdAt" DATE NOT NULL,
+      "updatedAt" DATE NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS "session_userId_idx" ON "session" ("userId");
+    CREATE INDEX IF NOT EXISTS "account_userId_idx" ON "account" ("userId");
+    CREATE INDEX IF NOT EXISTS "verification_identifier_idx" ON "verification" ("identifier");
+  `);
+}
+
 function normalizeDate(value: Date | string | null | undefined) {
   if (!value) {
     return null;
@@ -1080,6 +1135,7 @@ function createAuth() {
   mkdirSync(dirname(databaseFilePath), { recursive: true });
 
   const database = new Database(databaseFilePath);
+  ensureBetterAuthSqliteSchema(database);
   database.pragma("journal_mode = WAL");
 
   return betterAuth({

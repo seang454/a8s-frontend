@@ -1,0 +1,1098 @@
+"use client";
+
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import Link from "next/link";
+import {
+  addEdge,
+  applyEdgeChanges,
+  applyNodeChanges,
+  Background,
+  BackgroundVariant,
+  MarkerType,
+  MiniMap,
+  ReactFlow,
+  type Connection,
+  type EdgeMouseHandler,
+  type NodeMouseHandler,
+  type NodeTypes,
+  type OnEdgesChange,
+  type OnNodesChange,
+  type OnSelectionChangeFunc,
+  type ReactFlowInstance,
+} from "@xyflow/react";
+import { ArrowLeft, LoaderCircle, ScanLine, Workflow } from "lucide-react";
+import { ServiceCanvasNode } from "@/components/projects/canvas/ServiceCanvasNode";
+import { CanvasAddServicesDialog } from "@/components/projects/microservice-canvas/CanvasAddServicesDialog";
+import { CanvasEmptyState } from "@/components/projects/microservice-canvas/CanvasEmptyState";
+import { CanvasInspector } from "@/components/projects/microservice-canvas/CanvasInspector";
+import { CanvasPalette } from "@/components/projects/microservice-canvas/CanvasPalette";
+import { CanvasToolbar } from "@/components/projects/microservice-canvas/CanvasToolbar";
+import { CanvasWorkspaceHeader } from "@/components/projects/microservice-canvas/CanvasWorkspaceHeader";
+import { authClient } from "@/lib/auth-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
+import {
+  getCanvasEdgeId,
+  getCanvasNodeId,
+  getImportedServiceKey,
+  normalizeStoredCanvasLayout,
+} from "@/lib/project-canvas-identity";
+import {
+  emptyProjectCanvasDraftStorage,
+  loadProjectCanvasDraftStorage,
+  loadProjectCanvasLayoutStorage,
+  saveProjectCanvasDraftStorage,
+  saveProjectCanvasLayoutStorage,
+} from "@/lib/project-canvas-storage";
+import {
+  selectProjectCanvasBranch,
+  selectProjectCanvasProjectName,
+  selectProjectCanvasRepoFullName,
+  selectProjectCanvasRepoUrl,
+  selectProjectCanvasScannedAt,
+  selectProjectCanvasServices,
+  selectProjectCanvasUserId,
+} from "@/store/selectors/project-canvas-selectors";
+import { appendProjectCanvasServices } from "@/store/slices/project-canvas-slice";
+import type {
+  CanvasImportResponse,
+  CanvasDeployPayload,
+  CanvasDeployResponse,
+  CanvasEnvVar,
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  CanvasImportedService,
+  ServiceCanvasNodeData,
+} from "@/types/project-canvas";
+import "@xyflow/react/dist/style.css";
+
+const dragTransferType = "application/a8s-canvas-service";
+
+const nodeTypes: NodeTypes = {
+  serviceCard: ServiceCanvasNode,
+};
+
+type EnvTemplate = {
+  helper: string;
+  name: string;
+  value: string;
+};
+
+function createSummary(service: Pick<ServiceCanvasNodeData, "framework" | "path" | "serviceType">) {
+  return `${service.serviceType} service from ${service.path} using ${service.framework}.`;
+}
+
+function createNodePosition(index: number) {
+  return {
+    x: 380 + (index % 2) * 320,
+    y: 160 + Math.floor(index / 2) * 220,
+  };
+}
+
+function createEmptyEnvVar(): CanvasEnvVar {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    value: "",
+  };
+}
+
+function toNode(
+  service: CanvasImportedService,
+  index: number,
+  position = createNodePosition(index),
+): CanvasFlowNode {
+  const nodeId = getCanvasNodeId(service);
+
+  return {
+    id: nodeId,
+    type: "serviceCard",
+    position,
+    data: {
+      ...service,
+      id: getImportedServiceKey(service),
+      name: service.name,
+      summary: createSummary(service),
+    },
+  };
+}
+
+function buildDeployPayload({
+  branch,
+  edges,
+  nodes,
+  projectName,
+  userId,
+}: {
+  branch: string;
+  edges: CanvasFlowEdge[];
+  nodes: CanvasFlowNode[];
+  projectName: string;
+  userId: string;
+}): CanvasDeployPayload {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+
+  return {
+    userId: userId.trim(),
+    projectName: projectName.trim(),
+    branch: branch.trim() || "main",
+    services: nodes.map((node) => {
+      const outgoingEdges = edges.filter((edge) => edge.source === node.id);
+
+      return {
+        name: node.data.name.trim(),
+        repoUrl: node.data.repoUrl.trim(),
+        repoFullName: node.data.repoFullName.trim(),
+        branch: node.data.branch.trim() || branch.trim() || "main",
+        appPort: node.data.appPort,
+        serviceType: node.data.serviceType.trim() || "internal",
+        framework: node.data.framework.trim(),
+        repoCredentialsId: node.data.repoCredentialsId.trim() || undefined,
+        env: node.data.env
+          .filter((entry) => entry.name.trim().length > 0)
+          .map((entry) => ({
+            name: entry.name.trim(),
+            value: entry.value,
+          })),
+        relationships: outgoingEdges
+          .map((edge) => {
+            const targetNode = nodeById.get(edge.target);
+            if (!targetNode) {
+              return null;
+            }
+
+            return {
+              name: edge.data?.kind?.trim() || "depends_on",
+              value: targetNode.data.name,
+            };
+          })
+          .filter((entry): entry is { name: string; value: string } => Boolean(entry)),
+        dependsOn: outgoingEdges
+          .map((edge) => nodeById.get(edge.target)?.data.name || null)
+          .filter((value): value is string => Boolean(value)),
+      };
+    }),
+  };
+}
+
+export function MicroserviceCanvasPageContent() {
+  const dispatch = useAppDispatch();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const viewportWidth = useViewportWidth();
+  const storedProjectName = useAppSelector(selectProjectCanvasProjectName);
+  const storedUserId = useAppSelector(selectProjectCanvasUserId);
+  const storedBranch = useAppSelector(selectProjectCanvasBranch);
+  const storedRepoUrl = useAppSelector(selectProjectCanvasRepoUrl);
+  const storedRepoFullName = useAppSelector(selectProjectCanvasRepoFullName);
+  const storedServices = useAppSelector(selectProjectCanvasServices);
+  const scannedAt = useAppSelector(selectProjectCanvasScannedAt);
+  const canvasViewportRef = useRef<HTMLDivElement | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [persistedCanvasDraft, setPersistedCanvasDraft] = useState(emptyProjectCanvasDraftStorage);
+
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [showDesktopPalette, setShowDesktopPalette] = useState(true);
+  const [showMobilePalette, setShowMobilePalette] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(true);
+  const [isAddServicesOpen, setIsAddServicesOpen] = useState(false);
+  const [isCanvasDropActive, setIsCanvasDropActive] = useState(false);
+  const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [deployMessage, setDeployMessage] = useState<string | null>(null);
+  const [deployResponse, setDeployResponse] = useState<CanvasDeployResponse | null>(null);
+  const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
+  const [nodes, setNodes] = useState<CanvasFlowNode[]>([]);
+  const [edges, setEdges] = useState<CanvasFlowEdge[]>([]);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [toolMode, setToolMode] = useState<"select" | "pan">("select");
+  const [snapToGrid, setSnapToGrid] = useState(true);
+  const deferredServiceSearch = useDeferredValue(serviceSearch);
+  const isDesktop = viewportWidth >= 1280;
+
+  useEffect(() => {
+    const nextDraft = loadProjectCanvasDraftStorage();
+    const nextLayout = normalizeStoredCanvasLayout(loadProjectCanvasLayoutStorage());
+
+    startTransition(() => {
+      setPersistedCanvasDraft(nextDraft);
+      setNodes(nextLayout.nodes);
+      setEdges(nextLayout.edges);
+      setHydrated(true);
+    });
+  }, []);
+
+  const resolvedUserId = session?.user?.id || storedUserId || persistedCanvasDraft.userId;
+  const availableServices = storedServices.length > 0 ? storedServices : persistedCanvasDraft.services;
+  const filteredServices = useMemo(() => {
+    const searchValue = deferredServiceSearch.trim().toLowerCase();
+    if (!searchValue) {
+      return availableServices;
+    }
+
+    return availableServices.filter((service) =>
+      [service.name, service.framework, service.serviceType, service.path]
+        .join(" ")
+        .toLowerCase()
+        .includes(searchValue),
+    );
+  }, [availableServices, deferredServiceSearch]);
+
+  const selectedNode = useMemo(
+    () => nodes.find((node) => node.id === selectedNodeId) ?? nodes.find((node) => node.selected) ?? null,
+    [nodes, selectedNodeId],
+  );
+
+  const selectedEdge = useMemo(
+    () => edges.find((edge) => edge.id === selectedEdgeId) ?? edges.find((edge) => edge.selected) ?? null,
+    [edges, selectedEdgeId],
+  );
+
+  const selectedOutgoingEdges = useMemo(
+    () => edges.filter((edge) => edge.source === selectedNode?.id),
+    [edges, selectedNode],
+  );
+
+  const hasSelection = Boolean(selectedNode || selectedEdge);
+  const showPalette = isDesktop ? showDesktopPalette : showMobilePalette;
+  const canDeploy =
+    (storedProjectName.trim().length > 0 || persistedCanvasDraft.projectName.trim().length > 0)
+    && resolvedUserId.trim().length > 0
+    && nodes.length > 0
+    && !sessionPending;
+  const clearSelection = () => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setEdges((currentEdges) =>
+      currentEdges.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+    );
+    setSelectedNodeId(null);
+    setSelectedEdgeId(null);
+  };
+
+  const resolveCanvasPlacementPosition = () => {
+    if (!(reactFlowInstance && canvasViewportRef.current)) {
+      return createNodePosition(nodes.length);
+    }
+
+    const rect = canvasViewportRef.current.getBoundingClientRect();
+    const rightInset = hasSelection && isDesktop ? 360 : 24;
+    const usableWidth = Math.max(rect.width - rightInset - 48, 260);
+    const screenX = rect.left + usableWidth / 2;
+    const screenY = rect.top + rect.height / 2 - 60;
+
+    return reactFlowInstance.screenToFlowPosition({
+      x: screenX,
+      y: screenY,
+    });
+  };
+
+  const addServiceToCanvas = (
+    service: CanvasImportedService,
+    position?: {
+      x: number;
+      y: number;
+    },
+  ) => {
+    const nextNodeId = getCanvasNodeId(service);
+    const existingNode = nodes.find((node) => node.id === nextNodeId);
+    if (existingNode) {
+      setSelectedNodeId(existingNode.id);
+      setSelectedEdgeId(null);
+      reactFlowInstance?.fitView({
+        duration: 360,
+        nodes: [{ id: existingNode.id }],
+        padding: 0.18,
+      });
+      return;
+    }
+
+    const nextNode = toNode(service, nodes.length, position || resolveCanvasPlacementPosition());
+    setNodes((currentNodes) => [...currentNodes, nextNode]);
+    setSelectedNodeId(nextNode.id);
+    setSelectedEdgeId(null);
+    setShowMobilePalette(false);
+
+    window.setTimeout(() => {
+      reactFlowInstance?.fitView({
+        duration: 320,
+        nodes: [{ id: nextNode.id }],
+        padding: 0.28,
+      });
+    }, 60);
+  };
+
+  const handleAddAllServices = () => {
+    const existingNodeIds = new Set(nodes.map((node) => node.id));
+    const missingServices = availableServices.filter(
+      (service) => !existingNodeIds.has(getCanvasNodeId(service)),
+    );
+
+    if (missingServices.length === 0) {
+      return;
+    }
+
+    setNodes((currentNodes) => [
+      ...currentNodes,
+      ...missingServices.map((service, index) => toNode(service, currentNodes.length + index)),
+    ]);
+
+    window.setTimeout(() => {
+      reactFlowInstance?.fitView({
+        padding: 0.22,
+        duration: 420,
+      });
+    }, 60);
+  };
+
+  const onNodesChange: OnNodesChange<CanvasFlowNode> = (changes) => {
+    setNodes((currentNodes) => applyNodeChanges(changes, currentNodes));
+  };
+
+  const onEdgesChange: OnEdgesChange<CanvasFlowEdge> = (changes) => {
+    setEdges((currentEdges) => applyEdgeChanges(changes, currentEdges));
+  };
+
+  const handleSelectionChange: OnSelectionChangeFunc = ({ edges: selectedFlowEdges, nodes: selectedFlowNodes }) => {
+    const nextSelectedNodeId = selectedFlowNodes[0]?.id ?? null;
+    const nextSelectedEdgeId = nextSelectedNodeId ? null : selectedFlowEdges[0]?.id ?? null;
+
+    setSelectedNodeId(nextSelectedNodeId);
+    setSelectedEdgeId(nextSelectedEdgeId);
+  };
+
+  const handleConnect = (connection: Connection) => {
+    if (!connection.source || !connection.target || connection.source === connection.target) {
+      return;
+    }
+
+    const duplicateEdge = edges.some(
+      (edge) => edge.source === connection.source && edge.target === connection.target,
+    );
+    if (duplicateEdge) {
+      return;
+    }
+
+    setEdges((currentEdges) =>
+      addEdge(
+        {
+          ...connection,
+          id: getCanvasEdgeId(connection.source, connection.target),
+          type: "smoothstep",
+          label: "depends_on",
+          data: {
+            kind: "depends_on",
+          },
+          animated: true,
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: "var(--dashboard-accent)",
+          },
+          style: {
+            stroke: "var(--dashboard-accent)",
+            strokeWidth: 2,
+          },
+          labelStyle: {
+            fill: "var(--dashboard-muted-strong)",
+            fontSize: 12,
+            fontWeight: 700,
+          },
+          labelBgStyle: {
+            fill: "var(--dashboard-panel)",
+            stroke: "var(--dashboard-border)",
+          },
+        },
+        currentEdges,
+      ),
+    );
+  };
+
+  const handleCanvasDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsCanvasDropActive(false);
+
+    const serializedService = event.dataTransfer.getData(dragTransferType);
+    if (!serializedService) {
+      return;
+    }
+
+    const parsedService = JSON.parse(serializedService) as CanvasImportedService;
+    const position = reactFlowInstance
+      ? reactFlowInstance.screenToFlowPosition({
+          x: event.clientX,
+          y: event.clientY,
+        })
+      : createNodePosition(nodes.length);
+
+    addServiceToCanvas(parsedService, position);
+  };
+
+  const handleCanvasDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsCanvasDropActive(true);
+    event.dataTransfer.dropEffect = "move";
+  };
+
+  const handleCanvasDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (event.dataTransfer.types.includes(dragTransferType) || event.dataTransfer.types.includes("text/plain")) {
+      setIsCanvasDropActive(true);
+    }
+  };
+
+  const handleCanvasDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      return;
+    }
+
+    setIsCanvasDropActive(false);
+  };
+
+  const handleNodeClick: NodeMouseHandler<CanvasFlowNode> = (_, node) => {
+    setShowMobilePalette(false);
+    setSelectedNodeId(node.id);
+    setSelectedEdgeId(null);
+  };
+
+  const handleEdgeClick: EdgeMouseHandler<CanvasFlowEdge> = (_, edge) => {
+    setShowMobilePalette(false);
+    setSelectedEdgeId(edge.id);
+    setSelectedNodeId(null);
+  };
+
+  const updateSelectedNode = (updater: (node: CanvasFlowNode) => CanvasFlowNode) => {
+    if (!selectedNode) {
+      return;
+    }
+
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => (node.id === selectedNode.id ? updater(node) : node)),
+    );
+  };
+
+  const handleInspectorFieldChange = (
+    field: keyof Pick<
+      ServiceCanvasNodeData,
+      "name" | "serviceType" | "framework" | "branch" | "repoCredentialsId" | "repoUrl" | "repoFullName"
+    >,
+    value: string,
+  ) => {
+    updateSelectedNode((node) => {
+      const nextValue = value;
+
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          [field]: nextValue,
+          summary: createSummary({
+            framework: field === "framework" ? nextValue : node.data.framework,
+            path: node.data.path,
+            serviceType: field === "serviceType" ? nextValue : node.data.serviceType,
+          }),
+        },
+      };
+    });
+  };
+
+  const handlePortChange = (value: string) => {
+    const parsedValue = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsedValue) || parsedValue <= 0) {
+      return;
+    }
+
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        appPort: parsedValue,
+      },
+    }));
+  };
+
+  const handleEnvChange = (envId: string, field: "name" | "value", value: string) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        env: node.data.env.map((entry) =>
+          entry.id === envId ? { ...entry, [field]: value } : entry,
+        ),
+      },
+    }));
+  };
+
+  const handleAddEnv = () => {
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        env: [...node.data.env, createEmptyEnvVar()],
+      },
+    }));
+  };
+
+  const handleAddEnvTemplate = (template: EnvTemplate) => {
+    updateSelectedNode((node) => {
+      const existing = node.data.env.some((entry) => entry.name === template.name);
+      if (existing) {
+        return node;
+      }
+
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          env: [
+            ...node.data.env,
+            {
+              id: crypto.randomUUID(),
+              name: template.name,
+              value: template.value,
+            },
+          ],
+        },
+      };
+    });
+  };
+
+  const handleRemoveEnv = (envId: string) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        env: node.data.env.filter((entry) => entry.id !== envId),
+      },
+    }));
+  };
+
+  const handleDeleteSelectedNode = () => {
+    const targetNodeId = selectedNode?.id ?? nodes.find((node) => node.selected)?.id ?? null;
+    if (!targetNodeId) {
+      return;
+    }
+
+    setNodes((currentNodes) => currentNodes.filter((node) => node.id !== targetNodeId));
+    setEdges((currentEdges) =>
+      currentEdges.filter(
+        (edge) => edge.source !== targetNodeId && edge.target !== targetNodeId,
+      ),
+    );
+    clearSelection();
+  };
+
+  const handleDeleteSelectedEdge = () => {
+    const targetEdgeId = selectedEdge?.id ?? edges.find((edge) => edge.selected)?.id ?? null;
+    if (!targetEdgeId) {
+      return;
+    }
+
+    setEdges((currentEdges) => currentEdges.filter((edge) => edge.id !== targetEdgeId));
+    setSelectedEdgeId(null);
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedNode) {
+      handleDeleteSelectedNode();
+      return;
+    }
+
+    if (selectedEdge) {
+      handleDeleteSelectedEdge();
+    }
+  };
+
+  const handleAutoLayout = () => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node, index) => ({
+        ...node,
+        position: createNodePosition(index),
+      })),
+    );
+
+    window.setTimeout(() => {
+      reactFlowInstance?.fitView({
+        padding: 0.18,
+        duration: 420,
+      });
+    }, 60);
+  };
+
+  const handleClearLinks = () => {
+    setEdges([]);
+    setSelectedEdgeId(null);
+  };
+
+  const handleClearCanvas = () => {
+    setNodes([]);
+    setEdges([]);
+    clearSelection();
+  };
+
+  const handleDeploy = async () => {
+    const trimmedProjectName = (storedProjectName || persistedCanvasDraft.projectName).trim();
+    const resolvedBranch = (storedBranch || persistedCanvasDraft.branch || "main").trim();
+    if (!trimmedProjectName) {
+      setDeployStatus("error");
+      setDeployMessage("Finish the import step with a project name before deploying.");
+      return;
+    }
+
+    if (!resolvedUserId || resolvedUserId.trim().length === 0) {
+      setDeployStatus("error");
+      setDeployMessage("A valid authenticated backend user was not found for this session.");
+      return;
+    }
+
+    if (nodes.length === 0) {
+      setDeployStatus("error");
+      setDeployMessage("Add at least one detected service onto the canvas before deploying.");
+      return;
+    }
+
+    setDeployStatus("loading");
+    setDeployMessage(null);
+    setDeployResponse(null);
+
+    try {
+      const response = await fetch("/api/project-canvas/deploy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          buildDeployPayload({
+            branch: resolvedBranch,
+            edges,
+            nodes,
+            projectName: trimmedProjectName,
+            userId: resolvedUserId,
+          }),
+        ),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | CanvasDeployResponse
+        | { message?: string }
+        | null;
+
+      if (!response.ok || !payload || !("projectId" in payload)) {
+        setDeployStatus("error");
+        setDeployMessage(
+          payload && "message" in payload && typeof payload.message === "string"
+            ? payload.message
+            : "The backend did not accept the microservice deployment payload.",
+        );
+        return;
+      }
+
+      setDeployStatus("success");
+      setDeployMessage(`Deployment queued for ${payload.name}.`);
+      setDeployResponse(payload);
+    } catch {
+      setDeployStatus("error");
+      setDeployMessage("The deployment request could not reach the backend.");
+    }
+  };
+
+  const handleImportMoreServices = (payload: CanvasImportResponse) => {
+    dispatch(
+      appendProjectCanvasServices({
+        services: payload.services,
+      }),
+    );
+
+    setDeployMessage(
+      `Added ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} from ${payload.repository.fullName}.`,
+    );
+    setDeployStatus("idle");
+  };
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    saveProjectCanvasDraftStorage({
+      branch: storedBranch || persistedCanvasDraft.branch,
+      projectName: storedProjectName || persistedCanvasDraft.projectName,
+      repoFullName: storedRepoFullName || persistedCanvasDraft.repoFullName,
+      repoUrl: storedRepoUrl || persistedCanvasDraft.repoUrl,
+      scannedAt: scannedAt || persistedCanvasDraft.scannedAt,
+      services: availableServices,
+      userId: resolvedUserId || "",
+    });
+  }, [
+    availableServices,
+    persistedCanvasDraft.branch,
+    persistedCanvasDraft.projectName,
+    persistedCanvasDraft.repoFullName,
+    persistedCanvasDraft.repoUrl,
+    persistedCanvasDraft.scannedAt,
+    resolvedUserId,
+    scannedAt,
+    storedBranch,
+    storedProjectName,
+    storedRepoFullName,
+    storedRepoUrl,
+    hydrated,
+  ]);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    saveProjectCanvasLayoutStorage({
+      edges,
+      nodes,
+    });
+  }, [edges, hydrated, nodes]);
+
+  if (!hydrated) {
+    return (
+      <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
+        <div className="grid gap-3 text-center">
+          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+            Preparing Canvas
+          </span>
+          <span className="text-[16px] text-(--dashboard-muted)">
+            Loading your saved microservice workspace...
+          </span>
+        </div>
+      </section>
+    );
+  }
+
+  if (availableServices.length === 0) {
+    return (
+      <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
+        <div className="grid max-w-2xl gap-5 rounded-[30px] border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
+          <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-3xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+            <ScanLine size={30} />
+          </span>
+
+          <div className="grid gap-2">
+            <h1 className="text-[34px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
+              Scan a repository first
+            </h1>
+            <p className="text-[15px] leading-7 text-(--dashboard-muted)">
+              The canvas only shows detected microservice components now. Start from the import step,
+              scan the repository, then come back here to map relationships and deploy.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/project/new/import"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[15px] font-bold text-white"
+            >
+              <Workflow size={16} />
+              Go to Import Scan
+            </Link>
+            <Link
+              href="/project/new/setup?architecture=microservice"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+            >
+              <ArrowLeft size={16} />
+              Back to Setup
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="grid w-full gap-6">
+      <CanvasWorkspaceHeader
+        onAddServices={() => setIsAddServicesOpen(true)}
+        canDeploy={canDeploy}
+        deployLabel={deployStatus === "loading" ? "Deploying..." : "Deploy"}
+        isDeploying={deployStatus === "loading"}
+        onDeploy={handleDeploy}
+      />
+
+      <div
+        className={`grid gap-4 ${
+          isDesktop && showDesktopPalette
+            ? "xl:grid-cols-[300px_minmax(0,1fr)]"
+            : "xl:grid-cols-[minmax(0,1fr)]"
+        }`}
+      >
+        {isDesktop && showDesktopPalette ? (
+          <div className="hidden xl:block">
+            <CanvasPalette
+              className="sticky top-6 max-h-[calc(100vh-11rem)]"
+              collapsed={false}
+              nodes={nodes}
+              onAddAll={handleAddAllServices}
+              onAddService={addServiceToCanvas}
+              onClose={() => setShowDesktopPalette(false)}
+              onSearchChange={setServiceSearch}
+              searchValue={serviceSearch}
+              services={filteredServices}
+              showCloseButton
+            />
+          </div>
+        ) : null}
+
+        <div className="relative min-h-[calc(100vh-260px)] overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--dashboard-accent-soft)_24%,transparent)_0%,transparent_36%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_92%,white_8%)_100%)] shadow-[0_24px_48px_var(--dashboard-shadow)]">
+          <CanvasToolbar
+            canDeleteSelected={Boolean(selectedNode || selectedEdge)}
+            className=""
+            onAutoLayout={handleAutoLayout}
+            onClearCanvas={handleClearCanvas}
+            onClearLinks={handleClearLinks}
+            onDeleteSelected={handleDeleteSelected}
+            onFit={() => reactFlowInstance?.fitView({ duration: 320, padding: 0.18 })}
+            onMiniMapToggle={() => setShowMiniMap((current) => !current)}
+            onSnapToggle={() => setSnapToGrid((current) => !current)}
+            onTogglePalette={() => {
+              if (isDesktop) {
+                setShowDesktopPalette((current) => !current);
+                return;
+              }
+
+              setShowMobilePalette((current) => !current);
+            }}
+            onToolModeChange={(value) => setToolMode(value)}
+            onZoomIn={() => reactFlowInstance?.zoomIn({ duration: 180 })}
+            onZoomOut={() => reactFlowInstance?.zoomOut({ duration: 180 })}
+            showMiniMap={showMiniMap}
+            showPalette={showPalette}
+            snapToGrid={snapToGrid}
+            toolMode={toolMode}
+          />
+
+          {hasSelection ? (
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-90 xl:block">
+              <CanvasInspector
+                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-[28px] border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                nodes={nodes}
+                onClose={clearSelection}
+                onAddEnv={handleAddEnv}
+                onAddEnvTemplate={handleAddEnvTemplate}
+                onDeleteSelectedEdge={handleDeleteSelectedEdge}
+                onEnvChange={handleEnvChange}
+                onInspectorFieldChange={handleInspectorFieldChange}
+                onPortChange={handlePortChange}
+                onRemoveEnv={handleRemoveEnv}
+                outgoingEdges={selectedOutgoingEdges}
+                selectedEdge={selectedEdge}
+                selectedNode={selectedNode}
+              />
+            </div>
+          ) : null}
+
+          {nodes.length === 0 ? (
+            <CanvasEmptyState
+              onAddAll={handleAddAllServices}
+              onOpenPalette={() => {
+                if (isDesktop) {
+                  setShowDesktopPalette(true);
+                  return;
+                }
+
+                setShowMobilePalette(true);
+              }}
+              serviceCount={availableServices.length}
+            />
+          ) : null}
+
+          <div
+            ref={canvasViewportRef}
+            className="h-full min-h-[calc(100vh-260px)] w-full"
+            onDrop={handleCanvasDrop}
+            onDragEnter={handleCanvasDragEnter}
+            onDragLeave={handleCanvasDragLeave}
+            onDragOver={handleCanvasDragOver}
+          >
+            <div
+              className={`pointer-events-none absolute inset-4 z-10 rounded-[30px] border-2 border-dashed transition-all duration-200 ${
+                isCanvasDropActive
+                  ? "border-[color-mix(in_srgb,var(--dashboard-accent)_44%,var(--dashboard-border)_56%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_18%,transparent)] opacity-100 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--dashboard-accent)_14%,transparent)]"
+                  : "border-transparent bg-transparent opacity-0"
+              }`}
+            >
+              <div className="grid h-full place-items-center px-6 text-center">
+                <div className="grid gap-2 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,white_8%)] px-6 py-5 shadow-[0_18px_32px_var(--dashboard-shadow)]">
+                  <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+                    Drop Target Ready
+                  </span>
+                  <span className="text-[18px] font-extrabold text-(--dashboard-text)">
+                    Drop the service anywhere on the canvas
+                  </span>
+                  <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                    We&apos;ll place it there and keep the deployment flow ready for the next connection.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <ReactFlow
+              nodeTypes={nodeTypes}
+              nodes={nodes}
+              edges={edges}
+              onInit={setReactFlowInstance}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onSelectionChange={handleSelectionChange}
+              onConnect={handleConnect}
+              onNodeClick={handleNodeClick}
+              onEdgeClick={handleEdgeClick}
+              onPaneClick={() => {
+                setIsCanvasDropActive(false);
+                clearSelection();
+              }}
+              fitView
+              snapToGrid={snapToGrid}
+              snapGrid={[24, 24]}
+              panOnDrag={toolMode === "pan"}
+              selectionOnDrag={toolMode === "select"}
+              selectionKeyCode={null}
+              deleteKeyCode={null}
+              proOptions={{ hideAttribution: true }}
+              className="[&_.react-flow__renderer]:bg-transparent [&_.react-flow__edge-textbg]:fill-(--dashboard-panel) [&_.react-flow__selection]:border-(--dashboard-accent) [&_.react-flow__selection]:bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_20%,transparent)]"
+            >
+              <Background
+                gap={24}
+                size={1}
+                color="color-mix(in srgb, var(--dashboard-border) 70%, transparent)"
+                variant={BackgroundVariant.Dots}
+              />
+
+              {showMiniMap ? (
+                <MiniMap
+                  pannable
+                  zoomable
+                  className="bottom-20! right-3! h-36! w-56! rounded-[20px]! border! border-(--dashboard-border)! bg-[color-mix(in_srgb,var(--dashboard-panel)_94%,white_6%)]! shadow-[0_18px_32px_var(--dashboard-shadow)]!"
+                  maskColor="color-mix(in srgb, var(--dashboard-panel-soft) 30%, transparent)"
+                  nodeBorderRadius={18}
+                  nodeColor="var(--dashboard-accent)"
+                />
+              ) : null}
+            </ReactFlow>
+          </div>
+
+          {deployMessage ? (
+            <div
+              className={`absolute left-3 top-28 z-20 max-w-[min(24rem,calc(100%-24px))] rounded-[18px] border px-4 py-3 text-[14px] leading-6 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur ${
+                deployStatus === "error"
+                  ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
+                  : "border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-text)"
+              }`}
+            >
+              {deployStatus === "loading"
+                ? "Sending deployment request to the backend..."
+                : sessionPending
+                  ? "Checking authenticated session for deployment..."
+                  : deployMessage}
+            </div>
+          ) : null}
+
+          {deployResponse ? (
+            <div className="absolute bottom-20 left-3 z-20 grid w-[min(24rem,calc(100%-24px))] gap-3 rounded-[22px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur">
+              <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+                Deployment Response
+              </span>
+
+              {[
+                ["Project", deployResponse.name],
+                ["Project ID", deployResponse.projectId],
+                ["Queue", deployResponse.queueItemId],
+                ["Deploy URL", deployResponse.deployUrl],
+              ].map(([label, value]) => (
+                <div key={label} className="grid gap-1">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                    {label}
+                  </span>
+                  <span className="wrap-break-word text-[14px] leading-6 text-(--dashboard-text)">
+                    {value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {deployStatus === "loading" ? (
+            <div className="absolute inset-0 z-30 grid place-items-center bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_28%,transparent)] backdrop-blur-[2px]">
+              <div className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] px-5 text-[15px] font-bold text-(--dashboard-text) shadow-[0_18px_32px_var(--dashboard-shadow)]">
+                <LoaderCircle size={18} className="animate-spin" />
+                Deploying microservices...
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+      </div>
+
+      {!isDesktop ? (
+        <div
+          className={`fixed inset-0 z-40 xl:hidden transition-opacity duration-300 ${
+            showMobilePalette ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="Close components drawer"
+            onClick={() => setShowMobilePalette(false)}
+            className="absolute inset-0 bg-black/28 backdrop-blur-[2px]"
+          />
+          <div
+            className={`absolute inset-y-0 left-0 w-[min(24rem,100vw)] transform bg-transparent p-3 transition-transform duration-300 ${
+              showMobilePalette ? "translate-x-0" : "-translate-x-full"
+            }`}
+          >
+            <CanvasPalette
+              className="h-full max-h-full overflow-hidden"
+              collapsed={false}
+              nodes={nodes}
+              onAddAll={handleAddAllServices}
+              onAddService={addServiceToCanvas}
+              onClose={() => setShowMobilePalette(false)}
+              onSearchChange={setServiceSearch}
+              searchValue={serviceSearch}
+              services={filteredServices}
+              showCloseButton
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {!isDesktop && hasSelection ? (
+        <div className="fixed inset-0 z-40 xl:hidden">
+          <button
+            type="button"
+            aria-label="Close inspector drawer"
+            onClick={clearSelection}
+            className="absolute inset-0 bg-black/28 backdrop-blur-[2px]"
+          />
+          <div className="absolute inset-y-0 right-0 w-[min(26rem,100vw)] transform p-3 transition-transform duration-300 translate-x-0">
+            <CanvasInspector
+              className="h-full max-h-full overflow-y-auto rounded-3xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              nodes={nodes}
+              onClose={clearSelection}
+              onAddEnv={handleAddEnv}
+              onAddEnvTemplate={handleAddEnvTemplate}
+              onDeleteSelectedEdge={handleDeleteSelectedEdge}
+              onEnvChange={handleEnvChange}
+              onInspectorFieldChange={handleInspectorFieldChange}
+              onPortChange={handlePortChange}
+              onRemoveEnv={handleRemoveEnv}
+              outgoingEdges={selectedOutgoingEdges}
+              selectedEdge={selectedEdge}
+              selectedNode={selectedNode}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <CanvasAddServicesDialog
+        onClose={() => setIsAddServicesOpen(false)}
+        onImportSuccess={handleImportMoreServices}
+        open={isAddServicesOpen}
+      />
+    </section>
+  );
+}
