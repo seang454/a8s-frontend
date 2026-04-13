@@ -31,6 +31,16 @@ export function ArtifactFeaturePageStyles() {
         100% { transform: translate(-50%, -50%) rotate(360deg); }
       }
 
+      @keyframes artifact-logo-orbit-spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      @keyframes artifact-logo-counter-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(-360deg); }
+      }
+
       @keyframes artifact-hero-image-drift {
         0%, 100% { transform: translate3d(0, 0, 0) rotate(-2.2deg) scale(1); }
         50% { transform: translate3d(0, -10px, 0) rotate(1.6deg) scale(1.018); }
@@ -390,6 +400,74 @@ export function ArtifactFeaturePageStyles() {
         box-shadow:
           0 0 0 4px rgb(255 255 255 / .1),
           0 0 16px rgb(255 255 255 / .16);
+      }
+
+      .artifact-hero-logo-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 3;
+        width: 430px;
+        height: 430px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        animation: artifact-logo-orbit-spin 24s linear infinite;
+      }
+
+      .artifact-hero-logo-node {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+      }
+
+      .artifact-hero-logo-node-harbor {
+        left: 50%;
+        top: -8px;
+        transform: translateX(-50%);
+      }
+
+      .artifact-hero-logo-node-trivy {
+        right: 2%;
+        bottom: 17%;
+        animation-delay: -1.4s;
+      }
+
+      .artifact-hero-logo-node-sonarqube {
+        left: 4%;
+        bottom: 20%;
+        animation-delay: -2.7s;
+      }
+
+      .artifact-hero-logo-image {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+        animation: artifact-logo-counter-spin 24s linear infinite;
+        filter:
+          drop-shadow(0 5px 9px rgb(var(--app-shadow-rgb) / .22))
+          drop-shadow(0 0 12px rgb(var(--brand-primary-rgb) / .16));
+      }
+
+      .artifact-hero-logo-image-harbor {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+      }
+
+      .artifact-hero-logo-image-trivy {
+        width: 25px;
+        height: 24px;
+      }
+
+      .artifact-hero-logo-image-sonarqube {
+        width: 25px;
+        height: 25px;
+        border-radius: 8px;
       }
 
       .artifact-hero-image-shell {
@@ -2015,6 +2093,11 @@ export function ArtifactFeaturePageStyles() {
           height: 294px;
         }
 
+        .artifact-hero-logo-ring {
+          width: 388px;
+          height: 388px;
+        }
+
         .artifact-benefit-grid {
           gap: 16px;
         }
@@ -2169,6 +2252,21 @@ export function ArtifactFeaturePageStyles() {
         .artifact-hero-orbit-inner {
           width: 236px;
           height: 236px;
+        }
+
+        .artifact-hero-logo-ring {
+          width: 304px;
+          height: 304px;
+        }
+
+        .artifact-hero-logo-node {
+          width: 30px;
+          height: 30px;
+        }
+
+        .artifact-hero-logo-image {
+          width: 22px;
+          height: 22px;
         }
 
         .artifact-hero-image-shell {
@@ -2447,6 +2545,21 @@ export function ArtifactFeaturePageStyles() {
           height: 196px;
         }
 
+        .artifact-hero-logo-ring {
+          width: 256px;
+          height: 256px;
+        }
+
+        .artifact-hero-logo-node {
+          width: 28px;
+          height: 28px;
+        }
+
+        .artifact-hero-logo-image {
+          width: 20px;
+          height: 20px;
+        }
+
         .artifact-hero-image-shell {
           width: min(100%, 268px);
         }
@@ -2465,6 +2578,8 @@ export function ArtifactFeaturePageStyles() {
         .artifact-hero-universe,
         .artifact-hero-glow,
         .artifact-hero-orbit,
+        .artifact-hero-logo-ring,
+        .artifact-hero-logo-image,
         .artifact-hero-image-shell,
         .artifact-hero-spark,
         .artifact-benefit-card::before,

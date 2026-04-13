@@ -80,10 +80,11 @@ function WindowDots() {
     <div className="inline-flex gap-2 items-center"
       aria-hidden="true"
     >
-      {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
-        <span className="w-3 h-3 rounded-full inline-block"
+      {["#ff5f57", "#febc2e", "#28c840"].map((color, index) => (
+        <span className="cli-feature-window-dot w-3 h-3 rounded-full inline-block"
           key={color}
           style={{
+            ["--cli-feature-dot-delay" as string]: `${index * 160}ms`,
             background: color,
             boxShadow: "inset 0 1px 0 rgb(255 255 255 / .16)",
           }}
@@ -163,6 +164,15 @@ function TerminalLine({
     line.startsWith("Environment") ||
     line.startsWith("User") ||
     line.startsWith("Cluster");
+  const isProgressLine = line.startsWith("Progress:");
+  const lineClassName = [
+    "cli-feature-terminal-line",
+    "cli-feature-terminal-line-reveal",
+    "type-body-sm",
+    isPrompt ? "is-prompt" : "",
+    isSuccess ? "is-success" : "",
+    isProgressLine ? "is-progress" : "",
+  ].filter(Boolean).join(" ");
   const tone = isPrompt
     ? "#48d3d2"
     : isVersionBanner
@@ -178,7 +188,7 @@ function TerminalLine({
 
   return (
     <div
-      className="cli-feature-terminal-line cli-feature-terminal-line-reveal type-body-sm"
+      className={lineClassName}
       style={{
         ["--cli-feature-line-delay" as string]: `${delayMs}ms`,
         color: tone,
@@ -187,8 +197,13 @@ function TerminalLine({
         fontWeight,
       }}
     >
-      <span lang="en">{line}</span>
+      <span className="cli-feature-terminal-line-text" lang="en">{line}</span>
       {showCursor ? <span className="cli-feature-terminal-cursor" /> : null}
+      {isProgressLine ? (
+        <span className="cli-feature-terminal-progress-track" aria-hidden="true">
+          <span className="cli-feature-terminal-progress-fill" />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -222,6 +237,7 @@ function HeroTerminal({
           : `0 34px 80px ${withThemeOpacity("shadow", 0.18)}`,
       }}
     >
+      <div className="cli-feature-terminal-scan" aria-hidden="true" />
       <div
         className="cli-feature-terminal-header relative z-[1] flex items-center justify-start gap-3"
         style={{
@@ -242,6 +258,7 @@ function HeroTerminal({
           </span>
         </div>
         <span className="ml-auto rounded-full type-caption weight-bold uppercase"
+          data-terminal-status="true"
           style={{
             padding: isPhone ? "4px 8px" : "5px 10px",
             border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
@@ -1761,8 +1778,8 @@ export function CliFeaturePageContent() {
                         className="cli-feature-terminal-line type-body-sm"
                         style={{
                           color: line.startsWith("$") ? item.accent : themeColors.textSoft,
-                          fontSize: 12.5,
-                          lineHeight: 1.58,
+                          fontSize: 13.5,
+                          lineHeight: 1.62,
                         }}
                       >
                         <LocalizedText text={line} />

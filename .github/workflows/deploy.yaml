@@ -106,6 +106,14 @@ jobs:
           test -n "$VM_USER" || { echo "Missing VM_USER secret"; exit 1; }
           test -n "$VM_SSH_KEY" || { echo "Missing VM_SSH_KEY secret"; exit 1; }
           test -n "$ENV_PRODUCTION" || { echo "Missing ENV_PRODUCTION secret"; exit 1; }
+          printf '%s\n' "$ENV_PRODUCTION" | grep -Eq '^BACKEND_API_BASE_URL=.+' || {
+            echo "Missing BACKEND_API_BASE_URL in ENV_PRODUCTION secret";
+            exit 1;
+          }
+          if printf '%s\n' "$ENV_PRODUCTION" | grep -q 'REPLACE_WITH_PROD_BACKEND_ORIGIN'; then
+            echo "ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN";
+            exit 1;
+          fi
 
       - name: Deploy to VM via SSH
         uses: appleboy/ssh-action@v1.0.3

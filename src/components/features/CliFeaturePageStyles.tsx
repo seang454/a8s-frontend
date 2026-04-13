@@ -46,6 +46,79 @@ export function CliFeaturePageStyles() {
         50%, 100% { opacity: 0; }
       }
 
+      @keyframes cli-feature-window-dot-pulse {
+        0%, 100% {
+          opacity: .62;
+          transform: translateY(0) scale(.92);
+        }
+        42% {
+          opacity: 1;
+          transform: translateY(-1px) scale(1.08);
+        }
+      }
+
+      @keyframes cli-feature-terminal-scan {
+        0% {
+          opacity: 0;
+          transform: translateY(-42%);
+        }
+        16%, 54% {
+          opacity: .5;
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(128%);
+        }
+      }
+
+      @keyframes cli-feature-terminal-type-mask {
+        0% {
+          clip-path: inset(0 100% 0 0);
+          filter: brightness(1.24);
+        }
+        100% {
+          clip-path: inset(0 0 0 0);
+          filter: brightness(1);
+        }
+      }
+
+      @keyframes cli-feature-terminal-progress-fill {
+        0% {
+          transform: scaleX(0);
+          opacity: .66;
+        }
+        74% {
+          opacity: 1;
+        }
+        100% {
+          transform: scaleX(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes cli-feature-terminal-progress-shine {
+        0% {
+          transform: translateX(-120%);
+          opacity: 0;
+        }
+        30%, 68% {
+          opacity: .82;
+        }
+        100% {
+          transform: translateX(130%);
+          opacity: 0;
+        }
+      }
+
+      @keyframes cli-feature-terminal-status-pulse {
+        0%, 100% {
+          box-shadow: 0 0 0 0 rgb(var(--brand-primary-rgb) / 0);
+        }
+        50% {
+          box-shadow: 0 0 0 5px rgb(var(--brand-primary-rgb) / .08);
+        }
+      }
+
       @keyframes cli-feature-terminal-line-in {
         0% {
           opacity: 0;
@@ -194,6 +267,33 @@ export function CliFeaturePageStyles() {
           0 -16px 36px rgb(0 0 0 / .12) inset;
       }
 
+      .cli-feature-window-dot {
+        animation: cli-feature-window-dot-pulse 2.2s ease-in-out infinite;
+        animation-delay: var(--cli-feature-dot-delay, 0ms);
+      }
+
+      .cli-feature-terminal-scan {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            180deg,
+            transparent 0%,
+            rgb(72 211 210 / .06) 48%,
+            rgb(255 106 34 / .1) 50%,
+            rgb(72 211 210 / .04) 52%,
+            transparent 100%
+          );
+        mix-blend-mode: screen;
+        animation: cli-feature-terminal-scan 6.4s cubic-bezier(.22, 1, .36, 1) 1.2s infinite;
+      }
+
+      .cli-feature-terminal-header [data-terminal-status="true"] {
+        animation: cli-feature-terminal-status-pulse 2.8s ease-in-out infinite;
+      }
+
       .cli-feature-command-detail-card::after {
         display: none;
       }
@@ -286,6 +386,19 @@ export function CliFeaturePageStyles() {
         width: 100%;
       }
 
+      .cli-feature-terminal-line-text {
+        display: inline-block;
+        max-width: 100%;
+        transform-origin: left center;
+        animation: cli-feature-terminal-type-mask .7s steps(28, end) both;
+        animation-delay: calc(var(--cli-feature-line-delay, 0ms) + 80ms);
+      }
+
+      .cli-feature-terminal-line.is-prompt .cli-feature-terminal-line-text,
+      .cli-feature-terminal-line.is-success .cli-feature-terminal-line-text {
+        text-shadow: 0 0 14px color-mix(in srgb, currentColor 24%, transparent);
+      }
+
       .cli-feature-terminal-line-reveal {
         opacity: 0;
         animation: cli-feature-terminal-line-in .46s cubic-bezier(.22, 1, .36, 1) forwards;
@@ -314,6 +427,41 @@ export function CliFeaturePageStyles() {
         background: currentColor;
         vertical-align: text-bottom;
         animation: cli-feature-cursor 1.05s steps(1) infinite;
+      }
+
+      .cli-feature-terminal-progress-track {
+        position: relative;
+        display: block;
+        width: min(100%, 250px);
+        height: 5px;
+        margin-top: 7px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgb(255 255 255 / .08);
+        box-shadow:
+          0 0 0 1px rgb(255 255 255 / .04),
+          0 8px 20px rgb(255 106 34 / .12);
+      }
+
+      .cli-feature-terminal-progress-fill {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: inherit;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: linear-gradient(90deg, #48d3d2 0%, #ff6a22 74%, #ffd08b 100%);
+        animation: cli-feature-terminal-progress-fill 1.1s cubic-bezier(.22, 1, .36, 1) both;
+        animation-delay: calc(var(--cli-feature-line-delay, 0ms) + .24s);
+      }
+
+      .cli-feature-terminal-progress-fill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / .64) 48%, transparent 100%);
+        animation: cli-feature-terminal-progress-shine 1.35s ease-out both;
+        animation-delay: calc(var(--cli-feature-line-delay, 0ms) + .58s);
       }
 
       .cli-feature-step-grid {
@@ -443,7 +591,13 @@ export function CliFeaturePageStyles() {
         .cli-feature-floating,
         .cli-feature-command-content-swap,
         .cli-feature-terminal-cursor,
+        .cli-feature-window-dot,
+        .cli-feature-terminal-scan,
+        .cli-feature-terminal-header [data-terminal-status="true"],
+        .cli-feature-terminal-line-text,
         .cli-feature-terminal-line-reveal,
+        .cli-feature-terminal-progress-fill,
+        .cli-feature-terminal-progress-fill::after,
         .cli-feature-hero-terminal::after,
         .cli-feature-command-detail-card::after {
           animation: none !important;

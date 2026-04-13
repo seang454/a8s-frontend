@@ -604,7 +604,17 @@ export function Navbar() {
                         : Rocket;
 
                     const isTopRow = childIndex < 2;
+                    const isBottomRow = childIndex >= 2;
+                    const isLeftColumn = childIndex % 2 === 0;
                     const childIsActive = matchesHref(child.href);
+                    const outerItemRadius = "20px";
+                    const innerItemRadius = "12px";
+                    const childBorderRadius = [
+                      isTopRow && isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isTopRow && !isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isBottomRow && !isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isBottomRow && isLeftColumn ? outerItemRadius : innerItemRadius,
+                    ].join(" ");
 
                     return (
                       <Link className="grid items-start gap-4.5 min-h-[112px] no-underline"
@@ -614,6 +624,7 @@ export function Navbar() {
                         style={{
                           gridTemplateColumns: "72px minmax(0, 1fr)",
                           padding: "16px 18px 18px",
+                          borderRadius: childBorderRadius,
                           borderBottom: isTopRow
                             ? `1px solid ${withThemeOpacity("text", 0.08)}`
                             : "1px solid transparent",
@@ -625,6 +636,7 @@ export function Navbar() {
                           boxShadow: childIsActive
                             ? `inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
                             : "none",
+                          overflow: "hidden",
                         }}
                         onMouseEnter={(event) => {
                           event.currentTarget.style.transform =
@@ -658,8 +670,8 @@ export function Navbar() {
                           <span className="inline-flex items-center gap-2 flex-wrap type-body weight-semibold mb-2.5"
                             style={{
                               color: childIsActive ? themeColors.text : brandColors.primary,
-                              fontSize: 13,
-                              lineHeight: 1.15,
+                              fontSize: 15,
+                              lineHeight: 1.18,
                             }}
                           >
                             <LocalizedText text={child.label} />
@@ -1038,7 +1050,7 @@ export function Navbar() {
                     style={{
                       ...baseMobilePanelButtonStyle,
                       padding: "10px 12px",
-                      fontSize: 13,
+                      fontSize: 14,
                       background: matchesHref(child.href)
                         ? navHoverBackgroundStrong
                         : withThemeOpacity("surface", 0.12),

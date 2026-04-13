@@ -147,6 +147,10 @@ Example local value:
 NEXT_PUBLIC_BACKEND_API_BASE_URL=http://localhost:8080
 ```
 
+Production deploy reads the multi-line GitHub secret `ENV_PRODUCTION`, not the
+local ignored `.env.production` file. Set `BACKEND_API_BASE_URL` in that secret
+to the Spring Boot backend origin reachable from the frontend container.
+
 ## GitHub Repo Auth
 
 To use refreshable GitHub App user tokens for the repository picker:

@@ -3,21 +3,31 @@ function uniqueSources(sources: Array<string | null | undefined>) {
 }
 
 function readConfiguredBackendOrigin() {
-  const value =
-    process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.trim()
-    || process.env.BACKEND_API_BASE_URL?.trim()
-    || process.env.NEXT_PUBLIC_API_URL?.trim()
-    || process.env.API_URL?.trim();
+  const values = [
+    process.env.BACKEND_API_BASE_URL,
+    process.env.API_URL,
+    process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL,
+    process.env.NEXT_PUBLIC_API_URL,
+  ];
 
-  if (!value) {
-    return null;
+  for (const value of values) {
+    const trimmedValue = value?.trim();
+
+    if (
+      !trimmedValue
+      || trimmedValue.includes("REPLACE_WITH_PROD_BACKEND_ORIGIN")
+    ) {
+      continue;
+    }
+
+    try {
+      return new URL(trimmedValue).origin;
+    } catch {
+      continue;
+    }
   }
 
-  try {
-    return new URL(value).origin;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export function buildContentSecurityPolicy() {

@@ -431,6 +431,36 @@ export function ArtifactFeaturePageContent() {
               <span className="artifact-hero-glow" />
               <span className="artifact-hero-orbit artifact-hero-orbit-outer" />
               <span className="artifact-hero-orbit artifact-hero-orbit-inner" />
+              <span className="artifact-hero-logo-ring" aria-hidden="true">
+                <span className="artifact-hero-logo-node artifact-hero-logo-node-harbor">
+                  <Image
+                    src="/how_it_work/gohabor.png"
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="artifact-hero-logo-image artifact-hero-logo-image-harbor"
+                  />
+                </span>
+                <span className="artifact-hero-logo-node artifact-hero-logo-node-trivy">
+                  <Image
+                    src="/how_it_work/trivy.png"
+                    alt=""
+                    width={44}
+                    height={42}
+                    className="artifact-hero-logo-image artifact-hero-logo-image-trivy"
+                  />
+                </span>
+                <span className="artifact-hero-logo-node artifact-hero-logo-node-sonarqube">
+                  <Image
+                    src="/how_it_work/sonarqube"
+                    alt=""
+                    width={44}
+                    height={44}
+                    className="artifact-hero-logo-image artifact-hero-logo-image-sonarqube"
+                    unoptimized
+                  />
+                </span>
+              </span>
               <span className="artifact-hero-spark artifact-hero-spark-one" />
               <span className="artifact-hero-spark artifact-hero-spark-two" />
               <span className="artifact-hero-spark artifact-hero-spark-three" />
