@@ -40,9 +40,11 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
+import { readCachedProfileSnapshot } from "@/lib/profile-cache";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
+  hydrateProfileFromCache,
   loadCurrentProfile,
   resetProfileState,
 } from "@/store/slices/profile-slice";
@@ -56,6 +58,7 @@ import type { SidebarCopy } from "@/types/i18n";
 type DashboardShellProps = {
   children: ReactNode;
   user: {
+    id: string;
     name: string;
     email: string;
     subtitle: string;
@@ -325,8 +328,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const { locale, setLocale } = useLocale();
   const sidebarCopy = getSidebarCopy(locale);
   const {
+    cacheUserId: cachedProfileUserId,
     hasLoadedProfile,
     image: profileImage,
+    loadedFromCache,
     loadingProfile,
     personal: profilePersonal,
   } = useAppSelector(selectProfileState);
@@ -345,12 +350,39 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [isSigningOut, startSignOutTransition] = useTransition();
 
   useEffect(() => {
-    if (hasLoadedProfile || loadingProfile) {
+    const sessionUserId = user.id.trim();
+
+    if (!sessionUserId || loadingProfile) {
       return;
     }
 
-    void dispatch(loadCurrentProfile());
-  }, [dispatch, hasLoadedProfile, loadingProfile]);
+    if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
+      const cachedProfile = readCachedProfileSnapshot(sessionUserId);
+
+      if (cachedProfile) {
+        dispatch(
+          hydrateProfileFromCache({
+            cacheUserId: sessionUserId,
+            snapshot: cachedProfile,
+          }),
+        );
+        return;
+      }
+    }
+
+    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
+      return;
+    }
+
+    void dispatch(loadCurrentProfile(sessionUserId));
+  }, [
+    cachedProfileUserId,
+    dispatch,
+    hasLoadedProfile,
+    loadedFromCache,
+    loadingProfile,
+    user.id,
+  ]);
 
   useEffect(() => {
     const syncViewport = () => {

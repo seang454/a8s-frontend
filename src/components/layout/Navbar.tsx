@@ -26,6 +26,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { authClient, signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { readCachedProfileSnapshot } from "@/lib/profile-cache";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
   resetAuthUiState,
@@ -36,6 +37,7 @@ import {
 } from "@/store/slices/auth-ui-slice";
 import {
   loadCurrentProfile,
+  hydrateProfileFromCache,
   resetProfileState,
 } from "@/store/slices/profile-slice";
 import { useTheme } from "@/hooks/useTheme";
@@ -94,8 +96,10 @@ export function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const {
+    cacheUserId: cachedProfileUserId,
     hasLoadedProfile,
     image: savedProfileImage,
+    loadedFromCache,
     loadingProfile,
     personal: savedProfilePersonal,
   } = useAppSelector(selectProfileState);
@@ -145,12 +149,39 @@ export function Navbar() {
   }, [router, session?.user?.id]);
 
   useEffect(() => {
-    if (!session?.user?.id || hasLoadedProfile || loadingProfile) {
+    const sessionUserId = session?.user?.id?.trim();
+
+    if (!sessionUserId || loadingProfile) {
       return;
     }
 
-    void dispatch(loadCurrentProfile());
-  }, [dispatch, hasLoadedProfile, loadingProfile, session?.user?.id]);
+    if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
+      const cachedProfile = readCachedProfileSnapshot(sessionUserId);
+
+      if (cachedProfile) {
+        dispatch(
+          hydrateProfileFromCache({
+            cacheUserId: sessionUserId,
+            snapshot: cachedProfile,
+          }),
+        );
+        return;
+      }
+    }
+
+    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
+      return;
+    }
+
+    void dispatch(loadCurrentProfile(sessionUserId));
+  }, [
+    cachedProfileUserId,
+    dispatch,
+    hasLoadedProfile,
+    loadedFromCache,
+    loadingProfile,
+    session?.user?.id,
+  ]);
 
   useEffect(() => {
     if (!profileMenuOpen) {

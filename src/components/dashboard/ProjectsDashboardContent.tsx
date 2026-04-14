@@ -40,10 +40,11 @@ export function ProjectsDashboardContent({
         >
           <DashboardMetricChip label="projects" value={String(projects.length)} />
           <DashboardMetricChip label="deployments" value={String(deploymentCount)} />
-          <Link className="min-h-10.5 rounded-3.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
+          <Link className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
             style={{
               padding: "0 18px",
+              borderRadius: 18,
               border: "none",
               color: "#ffffff",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",

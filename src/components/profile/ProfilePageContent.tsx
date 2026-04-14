@@ -828,9 +828,11 @@ export function ProfilePageContent() {
   ] as const;
 
   const {
+    cacheUserId,
     userId,
     hasLoadedProfile,
     image,
+    loadedFromCache,
     createdAt,
     requiresReauth,
     linkedProviders,
@@ -917,7 +919,7 @@ export function ProfilePageContent() {
   const requestedProfileLoadRef = useRef(false);
 
   useEffect(() => {
-    if ((hasLoadedProfile && !requiresReauth) || requestedProfileLoadRef.current) {
+    if ((hasLoadedProfile && !loadedFromCache && !requiresReauth) || requestedProfileLoadRef.current) {
       return;
     }
 
@@ -925,7 +927,7 @@ export function ProfilePageContent() {
     let active = true;
 
     async function loadProfile() {
-      const result = await dispatch(loadCurrentProfile());
+      const result = await dispatch(loadCurrentProfile(cacheUserId));
 
       if (!active) {
         return;
@@ -949,7 +951,7 @@ export function ProfilePageContent() {
     return () => {
       active = false;
     };
-  }, [dispatch, hasLoadedProfile, requiresReauth]);
+  }, [cacheUserId, dispatch, hasLoadedProfile, loadedFromCache, requiresReauth]);
 
   useEffect(() => {
     if (!feedback) {
@@ -1102,7 +1104,7 @@ export function ProfilePageContent() {
       return;
     }
 
-    const refreshedProfile = await dispatch(loadCurrentProfile());
+    const refreshedProfile = await dispatch(loadCurrentProfile(cacheUserId));
 
     if (!refreshedProfile.ok) {
       setFeedback({

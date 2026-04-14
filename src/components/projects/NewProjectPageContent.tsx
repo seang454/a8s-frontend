@@ -31,10 +31,11 @@ export function NewProjectPageContent() {
         >
           <div className="flex items-center gap-3"
           >
-            <Link className="w-9 h-9 rounded-3 inline-flex items-center justify-center no-underline"
+            <Link className="w-9 h-9 inline-flex items-center justify-center no-underline"
               href="/dashboard"
               aria-label="Back to projects"
               style={{
+                borderRadius: 18,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -55,9 +56,10 @@ export function NewProjectPageContent() {
             </h1>
           </div>
 
-          <span className="min-h-8.5 rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
+          <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
             style={{
               padding: "0 12px",
+              borderRadius: 18,
               border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
               background: "var(--dashboard-accent-soft)",
               color: "var(--dashboard-accent)",
@@ -89,7 +91,7 @@ export function NewProjectPageContent() {
             const Icon = option.icon;
 
             return (
-              <button className="grid gap-4 rounded-6.5 text-left cursor-pointer"
+              <button className="grid gap-4 text-left cursor-pointer"
                 key={option.id}
                 type="button"
                 onClick={() => {
@@ -97,6 +99,7 @@ export function NewProjectPageContent() {
                 }}
                 style={{
                   padding: "22px 20px",
+                  borderRadius: 18,
                   border: `1px solid ${
                     active
                       ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
@@ -105,14 +108,15 @@ export function NewProjectPageContent() {
                   background: active
                     ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, var(--dashboard-panel) 22%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
                     : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-                  boxShadow: active ? "0 18px 30px var(--dashboard-shadow)" : "none",
+                  boxShadow: active ? "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)" : "none",
                 }}
               >
                 <div className="flex items-start justify-between gap-3"
                 >
-                  <span className="w-14 h-14 rounded-4.5 grid"
+                  <span className="w-14 h-14 grid"
                     style={{
                       placeItems: "center",
+                      borderRadius: 18,
                       background: active
                         ? `linear-gradient(135deg, ${option.tone}, var(--secondary))`
                         : "var(--dashboard-panel)",
@@ -129,9 +133,10 @@ export function NewProjectPageContent() {
                   </span>
 
                   {active ? (
-                    <span className="min-h-7 rounded-full inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
+                    <span className="min-h-7 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
                       style={{
                         padding: "0 10px",
+                        borderRadius: 18,
                         background: "var(--dashboard-panel)",
                         color: "var(--dashboard-accent)",
                         lineHeight: 1,
@@ -175,9 +180,10 @@ export function NewProjectPageContent() {
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-4.5 flex-wrap rounded-6"
+        <div className="flex items-center justify-between gap-4.5 flex-wrap"
           style={{
             padding: "18px 20px",
+            borderRadius: 18,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
@@ -209,17 +215,18 @@ export function NewProjectPageContent() {
             </span>
           </div>
 
-          <button className="min-h-11.5 rounded-4 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
+          <button className="min-h-11.5 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
             type="button"
             onClick={() => {
               router.push(`/project/new/setup?architecture=${architecture}`);
             }}
             style={{
               padding: "0 18px",
+              borderRadius: 18,
               border: "none",
               color: "#fff7ed",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
-              boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
+              boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
             }}
           >
             Next
