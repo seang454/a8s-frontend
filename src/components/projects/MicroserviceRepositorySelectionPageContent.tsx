@@ -25,7 +25,7 @@ import {
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 const inputClassName =
-  "min-h-[50px] w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (
@@ -166,7 +166,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         </button>
       </div>
 
-      <section className="grid gap-5 rounded-[32px] border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
+      <section className="grid gap-5 rounded-8 border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div className="grid gap-2">
             <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
@@ -260,7 +260,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex min-h-6 items-center gap-[7px] rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2 text-[12px] text-(--dashboard-text)">
+                        <span className="inline-flex min-h-6 items-center gap-1.75 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2 text-[12px] text-(--dashboard-text)">
                           <GitBranch size={12} />
                           {repository.defaultBranch || "No default branch"}
                         </span>
@@ -273,7 +273,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                     <button
                       type="button"
                       onClick={() => handleSelectRepository(repository)}
-                      className={`inline-flex min-h-7.5 items-center justify-center gap-2 rounded-[12px] px-3 text-[12px] font-bold ${
+                      className={`inline-flex min-h-7.5 items-center justify-center gap-2 rounded-3 px-3 text-[12px] font-bold ${
                         isSelected
                           ? "bg-[linear-gradient(135deg,color-mix(in_srgb,var(--secondary)_90%,white_10%),var(--secondary))] text-[#fff7ed] shadow-[0_10px_20px_rgb(255_106_24_/_0.16)]"
                           : "bg-[linear-gradient(135deg,var(--primary),var(--secondary))] text-[#fff7ed] shadow-[0_10px_20px_rgb(255_106_24_/_0.16)]"
@@ -292,7 +292,7 @@ export function MicroserviceRepositorySelectionPageContent() {
               <button
                 type="button"
                 onClick={() => setVisibleLimit((current) => current + 8)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[14px] font-semibold text-(--dashboard-text)"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[14px] font-semibold text-(--dashboard-text)"
               >
                 Load 8 more
               </button>

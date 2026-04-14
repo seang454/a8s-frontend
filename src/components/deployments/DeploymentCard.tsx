@@ -9,10 +9,8 @@ import { getPublicAssetUrl } from "@/lib/assets";
 
 export function DeploymentCard({
   row,
-  isFirst = false,
 }: {
   row: FlattenedDeployment;
-  isFirst?: boolean;
 }) {
   const status = getStatusPalette(row.status);
   const initials =
@@ -27,8 +25,12 @@ export function DeploymentCard({
     <Link className="flex items-center gap-4 flex-wrap no-underline"
       href={`/deployments/${row.id}`}
       style={{
+        borderRadius: 18,
         padding: "14px 18px",
-        borderTop: isFirst ? "none" : "1px solid var(--dashboard-border)",
+        border: "1px solid var(--dashboard-border)",
+        background:
+          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
         color: "inherit",
       }}
     >
@@ -45,7 +47,7 @@ export function DeploymentCard({
         >
           {row.id}
         </strong>
-        <div className="flex items-center gap-[7px] flex-wrap"
+        <div className="flex items-center gap-1.75 flex-wrap"
         >
           <span className="type-body-sm"
             style={{
@@ -78,7 +80,7 @@ export function DeploymentCard({
           flex: "0 1 112px",
         }}
       >
-        <span className="inline-flex items-center gap-[7px] type-body-strong"
+        <span className="inline-flex items-center gap-1.75 type-body-strong"
           style={{
             color: status.text,
             fontSize: 13,
@@ -151,7 +153,7 @@ export function DeploymentCard({
           flex: "1 1 224px",
         }}
       >
-        <span className="inline-flex items-center gap-[7px] min-w-0 type-body-sm"
+        <span className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-text)",
             fontSize: 12.5,
@@ -167,7 +169,7 @@ export function DeploymentCard({
             {row.branch}
           </span>
         </span>
-        <span className="inline-flex items-center gap-[7px] min-w-0 type-body-sm"
+        <span className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
             fontSize: 12.5,
@@ -185,7 +187,7 @@ export function DeploymentCard({
         </span>
       </div>
 
-      <div className="min-w-[132px] flex items-center justify-end gap-[7px] ml-auto"
+      <div className="min-w-33 flex items-center justify-end gap-1.75 ml-auto"
         style={{
           flex: "0 1 152px",
         }}

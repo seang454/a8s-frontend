@@ -89,7 +89,7 @@ export function HowItWorks() {
             boxShadow: createGlassShadow(0.12),
           }}
         >
-          <div className="absolute inset-0 pointer-events-none opacity-[0.18]"
+          <div className="absolute inset-0 pointer-events-none opacity-18"
             aria-hidden="true"
             style={{
               backgroundImage:
@@ -127,7 +127,7 @@ export function HowItWorks() {
             }}
           />
 
-          <div className="relative z-[1]"
+          <div className="relative z-1"
             style={{
               alignItems: compactLayout ? "flex-start" : "center",
               display: "grid",
@@ -195,7 +195,7 @@ export function HowItWorks() {
             </div>
           </div>
 
-          <div className="relative z-[1]">
+          <div className="relative z-1">
             {compactLayout ? (
               <HowItWorksMobileDiagram
                 activePhase={activePhase}

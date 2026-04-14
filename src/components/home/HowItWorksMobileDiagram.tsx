@@ -31,7 +31,7 @@ export function HowItWorksMobileDiagram({
         return (
           <div className="relative pl-7" key={node.id}>
             {index < mainNodes.length - 1 && (
-              <div className="absolute left-[12px] top-[48px] w-0.5"
+              <div className="absolute left-3 top-12 w-0.5"
                 aria-hidden="true"
                 style={{
                   bottom: -16,

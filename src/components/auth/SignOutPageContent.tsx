@@ -106,14 +106,14 @@ export function SignOutPageContent() {
           `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.18)} 0%, transparent 34%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
       }}
     >
-      <section className="w-[min(100%,460px)] p-8 rounded-[32px] grid gap-4.5 text-center justify-items-center"
+      <section className="w-[min(100%,460px)] p-8 rounded-8 grid gap-4.5 text-center justify-items-center"
         style={{
           border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
           background: `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`,
           boxShadow: `0 30px 90px ${withThemeOpacity("shadow", 0.12)}`,
         }}
       >
-        <div className="w-14 h-14 rounded-[18px] grid"
+        <div className="w-14 h-14 rounded-4.5 grid"
           style={{
             placeItems: "center",
             color: "#ffffff",
@@ -142,7 +142,7 @@ export function SignOutPageContent() {
           >
             Signing you out
           </h1>
-          <p className="type-body m-0 max-w-[360px]"
+          <p className="type-body m-0 max-w-90"
             style={{
               color: withThemeOpacity("text", 0.72),
             }}

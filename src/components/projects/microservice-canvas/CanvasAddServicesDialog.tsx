@@ -12,7 +12,7 @@ type CanvasAddServicesDialogProps = {
 };
 
 const inputClassName =
-  "min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
+  "min-h-11 w-full rounded-3.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
 
 function Field({
   children,
@@ -101,7 +101,7 @@ export function CanvasAddServicesDialog({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 px-4 py-8 backdrop-blur-sm">
-      <div className="grid w-full max-w-2xl gap-5 rounded-[28px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_28px_54px_var(--dashboard-shadow)]">
+      <div className="grid w-full max-w-2xl gap-5 rounded-7 border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_28px_54px_var(--dashboard-shadow)]">
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-2">
             <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
@@ -118,7 +118,7 @@ export function CanvasAddServicesDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong)"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong)"
           >
             <X size={16} />
           </button>
@@ -161,7 +161,7 @@ export function CanvasAddServicesDialog({
 
         {message ? (
           <div
-            className={`rounded-[18px] border px-4 py-3 text-[14px] leading-6 ${
+            className={`rounded-4.5 border px-4 py-3 text-[14px] leading-6 ${
               status === "error"
                 ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"

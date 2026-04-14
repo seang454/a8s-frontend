@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
+import {
+  Geist_Mono,
+  Koh_Santepheap,
+  Poppins,
+} from "next/font/google";
 import { cookies } from "next/headers";
 import { AppProviders } from "@/components/providers";
 import {
@@ -15,6 +20,25 @@ import {
 } from "@/lib/appPreferences";
 import "./globals.css";
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-poppins-next",
+  weight: ["400", "500", "600", "700", "800", "900"],
+});
+
+const kohSantepheap = Koh_Santepheap({
+  subsets: ["khmer"],
+  display: "swap",
+  variable: "--font-koh-santepheap-next",
+  weight: ["400", "700", "900"],
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist-mono-next",
+});
 
 
 export const metadata: Metadata = {
@@ -40,7 +64,7 @@ export default async function RootLayout({
       data-locale={initialLocale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className="h-full antialiased"
+      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <script

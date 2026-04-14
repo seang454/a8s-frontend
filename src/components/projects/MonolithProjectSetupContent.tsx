@@ -950,7 +950,7 @@ function MonolithProjectSetupContent() {
           >
             <div className="flex items-center gap-3"
             >
-              <Link className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center no-underline"
+              <Link className="w-9 h-9 rounded-3 inline-flex items-center justify-center no-underline"
                 href="/project/new"
                 style={{
                   border: "1px solid var(--dashboard-border)",
@@ -972,7 +972,7 @@ function MonolithProjectSetupContent() {
                 Import Repository
               </h1>
             </div>
-              <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
+              <span className="min-h-8.5 rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
                 style={{
                   padding: "0 12px",
                   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
@@ -987,7 +987,7 @@ function MonolithProjectSetupContent() {
               </span>
             </div>
 
-            <p className="type-body-sm m-0 max-w-[760px]"
+            <p className="type-body-sm m-0 max-w-190"
               style={{
                 color: "var(--dashboard-muted)",
               }}
@@ -1042,7 +1042,7 @@ function MonolithProjectSetupContent() {
                 <RepoProviderMark provider={provider} compact />
               </span>
 
-              <span className="absolute top-[9px] bottom-[9px] w-px pointer-events-none"
+              <span className="absolute top-2.25 bottom-2.25 w-px pointer-events-none"
                 style={{
                   insetInlineStart: 47,
                   background:
@@ -1076,7 +1076,7 @@ function MonolithProjectSetupContent() {
                     const hovered = hoveredProviderOption === option;
 
                     return (
-                      <button className="grid items-center gap-3 w-full rounded-[18px] cursor-pointer text-left box-border"
+                      <button className="grid items-center gap-3 w-full rounded-4.5 cursor-pointer text-left box-border"
                         key={option}
                         type="button"
                         role="option"
@@ -1107,7 +1107,7 @@ function MonolithProjectSetupContent() {
                         }}
                       >
                         <RepoProviderMark provider={option} compact />
-                        <div className="grid gap-[3px] min-w-0"
+                        <div className="grid gap-0.75 min-w-0"
                         >
                           <span className="type-body-strong"
                             style={{
@@ -1130,7 +1130,7 @@ function MonolithProjectSetupContent() {
                           </span>
                         </div>
                         {active ? (
-                          <span className="w-[26px] h-[26px] rounded-full inline-flex items-center justify-center"
+                          <span className="w-6.5 h-6.5 rounded-full inline-flex items-center justify-center"
                             style={{
                               border: "1px solid color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
                               background: "var(--dashboard-panel)",
@@ -1215,7 +1215,7 @@ function MonolithProjectSetupContent() {
             </div>
 
             {selectedRepository ? (
-              <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
+              <span className="min-h-8.5 rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
                 style={{
                   padding: "0 12px",
                   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
@@ -1238,7 +1238,7 @@ function MonolithProjectSetupContent() {
                   padding: "26px 18px",
                 }}
               >
-                <span className="w-[46px] h-[46px] rounded-[16px] inline-flex items-center justify-center"
+                <span className="w-11.5 h-11.5 rounded-4 inline-flex items-center justify-center"
                   style={{
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
@@ -1342,7 +1342,7 @@ function MonolithProjectSetupContent() {
 
                           <div className="flex items-center gap-2.5 flex-wrap"
                           >
-                            <span className="inline-flex items-center gap-[7px] min-h-6 rounded-full type-caption"
+                            <span className="inline-flex items-center gap-1.75 min-h-6 rounded-full type-caption"
                               style={{
                                 padding: "0 8px",
                                 border: "1px solid var(--dashboard-border)",
@@ -1365,7 +1365,7 @@ function MonolithProjectSetupContent() {
                           </div>
                         </div>
 
-                        <button className="min-h-7.5 rounded-[12px] inline-flex items-center justify-center gap-2 cursor-pointer type-button"
+                        <button className="min-h-7.5 rounded-3 inline-flex items-center justify-center gap-2 cursor-pointer type-button"
                           type="button"
                           onClick={() => handleSelectRepository(repository)}
                           style={{
@@ -1416,7 +1416,7 @@ function MonolithProjectSetupContent() {
                   </div>
 
                   {canLoadMoreRepositories ? (
-                    <button className="min-h-10 rounded-[14px] inline-flex items-center justify-center gap-2 type-button"
+                    <button className="min-h-10 rounded-3.5 inline-flex items-center justify-center gap-2 type-button"
                       type="button"
                       onClick={() => {
                         if (deferredSearchValue.length > 0) {
@@ -1454,7 +1454,7 @@ function MonolithProjectSetupContent() {
                   padding: "24px 18px",
                 }}
               >
-                <span className="w-12 h-12 rounded-[16px] inline-flex items-center justify-center"
+                <span className="w-12 h-12 rounded-4 inline-flex items-center justify-center"
                   style={{
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
@@ -1491,7 +1491,7 @@ function MonolithProjectSetupContent() {
               || activeState.status === "connecting"
               || activeState.status === "auto-connect"
             ) ? (
-              <div className="grid gap-3.5 rounded-[18px]"
+              <div className="grid gap-3.5 rounded-4.5"
                 style={{
                   padding: "20px 18px",
                   border: "1px solid var(--dashboard-border)",
@@ -1499,7 +1499,7 @@ function MonolithProjectSetupContent() {
                 }}
               >
                 <div className="grid gap-2">
-                  <span className="w-[42px] h-[42px] rounded-[14px] inline-flex items-center justify-center"
+                  <span className="w-10.5 h-10.5 rounded-3.5 inline-flex items-center justify-center"
                     style={{
                       border: "1px solid var(--dashboard-border)",
                       color: "var(--dashboard-accent)",
@@ -1508,7 +1508,7 @@ function MonolithProjectSetupContent() {
                   >
                     <Link2 size={18} />
                   </span>
-                  <div className="grid gap-[5px]">
+                  <div className="grid gap-1.25">
                     <strong className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
@@ -1530,7 +1530,7 @@ function MonolithProjectSetupContent() {
                   </div>
                 </div>
 
-                <button className="min-h-[42px] rounded-[14px] inline-flex items-center justify-center gap-2 type-button"
+                <button className="min-h-10.5 rounded-3.5 inline-flex items-center justify-center gap-2 type-button"
                   type="button"
                   onClick={() => {
                     void handleConnectProvider();
@@ -1558,7 +1558,7 @@ function MonolithProjectSetupContent() {
             ) : null}
 
             {!isInitialLoading && activeState.status === "error" ? (
-              <div className="grid gap-2.5 rounded-[18px]"
+              <div className="grid gap-2.5 rounded-4.5"
                 style={{
                   padding: "20px 18px",
                   border: "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",

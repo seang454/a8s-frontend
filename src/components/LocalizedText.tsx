@@ -23,6 +23,11 @@ function getSegmentMeta(segment: string): {
       lang: "km",
       style: {
         fontFamily: "var(--font-body-khmer), var(--font-poppins), Arial, Helvetica, sans-serif",
+        fontWeight: "inherit",
+        fontSize: "inherit",
+        lineHeight: "inherit",
+        letterSpacing: "inherit",
+        textTransform: "inherit",
       },
     };
   }
@@ -32,6 +37,11 @@ function getSegmentMeta(segment: string): {
       lang: "en",
       style: {
         fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+        fontWeight: "inherit",
+        fontSize: "inherit",
+        lineHeight: "inherit",
+        letterSpacing: "inherit",
+        textTransform: "inherit",
       },
     };
   }

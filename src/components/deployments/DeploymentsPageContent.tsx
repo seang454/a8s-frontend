@@ -72,10 +72,11 @@ function FilterDropdown({
   return (
     <div className="relative"
     >
-      <button className="min-h-11 w-full rounded-[13px] flex items-center justify-between gap-3 cursor-pointer"
+      <button className="min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer"
         type="button"
         onClick={() => onToggle(id)}
         style={{
+          borderRadius: 18,
           padding: "0 13px",
           border: "1px solid var(--dashboard-border)",
           background: isOpen
@@ -103,7 +104,7 @@ function FilterDropdown({
           }}
         >
           {badge ? (
-            <span className="min-h-[26px] rounded-full inline-flex items-center justify-center type-caption weight-bold"
+            <span className="min-h-6.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
               style={{
                 padding: "0 9px",
                 background: "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)",
@@ -120,13 +121,13 @@ function FilterDropdown({
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 z-[30] w-[min(320px,100%)] min-w-full p-2.5 rounded-[16px]"
+        <div className="absolute left-0 z-30 w-[min(320px,100%)] min-w-full p-2.5 rounded-4"
           style={{
             top: "calc(100% + 8px)",
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-            boxShadow: "0 18px 34px var(--dashboard-shadow)",
+            boxShadow: "0 6px 16px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
           }}
         >
           {children}
@@ -320,7 +321,7 @@ export function DeploymentsPageContent({
         >
           <div className="grid gap-1.5">
             {DATE_RANGE_OPTIONS.map((option) => (
-              <button className="min-h-[38px] rounded-[12px] flex items-center justify-between gap-3 cursor-pointer type-body-sm"
+              <button className="min-h-9.5 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                 key={option.value}
                 type="button"
                 onClick={() => {
@@ -356,7 +357,7 @@ export function DeploymentsPageContent({
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
           <div className="grid gap-2">
-            <input className="min-h-10 w-full rounded-[12px] type-body-sm"
+            <input className="min-h-10 w-full rounded-3 type-body-sm"
               value={projectQuery}
               onChange={(event) => setProjectQuery(event.target.value)}
               placeholder="Search project"
@@ -368,7 +369,7 @@ export function DeploymentsPageContent({
                 outline: "none",
               }}
             />
-            <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
+            <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedProjectId("all");
@@ -392,10 +393,10 @@ export function DeploymentsPageContent({
               All projects
               {selectedProjectId === "all" ? <Check size={15} /> : null}
             </button>
-            <div className="grid gap-1.5 max-h-[220px] overflow-y-auto">
+            <div className="grid gap-1.5 max-h-55 overflow-y-auto">
               {filteredProjectOptions.length > 0 ? (
                 filteredProjectOptions.map((project) => (
-                  <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
+                  <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                     key={project.id}
                     type="button"
                     onClick={() => {
@@ -424,7 +425,7 @@ export function DeploymentsPageContent({
                   </button>
                 ))
               ) : (
-                <div className="rounded-[12px] type-body-sm"
+                <div className="rounded-3 type-body-sm"
                   style={{
                     padding: "10px 12px",
                     border: "1px solid var(--dashboard-border)",
@@ -450,7 +451,7 @@ export function DeploymentsPageContent({
             {["all", ...environmentOptions].map((environment) => {
               const isActive = selectedEnvironment === environment;
               return (
-                <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
+                <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                   key={environment}
                   type="button"
                   onClick={() => {
@@ -480,8 +481,8 @@ export function DeploymentsPageContent({
           isOpen={openFilter === "branch"}
           onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
         >
-          <div className="grid gap-1.5 max-h-[260px] overflow-y-auto">
-            <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
+          <div className="grid gap-1.5 max-h-65 overflow-y-auto">
+            <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedBranch("all");
@@ -508,7 +509,7 @@ export function DeploymentsPageContent({
               {effectiveSelectedBranch === "all" ? <Check size={15} /> : null}
             </button>
             {branchOptions.map((branch) => (
-              <button className="min-h-[38px] rounded-[12px] flex items-center justify-between cursor-pointer type-body-sm"
+              <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                 key={branch}
                 type="button"
                 onClick={() => {
@@ -550,7 +551,7 @@ export function DeploymentsPageContent({
           <div className="grid gap-2">
             <div className="flex items-center justify-between gap-3"
             >
-              <button className="min-h-[34px] rounded-[10px] cursor-pointer type-body-sm"
+              <button className="min-h-8.5 rounded-2.5 cursor-pointer type-body-sm"
                 type="button"
                 onClick={() => setSelectedStatuses([])}
                 style={{
@@ -576,7 +577,7 @@ export function DeploymentsPageContent({
               const matchCount = rows.filter((row) => row.status === status).length;
 
               return (
-                <button className="min-h-10 rounded-[12px] flex items-center justify-between gap-3 cursor-pointer type-body-sm"
+                <button className="min-h-10 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                   key={status}
                   type="button"
                   onClick={() => toggleStatus(status)}
@@ -623,26 +624,22 @@ export function DeploymentsPageContent({
         <SummaryPill label="ready" value={String(filteredReadyCount)} />
       </div>
 
-      <div className="rounded-[18px] overflow-hidden"
-        style={{
-          border: "1px solid var(--dashboard-border)",
-          background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow: "0 16px 32px var(--dashboard-shadow)",
-          padding: filteredRows.length > 0 ? 8 : 0,
-        }}
+      <div className="grid gap-3"
       >
         {filteredRows.length > 0 ? (
-          filteredRows.map((row, index) => (
+          filteredRows.map((row) => (
             <DeploymentCard
               key={`${row.projectId}-${row.id}`}
               row={row}
-              isFirst={index === 0}
             />
           ))
         ) : (
-          <div className="grid gap-1.5"
+          <div className="grid gap-1.5 rounded-4.5"
             style={{
               padding: "28px 18px",
+              border: "1px solid var(--dashboard-border)",
+              background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
             }}
           >
             <strong className="type-body-strong"

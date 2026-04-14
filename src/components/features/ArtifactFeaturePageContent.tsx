@@ -31,6 +31,7 @@ import {
 } from "@/data/artifactFeatureData";
 import { useArtifactFeatureI18n } from "@/hooks/useArtifactFeatureI18n";
 import { useInView } from "@/hooks/useInView";
+import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, withBrandOpacity } from "@/styles/colors";
@@ -109,7 +110,7 @@ function ArtifactScanWindow({
   return (
     <div className="artifact-scan-report-stage artifact-stage-rise" style={{ ["--artifact-item-delay" as string]: "210ms" }}>
       <div
-        className="artifact-scan-window rounded-[26px] flex flex-col overflow-hidden"
+        className="artifact-scan-window rounded-6.5 flex flex-col overflow-hidden"
       >
         <div
           className="artifact-scan-window-head flex items-center justify-between gap-3"
@@ -260,11 +261,13 @@ function ArtifactSectionHeader({
 
 export function ArtifactFeaturePageContent() {
   const { artifactFeature } = useArtifactFeatureI18n();
+  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
   const isHeroStacked = viewportWidth < 1100;
+  const isKhmer = locale === "KH";
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const registryRef = useRef<HTMLDivElement>(null);
@@ -315,7 +318,7 @@ export function ArtifactFeaturePageContent() {
         }}
       />
 
-      <div className="absolute top-[80px] rounded-full pointer-events-none"
+      <div className="absolute top-20 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           right: "-10%",
@@ -336,7 +339,7 @@ export function ArtifactFeaturePageContent() {
       >
         <div
           ref={heroRef}
-          className={`${heroInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative z-[1]`}
+          className={`${heroInView ? "artifact-feature-reveal is-visible" : "artifact-feature-reveal"} mx-auto relative z-1`}
           style={{
             ["--artifact-reveal-delay" as string]: "40ms",
             width: sectionMaxWidth,
@@ -352,10 +355,17 @@ export function ArtifactFeaturePageContent() {
             >
               <h1 className="m-0 text-content weight-black"
                 style={{
-                  fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                  fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                   fontSize: isPhone ? 42 : isMobile ? 60 : 74,
-                  lineHeight: isPhone ? 1.08 : 1.03,
-                  letterSpacing: isPhone ? "-0.05em" : "-0.055em",
+                  minHeight: isKhmer
+                    ? isPhone ? 170 : isMobile ? 198 : 236
+                    : isPhone ? 154 : isMobile ? 184 : 216,
+                  lineHeight: isKhmer
+                    ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
+                    : isPhone ? 1.08 : 1.03,
+                  letterSpacing: isKhmer
+                    ? isPhone ? "-0.015em" : "-0.02em"
+                    : isPhone ? "-0.05em" : "-0.055em",
                   textWrap: "balance",
                 }}
               >
@@ -505,14 +515,14 @@ export function ArtifactFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="artifact-benefit-card artifact-stage-rise rounded-[26px]"
+                className="artifact-benefit-card artifact-stage-rise rounded-6.5"
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 55}ms`,
                   ["--artifact-card-accent" as string]: item.accent,
                   padding: isPhone ? "22px 20px" : "24px 22px",
                 }}
               >
-                <div className="w-[50px] h-[50px] rounded-[18px] inline-flex items-center justify-center mb-4.5"
+                <div className="w-12.5 h-12.5 rounded-4.5 inline-flex items-center justify-center mb-4.5"
                   style={{
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}14`,
@@ -595,7 +605,7 @@ export function ArtifactFeaturePageContent() {
                 <div className="flex items-start gap-3"
                   key={point}
                 >
-                  <span className="text-primary type-display weight-bold mt-[5px]"
+                  <span className="text-primary type-display weight-bold mt-1.25"
                     style={{
                       fontSize: 16,
                       lineHeight: 1,
@@ -1064,7 +1074,7 @@ export function ArtifactFeaturePageContent() {
             return (
               <article
                 key={key}
-                className="artifact-rbac-panel artifact-stage-rise rounded-[28px]"
+                className="artifact-rbac-panel artifact-stage-rise rounded-7"
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 60}ms`,
                   ["--artifact-card-accent" as string]: accent,
@@ -1072,7 +1082,7 @@ export function ArtifactFeaturePageContent() {
                 }}
                 data-artifact-rbac-panel={key}
               >
-                <div className="w-13 h-13 rounded-[18px] inline-flex items-center justify-center mb-4.5"
+                <div className="w-13 h-13 rounded-4.5 inline-flex items-center justify-center mb-4.5"
                   style={{
                     border: `1px solid ${accent}34`,
                     background: `${accent}14`,
@@ -1105,7 +1115,7 @@ export function ArtifactFeaturePageContent() {
                     <div className="flex items-start gap-2.5"
                       key={point}
                     >
-                      <CheckCircle2 className="mt-[3px]"
+                      <CheckCircle2 className="mt-0.75"
                         size={16}
                         strokeWidth={2.2}
                         color={accent}
@@ -1130,7 +1140,7 @@ export function ArtifactFeaturePageContent() {
         </div>
 
         <article
-          className="artifact-rbac-table artifact-stage-rise rounded-[28px]"
+          className="artifact-rbac-table artifact-stage-rise rounded-7"
           style={{
             ["--artifact-item-delay" as string]: "240ms",
             padding: isPhone ? "20px 16px" : "22px 20px",

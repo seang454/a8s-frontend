@@ -66,7 +66,7 @@ export function HeroCard({
         }}
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-[38px] h-[38px] flex items-center justify-center"
+          <div className="w-9.5 h-9.5 flex items-center justify-center"
             style={{
               borderRadius: "var(--radius-sm)",
               background: withThemeOpacity("text", 0.05),

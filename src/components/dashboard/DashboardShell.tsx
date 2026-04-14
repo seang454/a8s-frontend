@@ -43,6 +43,10 @@ import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
+  loadCurrentProfile,
+  resetProfileState,
+} from "@/store/slices/profile-slice";
+import {
   setSidebarCollapsed,
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
@@ -269,7 +273,7 @@ function DashboardAvatar({
           : "radial-gradient(circle at 30% 30%, #ff8d4c 0%, #ff6a18 64%, #ff4d1f 100%)",
         backgroundSize: "cover",
         backgroundPosition: "center",
-        boxShadow: "0 10px 20px rgb(255 106 24 / 0.14)",
+        boxShadow: "0 4px 10px rgb(255 106 24 / 0.12)",
       }}
     >
       {image ? null : (
@@ -323,6 +327,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const {
     hasLoadedProfile,
     image: profileImage,
+    loadingProfile,
     personal: profilePersonal,
   } = useAppSelector(selectProfileState);
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
@@ -338,6 +343,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [menuHover, setMenuHover] = useState<string | null>(null);
   const [signOutHover, setSignOutHover] = useState(false);
   const [isSigningOut, startSignOutTransition] = useTransition();
+
+  useEffect(() => {
+    if (hasLoadedProfile || loadingProfile) {
+      return;
+    }
+
+    void dispatch(loadCurrentProfile());
+  }, [dispatch, hasLoadedProfile, loadingProfile]);
 
   useEffect(() => {
     const syncViewport = () => {
@@ -466,6 +479,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const handleSignOut = () => {
     setAccountMenuOpen(false);
     startSignOutTransition(async () => {
+      dispatch(resetProfileState());
       await signOutCompletely("/home");
     });
   };
@@ -477,7 +491,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       minHeight: useCompactAccountMenu ? 44 : 50,
       width: "100%",
       padding: useCompactAccountMenu ? "0 10px" : "0 12px",
-      borderRadius: useCompactAccountMenu ? 12 : 14,
+      borderRadius: 18,
       border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
       background: hovered
         ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
@@ -489,7 +503,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       gap: useCompactAccountMenu ? 10 : 12,
       textDecoration: "none",
       cursor: "pointer",
-      boxShadow: hovered ? `0 10px 18px ${palette.shadow}` : "0 1px 0 rgb(255 255 255 / 0.03)",
+      boxShadow: hovered ? `0 4px 10px ${palette.shadow}` : "0 1px 0 rgb(255 255 255 / 0.03)",
       transition:
         "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, color 180ms ease",
       transform: hovered ? "translateY(-1px)" : "translateY(0)",
@@ -500,7 +514,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const preferenceChipStyle = (active: boolean): CSSProperties => ({
     minHeight: useCompactAccountMenu ? 36 : 42,
     padding: useCompactAccountMenu ? "0 8px" : "0 10px",
-    borderRadius: useCompactAccountMenu ? 10 : 12,
+    borderRadius: useCompactAccountMenu ? 12 : 14,
     border: `1px solid ${
       active ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)" : "transparent"
     }`,
@@ -517,7 +531,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     ...typography.bodySm,
     fontWeight: active ? fontWeights.semibold : fontWeights.medium,
     textAlign: "center",
-    boxShadow: active ? `0 8px 14px ${palette.shadow}` : "none",
+    boxShadow: active ? `0 3px 8px ${palette.shadow}` : "none",
     transition:
       "background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
     transform: active ? "translateY(-1px)" : "translateY(0)",
@@ -598,9 +612,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
             gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
             background: palette.sidebar,
+            borderRadius: 0,
             borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
             borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
-            boxShadow: isMobile ? `0 10px 24px ${palette.shadow}` : "none",
+            boxShadow: isMobile ? `0 6px 16px ${palette.shadow}` : "none",
             transition:
               "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
           }}
@@ -644,7 +659,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               ) : null}
             </Link>
           ) : (
-            <Link className="inline-flex items-center no-underline"
+            <Link className="inline-flex items-center no-underline rounded-xl"
               href="/home"
               style={{
                 justifyContent: isCompactSidebar ? "center" : "flex-start",
@@ -652,6 +667,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
                 opacity: brandHovered ? 0.92 : 1,
                 transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
+                minHeight: isCompactSidebar ? 40 : 42,
+                padding: isCompactSidebar ? 0 : "0 10px 0 2px",
               }}
               onMouseEnter={() => setBrandHovered(true)}
               onMouseLeave={() => setBrandHovered(false)}
@@ -698,7 +715,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               border: `1px solid ${palette.border}`,
               background: toggleHovered ? palette.panelSoft : palette.panel,
               color: toggleHovered ? palette.text : palette.mutedStrong,
-              boxShadow: `0 6px 14px ${palette.shadow}`,
+              boxShadow: `0 3px 8px ${palette.shadow}`,
               transform: toggleHovered ? "scale(1.05)" : "scale(1)",
               transition:
                 "right 220ms ease, top 220ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease",
@@ -716,7 +733,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </div>
 
         {isProjectScoped && currentProject ? (
-          <div className="grid gap-2 rounded-[18px]"
+          <div className="grid gap-2 rounded-4.5"
             style={{
               padding: showSidebarLabels ? "10px 12px" : "10px 0",
               border: `1px solid ${palette.borderSoft}`,
@@ -920,8 +937,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             <div className="relative"
               ref={accountMenuRef}
             >
-              <div className="grid items-center rounded-[18px]"
+              <div className="grid items-center"
                 style={{
+                  borderRadius: 18,
                   gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr) auto",
                   justifyItems: isCompactSidebar ? "center" : "stretch",
                   gap: isCompactSidebar ? 10 : 12,
@@ -939,7 +957,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     "border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease",
                   boxShadow:
                     profileHover || accountMenuOpen
-                      ? `0 12px 24px ${palette.shadow}`
+                      ? `0 5px 12px ${palette.shadow}`
                       : "0 8px 18px transparent",
                   transform: profileHover ? "translateY(-1px)" : "translateY(0)",
                 }}
@@ -1034,7 +1052,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       theme === "dark"
                         ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
                         : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
-                    boxShadow: `0 30px 56px ${palette.shadow}`,
+                    boxShadow: `0 6px 14px ${palette.shadow}`,
                     backdropFilter: "blur(18px)",
                   }}
                 >
@@ -1043,8 +1061,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       gap: useCompactAccountMenu ? 10 : 12,
                     }}
                   >
-                    <div className="grid items-center min-w-0 rounded-[18px]"
+                    <div className="grid items-center min-w-0"
                       style={{
+                        borderRadius: 18,
                         gap: useCompactAccountMenu ? 10 : 10,
                         gridTemplateColumns: "auto minmax(0, 1fr)",
                         padding: useCompactAccountMenu ? 10 : 12,
@@ -1087,8 +1106,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         gap: useCompactAccountMenu ? 9 : 10,
                       }}
                     >
-                      <div className="grid rounded-[18px]"
+                      <div className="grid"
                         style={{
+                          borderRadius: 18,
                           gap: useCompactAccountMenu ? 8 : 8,
                           padding: useCompactAccountMenu ? 8 : 10,
                           background:
@@ -1204,8 +1224,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   : sidebarCopy.account.lightMode}
                               </span>
                             </div>
-                            <div className="grid rounded-2xl"
+                            <div className="grid"
                               style={{
+                                borderRadius: 18,
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                                 gap: useCompactAccountMenu ? 6 : 8,
                                 padding: useCompactAccountMenu ? 3 : 4,
@@ -1272,8 +1293,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   : sidebarCopy.account.khmer}
                               </span>
                             </div>
-                            <div className="grid rounded-2xl"
+                            <div className="grid"
                               style={{
+                                borderRadius: 18,
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                                 gap: useCompactAccountMenu ? 6 : 8,
                                 padding: useCompactAccountMenu ? 3 : 4,
@@ -1318,7 +1340,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         </div>
                       </div>
 
-                    <button className="w-full rounded-[14px] inline-flex items-center type-body-strong justify-between"
+                    <button className="w-full inline-flex items-center type-body-strong justify-between"
                       type="button"
                       onClick={handleSignOut}
                       disabled={isSigningOut}
@@ -1326,6 +1348,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       onMouseLeave={() => setSignOutHover(false)}
                       style={{
                         minHeight: useCompactAccountMenu ? 44 : 50,
+                        borderRadius: 18,
                         padding: useCompactAccountMenu ? "0 10px" : "0 12px",
                         gap: useCompactAccountMenu ? 10 : 12,
                         border: `1px solid ${
@@ -1338,7 +1361,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           : palette.panel,
                         color: palette.text,
                         cursor: isSigningOut ? "wait" : "pointer",
-                        boxShadow: signOutHover ? `0 14px 24px ${palette.shadow}` : "none",
+                        boxShadow: signOutHover ? `0 5px 12px ${palette.shadow}` : "none",
                         fontSize: useCompactAccountMenu ? 13 : 14,
                         transition:
                           "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
@@ -1378,6 +1401,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         style={{
           gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
           gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
+          padding: 0,
           transition: "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
@@ -1388,6 +1412,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 isMobile ? 16 : 18
               }px ${contentShellSpacing.left}px`,
               borderBottom: `1px solid ${palette.borderSoft}`,
+              background: "transparent",
+              boxShadow: "none",
             }}
           >
             <h1 className="type-title m-0"
@@ -1405,6 +1431,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         <main className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text"
           style={{
             WebkitUserSelect: "text",
+            background: "transparent",
           }}
         >
           <div className="min-w-0 min-h-full box-border"

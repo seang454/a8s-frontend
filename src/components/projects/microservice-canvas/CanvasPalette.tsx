@@ -54,7 +54,7 @@ export function CanvasPalette({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong) transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] hover:text-(--dashboard-text)"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong) transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] hover:text-(--dashboard-text)"
           >
             <X size={16} />
           </button>
@@ -71,14 +71,14 @@ export function CanvasPalette({
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search components"
-          className="min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[14px] text-(--dashboard-text) outline-none"
+          className="min-h-11 w-full rounded-3.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[14px] text-(--dashboard-text) outline-none"
         />
       </div>
 
       <button
         type="button"
         onClick={onAddAll}
-        className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+        className="inline-flex min-h-10 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
       >
         Add All Services
       </button>
@@ -99,7 +99,7 @@ export function CanvasPalette({
                 event.dataTransfer.effectAllowed = "move";
               }}
               onClick={() => onAddService(service)}
-              className={`grid gap-3 rounded-[18px] border p-3 text-left transition-colors ${
+              className={`grid gap-3 rounded-4.5 border p-3 text-left transition-colors ${
                 added
                   ? "border-[color-mix(in_srgb,var(--dashboard-accent)_26%,var(--dashboard-border)_74%)] bg-(--dashboard-accent-soft)"
                   : "border-(--dashboard-border) bg-(--dashboard-panel)"

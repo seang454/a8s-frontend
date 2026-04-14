@@ -177,11 +177,14 @@ export function ContactPageStyles() {
       }
 
       .contact-hero-title-line {
-        line-height: 1.02;
+        display: block;
+        line-height: var(--contact-title-line-height, 1.02);
+        padding-block: var(--contact-title-line-padding, 0);
+        overflow: visible;
       }
 
       .contact-hero-title-line + .contact-hero-title-line {
-        margin-top: .06em;
+        margin-top: var(--contact-title-line-gap, .06em);
       }
 
       .contact-hero-title-accent {

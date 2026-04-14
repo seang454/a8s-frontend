@@ -125,21 +125,21 @@ export function AboutHeroMemberCard({
       />
 
       <div
-        className="about-editorial-bottom-glow absolute inset-0 opacity-[0.34] pointer-events-none"
+        className="about-editorial-bottom-glow absolute inset-0 opacity-34 pointer-events-none"
         style={{
           background: `linear-gradient(180deg, transparent 0%, transparent 44%, ${person.accent}22 100%), linear-gradient(180deg, transparent 34%, ${person.accent}66 100%)`,
         }}
       />
 
       <div
-        className="about-editorial-accent absolute left-0 top-0 bottom-0 w-[3px] opacity-[0] pointer-events-none"
+        className="about-editorial-accent absolute left-0 top-0 bottom-0 w-0.75 opacity-0 pointer-events-none"
         style={{
           background: `linear-gradient(180deg, ${person.accent} 0%, transparent 80%)`,
         }}
       />
 
       <div
-        className="about-editorial-index absolute top-[10px] right-[10px] weight-medium uppercase pointer-events-none"
+        className="about-editorial-index absolute top-2.5 right-2.5 weight-medium uppercase pointer-events-none"
         style={{
           fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
           fontSize: 10,
@@ -151,7 +151,7 @@ export function AboutHeroMemberCard({
       </div>
 
       <div
-        className="about-editorial-copy absolute left-[14px] right-[14px] bottom-[16px] opacity-[0] pointer-events-none"
+        className="about-editorial-copy absolute left-3.5 right-3.5 bottom-4 opacity-0 pointer-events-none"
         style={{
           transform: "translateY(18px)",
         }}
@@ -173,7 +173,7 @@ export function AboutHeroMemberCard({
         >
           <LocalizedText text={person.name} />
         </div>
-        <div className="mt-[5px] weight-semibold uppercase"
+        <div className="mt-1.25 weight-semibold uppercase"
           style={{
             color: person.accent,
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",

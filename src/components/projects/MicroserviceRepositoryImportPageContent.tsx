@@ -37,7 +37,7 @@ import {
 import type { CanvasImportedService, CanvasImportResponse } from "@/types/project-canvas";
 
 const inputClassName =
-  "min-h-[50px] w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
 
 function Field({
   children,
@@ -271,9 +271,9 @@ export function MicroserviceRepositoryImportPageContent() {
           </div>
         </div>
 
-        <div className="grid min-h-[calc(100vh-260px)] place-items-center rounded-[32px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-8 text-center shadow-[0_24px_42px_var(--dashboard-shadow)]">
+        <div className="grid min-h-[calc(100vh-260px)] place-items-center rounded-8 border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-8 text-center shadow-[0_24px_42px_var(--dashboard-shadow)]">
           <div className="grid max-w-md gap-4">
-            <span className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-5.5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
               <FolderGit2 size={28} />
             </span>
             <span className="text-[24px] font-bold text-(--dashboard-text)">
@@ -341,7 +341,7 @@ export function MicroserviceRepositoryImportPageContent() {
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-        <section className="grid gap-5 rounded-[30px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
+        <section className="grid gap-5 rounded-7.5 border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
           <div className="grid gap-2">
             <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
               Selected Repository
@@ -471,7 +471,7 @@ export function MicroserviceRepositoryImportPageContent() {
 
               return (
                 <div key={item.label} className="flex items-start gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-3.5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
                     <Icon size={18} />
                   </span>
 
@@ -519,9 +519,9 @@ export function MicroserviceRepositoryImportPageContent() {
           <div className="grid min-h-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="grid min-h-0 gap-4 content-start">
               {previewServices.length === 0 ? (
-                <div className="grid min-h-104 place-items-center rounded-[28px] border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
+                <div className="grid min-h-104 place-items-center rounded-7 border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
                   <div className="grid max-w-md gap-4">
-                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-5.5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
                       <FolderSearch2 size={28} />
                     </span>
                     <span className="text-[24px] font-bold text-(--dashboard-text)">
@@ -541,7 +541,7 @@ export function MicroserviceRepositoryImportPageContent() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
+                          <span className="grid h-10 w-10 place-items-center rounded-3.5 bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
                             {index + 1}
                           </span>
                           <div className="grid gap-1">

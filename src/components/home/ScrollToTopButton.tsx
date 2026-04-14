@@ -29,7 +29,7 @@ export function ScrollToTopButton() {
   const visibleScale = isInteracting ? 1.06 : 1;
 
   return (
-    <button className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-[20px] text-content cursor-pointer z-[7] overflow-hidden"
+    <button className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-5 text-content cursor-pointer z-7 overflow-hidden"
       type="button"
       aria-label={label}
       title={label}
@@ -81,7 +81,7 @@ export function ScrollToTopButton() {
           transition: "opacity 0.26s ease",
         }}
       />
-      <span className="absolute inset-[9px] rounded-[14px] pointer-events-none"
+      <span className="absolute inset-2.25 rounded-3.5 pointer-events-none"
         aria-hidden="true"
         style={{
           background: `radial-gradient(circle, ${withBrandOpacity("primary", isInteracting ? 0.34 : 0.22)} 0%, transparent 72%)`,
@@ -97,7 +97,7 @@ export function ScrollToTopButton() {
           boxShadow: `inset 0 1px 0 ${withThemeOpacity("surfaceStrong", 0.34)}, inset 0 -16px 28px ${withThemeOpacity("shadow", 0.08)}`,
         }}
       />
-      <ArrowUp className="relative z-[1]"
+      <ArrowUp className="relative z-1"
         size={20}
         strokeWidth={2.35}
         style={{

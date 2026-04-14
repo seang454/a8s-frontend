@@ -31,6 +31,7 @@ import {
   monitorPreviewUptimeRows,
 } from "@/data/monitorFeatureData";
 import { useInView } from "@/hooks/useInView";
+import { useLocale } from "@/hooks/useLocale";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
@@ -252,7 +253,7 @@ function MonitorSignalCard({
         </span>
       </div>
 
-      <svg className="w-full h-[38px] overflow-visible"
+      <svg className="w-full h-9.5 overflow-visible"
         aria-hidden="true"
         viewBox={`0 0 ${sparklineWidth} ${sparklineHeight}`}
       >
@@ -327,7 +328,7 @@ function MonitorAlertPanel({
               gridTemplateColumns: "28px minmax(0, 1fr)",
             }}
           >
-            <span className="w-7 h-7 rounded-[10px] inline-flex items-center justify-center weight-bold"
+            <span className="w-7 h-7 rounded-2.5 inline-flex items-center justify-center weight-bold"
               style={{
                 background: `${item.accent}14`,
                 border: `1px solid ${item.accent}2f`,
@@ -338,7 +339,7 @@ function MonitorAlertPanel({
               {item.status === "resolved" ? "✓" : "!"}
             </span>
             <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2.5 mb-[3px]"
+              <div className="flex items-center justify-between gap-2.5 mb-0.75"
               >
                 <span className="text-content type-body weight-semibold"
                   style={{
@@ -566,7 +567,7 @@ function MonitorPreviewBoard({
         >
           a8s.io / monitoring / team-prod
         </span>
-        <span className="opacity-[0] rounded-full"
+        <span className="opacity-0 rounded-full"
           style={{
             padding: "5px 10px",
           }}
@@ -600,7 +601,7 @@ function MonitorPreviewBoard({
           />
         </div>
 
-        <div className="rounded-[18px] p-0 grid"
+        <div className="rounded-4.5 p-0 grid"
           style={{
             border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
             background:
@@ -628,7 +629,7 @@ function MonitorPreviewBoard({
                       : "1px solid rgba(255,106,34,0.07)",
               }}
             >
-              <div className="type-body mb-[7px]"
+              <div className="type-body mb-1.75"
                 style={{
                   color: isDarkTheme ? "rgba(255,255,255,0.52)" : themeColors.textMuted,
                   fontSize: 11.5,
@@ -649,7 +650,7 @@ function MonitorPreviewBoard({
           ))}
         </div>
 
-        <div className="rounded-[24px]"
+        <div className="rounded-6"
           style={{
             border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
             background:
@@ -680,7 +681,7 @@ function MonitorPreviewBoard({
             </span>
           </div>
 
-          <svg className="w-full h-[180px] overflow-visible"
+          <svg className="w-full h-45 overflow-visible"
             aria-hidden="true"
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           >
@@ -733,7 +734,7 @@ function MonitorPreviewBoard({
           </svg>
         </div>
 
-        <div className="rounded-[22px] overflow-hidden"
+        <div className="rounded-5.5 overflow-hidden"
           style={{
             border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
             background: isDarkTheme ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.42)",
@@ -757,14 +758,14 @@ function MonitorPreviewBoard({
                       : "1px solid rgba(255,106,34,0.08)",
               }}
             >
-              <span className="w-2.5 h-2.5 rounded-full mt-[5px]"
+              <span className="w-2.5 h-2.5 rounded-full mt-1.25"
                 style={{
                   background: String(accent),
                   boxShadow: `0 0 0 6px ${String(accent)}16`,
                 }}
               />
               <div>
-                <div className="type-body weight-semibold mb-[3px]"
+                <div className="type-body weight-semibold mb-0.75"
                   style={{
                     color: isDarkTheme ? "#ffffff" : themeColors.text,
                     fontSize: 12.8,
@@ -850,7 +851,7 @@ function MonitorLogWindow({
 
       <pre
         ref={logStreamRef}
-        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto rounded-[20px]"
+        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto rounded-5"
           style={{
             flex: 1,
             padding: "14px 14px 16px",
@@ -902,12 +903,14 @@ function MonitorLogWindow({
 
 function MonitorFeaturePageContent() {
   const { monitorFeature } = useMonitorFeatureI18n();
+  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
   const isCompactPreview = viewportWidth < 1120;
   const isTablet = viewportWidth < 1200;
+  const isKhmer = locale === "KH";
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const pillarsRef = useRef<HTMLDivElement>(null);
@@ -1031,14 +1034,14 @@ function MonitorFeaturePageContent() {
       >
         <div
           ref={heroRef}
-          className={`${heroInView ? "monitor-feature-reveal is-visible" : "monitor-feature-reveal"} relative mx-auto z-[1]`}
+          className={`${heroInView ? "monitor-feature-reveal is-visible" : "monitor-feature-reveal"} relative mx-auto z-1`}
           style={{
             ["--monitor-reveal-delay" as string]: "40ms",
             width: heroSectionMaxWidth,
           }}
         >
           <div
-            className="monitor-stage-rise max-w-[760px] mx-auto text-center"
+            className="monitor-stage-rise max-w-190 mx-auto text-center"
             style={{
               ["--monitor-item-delay" as string]: "90ms",
             }}
@@ -1046,10 +1049,17 @@ function MonitorFeaturePageContent() {
             <h1
               className="monitor-hero-title m-0 text-content weight-black"
               style={{
-                fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 58 : isTablet ? 68 : 76,
-                lineHeight: isPhone ? 1.08 : 1.04,
-                letterSpacing: isPhone ? "-0.05em" : "-0.055em",
+                minHeight: isKhmer
+                  ? isPhone ? 170 : isMobile ? 196 : isTablet ? 228 : 244
+                  : isPhone ? 154 : isMobile ? 182 : isTablet ? 208 : 224,
+                lineHeight: isKhmer
+                  ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
+                  : isPhone ? 1.08 : 1.04,
+                letterSpacing: isKhmer
+                  ? isPhone ? "-0.015em" : "-0.02em"
+                  : isPhone ? "-0.05em" : "-0.055em",
               }}
             >
               <span className="monitor-hero-title-line">
@@ -1068,7 +1078,7 @@ function MonitorFeaturePageContent() {
               </span>
             </h1>
 
-            <p className="max-w-[680px] text-muted type-body-lg"
+            <p className="max-w-170 text-muted type-body-lg"
               style={{
                 margin: "18px auto 0",
                 fontSize: isPhone ? 15 : 16,
@@ -1187,7 +1197,7 @@ function MonitorFeaturePageContent() {
         }}
       >
         <div
-          className="monitor-stage-rise max-w-[760px] text-center"
+          className="monitor-stage-rise max-w-190 text-center"
           style={{
             ["--monitor-item-delay" as string]: "80ms",
             margin: "0 auto 38px",
@@ -1203,7 +1213,7 @@ function MonitorFeaturePageContent() {
           >
             <LocalizedText text={monitorFeature.pillars.title} />
           </h2>
-          <p className="max-w-[640px] text-muted type-body-lg"
+          <p className="max-w-160 text-muted type-body-lg"
             style={{
               margin: "14px auto 0",
               fontSize: isPhone ? 14 : 15,
@@ -1288,7 +1298,7 @@ function MonitorFeaturePageContent() {
         }}
       >
         <div
-          className="monitor-stage-rise max-w-[780px] text-center"
+          className="monitor-stage-rise max-w-195 text-center"
           style={{
             ["--monitor-item-delay" as string]: "86ms",
             margin: "0 auto 38px",
@@ -1305,7 +1315,7 @@ function MonitorFeaturePageContent() {
           >
             <LocalizedText text={monitorFeature.capabilities.title} />
           </h2>
-          <p className="max-w-[720px] text-muted type-body-lg"
+          <p className="max-w-180 text-muted type-body-lg"
             style={{
               margin: "16px auto 0",
               fontSize: 16,
@@ -1324,7 +1334,7 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-capability-card monitor-stage-fade rounded-[28px]"
+                className="monitor-capability-card monitor-stage-fade rounded-7"
                 data-capability={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 48}ms`,
@@ -1339,7 +1349,7 @@ function MonitorFeaturePageContent() {
                   padding: isPhone ? "20px 18px" : "24px 22px",
                 }}
               >
-                <div className="w-[54px] h-[54px] rounded-[18px] inline-flex items-center justify-center mb-4.5"
+                <div className="w-13.5 h-13.5 rounded-4.5 inline-flex items-center justify-center mb-4.5"
                   style={{
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
@@ -1383,7 +1393,7 @@ function MonitorFeaturePageContent() {
         }}
       >
         <div
-          className="monitor-stage-rise max-w-[760px] text-center"
+          className="monitor-stage-rise max-w-190 text-center"
           style={{
             ["--monitor-item-delay" as string]: "90ms",
             margin: "0 auto 38px",
@@ -1400,7 +1410,7 @@ function MonitorFeaturePageContent() {
           >
             <LocalizedText text={monitorFeature.logs.title} />
           </h2>
-          <p className="max-w-[720px] text-muted type-body-lg"
+          <p className="max-w-180 text-muted type-body-lg"
             style={{
               margin: "16px auto 0",
               fontSize: 16,
@@ -1413,7 +1423,7 @@ function MonitorFeaturePageContent() {
 
         <div className="monitor-log-shell">
           <div
-            className="monitor-log-info-card monitor-stage-rise rounded-[28px] flex flex-col justify-center h-full"
+            className="monitor-log-info-card monitor-stage-rise rounded-7 flex flex-col justify-center h-full"
             style={{
               ["--monitor-item-delay" as string]: "150ms",
               border: createGlassBorder(0.12),
@@ -1427,7 +1437,7 @@ function MonitorFeaturePageContent() {
               padding: isPhone ? "22px 20px" : "26px 24px",
             }}
           >
-            <div className="w-14 h-14 rounded-[20px] text-primary inline-flex items-center justify-center mb-4.5"
+            <div className="w-14 h-14 rounded-5 text-primary inline-flex items-center justify-center mb-4.5"
               style={{
                 border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
                 background: withBrandOpacity("primary", 0.12),
@@ -1450,7 +1460,7 @@ function MonitorFeaturePageContent() {
                 <div className="flex items-start gap-3"
                   key={point}
                 >
-                  <span className="w-[9px] h-[9px] rounded-full mt-2"
+                  <span className="w-2.25 h-2.25 rounded-full mt-2"
                     style={{
                       background: brandColors.primary,
                       boxShadow: `0 0 0 7px ${withBrandOpacity("primary", 0.1)}`,
@@ -1493,7 +1503,7 @@ function MonitorFeaturePageContent() {
         }}
       >
         <div
-          className="monitor-stage-rise max-w-[760px] text-center"
+          className="monitor-stage-rise max-w-190 text-center"
           style={{
             ["--monitor-item-delay" as string]: "96ms",
             margin: "0 auto 38px",
@@ -1510,7 +1520,7 @@ function MonitorFeaturePageContent() {
           >
             <LocalizedText text={monitorFeature.testingAudit.title} />
           </h2>
-          <p className="max-w-[720px] text-muted type-body-lg"
+          <p className="max-w-180 text-muted type-body-lg"
             style={{
               margin: "16px auto 0",
               fontSize: 16,
@@ -1529,7 +1539,7 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-testing-card monitor-stage-fade rounded-[30px]"
+                className="monitor-testing-card monitor-stage-fade rounded-7.5"
                 data-testing-card={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 70}ms`,
@@ -1552,7 +1562,7 @@ function MonitorFeaturePageContent() {
                   padding: isPhone ? "22px 20px" : "28px 26px",
                 }}
               >
-                <div className="w-15 h-15 rounded-[20px] inline-flex items-center justify-center mb-4.5"
+                <div className="w-15 h-15 rounded-5 inline-flex items-center justify-center mb-4.5"
                   style={{
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
@@ -1570,7 +1580,7 @@ function MonitorFeaturePageContent() {
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
-                <p className="text-muted type-body-lg max-w-[540px]"
+                <p className="text-muted type-body-lg max-w-135"
                   style={{
                     margin: "14px 0 0",
                     fontSize: 15,

@@ -108,7 +108,7 @@ function createInitialProfileState(): ProfileState {
     personal: clonePersonalState(snapshot.personal),
     savedLocale: cloneLocaleState(snapshot.locale),
     locale: cloneLocaleState(snapshot.locale),
-    loadingProfile: true,
+    loadingProfile: false,
     hasLoadedProfile: false,
     savingPersonal: false,
     savingLocale: false,
@@ -258,7 +258,17 @@ export const {
 export const profileReducer = profileSlice.reducer;
 
 export function loadCurrentProfile() {
-  return async (dispatch: AppDispatch): Promise<ProfileThunkResult<ProfileSnapshot>> => {
+  return async (
+    dispatch: AppDispatch,
+    getState: ProfileThunkGetState,
+  ): Promise<ProfileThunkResult<ProfileSnapshot>> => {
+    if (getState().profile.loadingProfile) {
+      return {
+        ok: false,
+        message: null,
+      };
+    }
+
     dispatch(profileLoadStarted());
 
     const result = await fetchCurrentProfile();

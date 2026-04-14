@@ -57,13 +57,13 @@ export function HomePageContent() {
       }}
     >
       <HomeStyles />
-      <div className="absolute inset-0 z-[0] pointer-events-none"
+      <div className="absolute inset-0 z-0 pointer-events-none"
         aria-hidden="true"
         style={{
           background: `radial-gradient(circle at 8% 14%, ${withBrandOpacity("primary", 0.08)} 0%, transparent 24%), radial-gradient(circle at 88% 26%, ${withBrandOpacity("secondary", 0.06)} 0%, transparent 22%), radial-gradient(circle at 54% 74%, ${withBrandOpacity("primary", 0.04)} 0%, transparent 26%)`,
         }}
       />
-      <div className="absolute inset-0 z-[0] pointer-events-none"
+      <div className="absolute inset-0 z-0 pointer-events-none"
         aria-hidden="true"
         style={{
           background:
@@ -75,7 +75,7 @@ export function HomePageContent() {
       <Navbar />
       <div
         ref={stageRef}
-        className="home-guide-stage relative z-[1]"
+        className="home-guide-stage relative z-1"
       >
         <div className="home-guide-float">
           <div ref={guideTrackRef} className="home-guide-float-track">
@@ -135,7 +135,7 @@ export function HomePageContent() {
           </div>
         </div>
       </div>
-      <div className="relative z-[1]">
+      <div className="relative z-1">
         <Footer />
       </div>
       <ScrollToTopButton />

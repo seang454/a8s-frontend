@@ -157,7 +157,7 @@ export function SignInPageContent({
           : `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.2)} 0%, transparent 30%), linear-gradient(180deg, ${withThemeOpacity("background", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
       }}
     >
-      <section className="w-[min(100%,540px)] p-8 rounded-[32px] grid gap-5 text-center justify-items-center"
+      <section className="w-[min(100%,540px)] p-8 rounded-8 grid gap-5 text-center justify-items-center"
         style={{
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
@@ -168,7 +168,7 @@ export function SignInPageContent({
             : `0 30px 90px ${withThemeOpacity("shadow", 0.3)}`,
         }}
       >
-        <div className="w-14 h-14 rounded-[18px] grid"
+        <div className="w-14 h-14 rounded-4.5 grid"
           style={{
             placeItems: "center",
             color: "#ffffff",
@@ -188,7 +188,7 @@ export function SignInPageContent({
           >
             {error ? "Sign in needs another try" : "Redirecting to sign in"}
           </h1>
-          <p className="type-body m-0 max-w-[420px]"
+          <p className="type-body m-0 max-w-105"
             style={{
               color: withThemeOpacity("text", 0.72),
             }}
@@ -199,7 +199,7 @@ export function SignInPageContent({
           </p>
         </div>
 
-        <div className="rounded-[20px] type-body-sm"
+        <div className="rounded-5 type-body-sm"
           style={{
             padding: "16px 18px",
             border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.14)}`,

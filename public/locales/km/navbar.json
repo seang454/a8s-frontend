@@ -9,8 +9,8 @@
   "openMenu": "បើក navigation menu",
   "closeMenu": "បិទ navigation menu",
   "navigation": {
-    "docs": "Docs",
-    "features": "Features",
+    "docs": "ឯកសារ",
+    "features": "មុខងារ",
     "about": "អំពីយើង",
     "contact": "ទំនាក់ទំនង",
     "deployment": {

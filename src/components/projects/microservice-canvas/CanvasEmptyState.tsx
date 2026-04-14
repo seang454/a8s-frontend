@@ -15,8 +15,8 @@ export function CanvasEmptyState({
 }: CanvasEmptyStateProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-4">
-      <div className="grid max-w-xl gap-5 rounded-[28px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,white_8%)] px-6 py-7 text-center shadow-[0_22px_40px_var(--dashboard-shadow)] backdrop-blur">
-        <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-[20px] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+      <div className="grid max-w-xl gap-5 rounded-7 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,white_8%)] px-6 py-7 text-center shadow-[0_22px_40px_var(--dashboard-shadow)] backdrop-blur">
+        <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
           <Shapes size={28} />
         </div>
 

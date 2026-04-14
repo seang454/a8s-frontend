@@ -67,7 +67,7 @@ export function RepoProviderMark({
             ? "linear-gradient(180deg, color-mix(in srgb, #3d1d13 38%, var(--dashboard-panel) 62%), color-mix(in srgb, #23140d 74%, var(--dashboard-panel) 26%))"
             : "linear-gradient(180deg, color-mix(in srgb, #343a40 50%, var(--dashboard-panel) 50%), color-mix(in srgb, #1b1f24 86%, var(--dashboard-panel) 14%))",
         boxShadow:
-          "inset 0 1px 0 color-mix(in srgb, white 11%, transparent), 0 6px 14px color-mix(in srgb, black 10%, transparent)",
+          "inset 0 1px 0 color-mix(in srgb, white 9%, transparent), 0 3px 8px color-mix(in srgb, black 8%, transparent)",
         flexShrink: 0,
       }}
     >

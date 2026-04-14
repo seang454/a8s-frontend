@@ -14,7 +14,7 @@ export function ProjectChecklistCard({
   const checklistTotal = 5;
 
   return (
-    <article className="grid gap-3.5 p-4.5 rounded-[20px]"
+    <article className="grid gap-3.5 p-4.5 rounded-5"
       style={{
         border: "1px solid var(--dashboard-border)",
         background:

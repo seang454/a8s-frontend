@@ -31,7 +31,7 @@ export function NewProjectPageContent() {
         >
           <div className="flex items-center gap-3"
           >
-            <Link className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center no-underline"
+            <Link className="w-9 h-9 rounded-3 inline-flex items-center justify-center no-underline"
               href="/dashboard"
               aria-label="Back to projects"
               style={{
@@ -55,7 +55,7 @@ export function NewProjectPageContent() {
             </h1>
           </div>
 
-          <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
+          <span className="min-h-8.5 rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
             style={{
               padding: "0 12px",
               border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
@@ -70,7 +70,7 @@ export function NewProjectPageContent() {
           </span>
         </div>
 
-        <p className="type-body m-0 max-w-[760px]"
+        <p className="type-body m-0 max-w-190"
           style={{
             color: "var(--dashboard-muted)",
           }}
@@ -89,7 +89,7 @@ export function NewProjectPageContent() {
             const Icon = option.icon;
 
             return (
-              <button className="grid gap-4 rounded-[26px] text-left cursor-pointer"
+              <button className="grid gap-4 rounded-6.5 text-left cursor-pointer"
                 key={option.id}
                 type="button"
                 onClick={() => {
@@ -110,7 +110,7 @@ export function NewProjectPageContent() {
               >
                 <div className="flex items-start justify-between gap-3"
                 >
-                  <span className="w-14 h-14 rounded-[18px] grid"
+                  <span className="w-14 h-14 rounded-4.5 grid"
                     style={{
                       placeItems: "center",
                       background: active
@@ -144,7 +144,7 @@ export function NewProjectPageContent() {
                 </div>
 
                 <div className="grid gap-2">
-                  <div className="grid gap-[5px]">
+                  <div className="grid gap-1.25">
                     <span className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
@@ -175,7 +175,7 @@ export function NewProjectPageContent() {
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-4.5 flex-wrap rounded-[24px]"
+        <div className="flex items-center justify-between gap-4.5 flex-wrap rounded-6"
           style={{
             padding: "18px 20px",
             border: "1px solid var(--dashboard-border)",
@@ -200,7 +200,7 @@ export function NewProjectPageContent() {
             >
               {selectedArchitecture.label}
             </span>
-            <span className="type-body-sm max-w-[640px]"
+            <span className="type-body-sm max-w-160"
               style={{
                 color: "var(--dashboard-muted-strong)",
               }}
@@ -209,7 +209,7 @@ export function NewProjectPageContent() {
             </span>
           </div>
 
-          <button className="min-h-[46px] rounded-[16px] inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
+          <button className="min-h-11.5 rounded-4 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
             type="button"
             onClick={() => {
               router.push(`/project/new/setup?architecture=${architecture}`);

@@ -402,7 +402,7 @@ function TeamMemberCard({
         <div className="about-team-card-frame" aria-hidden="true" />
         <div className="about-team-card-orbit" aria-hidden="true" />
         <div
-          className="about-team-card-accent absolute w-full opacity-[0.95] z-[2]"
+          className="about-team-card-accent absolute w-full opacity-95 z-2"
           aria-hidden="true"
           style={{
             inset: "0 auto auto 0",
@@ -412,7 +412,7 @@ function TeamMemberCard({
         />
         <div
           aria-hidden="true"
-          className="about-team-card-ghost absolute weight-black pointer-events-none z-[2]"
+          className="about-team-card-ghost absolute weight-black pointer-events-none z-2"
           style={{
             right: isMobile ? 12 : 16,
             top: isMobile ? 14 : 18,
@@ -427,7 +427,7 @@ function TeamMemberCard({
         </div>
 
         <div
-          className="about-team-card-media-stage absolute inset-0 z-[0]"
+          className="about-team-card-media-stage absolute inset-0 z-0"
         >
           {person.imageSrc && !imageFailed ? (
             <Image
@@ -476,7 +476,7 @@ function TeamMemberCard({
           />
 
           <div
-            className="about-team-card-media-glow absolute rounded-full opacity-[0.92] z-[1]"
+            className="about-team-card-media-glow absolute rounded-full opacity-92 z-1"
             style={{
               inset: "auto 18px 18px 18px",
               height: isExpandedCard ? 78 : 64,
@@ -487,7 +487,7 @@ function TeamMemberCard({
         </div>
 
         <div
-          className="about-team-card-content-stage absolute inset-0 z-[3] flex flex-col justify-between"
+          className="about-team-card-content-stage absolute inset-0 z-3 flex flex-col justify-between"
           style={{
             padding: isExpandedCard
               ? isMobile
@@ -766,7 +766,7 @@ function MentorFeatureCard({
         }}
       >
         <div
-          className="about-mentor-card-media-frame absolute inset-0 z-[1]"
+          className="about-mentor-card-media-frame absolute inset-0 z-1"
           style={{
             background: mentorMediaFrameBackground,
           }}
@@ -809,7 +809,7 @@ function MentorFeatureCard({
         )}
 
         <div
-          className="about-mentor-card-media-glow absolute h-[76px] rounded-full opacity-[0.9] z-[1]"
+          className="about-mentor-card-media-glow absolute h-19 rounded-full opacity-90 z-1"
           style={{
             inset: "auto 18px 18px 18px",
             background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.16)} 0%, ${withBrandOpacity("primary", 0.24)} 52%, ${withBrandOpacity("secondary", 0.16)} 100%)`,
@@ -818,7 +818,7 @@ function MentorFeatureCard({
         />
 
         <div
-          className="about-mentor-card-index absolute top-[14px] right-[16px] z-[2] weight-semibold uppercase"
+          className="about-mentor-card-index absolute top-3.5 right-4 z-2 weight-semibold uppercase"
           style={{
             color: withThemeOpacity("text", 0.34),
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
@@ -831,7 +831,7 @@ function MentorFeatureCard({
       </div>
 
       <div
-        className="about-mentor-card-content relative z-[2] grid content-between gap-4"
+        className="about-mentor-card-content relative z-2 grid content-between gap-4"
           style={{
             order: reverse ? 0 : 1,
             padding: isMobile ? "2px 4px 4px" : isStackedLayout ? "4px 6px 8px" : "6px 10px 8px",
@@ -841,7 +841,7 @@ function MentorFeatureCard({
           <div className="flex items-center gap-3 flex-wrap"
           >
             <span
-              className="about-mentor-card-tag inline-flex items-center gap-2 min-h-[34px] text-primary type-eyebrow"
+              className="about-mentor-card-tag inline-flex items-center gap-2 min-h-8.5 text-primary type-eyebrow"
               style={{
                 padding: "8px 14px",
                 borderRadius: "var(--radius-pill)",
@@ -891,7 +891,7 @@ function MentorFeatureCard({
               }}
             >
               <span
-                className="about-mentor-card-accent-line w-[42px] h-0.5 rounded-full"
+                className="about-mentor-card-accent-line w-10.5 h-0.5 rounded-full"
                 style={{
                   background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                 }}
@@ -921,7 +921,7 @@ function MentorFeatureCard({
           {socials.map((social) => (
             <a
               key={`${person.name}-${social.platform}`}
-              className="about-mentor-card-chip inline-flex items-center justify-center w-[34px] h-[34px] no-underline cursor-pointer"
+              className="about-mentor-card-chip inline-flex items-center justify-center w-8.5 h-8.5 no-underline cursor-pointer"
               aria-label={social.label}
               data-social-label={social.label}
               href={social.href}
@@ -1303,7 +1303,7 @@ export function AboutPeopleSection({
             type="button"
             className={`${isMentorSpotlightClosing
                 ? "about-mentor-spotlight-backdrop is-exiting"
-                : "about-mentor-spotlight-backdrop"} fixed inset-0 z-[20] p-0 m-0 cursor-pointer`}
+                : "about-mentor-spotlight-backdrop"} fixed inset-0 z-20 p-0 m-0 cursor-pointer`}
             aria-label={about.ui.closeMentorSpotlightLabel}
             onClick={requestCloseMentorSpotlight}
             style={{
@@ -1314,7 +1314,7 @@ export function AboutPeopleSection({
             ref={spotlightRef}
             className={`${isMentorSpotlightClosing
                 ? "about-mentor-spotlight-wrap is-exiting"
-                : "about-mentor-spotlight-wrap"} fixed inset-0 z-[21] flex items-center justify-center overflow-auto`}
+                : "about-mentor-spotlight-wrap"} fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
             style={{
               padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
             }}

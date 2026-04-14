@@ -11,12 +11,12 @@ export function DeploymentBuildLogsCard({
   buildLogLines: string[];
 }) {
   return (
-    <article className="grid gap-0 rounded-[18px] overflow-hidden"
+    <article className="grid gap-0 rounded-4.5 overflow-hidden"
       style={{
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
+        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
       }}
     >
       <div className="min-h-15 flex items-center justify-between gap-4 flex-wrap"

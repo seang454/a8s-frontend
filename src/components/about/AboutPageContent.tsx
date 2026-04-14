@@ -50,7 +50,7 @@ export function AboutPageContent() {
       <Navbar />
 
       <div
-        className="about-page-grid absolute inset-0 opacity-[0.16] pointer-events-none"
+        className="about-page-grid absolute inset-0 opacity-16 pointer-events-none"
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.045)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.045)} 1px, transparent 1px)`,
@@ -110,7 +110,7 @@ export function AboutPageContent() {
       />
 
       <section
-        className="about-page-stage relative z-[1] w-full"
+        className="about-page-stage relative z-1 w-full"
         style={{
           padding: isNarrowPhone
             ? "102px 12px 64px"
@@ -147,7 +147,7 @@ export function AboutPageContent() {
       </section>
 
       <div
-        className="about-page-footer-wrap relative z-[1]"
+        className="about-page-footer-wrap relative z-1"
       >
         <Footer />
       </div>

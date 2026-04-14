@@ -40,14 +40,14 @@ export function ProjectsDashboardContent({
         >
           <DashboardMetricChip label="projects" value={String(projects.length)} />
           <DashboardMetricChip label="deployments" value={String(deploymentCount)} />
-          <Link className="min-h-[42px] rounded-[14px] inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
+          <Link className="min-h-10.5 rounded-3.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
             style={{
               padding: "0 18px",
               border: "none",
               color: "#ffffff",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
-              boxShadow: "0 10px 24px rgb(255 106 24 / 0.18)",
+              boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
               fontSize: 14,
             }}
           >
@@ -56,50 +56,47 @@ export function ProjectsDashboardContent({
         </div>
       </div>
 
-      <div className="grid gap-4.5"
+      <section className="grid gap-3.5"
       >
-        <section className="grid gap-3.5"
+        <div className="flex items-center justify-between gap-3 flex-wrap"
         >
-          <div className="flex items-center justify-between gap-3 flex-wrap"
-          >
-            <div className="grid gap-[5px]">
-              <h3 className="type-body-strong m-0"
-                style={{
-                  color: "var(--dashboard-text)",
-                  fontSize: 17,
-                }}
-              >
-                All projects
-              </h3>
-              <span className="type-body-sm"
-                style={{
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                Compact rows for every active project in this workspace.
-              </span>
-            </div>
-
-            <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+          <div className="grid gap-1.25">
+            <h3 className="type-body-strong m-0"
               style={{
-                padding: "0 12px",
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
-                lineHeight: 1,
+                fontSize: 17,
               }}
             >
-              {projects.length} listed
+              All projects
+            </h3>
+            <span className="type-body-sm"
+              style={{
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              Compact rows for every active project in this workspace.
             </span>
           </div>
 
-          <div className="grid gap-3">
-            {projects.map((project) => (
-              <ProjectRowCard key={project.id} project={project} />
-            ))}
-          </div>
-        </section>
-      </div>
+          <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+            style={{
+              padding: "0 12px",
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              color: "var(--dashboard-text)",
+              lineHeight: 1,
+            }}
+          >
+            {projects.length} listed
+          </span>
+        </div>
+
+        <div className="grid gap-3">
+          {projects.map((project) => (
+            <ProjectRowCard key={project.id} project={project} />
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
