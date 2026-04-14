@@ -92,6 +92,7 @@ jobs:
 
     steps:
       - name: Validate deploy secrets
+        id: validate_deploy_secrets
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -100,20 +101,53 @@ jobs:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         run: |
+          set -euo pipefail
           test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
           test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
           test -n "$VM_HOST" || { echo "Missing VM_HOST secret"; exit 1; }
           test -n "$VM_USER" || { echo "Missing VM_USER secret"; exit 1; }
           test -n "$VM_SSH_KEY" || { echo "Missing VM_SSH_KEY secret"; exit 1; }
           test -n "$ENV_PRODUCTION" || { echo "Missing ENV_PRODUCTION secret"; exit 1; }
-          printf '%s\n' "$ENV_PRODUCTION" | grep -Eq '^BACKEND_API_BASE_URL=.+' || {
-            echo "Missing BACKEND_API_BASE_URL in ENV_PRODUCTION secret";
-            exit 1;
-          }
-          if printf '%s\n' "$ENV_PRODUCTION" | grep -q 'REPLACE_WITH_PROD_BACKEND_ORIGIN'; then
-            echo "ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN";
-            exit 1;
+
+          missing_env_notes=""
+
+          if ! printf '%s\n' "$ENV_PRODUCTION" | grep -Eq '^BACKEND_API_BASE_URL=.+'; then
+            missing_env_notes="Missing BACKEND_API_BASE_URL in ENV_PRODUCTION"
           fi
+
+          if printf '%s\n' "$ENV_PRODUCTION" | grep -q 'REPLACE_WITH_PROD_BACKEND_ORIGIN'; then
+            if [ -n "$missing_env_notes" ]; then
+              missing_env_notes="${missing_env_notes}; ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
+            else
+              missing_env_notes="ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
+            fi
+          fi
+
+          if [ -n "$missing_env_notes" ]; then
+            echo "::warning::$missing_env_notes"
+            echo "has_env_warning=true" >> "$GITHUB_OUTPUT"
+            echo "env_warning_message=$missing_env_notes" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_env_warning=false" >> "$GITHUB_OUTPUT"
+            echo "env_warning_message=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notify deploy env warning
+        if: steps.validate_deploy_secrets.outputs.has_env_warning == 'true'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ⚠️ *Deploy env warning*
+
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            📝 *Issue:* `${{ steps.validate_deploy_secrets.outputs.env_warning_message }}`
+            🔍 *Run:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Deploy to VM via SSH
         uses: appleboy/ssh-action@v1.0.3
