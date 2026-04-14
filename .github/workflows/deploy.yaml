@@ -88,6 +88,9 @@ jobs:
     environment:
       name: GitHub Secrets
       url: https://${{ env.DOMAIN }}
+    outputs:
+      has_env_warning: ${{ steps.validate_deploy_secrets.outputs.has_env_warning }}
+      env_warning_message: ${{ steps.validate_deploy_secrets.outputs.env_warning_message }}
 
     steps:
       - name: Validate deploy secrets
@@ -130,23 +133,6 @@ jobs:
             echo "has_env_warning=false" >> "$GITHUB_OUTPUT"
             echo "env_warning_message=" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Notify deploy env warning
-        if: steps.validate_deploy_secrets.outputs.has_env_warning == 'true'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ⚠️ *Deploy env warning*
-
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            📝 *Issue:* `${{ steps.validate_deploy_secrets.outputs.env_warning_message }}`
-            🔍 *Run:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       - name: Deploy to VM via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -241,16 +227,29 @@ jobs:
             sudo systemctl reload nginx
 
             echo "=== SSL certificate ==="
-            if [ ! -s "/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem" ] || [ ! -s "/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem" ]; then
+            cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
+            cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
+            should_issue_cert=true
+
+            if [ -s "${cert_fullchain}" ] && [ -s "${cert_privkey}" ]; then
+              if sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}" \
+                && sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null; then
+                should_issue_cert=false
+                echo "Existing certificate is valid for ${DOMAIN_NAME}"
+              else
+                echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
+              fi
+            fi
+
+            if [ "${should_issue_cert}" = "true" ]; then
               sudo certbot certonly \
                 --nginx \
                 --cert-name "${DOMAIN_NAME}" \
                 -d "${DOMAIN_NAME}" \
                 --non-interactive \
                 --agree-tos \
-                -m admin@cambostack.app
-            else
-              echo "Existing certificate found for ${DOMAIN_NAME}"
+                -m admin@cambostack.app \
+                --force-renewal
             fi
 
             echo "=== Writing HTTPS nginx config ==="
@@ -360,6 +359,7 @@ jobs:
             🔖 *Commit:* `${{ github.sha }}`
             💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
+            ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
             🌐 *URL:* https://${{ env.DOMAIN }}
 
       - name: Notify deploy failure (main)
@@ -378,6 +378,7 @@ jobs:
             🔖 *Commit:* `${{ github.sha }}`
             💬 *Message:* ${{ github.event.head_commit.message }}
             👤 *By:* ${{ github.actor }}
+            ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
       # ── OTHER BRANCH ALERTS ─────────────────────────────────────────
