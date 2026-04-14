@@ -1,0 +1,100 @@
+{
+  "common": {
+    "back": "ត្រឡប់ក្រោយ",
+    "a8sUser": "A8S User",
+    "signedInUser": "អ្នកប្រើប្រាស់ដែលបានចូល",
+    "workspaceSuffix": "Workspace"
+  },
+  "aria": {
+    "openSidebar": "បើក dashboard sidebar",
+    "closeSidebar": "បិទ dashboard sidebar",
+    "dashboardSections": "ផ្នែកនានានៃ Dashboard",
+    "openAccountMenu": "បើក account menu"
+  },
+  "search": {
+    "title": "ស្វែងរក",
+    "placeholder": "ស្វែងរកក្នុង workspace",
+    "ariaLabel": "ស្វែងរកក្នុង workspace"
+  },
+  "navigation": {
+    "sections": {
+      "workspace": "Workspace",
+      "security": "Security",
+      "observability": "Observability",
+      "support": "Support",
+      "settings": "Settings",
+      "project": "Project",
+      "platform": "Platform"
+    },
+    "workspaceItems": {
+      "projects": "Projects",
+      "deployments": "Deployments",
+      "imageScanner": "Image Scanner",
+      "logs": "Logs",
+      "monitoring": "Monitoring",
+      "guide": "Guide",
+      "notification": "ការជូនដំណឹង",
+      "settings": "Settings"
+    },
+    "projectItems": {
+      "overview": "Overview",
+      "deployments": "Deployments",
+      "logs": "Logs",
+      "analytics": "Analytics",
+      "domains": "Domains",
+      "settings": "Settings"
+    }
+  },
+  "account": {
+    "account": "គណនី",
+    "profile": "Profile",
+    "settings": "Settings",
+    "theme": "Theme",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "ភាសា",
+    "english": "English",
+    "khmer": "ភាសាខ្មែរ",
+    "signOut": "Sign out",
+    "signingOut": "កំពុងចាកចេញ..."
+  },
+  "pages": {
+    "newProject": {
+      "eyebrow": "Workspace",
+      "title": "Project ថ្មី",
+      "description": "ជ្រើសរើស architecture និងបន្តរៀបចំ deployment flow របស់អ្នក។"
+    },
+    "projectDeployments": {
+      "eyebrow": "Project",
+      "title": "Deployments",
+      "description": "រាល់ deployment versions និងប្រវត្តិនៃការ release សម្រាប់ project នេះ។"
+    },
+    "profile": {
+      "eyebrow": "Account",
+      "title": "Profile",
+      "description": "អត្តសញ្ញាណ ព័ត៌មានលម្អិតផ្ទាល់ខ្លួន និងទិដ្ឋភាពទូទៅនៃការចូលប្រើប្រាស់។"
+    },
+    "settings": {
+      "eyebrow": "Preferences",
+      "title": "Settings",
+      "description": "Alerts, interface mood និង workspace preferences។"
+    },
+    "deployments": {
+      "eyebrow": "Projects",
+      "title": "Deployments",
+      "description": "រាល់ project នីមួយៗមានប្រវត្តិ deployment, previews និង production rollouts រៀងៗខ្លួន។"
+    },
+    "projectOverview": {
+      "eyebrow": "Project",
+      "title": "Overview",
+      "description": "Deployment, domains, checks, observability និង analytics សម្រាប់ project បច្ចុប្បន្ន។"
+    },
+    "default": {
+      "eyebrow": "Workspace",
+      "title": "Projects",
+      "description": "Project navigation, ការស្វែងរក និងឧបករណ៍សម្រាប់បង្កើត project យ៉ាងរហ័ស។"
+    }
+  }
+}

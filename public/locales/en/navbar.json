@@ -1,0 +1,34 @@
+{
+  "signIn": "Sign in",
+  "getStarted": "Get Started",
+  "project": "Dashboard",
+  "profile": "Profile",
+  "settings": "Settings",
+  "signOut": "Sign out",
+  "allFeatures": "All Features",
+  "openMenu": "Open navigation menu",
+  "closeMenu": "Close navigation menu",
+  "navigation": {
+    "docs": "Docs",
+    "features": "Features",
+    "about": "About",
+    "contact": "Contact",
+    "deployment": {
+      "label": "Deployment",
+      "description": "List and search/filter all active deployments, including failed ones."
+    },
+    "monitoring": {
+      "label": "Monitoring",
+      "description": "Visualize project usage and display alerts."
+    },
+    "cli": {
+      "label": "CLI",
+      "description": "Control the full platform from the terminal using the platform CLI.",
+      "badge": "Coming Soon"
+    },
+    "artifactRegistry": {
+      "label": "Artifact Registry",
+      "description": "Every build pushes a versioned Docker image to goHarbor."
+    }
+  }
+}

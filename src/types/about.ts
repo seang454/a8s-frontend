@@ -85,7 +85,7 @@ type AboutPageHeroCopy = {
   titleLead: string;
   titleBrand: string;
   subtitle: string;
-  membersLabel: string;
+  membersCountLabel: string;
   closeMemberSpotlightLabel: string;
 };
 

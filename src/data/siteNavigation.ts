@@ -1,4 +1,8 @@
-import type { SiteMenuItem, SiteNavigationCopy } from "@/types/navigation";
+import type {
+  FooterNavigationCopy,
+  NavbarNavigationCopy,
+  SiteMenuItem,
+} from "@/types/navigation";
 
 const siteNavigationConfig = {
   navbar: [
@@ -40,56 +44,59 @@ const siteNavigationConfig = {
   ],
 } as const;
 
-function getSiteNavigation(copy: SiteNavigationCopy) {
+function getSiteNavigation(
+  navbarCopy: NavbarNavigationCopy,
+  footerCopy: FooterNavigationCopy,
+) {
   return {
     navbar: [
-      { label: copy.navbar.docs, href: siteNavigationConfig.navbar[0].href },
+      { label: navbarCopy.docs, href: siteNavigationConfig.navbar[0].href },
       {
-        label: copy.navbar.features,
+        label: navbarCopy.features,
         href: siteNavigationConfig.navbar[1].href,
         children: [
           {
-            label: copy.navbar.deployment.label,
+            label: navbarCopy.deployment.label,
             href: siteNavigationConfig.navbar[1].children[0].href,
-            description: copy.navbar.deployment.description,
+            description: navbarCopy.deployment.description,
             icon: siteNavigationConfig.navbar[1].children[0].icon,
           },
           {
-            label: copy.navbar.monitoring.label,
+            label: navbarCopy.monitoring.label,
             href: siteNavigationConfig.navbar[1].children[1].href,
-            description: copy.navbar.monitoring.description,
+            description: navbarCopy.monitoring.description,
             icon: siteNavigationConfig.navbar[1].children[1].icon,
           },
           {
-            label: copy.navbar.cli.label,
+            label: navbarCopy.cli.label,
             href: siteNavigationConfig.navbar[1].children[2].href,
-            description: copy.navbar.cli.description,
+            description: navbarCopy.cli.description,
             icon: siteNavigationConfig.navbar[1].children[2].icon,
-            badge: copy.navbar.cli.badge,
+            badge: navbarCopy.cli.badge,
           },
           {
-            label: copy.navbar.artifactRegistry.label,
+            label: navbarCopy.artifactRegistry.label,
             href: siteNavigationConfig.navbar[1].children[3].href,
-            description: copy.navbar.artifactRegistry.description,
+            description: navbarCopy.artifactRegistry.description,
             icon: siteNavigationConfig.navbar[1].children[3].icon,
           },
         ],
       },
-      { label: copy.navbar.about, href: siteNavigationConfig.navbar[2].href },
+      { label: navbarCopy.about, href: siteNavigationConfig.navbar[2].href },
       {
-        label: copy.navbar.contact,
+        label: navbarCopy.contact,
         href: siteNavigationConfig.navbar[3].href,
       },
     ],
     footer: [
-      { label: copy.footer.home, href: siteNavigationConfig.footer[0].href },
+      { label: footerCopy.home, href: siteNavigationConfig.footer[0].href },
       {
-        label: copy.footer.features,
+        label: footerCopy.features,
         href: siteNavigationConfig.footer[1].href,
       },
-      { label: copy.footer.doc, href: siteNavigationConfig.footer[2].href },
+      { label: footerCopy.doc, href: siteNavigationConfig.footer[2].href },
       {
-        label: copy.footer.aboutUs,
+        label: footerCopy.aboutUs,
         href: siteNavigationConfig.footer[3].href,
       },
     ],

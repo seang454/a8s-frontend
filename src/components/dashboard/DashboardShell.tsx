@@ -39,6 +39,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
+import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
@@ -46,6 +47,7 @@ import {
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
 import { fontWeights, typography } from "@/styles/typography";
+import type { SidebarCopy } from "@/types/i18n";
 
 type DashboardShellProps = {
   children: ReactNode;
@@ -58,6 +60,7 @@ type DashboardShellProps = {
 };
 
 type NavigationItem = {
+  key: string;
   label: string;
   icon: LucideIcon;
   href?: string;
@@ -65,68 +68,84 @@ type NavigationItem = {
 };
 
 type NavigationGroup = {
+  key: string;
   section: string;
   items: NavigationItem[];
 };
 
-const dashboardNavigation: NavigationGroup[] = [
-  {
-    section: "Workspace",
-    items: [
-      { label: "Projects", icon: LayoutDashboard, href: "/dashboard" },
-      { label: "Deployments", icon: FolderKanban, href: "/deployments" },
-    ],
-  },
-  {
-    section: "Security",
-    items: [{ label: "Image Scanner", icon: Shield }],
-  },
-  {
-    section: "Observability",
-    items: [
-      { label: "Logs", icon: FileText },
-      { label: "Monitoring", icon: Gauge },
-    ],
-  },
-  {
-    section: "Support",
-    items: [{ label: "Guide", icon: BookOpen }],
-  },
-  {
-    section: "Settings",
-    items: [
-      { label: "Notification", icon: Bell },
-      { label: "Setting", icon: Settings, href: "/settings" },
-    ],
-  },
-];
-
-function getProjectNavigation(projectId: string): NavigationGroup[] {
+function getDashboardNavigation(copy: SidebarCopy["navigation"]): NavigationGroup[] {
   return [
     {
-      section: "Project",
+      key: "workspace",
+      section: copy.sections.workspace,
       items: [
         {
-          label: "Overview",
+          key: "projects",
+          label: copy.workspaceItems.projects,
           icon: LayoutDashboard,
-          href: `/project/${projectId}`,
-          match: "exact",
+          href: "/dashboard",
         },
         {
-          label: "Deployments",
+          key: "deployments",
+          label: copy.workspaceItems.deployments,
           icon: FolderKanban,
-          href: `/project/${projectId}/deployments`,
-          match: "prefix",
+          href: "/deployments",
         },
-        { label: "Logs", icon: FileText },
-        { label: "Analytics", icon: BarChart3 },
       ],
     },
     {
-      section: "Platform",
+      key: "security",
+      section: copy.sections.security,
       items: [
-        { label: "Domains", icon: Globe2, href: `/project/${projectId}#project-domains` },
-        { label: "Settings", icon: Settings, href: "/settings" },
+        {
+          key: "image-scanner",
+          label: copy.workspaceItems.imageScanner,
+          icon: Shield,
+        },
+      ],
+    },
+    {
+      key: "observability",
+      section: copy.sections.observability,
+      items: [
+        {
+          key: "logs",
+          label: copy.workspaceItems.logs,
+          icon: FileText,
+        },
+        {
+          key: "monitoring",
+          label: copy.workspaceItems.monitoring,
+          icon: Gauge,
+        },
+      ],
+    },
+    {
+      key: "support",
+      section: copy.sections.support,
+      items: [
+        {
+          key: "guide",
+          label: copy.workspaceItems.guide,
+          icon: BookOpen,
+        },
+      ],
+    },
+    {
+      key: "settings",
+      section: copy.sections.settings,
+      items: [
+        {
+          key: "notification",
+          label: copy.workspaceItems.notification,
+          icon: Bell,
+        },
+        {
+          key: "settings",
+          label: copy.workspaceItems.settings,
+          icon: Settings,
+          href: "/settings",
+        },
       ],
     },
   ];
@@ -142,14 +161,70 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
+function getProjectNavigation(
+  projectId: string,
+  copy: SidebarCopy["navigation"],
+): NavigationGroup[] {
+  return [
+    {
+      key: "project",
+      section: copy.sections.project,
+      items: [
+        {
+          key: "overview",
+          label: copy.projectItems.overview,
+          icon: LayoutDashboard,
+          href: `/project/${projectId}`,
+          match: "exact",
+        },
+        {
+          key: "deployments",
+          label: copy.projectItems.deployments,
+          icon: FolderKanban,
+          href: `/project/${projectId}/deployments`,
+          match: "prefix",
+        },
+        {
+          key: "logs",
+          label: copy.projectItems.logs,
+          icon: FileText,
+        },
+        {
+          key: "analytics",
+          label: copy.projectItems.analytics,
+          icon: BarChart3,
+        },
+      ],
+    },
+    {
+      key: "platform",
+      section: copy.sections.platform,
+      items: [
+        {
+          key: "domains",
+          label: copy.projectItems.domains,
+          icon: Globe2,
+          href: `/project/${projectId}#project-domains`,
+        },
+        {
+          key: "settings",
+          label: copy.projectItems.settings,
+          icon: Settings,
+          href: "/settings",
+        },
+      ],
+    },
+  ];
+}
+
 function getDashboardProfileName(user: DashboardShellProps["user"], hasLoadedProfile: boolean, personal: {
   firstName: string;
   lastName: string;
   displayName: string;
   email: string;
-}) {
+}, fallbackName: string) {
   if (!hasLoadedProfile) {
-    return user.name;
+    return user.name.trim() || user.email.trim() || fallbackName;
   }
 
   const joinedName = [personal.firstName, personal.lastName]
@@ -164,7 +239,7 @@ function getDashboardProfileName(user: DashboardShellProps["user"], hasLoadedPro
     || user.name.trim()
     || personal.email.trim()
     || user.email.trim()
-    || "A8S User"
+    || fallbackName
   );
 }
 
@@ -211,60 +286,32 @@ function DashboardAvatar({
   );
 }
 
-function getDashboardPageMeta(pathname: string) {
+function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
   if (pathname === "/project/new" || pathname.startsWith("/project/new/")) {
-    return {
-      eyebrow: "Workspace",
-      title: "New Project",
-      description: "Choose an architecture and continue shaping your next deployment flow.",
-    };
+    return copy.newProject;
   }
 
   if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
-    return {
-      eyebrow: "Project",
-      title: "Deployments",
-      description: "All deployment versions and release history for this project.",
-    };
+    return copy.projectDeployments;
   }
 
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
-    return {
-      eyebrow: "Account",
-      title: "Profile",
-      description: "Identity, personal details, and access overview.",
-    };
+    return copy.profile;
   }
 
   if (pathname === "/settings" || pathname.startsWith("/settings/")) {
-    return {
-      eyebrow: "Preferences",
-      title: "Settings",
-      description: "Alerts, interface mood, and workspace preferences.",
-    };
+    return copy.settings;
   }
 
   if (pathname === "/deployments" || pathname.startsWith("/deployments/")) {
-    return {
-      eyebrow: "Projects",
-      title: "Deployments",
-      description: "Each project owns its deployment history, previews, and production rollouts.",
-    };
+    return copy.deployments;
   }
 
   if (pathname === "/project" || pathname.startsWith("/project/")) {
-    return {
-      eyebrow: "Project",
-      title: "Overview",
-      description: "Deployment, domains, checks, observability, and analytics for the current project.",
-    };
+    return copy.projectOverview;
   }
 
-  return {
-    eyebrow: "Workspace",
-    title: "Projects",
-    description: "Project navigation, search, and quick creation tools.",
-  };
+  return copy.default;
 }
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
@@ -272,6 +319,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
+  const sidebarCopy = getSidebarCopy(locale);
   const {
     hasLoadedProfile,
     image: profileImage,
@@ -374,7 +422,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const isProjectScoped = Boolean(currentProject);
   const isProjectCreationFlow =
     pathname === "/project/new" || pathname.startsWith("/project/new/");
-  const pageMeta = getDashboardPageMeta(pathname);
+  const pageMeta = getDashboardPageMeta(pathname, sidebarCopy.pages);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const useCompactAccountMenu = isCompactSidebar;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
@@ -399,20 +447,21 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
   const navigationGroups = isProjectScoped && currentProject
-    ? getProjectNavigation(currentProject.id)
-    : dashboardNavigation;
+    ? getProjectNavigation(currentProject.id, sidebarCopy.navigation)
+    : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
     hasLoadedProfile,
     profilePersonal,
+    sidebarCopy.common.a8sUser,
   );
   const dashboardUserEmail = hasLoadedProfile
-    ? profilePersonal.email.trim() || user.email.trim() || "Signed in user"
-    : user.email;
+    ? profilePersonal.email.trim() || user.email.trim() || sidebarCopy.common.signedInUser
+    : user.email || sidebarCopy.common.signedInUser;
   const dashboardUserImage = hasLoadedProfile ? profileImage : user.image;
   const workspaceName = dashboardUserName.trim()
-    ? `${dashboardUserName.trim()} Workspace`
-    : "A8S Workspace";
+    ? `${dashboardUserName.trim()} ${sidebarCopy.common.workspaceSuffix}`
+    : `A8S ${sidebarCopy.common.workspaceSuffix}`;
 
   const handleSignOut = () => {
     setAccountMenuOpen(false);
@@ -590,7 +639,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  Back
+                  {sidebarCopy.common.back}
                 </span>
               ) : null}
             </Link>
@@ -633,7 +682,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           )}
             <button className="absolute rounded-lg inline-flex items-center justify-center cursor-pointer"
               type="button"
-              aria-label={sidebarCollapsed ? "Open dashboard sidebar" : "Close dashboard sidebar"}
+              aria-label={
+                sidebarCollapsed
+                  ? sidebarCopy.aria.openSidebar
+                  : sidebarCopy.aria.closeSidebar
+              }
               onClick={() => dispatch(toggleSidebarCollapsed())}
               onMouseEnter={() => setToggleHovered(true)}
               onMouseLeave={() => setToggleHovered(false)}
@@ -733,8 +786,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   fontSize: 10,
                   lineHeight: 1.2,
                 }}
-              >
-                Search
+                >
+                {sidebarCopy.search.title}
               </p>
             ) : null}
             <label className="rounded-xl flex items-center box-border"
@@ -756,8 +809,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               {showSidebarLabels ? (
                 <input className="w-full type-body-sm"
                   type="text"
-                  placeholder="Search workspace"
-                  aria-label="Search workspace"
+                  placeholder={sidebarCopy.search.placeholder}
+                  aria-label={sidebarCopy.search.ariaLabel}
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setSearchFocused(false)}
                   style={{
@@ -775,16 +828,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
         {showSidebarSections ? (
           <nav className="grid gap-3 content-start min-h-0 overflow-hidden"
-            aria-label="Dashboard sections"
+            aria-label={sidebarCopy.aria.dashboardSections}
           >
             {navigationGroups.map((group) => (
               <div className="grid gap-1.5"
-                key={group.section}
+                key={group.key}
               >
                 {showSidebarLabels ? (
                   <div className="grid pl-2.5"
                     style={{
-                      gap: group.section === "Workspace" ? 4 : 0,
+                    gap: group.key === "workspace" ? 4 : 0,
                     }}
                   >
                     <p className="type-caption m-0 uppercase"
@@ -797,7 +850,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     >
                       {group.section}
                     </p>
-                    {group.section === "Workspace" ? (
+                    {group.key === "workspace" ? (
                       <p className="type-body-sm m-0 pl-px"
                         style={{
                           color: palette.mutedStrong,
@@ -815,7 +868,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 >
                   {group.items.map((item) => {
                     const Icon = item.icon;
-                    const itemKey = `${group.section}-${item.label}`;
+                    const itemKey = `${group.key}-${item.key}`;
                     const isActive =
                       item.href != null
                       && ((item.match ?? "prefix") === "exact"
@@ -826,7 +879,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     if (item.href) {
                       return (
                         <Link
-                          key={item.label}
+                          key={item.key}
                           href={item.href}
                           style={navItemStyle(isActive, isHovered)}
                           onMouseEnter={() => setHoveredNav(itemKey)}
@@ -840,7 +893,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
                     return (
                       <div
-                        key={item.label}
+                        key={item.key}
                         style={navItemStyle(false, isHovered, true)}
                         onMouseEnter={() => setHoveredNav(itemKey)}
                         onMouseLeave={() => setHoveredNav(null)}
@@ -930,7 +983,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
                 <button className="w-8.5 h-8.5 p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
                   type="button"
-                  aria-label="Open account menu"
+                  aria-label={sidebarCopy.aria.openAccountMenu}
                   aria-expanded={accountMenuOpen}
                   onClick={() => setAccountMenuOpen((current) => !current)}
                   onMouseEnter={() => setAccountButtonHover(true)}
@@ -1053,7 +1106,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             padding: useCompactAccountMenu ? "0 2px" : "0 4px",
                           }}
                         >
-                          Account
+                          {sidebarCopy.account.account}
                         </p>
                         <Link
                           href="/profile"
@@ -1079,7 +1132,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 lineHeight: 1,
                               }}
                             >
-                              Profile
+                              {sidebarCopy.account.profile}
                             </span>
                           </span>
                           <UserRound size={14} color={palette.muted} />
@@ -1109,7 +1162,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 lineHeight: 1,
                               }}
                             >
-                              Settings
+                              {sidebarCopy.account.settings}
                             </span>
                           </span>
                           <Settings size={14} color={palette.muted} />
@@ -1137,7 +1190,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
-                                Theme
+                                {sidebarCopy.account.theme}
                               </span>
                               <span className="type-caption normal-case"
                                 style={{
@@ -1146,7 +1199,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
-                                {theme === "dark" ? "Dark mode" : "Light mode"}
+                                {theme === "dark"
+                                  ? sidebarCopy.account.darkMode
+                                  : sidebarCopy.account.lightMode}
                               </span>
                             </div>
                             <div className="grid rounded-2xl"
@@ -1171,7 +1226,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: theme === "light" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  Light
+                                  {sidebarCopy.account.light}
                                 </span>
                               </button>
                               <button
@@ -1187,7 +1242,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: theme === "dark" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  Dark
+                                  {sidebarCopy.account.dark}
                                 </span>
                               </button>
                             </div>
@@ -1203,7 +1258,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
-                                Language
+                                {sidebarCopy.account.language}
                               </span>
                               <span className="type-caption normal-case"
                                 style={{
@@ -1212,7 +1267,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
-                                {locale === "EN" ? "English" : "Khmer"}
+                                {locale === "EN"
+                                  ? sidebarCopy.account.english
+                                  : sidebarCopy.account.khmer}
                               </span>
                             </div>
                             <div className="grid rounded-2xl"
@@ -1237,7 +1294,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: locale === "EN" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  English
+                                  {sidebarCopy.account.english}
                                 </span>
                               </button>
                               <button
@@ -1253,7 +1310,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: locale === "KH" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  Khmer
+                                  {sidebarCopy.account.khmer}
                                 </span>
                               </button>
                             </div>
@@ -1299,7 +1356,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         >
                           <LogOut size={14} />
                         </span>
-                        <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
+                        <span>
+                          {isSigningOut
+                            ? sidebarCopy.account.signingOut
+                            : sidebarCopy.account.signOut}
+                        </span>
                       </span>
                       <LogOut size={14} color={palette.muted} />
                     </button>

@@ -1,308 +1,236 @@
 {
   "hero": {
-    "badge": "IT Professional-ISTAD ជំនាន់ទី១",
+    "badge": "IT Professional - ជំនាន់ទី ១ នៃ ISTAD",
     "titleLead": "អំពី",
     "titleBrand": "A8S",
-    "subtitle": "ជំនាន់ថ្មីនៃការអភិវឌ្ឍ cloud-native។",
-    "membersLabel": "សមាជិក",
-    "closeMemberSpotlightLabel": "បិទផ្ទាំងសមាជិក"
+    "subtitle": "A8S តំណាងឱ្យពាក្យថា ‘Autonomous’ ដែលសំដៅលើ Platform មួយដែលកម្មវិធីផ្សេងៗអាចធ្វើការ deploy, ដំណើរការ និង scale ដោយខ្លួនឯង តាមរយៈប្រព័ន្ធស្វ័យប្រវត្តិកម្ម (Automation) និងការរៀបចំចាត់ចែងដ៏ឆ្លាតវៃ (Intelligent orchestration)។",
+    "membersCountLabel": "សមាជិក {count} នាក់",
+    "closeMemberSpotlightLabel": "បិទព័ត៌មានសមាជិក"
   },
   "stats": {
-    "heading": "សួស្តី! យើងគឺ A8S",
-    "description": "ជំនាន់ថ្មីនៃការអភិវឌ្ឍ cloud-native។ យើងជឿថាអ្នកអភិវឌ្ឍគួរតែចំណាយពេលលើការបង្កើតកម្មវិធីដែលមានអត្ថន័យ មិនមែនតស៊ូជាមួយ infrastructure ទេ។ វេទិការបស់យើងភ្ជាប់ចន្លោះរវាង code និង production ដោយផ្តល់បរិយាកាសស្វ័យប្រវត្តិ និង self-service ដែលជួយឱ្យក្រុម deploy ដោយទំនុកចិត្ត និង scale បានដោយគ្មានដែនកំណត់។"
+    "heading": "សួស្តី! ពួកយើងគឺក្រុម A8S",
+    "description": "ក្រុមការងារ Autonomous (A8S) កំពុងកសាងការអភិវឌ្ឍបែប cloud-native ជំនាន់ក្រោយ។ យើងជឿជាក់ថា អ្នកអភិវឌ្ឍន៍ (Developers) គួរតែចំណាយពេលវេលាលើការបង្កើតកម្មវិធីដែលផ្លាស់ប្តូរពិភពលោក ជាជាងការចំណាយពេលដោះស្រាយបញ្ហាដ៏ស្មុគស្មាញជាមួយ infrastructure។ Platform របស់យើងជួយផ្សារភ្ជាប់គម្លាតរវាង code និង production ដោយផ្តល់នូវបរិយាកាសស្វ័យប្រវត្តិកម្មទាំងស្រុង និងជាបែប self-service ដែលផ្តល់អំណាចដល់ក្រុមការងារឱ្យធ្វើការ deploy ដោយទំនុកចិត្ត និងអាចពង្រីកវិសាលភាព (scale) បានយ៉ាងងាយស្រួល។"
   },
   "sections": {
-    "mentorsTitle": "អ្នកណែនាំរបស់យើង",
-    "teamTitle": "ក្រុមរបស់យើង"
+    "mentorsTitle": "គ្រូបង្វឹករបស់យើង",
+    "teamTitle": "ក្រុមការងាររបស់យើង"
   },
   "ui": {
-    "mascotIntro": "សេចក្ដីណែនាំពី Mascot",
-    "clickMascotReplay": "ចុច mascot ដើម្បីបើកសារណែនាំម្តងទៀត។",
-    "selected": "បានជ្រើស",
-    "coreTeam": "ក្រុមស្នូល A8S",
+    "mascotIntro": "ការណែនាំរបស់ម៉ាស់ស្កត",
+    "clickMascotReplay": "ចុចលើម៉ាស់ស្កតដើម្បីស្តាប់ការណែនាំឡើងវិញ។",
+    "selected": "បានជ្រើសរើស",
+    "coreTeam": "A8S Core Team",
     "roleLabel": "តួនាទី",
-    "currentLaneLabel": "ផ្នែកបច្ចុប្បន្ន",
-    "selectedLabel": "បានជ្រើស",
-    "tapPortraitsToSwitch": "ចុចរូបផ្សេងដើម្បីប្ដូរ",
-    "mentorSpotlight": "ផ្ទាំងអ្នកណែនាំ",
-    "mentorGuide": "អ្នកណែនាំ",
-    "closeMemberSpotlightLabel": "បិទផ្ទាំងសមាជិក",
-    "closeMentorSpotlightLabel": "បិទផ្ទាំងអ្នកណែនាំ",
+    "currentLaneLabel": "ជំនាញបច្ចុប្បន្ន",
+    "selectedLabel": "បានជ្រើសរើស",
+    "tapPortraitsToSwitch": "ចុចលើរូបភាពដើម្បីផ្លាស់ប្តូរ",
+    "mentorSpotlight": "ព័ត៌មានគ្រូបង្វឹក",
+    "mentorGuide": "ការណែនាំពីគ្រូបង្វឹក",
+    "closeMemberSpotlightLabel": "បិទព័ត៌មានសមាជិក",
+    "closeMentorSpotlightLabel": "បិទព័ត៌មានគ្រូបង្វឹក",
     "memberLabel": "សមាជិក",
     "teamHoverGreeting": "ជួបជាមួយ {name}។ {role} នៅ A8S។",
-    "mentorGreeting": "ជួបជាមួយ {name}។ {role} ដែលជួយដឹកនាំ A8S ឲ្យកាន់តែច្បាស់ និងដឹកជញ្ជូនបានល្អជាងមុន។",
+    "mentorGreeting": "ជួបជាមួយ {name}។ {role} ដែលដឹកនាំ A8S ក្នុងទិសដៅច្បាស់លាស់ និងការផ្ដល់លទ្ធផលកាន់តែរឹងមាំ។",
     "heroGreeting": "ជួបជាមួយ {name}។ {role}។",
-    "heroFallbackSummary": "{name} ជួយជំរុញការងារ {role} នៅក្នុងក្រុម A8S។",
-    "mentorFallbackSummary": "ជួយណែនាំក្រុមដោយការគាំទ្រដែលអនុវត្តបាន ការសម្រេចចិត្តកាន់តែច្បាស់ និងផ្លូវដឹកជញ្ជូនដែលល្អជាងមុន។",
-    "mentorPanelFallbackSummary": "{name} គាំទ្រក្រុម A8S ដោយផ្តល់ទិសដៅច្បាស់លាស់ មតិយោបល់មុតមាំ និងភាពជឿជាក់លើការដឹកជញ្ជូនកាន់តែប្រសើរ។"
+    "heroFallbackSummary": "{name} ជួយជំរុញការងារ {role} នៅក្នុងក្រុមការងារ A8S។",
+    "mentorFallbackSummary": "ដឹកនាំក្រុមការងារជាមួយនឹងការគាំទ្រជាក់ស្តែង ការសម្រេចចិត្តកាន់តែរឹងមាំ និងផ្លូវដ៏ច្បាស់លាស់ឆ្ពោះទៅរកការផ្ដល់លទ្ធផលកាន់តែប្រសើរ។",
+    "mentorPanelFallbackSummary": "{name} គាំទ្រក្រុមការងារ A8S ជាមួយនឹងទិសដៅរឹងមាំ មតិយោបល់ច្បាស់លាស់ និងទំនុកចិត្តក្នុងការផ្ដល់លទ្ធផលការងារ។"
   },
   "spotlightMembers": [
     {
-      "name": "ពោគៀត",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម, CI/CD, មូលដ្ឋាន Kubernetes",
-      "summary": "សួស្តី ខ្ញុំគឺ សេង ប៉ូគៀត ជាវិស្វករ DevOps ដែលចូលចិត្តធ្វើស្វ័យប្រវត្តិកម្មភារកិច្ច និងសាងសង់ប្រព័ន្ធជាជំហានៗ។ ខ្ញុំចូលចិត្តសាកល្បងឧបករណ៍ថ្មីៗ និងកែលម្អរបៀបធ្វើការ ឲ្យវាងាយស្រួល និងទុកចិត្តបានជាងមុន។"
+      "name": "សេង ប៉ូគៀត",
+      "role": "DevOps Engineer",
+      "lane": "Automation, CI/CD, Kubernetes basics",
+      "summary": "សួស្តី ខ្ញុំគឺ សេង ប៉ូគៀត ជា DevOps Engineer ដែលចូលចិត្តធ្វើកិច្ចការងារឱ្យទៅជាស្វ័យប្រវត្តិ និងបង្កើតប្រព័ន្ធមួយជំហានម្តងៗ។ ខ្ញុំចូលចិត្តសាកល្បងឧបករណ៍ថ្មីៗ និងកែលម្អរបៀបធ្វើការឱ្យកាន់តែងាយស្រួល និងអាចទុកចិត្តបាន។"
     },
     {
-      "name": "អេរិក",
-      "role": "វិស្វករ DevOps",
-      "lane": "ការគ្រប់គ្រងកុងតឺន័រ និងការធ្វើស្វ័យប្រវត្តិកម្មការដាក់ឱ្យដំណើរការ",
-      "summary": "សួស្តី ខ្ញុំគឺ អេរិក ជាវិស្វករ DevOps ដែលធ្វើស្វ័យប្រវត្តិកម្មការដាក់ឱ្យដំណើរការចាប់ពី container រហូតដល់ production។"
+      "name": "វ៉ា អេរិច",
+      "role": "DevOps Engineer",
+      "lane": "Containerization, deployment automation",
+      "summary": "សួស្តី ខ្ញុំគឺ វ៉ា​ អេរិច ជា DevOps Engineer ដែលធ្វើស្វ័យប្រវត្តិកម្មលើការ deployment ចាប់ពី container រហូតដល់ production។"
     },
     {
-      "name": "ហុង",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អប្រសិទ្ធភាព",
-      "summary": "សួស្តី ខ្ញុំគឺ ឡេង សេងហុង ជាវិស្វករ DevOps ដែលស្រឡាញ់ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងភាពទុកចិត្តបាន។ ខ្ញុំសម្រួលប្រព័ន្ធស្មុគស្មាញ និងបន្តកែលម្អប្រសិទ្ធភាពជានិច្ច។"
+      "name": "ឡេង​ សេងហុង",
+      "role": "DevOps Engineer",
+      "lane": "Automation, scalability, performance optimization",
+      "summary": "សួស្តី ខ្ញុំគឺ ឡេង សេងហុង ជា DevOps Engineer ដែលមានចំណូលចិត្តលើ automation, scalability និង reliability។ ខ្ញុំសម្រួលប្រព័ន្ធដែលស្មុគស្មាញ និងបង្កើនប្រសិទ្ធភាពការងារជាបន្តបន្ទាប់។"
     },
     {
-      "name": "ពិសិដ្ឋ",
-      "role": "អ្នកសិក្សា DevOps Engineering",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់",
-      "summary": "សួស្តី ខ្ញុំគឺ ម៉ៅ ពិសិដ្ឋ ជាអ្នកសិក្សា DevOps Engineering ដែលចូលចិត្តស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់។ “សង់ឲ្យឆ្លាត ធ្វើស្វ័យប្រវត្តិកម្មឲ្យច្រើន និងកែលម្អជានិច្ច។”"
+      "name": "ម៉ៅ ពិសិដ្ឋ",
+      "role": "DevOps Engineering Learner",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "សួស្តី ខ្ញុំគឺ ម៉ៅ ពិសិដ្ឋ ជាអ្នកសិក្សាផ្នែក DevOps Engineering ដែលមានចំណូលចិត្តលើ automation, scalability និងការកែលម្អជាបន្តបន្ទាប់។ “Build smart. Automate more. Improve always.”"
     },
     {
-      "name": "រតនា",
-      "role": "វិស្វករ DevOps",
-      "lane": "Spring Boot និង CI/CD pipelines",
-      "summary": "សួស្តី ខ្ញុំគឺ តូច រតនា ជាវិស្វករ DevOps ដែលផ្តោតលើ Spring Boot និង CI/CD pipelines។"
+      "name": "ទូច រតនា",
+      "role": "DevOps Engineer",
+      "lane": "Spring Boot, CI/CD pipelines",
+      "summary": "សួស្តី ខ្ញុំគឺ ទូច រតនា ជា DevOps Engineer ដែលផ្តោតលើ Spring Boot និង CI/CD pipelines។"
     },
     {
-      "name": "ម៉ារីណែត",
-      "role": "វិស្វករ DevOps",
-      "lane": "ការសាងសង់ ការធ្វើស្វ័យប្រវត្តិកម្ម និងប្រព័ន្ធដែលទុកចិត្តបាន",
-      "summary": "សួស្តី ខ្ញុំគឺ សន សុផាម៉ារីណែត ជាវិស្វករ DevOps ដែលចូលចិត្តការសាងសង់ ការធ្វើស្វ័យប្រវត្តិកម្ម និងការដាក់ឱ្យប្រព័ន្ធដំណើរការដែលទុកចិត្តបាន។"
+      "name": "ស៊ន សុផាម៉ារីណែត",
+      "role": "DevOps Engineer",
+      "lane": "Building, automating, reliable systems",
+      "summary": "សួស្តី ខ្ញុំគឺ ស៊ន សុផាម៉ារីណែត ជា DevOps Engineer ដែលមានចំណូលចិត្តក្នុងការបង្កើត ធ្វើស្វ័យប្រវត្តិកម្ម និងការដាក់ឱ្យដំណើរការប្រព័ន្ធ (deploy) ប្រកបដោយប្រសិទ្ធភាព។"
     },
     {
-      "name": "ប៉េង ស៊ាង",
-      "role": "អ្នកស្រឡាញ់ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អលំហូរការងារ",
-      "summary": "សួស្តី ខ្ញុំគឺ ស៊ីម ប៉េងស៊ាង! ខ្ញុំជាអ្នកស្រឡាញ់ DevOps ដែលចូលចិត្តស្វ័យប្រវត្តិកម្ម ការពង្រីក និងភាពទុកចិត្តបាន។ ខ្ញុំចូលចិត្តសម្រួលប្រព័ន្ធស្មុគស្មាញ កែលម្អលំហូរការងារ និងបង្កើតដំណោះស្រាយមានស្ថិរភាព ដោយតែងតែជំរុញឱ្យប្រសើរឡើងរាល់ជំហាន។"
+      "name": "សុីម ប៉េងសៀង",
+      "role": "DevOps Enthusiast",
+      "lane": "Automation, scalability, workflow optimization",
+      "summary": "សួស្តី ខ្ញុំគឺ ស៊ីម ប៉េងសៀង! ខ្ញុំជាអ្នកដែលចូលចិត្តផ្នែក DevOps និងមានចំណូលចិត្តលើ automation, scalability និង reliability។ ខ្ញុំចូលចិត្តសម្រួលប្រព័ន្ធស្មុគស្មាញ កែលម្អ workflows និងបង្កើតដំណោះស្រាយដែលមានស្ថិរភាព។"
     },
     {
-      "name": "តាំង អាន",
-      "role": "អ្នកស្រឡាញ់ DevOps",
-      "lane": "ការរៀនស្វ័យប្រវត្តិកម្ម ការកែលម្អលំហូរការងារ និងស្ថិរភាព",
-      "summary": "សួស្តី ខ្ញុំគឺ គម តាំងអាន ជាអ្នកស្រឡាញ់ DevOps ដែលចូលចិត្តរៀនស្វ័យប្រវត្តិកម្ម កែលម្អលំហូរការងារ និងបង្កើតដំណោះស្រាយមានស្ថិរភាព។ ខ្ញុំចូលចិត្តរៀនពីកំហុស និងព្យាយាមកែលម្អខ្លួនឯងជាជំហានៗ។"
+      "name": "គម តាំងអាន",
+      "role": "DevOps Enthusiast",
+      "lane": "Learning automation, improving workflows, stability",
+      "summary": "សួស្តី ខ្ញុំគឺ គម តាំងអាន ជាអ្នកចូលចិត្តផ្នែក DevOps ដែលមានចំណូលចិត្តក្នុងការរៀនសូត្រពី automation, ការកែលម្អ workflows និងការបង្កើតដំណោះស្រាយដែលមានស្ថិរភាព។"
     },
     {
-      "name": "វិទ្ធ",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់",
-      "summary": "សួស្តី ខ្ញុំគឺ ចេង ដេវិទ្ធ ជាវិស្វករ DevOps ដែលស្រឡាញ់ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់។"
+      "name": "ចេង ដេវុីត",
+      "role": "DevOps Engineer",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "សួស្តី ខ្ញុំគឺ ចេង ដេវុីត ជា DevOps Engineer ដែលមានចំណូលចិត្តលើ automation, scalability និងការកែលម្អជាបន្តបន្ទាប់។"
     },
     {
-      "name": "វុទ្ធី",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ប្រសិទ្ធភាព និងភាពទុកចិត្តបាន",
-      "summary": "សួស្តី ខ្ញុំគឺ ទួន វុទ្ធី ជាវិស្វករ DevOps ដែលផ្តោតលើស្វ័យប្រវត្តិកម្ម ប្រសិទ្ធភាព និងភាពទុកចិត្តបាន។ ខ្ញុំសម្រួលដំណើរការ និងបន្តកែលម្អប្រសិទ្ធភាពជានិច្ច។"
+      "name": "ទួន វុទ្ធី",
+      "role": "DevOps Engineer",
+      "lane": "Automation, efficiency, reliability",
+      "summary": "សួស្តី ខ្ញុំគឺ ទួន វុទ្ធី ជា DevOps Engineer ដែលផ្តោតលើ automation, efficiency និង reliability។ ខ្ញុំធ្វើឱ្យដំណើរការការងារកាន់តែងាយស្រួល និងកែលម្អប្រសិទ្ធភាពជានិច្ច។"
     }
   ],
   "mentorMembers": [
     {
       "name": "ស្រ៊ង សុខជាតិ",
-      "role": "អ្នកណែនាំ",
+      "role": "Mentor",
       "lane": "Frontend",
-      "summary": "ជួយឲ្យក្រុមមានការសម្រេចចិត្តកាន់តែរឹងមាំ រចនាសម្ព័ន្ធកាន់តែច្បាស់ និងទិសដៅផលិតផលដែលមានទំនុកចិត្តនៅទូទាំង A8S។",
+      "summary": "ជួយក្រុមការងារក្នុងការសម្រេចចិត្តឱ្យកាន់តែរឹងមាំ រចនាសម្ព័ន្ធច្បាស់លាស់ និងទិសដៅផលិតផលកាន់តែមានទំនុកចិត្តសម្រាប់ A8S។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
       "name": "កាយ កែវ",
-      "role": "អ្នកណែនាំ",
+      "role": "Mentor",
       "lane": "DevOps",
-      "summary": "នាំយកការគាំទ្របច្ចេកទេសដែលអនុវត្តបានពិត ដើម្បីពង្រឹងការអនុវត្ត វិន័យនៃការដឹកជញ្ជូន និងការគិតបែប platform សម្រាប់ក្រុម។",
+      "summary": "ផ្តល់ការគាំទ្រផ្នែកបច្ចេកទេសជាក់ស្តែង ដែលជួយឱ្យការអនុវត្តន៍កាន់តែមុតស្រួច វិន័យក្នុងការផ្ដល់លទ្ធផល និងការគិតបែប platform សម្រាប់ក្រុមការងារ។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     }
   ],
   "teamMembers": [
     {
       "name": "សេង ប៉ូគៀត",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម, CI/CD, មូលដ្ឋាន Kubernetes",
-      "summary": "សួស្តី ខ្ញុំគឺ សេង ប៉ូគៀត ជាវិស្វករ DevOps ដែលចូលចិត្តធ្វើស្វ័យប្រវត្តិកម្មភារកិច្ច និងសាងសង់ប្រព័ន្ធជាជំហានៗ។ ខ្ញុំចូលចិត្តសាកល្បងឧបករណ៍ថ្មីៗ និងកែលម្អរបៀបធ្វើការ ឲ្យវាងាយស្រួល និងទុកចិត្តបានជាងមុន។",
+      "role": "DevOps Engineer",
+      "lane": "Automation, CI/CD, Kubernetes basics",
+      "summary": "សួស្តី ខ្ញុំគឺ សេង ភោគាត ជា DevOps Engineer ដែលចូលចិត្តធ្វើកិច្ចការងារឱ្យទៅជាស្វ័យប្រវត្តិ និងបង្កើតប្រព័ន្ធមួយជំហានម្តងៗ។ ខ្ញុំចូលចិត្តសាកល្បងឧបករណ៍ថ្មីៗ និងកែលម្អរបៀបធ្វើការឱ្យកាន់តែងាយស្រួល និងអាចទុកចិត្តបាន។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
-      "name": "ស៊ីម ប៉េងស៊ាង",
-      "role": "អ្នកស្រឡាញ់ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អលំហូរការងារ",
-      "summary": "សួស្តី ខ្ញុំគឺ ស៊ីម ប៉េងស៊ាង! ខ្ញុំជាអ្នកស្រឡាញ់ DevOps ដែលចូលចិត្តស្វ័យប្រវត្តិកម្ម ការពង្រីក និងភាពទុកចិត្តបាន។ ខ្ញុំចូលចិត្តសម្រួលប្រព័ន្ធស្មុគស្មាញ កែលម្អលំហូរការងារ និងបង្កើតដំណោះស្រាយមានស្ថិរភាព ដោយតែងតែជំរុញឱ្យប្រសើរឡើងរាល់ជំហាន។",
+      "name": "សុីម ប៉េងសៀង",
+      "role": "DevOps Enthusiast",
+      "lane": "Automation, scalability, workflow optimization",
+      "summary": "សួស្តី ខ្ញុំគឺ ស៊ីម ប៉េងសៀង! ខ្ញុំជាអ្នកដែលចូលចិត្តផ្នែក DevOps និងមានចំណូលចិត្តលើ automation, scalability និង reliability។ ខ្ញុំចូលចិត្តសម្រួលប្រព័ន្ធស្មុគស្មាញ កែលម្អ workflows និងបង្កើតដំណោះស្រាយដែលមានស្ថិរភាព។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
-      "name": "អេរិក វ៉ា",
-      "role": "វិស្វករ DevOps",
-      "lane": "ការគ្រប់គ្រងកុងតឺន័រ និងការធ្វើស្វ័យប្រវត្តិកម្មការដាក់ឱ្យដំណើរការ",
-      "summary": "សួស្តី ខ្ញុំគឺ អេរិក វ៉ា ជាវិស្វករ DevOps ដែលធ្វើស្វ័យប្រវត្តិកម្មការដាក់ឱ្យដំណើរការចាប់ពី container រហូតដល់ production។",
+      "name": "វ៉ា អេរិច",
+      "role": "DevOps Engineer",
+      "lane": "Containerization, deployment automation",
+      "summary": "សួស្តី ខ្ញុំគឺ វ៉ា​ អេរិច ជា DevOps Engineer ដែលធ្វើស្វ័យប្រវត្តិកម្មលើការ deployment ចាប់ពី container រហូតដល់ production។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
-      "name": "ឡេង សេងហុង",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អប្រសិទ្ធភាព",
-      "summary": "សួស្តី ខ្ញុំគឺ ឡេង សេងហុង ជាវិស្វករ DevOps ដែលស្រឡាញ់ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងភាពទុកចិត្តបាន។ ខ្ញុំសម្រួលប្រព័ន្ធស្មុគស្មាញ និងបន្តកែលម្អប្រសិទ្ធភាពជានិច្ច។",
+      "name": "ឡេង​ សេងហុង",
+      "role": "DevOps Engineer",
+      "lane": "Automation, scalability, performance optimization",
+      "summary": "សួស្តី ខ្ញុំគឺ ឡេង សេងហុង ជា DevOps Engineer ដែលមានចំណូលចិត្តលើ automation, scalability និង reliability។ ខ្ញុំសម្រួលប្រព័ន្ធដែលស្មុគស្មាញ និងបង្កើនប្រសិទ្ធភាពការងារជាបន្តបន្ទាប់។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
       "name": "ម៉ៅ ពិសិដ្ឋ",
-      "role": "អ្នកសិក្សា DevOps Engineering",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់",
-      "summary": "សួស្តី ខ្ញុំគឺ ម៉ៅ ពិសិដ្ឋ ជាអ្នកសិក្សា DevOps Engineering ដែលចូលចិត្តស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់។ “សង់ឲ្យឆ្លាត ធ្វើស្វ័យប្រវត្តិកម្មឲ្យច្រើន និងកែលម្អជានិច្ច។”",
+      "role": "DevOps Engineering Learner",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "សួស្តី ខ្ញុំគឺ ម៉ៅ ពិសិដ្ឋ ជាអ្នកសិក្សាផ្នែក DevOps Engineering ដែលមានចំណូលចិត្តលើ automation, scalability និងការកែលម្អជាបន្តបន្ទាប់។ “Build smart. Automate more. Improve always.”",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "YouTube"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "YouTube" }
       ]
     },
     {
-      "name": "តូច រតនា",
-      "role": "វិស្វករ DevOps",
-      "lane": "Spring Boot និង CI/CD pipelines",
-      "summary": "សួស្តី ខ្ញុំគឺ តូច រតនា ជាវិស្វករ DevOps ដែលផ្តោតលើ Spring Boot និង CI/CD pipelines។",
+      "name": "ទូច រតនា",
+      "role": "DevOps Engineer",
+      "lane": "Spring Boot, CI/CD pipelines",
+      "summary": "សួស្តី ខ្ញុំគឺ ទូច រតនា ជា DevOps Engineer ដែលផ្តោតលើ Spring Boot និង CI/CD pipelines។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
-      "name": "សន សុផាម៉ារីណែត",
-      "role": "វិស្វករ DevOps",
-      "lane": "ការសាងសង់ ការធ្វើស្វ័យប្រវត្តិកម្ម និងប្រព័ន្ធដែលទុកចិត្តបាន",
-      "summary": "សួស្តី ខ្ញុំគឺ សន សុផាម៉ារីណែត ជាវិស្វករ DevOps ដែលចូលចិត្តការសាងសង់ ការធ្វើស្វ័យប្រវត្តិកម្ម និងការដាក់ឱ្យប្រព័ន្ធដំណើរការដែលទុកចិត្តបាន។",
+      "name": "ស៊ន សុផាម៉ារីណែត",
+      "role": "DevOps Engineer",
+      "lane": "Building, automating, reliable systems",
+      "summary": "សួស្តី ខ្ញុំគឺ ស៊ន សុផាម៉ារីណែត ជា DevOps Engineer ដែលមានចំណូលចិត្តក្នុងការបង្កើត ធ្វើស្វ័យប្រវត្តិកម្ម និងការដាក់ឱ្យដំណើរការប្រព័ន្ធ (deploy) ប្រកបដោយប្រសិទ្ធភាព។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
       "name": "គម តាំងអាន",
-      "role": "អ្នកស្រឡាញ់ DevOps",
-      "lane": "ការរៀនស្វ័យប្រវត្តិកម្ម ការកែលម្អលំហូរការងារ និងស្ថិរភាព",
-      "summary": "សួស្តី ខ្ញុំគឺ គម តាំងអាន ជាអ្នកស្រឡាញ់ DevOps ដែលចូលចិត្តរៀនស្វ័យប្រវត្តិកម្ម កែលម្អលំហូរការងារ និងបង្កើតដំណោះស្រាយមានស្ថិរភាព។ ខ្ញុំចូលចិត្តរៀនពីកំហុស និងព្យាយាមកែលម្អខ្លួនឯងជាជំហានៗ។",
+      "role": "DevOps Enthusiast",
+      "lane": "Learning automation, improving workflows, stability",
+      "summary": "សួស្តី ខ្ញុំគឺ គម តាំងអាន ជាអ្នកចូលចិត្តផ្នែក DevOps ដែលមានចំណូលចិត្តក្នុងការរៀនសូត្រពី automation, ការកែលម្អ workflows និងការបង្កើតដំណោះស្រាយដែលមានស្ថិរភាព។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
-      "name": "ចេង ដេវិទ្ធ",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់",
-      "summary": "សួស្តី ខ្ញុំគឺ ចេង ដេវិទ្ធ ជាវិស្វករ DevOps ដែលស្រឡាញ់ស្វ័យប្រវត្តិកម្ម ការពង្រីក និងការកែលម្អជាបន្តបន្ទាប់។",
+      "name": "ចេង ដេវុីត",
+      "role": "DevOps Engineer",
+      "lane": "Automation, scalability, continuous improvement",
+      "summary": "សួស្តី ខ្ញុំគឺ ចេង ដេវុីត ជា DevOps Engineer ដែលមានចំណូលចិត្តលើ automation, scalability និងការកែលម្អជាបន្តបន្ទាប់។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     },
     {
       "name": "ទួន វុទ្ធី",
-      "role": "វិស្វករ DevOps",
-      "lane": "ស្វ័យប្រវត្តិកម្ម ប្រសិទ្ធភាព និងភាពទុកចិត្តបាន",
-      "summary": "សួស្តី ខ្ញុំគឺ ទួន វុទ្ធី ជាវិស្វករ DevOps ដែលផ្តោតលើស្វ័យប្រវត្តិកម្ម ប្រសិទ្ធភាព និងភាពទុកចិត្តបាន។ ខ្ញុំសម្រួលដំណើរការ និងបន្តកែលម្អប្រសិទ្ធភាពជានិច្ច។",
+      "role": "DevOps Engineer",
+      "lane": "Automation, efficiency, reliability",
+      "summary": "សួស្តី ខ្ញុំគឺ ទួន វុទ្ធី ជា DevOps Engineer ដែលផ្តោតលើ automation, efficiency និង reliability។ ខ្ញុំធ្វើឱ្យដំណើរការការងារកាន់តែងាយស្រួល និងកែលម្អប្រសិទ្ធភាពជានិច្ច។",
       "socials": [
-        {
-          "label": "Facebook"
-        },
-        {
-          "label": "GitHub"
-        },
-        {
-          "label": "LinkedIn"
-        }
+        { "label": "Facebook" },
+        { "label": "GitHub" },
+        { "label": "LinkedIn" }
       ]
     }
   ],
@@ -317,43 +245,43 @@
     },
     {
       "value": "50K",
-      "label": "Pipeline ស្វ័យប្រវត្តិ"
+      "label": "Automated Pipelines"
     },
     {
-      "value": "<10min",
-      "label": "ពេលវេលាទៅ production"
+      "value": "<10នាទី",
+      "label": "រយៈពេលទៅកាន់ Production"
     }
   ],
   "storyCards": [
     {
       "title": "ប្រវត្តិរបស់យើង",
-      "eyebrow": "ដំណើរចាប់ផ្តើម",
+      "eyebrow": "រឿងរ៉ាវនៃការចាប់ផ្តើម",
       "chips": [
-        "បង្កើតដោយនិស្សិត",
-        "ពីបញ្ហាទៅជាវេទិកា"
+        "បង្កើតឡើងដោយក្រុមនិស្សិត",
+        "ពីការលំបាកមកជា platform"
       ],
-      "description": "យើងបង្កើត A8S ព្រោះយើងបានជួបបញ្ហានោះដោយផ្ទាល់ ហើយដឹងថាត្រូវមានវិធីដែលល្អជាងនេះ។",
-      "detail": "យើងបានចំណាយខែជាច្រើនដើម្បីភ្ជាប់ ArgoCD និង Vault ឲ្យដំណើរការជាមួយគ្នា ដើម្បីបង្កើត workflow ដែលអ្វីៗចាប់ផ្តើមសម្របគ្នា ហើយនាំអ្នកពី \"វាខូច\" ទៅ \"វា live ហើយ\" ក្នុងរយៈពេលតិចជាង 5 នាទី។"
+      "description": "ពួកយើងបង្កើត A8S ឡើង ពីព្រោះពួកយើងបានឆ្លងកាត់ការលំបាកទាំងនោះដោយផ្ទាល់ ហើយដឹងថាត្រូវតែមានមធ្យោបាយដែលល្អជាងនេះ។",
+      "detail": "ពួកយើងបានចំណាយពេលជាច្រើនខែក្នុងការបញ្ចូលគ្នាជាមួយ ArgoCD និង Vault ដើម្បីបង្កើតអ្វីមួយដែលអ្វីៗដំណើរការយ៉ាងរលូន ដោយនាំអ្នកពីពាក្យថា \"វាខូច\" ទៅជា \"វាដំណើរការ (live)\" ក្នុងរយៈពេលតិចជាង ៥ នាទី។"
     },
     {
       "title": "ចក្ខុវិស័យរបស់យើង",
-      "eyebrow": "លំហូរនាពេលអនាគត",
+      "eyebrow": "គំរោងពេលអនាគត",
       "chips": [
-        "គ្មានព្រំដែនដែលមើលឃើញ",
-        "បើកដំណើរការដោយចុចម្តង"
+        "គ្មានព្រំដែន",
+        "ការ Launch ដោយចុចតែម្តង"
       ],
-      "description": "នៅ A8S យើងស្រមៃឃើញពិភពមួយ ដែលព្រំដែនរវាងការអភិវឌ្ឍ និងការដាក់ដំណើរការ មើលមិនឃើញទៀតទេ។",
-      "detail": "គោលដៅរបស់យើងគឺបង្កើតអនាគតមួយ ដែលអ្នកអភិវឌ្ឍគ្រប់រូប មិនថាមានបទពិសោធន៍ infrastructure ប៉ុណ្ណា ក៏អាចបើកដំណើរការកម្មវិធីស្មុគស្មាញ សុវត្ថិភាព និងមាន high availability បានដោយចុចតែម្តង។"
+      "description": "នៅ A8S យើងស្រមៃចង់ឃើញអ្វីមួយរវាងការអភិវឌ្ឍ និងការដាក់ឱ្យដំណើរការ (deployment) គឺអ្វីៗគឺដំណើរការ automation។",
+      "detail": "គោលដៅរបស់យើងគឺបង្កើតអ្វីមួយដែលគ្រប់ Developer ទាំងអស់ ទោះបីជាគ្មានជំនាញផ្នែក infrastructure ក៏ដោយ ក៏អាច launch កម្មវិធីដែលស្មុគស្មាញ ដោយមានសុវត្ថិភាព និងមានស្ថិរភាពខ្ពស់បានដោយចុចមួយ click។"
     },
     {
       "title": "បេសកកម្មរបស់យើង",
-      "eyebrow": "គោលបំណងស្នូល",
+      "eyebrow": "គោលបំណងចម្បង",
       "chips": [
-        "Automation ជាមុន",
-        "បង្កើតសម្រាប់ scale"
+        "Automation-first",
+        "បង្កើតឡើងដើម្បី Scale"
       ],
-      "description": "ផ្តល់អំណាចដល់អ្នកអភិវឌ្ឍ ដោយលុបចោលការកកស្ទះរវាង code និង production។",
-      "detail": "យើងខិតខំផ្តល់ ecosystem ស្វ័យប្រវត្តិ និងរួមបញ្ចូលគ្នា ដែលអាចគ្រប់គ្រង infrastructure ស្មុគស្មាញ ចាប់ពី Kubernetes orchestration រហូតដល់ secure secret management យ៉ាងរលូន ដើម្បីឲ្យក្រុមអាចផ្តោតលើការសាងសង់ និង scale software ដ៏អស្ចារ្យបានទាំងស្រុង។"
+      "description": "ដើម្បីផ្តល់អោយ​ Developer អោយនៅការបំបាត់ភាពស្មុគស្មាញរវាង code និង production។",
+      "detail": "យើងខិតខំផ្តល់នូវប្រព័ន្ធអេកូឡូស៊ីស្វ័យប្រវត្តិដែលរួមបញ្ចូលគ្នា ដែលក្នុងនោះ infrastructure ដ៏ស្មុគស្មាញ ចាប់ពី Kubernetes orchestration រហូតដល់ការគ្រប់គ្រង secrets ប្រកបដោយសុវត្ថិភាព ដែលអនុញ្ញាតឱ្យក្រុមការងារផ្តោតអារម្មណ៍ទាំងស្រុងលើការបង្កើត និង maintainace Software វិញ"
     }
   ]
 }

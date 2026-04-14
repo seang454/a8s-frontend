@@ -6,6 +6,7 @@ import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
+import { formatCopy } from "@/lib/i18n/formatCopy";
 import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
@@ -25,6 +26,9 @@ export function AboutHero() {
   const isCompactDesktop = viewportWidth < 1280;
   const isKhmer = locale === "KH";
   const total = spotlightMembers.length;
+  const membersCountLabel = formatCopy(about.hero.membersCountLabel, {
+    count: String(total),
+  });
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
   const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -433,8 +437,7 @@ export function AboutHero() {
                   fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 }}
               >
-                <span lang="en">{total}</span>{" "}
-                <LocalizedText text={about.hero.membersLabel} />
+                {membersCountLabel}
               </span>
               <span className="h-px"
                 aria-hidden="true"

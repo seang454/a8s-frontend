@@ -1,0 +1,21 @@
+{
+  "tagline": "From code to production in one click.",
+  "explore": "Explore",
+  "contact": "Contact",
+  "address": "Address",
+  "contactAddressLines": [
+    "Street 273, Phnom Penh, Cambodia"
+  ],
+  "schoolAddressLines": [
+    "Street 273, Phnom Penh, Cambodia"
+  ],
+  "rightsReserved": "All rights reserved.",
+  "builtBy": "Built by student · Sponsored by ISTAD Cambodia",
+  "navigation": {
+    "home": "Home",
+    "features": "Features",
+    "doc": "Doc",
+    "aboutUs": "About Us",
+    "contact": "Contact"
+  }
+}

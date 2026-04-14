@@ -8,7 +8,11 @@ import type {
   StepsCopy,
 } from "@/types/homeData";
 import type { HowItWorksCopy } from "@/types/howItWorks";
-import type { SiteMenuItem, SiteNavigationCopy } from "@/types/navigation";
+import type {
+  FooterNavigationCopy,
+  NavbarNavigationCopy,
+  SiteMenuItem,
+} from "@/types/navigation";
 
 type AppLocale = "EN" | "KH";
 
@@ -35,17 +39,7 @@ type SiteMessages = {
   theme: {
     toggleLabel: string;
   };
-  navbar: {
-    signIn: string;
-    getStarted: string;
-    project: string;
-    profile: string;
-    settings: string;
-    signOut: string;
-    allFeatures: string;
-    openMenu: string;
-    closeMenu: string;
-  };
+  navbar: NavbarMessages;
   auth: {
     title: string;
     description: string;
@@ -54,17 +48,139 @@ type SiteMessages = {
     signedInRedirecting: string;
     errorMessage: string;
   };
-  footer: {
-    tagline: string;
-    explore: string;
-    contact: string;
-    address: string;
-    contactAddressLines: string[];
-    schoolAddressLines: string[];
-    rightsReserved: string;
-    builtBy: string;
+  footer: FooterMessages;
+};
+
+type NavbarMessages = {
+  signIn: string;
+  getStarted: string;
+  project: string;
+  profile: string;
+  settings: string;
+  signOut: string;
+  allFeatures: string;
+  openMenu: string;
+  closeMenu: string;
+};
+
+type NavbarCopy = NavbarMessages & {
+  navigation: NavbarNavigationCopy;
+};
+
+type FooterMessages = {
+  tagline: string;
+  explore: string;
+  contact: string;
+  address: string;
+  contactAddressLines: string[];
+  schoolAddressLines: string[];
+  rightsReserved: string;
+  builtBy: string;
+};
+
+type FooterCopy = FooterMessages & {
+  navigation: FooterNavigationCopy;
+};
+
+type SidebarCopy = {
+  common: {
+    back: string;
+    a8sUser: string;
+    signedInUser: string;
+    workspaceSuffix: string;
   };
-  siteNavigation: SiteNavigationCopy;
+  aria: {
+    openSidebar: string;
+    closeSidebar: string;
+    dashboardSections: string;
+    openAccountMenu: string;
+  };
+  search: {
+    title: string;
+    placeholder: string;
+    ariaLabel: string;
+  };
+  navigation: {
+    sections: {
+      workspace: string;
+      security: string;
+      observability: string;
+      support: string;
+      settings: string;
+      project: string;
+      platform: string;
+    };
+    workspaceItems: {
+      projects: string;
+      deployments: string;
+      imageScanner: string;
+      logs: string;
+      monitoring: string;
+      guide: string;
+      notification: string;
+      settings: string;
+    };
+    projectItems: {
+      overview: string;
+      deployments: string;
+      logs: string;
+      analytics: string;
+      domains: string;
+      settings: string;
+    };
+  };
+  account: {
+    account: string;
+    profile: string;
+    settings: string;
+    theme: string;
+    lightMode: string;
+    darkMode: string;
+    light: string;
+    dark: string;
+    language: string;
+    english: string;
+    khmer: string;
+    signOut: string;
+    signingOut: string;
+  };
+  pages: {
+    newProject: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectDeployments: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    profile: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    settings: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    deployments: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectOverview: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    default: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+  };
 };
 
 type HomePageMessages = {
@@ -101,6 +217,8 @@ type HomePageMessages = {
   howItWorks: HowItWorksCopy;
 };
 
+type HomePageLocaleMessages = Pick<SiteMessages, "locale" | "theme" | "auth"> & HomePageMessages;
+
 type HomePageCopy = SiteMessages & HomePageMessages;
 
 type SiteI18nValue = LocaleContextValue & {
@@ -120,11 +238,17 @@ type HomeI18nValue = SiteI18nValue & {
 
 export type {
   AppLocale,
+  FooterCopy,
+  FooterMessages,
   GuideSectionMessages,
   HomeI18nValue,
   HomePageCopy,
+  HomePageLocaleMessages,
   HomePageMessages,
   LocaleContextValue,
+  NavbarCopy,
+  NavbarMessages,
+  SidebarCopy,
   SiteI18nValue,
   SiteMessages,
 };

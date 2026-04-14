@@ -1,58 +1,58 @@
 {
   "hero": {
-    "titleLineOne": "សុវត្ថិភាព។ ស្កេន។",
-    "titleLineTwo": "បញ្ជូន artifacts",
-    "titleAccent": "ដែលទុកចិត្តបាន។",
-    "description": "A8S បម្លែង Harbor ឱ្យក្លាយជាលំហូរ artifact ដែលស្អាតជាងមុន ដោយមាន Trivy scanning, project-level permissions, webhook events និង audit trail ច្បាស់លាស់ចាប់ពី push ដល់ promotion។",
-    "primaryCta": "ចាប់ផ្តើម",
-    "secondaryCta": "មើល Docs"
+    "titleLineOne": "Secure. Scan.",
+    "titleLineTwo": "Ship trusted",
+    "titleAccent": "artifacts.",
+    "description": "A8S ប្រែក្លាយ Harbor ឱ្យទៅជាកន្លែងគ្រប់គ្រង artifact កាន់តែស្អាត រួមជាមួយការ scan ដោយ Trivy, Project-level permissions, webhook events និងការត្រួតពិនិត្យរាល់សកម្មភាពចាប់ពីការ push រហូតដល់ការដាក់ឱ្យដំណើរការ។",
+    "primaryCta": "Get Started",
+    "secondaryCta": "View Docs"
   },
   "registry": {
-    "title": "អ្វីៗទាំងអស់ដែល Harbor នាំមក registry របស់អ្នក",
-    "description": "រក្សា repository security, promotion controls, notifications និង audit visibility នៅក្នុង registry flow តែមួយ ជំនួសឱ្យការត្រួតពិនិត្យដែលបែកខ្ចាត់ខ្ចាយ។",
+    "title": "អ្វីៗគ្រប់យ៉ាងដែល Harbor នាំមកកាន់ registry របស់អ្នក",
+    "description": "រក្សាសុវត្ថិភាព repository, ការគ្រប់គ្រងការ promotion, ការជូនដំណឹង និងការត្រួតពិនិត្យសកម្មភាព (audit) នៅក្នុង registry flow តែមួយ។",
     "items": {
       "trivy": {
         "title": "Trivy Vulnerability Scanning",
-        "description": "ស្កេន image ដែលបាន push នីមួយៗជាមួយ CVE data ពិត, severity summary និង policy result មុនពេល artifact ត្រូវបានផ្លាស់ទៅជំហានបន្ទាប់។"
+        "description": "scan រាល់ image ដែលបាន push ជាមួយទិន្នន័យ CVE ជាក់ស្តែង, សេចក្តីសង្ខេបកម្រិតហានិភ័យ និងគោលការណ៍ត្រួតពិនិត្យមុនពេល artifact ត្រូវបានបញ្ជូនទៅមុខបន្ត។"
       },
       "rbac": {
         "title": "Project-level RBAC",
-        "description": "កំណត់សិទ្ធិ repository តាម project ដើម្បីឱ្យ developers, maintainers និង owners មើលឃើញតែអ្វីដែលពួកគេចាំបាច់ត្រូវឃើញ។"
+        "description": "កំណត់សិទ្ធិចូលប្រើប្រាស់ repository តាម project នីមួយៗ ដើម្បីឱ្យ developers, maintainers និង owners មើលឃើញតែអ្វីដែលពួកគេគួរឃើញ។"
       },
       "webhooks": {
         "title": "Webhook Notifications",
-        "description": "ផ្ញើ repository, scan និង promotion events ទៅ Slack, CI pipeline ឬ automation ផ្សេងៗ នៅពេល registry state ផ្លាស់ប្តូរ។"
+        "description": "ផ្ញើដំណឹងពី repository, ការ scan និងព្រឹត្តិការណ៍ promotion ទៅកាន់ Slack, CI pipelines ឬប្រព័ន្ធស្វ័យប្រវត្តិផ្សេងៗនៅពេល registry មានការផ្លាស់ប្តូរ។"
       },
       "audit": {
         "title": "Immutable Audit Log",
-        "description": "តាមដាន pushes, pulls, tag changes, scans និង permission-sensitive actions ជាមួយ activity trail ច្បាស់លាស់សម្រាប់ review និង incident follow-up។"
+        "description": "តាមដានរាល់ការ push, pull, ការប្តូរ tag, ការ scan និងសកម្មភាពពាក់ព័ន្ធនឹងសិទ្ធិប្រើប្រាស់ ជាមួយនឹងប្រវត្តិសកម្មភាពច្បាស់លាស់សម្រាប់ធ្វើការត្រួតពិនិត្យ។"
       }
     }
   },
   "scans": {
     "titleLineOne": "Trivy scans.",
-    "titleLineTwo": "CVE data ពិតប្រាកដ។",
-    "subtitle": "រាល់ image ទទួលបាន Trivy scan ពេញលេញនៅពេល push",
-    "description": "លទ្ធផលត្រូវបានបំបែកតាម severity, package, fixed version និង CVSS score។ ការ block តាម policy ជួយទប់ស្កាត់ image ដែលមានហានិភ័យមិនឱ្យឡើងដល់ production ដោយស្វ័យប្រវត្តិ។",
+    "titleLineTwo": "Real CVE data.",
+    "subtitle": "រាល់ image ទាំងអស់នឹងត្រូវបាន scan ដោយ Trivy នៅពេល push",
+    "description": "លទ្ធផលត្រូវបានបែងចែកតាមកម្រិតហានិភ័យ, package, fixed version និងពិន្ទុ CVSS។ ប្រព័ន្ធនឹងប្លុក image ដែលមានចន្លោះប្រហោងមិនឱ្យទៅដល់ production ដោយស្វ័យប្រវត្តិ។",
     "points": [
       "Language runtimes: Go, Node.js, Python, Java, Ruby",
-      "មាន CVSS scores, NVD references និង fix versions",
-      "Rescan តាមកាលវិភាគនៅពេល CVE ថ្មីត្រូវបានបោះពុម្ព",
-      "Block deploy ប្រសិនបើ severity \u2265 CRITICAL ឬ HIGH"
+      "រួមបញ្ចូលទាំង CVSS scores, NVD references និង fix versions",
+      "កំណត់ពេល scan ឡើងវិញនៅពេលមាន CVE ថ្មីៗត្រូវបានផ្សព្វផ្សាយ",
+      "ប្លុកការ deploy ប្រសិនបើកម្រិតហានិភ័យ \u2265 CRITICAL ឬ HIGH"
     ],
-    "windowTitle": "team-prod / api-service:v1.9.3 - Scan Report",
+    "windowTitle": "team-prod / api-service:v1.9.3 - របាយការណ៍ scan",
     "generatedAt": "Trivy \u00b7 2026-03-29 04:12 UTC"
   },
   "versioning": {
-    "title": "Version history ដែលត្រៀមសម្រាប់ rollback ជានិច្ច",
-    "description": "រាល់ build ត្រូវបានរក្សាទុកជា Docker image ដែលមាន tag នៅក្នុង Harbor ដូច្នេះក្រុមអាចមើល image history, ពិនិត្យ metadata និងយក release ចាស់មកវិញដោយមិនចាំបាច់ rebuild ។",
-    "bodyTitle": "Browse images តាមរបៀបដែលអ្នក deploy ពួកវា",
-    "bodyDescription": "Artifact នីមួយៗនៅតែមាន tag, digest, size និង publish time របស់វា។ វាជួយឱ្យ image browsing, history visibility និង rollback readiness ស្ថិតនៅកន្លែងតែមួយ ជំនួសឱ្យបែកចេញទៅក្នុង CI logs។",
+    "title": "ប្រវត្តិ Version ដែលត្រៀមរួចជាស្រេចសម្រាប់ Rollback",
+    "description": "រាល់ការ build នឹងរក្សាទុកជា tagged Docker image នៅក្នុង Harbor ដូច្នេះក្រុមការងារអាចស្វែងរកប្រវត្តិ image, ពិនិត្យ metadata និងយក version ចាស់មកប្រើវិញបានដោយមិនបាច់ build ថ្មី។",
+    "bodyTitle": "ស្វែងរក images តាមរបៀបដែលអ្នក ship ពួកវា",
+    "bodyDescription": "រាល់ artifact ត្រូវបានរក្សាទុកជាមួយ tag, digest, size និងពេលវេលា publish។ វាធ្វើឱ្យការមើល image, ប្រវត្តិ និងការត្រៀមលក្ខណៈ rollback ស្ថិតនៅកន្លែងតែមួយ។",
     "points": [
-      "រាល់ build បង្កើត Docker image មាន version ហើយរក្សាទុកនៅ Harbor។",
-      "Tags ដូចជា semantic version និង commit hash មើលឃើញបានក្នុង history តែមួយ។",
-      "Users អាចបើក dashboard ហើយពិនិត្យ image metadata មុនពេលជ្រើស release។",
-      "Versions ចាស់ៗនៅតែមាន ដូច្នេះ rollback អាចប្រើ stored image ភ្លាមៗ។"
+      "រាល់ការ build បង្កើតបានជា versioned Docker image រក្សាទុកក្នុង Harbor។",
+      "Tag ដូចជា semantic versions និង commit hashes ត្រូវបានបង្ហាញក្នុងប្រវត្តិ repository។",
+      "អ្នកប្រើប្រាស់អាចបើក dashboard និងពិនិត្យ metadata របស់ image មុនពេលជ្រើសរើសយកមក release។",
+      "Version ចាស់ៗនៅតែមាន ដូច្នេះការ rollback អាចប្រើ image ដែលមានស្រាប់បានភ្លាមៗ។"
     ],
     "browserTitle": "Repository versions",
     "browserSubtitle": "team-prod / api-service",
@@ -60,80 +60,80 @@
       {
         "tag": "v1.9.3",
         "digest": "sha256:9a1f...f3c2",
-        "time": "2 នាទីមុន",
+        "time": "២ នាទីមុន",
         "size": "184 MB",
         "status": "Ready"
       },
       {
         "tag": "v1.9.2",
         "digest": "sha256:71bc...8fd4",
-        "time": "1 ថ្ងៃមុន",
+        "time": "១ ថ្ងៃមុន",
         "size": "183 MB",
         "status": "Rollback"
       },
       {
         "tag": "main-3ed5148",
         "digest": "sha256:1ce0...4ad8",
-        "time": "3 ថ្ងៃមុន",
+        "time": "៣ ថ្ងៃមុន",
         "size": "183 MB",
         "status": "History"
       },
       {
         "tag": "release-2026-03-22",
         "digest": "sha256:4f2d...9d6a",
-        "time": "12 ថ្ងៃមុន",
+        "time": "១២ ថ្ងៃមុន",
         "size": "182 MB",
         "status": "Archive"
       }
     ]
   },
   "deployment": {
-    "title": "Deploy ឬ rollback ដោយផ្ទាល់ពី stored artifacts",
-    "description": "Image ដែលបានរក្សាទុកណាមួយអាចត្រូវបានជ្រើសសម្រាប់ deployment ដោយមិនចាំបាច់ rebuild ហើយ history ដដែលនោះផ្តល់ rollback លឿននៅពេលត្រូវយក version មុនមកវិញ។",
+    "title": "Deploy ឬ roll back ដោយផ្ទាល់ពី artifacts ដែលមានស្រាប់",
+    "description": "រាល់ image ដែលបានរក្សាទុក អាចត្រូវបានជ្រើសរើសយកមក deploy បានដោយមិនបាច់ build ថ្មី ហើយក៏ផ្តល់លទ្ធភាពឱ្យក្រុមការងារធ្វើការ rollback ភ្លាមៗផងដែរ។",
     "cards": {
       "deploy": {
         "badge": "No rebuild",
-        "title": "Deploy from artifact",
-        "description": "ជ្រើស image tag ដែលមានស្រាប់ពី registry ហើយ deploy វាភ្លាមៗតាម release flow។"
+        "title": "Deploy ពី artifact",
+        "description": "ជ្រើសរើស image tag ដែលមានស្រាប់ពី registry និងដាក់ឱ្យដំណើរការភ្លាមៗតាមរយៈ deployment flow។"
       },
       "rollback": {
         "badge": "Instant restore",
-        "title": "Rollback support",
-        "description": "Images ចាស់នៅតែមានសម្រាប់ rollback លឿន ដូច្នេះ releases អាច recover ដោយមិនចាំបាច់ build ថ្មី។"
+        "title": "ការគាំទ្រ Rollback",
+        "description": "Image ចាស់ៗនៅតែមានសម្រាប់ធ្វើការ rollback យ៉ាងរហ័ស ដូច្នេះការ release អាចងើបឡើងវិញបានដោយមិនបាច់បង្កើត build ថ្មី។"
       },
       "external": {
         "badge": "Bring your own registry",
-        "title": "External registry support",
-        "description": "ភ្ជាប់ registry ផ្សេងទៀតជាមួយ URL, username និង token ដើម្បីឱ្យ A8S អាច push និង pull images ទៅទីនោះបាន។"
+        "title": "គាំទ្រ External registry",
+        "description": "ភ្ជាប់ registry ផ្សេងទៀតជាមួយ URL, username និង token ដើម្បីឱ្យ A8S អាច push និង pull image ពីទីនោះបានដែរ។"
       }
     },
     "flowSteps": [
-      "Scan image",
-      "Store version",
+      "scan image",
+      "រក្សាទុក version",
       "Deploy tag",
       "Rollback release"
     ]
   },
   "integrations": {
-    "title": "External registry links, Helm charts និង metadata ដែលភ្ជាប់ជាមួយ artifact",
-    "description": "Artifact management មិនមែនមានតែ image storage ទេ។ A8S អាចភ្ជាប់ external registries, រក្សា Helm charts ជា artifacts និងរក្សា build និង deployment context ដែលភ្ជាប់ទៅនឹង version នីមួយៗ។",
+    "title": "ការភ្ជាប់ External registry, Helm charts និង Metadata",
+    "description": "ការគ្រប់គ្រង Artifact មិនមែនមានត្រឹមតែការទុក image នោះទេ។ A8S អាចភ្ជាប់ external registries, រក្សាទុក Helm charts និងរក្សា Build/Deployment context ភ្ជាប់ជាមួយរាល់ version ទាំងអស់។",
     "panels": {
       "registry": {
-        "title": "External registries និង Helm charts នៅជិត release ជានិច្ច",
-        "description": "ក្រុមអាចភ្ជាប់ private registry ជាមួយ credentials រួច push ឬ pull images ខណៈដែល Helm charts ត្រូវបានរក្សាទុកជា versioned artifacts សម្រាប់ GitOps-friendly delivery។",
+        "title": "External registries និង Helm charts ស្ថិតនៅជិតការ release",
+        "description": "ក្រុមការងារអាចភ្ជាប់ private registry រួចធ្វើការ push ឬ pull image ព្រមទាំងរក្សាទុក Helm charts ជា versioned artifacts សម្រាប់ការផ្តល់ជូនតាមបែប GitOps។",
         "points": [
-          "ផ្តល់ registry URL, username និង token ដោយសុវត្ថិភាព។",
-          "Push និង pull images ពី external registries ដោយមិនប្តូរ release flow។",
-          "រក្សាទុក Helm charts ជា artifacts សម្រាប់ GitOps deployment និង versioned infrastructure។"
+          "ផ្តល់ Registry URL, username និង token ប្រកបដោយសុវត្ថិភាព។",
+          "Push និង pull images ពី external registries ដោយមិនផ្លាស់ប្តូរ release flow។",
+          "រក្សាទុក Helm charts ជា artifacts សម្រាប់ GitOps deployment។"
         ]
       },
       "metadata": {
-        "title": "Metadata នៅជាប់ជាមួយ artifact នីមួយៗ",
-        "description": "Stored image នីមួយៗរក្សាទុក version tag, build details និង associated deployment context ដូច្នេះក្រុមអាចតាមដានថា image ណាត្រូវបាន release និងប្រើនៅទីណា។",
+        "title": "Metadata ភ្ជាប់ជាមួយរាល់ artifact ជានិច្ច",
+        "description": "រាល់ image ដែលបានរក្សាទុក នឹងរក្សាទុកនូវ version tag, Build details និង Deployment context ដើម្បីឱ្យក្រុមការងារអាចដឹងថាអ្វីត្រូវបាន release និងប្រើនៅកន្លែងណា។",
         "points": [
-          "Version tags និង digests មើលឃើញបានតាម image នីមួយៗ។",
-          "Build info ភ្ជាប់ artifact ទៅ pipeline output ។",
-          "Associated deployment records បង្ហាញ runtime destination ជាក់លាក់។"
+          "Version tags និង digests ត្រូវបានបង្ហាញសម្រាប់ image នីមួយៗ។",
+          "Build info ភ្ជាប់ artifact ទៅនឹងលទ្ធផលរបស់ pipeline។",
+          "កំណត់ត្រា deployment បង្ហាញពីគោលដៅ runtime ជាក់លាក់។"
         ]
       }
     },
@@ -162,31 +162,31 @@
   },
   "rbac": {
     "title": "Project-level RBAC",
-    "description": "Project-scoped access ជួយបំបែក registry team នីមួយៗឱ្យច្បាស់ ខណៈ promotion, cleanup និង retention rules ត្រូវបានបង្ហាញសម្រាប់អ្នកដែលទទួលខុសត្រូវ។",
+    "description": "ការកំណត់សិទ្ធិតាម project ជួយឱ្យក្រុមនីមួយៗនៅដាច់ដោយឡែកពីគ្នា ខណៈដែលគោលការណ៍ promotion និងការរក្សាទុកនៅតែអាចមើលឃើញដោយអ្នកដែលពាក់ព័ន្ធ។",
     "panels": {
       "roles": {
-        "title": "Roles ត្រូវបានកំណត់តាម project នីមួយៗ។",
-        "description": "Developers អាច push និង verify, maintainers អាចគ្រប់គ្រង policies និង webhooks ហើយ owners រក្សាការគ្រប់គ្រងលើសកម្មភាពដែលអាចប៉ះពាល់ខ្លាំង។",
+        "title": "Role ត្រូវបានកំណត់ទៅតាម project នីមួយៗ។",
+        "description": "Developers អាច push និងផ្ទៀងផ្ទាត់, maintainers អាចគ្រប់គ្រងគោលការណ៍ និង webhooks ហើយ owners រក្សាការគ្រប់គ្រងលើប្រតិបត្តិការសំខាន់ៗ។",
         "points": [
-          "Repository access ត្រូវបានកំណត់តាម project។",
-          "Robot accounts អាចកំណត់តាម workflow នីមួយៗ។",
-          "Promotion paths មើលឃើញច្បាស់សម្រាប់ maintainers។"
+          "សិទ្ធិចូលប្រើ Repository ស្ថិតនៅក្នុងដែនកំណត់ project។",
+          "Robot accounts អាចត្រូវបានកំណត់សិទ្ធិតាម workflow។",
+          "ផ្លូវនៃ Promotion អាចមើលឃើញដោយ maintainers។"
         ]
       },
       "policies": {
-        "title": "Policies និង notifications នៅជិត repository ជានិច្ច។",
-        "description": "Immutable tags, scan gates, retention rules និង webhook endpoints ស្ថិតនៅជាមួយ artifact ជំនួសឱ្យ checklist ដោយដៃនៅកន្លែងផ្សេង។",
+        "title": "គោលការណ៍ និងការជូនដំណឹងស្ថិតនៅជាប់នឹង repo។",
+        "description": "Immutable tags, scan gates និង retention rules រស់នៅជាមួយ artifact ដោយផ្ទាល់ មិនមែនស្ថិតនៅលើ checklist ដាច់ដោយឡែកនោះទេ។",
         "points": [
-          "ការពារ trusted tags ពីការត្រូវ overwrite ដោយចៃដន្យ។",
-          "ភ្ជាប់ Slack ឬ CI webhooks ទៅ registry events។",
-          "រក្សា scan, retention និង audit context នៅកន្លែងតែមួយ។"
+          "ការពារ trusted tags កុំឱ្យមានការសរសេរជាន់លើដោយអចេតនា។",
+          "ភ្ជាប់ Slack ឬ CI webhooks ទៅនឹងព្រឹត្តិការណ៍ registry។",
+          "រក្សាទុកបរិបទនៃការ scan និងការត្រួតពិនិត្យជាមួយគ្នា។"
         ]
       }
     },
     "matrix": {
-      "title": "Permission matrix",
-      "description": "ទិដ្ឋភាពរហ័សសម្រាប់សកម្មភាពទូទៅដែល role នីមួយៗអាចធ្វើបានក្នុង registry។",
-      "actionHeader": "Action",
+      "title": "តារាងកំណត់សិទ្ធិ (Permission matrix)",
+      "description": "ទិដ្ឋភាពរហ័សនៃសកម្មភាពដែល role នីមួយៗក្នុង project អាចធ្វើបាននៅក្នុង registry។",
+      "actionHeader": "សកម្មភាព",
       "roleHeaders": {
         "user": "User",
         "admin": "Admin"
@@ -198,27 +198,27 @@
           "admin": "បាន"
         },
         {
-          "action": "Push new tags",
+          "action": "Push tags ថ្មី",
           "user": "បាន",
           "admin": "បាន"
         },
         {
-          "action": "Trigger scans",
+          "action": "បញ្ជាឱ្យ scan",
           "user": "បាន",
           "admin": "បាន"
         },
         {
-          "action": "Edit webhooks",
+          "action": "កែសម្រួល webhooks",
           "user": "មិនបាន",
           "admin": "បាន"
         },
         {
-          "action": "Change retention policy",
+          "action": "ប្តូរគោលការណ៍រក្សាទុក (retention)",
           "user": "មិនបាន",
           "admin": "បាន"
         },
         {
-          "action": "Delete immutable tags",
+          "action": "លុប immutable tags",
           "user": "មិនបាន",
           "admin": "បាន"
         }
