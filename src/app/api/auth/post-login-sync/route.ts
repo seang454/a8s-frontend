@@ -9,6 +9,7 @@ import {
   resolveLinkedGitProvidersForSession,
   upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
+import { buildAppUrl } from "@/lib/app-url";
 import { getAuthEnv } from "@/lib/auth-env";
 import { isSupportedGitProvider, type SupportedGitProvider } from "@/lib/git-provider-sync";
 
@@ -21,7 +22,7 @@ function resolveRedirectTo(value: string | null | undefined) {
 }
 
 function buildSignInUrl(request: Request, redirectTo: string) {
-  const url = new URL("/sign-in", request.url);
+  const url = buildAppUrl("/sign-in", request);
   url.searchParams.set("redirectTo", redirectTo);
   return url;
 }
@@ -42,7 +43,7 @@ function buildPostLoginSyncUrl(
   autoLinkProvider?: SupportedGitProvider,
   autoLinkAttempted?: boolean,
 ) {
-  const url = new URL("/api/auth/post-login-sync", request.url);
+  const url = buildAppUrl("/api/auth/post-login-sync", request);
   url.searchParams.set("redirectTo", redirectTo);
 
   if (autoLinkProvider) {
@@ -195,11 +196,11 @@ export async function GET(request: Request) {
     }
 
     if (directSyncSucceeded) {
-      return NextResponse.redirect(new URL(redirectTo, request.url));
+      return NextResponse.redirect(buildAppUrl(redirectTo, request));
     }
 
     if (syncResult.status === "ready") {
-      return NextResponse.redirect(new URL(redirectTo, request.url));
+      return NextResponse.redirect(buildAppUrl(redirectTo, request));
     }
 
     if (syncResult.status === "error") {
@@ -225,5 +226,5 @@ export async function GET(request: Request) {
     console.error("Post-login Keycloak sync failed before redirect", error);
   }
 
-  return NextResponse.redirect(new URL(redirectTo, request.url));
+  return NextResponse.redirect(buildAppUrl(redirectTo, request));
 }
