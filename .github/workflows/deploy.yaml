@@ -187,10 +187,12 @@ jobs:
             sleep 5
             docker logs autonomous-frontend --tail 100 || true
             curl -fsSI --retry 6 --retry-delay 2 --max-time 10 http://127.0.0.1:3000 >/dev/null
+            nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
 
             echo "=== Cleaning stale nginx domain configs ==="
             sudo rm -f /etc/nginx/sites-available/${DOMAIN_NAME}
             sudo rm -f /etc/nginx/sites-enabled/${DOMAIN_NAME}
+            sudo rm -f "${nginx_conf_path}"
             if [ -d /etc/nginx/sites-enabled ]; then
               stale_sites="$(sudo grep -Rsl "${DOMAIN_NAME}" /etc/nginx/sites-enabled 2>/dev/null || true)"
               if [ -n "${stale_sites}" ]; then
@@ -230,10 +232,9 @@ jobs:
             "        proxy_pass http://127.0.0.1:3000/health;" \
             "        access_log off;" \
             "    }" \
-            "}" | sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null
+            "}" | sudo tee "${nginx_conf_path}" > /dev/null
 
             echo "=== Enabling site ==="
-            sudo ln -sf /etc/nginx/sites-available/${DOMAIN_NAME} /etc/nginx/sites-enabled/${DOMAIN_NAME}
             sudo rm -f /etc/nginx/sites-enabled/default
 
             echo "=== Testing nginx ==="
@@ -305,11 +306,13 @@ jobs:
             "        proxy_pass http://127.0.0.1:3000/health;" \
             "        access_log off;" \
             "    }" \
-            "}" | sudo tee /etc/nginx/sites-available/${DOMAIN_NAME} > /dev/null
+            "}" | sudo tee "${nginx_conf_path}" > /dev/null
 
             echo "=== Testing HTTPS through nginx ==="
             sudo nginx -t
             sudo systemctl reload nginx
+            echo "=== Loaded nginx config for target domain ==="
+            sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|a8s\\.cambostack\\.codes|listen 443|server_name" || true
             echo "=== Served HTTPS certificate ==="
             echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
               | openssl x509 -noout -subject -issuer -ext subjectAltName || true
