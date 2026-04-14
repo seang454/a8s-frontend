@@ -188,9 +188,25 @@ jobs:
             docker logs autonomous-frontend --tail 100 || true
             curl -fsSI --retry 6 --retry-delay 2 --max-time 10 http://127.0.0.1:3000 >/dev/null
 
-            echo "=== Cleaning broken nginx files ==="
+            echo "=== Cleaning stale nginx domain configs ==="
             sudo rm -f /etc/nginx/sites-available/${DOMAIN_NAME}
             sudo rm -f /etc/nginx/sites-enabled/${DOMAIN_NAME}
+            if [ -d /etc/nginx/sites-enabled ]; then
+              stale_sites="$(sudo grep -Rsl "${DOMAIN_NAME}" /etc/nginx/sites-enabled 2>/dev/null || true)"
+              if [ -n "${stale_sites}" ]; then
+                printf '%s\n' "${stale_sites}" | xargs -r sudo rm -f
+              fi
+            fi
+            if [ -d /etc/nginx/conf.d ]; then
+              stale_suffix="disabled-$(date +%s)"
+              stale_confs="$(sudo grep -Rsl "${DOMAIN_NAME}" /etc/nginx/conf.d 2>/dev/null || true)"
+              if [ -n "${stale_confs}" ]; then
+                printf '%s\n' "${stale_confs}" | while read -r nginx_file; do
+                  echo "Disabling stale nginx config ${nginx_file}"
+                  sudo mv "${nginx_file}" "${nginx_file}.${stale_suffix}"
+                done
+              fi
+            fi
 
             echo "=== Writing HTTP bootstrap nginx config ==="
             printf '%s\n' \
@@ -252,6 +268,10 @@ jobs:
                 --force-renewal
             fi
 
+            echo "=== Verifying certificate file ==="
+            sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
+            sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+
             echo "=== Writing HTTPS nginx config ==="
             printf '%s\n' \
             "server {" \
@@ -290,9 +310,12 @@ jobs:
             echo "=== Testing HTTPS through nginx ==="
             sudo nginx -t
             sudo systemctl reload nginx
+            echo "=== Served HTTPS certificate ==="
+            echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
+              | openssl x509 -noout -subject -issuer -ext subjectAltName || true
             curl -fsSI --retry 6 --retry-delay 2 --max-time 15 \
               --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
-              "https://${DOMAIN_NAME}" >/dev/null
+              "https://${DOMAIN_NAME}/" >/dev/null
 
             echo "=== Cleanup old images ==="
             docker image prune -af --filter "until=72h"
