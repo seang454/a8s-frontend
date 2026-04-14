@@ -1,5 +1,3 @@
-import { getAuthEnv } from "@/lib/auth-env";
-
 function normalizeFirstHeaderValue(value: string | null) {
   return value?.split(",")[0]?.trim() || "";
 }
@@ -14,9 +12,22 @@ function normalizeProtocol(value: string | null, fallback: string) {
   return fallback;
 }
 
+function getConfiguredAppBaseUrl() {
+  const configuredValue = process.env.BETTER_AUTH_URL?.trim();
+
+  if (configuredValue) {
+    try {
+      return new URL(configuredValue);
+    } catch {
+      // Fall back to localhost when the configured URL is malformed.
+    }
+  }
+
+  return new URL("http://localhost:3000");
+}
+
 function getAllowedHosts() {
-  const authEnv = getAuthEnv();
-  const configuredHost = new URL(authEnv.betterAuthUrl).host;
+  const configuredHost = getConfiguredAppBaseUrl().host;
 
   return new Set([
     configuredHost,
@@ -26,8 +37,7 @@ function getAllowedHosts() {
 }
 
 export function resolveAppBaseUrl(request?: Request) {
-  const authEnv = getAuthEnv();
-  const fallbackUrl = new URL(authEnv.betterAuthUrl);
+  const fallbackUrl = getConfiguredAppBaseUrl();
 
   if (!request) {
     return fallbackUrl;
