@@ -7,6 +7,7 @@ on:
 
 env:
   DOMAIN: a8s.cambostack.app
+  LEGACY_DOMAIN: a8s.cambostack.codes
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
@@ -139,6 +140,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
           DOMAIN_NAME: ${{ env.DOMAIN }}
+          LEGACY_DOMAIN_NAME: ${{ env.LEGACY_DOMAIN }}
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         with:
           host: ${{ secrets.VM_HOST }}
@@ -147,9 +149,38 @@ jobs:
           timeout: 300s
           command_timeout: 10m
           script_stop: true
-          envs: IMAGE_TAG,DOMAIN_NAME,ENV_PRODUCTION
+          envs: IMAGE_TAG,DOMAIN_NAME,LEGACY_DOMAIN_NAME,ENV_PRODUCTION
           script: |
             set -euo pipefail
+
+            cleanup_nginx_domain() {
+              target_domain="$1"
+              if [ -z "${target_domain}" ]; then
+                return 0
+              fi
+
+              sudo rm -f "/etc/nginx/sites-available/${target_domain}"
+              sudo rm -f "/etc/nginx/sites-enabled/${target_domain}"
+              sudo rm -f "/etc/nginx/conf.d/${target_domain}.conf"
+
+              if [ -d /etc/nginx/sites-enabled ]; then
+                stale_sites="$(sudo grep -Rsl "${target_domain}" /etc/nginx/sites-enabled 2>/dev/null || true)"
+                if [ -n "${stale_sites}" ]; then
+                  printf '%s\n' "${stale_sites}" | xargs -r sudo rm -f
+                fi
+              fi
+
+              if [ -d /etc/nginx/conf.d ]; then
+                stale_suffix="disabled-$(date +%s)"
+                stale_confs="$(sudo grep -Rsl "${target_domain}" /etc/nginx/conf.d 2>/dev/null || true)"
+                if [ -n "${stale_confs}" ]; then
+                  printf '%s\n' "${stale_confs}" | while read -r nginx_file; do
+                    echo "Disabling stale nginx config ${nginx_file}"
+                    sudo mv "${nginx_file}" "${nginx_file}.${stale_suffix}"
+                  done
+                fi
+              fi
+            }
 
             echo "=== Installing dependencies ==="
             if ! command -v nginx >/dev/null 2>&1; then
@@ -190,25 +221,8 @@ jobs:
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
 
             echo "=== Cleaning stale nginx domain configs ==="
-            sudo rm -f /etc/nginx/sites-available/${DOMAIN_NAME}
-            sudo rm -f /etc/nginx/sites-enabled/${DOMAIN_NAME}
-            sudo rm -f "${nginx_conf_path}"
-            if [ -d /etc/nginx/sites-enabled ]; then
-              stale_sites="$(sudo grep -Rsl "${DOMAIN_NAME}" /etc/nginx/sites-enabled 2>/dev/null || true)"
-              if [ -n "${stale_sites}" ]; then
-                printf '%s\n' "${stale_sites}" | xargs -r sudo rm -f
-              fi
-            fi
-            if [ -d /etc/nginx/conf.d ]; then
-              stale_suffix="disabled-$(date +%s)"
-              stale_confs="$(sudo grep -Rsl "${DOMAIN_NAME}" /etc/nginx/conf.d 2>/dev/null || true)"
-              if [ -n "${stale_confs}" ]; then
-                printf '%s\n' "${stale_confs}" | while read -r nginx_file; do
-                  echo "Disabling stale nginx config ${nginx_file}"
-                  sudo mv "${nginx_file}" "${nginx_file}.${stale_suffix}"
-                done
-              fi
-            fi
+            cleanup_nginx_domain "${DOMAIN_NAME}"
+            cleanup_nginx_domain "${LEGACY_DOMAIN_NAME}"
 
             echo "=== Writing HTTP bootstrap nginx config ==="
             printf '%s\n' \
