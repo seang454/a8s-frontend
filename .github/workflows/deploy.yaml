@@ -7,7 +7,6 @@ on:
 
 env:
   DOMAIN: a8s.cambostack.app
-  LEGACY_DOMAIN: a8s.cambostack.codes
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
@@ -140,7 +139,6 @@ jobs:
         env:
           IMAGE_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
           DOMAIN_NAME: ${{ env.DOMAIN }}
-          LEGACY_DOMAIN_NAME: ${{ env.LEGACY_DOMAIN }}
           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         with:
           host: ${{ secrets.VM_HOST }}
@@ -149,37 +147,75 @@ jobs:
           timeout: 300s
           command_timeout: 10m
           script_stop: true
-          envs: IMAGE_TAG,DOMAIN_NAME,LEGACY_DOMAIN_NAME,ENV_PRODUCTION
+          envs: IMAGE_TAG,DOMAIN_NAME,ENV_PRODUCTION
           script: |
             set -euo pipefail
 
-            cleanup_nginx_domain() {
-              target_domain="$1"
-              if [ -z "${target_domain}" ]; then
-                return 0
-              fi
+            write_http_bootstrap_config() {
+              printf '%s\n' \
+              "server {" \
+              "    listen 80;" \
+              "    server_name ${DOMAIN_NAME};" \
+              "" \
+              "    location / {" \
+              "        proxy_pass http://127.0.0.1:3000;" \
+              "        proxy_http_version 1.1;" \
+              "        proxy_set_header Upgrade \$http_upgrade;" \
+              "        proxy_set_header Connection \"upgrade\";" \
+              "        proxy_set_header Host \$host;" \
+              "        proxy_set_header X-Real-IP \$remote_addr;" \
+              "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+              "        proxy_set_header X-Forwarded-Proto \$scheme;" \
+              "        proxy_cache_bypass \$http_upgrade;" \
+              "    }" \
+              "" \
+              "    location /health {" \
+              "        proxy_pass http://127.0.0.1:3000/health;" \
+              "        access_log off;" \
+              "    }" \
+              "}" | sudo tee "${nginx_conf_path}" > /dev/null
+            }
 
-              sudo rm -f "/etc/nginx/sites-available/${target_domain}"
-              sudo rm -f "/etc/nginx/sites-enabled/${target_domain}"
-              sudo rm -f "/etc/nginx/conf.d/${target_domain}.conf"
+            write_https_config() {
+              printf '%s\n' \
+              "server {" \
+              "    listen 80;" \
+              "    server_name ${DOMAIN_NAME};" \
+              "    return 301 https://\$host\$request_uri;" \
+              "}" \
+              "" \
+              "server {" \
+              "    listen 443 ssl;" \
+              "    server_name ${DOMAIN_NAME};" \
+              "" \
+              "    ssl_certificate /etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem;" \
+              "    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem;" \
+              "    include /etc/letsencrypt/options-ssl-nginx.conf;" \
+              "    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;" \
+              "" \
+              "    location / {" \
+              "        proxy_pass http://127.0.0.1:3000;" \
+              "        proxy_http_version 1.1;" \
+              "        proxy_set_header Upgrade \$http_upgrade;" \
+              "        proxy_set_header Connection \"upgrade\";" \
+              "        proxy_set_header Host \$host;" \
+              "        proxy_set_header X-Real-IP \$remote_addr;" \
+              "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+              "        proxy_set_header X-Forwarded-Proto https;" \
+              "        proxy_cache_bypass \$http_upgrade;" \
+              "    }" \
+              "" \
+              "    location /health {" \
+              "        proxy_pass http://127.0.0.1:3000/health;" \
+              "        access_log off;" \
+              "    }" \
+              "}" | sudo tee "${nginx_conf_path}" > /dev/null
+            }
 
-              if [ -d /etc/nginx/sites-enabled ]; then
-                stale_sites="$(sudo grep -Rsl "${target_domain}" /etc/nginx/sites-enabled 2>/dev/null || true)"
-                if [ -n "${stale_sites}" ]; then
-                  printf '%s\n' "${stale_sites}" | xargs -r sudo rm -f
-                fi
-              fi
-
-              if [ -d /etc/nginx/conf.d ]; then
-                stale_suffix="disabled-$(date +%s)"
-                stale_confs="$(sudo grep -Rsl "${target_domain}" /etc/nginx/conf.d 2>/dev/null || true)"
-                if [ -n "${stale_confs}" ]; then
-                  printf '%s\n' "${stale_confs}" | while read -r nginx_file; do
-                    echo "Disabling stale nginx config ${nginx_file}"
-                    sudo mv "${nginx_file}" "${nginx_file}.${stale_suffix}"
-                  done
-                fi
-              fi
+            verify_domain_certificate() {
+              curl -fsSI --retry 6 --retry-delay 2 --max-time 15 \
+                --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
+                "https://${DOMAIN_NAME}/" >/dev/null
             }
 
             echo "=== Installing dependencies ==="
@@ -219,120 +255,74 @@ jobs:
             docker logs autonomous-frontend --tail 100 || true
             curl -fsSI --retry 6 --retry-delay 2 --max-time 10 http://127.0.0.1:3000 >/dev/null
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
-
-            echo "=== Cleaning stale nginx domain configs ==="
-            cleanup_nginx_domain "${DOMAIN_NAME}"
-            cleanup_nginx_domain "${LEGACY_DOMAIN_NAME}"
-
-            echo "=== Writing HTTP bootstrap nginx config ==="
-            printf '%s\n' \
-            "server {" \
-            "    listen 80;" \
-            "    server_name ${DOMAIN_NAME};" \
-            "" \
-            "    location / {" \
-            "        proxy_pass http://127.0.0.1:3000;" \
-            "        proxy_http_version 1.1;" \
-            "        proxy_set_header Upgrade \$http_upgrade;" \
-            "        proxy_set_header Connection \"upgrade\";" \
-            "        proxy_set_header Host \$host;" \
-            "        proxy_set_header X-Real-IP \$remote_addr;" \
-            "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
-            "        proxy_set_header X-Forwarded-Proto \$scheme;" \
-            "        proxy_cache_bypass \$http_upgrade;" \
-            "    }" \
-            "" \
-            "    location /health {" \
-            "        proxy_pass http://127.0.0.1:3000/health;" \
-            "        access_log off;" \
-            "    }" \
-            "}" | sudo tee "${nginx_conf_path}" > /dev/null
-
-            echo "=== Enabling site ==="
-            sudo rm -f /etc/nginx/sites-enabled/default
-
-            echo "=== Testing nginx ==="
-            sudo nginx -t
-
-            echo "=== Reloading nginx ==="
-            sudo systemctl reload nginx
-
-            echo "=== SSL certificate ==="
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
-            should_issue_cert=true
+            current_ssl_probe="$(echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName 2>/dev/null || true)"
+            current_ssl_healthy=false
+            cert_valid=false
 
             if [ -s "${cert_fullchain}" ] && [ -s "${cert_privkey}" ]; then
               if sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}" \
                 && sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null; then
-                should_issue_cert=false
-                echo "Existing certificate is valid for ${DOMAIN_NAME}"
-              else
-                echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
+                cert_valid=true
               fi
             fi
 
-            if [ "${should_issue_cert}" = "true" ]; then
-              sudo certbot certonly \
-                --nginx \
-                --cert-name "${DOMAIN_NAME}" \
-                -d "${DOMAIN_NAME}" \
-                --non-interactive \
-                --agree-tos \
-                -m admin@cambostack.app \
-                --force-renewal
+            if printf '%s' "${current_ssl_probe}" | grep -Fq "DNS:${DOMAIN_NAME}" && verify_domain_certificate; then
+              current_ssl_healthy=true
             fi
 
-            echo "=== Verifying certificate file ==="
-            sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
-            sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+            if [ "${current_ssl_healthy}" = "true" ]; then
+              echo "=== Existing nginx + SSL for ${DOMAIN_NAME} is healthy; skipping bootstrap ==="
+            else
+              echo "=== Bootstrapping nginx + SSL for ${DOMAIN_NAME} ==="
+              sudo rm -f /etc/nginx/sites-enabled/default
 
-            echo "=== Writing HTTPS nginx config ==="
-            printf '%s\n' \
-            "server {" \
-            "    listen 80;" \
-            "    server_name ${DOMAIN_NAME};" \
-            "    return 301 https://\$host\$request_uri;" \
-            "}" \
-            "" \
-            "server {" \
-            "    listen 443 ssl;" \
-            "    server_name ${DOMAIN_NAME};" \
-            "" \
-            "    ssl_certificate /etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem;" \
-            "    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem;" \
-            "    include /etc/letsencrypt/options-ssl-nginx.conf;" \
-            "    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;" \
-            "" \
-            "    location / {" \
-            "        proxy_pass http://127.0.0.1:3000;" \
-            "        proxy_http_version 1.1;" \
-            "        proxy_set_header Upgrade \$http_upgrade;" \
-            "        proxy_set_header Connection \"upgrade\";" \
-            "        proxy_set_header Host \$host;" \
-            "        proxy_set_header X-Real-IP \$remote_addr;" \
-            "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
-            "        proxy_set_header X-Forwarded-Proto https;" \
-            "        proxy_cache_bypass \$http_upgrade;" \
-            "    }" \
-            "" \
-            "    location /health {" \
-            "        proxy_pass http://127.0.0.1:3000/health;" \
-            "        access_log off;" \
-            "    }" \
-            "}" | sudo tee "${nginx_conf_path}" > /dev/null
+              echo "=== Writing HTTP bootstrap nginx config ==="
+              write_http_bootstrap_config
 
-            echo "=== Testing HTTPS through nginx ==="
-            sudo nginx -t
-            sudo systemctl reload nginx
-            echo "=== Loaded nginx config for target domain ==="
-            sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|a8s\\.cambostack\\.codes|listen 443|server_name" || true
-            echo "=== Served HTTPS certificate ==="
-            echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
-              | openssl x509 -noout -subject -issuer -ext subjectAltName || true
-            curl -fsSI --retry 6 --retry-delay 2 --max-time 15 \
-              --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
-              "https://${DOMAIN_NAME}/" >/dev/null
+              echo "=== Testing nginx ==="
+              sudo nginx -t
+
+              echo "=== Reloading nginx ==="
+              sudo systemctl reload nginx
+
+              echo "=== SSL certificate ==="
+              if [ "${cert_valid}" = "true" ]; then
+                echo "Existing certificate is valid for ${DOMAIN_NAME}"
+              else
+                echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
+                sudo certbot certonly \
+                  --nginx \
+                  --cert-name "${DOMAIN_NAME}" \
+                  -d "${DOMAIN_NAME}" \
+                  --non-interactive \
+                  --agree-tos \
+                  -m admin@cambostack.app \
+                  --force-renewal
+              fi
+
+              echo "=== Verifying certificate file ==="
+              sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
+              sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+
+              echo "=== Writing HTTPS nginx config ==="
+              write_https_config
+
+              echo "=== Testing HTTPS through nginx ==="
+              sudo nginx -t
+              sudo systemctl reload nginx
+              echo "=== Loaded nginx config for target domain ==="
+              sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
+              echo "=== Served HTTPS certificate ==="
+              echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
+                | openssl x509 -noout -subject -issuer -ext subjectAltName || true
+              if ! verify_domain_certificate; then
+                echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap. Another active SSL server block is taking precedence on this VM." >&2
+                echo "Please clean or migrate the conflicting nginx site once, then re-run deploy." >&2
+                exit 1
+              fi
+            fi
 
             echo "=== Cleanup old images ==="
             docker image prune -af --filter "until=72h"
