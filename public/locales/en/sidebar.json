@@ -1,0 +1,100 @@
+{
+  "common": {
+    "back": "Back",
+    "a8sUser": "A8S User",
+    "signedInUser": "Signed in user",
+    "workspaceSuffix": "Workspace"
+  },
+  "aria": {
+    "openSidebar": "Open dashboard sidebar",
+    "closeSidebar": "Close dashboard sidebar",
+    "dashboardSections": "Dashboard sections",
+    "openAccountMenu": "Open account menu"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search workspace",
+    "ariaLabel": "Search workspace"
+  },
+  "navigation": {
+    "sections": {
+      "workspace": "Workspace",
+      "security": "Security",
+      "observability": "Observability",
+      "support": "Support",
+      "settings": "Settings",
+      "project": "Project",
+      "platform": "Platform"
+    },
+    "workspaceItems": {
+      "projects": "Projects",
+      "deployments": "Deployments",
+      "imageScanner": "Image Scanner",
+      "logs": "Logs",
+      "monitoring": "Monitoring",
+      "guide": "Guide",
+      "notification": "Notification",
+      "settings": "Settings"
+    },
+    "projectItems": {
+      "overview": "Overview",
+      "deployments": "Deployments",
+      "logs": "Logs",
+      "analytics": "Analytics",
+      "domains": "Domains",
+      "settings": "Settings"
+    }
+  },
+  "account": {
+    "account": "Account",
+    "profile": "Profile",
+    "settings": "Settings",
+    "theme": "Theme",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "Language",
+    "english": "English",
+    "khmer": "Khmer",
+    "signOut": "Sign out",
+    "signingOut": "Signing out..."
+  },
+  "pages": {
+    "newProject": {
+      "eyebrow": "Workspace",
+      "title": "New Project",
+      "description": "Choose an architecture and continue shaping your next deployment flow."
+    },
+    "projectDeployments": {
+      "eyebrow": "Project",
+      "title": "Deployments",
+      "description": "All deployment versions and release history for this project."
+    },
+    "profile": {
+      "eyebrow": "Account",
+      "title": "Profile",
+      "description": "Identity, personal details, and access overview."
+    },
+    "settings": {
+      "eyebrow": "Preferences",
+      "title": "Settings",
+      "description": "Alerts, interface mood, and workspace preferences."
+    },
+    "deployments": {
+      "eyebrow": "Projects",
+      "title": "Deployments",
+      "description": "Each project owns its deployment history, previews, and production rollouts."
+    },
+    "projectOverview": {
+      "eyebrow": "Project",
+      "title": "Overview",
+      "description": "Deployment, domains, checks, observability, and analytics for the current project."
+    },
+    "default": {
+      "eyebrow": "Workspace",
+      "title": "Projects",
+      "description": "Project navigation, search, and quick creation tools."
+    }
+  }
+}

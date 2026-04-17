@@ -124,7 +124,7 @@ function Features() {
                   }}
                 />
 
-                <div className="relative z-[1] flex flex-col gap-4 h-full"
+                <div className="relative z-1 flex flex-col gap-4 h-full"
                 >
                   <div className="flex items-start gap-4.5"
                   >
@@ -163,7 +163,7 @@ function Features() {
                       >
                         <LocalizedText text={title} />
                       </h3>
-                      <p className="text-muted type-caption m-0 max-w-[420px]"
+                      <p className="text-muted type-caption m-0 max-w-105"
                       >
                         <LocalizedText text={desc} />
                       </p>

@@ -1,0 +1,21 @@
+{
+  "tagline": "ពី code ទៅ production ដោយចុចតែម្តង",
+  "explore": "ស្វែងរក",
+  "contact": "ទំនាក់ទំនង",
+  "address": "អាសយដ្ឋាន",
+  "contactAddressLines": [
+    "Street 273, Phnom Penh, Cambodia"
+  ],
+  "schoolAddressLines": [
+    "Street 273, Phnom Penh, Cambodia"
+  ],
+  "rightsReserved": "រក្សាសិទ្ធិគ្រប់យ៉ាង",
+  "builtBy": "បង្កើតដោយនិស្សិត · គាំទ្រដោយ ISTAD Cambodia",
+  "navigation": {
+    "home": "ទំព័រដើម",
+    "features": "មុខងារ",
+    "doc": "ឯកសារ",
+    "aboutUs": "អំពីយើង",
+    "contact": "ទំនាក់ទំនង"
+  }
+}

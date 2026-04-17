@@ -4,6 +4,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import {
   buildContentSecurityPolicy,
 } from "@/lib/csp";
+import { buildAppUrl } from "@/lib/app-url";
 
 const PROTECTED_PATH_PREFIXES = [
   "/dashboard",
@@ -24,7 +25,7 @@ export function proxy(request: NextRequest) {
   const csp = buildContentSecurityPolicy();
 
   if (isProtectedPath(request.nextUrl.pathname) && !getSessionCookie(request)) {
-    const signInUrl = new URL("/sign-in", request.url);
+    const signInUrl = buildAppUrl("/sign-in", request);
     signInUrl.searchParams.set(
       "redirectTo",
       `${request.nextUrl.pathname}${request.nextUrl.search}`,

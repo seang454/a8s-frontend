@@ -69,7 +69,7 @@ export function Footer() {
         }}
       />
 
-      <div className="relative max-w-[1320px] mx-auto"
+      <div className="relative max-w-330 mx-auto"
       >
         <div className="grid items-start"
           style={{
@@ -78,7 +78,7 @@ export function Footer() {
             justifyItems: isMobile ? "center" : "stretch",
           }}
         >
-          <div className="max-w-[280px]" style={{
+          <div className="max-w-70" style={{
             ...columnTransition(0),
             textAlign: isMobile ? "center" : "left",
           }}>
@@ -101,7 +101,7 @@ export function Footer() {
               />
             </div>
 
-            <p className="m-0 max-w-[250px] type-body-strong weight-bold"
+            <p className="m-0 max-w-62.5 type-body-strong weight-bold"
               style={{
                 color: "#ffffff",
                 fontSize: isMobile ? 16 : 18,
@@ -151,7 +151,7 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="max-w-[390px]" style={{
+          <div className="max-w-97.5" style={{
             ...columnTransition(2),
             textAlign: isMobile ? "center" : "left",
           }}>
@@ -204,7 +204,7 @@ export function Footer() {
             </a>
           </div>
 
-          <div className="max-w-[360px]" style={{
+          <div className="max-w-90" style={{
             ...columnTransition(3),
             textAlign: isMobile ? "center" : "left",
           }}>

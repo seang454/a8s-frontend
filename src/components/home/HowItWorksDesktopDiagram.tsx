@@ -37,13 +37,13 @@ export function HowItWorksDesktopDiagram({
   const scanNode = supportNodes[2];
   const versionsNode = supportNodes[3];
   const deliveryNode = {
-    x: 1086,
+    x: 1064,
     y: 494,
     width: DELIVERY_NODE_WIDTH,
     height: DELIVERY_NODE_HEIGHT,
   };
   const rollbackNode = {
-    x: 792,
+    x: 770,
     y: 494,
     width: ROLLBACK_NODE_WIDTH,
     height: ROLLBACK_NODE_HEIGHT,
@@ -212,7 +212,7 @@ export function HowItWorksDesktopDiagram({
             }}
           >
             {active && (
-              <div className="absolute opacity-[0.7] pointer-events-none"
+              <div className="absolute opacity-70 pointer-events-none"
                 aria-hidden="true"
                 style={{
                   inset: -10,
@@ -224,7 +224,7 @@ export function HowItWorksDesktopDiagram({
               />
             )}
 
-            <div className="relative z-[1] flex items-center gap-3"
+            <div className="relative z-1 flex items-center gap-3"
             >
               <div className="w-10 h-10 flex items-center justify-center"
                 style={{
@@ -264,7 +264,7 @@ export function HowItWorksDesktopDiagram({
         const Icon = node.Icon;
 
         return (
-          <div className="absolute w-[112px] flex flex-col items-center gap-2.5"
+          <div className="absolute w-28 flex flex-col items-center gap-2.5"
             key={node.id}
             style={{
               left: toPercent(node.x, BOARD_WIDTH),
@@ -344,7 +344,7 @@ export function HowItWorksDesktopDiagram({
       >
         <div className="flex items-center gap-3"
         >
-          <div className="w-[42px] h-[42px] flex items-center justify-center text-secondary"
+          <div className="w-10.5 h-10.5 flex items-center justify-center text-secondary"
             style={{
               borderRadius: "var(--radius-md)",
               background: mixWithTransparent(brandColors.secondary, 0.1),

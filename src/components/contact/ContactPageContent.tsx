@@ -26,6 +26,7 @@ import {
 } from "@/data/contactDetails";
 import { useContactI18n } from "@/hooks/useContactI18n";
 import { useInView } from "@/hooks/useInView";
+import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
@@ -108,7 +109,7 @@ function ContactMascotMark({
 
 function ContactMessageIllustration() {
   return (
-    <svg className="w-[108px] h-[82px] overflow-visible"
+    <svg className="w-27 h-20.5 overflow-visible"
       aria-hidden="true"
       viewBox="0 0 150 112"
       style={{
@@ -163,7 +164,7 @@ function ContactMessageIllustration() {
 
 function ContactPhoneIllustration() {
   return (
-    <svg className="w-[118px] h-[92px] overflow-visible"
+    <svg className="w-29.5 h-23 overflow-visible"
       aria-hidden="true"
       viewBox="0 0 126 100"
       style={{
@@ -225,7 +226,7 @@ function ContactPhoneIllustration() {
 
 function ContactPinIllustration() {
   return (
-    <svg className="w-[98px] h-[82px] overflow-visible"
+    <svg className="w-24.5 h-20.5 overflow-visible"
       aria-hidden="true"
       viewBox="0 0 126 108"
       style={{
@@ -282,8 +283,8 @@ function ContactInfoCard({
     <div
       className={
         isVisible
-          ? "contact-page-reveal contact-info-card is-visible grid gap-3.5 rounded-3xl px-[30px] pb-[22px] pt-7 no-underline text-content"
-          : "contact-page-reveal contact-info-card grid gap-3.5 rounded-3xl px-[30px] pb-[22px] pt-7 no-underline text-content"
+          ? "contact-page-reveal contact-info-card is-visible grid gap-3.5 rounded-3xl px-7.5 pb-5.5 pt-7 no-underline text-content"
+          : "contact-page-reveal contact-info-card grid gap-3.5 rounded-3xl px-7.5 pb-5.5 pt-7 no-underline text-content"
       }
       style={{
         ["--contact-reveal-delay" as string]: `${delay}ms`,
@@ -298,22 +299,22 @@ function ContactInfoCard({
         boxShadow: createGlassShadow(0.14),
       }}
     >
-      <div className="contact-info-card-visual relative z-[1] grid h-[82px] w-[104px] place-items-center">
+      <div className="contact-info-card-visual relative z-1 grid h-20.5 w-26 place-items-center">
         {visual}
       </div>
 
-      <div className="contact-info-card-body relative z-[1]">
+      <div className="contact-info-card-body relative z-1">
         <div className="type-card-title text-[23px] leading-[1.16] text-content weight-extrabold">
           <LocalizedText text={title} />
         </div>
 
-        <p className="mb-0 mt-3 max-w-[320px] text-[15px] leading-[1.58] text-muted type-body">
+        <p className="mb-0 mt-3 max-w-80 text-[15px] leading-[1.58] text-muted type-body">
           <LocalizedText text={description} />
         </p>
       </div>
 
       <div
-        className={`contact-info-card-detail relative z-[1] mt-auto flex gap-2.5 border-t pt-4 text-sm text-soft type-body weight-semibold ${
+        className={`contact-info-card-detail relative z-1 mt-auto flex gap-2.5 border-t pt-4 text-sm text-soft type-body weight-semibold ${
           detailLines.length > 1 ? "items-start" : "items-center"
         }`}
         style={{
@@ -321,7 +322,7 @@ function ContactInfoCard({
         }}
       >
         <DetailIcon size={16} strokeWidth={2.1} />
-        <div className="grid gap-[3px]">
+        <div className="grid gap-0.75">
           {detailLines.map((line) => (
             <span key={line}>
               <LocalizedText text={line} />
@@ -335,8 +336,10 @@ function ContactInfoCard({
 
 export function ContactPageContent() {
   const { contact, messages } = useContactI18n();
+  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
+  const isKhmer = locale === "KH";
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
   const [isFaqAutoPaused, setIsFaqAutoPaused] = useState(false);
   const [formValues, setFormValues] = useState({
@@ -676,7 +679,7 @@ export function ContactPageContent() {
       <Navbar />
 
       <div
-        className="contact-page-grid pointer-events-none absolute inset-0 opacity-[0.07]"
+        className="contact-page-grid pointer-events-none absolute inset-0 opacity-7"
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.04)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.04)} 1px, transparent 1px)`,
@@ -701,7 +704,7 @@ export function ContactPageContent() {
         }}
       />
       <div
-        className="contact-page-orb contact-page-orb-secondary pointer-events-none absolute rounded-full blur-[16px] bottom-[180px]"
+        className="contact-page-orb contact-page-orb-secondary pointer-events-none absolute rounded-full blur-[16px] bottom-45"
         aria-hidden="true"
         style={{
           right: isPhone ? -80 : isMobile ? -60 : -20,
@@ -712,7 +715,7 @@ export function ContactPageContent() {
       />
 
       <section
-        className="contact-page-stage relative z-[1] w-full"
+        className="contact-page-stage relative z-1 w-full"
         style={{
           padding: stagePadding,
         }}
@@ -734,7 +737,7 @@ export function ContactPageContent() {
 
           <div
             ref={heroIntroRef}
-            className={`${heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"} relative z-[1] ${
+            className={`${heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"} relative z-1 ${
               useSingleColumnForm ? "mx-auto text-center" : "text-left"
             }`}
             style={{
@@ -743,13 +746,28 @@ export function ContactPageContent() {
             }}
           >
             <h1
-              className="contact-hero-title m-0 max-w-[760px] text-content weight-black"
+              className="contact-hero-title m-0 max-w-190 text-content weight-black"
               style={{
-                minHeight: isPhone ? 160 : isMobile ? 196 : useSingleColumnForm ? 220 : isTablet ? 242 : 270,
-                fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                minHeight: isKhmer
+                  ? isPhone ? 214 : isMobile ? 256 : useSingleColumnForm ? 290 : isTablet ? 316 : 350
+                  : isPhone ? 160 : isMobile ? 196 : useSingleColumnForm ? 220 : isTablet ? 242 : 270,
+                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
-                lineHeight: isPhone ? 1.12 : isMobile ? 1.08 : 1.06,
-                letterSpacing: isPhone ? "-0.05em" : "-0.055em",
+                lineHeight: isKhmer
+                  ? isPhone ? 1.3 : isMobile ? 1.26 : 1.22
+                  : isPhone ? 1.12 : isMobile ? 1.08 : 1.06,
+                letterSpacing: isKhmer
+                  ? isPhone ? "-0.015em" : "-0.02em"
+                  : isPhone ? "-0.05em" : "-0.055em",
+                ["--contact-title-line-height" as string]: isKhmer
+                  ? isPhone ? 1.24 : isMobile ? 1.22 : 1.2
+                  : 1.02,
+                ["--contact-title-line-gap" as string]: isKhmer
+                  ? isPhone ? ".18em" : ".16em"
+                  : ".06em",
+                ["--contact-title-line-padding" as string]: isKhmer
+                  ? isPhone ? ".04em 0 .08em" : ".03em 0 .07em"
+                  : "0",
               }}
             >
               <span className="contact-hero-title-line block">
@@ -769,7 +787,7 @@ export function ContactPageContent() {
             </h1>
 
             <p
-              className="max-w-[620px] text-muted type-body-lg"
+              className="max-w-155 text-muted type-body-lg"
               style={{
                 margin: useSingleColumnForm ? "18px auto 0" : "18px 0 0",
                 fontSize: isPhone ? 15 : 16,
@@ -782,7 +800,7 @@ export function ContactPageContent() {
 
           <div
             ref={heroCardsRef}
-            className="relative z-[1] grid"
+            className="relative z-1 grid"
             style={{
               gridTemplateColumns: heroCardsColumns,
               gap: isMobile ? 14 : 24,
@@ -809,8 +827,8 @@ export function ContactPageContent() {
           ref={formRef}
           className={
             formInView
-              ? "contact-page-reveal contact-form-shell is-visible mx-auto max-w-[1320px]"
-              : "contact-page-reveal contact-form-shell mx-auto max-w-[1320px]"
+              ? "contact-page-reveal contact-form-shell is-visible mx-auto max-w-330"
+              : "contact-page-reveal contact-form-shell mx-auto max-w-330"
           }
           style={{
             ["--contact-reveal-delay" as string]: "320ms",
@@ -838,8 +856,8 @@ export function ContactPageContent() {
             <div
               className={
                 formInView
-                  ? `contact-page-reveal contact-form-side-panel is-visible relative z-[1] grid content-start gap-[18px] ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
-                  : `contact-page-reveal contact-form-side-panel relative z-[1] grid content-start gap-[18px] ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
+                  ? `contact-page-reveal contact-form-side-panel is-visible relative z-1 grid content-start gap-4.5 ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
+                  : `contact-page-reveal contact-form-side-panel relative z-1 grid content-start gap-4.5 ${useSingleColumnForm ? "justify-items-center" : "justify-items-start"}`
               }
               style={{
                 ["--contact-reveal-delay" as string]: "400ms",
@@ -866,7 +884,7 @@ export function ContactPageContent() {
               </h2>
 
               <p
-                className={`m-0 max-w-[340px] text-muted type-body ${
+                className={`m-0 max-w-85 text-muted type-body ${
                   useSingleColumnForm ? "text-center" : "text-left"
                 }`}
                 style={{
@@ -881,7 +899,7 @@ export function ContactPageContent() {
                 {formMetaItems.map(({ key, title, value, Icon }, index) => (
                   <div
                     key={key}
-                    className="contact-form-meta-chip grid grid-cols-[42px_minmax(0,1fr)] items-center gap-3 rounded-[18px] border border-transparent bg-transparent p-3"
+                    className="contact-form-meta-chip grid grid-cols-[42px_minmax(0,1fr)] items-center gap-3 rounded-4.5 border border-transparent bg-transparent p-3"
                     style={{
                       borderBottom:
                         index === formMetaItems.length - 1
@@ -890,7 +908,7 @@ export function ContactPageContent() {
                     }}
                   >
                     <span
-                      className="contact-form-meta-chip-icon grid h-[42px] w-[42px] place-items-center rounded-[14px]"
+                      className="contact-form-meta-chip-icon grid h-10.5 w-10.5 place-items-center rounded-3.5"
                       style={{
                         background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
                         color: heroAccentColor,
@@ -900,7 +918,7 @@ export function ContactPageContent() {
                       <Icon size={19} strokeWidth={2.1} />
                     </span>
 
-                    <span className="grid min-w-0 gap-[3px]">
+                    <span className="grid min-w-0 gap-0.75">
                       <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                         <LocalizedText text={title} />
                       </span>
@@ -929,8 +947,8 @@ export function ContactPageContent() {
             <div
               className={
                 formInView
-                  ? "contact-page-reveal contact-form-main-panel is-visible relative z-[1] grid content-start gap-[18px]"
-                  : "contact-page-reveal contact-form-main-panel relative z-[1] grid content-start gap-[18px]"
+                  ? "contact-page-reveal contact-form-main-panel is-visible relative z-1 grid content-start gap-4.5"
+                  : "contact-page-reveal contact-form-main-panel relative z-1 grid content-start gap-4.5"
               }
               style={{
                 ["--contact-reveal-delay" as string]: "480ms",
@@ -946,7 +964,7 @@ export function ContactPageContent() {
               }}
             >
               <div
-                className="h-1 w-[62px] rounded-full bg-brand-gradient"
+                className="h-1 w-15.5 rounded-full bg-brand-gradient"
                 style={{
                   boxShadow: `0 0 14px ${withBrandOpacity("primary", 0.16)}`,
                 }}
@@ -955,7 +973,7 @@ export function ContactPageContent() {
               <form
                 noValidate
                 onSubmit={handleSubmit}
-                className="relative z-[1] grid gap-[18px]"
+                className="relative z-1 grid gap-4.5"
               >
                 <div className="grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2">
                   <label className="grid gap-2">
@@ -964,7 +982,7 @@ export function ContactPageContent() {
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.firstName || undefined}
-                      className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
+                      className="contact-form-input min-h-13.5 px-3.5 select-text type-body"
                       name="firstName"
                       type="text"
                       required
@@ -990,7 +1008,7 @@ export function ContactPageContent() {
                     </span>
                     <input
                       aria-invalid={displayedFieldErrors.lastName || undefined}
-                      className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
+                      className="contact-form-input min-h-13.5 px-3.5 select-text type-body"
                       name="lastName"
                       type="text"
                       value={formValues.lastName}
@@ -1008,7 +1026,7 @@ export function ContactPageContent() {
                   </span>
                   <input
                     aria-invalid={displayedFieldErrors.email || undefined}
-                    className="contact-form-input min-h-[54px] px-3.5 select-text type-body"
+                    className="contact-form-input min-h-13.5 px-3.5 select-text type-body"
                     name="email"
                     type="email"
                     required
@@ -1034,7 +1052,7 @@ export function ContactPageContent() {
                   </span>
                   <textarea
                     aria-invalid={displayedFieldErrors.message || undefined}
-                    className="contact-form-textarea min-h-[142px] resize-y p-3.5 select-text type-body"
+                    className="contact-form-textarea min-h-35.5 resize-y p-3.5 select-text type-body"
                     name="message"
                     rows={4}
                     required
@@ -1060,7 +1078,7 @@ export function ContactPageContent() {
                   </p>
 
                   <button
-                    className="contact-submit-button inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border-0 px-[18px] text-sm tracking-[0.02em] text-white type-button weight-bold min-[480px]:w-auto min-[480px]:min-w-44 bg-brand-gradient"
+                    className="contact-submit-button inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-3.5 border-0 px-4.5 text-sm tracking-[0.02em] text-white type-button weight-bold min-[480px]:w-auto min-[480px]:min-w-44 bg-brand-gradient"
                     disabled={isSubmitting}
                     type="submit"
                     style={{
@@ -1080,7 +1098,7 @@ export function ContactPageContent() {
 
         <div
           ref={faqRef}
-          className={faqInView ? "contact-page-reveal is-visible mx-auto max-w-[1320px]" : "contact-page-reveal mx-auto max-w-[1320px]"}
+          className={faqInView ? "contact-page-reveal is-visible mx-auto max-w-330" : "contact-page-reveal mx-auto max-w-330"}
           style={{
             ["--contact-reveal-delay" as string]: "420ms",
             margin: `${formToFaqGap}px auto ${faqToFooterGap}px`,
@@ -1097,7 +1115,7 @@ export function ContactPageContent() {
           </h2>
 
           <div
-            className="contact-faq-shell rounded-[30px]"
+            className="contact-faq-shell rounded-7.5"
             style={{
               marginTop: faqTitleToPanelGap,
               padding: useFaqAccordion ? (isPhone ? "16px" : "18px") : 0,
@@ -1107,7 +1125,7 @@ export function ContactPageContent() {
             }}
           >
             {useFaqAccordion ? (
-              <div className="relative z-[1] grid gap-2.5">
+              <div className="relative z-1 grid gap-2.5">
                 {contact.faq.items.map((item, index) => {
                   const isActive = index === activeFaqIndex;
 
@@ -1115,7 +1133,7 @@ export function ContactPageContent() {
                     <div key={item.question}>
                       <button
                         type="button"
-                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between gap-3 rounded-[18px] px-4 py-3.5 text-left text-content${isActive ? " is-active" : ""}`}
+                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between gap-3 rounded-4.5 px-4 py-3.5 text-left text-content${isActive ? " is-active" : ""}`}
                         onClick={() => {
                           setActiveFaqIndex((current) => (current === index ? -1 : index));
                         }}
@@ -1148,7 +1166,7 @@ export function ContactPageContent() {
 
                       {isActive ? (
                         <div
-                          className="contact-faq-answer-panel mt-2.5 rounded-[20px] p-4 text-muted type-body leading-[1.7]"
+                          className="contact-faq-answer-panel mt-2.5 rounded-5 p-4 text-muted type-body leading-[1.7]"
                           style={{
                             border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
                             background: answerPanelBackground,
@@ -1163,7 +1181,7 @@ export function ContactPageContent() {
               </div>
             ) : (
               <div
-                className="contact-faq-desktop-layout relative z-[1] mx-auto grid w-[min(100%,1120px)] items-center"
+                className="contact-faq-desktop-layout relative z-1 mx-auto grid w-[min(100%,1120px)] items-center"
                 onMouseEnter={() => {
                   setIsFaqAutoPaused(true);
                 }}
@@ -1209,7 +1227,7 @@ export function ContactPageContent() {
                       <button
                         key={item.question}
                         type="button"
-                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between rounded-[18px] text-left text-content${isActive ? " is-active" : ""}`}
+                        className={`contact-faq-trigger flex w-full cursor-pointer items-center justify-between rounded-4.5 text-left text-content${isActive ? " is-active" : ""}`}
                         onClick={() => {
                           setActiveFaqIndex(index);
                         }}
@@ -1275,7 +1293,7 @@ export function ContactPageContent() {
                 >
                   <div
                     key={activeFaqAnimationKey}
-                    className="contact-faq-answer-copy relative z-[1] grid w-full content-center gap-[22px]"
+                    className="contact-faq-answer-copy relative z-1 grid w-full content-center gap-5.5"
                   >
                     <div
                       className="text-content type-card-title weight-extrabold"
@@ -1306,7 +1324,7 @@ export function ContactPageContent() {
         </div>
       </section>
 
-      <div className="relative z-[1]">
+      <div className="relative z-1">
         <Footer />
       </div>
       <ScrollToTopButton />

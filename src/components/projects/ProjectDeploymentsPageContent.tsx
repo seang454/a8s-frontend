@@ -11,7 +11,7 @@ function SummaryChip({
   value: string;
 }) {
   return (
-    <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-body-sm"
+    <span className="min-h-8.5 rounded-full inline-flex items-center justify-center gap-2 type-body-sm"
       style={{
         padding: "0 12px",
         border: "1px solid var(--dashboard-border)",
@@ -54,7 +54,7 @@ export function ProjectDeploymentsPageContent({
           <SummaryChip label="current" value={currentDeployment.id} />
         </div>
 
-        <Link className="min-h-[38px] rounded-[12px] no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
+        <Link className="min-h-9.5 rounded-3 no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
           href={`/project/${project.id}`}
           style={{
             padding: "0 14px",
@@ -68,7 +68,7 @@ export function ProjectDeploymentsPageContent({
         </Link>
       </div>
 
-      <article className="grid gap-2.5 p-4.5 rounded-[22px]"
+      <article className="grid gap-2.5 p-4.5 rounded-5.5"
         style={{
           border: "1px solid var(--dashboard-border)",
           background:

@@ -58,7 +58,7 @@ function toolbarButtonClassName({
   compact?: boolean;
 }) {
   return [
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border font-bold transition-colors",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-3.5 border font-bold transition-colors",
     compact ? "min-h-10 px-3 text-[12px]" : "min-h-10 px-3 text-[13px] lg:px-3.5 lg:text-[14px]",
     destructive
       ? "border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] text-[#b24a3a]"
@@ -208,12 +208,12 @@ export function CanvasToolbar({
         {isExpanded ? <X size={16} /> : <SlidersHorizontal size={16} />}
       </button>
 
-      <div className="hidden flex-wrap items-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-2 shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur md:flex">
+      <div className="hidden flex-wrap items-center gap-2 rounded-4.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-2 shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur md:flex">
         {actions.map(renderActionButton)}
       </div>
 
       <div
-        className={`grid overflow-hidden rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur transition-all duration-200 md:hidden ${
+        className={`grid overflow-hidden rounded-4.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur transition-all duration-200 md:hidden ${
           isExpanded
             ? "max-h-96 w-[min(calc(100vw-24px),22rem)] translate-y-0 p-2 opacity-100"
             : "max-h-0 w-0 -translate-y-2 border-transparent p-0 opacity-0"

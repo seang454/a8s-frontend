@@ -53,7 +53,7 @@ export function ProjectDetailHeader({
         >
           Overview
         </span>
-        <Link className="w-11 h-11 rounded-[12px] grid no-underline"
+        <Link className="w-11 h-11 rounded-3 grid no-underline"
           href={`/project/${projectId}/deployments`}
           style={{
             border: "1px solid var(--dashboard-border)",

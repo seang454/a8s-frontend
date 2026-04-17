@@ -6,17 +6,6 @@
   "theme": {
     "toggleLabel": "Toggle light and dark mode"
   },
-  "navbar": {
-    "signIn": "Sign in",
-    "getStarted": "Get Started",
-    "project": "Dashboard",
-    "profile": "Profile",
-    "settings": "Settings",
-    "signOut": "Sign out",
-    "allFeatures": "All Features",
-    "openMenu": "Open navigation menu",
-    "closeMenu": "Close navigation menu"
-  },
   "auth": {
     "title": "Continue to your dashboard",
     "description": "Sign in with Keycloak to open the protected A8S dashboard.",
@@ -80,52 +69,6 @@
     "eyebrow": "Workflow",
     "lead": "Ship faster",
     "accent": "in four steps"
-  },
-  "footer": {
-    "tagline": "From code to production in one click.",
-    "explore": "Explore",
-    "contact": "Contact",
-    "address": "Address",
-    "contactAddressLines": [
-      "Street 273, Phnom Penh, Cambodia"
-    ],
-    "schoolAddressLines": [
-      "Street 273, Phnom Penh, Cambodia"
-    ],
-    "rightsReserved": "All rights reserved.",
-    "builtBy": "Built by student · Sponsored by ISTAD Cambodia"
-  },
-  "siteNavigation": {
-    "navbar": {
-      "docs": "Docs",
-      "features": "Features",
-      "about": "About",
-      "contact": "Contact",
-      "deployment": {
-        "label": "Deployment",
-        "description": "List and search/filter all active deployments, including failed ones."
-      },
-      "monitoring": {
-        "label": "Monitoring",
-        "description": "Visualize project usage and display alerts."
-      },
-      "cli": {
-        "label": "CLI",
-        "description": "Control the full platform from the terminal using the platform CLI.",
-        "badge": "Coming Soon"
-      },
-      "artifactRegistry": {
-        "label": "Artifact Registry",
-        "description": "Every build pushes a versioned Docker image to goHarbor."
-      }
-    },
-    "footer": {
-      "home": "Home",
-      "features": "Features",
-      "doc": "Doc",
-      "aboutUs": "About Us",
-      "contact": "Contact"
-    }
   },
   "heroCards": {
     "projectDashboard": {

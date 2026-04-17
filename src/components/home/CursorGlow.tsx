@@ -83,7 +83,7 @@ export function CursorGlow() {
   }, []);
 
   return (
-    <div className="fixed pointer-events-none z-[0] left-0 top-0 w-[640px] h-[640px] rounded-full"
+    <div className="fixed pointer-events-none z-0 left-0 top-0 w-160 h-160 rounded-full"
       ref={glowRef}
       aria-hidden="true"
       style={{

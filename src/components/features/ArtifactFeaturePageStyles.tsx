@@ -11,6 +11,11 @@ export function ArtifactFeaturePageStyles() {
         50% { transform: translate3d(0, -5px, 0); }
       }
 
+      @keyframes artifact-control-dock-bob {
+        0%, 100% { transform: translate3d(var(--artifact-control-dock-x, -50%), 0, 0); }
+        50% { transform: translate3d(var(--artifact-control-dock-x, -50%), -5px, 0); }
+      }
+
       @keyframes artifact-soft-bob-reverse {
         0%, 100% { transform: translate3d(0, 0, 0); }
         50% { transform: translate3d(0, 5px, 0); }
@@ -29,6 +34,16 @@ export function ArtifactFeaturePageStyles() {
       @keyframes artifact-orbit-spin {
         0% { transform: translate(-50%, -50%) rotate(0deg); }
         100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      @keyframes artifact-logo-orbit-spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      @keyframes artifact-logo-counter-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(-360deg); }
       }
 
       @keyframes artifact-hero-image-drift {
@@ -392,6 +407,74 @@ export function ArtifactFeaturePageStyles() {
           0 0 16px rgb(255 255 255 / .16);
       }
 
+      .artifact-hero-logo-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 3;
+        width: 430px;
+        height: 430px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        animation: artifact-logo-orbit-spin 24s linear infinite;
+      }
+
+      .artifact-hero-logo-node {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+      }
+
+      .artifact-hero-logo-node-harbor {
+        left: 50%;
+        top: -8px;
+        transform: translateX(-50%);
+      }
+
+      .artifact-hero-logo-node-trivy {
+        right: 2%;
+        bottom: 17%;
+        animation-delay: -1.4s;
+      }
+
+      .artifact-hero-logo-node-sonarqube {
+        left: 4%;
+        bottom: 20%;
+        animation-delay: -2.7s;
+      }
+
+      .artifact-hero-logo-image {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+        animation: artifact-logo-counter-spin 24s linear infinite;
+        filter:
+          drop-shadow(0 5px 9px rgb(var(--app-shadow-rgb) / .22))
+          drop-shadow(0 0 12px rgb(var(--brand-primary-rgb) / .16));
+      }
+
+      .artifact-hero-logo-image-harbor {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+      }
+
+      .artifact-hero-logo-image-trivy {
+        width: 25px;
+        height: 24px;
+      }
+
+      .artifact-hero-logo-image-sonarqube {
+        width: 25px;
+        height: 25px;
+        border-radius: 8px;
+      }
+
       .artifact-hero-image-shell {
         position: relative;
         width: min(100%, 452px);
@@ -642,7 +725,7 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-feature-reveal.is-visible .artifact-control-dock {
-        animation: artifact-soft-bob 7.2s ease-in-out infinite;
+        animation: artifact-control-dock-bob 7.2s ease-in-out infinite;
       }
 
       .artifact-feature-reveal.is-visible .artifact-control-step-node {
@@ -1601,10 +1684,11 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-control-dock {
+        --artifact-control-dock-x: -50%;
         position: absolute;
         left: 50%;
         bottom: 18px;
-        transform: translateX(-50%);
+        transform: translate3d(var(--artifact-control-dock-x), 0, 0);
         display: inline-flex;
         align-items: center;
         gap: 10px;
@@ -1879,6 +1963,9 @@ export function ArtifactFeaturePageStyles() {
       }
 
       .artifact-integrations-panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
         background:
           linear-gradient(145deg, color-mix(in srgb, var(--artifact-card-accent) 10%, rgb(var(--app-surface-strong-rgb))) 0%, rgb(var(--app-surface-rgb) / .92) 100%);
         padding: 26px 24px;
@@ -1887,8 +1974,10 @@ export function ArtifactFeaturePageStyles() {
       .artifact-integrations-credentials,
       .artifact-metadata-list {
         display: grid;
+        grid-template-rows: repeat(3, minmax(58px, auto));
         gap: 10px;
-        margin-top: 20px;
+        margin-top: auto;
+        padding-top: 20px;
       }
 
       .artifact-credential-row,
@@ -1897,6 +1986,7 @@ export function ArtifactFeaturePageStyles() {
         grid-template-columns: auto 1fr;
         align-items: center;
         gap: 12px 16px;
+        min-height: 58px;
         padding: 14px 16px;
         border-radius: 18px;
         border: 1px solid var(--artifact-panel-border);
@@ -2013,6 +2103,11 @@ export function ArtifactFeaturePageStyles() {
         .artifact-hero-orbit-inner {
           width: 294px;
           height: 294px;
+        }
+
+        .artifact-hero-logo-ring {
+          width: 388px;
+          height: 388px;
         }
 
         .artifact-benefit-grid {
@@ -2171,6 +2266,21 @@ export function ArtifactFeaturePageStyles() {
           height: 236px;
         }
 
+        .artifact-hero-logo-ring {
+          width: 304px;
+          height: 304px;
+        }
+
+        .artifact-hero-logo-node {
+          width: 30px;
+          height: 30px;
+        }
+
+        .artifact-hero-logo-image {
+          width: 22px;
+          height: 22px;
+        }
+
         .artifact-hero-image-shell {
           width: min(100%, 320px);
         }
@@ -2323,10 +2433,11 @@ export function ArtifactFeaturePageStyles() {
         }
 
         .artifact-control-dock {
+          --artifact-control-dock-x: 0;
           position: relative;
           left: auto;
           bottom: auto;
-          transform: none;
+          transform: translate3d(0, 0, 0);
           width: fit-content;
           margin: 18px auto 0;
         }
@@ -2447,6 +2558,21 @@ export function ArtifactFeaturePageStyles() {
           height: 196px;
         }
 
+        .artifact-hero-logo-ring {
+          width: 256px;
+          height: 256px;
+        }
+
+        .artifact-hero-logo-node {
+          width: 28px;
+          height: 28px;
+        }
+
+        .artifact-hero-logo-image {
+          width: 20px;
+          height: 20px;
+        }
+
         .artifact-hero-image-shell {
           width: min(100%, 268px);
         }
@@ -2465,6 +2591,8 @@ export function ArtifactFeaturePageStyles() {
         .artifact-hero-universe,
         .artifact-hero-glow,
         .artifact-hero-orbit,
+        .artifact-hero-logo-ring,
+        .artifact-hero-logo-image,
         .artifact-hero-image-shell,
         .artifact-hero-spark,
         .artifact-benefit-card::before,

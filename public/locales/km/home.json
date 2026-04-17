@@ -1,159 +1,102 @@
 {
   "locale": {
-    "switchLabel": "ប្ដូរភាសា",
+    "switchLabel": "ប្តូរភាសា",
     "currentLabel": "ភាសាបច្ចុប្បន្ន"
   },
   "theme": {
-    "toggleLabel": "ប្ដូរ Light និង Dark mode"
-  },
-  "navbar": {
-    "signIn": "ចូលគណនី",
-    "getStarted": "ចាប់ផ្តើម",
-    "project": "Dashboard",
-    "profile": "Profile",
-    "settings": "Setting",
-    "signOut": "ចាកចេញ",
-    "allFeatures": "មុខងារទាំងអស់",
-    "openMenu": "បើកម៉ឺនុយរុករក",
-    "closeMenu": "បិទម៉ឺនុយរុករក"
+    "toggleLabel": "ប្តូរ Light mode ឬ Dark mode"
   },
   "auth": {
-    "title": "បន្តទៅកាន់ Dashboard របស់អ្នក",
-    "description": "ចូលតាម Keycloak ដើម្បីបើក Dashboard A8S ដែលមានការការពារ។",
+    "title": "បន្តទៅកាន់ dashboard របស់អ្នក",
+    "description": "ចូលតាមរយៈ Keycloak ដើម្បីបើក dashboard របស់ A8S។",
     "continueWithKeycloak": "បន្តជាមួយ Keycloak",
-    "returnHome": "ត្រឡប់ទៅទំព័រដើម",
-    "signedInRedirecting": "អ្នកបានចូលរួចហើយ។ កំពុងបញ្ជូនបន្ត...",
-    "errorMessage": "ការចូលមិនអាចបញ្ចប់បានទេ។ សូមព្យាយាមម្តងទៀត។"
+    "returnHome": "ត្រឡប់ទៅ Home",
+    "signedInRedirecting": "អ្នកបានចូលក្នុងប្រព័ន្ធរួចហើយ។ កំពុងបញ្ជូនបន្ត...",
+    "errorMessage": "ការចូលប្រើមិនជោគជ័យទេ។ សូមព្យាយាមម្តងទៀត។"
   },
   "hero": {
-    "badge": "វេទិកា deploy ដោយមិនចាំបាច់កំណត់ស្មុគស្មាញ",
+    "badge": "Zero-config deployment platform",
     "headline": ["Push", "Deploy", "Done"],
-    "descriptionAfterBrand": "ស្វ័យប្រវត្តិកម្ម pipeline ទាំងមូលរបស់អ្នក ចាប់ពី git push ដល់ production ក្នុងរយៈពេលតិចជាង 20 វិនាទី មិនចាំបាច់កំណត់ស្មុគស្មាញ អាច rollback ឆ្លាតវៃ បង្កើតសម្រាប់ក្រុមដែល ship លឿន",
-    "getStarted": "ចាប់ផ្តើម",
-    "viewDocs": "មើលឯកសារ",
-    "mascotGreeting": "សួស្តី ខ្ញុំឈ្មោះ Kon Neak"
+    "descriptionAfterBrand": "ជួយឱ្យក្រុមការងាររបស់អ្នក push code, deploy ដោយសុវត្ថិភាព និងបញ្ចប់ការងារបានលឿនជាងមុន ជាមួយ release flow តែមួយចាប់ពី git push រហូតដល់ production។ Zero config, Intelligent rollback។ បង្កើតឡើងសម្រាប់ក្រុមដែលចង់ ship ការងារឱ្យលឿន។",
+    "getStarted": "Get Started",
+    "viewDocs": "View Docs",
+    "mascotGreeting": "សួស្តី! ខ្ញុំគឺ កូននាគ"
   },
   "guideMessages": {
-    "hero": "សួស្តី ខ្ញុំឈ្មោះ Kon Neak។ Push code មក ខ្ញុំជួយ deploy ឲ្យ។",
-    "tech-stack": "ផ្នែកនេះបង្ហាញពី flow គាំទ្រដល់ deploy និងឧបករណ៍ production ដែលនៅពីក្រោយ A8S។",
-    "services": "ផ្នែកសេវាកម្មនេះបង្ហាញពីរបៀបដែលយើងជួយលើ setup, CI/CD delivery, monitoring និង rollback support។",
-    "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings បាននៅទីតាំងតែមួយ",
-    "how-it-works": "Flow នេះបម្លែង repository របស់អ្នកទៅជាកម្មវិធីដែលអាចប្រើបានពិត",
-    "steps": "៤ ជំហាននេះជួយឲ្យកម្មវិធីរបស់អ្នក live បានលឿន"
+    "hero": "សួស្តី! ខ្ញុំគឺ កូននាគ។ អ្នកគ្រាន់តែ Push code ខ្ញុំនឹងរៀបចំ deploy ជូន។",
+    "tech-stack": "ផ្នែកនេះបង្ហាញអំពីលំហូរ support-to-deploy និង production tooling នៅពីក្រោយ A8S។",
+    "services": "ផ្នែកសេវាកម្មនេះបង្ហាញពីរបៀបដែលយើងជួយក្នុងការ setup, CI/CD delivery, monitoring និង rollback support។",
+    "features": "គ្រប់គ្រង projects, deployments, logs, monitoring និង settings។",
+    "how-it-works": "លំហូរការងារនេះនឹងបំប្លែង repository របស់អ្នកឱ្យទៅជា live app។",
+    "steps": "ជំហានទាំង ៤ នេះនឹងធ្វើឱ្យ app របស់អ្នក live បានយ៉ាងរហ័ស។"
   },
   "techStack": {
     "eyebrow": "បច្ចេកវិទ្យា",
-    "title": "គាំទ្រសម្រាប់ Deploy"
+    "title": "Support ដល់ការ Deploy"
   },
   "poweredStack": {
     "eyebrow": "Powered By",
-    "title": "សាងសង់លើមូលដ្ឋាននៃឧបករណ៍លឿន និងត្រៀមខ្លួនសម្រាប់ production"
+    "title": "Production-grade tooling"
   },
   "servicesSection": {
     "eyebrow": "សេវាកម្មរបស់យើង",
-    "title": "ការគាំទ្រដោយដៃជុំវិញ stack ទាំងមូល",
-    "description": "យើងភ្ជាប់ឧបករណ៍សម្រាប់ production ជាមួយការគាំទ្រការដាក់ដំណើរការពិត ដើម្បីឲ្យក្រុមរបស់អ្នក launch លឿន ស្ថេរភាពកាន់តែល្អ និងអាច scale បានដោយមិនបន្ថែមបន្ទុក DevOps ច្រើន។",
+    "title": "ការគាំទ្រដោយផ្ទាល់លើបច្ចេកវិទ្យា",
+    "description": "យើងផ្តល់ជូននូវ production-grade tooling រួមជាមួយការជួយសម្របសម្រួលផ្ទាល់ ដើម្បីឱ្យក្រុមការងាររបស់អ្នក launch បានលឿន, រក្សាស្ថិរភាព releases និង scale បានដោយមិនចាំបាច់បន្ថែមបន្ទុក DevOps។",
     "cards": {
       "platformSetup": {
-        "title": "រៀបចំ Platform និងផ្លាស់ទីប្រព័ន្ធ",
-        "desc": "យើងជួយភ្ជាប់ repository, environment, domain និង secret ដើម្បីឲ្យក្រុមរបស់អ្នកចេញពី local build ទៅកាន់ផ្លូវ deploy សម្រាប់ production បានរលូនជាងមុន។"
+        "title": "Platform setup & migration",
+        "desc": "យើងរៀបចំ repositories, environments, domains និង secrets ដើម្បីឱ្យក្រុមការងាររបស់អ្នកផ្លាស់ប្តូរពី local builds ទៅកាន់ production-ready release path ដោយកាត់បន្ថយភាពស្មុគស្មាញផ្នែក operations។"
       },
       "pipelineAutomation": {
-        "title": "ស្វ័យប្រវត្តិកម្ម CI/CD",
-        "desc": "យើងរៀបចំ flow សម្រាប់ build, test, deploy និង rollback ដើម្បីឲ្យរាល់ push ក្លាយជាការចេញ release ដែលស្អាត និងអាចធ្វើម្តងហើយម្តងទៀតបាន។"
+        "title": "CI/CD delivery automation",
+        "desc": "យើងរចនា build, test, deploy, និង rollback flows ដែលបំប្លែងរាល់ការ push ឱ្យទៅជា release pipeline ដែលស្អាត និងមានប្រសិទ្ធភាព។"
       },
       "observability": {
-        "title": "Monitoring និងមើលឃើញ release",
-        "desc": "យើងកំណត់ dashboard, logs និង alerting ដើម្បីឲ្យបញ្ហាត្រូវបានឃើញឆាប់ និងការដាក់ដំណើរការនីមួយៗងាយស្រួលតាមដាន។"
+        "title": "Monitoring & release visibility",
+        "desc": "យើងរៀបចំ dashboards, logs និង alerting ដើម្បីឱ្យបញ្ហាលេចឡើងទាន់ពេល និងធ្វើឱ្យការ deployment ងាយស្រួលយល់។"
       },
       "recoverySupport": {
-        "title": "សុវត្ថិភាព និងការត្រៀម rollback",
-        "desc": "យើងជួយពង្រឹង workflow សម្រាប់ release រៀបចំ image history ឲ្យមានរបៀប និងត្រៀមផ្លូវស្ដារឡើងវិញមុនពេល production មានបញ្ហា។"
+        "title": "Security & rollback readiness",
+        "desc": "យើងជួយពង្រឹង release workflows, រៀបចំ image history និងរក្សា recovery paths ឱ្យរួចរាល់ជានិច្ចមុនពេលមានបញ្ហាកើតឡើងលើ production។"
       }
     }
   },
   "featuresSection": {
-    "eyebrow": "មុខងារ",
-    "title": "អ្វីគ្រប់យ៉ាងដែលអ្នកត្រូវការដើម្បី ship"
+    "eyebrow": "មុខងារពិសេសៗ",
+    "title": "អ្វីៗគ្រប់យ៉ាងដែលអ្នកត្រូវការដើម្បី ship"
   },
   "stepsSection": {
-    "eyebrow": "លំហូរការងារ",
-    "lead": "បញ្ចេញកម្មវិធីឲ្យលឿន",
-    "accent": "ក្នុង ៤ ជំហាន"
-  },
-  "footer": {
-    "tagline": "ពី code ទៅ production ដោយចុចតែម្តង",
-    "explore": "ស្វែងរក",
-    "contact": "ទំនាក់ទំនង",
-    "address": "អាសយដ្ឋាន",
-    "contactAddressLines": [
-      "Street 273, Phnom Penh, Cambodia"
-    ],
-    "schoolAddressLines": [
-      "Street 273, Phnom Penh, Cambodia"
-    ],
-    "rightsReserved": "រក្សាសិទ្ធិគ្រប់យ៉ាង",
-    "builtBy": "បង្កើតដោយនិស្សិត · គាំទ្រដោយ ISTAD Cambodia"
-  },
-  "siteNavigation": {
-    "navbar": {
-      "docs": "ឯកសារ",
-      "features": "មុខងារ",
-      "about": "អំពី",
-      "contact": "ទំនាក់ទំនង",
-      "deployment": {
-        "label": "ការដាក់ដំណើរការ",
-        "description": "មើល ស្វែងរក និងត្រង deployments ទាំងអស់ រួមទាំង deployments ដែលបរាជ័យ"
-      },
-      "monitoring": {
-        "label": "ការត្រួតពិនិត្យ",
-        "description": "មើលទិន្នន័យប្រើប្រាស់ project និងបង្ហាញសារ alert"
-      },
-      "cli": {
-        "label": "CLI",
-        "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI",
-        "badge": "នឹងមកដល់ឆាប់ៗ"
-      },
-      "artifactRegistry": {
-        "label": "ឃ្លាំង Artifact",
-        "description": "រាល់ build នឹង push Docker image ជា version ទៅ goHarbor"
-      }
-    },
-    "footer": {
-      "home": "ទំព័រដើម",
-      "features": "មុខងារ",
-      "doc": "ឯកសារ",
-      "aboutUs": "អំពីយើង",
-      "contact": "ទំនាក់ទំនង"
-    }
+    "eyebrow": "Workflow",
+    "lead": "Ship ឱ្យកាន់តែលឿន",
+    "accent": "ជាមួយ ៤ ជំហាន"
   },
   "heroCards": {
     "projectDashboard": {
-      "title": "ផ្ទាំងគ្រប់គ្រង Project",
-      "badge": "កំពុងដំណើរការ",
+      "title": "Project Dashboard",
+      "badge": "Live",
       "rows": {
-        "main": { "label": "main", "value": "បាន deploy" },
-        "build": { "label": "build", "value": "ជោគជ័យ" },
-        "lastPush": { "label": "push ចុងក្រោយ", "value": "2 នាទីមុន" },
+        "main": { "label": "main", "value": "deployed" },
+        "build": { "label": "build", "value": "passed" },
+        "lastPush": { "label": "last push", "value": "2 នាទីមុន" },
         "domain": { "label": "domain", "value": "myapp.a8s.io" }
       }
     },
     "deploymentLogs": {
-      "title": "កំណត់ហេតុ Deploy",
-      "badge": "កំពុង build",
+      "title": "Deployment Logs",
+      "badge": "Building",
       "rows": {
-        "install": { "label": "npm install", "value": "រួចរាល់" },
-        "build": { "label": "npm run build", "value": "រួចរាល់" },
-        "deploying": { "label": "កំពុង deploy", "value": "78%" },
-        "ssl": { "label": "វិញ្ញាបនបត្រ SSL", "value": "រង់ចាំ" }
+        "install": { "label": "npm install", "value": "done" },
+        "build": { "label": "npm run build", "value": "done" },
+        "deploying": { "label": "deploying", "value": "78%" },
+        "ssl": { "label": "ssl cert", "value": "pending" }
       }
     },
     "monitoring": {
-      "title": "ការត្រួតពិនិត្យ",
-      "badge": "ស្ថានភាពល្អ",
+      "title": "Monitoring",
+      "badge": "Healthy",
       "rows": {
         "uptime": { "label": "uptime", "value": "99.98%" },
-        "alerts": { "label": "alerts", "value": "0 សកម្ម" },
+        "alerts": { "label": "alerts", "value": "0 active" },
         "memory": { "label": "memory", "value": "312 MB" },
         "response": { "label": "response", "value": "42 ms" }
       }
@@ -161,63 +104,63 @@
   },
   "features": {
     "projectManagement": {
-      "title": "គ្រប់គ្រង Project",
-      "desc": "បង្កើត មើល និងត្រង projects ចូលទៅ Rollback, Redeploy, View Logs, Deploy Version, Repository និងកំណត់ Environment/Domain បាន"
+      "title": "Project management",
+      "desc": "បង្កើត, បង្ហាញបញ្ជី, និង filter projects។ អាចប្រើមុខងារ Rollback, Redeploy, View Logs, Deploy Version, Repository, និងការរៀបចំ Environment/Domain។"
     },
     "deployment": {
-      "title": "ការដាក់ដំណើរការ",
-      "desc": "មើល និងស្វែងរក deployments ទាំងអស់ រួមទាំង deployments ដែលបរាជ័យ"
+      "title": "Deployment",
+      "desc": "មើលបញ្ជី និងស្វែងរក/filter រាល់ deployments ដែលកំពុងដំណើរការ រួមទាំងការ deploy ដែលបរាជ័យ។"
     },
     "logs": {
-      "title": "កំណត់ហេតុ",
-      "desc": "មើល ស្វែងរក និងត្រង logs នៅគ្រប់ project ទាំងអស់"
+      "title": "Logs",
+      "desc": "មើល, ស្វែងរក, និង filter logs សម្រាប់គ្រប់ projects ទាំងអស់។"
     },
     "monitoring": {
-      "title": "ការត្រួតពិនិត្យ",
-      "desc": "មើលទិន្នន័យប្រើប្រាស់ project និងបង្ហាញសារ alert"
+      "title": "Monitoring",
+      "desc": "មើលការប្រើប្រាស់ project និងបង្ហាញ alerts។"
     },
     "guidePage": {
-      "title": "ទំព័រណែនាំ",
-      "desc": "ការណែនាំជាជំហានៗ សម្រាប់ Domain, Environment, Alerts និងអ្វីផ្សេងទៀត"
+      "title": "Guide Page",
+      "desc": "ការណែនាំជំហាននីមួយៗសម្រាប់ការរៀបចំ Domain, Environment, Alerts និងអ្វីៗជាច្រើនទៀត។"
     },
     "userProfile": {
-      "title": "ប្រវត្តិរូបអ្នកប្រើ",
-      "desc": "ចុចដើម្បីកែប្រែ និងអាប់ដេតព័ត៌មានគណនីផ្ទាល់ខ្លួន"
+      "title": "User Profile",
+      "desc": "ចុចដើម្បីកែប្រែ និង update ព័ត៌មានគណនីផ្ទាល់ខ្លួន។"
     },
     "settings": {
-      "title": "ការកំណត់",
-      "desc": "កំណត់ alert channels (Telegram, Gmail), themes និងភាសា"
+      "title": "Settings",
+      "desc": "កំណត់ alert channels (Telegram, Gmail), themes និងភាសា។"
     }
   },
   "steps": {
     "connectRepo": {
       "title": "ភ្ជាប់ repo របស់អ្នក",
-      "desc": "ភ្ជាប់ GitHub ឬ GitLab A8S អាចអានរចនាសម្ព័ន្ធ project របស់អ្នកដោយស្វ័យប្រវត្តិ"
+      "desc": "ភ្ជាប់ GitHub ឬ GitLab។ A8S នឹងអាន project structure របស់អ្នកដោយស្វ័យប្រវត្តិ។"
     },
     "configuration": {
-      "title": "ការកំណត់",
-      "desc": "កំណត់ environment, secrets និង deploy targets របស់អ្នក Frameworks ភាគច្រើនមិនត្រូវការកំណត់ច្រើនទេ"
+      "title": "ការកំណត់ Configuration",
+      "desc": "កំណត់ environment, secrets, និង deploy targets។ Framework ភាគច្រើនមិនត្រូវការ config ទេ។"
     },
     "pushAndDeploy": {
-      "title": "Push និង Deploy",
-      "desc": "រាល់ git push នឹងបើក pipeline មួយ មើលការងារ build, test និង deploy បានភ្លាមៗ"
+      "title": "Push និង deploy",
+      "desc": "រាល់ git push នឹង trigger pipeline។ អ្នកអាចមើលការ build, test, និង deploy ក្នុងពេលជាក់ស្តែង។"
     },
     "goLive": {
-      "title": "ដំណើរការពិត",
-      "desc": "កម្មវិធីរបស់អ្នកនឹង live លើ global edge network ជាមួយ custom domain, SSL និង CDN រួចជាស្រេច"
+      "title": "Go live",
+      "desc": "App របស់អ្នកនឹង live លើ global edge network ជាមួយ custom domain, SSL, និង CDN រួចជាស្រេច។"
     }
   },
   "howItWorks": {
-    "eyebrow": "ស្ថាបត្យកម្ម",
+    "eyebrow": "Architecture",
     "title": "របៀបដែល A8S ដំណើរការ",
-    "boardEyebrow": "ដ្យាក្រាមលំហូរ",
-    "boardTitle": "CI ទៅ CD ជាមួយ rollback ក្នុងខ្លួន",
-    "rollbackTitleDesktop": "ស្តាររូបភាពដែលបានរក្សាទុក",
-    "rollbackTitleMobile": "ស្តាររូបភាពមុន",
-    "rollbackPreview": "មើលជាមុន Rollback",
-    "activePrefix": "កំពុងដំណើរការ",
+    "boardEyebrow": "Flow Diagram",
+    "boardTitle": "ពី CI ទៅ CD ជាមួយមុខងារ rollback ស្រាប់",
+    "rollbackTitleDesktop": "Restore រាល់ saved image ណាមួយ",
+    "rollbackTitleMobile": "Restore រូបភាពមុន",
+    "rollbackPreview": "Rollback preview",
+    "activePrefix": "Active",
     "flowFallback": "Flow",
-    "deliveryLines": ["ការដាក់", "ជោគជ័យ"],
+    "deliveryLines": ["Delivery", "ជោគជ័យ"],
     "nodes": {
       "trigger": "Git push",
       "pipeline": "A8S Pipeline",

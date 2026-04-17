@@ -13,7 +13,7 @@ export function ProjectChecklistItem({
   external?: boolean;
 }) {
   const content = (
-    <div className="flex items-center justify-between gap-3 min-h-[54px] rounded-[14px]"
+    <div className="flex items-center justify-between gap-3 min-h-13.5 rounded-3.5"
       style={{
         padding: "0 16px",
         border: checked

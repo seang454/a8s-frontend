@@ -23,14 +23,15 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
   const status = getStatusPalette(activeDeployment.status);
 
   return (
-    <Link className="grid gap-3 rounded-[18px] no-underline select-text"
+    <Link className="grid gap-3 no-underline select-text"
       href={`/project/${project.id}`}
       style={{
+        borderRadius: 18,
         padding: "13px 14px",
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 12px 24px var(--dashboard-shadow)",
+        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
         color: "inherit",
         WebkitUserSelect: "text",
       }}
@@ -79,7 +80,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             >
               <RepoProviderMark provider={project.repoProvider} compact />
             </span>
-            <div className="grid gap-[3px] min-w-0">
+            <div className="grid gap-0.75 min-w-0">
               <span className="type-body-sm overflow-hidden"
                 style={{
                   color: "var(--dashboard-text)",
@@ -166,11 +167,11 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
           </span>
         </div>
 
-        <div className="grid justify-items-end gap-1.5 min-w-[132px]"
+        <div className="grid justify-items-end gap-1.5 min-w-33"
         >
           <div className="flex items-center gap-2 flex-wrap justify-end"
           >
-            <span className="inline-flex items-center justify-center gap-[7px] min-h-[26px] rounded-full type-caption"
+            <span className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
               style={{
                 padding: "0 10px",
                 border: "1px solid var(--dashboard-border)",
@@ -184,7 +185,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
               {project.deployments.length}
             </span>
 
-            <span className="inline-flex items-center justify-center gap-[7px] min-h-[26px] rounded-full type-caption"
+            <span className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
               style={{
                 padding: "0 10px",
                 border: "1px solid var(--dashboard-border)",

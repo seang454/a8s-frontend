@@ -63,7 +63,7 @@ export function AboutMentorSpotlightPanel({
       />
       <div
         aria-hidden="true"
-        className="about-mentor-spotlight-line absolute left-[18px] right-[18px] top-0 h-0.5 opacity-[0.92]"
+        className="about-mentor-spotlight-line absolute left-4.5 right-4.5 top-0 h-0.5 opacity-92"
         style={{
           background: `linear-gradient(90deg, transparent 0%, ${person.accent} 20%, ${brandColors.primary} 54%, ${person.accent} 82%, transparent 100%)`,
         }}
@@ -83,7 +83,7 @@ export function AboutMentorSpotlightPanel({
         <span lang="en">{String(index + 1).padStart(2, "0")}</span>
       </div>
 
-      <button className="absolute z-[2] rounded-full inline-flex items-center justify-center cursor-pointer"
+      <button className="absolute z-2 rounded-full inline-flex items-center justify-center cursor-pointer"
         type="button"
         aria-label={about.ui.closeMentorSpotlightLabel}
         onClick={onClose}
@@ -104,7 +104,7 @@ export function AboutMentorSpotlightPanel({
         <X size={isMobile ? 14 : 15} strokeWidth={2.2} />
       </button>
 
-      <div className="relative z-[1] grid items-stretch"
+      <div className="relative z-1 grid items-stretch"
         style={{
           gridTemplateColumns: isMobile
             ? "1fr"
@@ -198,7 +198,7 @@ export function AboutMentorSpotlightPanel({
                 fontSize: isMobile ? 15 : 17,
               }}
             >
-              <span className="w-[46px] h-0.5 rounded-full"
+              <span className="w-11.5 h-0.5 rounded-full"
                 style={{
                   background: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                 }}
@@ -207,7 +207,7 @@ export function AboutMentorSpotlightPanel({
             </div>
           </div>
 
-          <p className="m-0 max-w-[620px] text-muted type-body"
+          <p className="m-0 max-w-155 text-muted type-body"
             style={{
               fontSize: isMobile ? 14 : 16,
               lineHeight: 1.75,

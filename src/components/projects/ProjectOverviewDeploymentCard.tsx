@@ -29,7 +29,7 @@ export function ProjectOverviewDeploymentCard({
   const status = getStatusPalette(productionDeployment.status);
 
   return (
-    <article className="grid gap-0 rounded-[20px] overflow-hidden"
+    <article className="grid gap-0 rounded-5 overflow-hidden"
       style={{
         border: "1px solid var(--dashboard-border)",
         background:
@@ -76,7 +76,7 @@ export function ProjectOverviewDeploymentCard({
           borderBottom: "1px solid var(--dashboard-border)",
         }}
       >
-        <div className="relative aspect-[16_/_9] overflow-hidden rounded-[16px]"
+        <div className="relative aspect-[16_/_9] overflow-hidden rounded-4"
           style={{
             border: "1px solid var(--dashboard-border)",
             background:
@@ -233,7 +233,7 @@ export function ProjectOverviewDeploymentCard({
 
           <div className="flex items-center gap-2.5 flex-wrap"
           >
-            <Link className="min-h-10 rounded-[12px] inline-flex items-center gap-2 no-underline type-button"
+            <Link className="min-h-10 rounded-3 inline-flex items-center gap-2 no-underline type-button"
               href={`/project/${project.id}/deployments`}
               style={{
                 padding: "0 16px",

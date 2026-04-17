@@ -403,7 +403,7 @@ function TechServiceVisual({
               background: "rgb(255 255 255 / .02)",
             }}
           />
-          <div className="absolute left-[12px] top-[10px] flex gap-1.5"
+          <div className="absolute left-3 top-2.5 flex gap-1.5"
           >
             {["#ef4444", "#f59e0b", "#22c55e"].map((dot) => (
               <span className="w-1.5 h-1.5 rounded-full"
@@ -1691,7 +1691,7 @@ function TechStack({
         }
       `}</style>
 
-      <div className="absolute top-[52px] rounded-full pointer-events-none"
+      <div className="absolute top-13 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           left: "-4%",
@@ -1701,7 +1701,7 @@ function TechStack({
           filter: "blur(14px)",
         }}
       />
-      <div className="absolute bottom-[20px] rounded-full pointer-events-none"
+      <div className="absolute bottom-5 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           right: "-4%",
@@ -1712,7 +1712,7 @@ function TechStack({
         }}
       />
 
-      <div className="mx-auto relative z-[1]"
+      <div className="mx-auto relative z-1"
         style={{
           maxWidth: isDesktopBoard ? 1460 : isTablet ? 1200 : 960,
           paddingInline: isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52,
@@ -1742,7 +1742,7 @@ function TechStack({
           </div>
         </div>
 
-        <div className="relative z-[1] ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)] w-screen overflow-hidden"
+        <div className="relative z-1 ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)] w-screen overflow-hidden"
           style={{
             padding: `${marqueeLaneVerticalPadding}px 0`,
             borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
@@ -1758,19 +1758,19 @@ function TechStack({
               backgroundSize: "auto, 100% 42px, 92px 100%",
             }}
           />
-          <div className="absolute left-0 top-0 bottom-0 z-[2] pointer-events-none"
+          <div className="absolute left-0 top-0 bottom-0 z-2 pointer-events-none"
             style={{
               width: edgeFadeWidth,
               background: `linear-gradient(90deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
             }}
           />
-          <div className="absolute right-0 top-0 bottom-0 z-[2] pointer-events-none"
+          <div className="absolute right-0 top-0 bottom-0 z-2 pointer-events-none"
             style={{
               width: edgeFadeWidth,
               background: `linear-gradient(270deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
             }}
           />
-          <div className="relative z-[1]"
+          <div className="relative z-1"
             style={{
               paddingInline: marqueeLanePadding,
             }}
@@ -1889,7 +1889,7 @@ function TechStack({
           }}
         >
           <svg
-            className="home-tech-powered-circuit absolute inset-0 w-full h-full pointer-events-none z-[0]"
+            className="home-tech-powered-circuit absolute inset-0 w-full h-full pointer-events-none z-0"
             viewBox={poweredCircuitViewBox}
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -1982,7 +1982,7 @@ function TechStack({
           </svg>
 
           <div
-            className="home-tech-powered-core absolute flex items-center justify-center gap-3 z-[1]"
+            className="home-tech-powered-core absolute flex items-center justify-center gap-3 z-1"
             ref={poweredCoreRef}
             style={{
               left: "50%",
@@ -2110,7 +2110,7 @@ function TechStack({
                   }}
                 >
                   <div
-                    className="home-tech-powered-card-accent absolute top-0 left-0 w-full h-[3px] opacity-[0.96]"
+                    className="home-tech-powered-card-accent absolute top-0 left-0 w-full h-0.75 opacity-96"
                     aria-hidden="true"
                     style={{
                       background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
@@ -2142,7 +2142,7 @@ function TechStack({
                     </div>
 
                     <span
-                      className="home-tech-powered-arrow type-body-strong opacity-[0.82]"
+                      className="home-tech-powered-arrow type-body-strong opacity-82"
                       aria-hidden="true"
                       style={{
                         color: withThemeOpacity("text", 0.36),
@@ -2187,7 +2187,7 @@ function TechStack({
             position: "relative",
           }}
         >
-          <div className="absolute w-[220px] h-[220px] pointer-events-none opacity-[0]"
+          <div className="absolute w-55 h-55 pointer-events-none opacity-0"
             ref={servicesAnchorRef}
             aria-hidden="true"
             style={{
@@ -2275,7 +2275,7 @@ function TechStack({
                     }}
                   />
                   <span
-                    className="home-tech-service-card-line h-0.5 rounded-full opacity-[0.82]"
+                    className="home-tech-service-card-line h-0.5 rounded-full opacity-82"
                     style={{
                       width: isPhone ? 52 : 72,
                       background:

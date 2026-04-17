@@ -105,7 +105,7 @@ export function Hero() {
         }}
       />
 
-      <div className="w-full grid z-[1]"
+      <div className="w-full grid z-1"
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 56%",
           maxWidth: isTablet ? "100%" : 820,
@@ -219,7 +219,7 @@ export function Hero() {
                 justifyContent: isTablet ? "center" : "flex-start",
               }}
             >
-              <button className="type-button cursor-pointer flex items-center justify-center gap-[9px] relative overflow-hidden"
+              <button className="type-button cursor-pointer flex items-center justify-center gap-2.25 relative overflow-hidden"
                 style={{
                   background: brandGradients.diagonal,
                   border: "none",
@@ -245,7 +245,7 @@ export function Hero() {
               >
                 <LocalizedText text={messages.hero.getStarted} /> <ArrowRight size={15} />
               </button>
-              <button className="text-content type-button weight-semibold cursor-pointer flex items-center justify-center gap-[7px]"
+              <button className="text-content type-button weight-semibold cursor-pointer flex items-center justify-center gap-1.75"
                 style={{
                   background: withThemeOpacity("surface", 0.72),
                   border: `1px solid ${themeColors.borderStrong}`,
@@ -284,7 +284,7 @@ export function Hero() {
       </div>
 
       <div
-        className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} w-full flex justify-center items-center relative z-[1]`}
+        className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} w-full flex justify-center items-center relative z-1`}
         style={{
           flex: isTablet ? "1 1 auto" : "1 1 46%",
           minHeight: isMobile ? (isPhone ? 286 : 304) : isTablet ? 392 : 590,

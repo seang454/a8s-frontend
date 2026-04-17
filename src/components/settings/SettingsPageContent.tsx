@@ -93,7 +93,7 @@ function SettingSection({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-4.5 rounded-[28px]"
+    <section className="grid gap-4.5 rounded-7"
       style={{
         padding: "clamp(20px, 3vw, 28px)",
         border: "1px solid var(--dashboard-border)",
@@ -102,7 +102,7 @@ function SettingSection({
         boxShadow: "0 18px 38px var(--dashboard-shadow)",
       }}
     >
-      <div className="grid gap-[7px]">
+      <div className="grid gap-1.75">
         <h2 className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
@@ -140,7 +140,7 @@ function AlertInput({
   inputStyle?: CSSProperties;
 }) {
   return (
-    <input className="min-h-[42px] w-full rounded-[12px] type-body-sm box-border"
+    <input className="min-h-10.5 w-full rounded-3 type-body-sm box-border"
       type="text"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -198,7 +198,7 @@ function AlertProjectSelect({
     <div className="w-full relative"
       ref={containerRef}
     >
-      <button className="min-h-[42px] w-full rounded-[12px] flex items-center justify-between gap-3 type-body-sm box-border"
+      <button className="min-h-10.5 w-full rounded-3 flex items-center justify-between gap-3 type-body-sm box-border"
         type="button"
         onClick={() => {
           if (!disabled) {
@@ -232,7 +232,7 @@ function AlertProjectSelect({
       </button>
 
       {open && !disabled ? (
-        <div className="absolute left-0 right-0 z-[20] p-2.5 rounded-[16px] grid gap-2.5"
+        <div className="absolute left-0 right-0 z-20 p-2.5 rounded-4 grid gap-2.5"
           style={{
             top: "calc(100% + 8px)",
             border: "1px solid var(--dashboard-border)",
@@ -243,7 +243,7 @@ function AlertProjectSelect({
         >
           <div className="relative"
           >
-            <Search className="absolute left-[12px]"
+            <Search className="absolute left-3"
               size={14}
               color="var(--dashboard-muted)"
               style={{
@@ -251,7 +251,7 @@ function AlertProjectSelect({
                 transform: "translateY(-50%)",
               }}
             />
-            <input className="min-h-[38px] w-full rounded-[12px] type-body-sm box-border"
+            <input className="min-h-9.5 w-full rounded-3 type-body-sm box-border"
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -266,7 +266,7 @@ function AlertProjectSelect({
             />
           </div>
 
-          <div className="grid gap-1.5 max-h-[188px]"
+          <div className="grid gap-1.5 max-h-47"
             style={{
               overflowY: hasOptions ? "auto" : "hidden",
             }}
@@ -294,7 +294,7 @@ function AlertProjectSelect({
                 const isActive = option === value;
 
                 return (
-                  <button className="min-h-10 rounded-[12px] flex items-center justify-between gap-3 cursor-pointer text-left type-body-sm"
+                  <button className="min-h-10 rounded-3 flex items-center justify-between gap-3 cursor-pointer text-left type-body-sm"
                     key={option}
                     type="button"
                     onClick={() => {
@@ -336,7 +336,7 @@ function EmptyChannelState({
   disabled?: boolean;
 }) {
   return (
-    <div className="grid gap-3 min-h-[124px] rounded-[18px] text-center"
+    <div className="grid gap-3 min-h-31 rounded-4.5 text-center"
       style={{
         placeItems: "center",
         padding: "18px 16px",
@@ -357,7 +357,7 @@ function EmptyChannelState({
           {" "}
           alert yet
         </p>
-        <p className="type-body-sm m-0 max-w-[420px]"
+        <p className="type-body-sm m-0 max-w-105"
           style={{
             color: "var(--dashboard-muted)",
           }}
@@ -427,7 +427,7 @@ function AlertConfigCard({
     Boolean(secondaryCredentialPlaceholder);
 
   return (
-    <div className="grid gap-3 rounded-[18px]"
+    <div className="grid gap-3 rounded-4.5"
       style={{
         padding: "14px 16px",
         border: "1px solid var(--dashboard-border)",
@@ -532,7 +532,7 @@ function AlertChannelCard({
   return (
     <div className="grid gap-2.5 self-start"
     >
-      <div className="min-h-12 rounded-[16px] flex items-center justify-between gap-3"
+      <div className="min-h-12 rounded-4 flex items-center justify-between gap-3"
         style={{
           padding: "0 14px",
           background: "linear-gradient(135deg, var(--primary), var(--secondary))",
@@ -566,7 +566,7 @@ function AlertChannelCard({
           borderLeft: "2px solid color-mix(in srgb, var(--dashboard-accent) 60%, transparent)",
         }}
       >
-        <div className="grid gap-2.5 rounded-[18px] content-start"
+        <div className="grid gap-2.5 rounded-4.5 content-start"
           style={{
             padding: "14px 16px",
             border: "1px solid var(--dashboard-border)",
@@ -598,7 +598,7 @@ function ThemeCard({
   const panelBackground = isLight ? "#fbfbfc" : "#10182e";
 
   return (
-    <button className="p-3.5 rounded-[22px] grid gap-3.5 cursor-pointer text-left"
+    <button className="p-3.5 rounded-5.5 grid gap-3.5 cursor-pointer text-left"
       type="button"
       onClick={() => onSelect(mode)}
       style={{
@@ -614,13 +614,13 @@ function ThemeCard({
         transition: "transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease",
       }}
     >
-      <div className="min-h-[172px] rounded-[18px] p-3.5 grid gap-3 box-border relative overflow-hidden"
+      <div className="min-h-43 rounded-4.5 p-3.5 grid gap-3 box-border relative overflow-hidden"
         style={{
           border: "1px solid var(--dashboard-border)",
           background: cardBackground,
         }}
       >
-        <div className="absolute w-[140px] h-[140px] rounded-full"
+        <div className="absolute w-35 h-35 rounded-full"
           aria-hidden="true"
           style={{
             inset: "auto -28px -46px auto",
@@ -656,12 +656,12 @@ function ThemeCard({
           ) : null}
         </div>
 
-        <div className="grid gap-2.5 min-h-[92px]"
+        <div className="grid gap-2.5 min-h-23"
           style={{
             gridTemplateColumns: "88px 1fr",
           }}
         >
-          <div className="rounded-[14px]"
+          <div className="rounded-3.5"
             style={{
               background: isLight ? "#f4f5f8" : "#212e47",
               border: `1px solid ${isLight ? "#ebe6de" : "#253450"}`,
@@ -680,13 +680,13 @@ function ThemeCard({
                 flex: 1,
               }}
             >
-              <div className="rounded-[12px]"
+              <div className="rounded-3"
                 style={{
                   background: panelBackground,
                   border: `1px solid ${isLight ? "#edf0f5" : "#24324f"}`,
                 }}
               />
-              <div className="rounded-[12px]"
+              <div className="rounded-3"
                 style={{
                   background: panelBackground,
                   border: `1px solid ${isLight ? "#edf0f5" : "#24324f"}`,
@@ -767,7 +767,7 @@ function LocaleCard({
   onSelect: (locale: AppLocale) => void;
 }) {
   return (
-    <button className="min-h-[88px] rounded-[18px] flex items-center justify-between gap-3 cursor-pointer text-left"
+    <button className="min-h-22 rounded-4.5 flex items-center justify-between gap-3 cursor-pointer text-left"
       type="button"
       onClick={() => onSelect(code)}
       style={{
@@ -800,7 +800,7 @@ function LocaleCard({
       </div>
       <span className="grid gap-2 justify-items-center"
       >
-        <span className="min-w-[42px] min-h-7 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+        <span className="min-w-10.5 min-h-7 rounded-full inline-flex items-center justify-center type-caption weight-bold"
           style={{
             padding: "0 10px",
             background: isActive ? "var(--dashboard-accent)" : "var(--dashboard-panel-soft)",
@@ -884,7 +884,7 @@ export function SettingsPageContent({
         title="Alert Setting"
         description="Configure as many alert rows as you need. Keep each channel simple with a name, credential, and project target."
       >
-        <div className="inline-flex items-center gap-2 min-h-[34px] rounded-full type-body-sm"
+        <div className="inline-flex items-center gap-2 min-h-8.5 rounded-full type-body-sm"
           style={{
             padding: "0 12px",
             border: "1px solid var(--dashboard-border)",
@@ -1035,7 +1035,7 @@ export function SettingsPageContent({
         >
           <div className="grid gap-2.5 w-[min(100%,320px)]"
           >
-            <button className="min-h-[42px] rounded-[14px] inline-flex items-center justify-center cursor-pointer type-button"
+            <button className="min-h-10.5 rounded-3.5 inline-flex items-center justify-center cursor-pointer type-button"
               type="button"
               onClick={() => {
                 if (!isAlertEditing) {
@@ -1086,9 +1086,9 @@ export function SettingsPageContent({
         title="Language"
         description="Switch the interface language with one tap. Khmer and English are both available right now."
       >
-        <div className="grid gap-4 max-w-[540px]"
+        <div className="grid gap-4 max-w-135"
         >
-          <div className="inline-flex items-center gap-2 min-h-[38px] rounded-full type-body-sm"
+          <div className="inline-flex items-center gap-2 min-h-9.5 rounded-full type-body-sm"
             style={{
               padding: "0 12px",
               border: "1px solid var(--dashboard-border)",
@@ -1122,7 +1122,7 @@ export function SettingsPageContent({
             />
           </div>
 
-          <div className="grid gap-3 items-start rounded-[18px]"
+          <div className="grid gap-3 items-start rounded-4.5"
             style={{
               gridTemplateColumns: "auto minmax(0, 1fr)",
               padding: "16px 18px",
@@ -1131,7 +1131,7 @@ export function SettingsPageContent({
                 "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent-soft) 38%, transparent) 0%, var(--dashboard-panel) 100%)",
             }}
           >
-            <div className="w-[42px] h-[42px] rounded-[14px] grid"
+            <div className="w-10.5 h-10.5 rounded-3.5 grid"
               style={{
                 placeItems: "center",
                 color: "var(--dashboard-accent)",
@@ -1141,7 +1141,7 @@ export function SettingsPageContent({
             >
               <Sparkles size={18} />
             </div>
-            <div className="grid gap-[5px]">
+            <div className="grid gap-1.25">
               <p className="type-body-strong m-0"
                 style={{
                   color: "var(--dashboard-text)",

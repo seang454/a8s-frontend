@@ -60,7 +60,7 @@ function HistoryFeatureVisual({
           boxShadow: createGlassShadow(0.12),
         }}
       >
-        <div className="flex items-center gap-[7px]"
+        <div className="flex items-center gap-1.75"
           style={{
             padding: isPhone
               ? "10px 12px 9px"
@@ -239,14 +239,14 @@ function SupportFeatureVisual({
           transform: `rotate(${card.reverse ? "4deg" : "-4deg"})`,
         }}
       >
-        <div className="absolute grid gap-[9px]"
+        <div className="absolute grid gap-2.25"
           style={{
             top: isPhone ? 12 : compact ? 16 : 18,
             left: isPhone ? 12 : compact ? 14 : 16,
             right: isPhone ? 12 : compact ? 14 : 16,
           }}
         >
-          <div className="h-[5px] rounded-full"
+          <div className="h-1.25 rounded-full"
             style={{
               width: isPhone ? 40 : compact ? 46 : 58,
               background: withBrandOpacity("primary", 0.96),
@@ -287,7 +287,7 @@ function SupportFeatureVisual({
           color={card.accent}
         />
       </div>
-      <div className="absolute left-[26px] right-[26px] bottom-[28px] h-7.5 rounded-full"
+      <div className="absolute left-6.5 right-6.5 bottom-7 h-7.5 rounded-full"
         style={{
           background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.06)} 0%, ${withBrandOpacity("primary", 0.18)} 50%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
           filter: "blur(18px)",
@@ -361,7 +361,7 @@ function StoryPanel({
       ) : null}
 
       <div
-        className="about-story-feature-content relative z-[1]"
+        className="about-story-feature-content relative z-1"
         style={{
           maxWidth: compact ? "100%" : 640,
         }}

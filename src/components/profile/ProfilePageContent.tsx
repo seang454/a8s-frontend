@@ -54,14 +54,15 @@ const dashboardInsetBackground =
 
 const dashboardGlassCardStyle: CSSProperties = {
   border: "1px solid var(--dashboard-border)",
+  borderRadius: 18,
   background: dashboardGlassBackground,
-  boxShadow: "0 16px 34px var(--dashboard-shadow)",
+  boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
 };
 
 const dashboardSecondaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
-  borderRadius: 14,
+  borderRadius: 18,
   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
   background: "var(--dashboard-panel)",
   color: "var(--dashboard-text)",
@@ -77,7 +78,7 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
   border: "1px solid transparent",
-  borderRadius: 14,
+  borderRadius: 18,
   backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
   color: "#fff7ed",
   display: "inline-flex",
@@ -85,14 +86,14 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
   justifyContent: "center",
   gap: 8,
   textDecoration: "none",
-  boxShadow: "0 12px 24px rgb(255 106 24 / 0.16)",
+  boxShadow: "0 6px 14px rgb(255 106 24 / 0.12)",
   ...typography.button,
 };
 
 const dashboardPillStyle: CSSProperties = {
   minHeight: 38,
   padding: "0 16px",
-  borderRadius: 999,
+  borderRadius: 18,
   border: "1px solid var(--dashboard-border)",
   background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
   color: "var(--dashboard-muted-strong)",
@@ -109,7 +110,7 @@ const baseInputStyle: CSSProperties = {
   minHeight: 48,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 14,
+  borderRadius: 18,
   border: "1px solid var(--dashboard-border)",
   background: dashboardInsetBackground,
   color: "var(--dashboard-text)",
@@ -213,7 +214,7 @@ function Avatar({
         backgroundSize: "cover",
         backgroundPosition: "center",
         color: "#fff7ed",
-        boxShadow: "0 16px 30px rgb(255 106 24 / 0.18)",
+        boxShadow: "0 5px 12px rgb(255 106 24 / 0.14)",
       }}
     >
       {image ? null : (
@@ -239,11 +240,11 @@ function ProfileReadinessRing({
   const ringBackground = `conic-gradient(from 210deg, var(--primary) 0deg, var(--secondary) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) 360deg)`;
 
   return (
-    <div className="relative w-[126px] h-[126px] rounded-full grid"
+    <div className="relative w-31.5 h-31.5 rounded-full grid"
       style={{
         background: ringBackground,
         placeItems: "center",
-        boxShadow: "0 18px 34px rgb(255 106 24 / 0.14)",
+        boxShadow: "0 5px 14px rgb(255 106 24 / 0.12)",
       }}
     >
       <div className="w-24 h-24 rounded-full grid text-center"
@@ -307,9 +308,10 @@ function SoftPill({
           };
 
   return (
-    <span className="min-h-[34px] rounded-full inline-flex items-center justify-center gap-2 type-caption weight-bold"
+    <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
       style={{
         padding: "0 12px",
+        borderRadius: 18,
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: palette.text,
@@ -331,8 +333,9 @@ function StatTile({
   value: string;
 }) {
   return (
-    <div className="grid gap-1.5 p-4 rounded-[18px]"
+    <div className="grid gap-1.5 p-4"
       style={{
+        borderRadius: 18,
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
       }}
@@ -400,9 +403,10 @@ function SectionCard({
   tone?: "default" | "warning";
 }) {
   return (
-    <section className="grid gap-4.5 rounded-[22px]"
+    <section className="grid gap-4.5"
       id={id}
       style={{
+        borderRadius: 18,
         padding: "clamp(20px, 3vw, 26px)",
         border:
           tone === "warning"
@@ -424,9 +428,10 @@ function SectionCard({
               color: tone === "warning" ? "#ff9d74" : "var(--dashboard-accent)",
             }}
           >
-            <span className="w-[34px] h-[34px] rounded-[12px] grid"
+            <span className="w-8.5 h-8.5 grid"
               style={{
                 placeItems: "center",
+                borderRadius: 18,
                 border: "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
                 background:
                   tone === "warning"
@@ -454,7 +459,7 @@ function SectionCard({
             >
               {title}
             </h2>
-            <p className="type-body-sm m-0 max-w-[640px]"
+            <p className="type-body-sm m-0 max-w-160"
               style={{
                 color: "var(--dashboard-muted)",
               }}
@@ -540,7 +545,7 @@ function TextAreaInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <textarea className="min-h-[124px] p-3.5 resize-y"
+    <textarea className="min-h-31 p-3.5 resize-y"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       rows={4}
@@ -617,7 +622,7 @@ function SectionButtons({
             ? "linear-gradient(135deg, var(--primary), var(--secondary))"
             : "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 44%, var(--dashboard-border) 56%), color-mix(in srgb, var(--dashboard-muted) 40%, var(--dashboard-border) 60%))",
           cursor: disabled ? "not-allowed" : "pointer",
-          boxShadow: !disabled ? "0 12px 24px rgb(255 106 24 / 0.16)" : "none",
+          boxShadow: !disabled ? "0 6px 14px rgb(255 106 24 / 0.12)" : "none",
         }}
       >
         <span className="inline-flex items-center gap-2">
@@ -637,9 +642,12 @@ function OverviewRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 pb-2.5"
+    <div className="flex items-center justify-between gap-3"
       style={{
-        borderBottom: "1px solid var(--dashboard-border)",
+        borderRadius: 18,
+        padding: "12px 14px",
+        border: "1px solid var(--dashboard-border)",
+        background: dashboardInsetBackground,
       }}
     >
       <span className="type-caption"
@@ -649,7 +657,7 @@ function OverviewRow({
       >
         {label}
       </span>
-      <span className="type-body-sm text-right max-w-[190px] overflow-hidden"
+      <span className="type-body-sm text-right max-w-47.5 overflow-hidden"
         style={{
           color: "var(--dashboard-text)",
           whiteSpace: "nowrap",
@@ -672,13 +680,17 @@ function ActivityRow({
   return (
     <div className="grid gap-3 items-start"
       style={{
+        borderRadius: 18,
+        padding: "14px 16px",
+        border: "1px solid var(--dashboard-border)",
+        background: dashboardInsetBackground,
         gridTemplateColumns: "auto minmax(0, 1fr)",
       }}
     >
       <span className="w-2.5 h-2.5 rounded-full mt-1.5"
         style={{
           background: "var(--dashboard-accent)",
-          boxShadow: "0 0 0 5px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)",
+          boxShadow: "0 0 0 3px color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
         }}
       />
       <div className="grid gap-1">
@@ -714,8 +726,9 @@ function ConnectedAccountRow({
   onAction: (provider: ProfileProvider) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 flex-wrap rounded-[18px]"
+    <div className="flex items-center justify-between gap-4 flex-wrap"
       style={{
+        borderRadius: 18,
         padding: "16px 18px",
         border: account.connected
           ? "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)"
@@ -724,14 +737,15 @@ function ConnectedAccountRow({
           account.connected
             ? dashboardInsetBackground
             : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
-        boxShadow: "0 12px 24px color-mix(in srgb, var(--dashboard-shadow) 72%, transparent)",
+        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
       }}
     >
       <div className="flex items-center gap-3.5 min-w-0"
       >
-        <span className="w-[42px] h-[42px] rounded-[14px] grid"
+        <span className="w-10.5 h-10.5 grid"
           style={{
             placeItems: "center",
+            borderRadius: 18,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
             color: account.connected ? "var(--dashboard-accent)" : "var(--dashboard-muted-strong)",
@@ -814,8 +828,11 @@ export function ProfilePageContent() {
   ] as const;
 
   const {
+    cacheUserId,
     userId,
+    hasLoadedProfile,
     image,
+    loadedFromCache,
     createdAt,
     requiresReauth,
     linkedProviders,
@@ -841,7 +858,7 @@ export function ProfilePageContent() {
     || personal.email.trim().length > 0
     || createdAt !== null
     || linkedProviders.length > 0;
-  const showInitialLoadingState = loadingProfile && !hasResolvedBackendProfile;
+  const showInitialLoadingState = (!hasLoadedProfile || loadingProfile) && !hasResolvedBackendProfile;
   const personalDirty = JSON.stringify(personal) !== JSON.stringify(savedPersonal);
   const localeDirty = JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
   const accounts = buildConnectedAccounts(linkedProviders);
@@ -899,11 +916,18 @@ export function ProfilePageContent() {
     locationLabel !== "Location not set" ? { icon: MapPin, label: locationLabel } : null,
   ].filter(Boolean) as Array<{ icon: LucideIcon; label: string; tone?: "default" | "accent" | "success" }>;
 
+  const requestedProfileLoadRef = useRef(false);
+
   useEffect(() => {
+    if ((hasLoadedProfile && !loadedFromCache && !requiresReauth) || requestedProfileLoadRef.current) {
+      return;
+    }
+
+    requestedProfileLoadRef.current = true;
     let active = true;
 
     async function loadProfile() {
-      const result = await dispatch(loadCurrentProfile());
+      const result = await dispatch(loadCurrentProfile(cacheUserId));
 
       if (!active) {
         return;
@@ -927,7 +951,7 @@ export function ProfilePageContent() {
     return () => {
       active = false;
     };
-  }, [dispatch]);
+  }, [cacheUserId, dispatch, hasLoadedProfile, loadedFromCache, requiresReauth]);
 
   useEffect(() => {
     if (!feedback) {
@@ -1080,7 +1104,7 @@ export function ProfilePageContent() {
       return;
     }
 
-    const refreshedProfile = await dispatch(loadCurrentProfile());
+    const refreshedProfile = await dispatch(loadCurrentProfile(cacheUserId));
 
     if (!refreshedProfile.ok) {
       setFeedback({
@@ -1156,8 +1180,9 @@ export function ProfilePageContent() {
       }}
     >
       {feedback ? (
-        <div className="rounded-[18px] type-body-sm"
+        <div className="type-body-sm"
           style={{
+            borderRadius: 18,
             padding: "14px 16px",
             border:
               feedback.tone === "error"
@@ -1177,7 +1202,7 @@ export function ProfilePageContent() {
         </div>
       ) : null}
 
-      <article className="grid gap-4.5 rounded-[22px]"
+      <article className="grid gap-4.5"
         style={{
           padding: "clamp(20px, 2.8vw, 24px)",
           ...dashboardGlassCardStyle,
@@ -1194,8 +1219,9 @@ export function ProfilePageContent() {
               <div className="grid gap-4 min-w-0">
                 <div className="flex items-center gap-4 flex-wrap"
                 >
-                  <div className="w-[88px] h-[88px] rounded-[24px]"
+                  <div className="w-22 h-22"
                     style={{
+                      borderRadius: 18,
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
                     }}
@@ -1230,7 +1256,7 @@ export function ProfilePageContent() {
                     <LoadingBlock width="100%" height={14} />
                     <LoadingBlock width="76%" height={14} />
                   </div>
-                  <div className="w-[126px] h-[126px] rounded-full"
+                  <div className="w-31.5 h-31.5 rounded-full"
                     style={{
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
@@ -1268,15 +1294,7 @@ export function ProfilePageContent() {
                 >
                   <div className="grid gap-3 justify-items-center"
                   >
-                    <div className="grid w-[88px] h-[88px] rounded-[24px] overflow-hidden"
-                      style={{
-                        placeItems: "center",
-                        border: "1px solid color-mix(in srgb, var(--dashboard-accent) 16%, var(--dashboard-border) 84%)",
-                        background: dashboardInsetBackground,
-                      }}
-                    >
-                      <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
-                    </div>
+                    <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
                     <input className="hidden"
                       ref={avatarInputRef}
                       type="file"
@@ -1289,7 +1307,7 @@ export function ProfilePageContent() {
                     />
                   </div>
 
-                  <div className="grid gap-2.5 min-w-0 max-w-[560px]">
+                  <div className="grid gap-2.5 min-w-0 max-w-140">
                     <div className="grid gap-1.5">
                       <span className="type-caption uppercase"
                         style={{
@@ -1309,7 +1327,7 @@ export function ProfilePageContent() {
                       >
                         {personal.displayName || "Profile not set"}
                       </h2>
-                      <p className="type-body-sm m-0 max-w-[560px]"
+                      <p className="type-body-sm m-0 max-w-140"
                         style={{
                           color: "var(--dashboard-muted-strong)",
                         }}
@@ -1339,7 +1357,7 @@ export function ProfilePageContent() {
 
                 <div className="flex items-center gap-2 flex-wrap"
                 >
-                  <button className="min-h-[38px] rounded-[12px]"
+                  <button className="min-h-9.5"
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={uploadingAvatar || deletingAvatar}
@@ -1352,7 +1370,7 @@ export function ProfilePageContent() {
                     {uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
                   </button>
                   {image ? (
-                    <button className="min-h-[38px] rounded-[12px]"
+                    <button className="min-h-9.5"
                       type="button"
                       onClick={() => void handleDeleteAvatar()}
                       disabled={uploadingAvatar || deletingAvatar}
@@ -1368,7 +1386,7 @@ export function ProfilePageContent() {
                       {deletingAvatar ? "Removing..." : "Remove"}
                     </button>
                   ) : null}
-                  <span className="min-h-[38px] rounded-[12px]"
+                  <span className="min-h-9.5"
                     style={{
                       ...dashboardPillStyle,
                       padding: "0 14px",
@@ -1385,7 +1403,7 @@ export function ProfilePageContent() {
               >
                 <div className="flex items-center justify-between gap-3.5 flex-wrap"
                 >
-                  <div className="grid gap-1.5 max-w-[260px]">
+                  <div className="grid gap-1.5 max-w-65">
                     <span className="type-caption uppercase"
                       style={{
                         color: "var(--dashboard-muted)",
@@ -1425,7 +1443,7 @@ export function ProfilePageContent() {
                       style={{
                         width: `${profileStrength}%`,
                         background: "linear-gradient(90deg, var(--primary), var(--secondary))",
-                        boxShadow: "0 10px 20px rgb(255 106 24 / 0.22)",
+                        boxShadow: "0 3px 8px rgb(255 106 24 / 0.14)",
                       }}
                     />
                   </div>
@@ -1485,7 +1503,7 @@ export function ProfilePageContent() {
             gap: "clamp(18px, 2.5vw, 24px)",
           }}
         >
-          <div className="rounded-[22px]"
+          <div
             style={{
               padding: "clamp(20px, 2.8vw, 24px)",
               ...dashboardGlassCardStyle,
@@ -1668,7 +1686,7 @@ export function ProfilePageContent() {
             >
               <div className="flex items-center justify-between gap-4 flex-wrap"
               >
-                <div className="grid gap-1.5 max-w-[560px]">
+                <div className="grid gap-1.5 max-w-140">
                   <p className="type-body-strong m-0"
                     style={{
                       color: "var(--dashboard-text)",
@@ -1687,12 +1705,13 @@ export function ProfilePageContent() {
 
                 <div className="flex items-center gap-2.5 flex-wrap"
                 >
-                  <button className="min-h-10 rounded-[14px] type-button"
+                  <button className="min-h-10 type-button"
                     type="button"
                     onClick={handleDeleteAccount}
                     disabled={deletingAccount || activeProviderAction !== null}
                     style={{
                       padding: "0 15px",
+                      borderRadius: 18,
                       border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
                       color: deletingAccount ? "var(--dashboard-muted)" : "#ffb28d",
@@ -1711,7 +1730,7 @@ export function ProfilePageContent() {
             </SectionCard>
           </div>
 
-          <aside className="min-w-[min(100%,300px)] grid self-start sticky top-[92px]"
+          <aside className="min-w-[min(100%,300px)] grid self-start sticky top-23"
             style={{
               flex: "0 1 320px",
               gap: "clamp(18px, 2.4vw, 22px)",
@@ -1784,7 +1803,7 @@ export function ProfilePageContent() {
       )}
 
       {deleteDialogOpen ? (
-        <div className="fixed inset-0 z-[120] grid p-5"
+        <div className="fixed inset-0 z-120 grid p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-delete-dialog-title"
@@ -1794,7 +1813,7 @@ export function ProfilePageContent() {
             backdropFilter: "blur(8px)",
           }}
         >
-          <div className="w-[min(100%,460px)] grid gap-4 rounded-[24px]"
+          <div className="w-[min(100%,460px)] grid gap-4"
             style={{
               padding: "22px 22px 20px",
               ...dashboardGlassCardStyle,
@@ -1828,8 +1847,9 @@ export function ProfilePageContent() {
             </div>
 
             {deleteDialogError ? (
-              <div className="rounded-[16px] type-body-sm"
+              <div className="type-body-sm"
                 style={{
+                  borderRadius: 18,
                   padding: "12px 14px",
                   border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
@@ -1877,3 +1897,4 @@ export function ProfilePageContent() {
     </section>
   );
 }
+

@@ -22,9 +22,12 @@ import {
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { authClient, signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
   resetAuthUiState,
   setAuthUiErrorBanner,
@@ -32,6 +35,11 @@ import {
   setAuthUiPostLoginSyncStatus,
   setAuthUiRedirectTo,
 } from "@/store/slices/auth-ui-slice";
+import {
+  loadCurrentProfile,
+  hydrateProfileFromCache,
+  resetProfileState,
+} from "@/store/slices/profile-slice";
 import { useTheme } from "@/hooks/useTheme";
 import {
   brandColors,
@@ -87,6 +95,14 @@ export function Navbar() {
   const { locale, messages, navigation, toggleLocale } = useSiteI18n();
   const { theme, toggleTheme } = useTheme();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const {
+    cacheUserId: cachedProfileUserId,
+    hasLoadedProfile,
+    image: savedProfileImage,
+    loadedFromCache,
+    loadingProfile,
+    personal: savedProfilePersonal,
+  } = useAppSelector(selectProfileState);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 18);
@@ -131,6 +147,41 @@ export function Navbar() {
     router.prefetch("/profile");
     router.prefetch("/settings");
   }, [router, session?.user?.id]);
+
+  useEffect(() => {
+    const sessionUserId = session?.user?.id?.trim();
+
+    if (!sessionUserId || loadingProfile) {
+      return;
+    }
+
+    if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
+      const cachedProfile = readCachedProfileSnapshot(sessionUserId);
+
+      if (cachedProfile) {
+        dispatch(
+          hydrateProfileFromCache({
+            cacheUserId: sessionUserId,
+            snapshot: cachedProfile,
+          }),
+        );
+        return;
+      }
+    }
+
+    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
+      return;
+    }
+
+    void dispatch(loadCurrentProfile(sessionUserId));
+  }, [
+    cachedProfileUserId,
+    dispatch,
+    hasLoadedProfile,
+    loadedFromCache,
+    loadingProfile,
+    session?.user?.id,
+  ]);
 
   useEffect(() => {
     if (!profileMenuOpen) {
@@ -233,9 +284,26 @@ export function Navbar() {
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
     : `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
   const profileMenuWidth = useCompactNavbar ? 272 : 296;
-  const profileDisplayName = session?.user.name || session?.user.email?.split("@")[0] || "A8S User";
-  const profileEmail = session?.user.email || "Signed in with Keycloak";
-  const profileImage = session?.user.image || null;
+  const sessionProfileDisplayName = session?.user.name || session?.user.email?.split("@")[0] || "A8S User";
+  const savedProfileFullName = [
+    savedProfilePersonal.firstName,
+    savedProfilePersonal.lastName,
+  ]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join(" ");
+  const canUseSavedProfile = isAuthenticated && hasLoadedProfile;
+  const profileDisplayName = canUseSavedProfile
+    ? savedProfilePersonal.displayName.trim()
+      || savedProfileFullName
+      || sessionProfileDisplayName
+    : sessionProfileDisplayName;
+  const profileEmail = canUseSavedProfile
+    ? savedProfilePersonal.email.trim() || session?.user.email || "Signed in with Keycloak"
+    : session?.user.email || "Signed in with Keycloak";
+  const profileImage = canUseSavedProfile
+    ? savedProfileImage || session?.user.image || null
+    : session?.user.image || null;
   const profileInitials = getUserInitials(profileDisplayName) || "A8";
   const profileChipBackground = isLightTheme
     ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surface", 0.94)} 52%, ${withBrandOpacity("secondary", 0.08)} 100%)`
@@ -361,6 +429,7 @@ export function Navbar() {
     startAuthTransition(async () => {
       setMobileMenuOpen(false);
       dispatch(resetAuthUiState());
+      dispatch(resetProfileState());
       dispatch(setAuthUiPostLoginSyncStatus("idle"));
       dispatch(setAuthUiFlowStatus("signing-out"));
       await signOutCompletely("/home");
@@ -509,7 +578,7 @@ export function Navbar() {
                   closeMenu();
                 }}
               >
-                <span className="absolute bottom-[5px] rounded-full bg-brand-gradient"
+                <span className="absolute bottom-1.25 rounded-full bg-brand-gradient"
                   aria-hidden="true"
                   style={{
                     left: "50%",
@@ -526,7 +595,7 @@ export function Navbar() {
                       "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
                   }}
                 />
-                <span className="relative z-[1] inline-flex items-center gap-1.5"
+                <span className="relative z-1 inline-flex items-center gap-1.5"
                   style={{
                     letterSpacing: isActive ? "-0.02em" : "0em",
                     transition: "letter-spacing 0.26s ease",
@@ -552,7 +621,7 @@ export function Navbar() {
                 }}
               />
 
-              <div className="absolute left-0 min-w-[620px] w-[620px] p-2 z-[24] overflow-hidden isolate"
+              <div className="absolute left-0 min-w-155 w-155 p-2 z-24 overflow-hidden isolate"
                 style={{
                   top: "calc(100% + 10px)",
                   transform: isOpen
@@ -604,16 +673,27 @@ export function Navbar() {
                         : Rocket;
 
                     const isTopRow = childIndex < 2;
+                    const isBottomRow = childIndex >= 2;
+                    const isLeftColumn = childIndex % 2 === 0;
                     const childIsActive = matchesHref(child.href);
+                    const outerItemRadius = "20px";
+                    const innerItemRadius = "12px";
+                    const childBorderRadius = [
+                      isTopRow && isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isTopRow && !isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isBottomRow && !isLeftColumn ? outerItemRadius : innerItemRadius,
+                      isBottomRow && isLeftColumn ? outerItemRadius : innerItemRadius,
+                    ].join(" ");
 
                     return (
-                      <Link className="grid items-start gap-4.5 min-h-[112px] no-underline"
+                      <Link className="grid items-start gap-4.5 min-h-28 no-underline"
                         key={child.label}
                         href={child.href}
                         onClick={() => syncHashFromHref(child.href)}
                         style={{
                           gridTemplateColumns: "72px minmax(0, 1fr)",
                           padding: "16px 18px 18px",
+                          borderRadius: childBorderRadius,
                           borderBottom: isTopRow
                             ? `1px solid ${withThemeOpacity("text", 0.08)}`
                             : "1px solid transparent",
@@ -625,6 +705,7 @@ export function Navbar() {
                           boxShadow: childIsActive
                             ? `inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
                             : "none",
+                          overflow: "hidden",
                         }}
                         onMouseEnter={(event) => {
                           event.currentTarget.style.transform =
@@ -658,8 +739,8 @@ export function Navbar() {
                           <span className="inline-flex items-center gap-2 flex-wrap type-body weight-semibold mb-2.5"
                             style={{
                               color: childIsActive ? themeColors.text : brandColors.primary,
-                              fontSize: 13,
-                              lineHeight: 1.15,
+                              fontSize: 15,
+                              lineHeight: 1.18,
                             }}
                           >
                             <LocalizedText text={child.label} />
@@ -678,7 +759,7 @@ export function Navbar() {
                               </span>
                             ) : null}
                           </span>
-                          <span className="block type-body max-w-[240px]"
+                          <span className="block type-body max-w-60"
                             style={{
                               color: navMutedTextColor,
                               fontSize: 14,
@@ -722,7 +803,7 @@ export function Navbar() {
               );
             }}
           >
-            <span className="absolute bottom-[5px] rounded-full bg-brand-gradient"
+            <span className="absolute bottom-1.25 rounded-full bg-brand-gradient"
               aria-hidden="true"
               style={{
                 left: "50%",
@@ -739,7 +820,7 @@ export function Navbar() {
                   "opacity 0.24s ease, transform 0.42s cubic-bezier(.19, 1, .22, 1)",
               }}
             />
-            <span className="relative z-[1]"
+            <span className="relative z-1"
               style={{
                 letterSpacing: isActive ? "-0.02em" : "0em",
                 transition: "letter-spacing 0.26s ease",
@@ -757,7 +838,7 @@ export function Navbar() {
     <div className="relative"
       ref={profileMenuRef}
     >
-      <button className="w-[42px] h-[42px] p-0 rounded-full inline-flex items-center justify-center"
+      <button className="w-10.5 h-10.5 p-0 rounded-full inline-flex items-center justify-center"
         type="button"
         aria-haspopup="menu"
         aria-expanded={profileMenuOpen}
@@ -798,7 +879,7 @@ export function Navbar() {
             : `0 10px 24px ${withThemeOpacity("shadow", 0.16)}, inset 0 1px 0 rgb(255 255 255 / 0.06)`;
         }}
       >
-        <span className="w-[34px] h-[34px] rounded-full grid overflow-hidden type-caption weight-bold uppercase"
+        <span className="w-8.5 h-8.5 rounded-full grid overflow-hidden type-caption weight-bold uppercase"
           style={{
             placeItems: "center",
             flexShrink: 0,
@@ -815,7 +896,7 @@ export function Navbar() {
         </span>
       </button>
 
-      <div className="absolute right-0 p-2 z-[30] overflow-hidden isolate"
+      <div className="absolute right-0 p-2 z-30 overflow-hidden isolate"
         style={{
           top: "calc(100% + 12px)",
           width: profileMenuWidth,
@@ -871,7 +952,7 @@ export function Navbar() {
             >
               {profileImage ? null : profileInitials}
             </span>
-            <div className="min-w-0 grid gap-[3px]">
+            <div className="min-w-0 grid gap-0.75">
               <p className="type-body-strong m-0 overflow-hidden"
                 style={{
                   color: isLightTheme ? themeColors.text : "#ffffff",
@@ -1038,7 +1119,7 @@ export function Navbar() {
                     style={{
                       ...baseMobilePanelButtonStyle,
                       padding: "10px 12px",
-                      fontSize: 13,
+                      fontSize: 14,
                       background: matchesHref(child.href)
                         ? navHoverBackgroundStrong
                         : withThemeOpacity("surface", 0.12),
@@ -1119,7 +1200,7 @@ export function Navbar() {
               gridTemplateColumns: "auto minmax(0, 1fr)",
             }}
           >
-            <span className="w-[42px] h-[42px] rounded-full grid overflow-hidden type-body-strong weight-bold uppercase"
+            <span className="w-10.5 h-10.5 rounded-full grid overflow-hidden type-body-strong weight-bold uppercase"
               style={{
                 placeItems: "center",
                 backgroundImage: profileImage
@@ -1263,7 +1344,7 @@ export function Navbar() {
   );
 
   return (
-    <nav className="fixed z-[200]"
+    <nav className="fixed z-200"
       style={{
         top: scrolled ? 0 : 18,
         left: "50%",

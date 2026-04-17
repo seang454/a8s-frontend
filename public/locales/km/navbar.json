@@ -1,0 +1,34 @@
+{
+  "signIn": "Sign in",
+  "getStarted": "Get Started",
+  "project": "Dashboard",
+  "profile": "Profile",
+  "settings": "Settings",
+  "signOut": "Sign out",
+  "allFeatures": "មុខងារទាំងអស់",
+  "openMenu": "បើក navigation menu",
+  "closeMenu": "បិទ navigation menu",
+  "navigation": {
+    "docs": "ឯកសារ",
+    "features": "មុខងារ",
+    "about": "អំពីយើង",
+    "contact": "ទំនាក់ទំនង",
+    "deployment": {
+      "label": "Deployment",
+      "description": "មើលបញ្ជី និងស្វែងរក/filter រាល់ deployments ដែលកំពុងដំណើរការ រួមទាំងការ deploy ដែលបរាជ័យ។"
+    },
+    "monitoring": {
+      "label": "Monitoring",
+      "description": "មើលការប្រើប្រាស់ project និងបង្ហាញ alerts។"
+    },
+    "cli": {
+      "label": "CLI",
+      "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI។",
+      "badge": "Coming Soon"
+    },
+    "artifactRegistry": {
+      "label": "Artifact Registry",
+      "description": "រាល់ការ build នឹង push versioned Docker image ទៅកាន់ goHarbor។"
+    }
+  }
+}

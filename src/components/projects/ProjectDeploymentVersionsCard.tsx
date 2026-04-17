@@ -13,7 +13,7 @@ export function ProjectDeploymentVersionsCard({
   productionDeployment: ProjectDeployment;
 }) {
   return (
-    <article className="grid gap-3.5 p-4.5 rounded-[20px]"
+    <article className="grid gap-3.5 p-4.5 rounded-5"
       id="deployment-versions"
       style={{
         border: "1px solid var(--dashboard-border)",
@@ -45,7 +45,7 @@ export function ProjectDeploymentVersionsCard({
           >
             {projectHistory.length} versions
           </span>
-          <Link className="min-h-[34px] rounded-[10px] no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
+          <Link className="min-h-8.5 rounded-2.5 no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
             href={`/project/${project.id}/deployments`}
             style={{
               padding: "0 12px",

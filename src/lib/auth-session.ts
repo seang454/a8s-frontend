@@ -21,25 +21,44 @@ export function createAccountRecoveryRedirectPath(redirectTo = "/dashboard") {
 }
 
 export async function getServerSession() {
-  return getAuth().api.getSession({
-    headers: await headers(),
-  });
+  try {
+    return await getAuth().api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("Failed to resolve server auth session", error);
+    return null;
+  }
 }
 
 async function resolveAccountLifecycleFromHeaders(
   requestHeaders: Headers,
   userId?: string | null,
 ) {
-  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-    requestHeaders,
-    userId,
-  );
+  let keycloakAccessToken = "";
+
+  try {
+    keycloakAccessToken = await resolveFreshKeycloakBearerToken(
+      requestHeaders,
+      userId,
+    );
+  } catch (error) {
+    console.error("Failed to resolve Keycloak bearer token for account lifecycle", error);
+    return null;
+  }
 
   if (!keycloakAccessToken) {
     return null;
   }
 
-  const backendResult = await callBackendProfileAccountStatus(keycloakAccessToken);
+  let backendResult;
+
+  try {
+    backendResult = await callBackendProfileAccountStatus(keycloakAccessToken);
+  } catch (error) {
+    console.error("Failed to load backend account lifecycle", error);
+    return null;
+  }
 
   if (!backendResult.response.ok || !backendResult.payload) {
     return null;
@@ -66,9 +85,7 @@ async function resolveAccountLifecycleFromHeaders(
 
 export async function getServerAccountLifecycle() {
   const requestHeaders = new Headers(await headers());
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
+  const session = await getServerSession();
 
   if (!session?.user?.id) {
     return null;
@@ -87,9 +104,7 @@ export async function requireSession(
   },
 ) {
   const requestHeaders = new Headers(await headers());
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
+  const session = await getServerSession();
 
   if (!session) {
     redirect(createSignInRedirectPath(redirectTo));
@@ -111,9 +126,7 @@ export async function requireSession(
 
 export async function requireDeactivatedSession(redirectTo = "/dashboard") {
   const requestHeaders = new Headers(await headers());
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
+  const session = await getServerSession();
 
   if (!session) {
     redirect(createSignInRedirectPath(createAccountRecoveryRedirectPath(redirectTo)));

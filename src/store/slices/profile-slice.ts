@@ -5,6 +5,7 @@ import {
   updateCurrentProfile,
   uploadCurrentAvatar,
 } from "@/lib/profile-client";
+import { writeCachedProfileSnapshot } from "@/lib/profile-cache";
 import type { AppDispatch } from "@/store";
 import type {
   ProfileAvatarResponse,
@@ -17,6 +18,7 @@ import type {
 type ProfileSaveTarget = "personal" | "locale";
 
 type ProfileState = {
+  cacheUserId: string | null;
   userId: string;
   image: string | null;
   avatarVersion: string | null;
@@ -29,6 +31,7 @@ type ProfileState = {
   locale: ProfileLocaleState;
   loadingProfile: boolean;
   hasLoadedProfile: boolean;
+  loadedFromCache: boolean;
   savingPersonal: boolean;
   savingLocale: boolean;
   uploadingAvatar: boolean;
@@ -98,6 +101,7 @@ function createInitialProfileState(): ProfileState {
   const snapshot = createEmptyProfileSnapshot();
 
   return {
+    cacheUserId: null,
     userId: snapshot.userId,
     image: snapshot.image,
     avatarVersion: snapshot.avatarVersion,
@@ -108,8 +112,9 @@ function createInitialProfileState(): ProfileState {
     personal: clonePersonalState(snapshot.personal),
     savedLocale: cloneLocaleState(snapshot.locale),
     locale: cloneLocaleState(snapshot.locale),
-    loadingProfile: true,
+    loadingProfile: false,
     hasLoadedProfile: false,
+    loadedFromCache: false,
     savingPersonal: false,
     savingLocale: false,
     uploadingAvatar: false,
@@ -117,7 +122,25 @@ function createInitialProfileState(): ProfileState {
   };
 }
 
-function applyProfileSnapshot(state: ProfileState, snapshot: ProfileSnapshot) {
+function resolveProfileCacheUserId(
+  cacheUserId: string | null | undefined,
+  fallbackUserId: string,
+) {
+  return cacheUserId?.trim() || fallbackUserId.trim() || null;
+}
+
+function applyProfileSnapshot(
+  state: ProfileState,
+  snapshot: ProfileSnapshot,
+  options?: {
+    cacheUserId?: string | null;
+    loadedFromCache?: boolean;
+  },
+) {
+  state.cacheUserId = resolveProfileCacheUserId(
+    options?.cacheUserId,
+    snapshot.userId,
+  );
   state.userId = snapshot.userId;
   state.image = snapshot.image;
   state.avatarVersion = snapshot.avatarVersion;
@@ -129,6 +152,20 @@ function applyProfileSnapshot(state: ProfileState, snapshot: ProfileSnapshot) {
   state.savedLocale = cloneLocaleState(snapshot.locale);
   state.locale = cloneLocaleState(snapshot.locale);
   state.hasLoadedProfile = true;
+  state.loadedFromCache = options?.loadedFromCache ?? false;
+}
+
+function createProfileSnapshotFromState(state: ProfileState): ProfileSnapshot {
+  return {
+    userId: state.userId,
+    image: state.image,
+    avatarVersion: state.avatarVersion,
+    createdAt: state.createdAt,
+    requiresReauth: state.requiresReauth,
+    linkedProviders: [...state.linkedProviders],
+    personal: clonePersonalState(state.savedPersonal),
+    locale: cloneLocaleState(state.savedLocale),
+  };
 }
 
 const initialState = createInitialProfileState();
@@ -140,13 +177,35 @@ const profileSlice = createSlice({
     profileLoadStarted(state) {
       state.loadingProfile = true;
     },
-    profileLoadSucceeded(state, action: PayloadAction<ProfileSnapshot>) {
-      applyProfileSnapshot(state, action.payload);
+    hydrateProfileFromCache(
+      state,
+      action: PayloadAction<{
+        cacheUserId: string;
+        snapshot: ProfileSnapshot;
+      }>,
+    ) {
+      applyProfileSnapshot(state, action.payload.snapshot, {
+        cacheUserId: action.payload.cacheUserId,
+        loadedFromCache: true,
+      });
+      state.loadingProfile = false;
+    },
+    profileLoadSucceeded(
+      state,
+      action: PayloadAction<{
+        cacheUserId?: string | null;
+        snapshot: ProfileSnapshot;
+      }>,
+    ) {
+      applyProfileSnapshot(state, action.payload.snapshot, {
+        cacheUserId: action.payload.cacheUserId,
+      });
       state.loadingProfile = false;
     },
     profileLoadFailed(state) {
       state.loadingProfile = false;
       state.hasLoadedProfile = true;
+      state.loadedFromCache = false;
     },
     setProfilePersonalField(
       state,
@@ -184,10 +243,13 @@ const profileSlice = createSlice({
       state,
       action: PayloadAction<{
         target: ProfileSaveTarget;
+        cacheUserId?: string | null;
         snapshot: ProfileSnapshot;
       }>,
     ) {
-      applyProfileSnapshot(state, action.payload.snapshot);
+      applyProfileSnapshot(state, action.payload.snapshot, {
+        cacheUserId: action.payload.cacheUserId,
+      });
 
       if (action.payload.target === "personal") {
         state.savingPersonal = false;
@@ -250,6 +312,7 @@ export const {
   profileSaveFailed,
   profileSaveStarted,
   profileSaveSucceeded,
+  hydrateProfileFromCache,
   resetProfileState,
   setProfileLocaleField,
   setProfilePersonalField,
@@ -257,8 +320,18 @@ export const {
 
 export const profileReducer = profileSlice.reducer;
 
-export function loadCurrentProfile() {
-  return async (dispatch: AppDispatch): Promise<ProfileThunkResult<ProfileSnapshot>> => {
+export function loadCurrentProfile(cacheUserId?: string | null) {
+  return async (
+    dispatch: AppDispatch,
+    getState: ProfileThunkGetState,
+  ): Promise<ProfileThunkResult<ProfileSnapshot>> => {
+    if (getState().profile.loadingProfile) {
+      return {
+        ok: false,
+        message: null,
+      };
+    }
+
     dispatch(profileLoadStarted());
 
     const result = await fetchCurrentProfile();
@@ -271,7 +344,19 @@ export function loadCurrentProfile() {
       };
     }
 
-    dispatch(profileLoadSucceeded(result.data));
+    const resolvedCacheUserId = resolveProfileCacheUserId(
+      cacheUserId,
+      result.data.userId,
+    );
+
+    dispatch(
+      profileLoadSucceeded({
+        cacheUserId: resolvedCacheUserId,
+        snapshot: result.data,
+      }),
+    );
+
+    writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
 
     return {
       ok: true,
@@ -288,7 +373,7 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
   ): Promise<ProfileThunkResult<ProfileSnapshot>> => {
     dispatch(profileSaveStarted(target));
 
-    const { personal, locale } = getState().profile;
+    const { cacheUserId, personal, locale, userId } = getState().profile;
     const result = await updateCurrentProfile(personal, locale);
 
     if (!result.ok || !result.data) {
@@ -299,12 +384,17 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
       };
     }
 
+    const resolvedCacheUserId = resolveProfileCacheUserId(cacheUserId, userId);
+
     dispatch(
       profileSaveSucceeded({
+        cacheUserId: resolvedCacheUserId,
         target,
         snapshot: result.data,
       }),
     );
+
+    writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
 
     return {
       ok: true,
@@ -317,6 +407,7 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
 export function uploadProfileAvatar(file: File) {
   return async (
     dispatch: AppDispatch,
+    getState: ProfileThunkGetState,
   ): Promise<ProfileThunkResult<ProfileAvatarResponse>> => {
     dispatch(profileAvatarUploadStarted());
 
@@ -331,6 +422,11 @@ export function uploadProfileAvatar(file: File) {
     }
 
     dispatch(profileAvatarUploadSucceeded(result.data));
+    const updatedProfile = getState().profile;
+    writeCachedProfileSnapshot(
+      updatedProfile.cacheUserId,
+      createProfileSnapshotFromState(updatedProfile),
+    );
 
     return {
       ok: true,
@@ -341,7 +437,10 @@ export function uploadProfileAvatar(file: File) {
 }
 
 export function deleteProfileAvatar() {
-  return async (dispatch: AppDispatch): Promise<ProfileThunkResult<null>> => {
+  return async (
+    dispatch: AppDispatch,
+    getState: ProfileThunkGetState,
+  ): Promise<ProfileThunkResult<null>> => {
     dispatch(profileAvatarDeleteStarted());
 
     const result = await deleteCurrentAvatar();
@@ -355,6 +454,11 @@ export function deleteProfileAvatar() {
     }
 
     dispatch(profileAvatarDeleteSucceeded());
+    const updatedProfile = getState().profile;
+    writeCachedProfileSnapshot(
+      updatedProfile.cacheUserId,
+      createProfileSnapshotFromState(updatedProfile),
+    );
 
     return {
       ok: true,

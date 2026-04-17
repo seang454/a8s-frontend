@@ -767,7 +767,7 @@ export function MicroserviceCanvasPageContent() {
   if (availableServices.length === 0) {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
-        <div className="grid max-w-2xl gap-5 rounded-[30px] border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
+        <div className="grid max-w-2xl gap-5 rounded-7.5 border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
           <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-3xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
             <ScanLine size={30} />
           </span>
@@ -868,7 +868,7 @@ export function MicroserviceCanvasPageContent() {
           {hasSelection ? (
             <div className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-90 xl:block">
               <CanvasInspector
-                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-[28px] border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-7 border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 nodes={nodes}
                 onClose={clearSelection}
                 onAddEnv={handleAddEnv}
@@ -909,7 +909,7 @@ export function MicroserviceCanvasPageContent() {
             onDragOver={handleCanvasDragOver}
           >
             <div
-              className={`pointer-events-none absolute inset-4 z-10 rounded-[30px] border-2 border-dashed transition-all duration-200 ${
+              className={`pointer-events-none absolute inset-4 z-10 rounded-7.5 border-2 border-dashed transition-all duration-200 ${
                 isCanvasDropActive
                   ? "border-[color-mix(in_srgb,var(--dashboard-accent)_44%,var(--dashboard-border)_56%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_18%,transparent)] opacity-100 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--dashboard-accent)_14%,transparent)]"
                   : "border-transparent bg-transparent opacity-0"
@@ -966,7 +966,7 @@ export function MicroserviceCanvasPageContent() {
                 <MiniMap
                   pannable
                   zoomable
-                  className="bottom-20! right-3! h-36! w-56! rounded-[20px]! border! border-(--dashboard-border)! bg-[color-mix(in_srgb,var(--dashboard-panel)_94%,white_6%)]! shadow-[0_18px_32px_var(--dashboard-shadow)]!"
+                  className="bottom-20! right-3! h-36! w-56! rounded-5! border! border-(--dashboard-border)! bg-[color-mix(in_srgb,var(--dashboard-panel)_94%,white_6%)]! shadow-[0_18px_32px_var(--dashboard-shadow)]!"
                   maskColor="color-mix(in srgb, var(--dashboard-panel-soft) 30%, transparent)"
                   nodeBorderRadius={18}
                   nodeColor="var(--dashboard-accent)"
@@ -977,7 +977,7 @@ export function MicroserviceCanvasPageContent() {
 
           {deployMessage ? (
             <div
-              className={`absolute left-3 top-28 z-20 max-w-[min(24rem,calc(100%-24px))] rounded-[18px] border px-4 py-3 text-[14px] leading-6 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur ${
+              className={`absolute left-3 top-28 z-20 max-w-[min(24rem,calc(100%-24px))] rounded-4.5 border px-4 py-3 text-[14px] leading-6 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur ${
                 deployStatus === "error"
                   ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                   : "border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-text)"
@@ -992,7 +992,7 @@ export function MicroserviceCanvasPageContent() {
           ) : null}
 
           {deployResponse ? (
-            <div className="absolute bottom-20 left-3 z-20 grid w-[min(24rem,calc(100%-24px))] gap-3 rounded-[22px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur">
+            <div className="absolute bottom-20 left-3 z-20 grid w-[min(24rem,calc(100%-24px))] gap-3 rounded-5.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur">
               <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
                 Deployment Response
               </span>

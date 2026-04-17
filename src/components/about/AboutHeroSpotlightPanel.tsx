@@ -156,7 +156,7 @@ export function AboutHeroSpotlightPanel({
       />
       <div
         aria-hidden="true"
-        className="about-editorial-spotlight-line absolute left-[18px] right-[18px] top-0 h-0.5 opacity-[0.9]"
+        className="about-editorial-spotlight-line absolute left-4.5 right-4.5 top-0 h-0.5 opacity-90"
         style={{
           background: `linear-gradient(90deg, transparent 0%, ${person.accent} 18%, ${brandColors.primary} 52%, ${person.accent} 82%, transparent 100%)`,
         }}
@@ -189,7 +189,7 @@ export function AboutHeroSpotlightPanel({
 
       <button
         type="button"
-        className="about-editorial-close absolute z-[2] rounded-full inline-flex items-center justify-center cursor-pointer"
+        className="about-editorial-close absolute z-2 rounded-full inline-flex items-center justify-center cursor-pointer"
         aria-label={about.ui.closeMemberSpotlightLabel}
         onClick={onClose}
         style={{
@@ -207,7 +207,7 @@ export function AboutHeroSpotlightPanel({
         <X size={isMobile ? 14 : 15} strokeWidth={2.2} />
       </button>
 
-      <div className="relative z-[1] grid items-stretch"
+      <div className="relative z-1 grid items-stretch"
         style={{
           gridTemplateColumns: isMobile
             ? "1fr"
@@ -227,7 +227,7 @@ export function AboutHeroSpotlightPanel({
             margin: isMobile ? "0 auto" : 0,
           }}
         >
-          <div className="absolute inset-0 z-[1] pointer-events-none"
+          <div className="absolute inset-0 z-1 pointer-events-none"
             aria-hidden="true"
             style={{
               background: `linear-gradient(180deg, transparent 12%, ${withBrandOpacity("primary", 0.04)} 100%)`,
@@ -257,7 +257,7 @@ export function AboutHeroSpotlightPanel({
               <span lang="en">{getAboutHeroInitials(person.name)}</span>
             </div>
           )}
-          <div className="absolute left-[10px] right-[10px] bottom-[10px] z-[2] flex items-center justify-between gap-2"
+          <div className="absolute left-2.5 right-2.5 bottom-2.5 z-2 flex items-center justify-between gap-2"
             >
               <span className="rounded-full type-caption weight-semibold uppercase"
                 style={{
@@ -329,7 +329,7 @@ export function AboutHeroSpotlightPanel({
             <LocalizedText text={person.role} />
           </div>
 
-          <p className="max-w-[580px] text-muted type-body"
+          <p className="max-w-145 text-muted type-body"
             style={{
               margin: "14px 0 0",
               fontSize: isMobile ? 14 : 15,
@@ -355,7 +355,7 @@ export function AboutHeroSpotlightPanel({
           >
             {mascotCard}
             {detailItems.map((item) => (
-              <div className="min-h-[74px] flex flex-col justify-between"
+              <div className="min-h-18.5 flex flex-col justify-between"
                 key={item.label}
                 style={{
                   padding: "12px 14px",

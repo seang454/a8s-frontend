@@ -7,6 +7,7 @@ import {
   resolveLinkedGitProvidersForSession,
   upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
+import { buildAppUrl, isSameAppOrigin } from "@/lib/app-url";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitConnectRequiredMessage,
@@ -175,14 +176,13 @@ function cleanRedirectUrl(value: string) {
 }
 
 function resolveProviderLinkReturnPath(request: Request) {
-  const requestUrl = new URL(request.url);
   const referer = request.headers.get("referer");
 
   if (referer) {
     try {
       const refererUrl = new URL(referer);
 
-      if (refererUrl.origin === requestUrl.origin) {
+      if (isSameAppOrigin(request, refererUrl)) {
         const cleanedRefererUrl = new URL(cleanRedirectUrl(refererUrl.toString()));
         return `${cleanedRefererUrl.pathname}${cleanedRefererUrl.search}`;
       }
@@ -198,7 +198,7 @@ function buildProviderLinkSyncUrl(
   request: Request,
   provider: SupportedGitProvider,
 ) {
-  const url = new URL("/api/auth/provider-link-sync", request.url);
+  const url = buildAppUrl("/api/auth/provider-link-sync", request);
   url.searchParams.set("provider", provider);
   url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request));
   return url.toString();

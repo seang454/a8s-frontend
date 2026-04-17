@@ -37,7 +37,7 @@ export function Steps() {
         padding: sectionPadding,
       }}
     >
-      <div className="absolute top-[76px] right-[52px] rounded-full pointer-events-none"
+      <div className="absolute top-19 right-13 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           width: isMobile ? 180 : 260,
@@ -46,7 +46,7 @@ export function Steps() {
           filter: "blur(12px)",
         }}
       />
-      <p className="text-primary type-eyebrow text-center relative z-[1]"
+      <p className="text-primary type-eyebrow text-center relative z-1"
         style={{
           margin: "0 auto 10px",
           maxWidth: isTablet ? "100%" : 560,
@@ -57,7 +57,7 @@ export function Steps() {
       >
         <LocalizedText text={messages.stepsSection.eyebrow} />
       </p>
-      <h2 className="text-content type-title text-center relative z-[1]"
+      <h2 className="text-content type-title text-center relative z-1"
         style={{
           margin: isMobile ? "0 auto 36px" : "0 auto 60px",
           maxWidth: isTablet ? "100%" : 560,
@@ -77,7 +77,7 @@ export function Steps() {
         </span>
       </h2>
 
-      <div className="grid relative z-[1] items-stretch"
+      <div className="grid relative z-1 items-stretch"
         style={{
           gridTemplateColumns: isTablet ? "1fr" : "repeat(2, minmax(0, 1fr))",
           gap: isMobile ? 18 : 28,
@@ -156,7 +156,7 @@ export function Steps() {
               }}
             />
 
-            <div className="relative z-[1] flex items-start gap-4"
+            <div className="relative z-1 flex items-start gap-4"
             >
               <div className="w-11 h-11 rounded-full flex items-center justify-center type-body-strong weight-black"
                 style={{

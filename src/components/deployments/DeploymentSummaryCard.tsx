@@ -25,13 +25,13 @@ export function DeploymentSummaryCard({
   rollbackHref: string;
 }) {
   return (
-    <article className="grid gap-4 p-4.5 rounded-[20px]"
+    <article className="grid gap-4 p-4.5 rounded-4.5"
       style={{
         gridTemplateColumns: "minmax(0, 1.05fr) minmax(220px, 0.85fr)",
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
+        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
       }}
     >
       <div className="grid gap-3.5">
@@ -120,13 +120,13 @@ export function DeploymentSummaryCard({
 
       <div className="grid content-between gap-3"
       >
-        <div className="p-3 rounded-[16px]"
+        <div className="p-3 rounded-4"
           style={{
             border: "1px solid var(--dashboard-border)",
             background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
           }}
         >
-          <div className="relative aspect-[16_/_9] overflow-hidden rounded-[12px]"
+          <div className="relative aspect-[16_/_9] overflow-hidden rounded-3"
             style={{
               border: "1px solid color-mix(in srgb, var(--dashboard-border) 85%, white 15%)",
               background:

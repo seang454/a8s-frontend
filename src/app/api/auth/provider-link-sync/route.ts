@@ -3,6 +3,7 @@ import {
   connectBetterAuthGitProviderToBackend,
   getAuth,
 } from "@/lib/auth";
+import { buildAppUrl } from "@/lib/app-url";
 import {
   getGitProviderLabel,
   isSupportedGitProvider,
@@ -22,7 +23,7 @@ function buildRedirectUrl(
   redirectTo: string,
   extraParams?: Record<string, string>,
 ) {
-  const url = new URL(redirectTo, request.url);
+  const url = buildAppUrl(redirectTo, request);
 
   if (extraParams) {
     for (const [key, value] of Object.entries(extraParams)) {
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
   });
 
   if (!session?.user?.id) {
-    const signInUrl = new URL("/sign-in", request.url);
+    const signInUrl = buildAppUrl("/sign-in", request);
     signInUrl.searchParams.set("redirectTo", redirectTo);
     return NextResponse.redirect(signInUrl);
   }

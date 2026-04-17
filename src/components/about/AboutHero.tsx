@@ -6,6 +6,7 @@ import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
+import { formatCopy } from "@/lib/i18n/formatCopy";
 import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
@@ -25,6 +26,9 @@ export function AboutHero() {
   const isCompactDesktop = viewportWidth < 1280;
   const isKhmer = locale === "KH";
   const total = spotlightMembers.length;
+  const membersCountLabel = formatCopy(about.hero.membersCountLabel, {
+    count: String(total),
+  });
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(null);
   const [closingMemberIndex, setClosingMemberIndex] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -313,7 +317,7 @@ export function AboutHero() {
             ["--about-reveal-delay" as string]: "40ms",
           }}
         >
-          <div className="relative z-[1] mx-auto text-center"
+          <div className="relative z-1 mx-auto text-center"
             style={{
               maxWidth: isCompactTablet ? 660 : isTablet ? 720 : 860,
               filter: hasVisibleSpotlight ? "blur(10px)" : "none",
@@ -325,7 +329,7 @@ export function AboutHero() {
             }}
           >
             <div
-              className="about-editorial-badge inline-flex items-center gap-[9px] text-primary"
+              className="about-editorial-badge inline-flex items-center gap-2.25 text-primary"
               style={{
                 padding: "8px 16px 8px 12px",
                 borderRadius: "var(--radius-pill)",
@@ -433,8 +437,7 @@ export function AboutHero() {
                   fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 }}
               >
-                <span lang="en">{total}</span>{" "}
-                <LocalizedText text={about.hero.membersLabel} />
+                {membersCountLabel}
               </span>
               <span className="h-px"
                 aria-hidden="true"
@@ -453,7 +456,7 @@ export function AboutHero() {
             ["--about-reveal-delay" as string]: "180ms",
           }}
         >
-          <div className="relative z-[1] w-full"
+          <div className="relative z-1 w-full"
             style={{
               marginTop: isPhone ? 30 : isMobile ? 38 : isCompactTablet ? 48 : 58,
               marginInline: "auto",
@@ -503,7 +506,7 @@ export function AboutHero() {
               type="button"
               className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-backdrop is-exiting"
-                  : "about-editorial-spotlight-backdrop"} fixed inset-0 z-[20] p-0 m-0 cursor-pointer`}
+                  : "about-editorial-spotlight-backdrop"} fixed inset-0 z-20 p-0 m-0 cursor-pointer`}
               aria-label={about.hero.closeMemberSpotlightLabel}
               onClick={requestCloseSpotlight}
               style={{
@@ -514,7 +517,7 @@ export function AboutHero() {
               ref={spotlightRef}
               className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-wrap is-exiting"
-                  : "about-editorial-spotlight-wrap"} fixed inset-0 z-[21] flex items-center justify-center overflow-auto`}
+                  : "about-editorial-spotlight-wrap"} fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
               style={{
                 padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
               }}
