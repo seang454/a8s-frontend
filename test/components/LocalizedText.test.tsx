@@ -39,6 +39,13 @@ describe("LocalizedText", () => {
     });
 
     expect(techSegment).toHaveAttribute("lang", "en");
-    expect(punctuationSegment).not.toHaveAttribute("lang");
+    expect(techSegment).toHaveStyle({
+      fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+    });
+
+    expect(punctuationSegment).toHaveAttribute("lang", "en");
+    expect(punctuationSegment).toHaveStyle({
+      fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+    });
   });
 });
