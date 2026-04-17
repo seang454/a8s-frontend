@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { decryptOAuthToken } from "better-auth/oauth2";
 import { getAuthEnv } from "@/lib/auth-env";
 import { getAuth } from "@/lib/auth";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
+const preparedKeycloakLogoutHintCookieName = "a8s_keycloak_logout_hint";
 
 type StoredAccountRecord = {
   providerId?: string | null;
@@ -17,6 +19,24 @@ function normalizeDate(value: Date | string | null | undefined) {
   }
 
   return value instanceof Date ? value : new Date(value);
+}
+
+function readCookieValue(cookieHeader: string | null | undefined, name: string) {
+  if (!cookieHeader) {
+    return null;
+  }
+
+  const cookies = cookieHeader.split(";");
+
+  for (const cookie of cookies) {
+    const [rawName, ...rawValue] = cookie.split("=");
+
+    if (rawName?.trim() === name) {
+      return rawValue.join("=").trim() || null;
+    }
+  }
+
+  return null;
 }
 
 function resolvePostLogoutRedirectUrl(request: Request) {
@@ -74,12 +94,25 @@ async function resolveKeycloakIdToken(request: Request) {
   }
 }
 
-async function buildKeycloakLogoutUrl(request: Request) {
+function resolvePreparedKeycloakIdTokenHint(request: Request) {
+  return readCookieValue(
+    request.headers.get("cookie"),
+    preparedKeycloakLogoutHintCookieName,
+  );
+}
+
+async function buildKeycloakLogoutUrl(
+  request: Request,
+  idTokenHint?: string | null,
+) {
   const authEnv = getAuthEnv();
   const issuer = authEnv.keycloakIssuer.replace(/\/+$/, "");
   const logoutUrl = new URL(`${issuer}/protocol/openid-connect/logout`);
   const postLogoutRedirectUrl = resolvePostLogoutRedirectUrl(request);
-  const idTokenHint = await resolveKeycloakIdToken(request);
+  const resolvedIdTokenHint =
+    idTokenHint?.trim()
+    || resolvePreparedKeycloakIdTokenHint(request)
+    || await resolveKeycloakIdToken(request);
 
   logoutUrl.searchParams.set("client_id", authEnv.keycloakClientId);
   logoutUrl.searchParams.set(
@@ -87,8 +120,8 @@ async function buildKeycloakLogoutUrl(request: Request) {
     postLogoutRedirectUrl.toString(),
   );
 
-  if (idTokenHint) {
-    logoutUrl.searchParams.set("id_token_hint", idTokenHint);
+  if (resolvedIdTokenHint) {
+    logoutUrl.searchParams.set("id_token_hint", resolvedIdTokenHint);
   }
 
   return {
@@ -100,13 +133,43 @@ async function buildKeycloakLogoutUrl(request: Request) {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const mode = requestUrl.searchParams.get("mode")?.trim().toLowerCase();
-  const { logoutUrl, postLogoutRedirectUrl } = await buildKeycloakLogoutUrl(request);
+
+  if (mode === "prepare") {
+    const trustedRequestError = requireTrustedMutationRequest(request);
+    if (trustedRequestError) {
+      return trustedRequestError;
+    }
+  }
+
+  const keycloakIdTokenHint = await resolveKeycloakIdToken(request);
+  const { logoutUrl, postLogoutRedirectUrl } = await buildKeycloakLogoutUrl(
+    request,
+    keycloakIdTokenHint,
+  );
   const response =
     mode === "prepare"
       ? NextResponse.json({
-        logoutUrl: logoutUrl.toString(),
+        ready: true,
       })
       : NextResponse.redirect(logoutUrl);
+
+  if (mode === "prepare" && keycloakIdTokenHint) {
+    response.cookies.set(preparedKeycloakLogoutHintCookieName, keycloakIdTokenHint, {
+      httpOnly: true,
+      maxAge: 60,
+      path: "/api/auth/keycloak/logout",
+      sameSite: "lax",
+      secure: postLogoutRedirectUrl.protocol === "https:",
+    });
+  } else {
+    response.cookies.set(preparedKeycloakLogoutHintCookieName, "", {
+      httpOnly: true,
+      maxAge: 0,
+      path: "/api/auth/keycloak/logout",
+      sameSite: "lax",
+      secure: postLogoutRedirectUrl.protocol === "https:",
+    });
+  }
 
   response.cookies.set(forceFreshKeycloakLoginCookieName, "1", {
     httpOnly: true,

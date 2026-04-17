@@ -16,6 +16,8 @@ type ContactEmailConfig = {
   fromAddress: string;
   fromName: string;
   recipientEmail: string;
+  heloHost: string;
+  messageIdDomain: string;
   rejectUnauthorized: boolean;
 };
 
@@ -47,6 +49,34 @@ function readBooleanEnv(name: string, fallback: boolean) {
   return value === "1" || value === "true" || value === "yes";
 }
 
+function extractHostname(value: string | null | undefined) {
+  const normalized = value?.trim();
+
+  if (!normalized) {
+    return null;
+  }
+
+  try {
+    return new URL(normalized).hostname;
+  } catch {
+    return normalized
+      .replace(/^[a-z]+:\/\//i, "")
+      .split("/")[0]
+      ?.split(":")[0]
+      ?.trim()
+      || null;
+  }
+}
+
+function resolveDefaultMailDomain() {
+  return extractHostname(process.env.CONTACT_MAIL_DOMAIN)
+    || extractHostname(
+      process.env.NEXT_PUBLIC_SITE_URL?.trim()
+      || process.env.SITE_URL?.trim(),
+    )
+    || "localhost";
+}
+
 function readContactEmailConfig(): ContactEmailConfig {
   const host = process.env.CONTACT_SMTP_HOST?.trim() || "smtp.gmail.com";
   const port = Number.parseInt(process.env.CONTACT_SMTP_PORT?.trim() || "465", 10);
@@ -55,6 +85,10 @@ function readContactEmailConfig(): ContactEmailConfig {
   const fromAddress = process.env.CONTACT_SMTP_FROM?.trim() || user;
   const fromName = process.env.CONTACT_SMTP_FROM_NAME?.trim() || "A8S Contact Form";
   const recipientEmail = process.env.CONTACT_RECIPIENT_EMAIL?.trim() || CONTACT_EMAIL;
+  const messageIdDomain = resolveDefaultMailDomain();
+  const heloHost =
+    extractHostname(process.env.CONTACT_SMTP_HELO_HOST)
+    || messageIdDomain;
   const secure = readBooleanEnv("CONTACT_SMTP_SECURE", true);
 
   if (!user || !password) {
@@ -79,6 +113,8 @@ function readContactEmailConfig(): ContactEmailConfig {
     fromAddress,
     fromName,
     recipientEmail,
+    heloHost,
+    messageIdDomain,
     rejectUnauthorized: readBooleanEnv("CONTACT_SMTP_REJECT_UNAUTHORIZED", true),
   };
 }
@@ -104,10 +140,10 @@ function formatMailbox(displayName: string, email: string) {
   return encodedName ? `${encodedName} <${sanitizedEmail}>` : sanitizedEmail;
 }
 
-function createMessageId(fromAddress: string) {
+function createMessageId(fromAddress: string, fallbackDomain: string) {
   const domain = fromAddress.includes("@")
     ? fromAddress.split("@").at(-1)
-    : "cambostack.app";
+    : fallbackDomain;
   const unique = `${Date.now()}.${Math.random().toString(36).slice(2)}`;
 
   return `<contact.${unique}@${domain}>`;
@@ -152,7 +188,7 @@ function createEmailMessage(config: ContactEmailConfig, payload: ContactEmailPay
     `To: ${formatMailbox("Autonomous ISTAD", config.recipientEmail)}`,
     `Reply-To: ${formatMailbox(fullName || payload.email, payload.email)}`,
     `Subject: ${encodeHeaderValue(subject)}`,
-    `Message-ID: ${createMessageId(config.fromAddress)}`,
+    `Message-ID: ${createMessageId(config.fromAddress, config.messageIdDomain)}`,
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: 8bit",
@@ -254,7 +290,7 @@ async function sendSmtpEmail(config: ContactEmailConfig, payload: ContactEmailPa
 
   try {
     assertExpectedResponse(await greetingPromise, [220]);
-    await writeSmtpCommand(socket, "EHLO cambostack.app", [250]);
+    await writeSmtpCommand(socket, `EHLO ${config.heloHost}`, [250]);
     await writeSmtpCommand(
       socket,
       `AUTH PLAIN ${Buffer.from(`\0${config.user}\0${config.password}`, "utf8").toString("base64")}`,

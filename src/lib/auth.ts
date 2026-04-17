@@ -6,7 +6,7 @@ import { decryptOAuthToken } from "better-auth/oauth2";
 import { setTokenUtil } from "better-auth/oauth2";
 import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
-import { genericOAuth, keycloak } from "better-auth/plugins";
+import { genericOAuth, keycloak, oAuthProxy } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
 import {
   callBackendBrokeredGitProviderAccount,
@@ -1142,6 +1142,7 @@ function createAuth() {
     appName: "Autonomous A8S",
     baseURL: authEnv.betterAuthUrl,
     secret: authEnv.betterAuthSecret,
+    trustedOrigins: authEnv.betterAuthTrustedOrigins,
     database,
     session: {
       expiresIn: authEnv.sessionExpiresInSeconds,
@@ -1149,6 +1150,7 @@ function createAuth() {
       cookieCache: {
         enabled: true,
         maxAge: 60,
+        strategy: "jwe",
       },
     },
       account: {
@@ -1183,6 +1185,14 @@ function createAuth() {
     },
     socialProviders: createSocialProviders(authEnv),
     plugins: [
+      ...(authEnv.betterAuthProxyProductionUrl
+        ? [
+          oAuthProxy({
+            productionURL: authEnv.betterAuthProxyProductionUrl,
+            maxAge: 60,
+          }),
+        ]
+        : []),
       genericOAuth({
         config: [
           {

@@ -12,18 +12,10 @@ function normalizeBackendApiBaseUrl(value: string | undefined) {
 }
 
 function readConfiguredBackendApiBaseUrl() {
-  const values =
-    typeof window === "undefined"
-      ? [
-        process.env.BACKEND_API_BASE_URL,
-        process.env.API_URL,
-        process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL,
-        process.env.NEXT_PUBLIC_API_URL,
-      ]
-      : [
-        process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL,
-        process.env.NEXT_PUBLIC_API_URL,
-      ];
+  const values = [
+    process.env.BACKEND_API_BASE_URL,
+    process.env.API_URL,
+  ];
 
   for (const value of values) {
     const normalizedValue = normalizeBackendApiBaseUrl(value);
@@ -37,6 +29,12 @@ function readConfiguredBackendApiBaseUrl() {
 }
 
 export function getBackendApiBaseUrl() {
+  if (typeof window !== "undefined") {
+    throw new Error(
+      "The backend API base URL must only be resolved on the server.",
+    );
+  }
+
   const configuredBaseUrl = readConfiguredBackendApiBaseUrl();
 
   if (configuredBaseUrl) {

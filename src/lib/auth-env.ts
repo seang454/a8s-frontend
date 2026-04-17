@@ -34,18 +34,60 @@ function getPositiveIntegerEnv(name: string, fallback: number) {
   return parsed;
 }
 
+function getOptionalUrlEnv(name: string) {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    return null;
+  }
+
+  return value.replace(/\/+$/, "");
+}
+
+function getStringListEnv(name: string) {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    return [];
+  }
+
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function resolveOrigin(url: string) {
+  return new URL(url).origin;
+}
+
 export function getAuthEnv() {
   const betterAuthUrl =
-    process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+    getOptionalUrlEnv("BETTER_AUTH_URL") || "http://localhost:3000";
+  const betterAuthProxyProductionUrl =
+    getOptionalUrlEnv("BETTER_AUTH_PROXY_PRODUCTION_URL");
+  const betterAuthTrustedOrigins = Array.from(
+    new Set([
+      resolveOrigin(betterAuthUrl),
+      ...(betterAuthProxyProductionUrl
+        ? [resolveOrigin(betterAuthProxyProductionUrl)]
+        : []),
+      ...getStringListEnv("BETTER_AUTH_TRUSTED_ORIGINS"),
+    ]),
+  );
   const githubClientId = process.env.GITHUB_CLIENT_ID?.trim() || null;
   const githubClientSecret = process.env.GITHUB_CLIENT_SECRET?.trim() || null;
   const gitlabClientId = process.env.GITLAB_CLIENT_ID?.trim() || null;
   const gitlabClientSecret = process.env.GITLAB_CLIENT_SECRET?.trim() || null;
   const keycloakUrl = getRequiredEnv("KEYCLOAK_URL").replace(/\/+$/, "");
   const keycloakRealm = getRequiredEnv("KEYCLOAK_REALM");
+  const keycloakCallbackBaseUrl =
+    betterAuthProxyProductionUrl || betterAuthUrl;
 
   return {
     betterAuthUrl,
+    betterAuthProxyProductionUrl,
+    betterAuthTrustedOrigins,
     betterAuthSecret: getRequiredEnv("BETTER_AUTH_SECRET"),
     databasePath:
       process.env.AUTH_DATABASE_PATH?.trim() || ".local/auth.db",
@@ -68,7 +110,7 @@ export function getAuthEnv() {
     keycloakClientId: getRequiredEnv("KEYCLOAK_CLIENT_ID"),
     keycloakClientSecret: getRequiredEnv("KEYCLOAK_CLIENT_SECRET"),
     keycloakIssuer: `${keycloakUrl}/realms/${keycloakRealm}`,
-    keycloakRedirectUri: `${betterAuthUrl}/api/auth/callback/keycloak`,
+    keycloakRedirectUri: `${keycloakCallbackBaseUrl}/api/auth/callback/keycloak`,
   } as const;
 }
 

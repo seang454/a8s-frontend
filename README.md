@@ -151,6 +151,58 @@ Production deploy reads the multi-line GitHub secret `ENV_PRODUCTION`, not the
 local ignored `.env.production` file. Set `BACKEND_API_BASE_URL` in that secret
 to the Spring Boot backend origin reachable from the frontend container.
 
+## OAuth Proxy
+
+The Better Auth OAuth proxy wiring is environment-driven:
+
+- `BETTER_AUTH_URL` is the current environment URL
+- `BETTER_AUTH_PROXY_PRODUCTION_URL` is the fixed production auth domain used for preview proxy flows
+- `BETTER_AUTH_TRUSTED_ORIGINS` is a comma-separated allowlist for approved callback origins
+
+Important note:
+- in the installed Better Auth version used by this repo, the OAuth proxy does not expose a separate proxy-only secret option
+- the proxy encryption uses the main `BETTER_AUTH_SECRET`, so every environment participating in the proxy flow must share the same `BETTER_AUTH_SECRET`
+
+Production example:
+
+```env
+BETTER_AUTH_URL=https://a8s.cambostack.app
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+BETTER_AUTH_TRUSTED_ORIGINS=https://a8s.cambostack.app
+```
+
+For non-destructive secret rotation, add `BETTER_AUTH_SECRETS` with the newest
+version first and keep `BETTER_AUTH_SECRET` as the legacy fallback during the
+rotation window:
+
+```env
+BETTER_AUTH_SECRETS=1:replace-with-new-current-secret,0:replace-with-previous-secret
+```
+
+Preview proxy example:
+
+```env
+BETTER_AUTH_URL=https://preview.example.com
+BETTER_AUTH_SECRET=replace-with-the-same-secret-used-by-production
+BETTER_AUTH_PROXY_PRODUCTION_URL=https://a8s.cambostack.app
+BETTER_AUTH_TRUSTED_ORIGINS=https://preview.example.com
+```
+
+Do not include `http://localhost:3000` in a production auth instance's trusted
+origins. Local development should normally omit `BETTER_AUTH_PROXY_PRODUCTION_URL`
+and use the local Keycloak callback URL directly.
+
+## Contact Config
+
+Public contact details live in the normal data file:
+
+- `src/data/contactDetails.ts`
+
+The SMTP sender flow still uses env for the operational mail-domain strings:
+
+- `CONTACT_MAIL_DOMAIN` for Message-ID fallback domain
+- `CONTACT_SMTP_HELO_HOST` for the SMTP `EHLO` hostname
+
 ## GitHub Repo Auth
 
 To use refreshable GitHub App user tokens for the repository picker:

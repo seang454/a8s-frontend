@@ -9,6 +9,7 @@ import {
   callBackendProfileDelete,
   callBackendProfilePatch,
 } from "@/lib/profile-api";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { ProfileSnapshot } from "@/types/profile";
 
 type BackendProfileResponse = {
@@ -251,6 +252,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
   if (!keycloakAccessToken) {
@@ -290,9 +296,19 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   return handleProfileDelete(request);
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   return handleProfileDelete(request);
 }

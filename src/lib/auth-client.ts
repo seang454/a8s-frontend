@@ -12,7 +12,6 @@ const repoProviderPreferenceStorageKey = "a8s-preferred-repo-provider";
 const repositoryPanelCacheStorageKey = "a8s-repository-panel-cache";
 const monolithImportCacheStorageKey = "a8s-monolith-import-cache";
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
-const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
 type KeycloakBrokerProviderHint = "github" | "gitlab";
 const authStoragePrefixes = [
   "better-auth",
@@ -77,19 +76,48 @@ function resolveSignInRedirectPath(redirectTo: string) {
   return redirectTo;
 }
 
-function buildPostLoginSyncCallbackUrl(
+function buildKeycloakLoginProxyUrl(
   redirectTo: string,
   providerHint?: KeycloakBrokerProviderHint | null,
 ) {
-  const params = new URLSearchParams({
-    redirectTo,
-  });
+  const loginUrl = new URL("/api/auth/keycloak/login", window.location.origin);
+  loginUrl.searchParams.set("redirectTo", redirectTo);
 
   if (providerHint) {
-    params.set("providerHint", providerHint);
+    loginUrl.searchParams.set("providerHint", providerHint);
   }
 
-  return `/api/auth/post-login-sync?${params.toString()}`;
+  return loginUrl;
+}
+
+function buildKeycloakLogoutProxyUrl(redirectTo: string) {
+  const logoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
+  logoutUrl.searchParams.set("redirectTo", redirectTo);
+  return logoutUrl;
+}
+
+export async function prepareKeycloakLogoutProxy(redirectTo: string) {
+  if (typeof window === "undefined") {
+    return "/api/auth/keycloak/logout";
+  }
+
+  const logoutUrl = buildKeycloakLogoutProxyUrl(redirectTo);
+  const prepareLogoutUrl = new URL(logoutUrl.toString());
+  prepareLogoutUrl.searchParams.set("mode", "prepare");
+
+  try {
+    await fetch(prepareLogoutUrl.toString(), {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+      credentials: "include",
+    });
+  } catch {
+    // Fall back to the same-origin logout route even when the prepare step fails.
+  }
+
+  return logoutUrl.toString();
 }
 
 function markNextKeycloakLoginAsFresh() {
@@ -112,40 +140,22 @@ function markNextKeycloakLoginAsFresh() {
   document.cookie = cookieParts.join("; ");
 }
 
-function setKeycloakProviderHint(providerHint?: KeycloakBrokerProviderHint | null) {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const isSecure = window.location.protocol === "https:";
-  const cookieParts = [
-    `${keycloakIdpHintCookieName}=${providerHint ?? ""}`,
-    "Path=/",
-    providerHint ? "Max-Age=600" : "Max-Age=0",
-    "SameSite=Lax",
-  ];
-
-  if (isSecure) {
-    cookieParts.push("Secure");
-  }
-
-  document.cookie = cookieParts.join("; ");
-}
-
 export async function signInWithKeycloak(
   callbackURL = "/dashboard",
   providerHint?: KeycloakBrokerProviderHint | null,
 ) {
   const safeRedirectPath = resolveSignInRedirectPath(callbackURL);
-  setKeycloakProviderHint(providerHint);
 
-  return authClient.signIn.oauth2({
-    providerId: "keycloak",
-    callbackURL: buildPostLoginSyncCallbackUrl(safeRedirectPath, providerHint),
-    errorCallbackURL: `/sign-in?error=oauth&redirectTo=${encodeURIComponent(
-      safeRedirectPath,
-    )}`,
-  });
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const loginUrl = buildKeycloakLoginProxyUrl(
+    safeRedirectPath,
+    providerHint,
+  );
+
+  window.location.assign(loginUrl.toString());
 }
 
 export async function signOutCompletely(redirectTo = "/home") {
@@ -165,40 +175,7 @@ export async function signOutCompletely(redirectTo = "/home") {
       console.error("Failed to clear linked provider accounts during sign out", error);
     }
 
-    const fallbackLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-    fallbackLogoutUrl.searchParams.set("redirectTo", safeRedirectPath);
-
-    let logoutTarget = fallbackLogoutUrl.toString();
-
-    try {
-      const prepareLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-      prepareLogoutUrl.searchParams.set("redirectTo", safeRedirectPath);
-      prepareLogoutUrl.searchParams.set("mode", "prepare");
-
-      const response = await fetch(prepareLogoutUrl.toString(), {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-        },
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const payload = await response.json().catch(() => null);
-
-        if (
-          payload
-          && typeof payload === "object"
-          && "logoutUrl" in payload
-          && typeof payload.logoutUrl === "string"
-          && payload.logoutUrl.trim().length > 0
-        ) {
-          logoutTarget = payload.logoutUrl.trim();
-        }
-      }
-    } catch {
-      logoutTarget = fallbackLogoutUrl.toString();
-    }
+    const logoutTarget = await prepareKeycloakLogoutProxy(safeRedirectPath);
 
     try {
       await authClient.signOut();

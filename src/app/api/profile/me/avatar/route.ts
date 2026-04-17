@@ -5,6 +5,7 @@ import {
   callBackendProfileAvatarGet,
   callBackendProfileAvatarUpload,
 } from "@/lib/profile-api";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 type BackendAvatarResponse = {
   hasAvatar?: boolean | null;
@@ -79,6 +80,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const trustedRequestError = requireTrustedMutationRequest(request);
+    if (trustedRequestError) {
+      return trustedRequestError;
+    }
+
     const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
 
     if (!keycloakAccessToken) {
@@ -126,6 +132,11 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const trustedRequestError = requireTrustedMutationRequest(request);
+    if (trustedRequestError) {
+      return trustedRequestError;
+    }
+
     const keycloakAccessToken = await requireKeycloakAccessToken(request.headers);
 
     if (!keycloakAccessToken) {
