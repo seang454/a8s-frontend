@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MascotLoadingScene } from "@/components/loading/MascotLoadingScene";
-import { authClient } from "@/lib/auth-client";
+import { authClient, prepareKeycloakLogoutProxy } from "@/lib/auth-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import {
   resetAuthUiState,
@@ -44,40 +44,7 @@ export function SignOutPageContent() {
         setSignOutStage("Preparing logout handoff");
       }
 
-      const fallbackLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-      fallbackLogoutUrl.searchParams.set("redirectTo", redirectTo);
-
-      let logoutTarget = fallbackLogoutUrl.toString();
-
-      try {
-        const prepareLogoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-        prepareLogoutUrl.searchParams.set("redirectTo", redirectTo);
-        prepareLogoutUrl.searchParams.set("mode", "prepare");
-
-        const response = await fetch(prepareLogoutUrl.toString(), {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
-          credentials: "include",
-        });
-
-        if (response.ok) {
-          const payload = await response.json().catch(() => null);
-
-          if (
-            payload
-            && typeof payload === "object"
-            && "logoutUrl" in payload
-            && typeof payload.logoutUrl === "string"
-            && payload.logoutUrl.trim().length > 0
-          ) {
-            logoutTarget = payload.logoutUrl.trim();
-          }
-        }
-      } catch {
-        logoutTarget = fallbackLogoutUrl.toString();
-      }
+      const logoutTarget = await prepareKeycloakLogoutProxy(redirectTo);
 
       if (!cancelled) {
         setSignOutStage("Clearing local session");

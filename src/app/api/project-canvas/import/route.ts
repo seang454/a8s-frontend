@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasImportResponse } from "@/types/project-canvas";
 
 type ImportPayload = {
@@ -48,6 +49,11 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const payload = (await request.json().catch(() => null)) as ImportPayload | null;
   if (!payload?.repoUrl?.trim()) {
     return NextResponse.json(
