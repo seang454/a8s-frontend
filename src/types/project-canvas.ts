@@ -1,5 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 
+export type CanvasImportMode = "mono-repo" | "multi-repo";
+
 export type CanvasEnvVar = {
   id: string;
   name: string;
@@ -34,6 +36,16 @@ export type CanvasImportRepository = {
   htmlUrl: string;
   defaultBranch: string;
   visibility: "public" | "private";
+};
+
+export type CanvasSelectedRepository = {
+  provider: "github" | "gitlab";
+  id: string | null;
+  name: string;
+  fullName: string;
+  htmlUrl: string;
+  defaultBranch: string;
+  privateRepo: boolean;
 };
 
 export type CanvasImportResponse = {

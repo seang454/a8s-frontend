@@ -1,11 +1,19 @@
 "use client";
 
-import type { CanvasFlowEdge, CanvasFlowNode, CanvasImportedService } from "@/types/project-canvas";
+import type {
+  CanvasFlowEdge,
+  CanvasFlowNode,
+  CanvasImportedService,
+  CanvasImportMode,
+  CanvasSelectedRepository,
+} from "@/types/project-canvas";
 
 const canvasDraftStorageKey = "a8s-project-canvas-draft";
 const canvasLayoutStorageKey = "a8s-project-canvas-layout";
 
 type StoredProjectCanvasDraft = {
+  importMode: CanvasImportMode;
+  repositories: CanvasSelectedRepository[];
   branch: string;
   projectName: string;
   repoFullName: string;
@@ -21,6 +29,8 @@ type StoredProjectCanvasLayout = {
 };
 
 const emptyDraft: StoredProjectCanvasDraft = {
+  importMode: "mono-repo",
+  repositories: [],
   branch: "main",
   projectName: "",
   repoFullName: "",
@@ -47,14 +57,45 @@ function safeParse<T>(value: string | null, fallback: T) {
   }
 }
 
+function normalizeProjectCanvasDraft(
+  value: Partial<StoredProjectCanvasDraft> | null | undefined,
+): StoredProjectCanvasDraft {
+  return {
+    importMode:
+      value?.importMode === "multi-repo" ? "multi-repo" : "mono-repo",
+    repositories: Array.isArray(value?.repositories) ? value.repositories : [],
+    branch:
+      typeof value?.branch === "string" && value.branch.trim().length > 0
+        ? value.branch
+        : emptyDraft.branch,
+    projectName:
+      typeof value?.projectName === "string"
+        ? value.projectName
+        : emptyDraft.projectName,
+    repoFullName:
+      typeof value?.repoFullName === "string"
+        ? value.repoFullName
+        : emptyDraft.repoFullName,
+    repoUrl:
+      typeof value?.repoUrl === "string" ? value.repoUrl : emptyDraft.repoUrl,
+    scannedAt:
+      typeof value?.scannedAt === "number" ? value.scannedAt : emptyDraft.scannedAt,
+    services: Array.isArray(value?.services) ? value.services : [],
+    userId:
+      typeof value?.userId === "string" ? value.userId : emptyDraft.userId,
+  };
+}
+
 export function loadProjectCanvasDraftStorage() {
   if (typeof window === "undefined") {
     return emptyDraft;
   }
 
-  return safeParse<StoredProjectCanvasDraft>(
-    window.localStorage.getItem(canvasDraftStorageKey),
-    emptyDraft,
+  return normalizeProjectCanvasDraft(
+    safeParse<Partial<StoredProjectCanvasDraft>>(
+      window.localStorage.getItem(canvasDraftStorageKey),
+      emptyDraft,
+    ),
   );
 }
 

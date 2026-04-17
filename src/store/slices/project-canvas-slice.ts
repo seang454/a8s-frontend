@@ -1,7 +1,13 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { CanvasImportedService } from "@/types/project-canvas";
+import type {
+  CanvasImportedService,
+  CanvasImportMode,
+  CanvasSelectedRepository,
+} from "@/types/project-canvas";
 
 type ProjectCanvasState = {
+  importMode: CanvasImportMode;
+  repositories: CanvasSelectedRepository[];
   branch: string;
   projectName: string;
   repoFullName: string;
@@ -20,11 +26,23 @@ function cloneService(service: CanvasImportedService) {
   };
 }
 
+function cloneRepository(repository: CanvasSelectedRepository) {
+  return {
+    ...repository,
+  };
+}
+
 function serviceKey(service: Pick<CanvasImportedService, "name" | "path" | "repoFullName">) {
   return `${service.repoFullName}::${service.path}::${service.name}`;
 }
 
+function repositoryKey(repository: Pick<CanvasSelectedRepository, "provider" | "id" | "fullName">) {
+  return `${repository.provider}:${repository.id ?? repository.fullName}`;
+}
+
 const initialState: ProjectCanvasState = {
+  importMode: "mono-repo",
+  repositories: [],
   branch: "main",
   projectName: "",
   repoFullName: "",
@@ -45,6 +63,14 @@ const projectCanvasSlice = createSlice({
       state,
       action: PayloadAction<Partial<Omit<ProjectCanvasState, "scannedAt" | "services">>>,
     ) {
+      if (action.payload.importMode === "mono-repo" || action.payload.importMode === "multi-repo") {
+        state.importMode = action.payload.importMode;
+      }
+
+      if (Array.isArray(action.payload.repositories)) {
+        state.repositories = action.payload.repositories.map(cloneRepository);
+      }
+
       if (typeof action.payload.projectName === "string") {
         state.projectName = action.payload.projectName;
       }
@@ -65,9 +91,29 @@ const projectCanvasSlice = createSlice({
         state.branch = action.payload.branch;
       }
     },
+    setProjectCanvasRepositoryPlan(
+      state,
+      action: PayloadAction<{
+        importMode: CanvasImportMode;
+        repositories: CanvasSelectedRepository[];
+      }>,
+    ) {
+      const repositories = action.payload.repositories.map(cloneRepository);
+      const primaryRepository = repositories[0] ?? null;
+
+      state.importMode = action.payload.importMode;
+      state.repositories = repositories;
+      state.repoFullName = primaryRepository?.fullName ?? "";
+      state.repoUrl = primaryRepository?.htmlUrl ?? "";
+      state.branch = primaryRepository?.defaultBranch ?? state.branch;
+      state.services = [];
+      state.scannedAt = null;
+    },
     setProjectCanvasImportResult(
       state,
       action: PayloadAction<{
+        importMode?: CanvasImportMode;
+        repositories?: CanvasSelectedRepository[];
         branch: string;
         projectName: string;
         repoFullName: string;
@@ -76,6 +122,14 @@ const projectCanvasSlice = createSlice({
         userId: string;
       }>,
     ) {
+      if (action.payload.importMode === "mono-repo" || action.payload.importMode === "multi-repo") {
+        state.importMode = action.payload.importMode;
+      }
+
+      if (Array.isArray(action.payload.repositories)) {
+        state.repositories = action.payload.repositories.map(cloneRepository);
+      }
+
       state.branch = action.payload.branch;
       state.projectName = action.payload.projectName;
       state.repoFullName = action.payload.repoFullName;
@@ -88,6 +142,7 @@ const projectCanvasSlice = createSlice({
       state,
       action: PayloadAction<{
         services: CanvasImportedService[];
+        repository?: CanvasSelectedRepository;
       }>,
     ) {
       const existingKeys = new Set(state.services.map((service) => serviceKey(service)));
@@ -102,6 +157,27 @@ const projectCanvasSlice = createSlice({
         existingKeys.add(key);
       }
 
+      if (action.payload.repository) {
+        const nextRepository = cloneRepository(action.payload.repository);
+        const existingRepositoryKeys = new Set(
+          state.repositories.map((repository) => repositoryKey(repository)),
+        );
+
+        if (!existingRepositoryKeys.has(repositoryKey(nextRepository))) {
+          state.repositories.push(nextRepository);
+        }
+
+        if (state.repositories.length === 1) {
+          state.repoFullName = nextRepository.fullName;
+          state.repoUrl = nextRepository.htmlUrl;
+          state.branch = nextRepository.defaultBranch || state.branch;
+        }
+
+        if (state.repositories.length > 1) {
+          state.importMode = "multi-repo";
+        }
+      }
+
       state.scannedAt = Date.now();
     },
   },
@@ -112,6 +188,7 @@ export const {
   resetProjectCanvasState,
   setProjectCanvasDraft,
   setProjectCanvasImportResult,
+  setProjectCanvasRepositoryPlan,
 } = projectCanvasSlice.actions;
 
 export const projectCanvasReducer = projectCanvasSlice.reducer;
