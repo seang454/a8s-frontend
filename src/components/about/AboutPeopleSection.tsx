@@ -19,6 +19,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { borderRadii } from "@/styles/border";
 import type {
   AboutPerson,
   AboutPersonSocial,
@@ -561,7 +562,7 @@ function TeamMemberCard({
                 gap: isMobile ? 10 : 12,
                 width: `min(100%, ${resolvedFooterWidth}px)`,
                 padding: isMobile ? "10px 10px 9px" : "12px 12px 11px",
-                borderRadius: isMobile ? "16px" : "18px",
+                borderRadius: isMobile ? borderRadii.md : borderRadii.lg,
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                 background: footerBackground,
                 backdropFilter: "blur(14px)",

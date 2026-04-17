@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DeploymentProject } from "@/data/deployments/deployment-types";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectRowCard } from "@/components/dashboard/ProjectRowCard";
+import { borderRadii } from "@/styles/border";
 
 export function ProjectsDashboardContent({
   projects,
@@ -44,7 +45,7 @@ export function ProjectsDashboardContent({
             href="/project/new"
             style={{
               padding: "0 18px",
-              borderRadius: 18,
+              borderRadius: borderRadii.lg,
               border: "none",
               color: "#ffffff",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",

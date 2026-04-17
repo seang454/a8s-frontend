@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { FlattenedDeployment } from "@/data/deployments/deployment-types";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { borderRadii } from "@/styles/border";
 
 export function DeploymentCard({
   row,
@@ -25,7 +26,7 @@ export function DeploymentCard({
     <Link className="flex items-center gap-4 flex-wrap no-underline"
       href={`/deployments/${row.id}`}
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "14px 18px",
         border: "1px solid var(--dashboard-border)",
         background:

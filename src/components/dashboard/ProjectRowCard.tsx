@@ -13,6 +13,7 @@ import {
   getStatusPalette,
 } from "@/data/deployments/deployment-data";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
+import { borderRadii } from "@/styles/border";
 
 export function ProjectRowCard({ project }: { project: DeploymentProject }) {
   const latestDeployment = project.deployments[0];
@@ -26,7 +27,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
     <Link className="grid gap-3 no-underline select-text"
       href={`/project/${project.id}`}
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "13px 14px",
         border: "1px solid var(--dashboard-border)",
         background:

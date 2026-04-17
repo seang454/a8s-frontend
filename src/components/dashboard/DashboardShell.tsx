@@ -32,6 +32,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getProjectById } from "@/data/deployments/deployment-data";
@@ -52,6 +53,7 @@ import {
   setSidebarCollapsed,
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
+import { borderRadii } from "@/styles/border";
 import { fontWeights, typography } from "@/styles/typography";
 import type { SidebarCopy } from "@/types/i18n";
 
@@ -286,7 +288,7 @@ function DashboardAvatar({
             fontSize: size === "md" ? 14 : 12,
           }}
         >
-          {initials}
+          <LocalizedText text={initials} />
         </span>
       )}
     </div>
@@ -523,7 +525,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       minHeight: useCompactAccountMenu ? 44 : 50,
       width: "100%",
       padding: useCompactAccountMenu ? "0 10px" : "0 12px",
-      borderRadius: 18,
+      borderRadius: borderRadii.lg,
       border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
       background: hovered
         ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
@@ -546,7 +548,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const preferenceChipStyle = (active: boolean): CSSProperties => ({
     minHeight: useCompactAccountMenu ? 36 : 42,
     padding: useCompactAccountMenu ? "0 8px" : "0 10px",
-    borderRadius: useCompactAccountMenu ? 12 : 14,
+    borderRadius: useCompactAccountMenu ? borderRadii.sm : borderRadii.md,
     border: `1px solid ${
       active ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)" : "transparent"
     }`,
@@ -572,7 +574,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const preferenceIconStyle = (active: boolean): CSSProperties => ({
     width: useCompactAccountMenu ? 22 : 24,
     height: useCompactAccountMenu ? 22 : 24,
-    borderRadius: useCompactAccountMenu ? 7 : 8,
+    borderRadius: borderRadii.xs,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -585,7 +587,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     minWidth: isCompactSidebar ? 42 : undefined,
     width: isCompactSidebar ? 46 : "100%",
     padding: isCompactSidebar ? 0 : "0 12px",
-    borderRadius: 10,
+    borderRadius: borderRadii.sm,
     display: "flex",
     alignItems: "center",
     justifyContent: isCompactSidebar ? "center" : "flex-start",
@@ -644,7 +646,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
             gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
             background: palette.sidebar,
-            borderRadius: 0,
+            borderRadius: borderRadii.none,
             borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
             borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
             boxShadow: isMobile ? `0 6px 16px ${palette.shadow}` : "none",
@@ -806,14 +808,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       fontSize: 14,
                     }}
                   >
-                    {currentProject.name}
+                    <LocalizedText text={currentProject.name} />
                   </span>
                   <span className="type-body-sm"
                     style={{
                       color: palette.muted,
                     }}
                   >
-                    {pageMeta.title}
+                    <LocalizedText text={pageMeta.title} />
                   </span>
                 </div>
               ) : null}
@@ -836,7 +838,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   lineHeight: 1.2,
                 }}
                 >
-                {sidebarCopy.search.title}
+                <LocalizedText text={sidebarCopy.search.title} />
               </p>
             ) : null}
             <label className="rounded-xl flex items-center box-border"
@@ -897,7 +899,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         lineHeight: 1.2,
                       }}
                     >
-                      {group.section}
+                      <LocalizedText text={group.section} />
                     </p>
                     {group.key === "workspace" ? (
                       <p className="type-body-sm m-0 pl-px"
@@ -908,7 +910,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           letterSpacing: 0,
                         }}
                   >
-                    {workspaceName}
+                    <LocalizedText text={workspaceName} />
                       </p>
                     ) : null}
                   </div>
@@ -935,7 +937,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           onMouseLeave={() => setHoveredNav(null)}
                         >
                           <Icon size={16} strokeWidth={2} />
-                          {showSidebarLabels ? <span>{item.label}</span> : null}
+                          {showSidebarLabels ? <span><LocalizedText text={item.label} /></span> : null}
                         </Link>
                       );
                     }
@@ -948,7 +950,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         onMouseLeave={() => setHoveredNav(null)}
                       >
                         <Icon size={16} strokeWidth={2} />
-                        {showSidebarLabels ? <span>{item.label}</span> : null}
+                        {showSidebarLabels ? <span><LocalizedText text={item.label} /></span> : null}
                       </div>
                     );
                   })}
@@ -971,7 +973,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             >
               <div className="grid items-center"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr) auto",
                   justifyItems: isCompactSidebar ? "center" : "stretch",
                   gap: isCompactSidebar ? 10 : 12,
@@ -1013,7 +1015,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         fontSize: 14,
                       }}
                       >
-                      {dashboardUserName}
+                      <LocalizedText text={dashboardUserName} />
                     </p>
                     <div className="inline-flex items-center gap-0 min-w-0"
                     >
@@ -1025,7 +1027,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           letterSpacing: 0,
                         }}
                       >
-                        {dashboardUserEmail}
+                        <LocalizedText text={dashboardUserEmail} />
                       </p>
                     </div>
                   </div>
@@ -1078,7 +1080,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       : "calc(100dvh - 32px)",
                     padding: useCompactAccountMenu ? 12 : 16,
                     gap: useCompactAccountMenu ? 12 : 16,
-                    borderRadius: useCompactAccountMenu ? 24 : 28,
+                    borderRadius: useCompactAccountMenu ? borderRadii.xl : borderRadii["2xl"],
                     border: `1px solid ${palette.border}`,
                     background:
                       theme === "dark"
@@ -1095,7 +1097,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   >
                     <div className="grid items-center min-w-0"
                       style={{
-                        borderRadius: 18,
+                        borderRadius: borderRadii.lg,
                         gap: useCompactAccountMenu ? 10 : 10,
                         gridTemplateColumns: "auto minmax(0, 1fr)",
                         padding: useCompactAccountMenu ? 10 : 12,
@@ -1118,7 +1120,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             fontSize: useCompactAccountMenu ? 14 : 15,
                           }}
                           >
-                          {dashboardUserName}
+                          <LocalizedText text={dashboardUserName} />
                         </p>
                         <p className="type-body m-0 overflow-hidden"
                           style={{
@@ -1128,7 +1130,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             fontSize: useCompactAccountMenu ? 12 : 13,
                           }}
                           >
-                          {dashboardUserEmail}
+                          <LocalizedText text={dashboardUserEmail} />
                         </p>
                       </div>
                     </div>
@@ -1140,7 +1142,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     >
                       <div className="grid"
                         style={{
-                          borderRadius: 18,
+                          borderRadius: borderRadii.lg,
                           gap: useCompactAccountMenu ? 8 : 8,
                           padding: useCompactAccountMenu ? 8 : 10,
                           background:
@@ -1158,7 +1160,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                             padding: useCompactAccountMenu ? "0 2px" : "0 4px",
                           }}
                         >
-                          {sidebarCopy.account.account}
+                          <LocalizedText text={sidebarCopy.account.account} />
                         </p>
                         <Link
                           href="/profile"
@@ -1184,7 +1186,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 lineHeight: 1,
                               }}
                             >
-                              {sidebarCopy.account.profile}
+                              <LocalizedText text={sidebarCopy.account.profile} />
                             </span>
                           </span>
                           <UserRound size={14} color={palette.muted} />
@@ -1214,7 +1216,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                 lineHeight: 1,
                               }}
                             >
-                              {sidebarCopy.account.settings}
+                              <LocalizedText text={sidebarCopy.account.settings} />
                             </span>
                           </span>
                           <Settings size={14} color={palette.muted} />
@@ -1242,7 +1244,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
-                                {sidebarCopy.account.theme}
+                                <LocalizedText text={sidebarCopy.account.theme} />
                               </span>
                               <span className="type-caption normal-case"
                                 style={{
@@ -1251,14 +1253,18 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
-                                {theme === "dark"
-                                  ? sidebarCopy.account.darkMode
-                                  : sidebarCopy.account.lightMode}
+                                <LocalizedText
+                                  text={
+                                    theme === "dark"
+                                      ? sidebarCopy.account.darkMode
+                                      : sidebarCopy.account.lightMode
+                                  }
+                                />
                               </span>
                             </div>
                             <div className="grid"
                               style={{
-                                borderRadius: 18,
+                                borderRadius: borderRadii.lg,
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                                 gap: useCompactAccountMenu ? 6 : 8,
                                 padding: useCompactAccountMenu ? 3 : 4,
@@ -1279,7 +1285,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: theme === "light" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  {sidebarCopy.account.light}
+                                  <LocalizedText text={sidebarCopy.account.light} />
                                 </span>
                               </button>
                               <button
@@ -1295,7 +1301,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: theme === "dark" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  {sidebarCopy.account.dark}
+                                  <LocalizedText text={sidebarCopy.account.dark} />
                                 </span>
                               </button>
                             </div>
@@ -1311,7 +1317,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 11 : 12,
                                 }}
                               >
-                                {sidebarCopy.account.language}
+                                <LocalizedText text={sidebarCopy.account.language} />
                               </span>
                               <span className="type-caption normal-case"
                                 style={{
@@ -1320,14 +1326,18 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                   fontSize: useCompactAccountMenu ? 10 : 11,
                                 }}
                               >
-                                {locale === "EN"
-                                  ? sidebarCopy.account.english
-                                  : sidebarCopy.account.khmer}
+                                <LocalizedText
+                                  text={
+                                    locale === "EN"
+                                      ? sidebarCopy.account.english
+                                      : sidebarCopy.account.khmer
+                                  }
+                                />
                               </span>
                             </div>
                             <div className="grid"
                               style={{
-                                borderRadius: 18,
+                                borderRadius: borderRadii.lg,
                                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                                 gap: useCompactAccountMenu ? 6 : 8,
                                 padding: useCompactAccountMenu ? 3 : 4,
@@ -1348,7 +1358,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: locale === "EN" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  {sidebarCopy.account.english}
+                                  <LocalizedText text={sidebarCopy.account.english} />
                                 </span>
                               </button>
                               <button
@@ -1364,7 +1374,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                                     color: locale === "KH" ? palette.accent : palette.text,
                                   }}
                                 >
-                                  {sidebarCopy.account.khmer}
+                                  <LocalizedText text={sidebarCopy.account.khmer} />
                                 </span>
                               </button>
                             </div>
@@ -1380,7 +1390,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                       onMouseLeave={() => setSignOutHover(false)}
                       style={{
                         minHeight: useCompactAccountMenu ? 44 : 50,
-                        borderRadius: 18,
+                        borderRadius: borderRadii.lg,
                         padding: useCompactAccountMenu ? "0 10px" : "0 12px",
                         gap: useCompactAccountMenu ? 10 : 12,
                         border: `1px solid ${
@@ -1412,9 +1422,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           <LogOut size={14} />
                         </span>
                         <span>
-                          {isSigningOut
-                            ? sidebarCopy.account.signingOut
-                            : sidebarCopy.account.signOut}
+                          <LocalizedText
+                            text={
+                              isSigningOut
+                                ? sidebarCopy.account.signingOut
+                                : sidebarCopy.account.signOut
+                            }
+                          />
                         </span>
                       </span>
                       <LogOut size={14} color={palette.muted} />
@@ -1455,7 +1469,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 lineHeight: 1.1,
               }}
             >
-              {pageMeta.title}
+              <LocalizedText text={pageMeta.title} />
             </h1>
           </header>
         ) : null}

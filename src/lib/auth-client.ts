@@ -2,6 +2,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import { genericOAuthClient } from "better-auth/client/plugins";
+import { announceAppTransition } from "@/lib/app-transition-events";
 
 export const authClient = createAuthClient({
   plugins: [genericOAuthClient()],
@@ -150,6 +151,7 @@ export async function signInWithKeycloak(
 export async function signOutCompletely(redirectTo = "/home") {
   const safeRedirectPath = resolveLogoutRedirectPath(redirectTo);
 
+  announceAppTransition("sign-out");
   clearClientAuthArtifacts();
   markNextKeycloakLoginAsFresh();
 

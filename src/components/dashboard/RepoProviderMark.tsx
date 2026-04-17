@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { RepoProvider } from "@/data/deployments/deployment-types";
+import { borderRadii } from "@/styles/border";
 
 function GitLabMark({ compact }: { compact: boolean }) {
   const size = compact ? 15 : 18;
@@ -60,7 +61,7 @@ export function RepoProviderMark({
       style={{
         width: size,
         height: size,
-        borderRadius: compact ? 10 : 13,
+        borderRadius: compact ? borderRadii.sm : borderRadii.md,
         border: "1px solid color-mix(in srgb, var(--dashboard-border) 74%, white 26%)",
         background:
           provider === "gitlab"

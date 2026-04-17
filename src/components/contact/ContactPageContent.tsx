@@ -18,7 +18,6 @@ import {
 import {
   GuideMascot,
 } from "@/components/home";
-import { Footer, Navbar } from "@/components/layout";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
   CONTACT_EMAIL,
@@ -26,9 +25,9 @@ import {
 } from "@/data/contactDetails";
 import { useContactI18n } from "@/hooks/useContactI18n";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { borderRadii } from "@/styles/border";
 import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { ContactPageStyles } from "./ContactPageStyles";
 
@@ -336,10 +335,8 @@ function ContactInfoCard({
 
 export function ContactPageContent() {
   const { contact, messages } = useContactI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
-  const isKhmer = locale === "KH";
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
   const [isFaqAutoPaused, setIsFaqAutoPaused] = useState(false);
   const [formValues, setFormValues] = useState({
@@ -676,7 +673,6 @@ export function ContactPageContent() {
       <ContactPageStyles />
       <CursorGlow />
       <Particles />
-      <Navbar />
 
       <div
         className="contact-page-grid pointer-events-none absolute inset-0 opacity-7"
@@ -748,26 +744,14 @@ export function ContactPageContent() {
             <h1
               className="contact-hero-title m-0 max-w-190 text-content weight-black"
               style={{
-                minHeight: isKhmer
-                  ? isPhone ? 214 : isMobile ? 256 : useSingleColumnForm ? 290 : isTablet ? 316 : 350
-                  : isPhone ? 160 : isMobile ? 196 : useSingleColumnForm ? 220 : isTablet ? 242 : 270,
+                minHeight: isPhone ? 214 : isMobile ? 256 : useSingleColumnForm ? 290 : isTablet ? 316 : 350,
                 fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
                 fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
-                lineHeight: isKhmer
-                  ? isPhone ? 1.3 : isMobile ? 1.26 : 1.22
-                  : isPhone ? 1.12 : isMobile ? 1.08 : 1.06,
-                letterSpacing: isKhmer
-                  ? isPhone ? "-0.015em" : "-0.02em"
-                  : isPhone ? "-0.05em" : "-0.055em",
-                ["--contact-title-line-height" as string]: isKhmer
-                  ? isPhone ? 1.24 : isMobile ? 1.22 : 1.2
-                  : 1.02,
-                ["--contact-title-line-gap" as string]: isKhmer
-                  ? isPhone ? ".18em" : ".16em"
-                  : ".06em",
-                ["--contact-title-line-padding" as string]: isKhmer
-                  ? isPhone ? ".04em 0 .08em" : ".03em 0 .07em"
-                  : "0",
+                lineHeight: isPhone ? 1.3 : isMobile ? 1.26 : 1.22,
+                letterSpacing: isPhone ? "-0.02em" : "-0.03em",
+                ["--contact-title-line-height" as string]: isPhone ? 1.24 : isMobile ? 1.22 : 1.2,
+                ["--contact-title-line-gap" as string]: isPhone ? ".18em" : ".16em",
+                ["--contact-title-line-padding" as string]: isPhone ? ".04em 0 .08em" : ".03em 0 .07em",
               }}
             >
               <span className="contact-hero-title-line block">
@@ -840,7 +824,7 @@ export function ContactPageContent() {
                 : useSingleColumnForm
                   ? "24px"
                   : "28px 30px",
-            borderRadius: isPhone ? "28px" : isMobile ? "32px" : "36px",
+            borderRadius: borderRadii["2xl"],
             border: `1px solid ${withThemeOpacity("text", 0.08)}`,
             background: formShellBackground,
             boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.09)}`,
@@ -1213,7 +1197,7 @@ export function ContactPageContent() {
                     marginTop: useCompactFaqDesktop ? 0 : 8,
                     padding: useCompactFaqDesktop ? "14px" : "18px",
                     paddingRight: useCompactFaqDesktop ? 28 : 72,
-                    borderRadius: useCompactFaqDesktop ? "26px" : "30px",
+                    borderRadius: borderRadii["2xl"],
                     border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                     background: faqListPanelBackground,
                     minHeight: useCompactFaqDesktop ? 288 : 350,
@@ -1285,7 +1269,7 @@ export function ContactPageContent() {
                     minHeight: useCompactFaqDesktop ? 384 : 468,
                     marginLeft: useCompactFaqDesktop ? -4 : -16,
                     padding: useCompactFaqDesktop ? "34px 24px" : "54px 42px",
-                    borderRadius: useCompactFaqDesktop ? "26px" : "28px",
+                    borderRadius: borderRadii["2xl"],
                     border: `1px solid ${withThemeOpacity("text", 0.12)}`,
                     background: faqDesktopAnswerBackground,
                     boxShadow: `0 28px 54px ${withThemeOpacity("shadow", 0.12)}`,
@@ -1323,10 +1307,6 @@ export function ContactPageContent() {
           </div>
         </div>
       </section>
-
-      <div className="relative z-1">
-        <Footer />
-      </div>
       <ScrollToTopButton />
     </main>
   );

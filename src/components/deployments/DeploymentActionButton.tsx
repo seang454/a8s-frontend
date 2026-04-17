@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { borderRadii } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 export function DeploymentActionButton({
@@ -38,7 +39,7 @@ export function DeploymentActionButton({
   const style = {
     minHeight: 40,
     padding: "0 16px",
-    borderRadius: 12,
+    borderRadius: borderRadii.sm,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",

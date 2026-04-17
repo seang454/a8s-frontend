@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Footer, Navbar } from "@/components/layout";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
@@ -47,7 +46,6 @@ export function AboutPageContent() {
       <AboutPageStyles />
       <CursorGlow />
       <Particles />
-      <Navbar />
 
       <div
         className="about-page-grid absolute inset-0 opacity-16 pointer-events-none"
@@ -145,12 +143,6 @@ export function AboutPageContent() {
           variant="team"
         />
       </section>
-
-      <div
-        className="about-page-footer-wrap relative z-1"
-      >
-        <Footer />
-      </div>
       <ScrollToTopButton />
     </main>
   );

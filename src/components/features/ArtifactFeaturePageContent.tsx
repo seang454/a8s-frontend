@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import { Footer, Navbar } from "@/components/layout";
 import {
   artifactFeatureBenefitMeta,
   artifactFeatureDeployCardMeta,
@@ -31,10 +30,18 @@ import {
 } from "@/data/artifactFeatureData";
 import { useArtifactFeatureI18n } from "@/hooks/useArtifactFeatureI18n";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { borderRadii, getFeatureCardRadius, getFeatureIconRadius } from "@/styles/border";
 import { brandColors, withBrandOpacity } from "@/styles/colors";
+import {
+  featureHeroTypography,
+  getFeatureHeroDescriptionTypography,
+  getFeatureHeroTitleFontSize,
+  getFeatureHeroTitleLetterSpacing,
+  getFeatureHeroTitleLineHeight,
+  getFeatureHeroTitleMinHeight,
+} from "@/styles/typography";
 import type {
   ArtifactFeatureBenefitKey,
   ArtifactFeatureDeployCardKey,
@@ -261,13 +268,11 @@ function ArtifactSectionHeader({
 
 export function ArtifactFeaturePageContent() {
   const { artifactFeature } = useArtifactFeatureI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
   const isHeroStacked = viewportWidth < 1100;
-  const isKhmer = locale === "KH";
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const registryRef = useRef<HTMLDivElement>(null);
@@ -329,8 +334,6 @@ export function ArtifactFeaturePageContent() {
         }}
       />
 
-      <Navbar />
-
       <section className="relative"
         style={{
           paddingTop: isPhone ? 110 : 136,
@@ -355,28 +358,23 @@ export function ArtifactFeaturePageContent() {
             >
               <h1 className="m-0 text-content weight-black"
                 style={{
-                  fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                  fontSize: isPhone ? 42 : isMobile ? 60 : 74,
-                  minHeight: isKhmer
-                    ? isPhone ? 170 : isMobile ? 198 : 236
-                    : isPhone ? 154 : isMobile ? 184 : 216,
-                  lineHeight: isKhmer
-                    ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
-                    : isPhone ? 1.08 : 1.03,
-                  letterSpacing: isKhmer
-                    ? isPhone ? "-0.015em" : "-0.02em"
-                    : isPhone ? "-0.05em" : "-0.055em",
+                  fontFamily: featureHeroTypography.title.fontFamily,
+                  fontWeight: featureHeroTypography.title.fontWeight,
+                  fontSize: getFeatureHeroTitleFontSize(viewportWidth),
+                  minHeight: getFeatureHeroTitleMinHeight(viewportWidth),
+                  lineHeight: getFeatureHeroTitleLineHeight(viewportWidth),
+                  letterSpacing: getFeatureHeroTitleLetterSpacing(viewportWidth),
                   textWrap: "balance",
                 }}
               >
-                <span className="artifact-hero-title-line">
+                <span className="feature-hero-title-line">
                   <LocalizedText text={artifactFeature.hero.titleLineOne} />
                 </span>
-                <span className="artifact-hero-title-line">
+                <span className="feature-hero-title-line">
                   <LocalizedText text={artifactFeature.hero.titleLineTwo} />
                 </span>
                 <span
-                  className="artifact-hero-title-line artifact-hero-accent bg-brand-gradient inline-block"
+                  className="feature-hero-title-line artifact-hero-accent bg-brand-gradient"
                 >
                   <LocalizedText text={artifactFeature.hero.titleAccent} />
                 </span>
@@ -386,8 +384,7 @@ export function ArtifactFeaturePageContent() {
                 style={{
                   margin: isHeroStacked ? "18px auto 0" : "18px 0 0",
                   maxWidth: isHeroStacked ? 620 : 560,
-                  fontSize: isPhone ? 15 : 16,
-                  lineHeight: 1.66,
+                  ...getFeatureHeroDescriptionTypography(viewportWidth),
                 }}
               >
                 <LocalizedText text={artifactFeature.hero.description} />
@@ -405,6 +402,7 @@ export function ArtifactFeaturePageContent() {
                   className="artifact-hero-button artifact-hero-button-primary min-h-11 rounded-full bg-brand-gradient type-body weight-bold inline-flex items-center gap-2 cursor-pointer"
                   style={{
                     padding: "0 18px",
+                    borderRadius: borderRadii.pill,
                     border: "none",
                     color: "#ffffff",
                     fontSize: 14,
@@ -419,6 +417,7 @@ export function ArtifactFeaturePageContent() {
                   className="artifact-hero-button artifact-hero-button-secondary min-h-11 rounded-full text-content type-body weight-semibold cursor-pointer"
                   style={{
                     padding: "0 18px",
+                    borderRadius: borderRadii.pill,
                     border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
                     background: isDarkTheme
                       ? "rgba(255,255,255,0.08)"
@@ -515,15 +514,17 @@ export function ArtifactFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="artifact-benefit-card artifact-stage-rise rounded-6.5"
+                className="artifact-benefit-card artifact-stage-rise"
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 55}ms`,
                   ["--artifact-card-accent" as string]: item.accent,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   padding: isPhone ? "22px 20px" : "24px 22px",
                 }}
               >
-                <div className="w-12.5 h-12.5 rounded-4.5 inline-flex items-center justify-center mb-4.5"
+                <div className="w-12.5 h-12.5 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}14`,
                     color: item.accent,
@@ -1230,7 +1231,6 @@ export function ArtifactFeaturePageContent() {
         </article>
       </section>
 
-      <Footer />
       <ScrollToTopButton />
     </main>
   );

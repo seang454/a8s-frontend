@@ -30,6 +30,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { borderRadii } from "@/styles/border";
 import type {
   PoweredCircuitNode,
   PoweredCircuitPath,
@@ -390,7 +391,7 @@ function TechServiceVisual({
           style={{
             left: "7%",
             top: "14%",
-            borderRadius: isPhone ? 22 : 26,
+            borderRadius: isPhone ? borderRadii.xl : borderRadii["2xl"],
             border: `1px solid ${mixWithTransparent(accent, 0.18)}`,
             background: `linear-gradient(180deg, rgb(255 255 255 / .035) 0%, rgb(255 255 255 / .01) 100%)`,
             boxShadow: `0 18px 32px ${mixWithTransparent(accent, 0.1)}`,
@@ -482,7 +483,7 @@ function TechServiceVisual({
         style={{
           left: "7%",
           top: "16%",
-          borderRadius: isPhone ? 24 : 28,
+          borderRadius: isPhone ? borderRadii.xl : borderRadii["2xl"],
           border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
           background: `linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 100%)`,
         }}
@@ -1875,7 +1876,7 @@ function TechStack({
           style={{
             position: "relative",
             padding: boardPadding,
-            borderRadius: isPhone ? "28px" : isMobile ? "32px" : "var(--radius-2xl)",
+            borderRadius: borderRadii["2xl"],
             border: createGlassBorder(0.12),
             background: createGlassSurface({
               angle: 156,
@@ -2124,7 +2125,7 @@ function TechStack({
                       style={{
                         width: isPhone ? 58 : isMobile ? 66 : 74,
                         height: isPhone ? 58 : isMobile ? 66 : 74,
-                        borderRadius: isPhone ? 18 : 22,
+                        borderRadius: isPhone ? borderRadii.lg : borderRadii.xl,
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
                         boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
@@ -2289,7 +2290,7 @@ function TechStack({
                   style={{
                     height: serviceVisualHeight,
                     marginBottom: isPhone ? 18 : 22,
-                    borderRadius: isPhone ? 22 : 26,
+                    borderRadius: isPhone ? borderRadii.xl : borderRadii["2xl"],
                     border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.16 : 0.12)}`,
                     background: serviceStageBackground,
                     boxShadow: serviceStageShadow,

@@ -165,7 +165,7 @@
     "description": "ការកំណត់សិទ្ធិតាម project ជួយឱ្យក្រុមនីមួយៗនៅដាច់ដោយឡែកពីគ្នា ខណៈដែលគោលការណ៍ promotion និងការរក្សាទុកនៅតែអាចមើលឃើញដោយអ្នកដែលពាក់ព័ន្ធ។",
     "panels": {
       "roles": {
-        "title": "Role ត្រូវបានកំណត់ទៅតាម project នីមួយៗ។",
+        "title": "Role ត្រូវបានកំណត់ទៅតាម project នីមួយៗ",
         "description": "Developers អាច push និងផ្ទៀងផ្ទាត់, maintainers អាចគ្រប់គ្រងគោលការណ៍ និង webhooks ហើយ owners រក្សាការគ្រប់គ្រងលើប្រតិបត្តិការសំខាន់ៗ។",
         "points": [
           "សិទ្ធិចូលប្រើ Repository ស្ថិតនៅក្នុងដែនកំណត់ project។",
@@ -174,7 +174,7 @@
         ]
       },
       "policies": {
-        "title": "គោលការណ៍ និងការជូនដំណឹងស្ថិតនៅជាប់នឹង repo។",
+        "title": "គោលការណ៍ និងការជូនដំណឹងស្ថិតនៅជាប់នឹង repo",
         "description": "Immutable tags, scan gates និង retention rules រស់នៅជាមួយ artifact ដោយផ្ទាល់ មិនមែនស្ថិតនៅលើ checklist ដាច់ដោយឡែកនោះទេ។",
         "points": [
           "ការពារ trusted tags កុំឱ្យមានការសរសេរជាន់លើដោយអចេតនា។",

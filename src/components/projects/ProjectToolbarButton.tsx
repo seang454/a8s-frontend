@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { borderRadii } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 export function ProjectToolbarButton({
@@ -36,7 +37,7 @@ export function ProjectToolbarButton({
   const style = {
     minHeight: 40,
     padding: "0 15px",
-    borderRadius: 12,
+    borderRadius: borderRadii.sm,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",

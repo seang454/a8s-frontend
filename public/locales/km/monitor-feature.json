@@ -1,8 +1,8 @@
 {
   "hero": {
-    "titleLineOne": "មើលឃើញគ្រប់យ៉ាង។",
+    "titleLineOne": "មើលឃើញគ្រប់យ៉ាង",
     "titleLineTwo": "គ្មានចំណុច",
-    "titleAccent": "ងងឹតទៀត។",
+    "titleAccent": "ងងឹតទៀត",
     "description": "មើល metrics សំខាន់ៗ, live log streams, alert pressure និង service health នៅកន្លែងតែមួយ ដើម្បីឱ្យក្រុមអាចស្គាល់ហានិភ័យបានលឿន និងគ្រប់គ្រង production បានស្ងប់ជាងមុន។",
     "primaryCta": "ចាប់ផ្តើម",
     "secondaryCta": "មើល Docs"
@@ -88,7 +88,7 @@
   },
   "capabilities": {
     "eyebrow": "Monitoring capabilities",
-    "title": "អ្វីដែលក្រុមអ្នកអាចមើលឃើញនៅ production។",
+    "title": "អ្វីដែលក្រុមអ្នកអាចមើលឃើញនៅ production",
     "description": "A8S នាំ metrics, alerts, logs, scaling signals និង performance context មកនៅក្នុង monitoring flow តែមួយ ដើម្បីឱ្យ project នីមួយៗអាចមើលឃើញស្ថានភាពបានដោយមិនចាំបាច់ setup បន្ថែម។",
     "items": {
       "metrics": {
@@ -119,7 +119,7 @@
   },
   "logs": {
     "eyebrow": "Live stream",
-    "title": "គ្រប់ log line មកភ្លាមៗ។",
+    "title": "គ្រប់ log line មកភ្លាមៗ",
     "description": "ប្រើ stream ពីគ្រប់ service, គ្រប់ region និងគ្រប់ environment ដើម្បីតាមដានឥរិយាបថ production នៅពេល release មកដល់។",
     "infoTitle": "ហេតុអ្វីក្រុមតែងបើកវា",
     "points": [
@@ -133,7 +133,7 @@
   },
   "testingAudit": {
     "eyebrow": "Testing & audit",
-    "title": "ភាពជឿជាក់បន្ទាប់ពី release នីមួយៗ។",
+    "title": "ភាពជឿជាក់បន្ទាប់ពី release នីមួយៗ",
     "description": "Testing results និង activity trails ត្រូវបានរក្សាឱ្យមើលឃើញ ដើម្បីឱ្យក្រុមអាច validate behavior, ស្រាវជ្រាវ incidents និងរក្សាប្រវត្តិប្រតិបត្តិការឱ្យស្អាតជាងមុន។",
     "items": {
       "testing": {

@@ -33,6 +33,7 @@ import {
   getRepositoryProviderLabel,
 } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { borderRadii } from "@/styles/border";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import {
@@ -458,7 +459,7 @@ function MonolithProjectSetupContent() {
   const compactFieldStyle = {
     minHeight: 40,
     width: "100%",
-    borderRadius: 18,
+    borderRadius: borderRadii.lg,
     border: "1px solid var(--dashboard-border)",
     background: "var(--dashboard-panel)",
     color: "var(--dashboard-text)",
@@ -471,7 +472,7 @@ function MonolithProjectSetupContent() {
     minHeight: 42,
     padding: "0 44px 0 56px",
     border: "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
-    borderRadius: 18,
+    borderRadius: borderRadii.lg,
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #312115 10%), color-mix(in srgb, var(--dashboard-panel-soft) 94%, black 6%))",
     boxShadow:
@@ -486,7 +487,7 @@ function MonolithProjectSetupContent() {
     left: 0,
     right: 0,
     padding: 12,
-    borderRadius: 18,
+    borderRadius: borderRadii.lg,
     border: "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #101010 18%) 100%)",
@@ -953,7 +954,7 @@ function MonolithProjectSetupContent() {
               <Link className="w-9 h-9 inline-flex items-center justify-center no-underline"
                 href="/project/new"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid var(--dashboard-border)",
                   background:
                     "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -976,7 +977,7 @@ function MonolithProjectSetupContent() {
               <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
                 style={{
                   padding: "0 12px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
                   background: "var(--dashboard-accent-soft)",
                   color: "var(--dashboard-accent)",
@@ -1093,7 +1094,7 @@ function MonolithProjectSetupContent() {
                         style={{
                           gridTemplateColumns: "auto minmax(0, 1fr) auto",
                           padding: "12px 12px",
-                          borderRadius: 18,
+                          borderRadius: borderRadii.lg,
                           border: `1px solid ${
                             active
                               ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
@@ -1221,7 +1222,7 @@ function MonolithProjectSetupContent() {
               <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
                 style={{
                   padding: "0 12px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
                   background: "var(--dashboard-accent-soft)",
                   color: "var(--dashboard-accent)",
@@ -1240,14 +1241,14 @@ function MonolithProjectSetupContent() {
               <div className="grid gap-2.5 justify-items-center text-center"
                 style={{
                   padding: "26px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid var(--dashboard-border)",
                   background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
                 <span className="w-11.5 h-11.5 inline-flex items-center justify-center"
                   style={{
-                    borderRadius: 18,
+                    borderRadius: borderRadii.lg,
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
                     background: "var(--dashboard-panel)",
@@ -1300,7 +1301,7 @@ function MonolithProjectSetupContent() {
                         style={{
                           gridTemplateColumns: "minmax(0, 1fr) auto",
                           padding: "14px 14px",
-                          borderRadius: 18,
+                          borderRadius: borderRadii.lg,
                           border: `1px solid ${
                             isSelected
                               ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
@@ -1353,7 +1354,7 @@ function MonolithProjectSetupContent() {
                             <span className="inline-flex items-center gap-1.75 min-h-6 type-caption"
                               style={{
                                 padding: "0 8px",
-                                borderRadius: 18,
+                                borderRadius: borderRadii.lg,
                                 border: "1px solid var(--dashboard-border)",
                                 background: "var(--dashboard-panel)",
                                 color: "var(--dashboard-text)",
@@ -1379,7 +1380,7 @@ function MonolithProjectSetupContent() {
                           onClick={() => handleSelectRepository(repository)}
                           style={{
                             padding: "0 12px",
-                            borderRadius: 18,
+                            borderRadius: borderRadii.lg,
                             border: "none",
                             color: "#fff7ed",
                             backgroundImage: isSelected
@@ -1441,7 +1442,7 @@ function MonolithProjectSetupContent() {
                       disabled={isLoadingMoreRepositories}
                       style={{
                         padding: "0 16px",
-                        borderRadius: 18,
+                        borderRadius: borderRadii.lg,
                         border: "1px solid var(--dashboard-border)",
                         background: "var(--dashboard-panel)",
                         color: "var(--dashboard-text)",
@@ -1463,14 +1464,14 @@ function MonolithProjectSetupContent() {
               <div className="grid gap-2.5 justify-items-center text-center"
                 style={{
                   padding: "24px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid var(--dashboard-border)",
                   background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
                 <span className="w-12 h-12 inline-flex items-center justify-center"
                   style={{
-                    borderRadius: 18,
+                    borderRadius: borderRadii.lg,
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
                     background: "var(--dashboard-panel)",
@@ -1509,7 +1510,7 @@ function MonolithProjectSetupContent() {
               <div className="grid gap-3.5"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid var(--dashboard-border)",
                   background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
@@ -1517,7 +1518,7 @@ function MonolithProjectSetupContent() {
                 <div className="grid gap-2">
                   <span className="w-10.5 h-10.5 inline-flex items-center justify-center"
                     style={{
-                      borderRadius: 18,
+                      borderRadius: borderRadii.lg,
                       border: "1px solid var(--dashboard-border)",
                       color: "var(--dashboard-accent)",
                       background: "var(--dashboard-panel)",
@@ -1555,7 +1556,7 @@ function MonolithProjectSetupContent() {
                   disabled={isProviderConnecting}
                   style={{
                     padding: "0 16px",
-                    borderRadius: 18,
+                    borderRadius: borderRadii.lg,
                     border: "none",
                     color: "#ffffff",
                     backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
@@ -1579,7 +1580,7 @@ function MonolithProjectSetupContent() {
               <div className="grid gap-2.5"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
                 }}

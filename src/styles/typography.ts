@@ -81,4 +81,137 @@ export const typography = {
   },
 } as const satisfies Record<TypographyToken, CSSProperties>;
 
+export const featureHeroTypography = {
+  breakpoints: {
+    phone: 640,
+    mobile: 960,
+    tablet: 1200,
+  },
+  title: {
+    fontFamily: fontFamilies.body,
+    fontWeight: fontWeights.black,
+    fontSize: {
+      phone: 42,
+      mobile: 58,
+      tablet: 68,
+      desktop: 78,
+    },
+    lineHeight: {
+      phone: 1.58,
+      mobile: 1.54,
+      default: 1.5,
+    },
+    letterSpacing: {
+      phone: "-0.025em",
+      default: "-0.035em",
+    },
+    minHeight: {
+      phone: 170,
+      mobile: 198,
+      tablet: 228,
+      desktop: 246,
+    },
+  },
+  badge: {
+    fontSize: {
+      phone: 12,
+      default: 13,
+    },
+  },
+  subtitle: {
+    fontSize: {
+      phone: 13,
+      default: 14,
+    },
+  },
+  description: {
+    fontSize: {
+      phone: 16,
+      default: 18,
+    },
+    lineHeight: 1.72,
+  },
+} as const;
+
+function isFeatureHeroPhone(viewportWidth: number) {
+  return viewportWidth < featureHeroTypography.breakpoints.phone;
+}
+
+export function getFeatureHeroTitleFontSize(viewportWidth: number) {
+  if (isFeatureHeroPhone(viewportWidth)) {
+    return featureHeroTypography.title.fontSize.phone;
+  }
+
+  if (viewportWidth < featureHeroTypography.breakpoints.mobile) {
+    return featureHeroTypography.title.fontSize.mobile;
+  }
+
+  if (viewportWidth < featureHeroTypography.breakpoints.tablet) {
+    return featureHeroTypography.title.fontSize.tablet;
+  }
+
+  return featureHeroTypography.title.fontSize.desktop;
+}
+
+export function getFeatureHeroTitleLineHeight(
+  viewportWidth: number,
+) {
+  if (isFeatureHeroPhone(viewportWidth)) {
+    return featureHeroTypography.title.lineHeight.phone;
+  }
+
+  if (viewportWidth < featureHeroTypography.breakpoints.mobile) {
+    return featureHeroTypography.title.lineHeight.mobile;
+  }
+
+  return featureHeroTypography.title.lineHeight.default;
+}
+
+export function getFeatureHeroTitleLetterSpacing(viewportWidth: number) {
+  return isFeatureHeroPhone(viewportWidth)
+    ? featureHeroTypography.title.letterSpacing.phone
+    : featureHeroTypography.title.letterSpacing.default;
+}
+
+export function getFeatureHeroTitleMinHeight(viewportWidth: number) {
+  if (isFeatureHeroPhone(viewportWidth)) {
+    return featureHeroTypography.title.minHeight.phone;
+  }
+
+  if (viewportWidth < featureHeroTypography.breakpoints.mobile) {
+    return featureHeroTypography.title.minHeight.mobile;
+  }
+
+  if (viewportWidth < featureHeroTypography.breakpoints.tablet) {
+    return featureHeroTypography.title.minHeight.tablet;
+  }
+
+  return featureHeroTypography.title.minHeight.desktop;
+}
+
+export function getFeatureHeroBadgeTypography(viewportWidth: number): CSSProperties {
+  return {
+    fontSize: isFeatureHeroPhone(viewportWidth)
+      ? featureHeroTypography.badge.fontSize.phone
+      : featureHeroTypography.badge.fontSize.default,
+  };
+}
+
+export function getFeatureHeroSubtitleTypography(viewportWidth: number): CSSProperties {
+  return {
+    fontSize: isFeatureHeroPhone(viewportWidth)
+      ? featureHeroTypography.subtitle.fontSize.phone
+      : featureHeroTypography.subtitle.fontSize.default,
+  };
+}
+
+export function getFeatureHeroDescriptionTypography(viewportWidth: number): CSSProperties {
+  return {
+    fontSize: isFeatureHeroPhone(viewportWidth)
+      ? featureHeroTypography.description.fontSize.phone
+      : featureHeroTypography.description.fontSize.default,
+    lineHeight: featureHeroTypography.description.lineHeight,
+  };
+}
+
 export type { FontWeightToken, TypographyToken } from "@/types/styles";

@@ -25,7 +25,9 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { authClient, signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
+import { announceAppTransition } from "@/lib/app-transition-events";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
@@ -220,6 +222,7 @@ export function Navbar() {
   const navbarControlSize = useMobileMenu ? 38 : 40;
   const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
+  const sidebarCopy = getSidebarCopy(locale);
   const isLightTheme = theme === "light";
   const isAuthenticated = Boolean(session);
   const isAuthBusy = sessionPending || isAuthActionPending;
@@ -284,7 +287,10 @@ export function Navbar() {
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
     : `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
   const profileMenuWidth = useCompactNavbar ? 272 : 296;
-  const sessionProfileDisplayName = session?.user.name || session?.user.email?.split("@")[0] || "A8S User";
+  const sessionProfileDisplayName =
+    session?.user.name
+    || session?.user.email?.split("@")[0]
+    || sidebarCopy.common.a8sUser;
   const savedProfileFullName = [
     savedProfilePersonal.firstName,
     savedProfilePersonal.lastName,
@@ -299,8 +305,8 @@ export function Navbar() {
       || sessionProfileDisplayName
     : sessionProfileDisplayName;
   const profileEmail = canUseSavedProfile
-    ? savedProfilePersonal.email.trim() || session?.user.email || "Signed in with Keycloak"
-    : session?.user.email || "Signed in with Keycloak";
+    ? savedProfilePersonal.email.trim() || session?.user.email || sidebarCopy.common.signedInUser
+    : session?.user.email || sidebarCopy.common.signedInUser;
   const profileImage = canUseSavedProfile
     ? savedProfileImage || session?.user.image || null
     : session?.user.image || null;
@@ -398,6 +404,7 @@ export function Navbar() {
   const handleProjectNavigation = () => {
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
+    announceAppTransition("dashboard");
     router.push("/dashboard");
   };
 
@@ -892,7 +899,7 @@ export function Navbar() {
             letterSpacing: "0.08em",
           }}
         >
-          {profileImage ? null : profileInitials}
+          {profileImage ? null : <LocalizedText text={profileInitials} />}
         </span>
       </button>
 
@@ -950,7 +957,7 @@ export function Navbar() {
                 boxShadow: `0 10px 20px ${withBrandOpacity("primary", 0.16)}`,
               }}
             >
-              {profileImage ? null : profileInitials}
+              {profileImage ? null : <LocalizedText text={profileInitials} />}
             </span>
             <div className="min-w-0 grid gap-0.75">
               <p className="type-body-strong m-0 overflow-hidden"
@@ -960,7 +967,7 @@ export function Navbar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {profileDisplayName}
+                <LocalizedText text={profileDisplayName} />
               </p>
               <p className="type-caption m-0 overflow-hidden"
                 style={{
@@ -969,7 +976,7 @@ export function Navbar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {profileEmail}
+                <LocalizedText text={profileEmail} />
               </p>
             </div>
           </div>
@@ -1212,7 +1219,7 @@ export function Navbar() {
                 letterSpacing: "0.08em",
               }}
             >
-              {profileImage ? null : profileInitials}
+              {profileImage ? null : <LocalizedText text={profileInitials} />}
             </span>
             <div className="min-w-0 grid gap-0.5">
               <p className="type-body-strong m-0 overflow-hidden"
@@ -1222,7 +1229,7 @@ export function Navbar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {profileDisplayName}
+                <LocalizedText text={profileDisplayName} />
               </p>
               <p className="type-caption m-0 overflow-hidden"
                 style={{
@@ -1231,7 +1238,7 @@ export function Navbar() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {profileEmail}
+                <LocalizedText text={profileEmail} />
               </p>
             </div>
           </div>

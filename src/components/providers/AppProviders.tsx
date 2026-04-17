@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AppTransitionOverlay } from "@/components/loading/AppTransitionOverlay";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { ThemeProvider } from "@/components/theme";
 import { ReduxProvider } from "@/store/provider";
@@ -19,7 +20,10 @@ export function AppProviders({
   return (
     <ReduxProvider>
       <LocaleProvider initialLocale={initialLocale}>
-        <ThemeProvider initialTheme={initialTheme}>{children}</ThemeProvider>
+        <ThemeProvider initialTheme={initialTheme}>
+          {children}
+          <AppTransitionOverlay />
+        </ThemeProvider>
       </LocaleProvider>
     </ReduxProvider>
   );
