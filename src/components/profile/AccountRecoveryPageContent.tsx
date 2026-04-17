@@ -3,14 +3,18 @@
 import { LogOut, RefreshCcw, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
+import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
+import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { reactivateCurrentProfileAccount } from "@/lib/profile-client";
 import {
   brandGradients,
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { borderRadii } from "@/styles/border";
 
 type AccountRecoveryPageContentProps = {
   daysUntilDeletion: number;
@@ -53,10 +57,14 @@ export function AccountRecoveryPageContent({
   scheduledDeletionAt,
 }: AccountRecoveryPageContentProps) {
   const router = useRouter();
+  const { locale } = useLocale();
   const { theme } = useTheme();
+  const sidebarCopy = getSidebarCopy(locale);
   const isLightTheme = theme === "light";
   const [isRecovering, setIsRecovering] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const accountDisplayName = displayName || sidebarCopy.common.a8sUser;
+  const accountEmail = email || sidebarCopy.common.signedInUser;
   const scheduledDeletionLabel = useMemo(
     () => formatScheduledDeletion(scheduledDeletionAt),
     [scheduledDeletionAt],
@@ -128,7 +136,7 @@ export function AccountRecoveryPageContent({
               color: withBrandOpacity("primary", isLightTheme ? 0.88 : 0.94),
             }}
           >
-            Account recovery
+            <LocalizedText text="Account recovery" />
           </span>
           <h1 className="type-display m-0"
             style={{
@@ -136,16 +144,16 @@ export function AccountRecoveryPageContent({
               lineHeight: 0.96,
             }}
           >
-            Recover this account?
+            <LocalizedText text="Recover this account?" />
           </h1>
           <p className="type-body m-0 max-w-140"
             style={{
               color: withThemeOpacity("text", 0.74),
             }}
           >
-            {displayName || email || "This account"} is currently deactivated. If you want to keep
-            using it, recover it now. If not, we will permanently delete it after the 30-day grace
-            period.
+            <LocalizedText
+              text={`${accountDisplayName || accountEmail} is currently deactivated. If you want to keep using it, recover it now. If not, we will permanently delete it after the 30-day grace period.`}
+            />
           </p>
         </div>
 
@@ -161,14 +169,14 @@ export function AccountRecoveryPageContent({
           <div className="grid gap-1">
             <p className="type-body-strong m-0"
             >
-              {recoveryWindowLabel}
+              <LocalizedText text={recoveryWindowLabel} />
             </p>
             <p className="type-body-sm m-0"
               style={{
                 color: withThemeOpacity("text", 0.7),
               }}
             >
-              Scheduled permanent deletion: {scheduledDeletionLabel}
+              <LocalizedText text={`Scheduled permanent deletion: ${scheduledDeletionLabel}`} />
             </p>
           </div>
 
@@ -186,12 +194,12 @@ export function AccountRecoveryPageContent({
               <p className="type-caption m-0" style={{
                 color: withThemeOpacity("text", 0.58),
               }}>
-                Account
+                <LocalizedText text="Account" />
               </p>
               <p className="type-body-strong" style={{
                 margin: "4px 0 0",
               }}>
-                {displayName || "A8S User"}
+                <LocalizedText text={accountDisplayName} />
               </p>
             </div>
             <div className="rounded-5"
@@ -203,13 +211,13 @@ export function AccountRecoveryPageContent({
               <p className="type-caption m-0" style={{
                 color: withThemeOpacity("text", 0.58),
               }}>
-                Email
+                <LocalizedText text="Email" />
               </p>
               <p className="type-body-strong" style={{
                 margin: "4px 0 0",
                 wordBreak: "break-word",
               }}>
-                {email || "No email available"}
+                <LocalizedText text={accountEmail} />
               </p>
             </div>
           </div>
@@ -224,7 +232,7 @@ export function AccountRecoveryPageContent({
               color: withThemeOpacity("text", 0.86),
             }}
           >
-            {feedback}
+            <LocalizedText text={feedback} />
           </div>
         ) : null}
 
@@ -236,7 +244,7 @@ export function AccountRecoveryPageContent({
             disabled={isRecovering}
             style={{
               padding: "0 20px",
-              borderRadius: "var(--radius-lg)",
+              borderRadius: borderRadii.lg,
               border: "none",
               background: brandGradients.diagonal,
               color: "#ffffff",
@@ -245,7 +253,7 @@ export function AccountRecoveryPageContent({
             }}
           >
             <RefreshCcw size={18} />
-            {isRecovering ? "Recovering..." : "Recover account"}
+            <LocalizedText text={isRecovering ? "Recovering..." : "Recover account"} />
           </button>
 
           <button className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button"
@@ -254,7 +262,7 @@ export function AccountRecoveryPageContent({
             disabled={isRecovering}
             style={{
               padding: "0 20px",
-              borderRadius: "var(--radius-lg)",
+              borderRadius: borderRadii.lg,
               border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.1 : 0.18)}`,
               background: "transparent",
               color: withThemeOpacity("text", 0.82),
@@ -263,7 +271,7 @@ export function AccountRecoveryPageContent({
             }}
           >
             <LogOut size={18} />
-            Sign out for now
+            <LocalizedText text="Sign out for now" />
           </button>
         </div>
       </section>

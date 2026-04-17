@@ -18,7 +18,6 @@ import { LocalizedText } from "@/components/LocalizedText";
 import {
   GuideMascot,
 } from "@/components/home";
-import { Footer, Navbar } from "@/components/layout";
 import {
   monitorFeatureCapabilityMeta,
   monitorFeatureLogLines,
@@ -31,11 +30,19 @@ import {
   monitorPreviewUptimeRows,
 } from "@/data/monitorFeatureData";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { borderRadii } from "@/styles/border";
 import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity } from "@/styles/colors";
+import {
+  featureHeroTypography,
+  getFeatureHeroDescriptionTypography,
+  getFeatureHeroTitleFontSize,
+  getFeatureHeroTitleLetterSpacing,
+  getFeatureHeroTitleLineHeight,
+  getFeatureHeroTitleMinHeight,
+} from "@/styles/typography";
 import type {
   MonitorFeatureCapabilityKey,
   MonitorFeaturePillarKey,
@@ -209,7 +216,7 @@ function MonitorSignalCard({
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         padding: "14px 20px 13px",
         minHeight: 94,
-        borderRadius: "22px",
+        borderRadius: borderRadii.lg,
         border: createGlassBorder(isDarkTheme ? 0.12 : 0.1),
         background: createGlassSurface({
           angle: 158,
@@ -285,7 +292,7 @@ function MonitorAlertPanel({
       className={`monitor-preview-alert-panel${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "24px",
+        borderRadius: borderRadii.xl,
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -398,7 +405,7 @@ function MonitorUptimePanel({
       className={`monitor-preview-uptime-panel${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "26px",
+        borderRadius: borderRadii["2xl"],
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -416,7 +423,7 @@ function MonitorUptimePanel({
         style={{
           margin: "0 0 10px",
           padding: "12px 18px",
-          borderRadius: "18px 18px 0 0",
+          borderRadius: `${borderRadii.lg} ${borderRadii.lg} 0 0`,
           borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
           background:
             "linear-gradient(180deg, rgba(96,165,250,0.08) 0%, rgba(96,165,250,0.02) 100%)",
@@ -488,7 +495,7 @@ function MonitorPreviewDock({
         alignItems: "center",
         gap: 18,
         padding: "14px 24px",
-        borderRadius: 20,
+        borderRadius: borderRadii.lg,
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -544,7 +551,7 @@ function MonitorPreviewBoard({
       className={`monitor-preview-board${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "32px",
+        borderRadius: borderRadii["2xl"],
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
           ? "linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(16, 16, 18, 0.92) 100%)"
@@ -812,7 +819,7 @@ function MonitorLogWindow({
       className={`monitor-log-window${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "28px",
+        borderRadius: borderRadii["2xl"],
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)",
         boxShadow: isDarkTheme ? "0 20px 48px rgba(0,0,0,0.14)" : "0 20px 48px rgba(94, 64, 33, 0.12)",
@@ -903,14 +910,11 @@ function MonitorLogWindow({
 
 function MonitorFeaturePageContent() {
   const { monitorFeature } = useMonitorFeatureI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
   const isCompactPreview = viewportWidth < 1120;
-  const isTablet = viewportWidth < 1200;
-  const isKhmer = locale === "KH";
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const pillarsRef = useRef<HTMLDivElement>(null);
@@ -1024,8 +1028,6 @@ function MonitorFeaturePageContent() {
         }}
       />
 
-      <Navbar />
-
       <section className="relative"
         style={{
           paddingTop: isPhone ? 116 : 140,
@@ -1049,27 +1051,22 @@ function MonitorFeaturePageContent() {
             <h1
               className="monitor-hero-title m-0 text-content weight-black"
               style={{
-                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                fontSize: isPhone ? 42 : isMobile ? 58 : isTablet ? 68 : 76,
-                minHeight: isKhmer
-                  ? isPhone ? 170 : isMobile ? 196 : isTablet ? 228 : 244
-                  : isPhone ? 154 : isMobile ? 182 : isTablet ? 208 : 224,
-                lineHeight: isKhmer
-                  ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
-                  : isPhone ? 1.08 : 1.04,
-                letterSpacing: isKhmer
-                  ? isPhone ? "-0.015em" : "-0.02em"
-                  : isPhone ? "-0.05em" : "-0.055em",
+                fontFamily: featureHeroTypography.title.fontFamily,
+                fontWeight: featureHeroTypography.title.fontWeight,
+                fontSize: getFeatureHeroTitleFontSize(viewportWidth),
+                minHeight: getFeatureHeroTitleMinHeight(viewportWidth),
+                lineHeight: getFeatureHeroTitleLineHeight(viewportWidth),
+                letterSpacing: getFeatureHeroTitleLetterSpacing(viewportWidth),
               }}
             >
-              <span className="monitor-hero-title-line">
+              <span className="feature-hero-title-line">
                 <LocalizedText text={monitorFeature.hero.titleLineOne} />
               </span>
-              <span className="monitor-hero-title-line">
+              <span className="feature-hero-title-line">
                 <LocalizedText text={monitorFeature.hero.titleLineTwo} />
               </span>
               <span
-                className="monitor-hero-title-line monitor-hero-title-accent block bg-brand-gradient"
+                className="feature-hero-title-line monitor-hero-title-accent bg-brand-gradient"
                 style={{
                   marginInline: "auto",
                 }}
@@ -1081,8 +1078,7 @@ function MonitorFeaturePageContent() {
             <p className="max-w-170 text-muted type-body-lg"
               style={{
                 margin: "18px auto 0",
-                fontSize: isPhone ? 15 : 16,
-                lineHeight: 1.64,
+                ...getFeatureHeroDescriptionTypography(viewportWidth),
               }}
             >
                 <LocalizedText text={monitorFeature.hero.description} />
@@ -1595,7 +1591,6 @@ function MonitorFeaturePageContent() {
         </div>
       </section>
 
-      <Footer />
       <ScrollToTopButton />
     </main>
   );

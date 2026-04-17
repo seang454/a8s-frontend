@@ -203,15 +203,6 @@ export function ArtifactFeaturePageStyles() {
         align-items: center;
       }
 
-      .artifact-hero-title-line {
-        display: block;
-        line-height: 1.02;
-      }
-
-      .artifact-hero-title-line + .artifact-hero-title-line {
-        margin-top: .06em;
-      }
-
       .artifact-hero-accent {
         background-clip: text !important;
         -webkit-background-clip: text !important;

@@ -182,15 +182,6 @@ export function MonitorFeaturePageStyles() {
         text-wrap: balance;
       }
 
-      .monitor-hero-title-line {
-        display: block;
-        line-height: 1.02;
-      }
-
-      .monitor-hero-title-line + .monitor-hero-title-line {
-        margin-top: .05em;
-      }
-
       .monitor-hero-title-accent {
         width: fit-content;
         background-clip: text !important;

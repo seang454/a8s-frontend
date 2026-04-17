@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
+import { borderRadii } from "@/styles/border";
 
 export function NewProjectPageContent() {
   const [architecture, setArchitecture] = useState<ArchitectureId>("microservice");
@@ -35,7 +36,7 @@ export function NewProjectPageContent() {
               href="/dashboard"
               aria-label="Back to projects"
               style={{
-                borderRadius: 18,
+                borderRadius: borderRadii.lg,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -59,7 +60,7 @@ export function NewProjectPageContent() {
           <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
             style={{
               padding: "0 12px",
-              borderRadius: 18,
+              borderRadius: borderRadii.lg,
               border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
               background: "var(--dashboard-accent-soft)",
               color: "var(--dashboard-accent)",
@@ -99,7 +100,7 @@ export function NewProjectPageContent() {
                 }}
                 style={{
                   padding: "22px 20px",
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   border: `1px solid ${
                     active
                       ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
@@ -116,7 +117,7 @@ export function NewProjectPageContent() {
                   <span className="w-14 h-14 grid"
                     style={{
                       placeItems: "center",
-                      borderRadius: 18,
+                      borderRadius: borderRadii.lg,
                       background: active
                         ? `linear-gradient(135deg, ${option.tone}, var(--secondary))`
                         : "var(--dashboard-panel)",
@@ -136,7 +137,7 @@ export function NewProjectPageContent() {
                     <span className="min-h-7 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
                       style={{
                         padding: "0 10px",
-                        borderRadius: 18,
+                        borderRadius: borderRadii.lg,
                         background: "var(--dashboard-panel)",
                         color: "var(--dashboard-accent)",
                         lineHeight: 1,
@@ -183,7 +184,7 @@ export function NewProjectPageContent() {
         <div className="flex items-center justify-between gap-4.5 flex-wrap"
           style={{
             padding: "18px 20px",
-            borderRadius: 18,
+            borderRadius: borderRadii.lg,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
@@ -222,7 +223,7 @@ export function NewProjectPageContent() {
             }}
             style={{
               padding: "0 18px",
-              borderRadius: 18,
+              borderRadius: borderRadii.lg,
               border: "none",
               color: "#fff7ed",
               backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",

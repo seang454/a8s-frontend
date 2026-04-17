@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Activity, BadgeCheck, Building2, Globe2, Languages, Mail, MapPin, RotateCcw, Save, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useLocale } from "@/hooks/useLocale";
 import { signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
+import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import {
   beginCurrentProfileProviderLink,
   deactivateCurrentProfileAccount,
@@ -24,6 +26,7 @@ import {
   setProfilePersonalField,
   uploadProfileAvatar,
 } from "@/store/slices/profile-slice";
+import { borderRadii } from "@/styles/border";
 import type { AppLocale } from "@/types/i18n";
 import type {
   ProfileLocaleState as LocaleFormState,
@@ -54,7 +57,7 @@ const dashboardInsetBackground =
 
 const dashboardGlassCardStyle: CSSProperties = {
   border: "1px solid var(--dashboard-border)",
-  borderRadius: 18,
+  borderRadius: borderRadii.lg,
   background: dashboardGlassBackground,
   boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
 };
@@ -62,7 +65,7 @@ const dashboardGlassCardStyle: CSSProperties = {
 const dashboardSecondaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
-  borderRadius: 18,
+  borderRadius: borderRadii.lg,
   border: "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
   background: "var(--dashboard-panel)",
   color: "var(--dashboard-text)",
@@ -78,7 +81,7 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
   border: "1px solid transparent",
-  borderRadius: 18,
+  borderRadius: borderRadii.lg,
   backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
   color: "#fff7ed",
   display: "inline-flex",
@@ -93,7 +96,7 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
 const dashboardPillStyle: CSSProperties = {
   minHeight: 38,
   padding: "0 16px",
-  borderRadius: 18,
+  borderRadius: borderRadii.lg,
   border: "1px solid var(--dashboard-border)",
   background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
   color: "var(--dashboard-muted-strong)",
@@ -110,7 +113,7 @@ const baseInputStyle: CSSProperties = {
   minHeight: 48,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 18,
+  borderRadius: borderRadii.lg,
   border: "1px solid var(--dashboard-border)",
   background: dashboardInsetBackground,
   color: "var(--dashboard-text)",
@@ -144,6 +147,10 @@ function shortenValue(value: string, start = 8, end = 6) {
   }
 
   return `${value.slice(0, start)}...${value.slice(-end)}`;
+}
+
+function renderLocalizedNode(value: ReactNode) {
+  return typeof value === "string" ? <LocalizedText text={value} /> : value;
 }
 
 function toLocaleValue(language: LocaleFormState["language"]): AppLocale {
@@ -224,7 +231,7 @@ function Avatar({
             letterSpacing: "0.08em",
           }}
         >
-          {getInitials(name)}
+          <LocalizedText text={getInitials(name)} />
         </span>
       )}
     </div>
@@ -271,7 +278,7 @@ function ProfileReadinessRing({
               letterSpacing: "0.08em",
             }}
           >
-            Ready
+            {renderLocalizedNode("Ready")}
           </span>
         </div>
       </div>
@@ -285,7 +292,7 @@ function SoftPill({
   tone = "default",
 }: {
   icon: LucideIcon;
-  label: string;
+  label: ReactNode;
   tone?: "default" | "accent" | "success";
 }) {
   const palette =
@@ -311,7 +318,7 @@ function SoftPill({
     <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
       style={{
         padding: "0 12px",
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: palette.text,
@@ -320,7 +327,7 @@ function SoftPill({
       }}
     >
       <Icon size={14} />
-      {label}
+      {renderLocalizedNode(label)}
     </span>
   );
 }
@@ -329,13 +336,13 @@ function StatTile({
   label,
   value,
 }: {
-  label: string;
-  value: string;
+  label: ReactNode;
+  value: ReactNode;
 }) {
   return (
     <div className="grid gap-1.5 p-4"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
       }}
@@ -346,7 +353,7 @@ function StatTile({
           letterSpacing: "0.08em",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
       <span className="type-body-strong"
         style={{
@@ -354,7 +361,7 @@ function StatTile({
           fontSize: 22,
         }}
       >
-        {value}
+        {renderLocalizedNode(value)}
       </span>
     </div>
   );
@@ -363,11 +370,11 @@ function StatTile({
 function LoadingBlock({
   width = "100%",
   height = 14,
-  radius = 999,
+  radius = borderRadii.pill,
 }: {
   width?: CSSProperties["width"];
   height?: number;
-  radius?: number;
+  radius?: CSSProperties["borderRadius"];
 }) {
   return (
     <span className="block"
@@ -395,9 +402,9 @@ function SectionCard({
 }: {
   id: string;
   icon: LucideIcon;
-  eyebrow: string;
-  title: string;
-  description: string;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  description: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   tone?: "default" | "warning";
@@ -406,7 +413,7 @@ function SectionCard({
     <section className="grid gap-4.5"
       id={id}
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "clamp(20px, 3vw, 26px)",
         border:
           tone === "warning"
@@ -431,7 +438,7 @@ function SectionCard({
             <span className="w-8.5 h-8.5 grid"
               style={{
                 placeItems: "center",
-                borderRadius: 18,
+                borderRadius: borderRadii.lg,
                 border: "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
                 background:
                   tone === "warning"
@@ -447,7 +454,7 @@ function SectionCard({
                 letterSpacing: "0.08em",
               }}
             >
-              {eyebrow}
+              {renderLocalizedNode(eyebrow)}
             </span>
           </div>
           <div className="grid gap-1.5">
@@ -457,14 +464,14 @@ function SectionCard({
                 fontSize: 20,
               }}
             >
-              {title}
+              {renderLocalizedNode(title)}
             </h2>
             <p className="type-body-sm m-0 max-w-160"
               style={{
                 color: "var(--dashboard-muted)",
               }}
             >
-              {description}
+              {renderLocalizedNode(description)}
             </p>
           </div>
         </div>
@@ -481,8 +488,8 @@ function Field({
   full = false,
   children,
 }: {
-  label: string;
-  helper?: string;
+  label: ReactNode;
+  helper?: ReactNode;
   full?: boolean;
   children: ReactNode;
 }) {
@@ -497,7 +504,7 @@ function Field({
           color: "var(--dashboard-muted)",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
       {children}
       {helper ? (
@@ -506,7 +513,7 @@ function Field({
             color: "var(--dashboard-muted)",
           }}
         >
-          {helper}
+          {renderLocalizedNode(helper)}
         </span>
       ) : null}
     </label>
@@ -609,7 +616,7 @@ function SectionButtons({
       >
         <span className="inline-flex items-center gap-2">
           <RotateCcw size={15} />
-          Discard
+          {renderLocalizedNode("Discard")}
         </span>
       </button>
       <button
@@ -627,7 +634,7 @@ function SectionButtons({
       >
         <span className="inline-flex items-center gap-2">
           <Save size={15} />
-          {saving ? "Saving..." : "Save changes"}
+          {renderLocalizedNode(saving ? "Saving..." : "Save changes")}
         </span>
       </button>
     </div>
@@ -638,13 +645,13 @@ function OverviewRow({
   label,
   value,
 }: {
-  label: string;
-  value: string;
+  label: ReactNode;
+  value: ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-3"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "12px 14px",
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
@@ -655,7 +662,7 @@ function OverviewRow({
           color: "var(--dashboard-muted)",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
       <span className="type-body-sm text-right max-w-47.5 overflow-hidden"
         style={{
@@ -664,7 +671,7 @@ function OverviewRow({
           textOverflow: "ellipsis",
         }}
       >
-        {value}
+        {renderLocalizedNode(value)}
       </span>
     </div>
   );
@@ -674,13 +681,13 @@ function ActivityRow({
   title,
   description,
 }: {
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
 }) {
   return (
     <div className="grid gap-3 items-start"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "14px 16px",
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
@@ -700,14 +707,14 @@ function ActivityRow({
             fontSize: 14,
           }}
         >
-          {title}
+          {renderLocalizedNode(title)}
         </p>
         <p className="type-body-sm m-0"
           style={{
             color: "var(--dashboard-muted)",
           }}
         >
-          {description}
+          {renderLocalizedNode(description)}
         </p>
       </div>
     </div>
@@ -728,7 +735,7 @@ function ConnectedAccountRow({
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadii.lg,
         padding: "16px 18px",
         border: account.connected
           ? "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)"
@@ -745,7 +752,7 @@ function ConnectedAccountRow({
         <span className="w-10.5 h-10.5 grid"
           style={{
             placeItems: "center",
-            borderRadius: 18,
+            borderRadius: borderRadii.lg,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
             color: account.connected ? "var(--dashboard-accent)" : "var(--dashboard-muted-strong)",
@@ -762,7 +769,7 @@ function ConnectedAccountRow({
                 color: "var(--dashboard-text)",
               }}
             >
-              {account.label}
+              {renderLocalizedNode(account.label)}
             </span>
             <SoftPill
               icon={account.connected ? BadgeCheck : Sparkles}
@@ -775,14 +782,14 @@ function ConnectedAccountRow({
               color: "var(--dashboard-muted-strong)",
             }}
           >
-            {account.subtitle}
+            {renderLocalizedNode(account.subtitle)}
           </span>
           <span className="type-caption"
             style={{
               color: "var(--dashboard-muted)",
             }}
           >
-            {account.helper}
+            {renderLocalizedNode(account.helper)}
           </span>
         </div>
       </div>
@@ -797,11 +804,13 @@ function ConnectedAccountRow({
           cursor: busy || disabled ? "wait" : "pointer",
         }}
       >
-        {busy
-          ? account.connected
-            ? "Disconnecting..."
-            : "Connecting..."
-          : account.actionLabel}
+        {renderLocalizedNode(
+          busy
+            ? account.connected
+              ? "Disconnecting..."
+              : "Connecting..."
+            : account.actionLabel,
+        )}
       </button>
     </div>
   );
@@ -809,7 +818,7 @@ function ConnectedAccountRow({
 
 export function ProfilePageContent() {
   const dispatch = useAppDispatch();
-  const { setLocale } = useLocale();
+  const { locale, setLocale } = useLocale();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const localeOptions = [
     { label: "Asia/Phnom Penh (UTC+7)", value: "Asia/Phnom Penh" },
@@ -851,6 +860,7 @@ export function ProfilePageContent() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteDialogError, setDeleteDialogError] = useState<string | null>(null);
+  const sidebarCopy = getSidebarCopy(locale);
 
   const hasResolvedBackendProfile =
     userId.trim().length > 0
@@ -863,6 +873,11 @@ export function ProfilePageContent() {
   const localeDirty = JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
   const accounts = buildConnectedAccounts(linkedProviders);
   const connectedCount = accounts.filter((account) => account.connected).length;
+  const displayProfileName =
+    personal.displayName.trim()
+    || joinNonEmpty([personal.firstName, personal.lastName], " ")
+    || sidebarCopy.common.a8sUser;
+  const displayProfileEmail = personal.email.trim() || sidebarCopy.common.signedInUser;
   const profileStrength = Math.round(
     (Object.values(personal).filter((value) => value.trim().length > 0).length / Object.keys(personal).length) * 100,
   );
@@ -1182,7 +1197,7 @@ export function ProfilePageContent() {
       {feedback ? (
         <div className="type-body-sm"
           style={{
-            borderRadius: 18,
+            borderRadius: borderRadii.lg,
             padding: "14px 16px",
             border:
               feedback.tone === "error"
@@ -1198,7 +1213,7 @@ export function ProfilePageContent() {
                 : "#93ddb0",
           }}
         >
-          {feedback.text}
+          <LocalizedText text={feedback.text} />
         </div>
       ) : null}
 
@@ -1221,7 +1236,7 @@ export function ProfilePageContent() {
                 >
                   <div className="w-22 h-22"
                     style={{
-                      borderRadius: 18,
+                      borderRadius: borderRadii.lg,
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
                     }}
@@ -1294,7 +1309,7 @@ export function ProfilePageContent() {
                 >
                   <div className="grid gap-3 justify-items-center"
                   >
-                    <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
+                    <Avatar name={displayProfileName} image={image} size={88} />
                     <input className="hidden"
                       ref={avatarInputRef}
                       type="file"
@@ -1315,7 +1330,7 @@ export function ProfilePageContent() {
                           letterSpacing: "0.08em",
                         }}
                       >
-                        Profile overview
+                        <LocalizedText text="Profile overview" />
                       </span>
                       <h2 className="type-body-strong m-0"
                         style={{
@@ -1325,14 +1340,14 @@ export function ProfilePageContent() {
                           letterSpacing: "-0.03em",
                         }}
                       >
-                        {personal.displayName || "Profile not set"}
+                        <LocalizedText text={displayProfileName} />
                       </h2>
                       <p className="type-body-sm m-0 max-w-140"
                         style={{
                           color: "var(--dashboard-muted-strong)",
                         }}
                       >
-                        {profileHeadline}
+                        <LocalizedText text={profileHeadline} />
                       </p>
                     </div>
 
@@ -1342,14 +1357,16 @@ export function ProfilePageContent() {
                           color: "var(--dashboard-text)",
                         }}
                       >
-                        {personal.email || "No email saved yet"}
+                        <LocalizedText text={displayProfileEmail} />
                       </p>
                       <p className="type-body-sm m-0"
                         style={{
                           color: "var(--dashboard-muted)",
                         }}
                       >
-                        {locationLabel} · Member since {createdAt ? memberSince : "Not available"}
+                        <LocalizedText
+                          text={`${locationLabel} · Member since ${createdAt ? memberSince : "Not available"}`}
+                        />
                       </p>
                     </div>
                   </div>
@@ -1367,7 +1384,9 @@ export function ProfilePageContent() {
                       cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
                     }}
                   >
-                    {uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
+                    <LocalizedText
+                      text={uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
+                    />
                   </button>
                   {image ? (
                     <button className="min-h-9.5"
@@ -1383,7 +1402,7 @@ export function ProfilePageContent() {
                         cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
                       }}
                     >
-                      {deletingAvatar ? "Removing..." : "Remove"}
+                      <LocalizedText text={deletingAvatar ? "Removing..." : "Remove"} />
                     </button>
                   ) : null}
                   <span className="min-h-9.5"
@@ -1410,7 +1429,7 @@ export function ProfilePageContent() {
                         letterSpacing: "0.08em",
                       }}
                     >
-                      Readiness
+                      <LocalizedText text="Readiness" />
                     </span>
                     <h3 className="type-body-strong m-0"
                       style={{
@@ -1418,14 +1437,14 @@ export function ProfilePageContent() {
                         fontSize: 20,
                       }}
                     >
-                      Profile readiness
+                      <LocalizedText text="Profile readiness" />
                     </h3>
                     <p className="type-body-sm m-0"
                       style={{
                         color: "var(--dashboard-muted-strong)",
                       }}
                     >
-                      {providerSummary}
+                      <LocalizedText text={providerSummary} />
                     </p>
                   </div>
 
@@ -1452,7 +1471,7 @@ export function ProfilePageContent() {
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    {connectedCount} connected · {localeForm.language} selected
+                    <LocalizedText text={`${connectedCount} connected · ${localeForm.language} selected`} />
                   </span>
                 </div>
               </div>
@@ -1468,7 +1487,7 @@ export function ProfilePageContent() {
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Refreshing saved profile...
+                    <LocalizedText text="Refreshing saved profile..." />
                   </p>
                 ) : null}
               </div>
@@ -1488,7 +1507,7 @@ export function ProfilePageContent() {
                       ...dashboardPillStyle,
                     }}
                   >
-                    {label}
+                    {renderLocalizedNode(label)}
                   </a>
                 ))}
               </div>
@@ -1514,7 +1533,7 @@ export function ProfilePageContent() {
                 color: "var(--dashboard-muted)",
               }}
             >
-              Loading profile forms and connected account state...
+              <LocalizedText text="Loading profile forms and connected account state..." />
             </p>
           </div>
         </div>
@@ -1692,14 +1711,14 @@ export function ProfilePageContent() {
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Session and account controls
+                    <LocalizedText text="Session and account controls" />
                   </p>
                   <p className="type-body-sm m-0"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Signing out clears this device session. Deactivate account signs you out now and keeps recovery available for the next 30 days.
+                    <LocalizedText text="Signing out clears this device session. Deactivate account signs you out now and keeps recovery available for the next 30 days." />
                   </p>
                 </div>
 
@@ -1711,7 +1730,7 @@ export function ProfilePageContent() {
                     disabled={deletingAccount || activeProviderAction !== null}
                     style={{
                       padding: "0 15px",
-                      borderRadius: 18,
+                      borderRadius: borderRadii.lg,
                       border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
                       color: deletingAccount ? "var(--dashboard-muted)" : "#ffb28d",
@@ -1721,7 +1740,7 @@ export function ProfilePageContent() {
                   >
                     <span className="inline-flex items-center gap-2">
                       <Trash2 size={15} />
-                      Deactivate account
+                      <LocalizedText text="Deactivate account" />
                     </span>
                   </button>
                   <DashboardSignOutButton compact />
@@ -1825,7 +1844,7 @@ export function ProfilePageContent() {
                   color: "#ffb28d",
                 }}
               >
-                Account Lifecycle
+                <LocalizedText text="Account Lifecycle" />
               </span>
               <h3 className="type-card-title m-0"
                 id="profile-delete-dialog-title"
@@ -1833,30 +1852,34 @@ export function ProfilePageContent() {
                   color: "var(--dashboard-text)",
                 }}
               >
-                {requiresReauth ? "Sign in again to deactivate account" : "Deactivate account"}
+                {renderLocalizedNode(
+                  requiresReauth ? "Sign in again to deactivate account" : "Deactivate account",
+                )}
               </h3>
               <p className="type-body-sm m-0"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {requiresReauth
-                  ? "Your Keycloak session is no longer active, so we need a fresh sign-in before this deactivation can continue."
-                  : "This signs you out now, keeps the account recoverable for 30 days, and permanently deletes it after the grace period unless you recover it."}
+                {renderLocalizedNode(
+                  requiresReauth
+                    ? "Your Keycloak session is no longer active, so we need a fresh sign-in before this deactivation can continue."
+                    : "This signs you out now, keeps the account recoverable for 30 days, and permanently deletes it after the grace period unless you recover it.",
+                )}
               </p>
             </div>
 
             {deleteDialogError ? (
               <div className="type-body-sm"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: borderRadii.lg,
                   padding: "12px 14px",
                   border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
                   color: "#ffb28d",
                 }}
               >
-                {deleteDialogError}
+                <LocalizedText text={deleteDialogError} />
               </div>
             ) : null}
 
@@ -1872,7 +1895,7 @@ export function ProfilePageContent() {
                   cursor: deletingAccount ? "wait" : "pointer",
                 }}
               >
-                Cancel
+                <LocalizedText text="Cancel" />
               </button>
               <button
                 type="button"
@@ -1884,11 +1907,13 @@ export function ProfilePageContent() {
                   cursor: deletingAccount ? "wait" : "pointer",
                 }}
               >
-                {requiresReauth
-                  ? "Sign in again"
-                  : deletingAccount
-                    ? "Deactivating..."
-                    : "Deactivate now"}
+                {renderLocalizedNode(
+                  requiresReauth
+                    ? "Sign in again"
+                    : deletingAccount
+                      ? "Deactivating..."
+                      : "Deactivate now",
+                )}
               </button>
             </div>
           </div>

@@ -29,8 +29,12 @@ export function DashboardOnboardingConsoleLogger({
 
     let cancelled = false;
 
-    function isTransientOnboardingIssue(message: string) {
-      return /failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server|failed to fetch|load failed|networkerror/i.test(message);
+    function isTransientOnboardingIssue(message: string, status?: number) {
+      if (status && [502, 503, 504].includes(status)) {
+        return true;
+      }
+
+      return /failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server|failed to fetch|failed to load backend onboarding status|could not reach the backend onboarding endpoint|load failed|networkerror/i.test(message);
     }
 
     async function refreshOnboarding() {
@@ -73,7 +77,7 @@ export function DashboardOnboardingConsoleLogger({
           return;
         }
 
-        if (isTransientOnboardingIssue(onboardingResult.message)) {
+        if (isTransientOnboardingIssue(onboardingResult.message, onboardingResult.response.status)) {
           console.warn(`${prefix} waiting: ${onboardingResult.message}`);
           return;
         }

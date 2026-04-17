@@ -26,12 +26,12 @@ async function proxyOnboardingRequest(
     return NextResponse.json(payload, {
       status: backendResponse.status,
     });
-  } catch {
+  } catch (error) {
+    console.warn("Backend onboarding proxy request failed.", error);
+
     return NextResponse.json(
       {
-        message: method === "POST"
-          ? "Failed to trigger backend onboarding."
-          : "Failed to load backend onboarding status.",
+        message: "Could not reach the backend onboarding endpoint right now.",
       },
       { status: 502 },
     );

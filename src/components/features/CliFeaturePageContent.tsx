@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import { Footer, Navbar } from "@/components/layout";
 import {
   cliFeatureCommandMeta,
   cliFeatureOperationMeta,
@@ -29,11 +28,21 @@ import {
 } from "@/data/cliFeatureData";
 import { useCliFeatureI18n } from "@/hooks/useCliFeatureI18n";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
+import { borderRadii, getFeatureCardRadius, getFeatureIconRadius, getFeaturePanelRadius } from "@/styles/border";
 import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
-import { fontWeights } from "@/styles/typography";
+import {
+  featureHeroTypography,
+  fontWeights,
+  getFeatureHeroBadgeTypography,
+  getFeatureHeroDescriptionTypography,
+  getFeatureHeroSubtitleTypography,
+  getFeatureHeroTitleFontSize,
+  getFeatureHeroTitleLetterSpacing,
+  getFeatureHeroTitleLineHeight,
+  getFeatureHeroTitleMinHeight,
+} from "@/styles/typography";
 import type {
   CliFeatureCommandKey,
   CliFeatureOperationItemKey,
@@ -230,7 +239,7 @@ function HeroTerminal({
     <div
       className="cli-feature-hero-terminal w-full"
       style={{
-        borderRadius: isPhone ? 24 : 30,
+        borderRadius: isPhone ? borderRadii.xl : borderRadii["2xl"],
         border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.12 : 0.1)}`,
         background: "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
         boxShadow: isLightTheme
@@ -361,10 +370,8 @@ function CliSectionHeading({
 
 export function CliFeaturePageContent() {
   const { cliFeature } = useCliFeatureI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
-  const isKhmer = locale === "KH";
   const heroRef = useRef<HTMLElement>(null);
   const setupRef = useRef<HTMLElement>(null);
   const commandsRef = useRef<HTMLElement>(null);
@@ -512,7 +519,6 @@ export function CliFeaturePageContent() {
       <CliFeaturePageStyles />
       <CursorGlow />
       <Particles />
-      <Navbar />
 
       <div className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
@@ -555,8 +561,10 @@ export function CliFeaturePageContent() {
                   <span className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
                     style={{
                       padding: "6px 12px",
+                      borderRadius: borderRadii.pill,
                       border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                       background: withBrandOpacity("primary", 0.08),
+                      ...getFeatureHeroBadgeTypography(viewportWidth),
                       letterSpacing: "0.12em",
                     }}
                   >
@@ -570,7 +578,7 @@ export function CliFeaturePageContent() {
                   </span>
                   <span className="text-content type-body-strong weight-semibold uppercase"
                     style={{
-                      fontSize: isPhone ? 13 : 14,
+                      ...getFeatureHeroSubtitleTypography(viewportWidth),
                       letterSpacing: "0.02em",
                     }}
                   >
@@ -581,8 +589,10 @@ export function CliFeaturePageContent() {
                 <span className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
                   style={{
                     padding: isPhone ? "8px 14px" : "9px 16px",
+                    borderRadius: borderRadii.pill,
                     border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                     background: withBrandOpacity("primary", 0.08),
+                    ...getFeatureHeroBadgeTypography(viewportWidth),
                     letterSpacing: "0.12em",
                     boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.1)}`,
                     marginBottom: isPhone ? 18 : 22,
@@ -600,48 +610,43 @@ export function CliFeaturePageContent() {
 
               <h1 className="m-0 text-content weight-black"
                 style={{
-                  fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                  fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 68 : 78,
-                  minHeight: isKhmer
-                    ? isPhone ? 170 : isMobile ? 192 : isTablet ? 228 : 246
-                    : isPhone ? 154 : isMobile ? 178 : isTablet ? 210 : 224,
-                  lineHeight: isKhmer
-                    ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
-                    : isPhone ? 1.08 : 1.02,
-                  letterSpacing: isKhmer
-                    ? isPhone ? "-0.015em" : "-0.02em"
-                    : isPhone ? "-0.045em" : "-0.06em",
+                  fontFamily: featureHeroTypography.title.fontFamily,
+                  fontWeight: featureHeroTypography.title.fontWeight,
+                  fontSize: getFeatureHeroTitleFontSize(viewportWidth),
+                  minHeight: getFeatureHeroTitleMinHeight(viewportWidth),
+                  lineHeight: getFeatureHeroTitleLineHeight(viewportWidth),
+                  letterSpacing: getFeatureHeroTitleLetterSpacing(viewportWidth),
                 }}
               >
-                <span className="inline-flex items-center justify-center"
+                <span
+                  className="feature-hero-title-line"
                   style={{
-                    gap: isPhone ? 10 : 12,
-                    flexWrap: isPhone ? "wrap" : "nowrap",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <span className="inline-block">
-                    <LocalizedText text={cliFeature.hero.titleLineOne} />
-                  </span>
-                  <span className="grid text-primary"
+                  <LocalizedText text={cliFeature.hero.titleLineOne} />{" "}
+                  <span
+                    aria-hidden="true"
+                    className="text-primary"
                     style={{
+                      display: "inline-grid",
                       width: isPhone ? 44 : 54,
                       height: isPhone ? 44 : 54,
-                      borderRadius: isPhone ? 14 : 16,
+                      marginInlineEnd: isPhone ? 8 : 10,
+                      borderRadius: getFeatureIconRadius(viewportWidth),
                       placeItems: "center",
+                      verticalAlign: "middle",
                       background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withBrandOpacity("secondary", 0.1)} 100%)`,
                       border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                       boxShadow: `0 12px 24px ${withBrandOpacity("primary", 0.14)}`,
                     }}
                   >
                     <Terminal size={isPhone ? 20 : 24} strokeWidth={2.1} />
-                  </span>
-                  <span className="inline-block">
-                    <LocalizedText text={cliFeature.hero.titleLineTwo} />
-                  </span>
+                  </span>{" "}
+                  <LocalizedText text={cliFeature.hero.titleLineTwo} />
                 </span>
-                <span className="block bg-brand-gradient"
+                <span className="feature-hero-title-line bg-brand-gradient"
                   style={{
-                    marginTop: ".06em",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
                   }}
@@ -653,8 +658,7 @@ export function CliFeaturePageContent() {
               <p className="max-w-180 text-muted type-body-lg"
                 style={{
                   margin: isPhone ? "18px auto 0" : "20px auto 0",
-                  fontSize: isPhone ? 15 : 17,
-                  lineHeight: 1.65,
+                  ...getFeatureHeroDescriptionTypography(viewportWidth),
                 }}
               >
                 <LocalizedText text={cliFeature.hero.description} />
@@ -671,6 +675,7 @@ export function CliFeaturePageContent() {
                   style={{
                     minWidth: isPhone ? "100%" : 160,
                     padding: "0 20px",
+                    borderRadius: borderRadii.pill,
                     border: "none",
                     color: "#ffffff",
                     boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.18)}`,
@@ -686,6 +691,7 @@ export function CliFeaturePageContent() {
                   style={{
                     minWidth: isPhone ? "100%" : 152,
                     padding: "0 20px",
+                    borderRadius: borderRadii.pill,
                     border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                     background: withThemeOpacity("surface", 0.7),
                   }}
@@ -698,6 +704,7 @@ export function CliFeaturePageContent() {
               <div className="mt-4 inline-flex items-center justify-center rounded-full text-muted type-body-sm"
                 style={{
                   padding: "8px 14px",
+                  borderRadius: borderRadii.pill,
                   border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                   background: withThemeOpacity("surface", 0.56),
                   fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
@@ -860,7 +867,7 @@ export function CliFeaturePageContent() {
                       className={`${setupInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                       style={{
                         ["--cli-feature-delay" as string]: `${160 + index * 70}ms`,
-                        borderRadius: 26,
+                        borderRadius: getFeatureCardRadius(viewportWidth),
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: softPanelSurface,
                         boxShadow: createGlassShadow(0.08),
@@ -996,7 +1003,7 @@ export function CliFeaturePageContent() {
               >
                 <div className="relative h-full grid gap-2.5 content-start"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: softPanelSurface,
                     boxShadow: createGlassShadow(0.08),
@@ -1033,7 +1040,7 @@ export function CliFeaturePageContent() {
                           padding: isPhone ? "12px 14px" : "14px 16px",
                           paddingLeft: useStackedCommands ? (isPhone ? 14 : 16) : 24,
                           textAlign: "left",
-                          borderRadius: 20,
+                          borderRadius: borderRadii.lg,
                           border: `1px solid ${isActive ? withThemeOpacity("text", 0.08) : "transparent"}`,
                           background: isActive
                             ? (isLightTheme
@@ -1109,7 +1116,7 @@ export function CliFeaturePageContent() {
                 <div
                   className="cli-feature-command-detail-card h-full"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: panelSurface,
                     boxShadow: createGlassShadow(0.12),
@@ -1293,7 +1300,7 @@ export function CliFeaturePageContent() {
                   style={{
                     ["--cli-feature-delay" as string]: "120ms",
                     position: "relative",
-                    borderRadius: 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(isLightTheme ? 0.14 : 0.12),
                     background: panelSurface,
                     boxShadow: createGlassShadow(isLightTheme ? 0.1 : 0.12),
@@ -1481,7 +1488,7 @@ export function CliFeaturePageContent() {
                       className={`${operationsInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                       style={{
                         ["--cli-feature-delay" as string]: `${180 + index * 60}ms`,
-                        borderRadius: 26,
+                        borderRadius: getFeatureCardRadius(viewportWidth),
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: softPanelSurface,
                         boxShadow: createGlassShadow(0.08),
@@ -1608,7 +1615,7 @@ export function CliFeaturePageContent() {
                 <div
                   className="cli-feature-command-detail-card cli-feature-floating"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: panelSurface,
                     boxShadow: createGlassShadow(0.12),
@@ -1722,7 +1729,7 @@ export function CliFeaturePageContent() {
                   className={`${stepsInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                   style={{
                     ["--cli-feature-delay" as string]: `${120 + index * 70}ms`,
-                    borderRadius: 28,
+                    borderRadius: getFeatureCardRadius(viewportWidth),
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: softPanelSurface,
                     boxShadow: createGlassShadow(0.08),
@@ -1802,10 +1809,6 @@ export function CliFeaturePageContent() {
           </section>
         </div>
       </section>
-
-      <div className="relative z-1">
-        <Footer />
-      </div>
       <ScrollToTopButton />
     </main>
   );

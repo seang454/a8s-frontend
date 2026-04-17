@@ -5,7 +5,6 @@ import { GuideMascot } from "./GuideMascot";
 import { Hero } from "./Hero";
 import { HomeStyles } from "./HomeStyles";
 import { SectionDivider } from "./SectionDivider";
-import { Footer, Navbar } from "@/components/layout";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useHomeGuide } from "@/hooks/useHomeGuide";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
@@ -72,7 +71,6 @@ export function HomePageContent() {
       />
       <CursorGlow />
       <Particles />
-      <Navbar />
       <div
         ref={stageRef}
         className="home-guide-stage relative z-1"
@@ -134,9 +132,6 @@ export function HomePageContent() {
             <Steps />
           </div>
         </div>
-      </div>
-      <div className="relative z-1">
-        <Footer />
       </div>
       <ScrollToTopButton />
     </main>

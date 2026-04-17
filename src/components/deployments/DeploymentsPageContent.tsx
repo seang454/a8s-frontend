@@ -17,6 +17,7 @@ import type {
 } from "@/data/deployments/deployment-data";
 import { DeploymentCard } from "@/components/deployments/DeploymentCard";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
+import { borderRadii } from "@/styles/border";
 import { fontWeights } from "@/styles/typography";
 
 type DateRangeFilter = "all" | "24h" | "3d" | "7d" | "30d";
@@ -76,7 +77,7 @@ function FilterDropdown({
         type="button"
         onClick={() => onToggle(id)}
         style={{
-          borderRadius: 18,
+          borderRadius: borderRadii.lg,
           padding: "0 13px",
           border: "1px solid var(--dashboard-border)",
           background: isOpen

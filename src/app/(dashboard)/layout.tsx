@@ -19,9 +19,9 @@ export default async function DashboardLayout({
     <DashboardShell
       user={{
         id: session.user.id,
-        name: session.user.name || session.user.email?.split("@")[0] || "A8S User",
-        email: session.user.email || "Signed in user",
-        subtitle: "Authenticated User",
+        name: session.user.name || session.user.email?.split("@")[0] || "",
+        email: session.user.email || "",
+        subtitle: "",
         image: session.user.image,
       }}
     >

@@ -2,7 +2,10 @@
 
 import { LoaderCircle, LogOut } from "lucide-react";
 import { useTransition } from "react";
+import { LocalizedText } from "@/components/LocalizedText";
+import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { signOutCompletely } from "@/lib/auth-client";
+import { borderRadii } from "@/styles/border";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 export function DashboardSignOutButton({
@@ -10,6 +13,7 @@ export function DashboardSignOutButton({
 }: {
   compact?: boolean;
 } = {}) {
+  const { messages } = useSiteI18n();
   const [isPending, startTransition] = useTransition();
 
   const handleSignOut = () => {
@@ -26,7 +30,7 @@ export function DashboardSignOutButton({
       style={{
         minHeight: compact ? 40 : 44,
         padding: compact ? "0 16px" : "0 18px",
-        borderRadius: "var(--radius-lg)",
+        borderRadius: borderRadii.lg,
         border: `1px solid var(--dashboard-border, ${withBrandOpacity("primary", 0.35)})`,
         background: `var(--dashboard-panel-soft, ${withThemeOpacity("surface", 0.24)})`,
         color: `var(--dashboard-accent, ${brandColors.primary})`,
@@ -36,7 +40,7 @@ export function DashboardSignOutButton({
       }}
     >
       {isPending ? <LoaderCircle size={16} className="animate-spin" /> : <LogOut size={16} />}
-      Sign out
+      <LocalizedText text={messages.navbar.signOut} />
     </button>
   );
 }

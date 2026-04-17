@@ -7,7 +7,6 @@ import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
 import { formatCopy } from "@/lib/i18n/formatCopy";
-import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import { AboutHeroMemberCard } from "./AboutHeroMemberCard";
@@ -16,7 +15,6 @@ import { AboutHeroStyles } from "./AboutHeroStyles";
 
 export function AboutHero() {
   const { about } = useAboutI18n();
-  const { locale } = useLocale();
   const spotlightMembers = about.spotlightMembers;
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
@@ -24,7 +22,6 @@ export function AboutHero() {
   const isCompactTablet = viewportWidth < 900;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
-  const isKhmer = locale === "KH";
   const total = spotlightMembers.length;
   const membersCountLabel = formatCopy(about.hero.membersCountLabel, {
     count: String(total),
@@ -360,10 +357,10 @@ export function AboutHero() {
             <h1 className="m-0 text-content weight-black"
               style={{
                 fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                lineHeight: isKhmer ? 1.14 : 0.98,
-                letterSpacing: isKhmer ? "-0.02em" : "-0.06em",
-                paddingTop: isKhmer ? "0.1em" : "0.02em",
-                paddingBottom: isKhmer ? "0.18em" : "0.06em",
+                lineHeight: 1.14,
+                letterSpacing: "-0.03em",
+                paddingTop: "0.1em",
+                paddingBottom: "0.18em",
                 fontSize: isPhone
                   ? "clamp(42px, 13vw, 56px)"
                   : isMobile
@@ -377,8 +374,8 @@ export function AboutHero() {
                 className="about-editorial-title-word"
                 style={{
                   animationDelay: "0.18s",
-                  paddingTop: isKhmer ? "0.06em" : 0,
-                  paddingBottom: isKhmer ? "0.08em" : 0,
+                  paddingTop: "0.06em",
+                  paddingBottom: "0.08em",
                 }}
               >
                 <LocalizedText text={about.hero.titleLead} />
@@ -391,8 +388,8 @@ export function AboutHero() {
                   minWidth: isPhone ? "1.78em" : isMobile ? "1.9em" : "2.02em",
                   paddingInline: isPhone ? "0.02em" : "0.04em",
                   fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-                  paddingTop: isKhmer ? "0.06em" : 0,
-                  paddingBottom: isKhmer ? "0.08em" : 0,
+                  paddingTop: "0.06em",
+                  paddingBottom: "0.08em",
                   background: `linear-gradient(135deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                   WebkitBackgroundClip: "text",
                   backgroundClip: "text",

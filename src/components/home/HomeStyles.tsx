@@ -76,7 +76,7 @@ export function HomeStyles() {
       }
 
       .home-guide-stage { position:relative; max-width:1600px; margin:0 auto; overflow-x:clip; }
-      .home-guide-float { position:fixed; top:0; left:50%; width:min(100vw, 1600px); height:0; transform:translateX(-50%); z-index:4; pointer-events:none; }
+      .home-guide-float { position:fixed; top:0; left:50%; width:min(100%, 1600px); height:0; transform:translateX(-50%); z-index:4; pointer-events:none; }
       .home-guide-float-track { --guide-left-px:0px; --guide-top-px:0px; position:absolute; left:var(--guide-left-px); top:var(--guide-top-px); width:max-content; transform:translate3d(-50%, -50%, 0); pointer-events:auto; }
       .home-guide-float-track[data-guide-side="left"] .hero-avatar-shell { --hero-horn-base-shift-x:10px; }
       .home-guide-float-track[data-guide-side="right"] .hero-avatar-shell { --hero-horn-base-shift-x:-14px; }

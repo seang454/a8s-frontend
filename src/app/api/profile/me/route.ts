@@ -119,7 +119,7 @@ function mapSessionUserToSnapshot(
 ): ProfileSnapshot {
   const displayName = user.name?.trim()
     || user.email?.split("@")[0]?.trim()
-    || "A8S User";
+    || "";
 
   return {
     userId: user.id?.trim() || "",

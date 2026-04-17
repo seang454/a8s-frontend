@@ -34,7 +34,7 @@ export default async function AccountRecoveryPage({
   return (
     <AccountRecoveryPageContent
       daysUntilDeletion={accountLifecycle.daysUntilDeletion}
-      displayName={session.user.name || session.user.email?.split("@")[0] || "A8S User"}
+      displayName={session.user.name || session.user.email?.split("@")[0] || ""}
       email={session.user.email || ""}
       redirectTo={redirectTo}
       scheduledDeletionAt={accountLifecycle.scheduledDeletionAt}

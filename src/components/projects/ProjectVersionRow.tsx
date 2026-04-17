@@ -2,6 +2,7 @@ import { ArrowUpRight, Clock3 } from "lucide-react";
 import Link from "next/link";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import type { ProjectDeployment } from "@/data/deployments/deployment-types";
+import { borderRadii } from "@/styles/border";
 
 export function ProjectVersionRow({
   deployment,
@@ -30,7 +31,7 @@ export function ProjectVersionRow({
         flexWrap: compact ? "wrap" : undefined,
         minHeight: compact ? 68 : 78,
         padding: compact ? "12px 14px" : "14px 16px",
-        borderRadius: compact ? 14 : 18,
+        borderRadius: compact ? borderRadii.md : borderRadii.lg,
         border: "1px solid var(--dashboard-border)",
         background: isCurrent
           ? "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)"
