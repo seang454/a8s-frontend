@@ -5,7 +5,7 @@ import { useTransition } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { signOutCompletely } from "@/lib/auth-client";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 export function DashboardSignOutButton({
@@ -30,7 +30,7 @@ export function DashboardSignOutButton({
       style={{
         minHeight: compact ? 40 : 44,
         padding: compact ? "0 16px" : "0 18px",
-        borderRadius: borderRadii.lg,
+        borderRadius: borderRadius.lg,
         border: `1px solid var(--dashboard-border, ${withBrandOpacity("primary", 0.35)})`,
         background: `var(--dashboard-panel-soft, ${withThemeOpacity("surface", 0.24)})`,
         color: `var(--dashboard-accent, ${brandColors.primary})`,

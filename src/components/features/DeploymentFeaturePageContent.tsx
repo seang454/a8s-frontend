@@ -22,9 +22,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import {
-  GuideMascot,
-} from "@/components/home";
+import { GuideMascot } from "@/components/home";
 import {
   deploymentFeatureCapabilityMeta,
   deploymentFeatureEnvironmentMeta,
@@ -38,8 +36,21 @@ import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { borderRadii, getFeatureCardRadius, getFeatureIconRadius, getFeaturePanelRadius } from "@/styles/border";
-import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import {
+  borderRadius,
+  getFeatureCardRadius,
+  getFeatureIconRadius,
+  getFeaturePanelRadius,
+} from "@/styles/border";
+import {
+  brandColors,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
+  themeColors,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
 import {
   featureHeroTypography,
   getFeatureHeroBadgeTypography,
@@ -63,11 +74,6 @@ const Particles = dynamic(
   () => import("../home/Particles").then((mod) => mod.Particles),
   { ssr: false },
 );
-const ScrollToTopButton = dynamic(
-  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
-  { ssr: false },
-);
-
 const stepIconMap: Record<DeploymentFeatureStepKey, LucideIcon> = {
   importRepo: FolderGit2,
   configure: SlidersHorizontal,
@@ -115,22 +121,13 @@ function GitHubLogo() {
 function GitLabLogo() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        fill="#E24329"
-        d="m12 21.58 4.42-13.61H7.58L12 21.58Z"
-      />
-      <path
-        fill="#FC6D26"
-        d="M12 21.58 7.58 7.97H1.39L12 21.58Z"
-      />
+      <path fill="#E24329" d="m12 21.58 4.42-13.61H7.58L12 21.58Z" />
+      <path fill="#FC6D26" d="M12 21.58 7.58 7.97H1.39L12 21.58Z" />
       <path
         fill="#FCA326"
         d="M1.39 7.97.05 12.09a.92.92 0 0 0 .34 1.03L12 21.58 1.39 7.97Z"
       />
-      <path
-        fill="#FC6D26"
-        d="M22.61 7.97H16.42L12 21.58 22.61 7.97Z"
-      />
+      <path fill="#FC6D26" d="M22.61 7.97H16.42L12 21.58 22.61 7.97Z" />
       <path
         fill="#FCA326"
         d="m22.61 7.97 1.34 4.12a.92.92 0 0 1-.34 1.03L12 21.58 22.61 7.97Z"
@@ -147,11 +144,7 @@ function GitLabLogo() {
   );
 }
 
-function KubernetesLogo({
-  size = 34,
-}: {
-  size?: number;
-}) {
+function KubernetesLogo({ size = 34 }: { size?: number }) {
   return (
     <svg
       viewBox="0 0 722.8 702"
@@ -174,11 +167,7 @@ function KubernetesLogo({
   );
 }
 
-function PrometheusLogo({
-  size = 24,
-}: {
-  size?: number;
-}) {
+function PrometheusLogo({ size = 24 }: { size?: number }) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -191,10 +180,7 @@ function PrometheusLogo({
         fill="#E6522C"
         d="M16 30c-2.506 0-4.539-1.674-4.539-3.739h9.077C20.539 28.325 18.507 30 16 30Z"
       />
-      <path
-        fill="#E6522C"
-        d="M8.503 22.304h14.994v2.719H8.503z"
-      />
+      <path fill="#E6522C" d="M8.503 22.304h14.994v2.719H8.503z" />
       <path
         fill="#E6522C"
         d="M23.443 20.9H8.546a10.867 10.867 0 0 1-2.396-3.995c-.006-.033 1.861.381 3.185.679 0 0 .681.158 1.677.339a6.225 6.225 0 0 1-1.524-4c0-3.2 2.452-5.992 1.568-8.25.861.07 1.782 1.817 1.844 4.549a9.769 9.769 0 0 0 1.3-4.992c0-1.467.966-3.17 1.933-3.229-.862 1.42.223 2.638 1.188 5.658.362 1.134.316 3.044.595 4.254.093-2.515.525-6.184 2.12-7.45-.7 1.6.1 3.591.657 4.551a8.623 8.623 0 0 1 1.432 4.94 6.17 6.17 0 0 1-1.476 3.983c1.053-.2 1.781-.376 1.781-.376l3.421-.667A9.7 9.7 0 0 1 23.443 20.9Z"
@@ -219,7 +205,13 @@ function GrafanaLogo({
       role="img"
     >
       <defs>
-        <linearGradient id="deployment-grafana-gradient" x1="49.995%" x2="49.995%" y1="122.45%" y2="31.139%">
+        <linearGradient
+          id="deployment-grafana-gradient"
+          x1="49.995%"
+          x2="49.995%"
+          y1="122.45%"
+          y2="31.139%"
+        >
           <stop offset="0%" stopColor="#FFF100" />
           <stop offset="100%" stopColor="#F05A28" />
         </linearGradient>
@@ -264,14 +256,16 @@ function DeploymentMascot({
                 transform: "scale(0.94)",
                 transformOrigin: "top left",
               }
-          : undefined
+            : undefined
       }
     />
   );
 }
 
 function DeploymentDockIcon({ children }: { children: ReactNode }) {
-  return <div className="deployment-preview-floating-dock-icon">{children}</div>;
+  return (
+    <div className="deployment-preview-floating-dock-icon">{children}</div>
+  );
 }
 
 export function DeploymentFeaturePageContent() {
@@ -414,21 +408,22 @@ export function DeploymentFeaturePageContent() {
       >
         <section
           ref={previewRef}
-          className={`${previewInView
+          className={`${
+            previewInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-preview"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-preview"} max-w-290 mx-auto relative`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-preview"
+          } max-w-290 mx-auto relative`}
           style={{
             ["--deployment-reveal-delay" as string]: "70ms",
           }}
           data-guide-side="left"
         >
-          <div
-            className="deployment-section-head deployment-feature-hero-head max-w-190 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head deployment-feature-hero-head max-w-190 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -439,7 +434,8 @@ export function DeploymentFeaturePageContent() {
                 ...getFeatureHeroBadgeTypography(viewportWidth),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -449,7 +445,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.preview.topTag} />
             </div>
 
-            <h1 className="text-content type-display"
+            <h1
+              className="text-content type-display"
               style={{
                 fontFamily: featureHeroTypography.title.fontFamily,
                 fontWeight: featureHeroTypography.title.fontWeight,
@@ -475,7 +472,8 @@ export function DeploymentFeaturePageContent() {
               </span>
             </h1>
 
-            <p className="max-w-155 text-muted type-body"
+            <p
+              className="max-w-155 text-muted type-body"
               style={{
                 margin: isPhone ? "16px auto 0" : "18px auto 0",
                 ...getFeatureHeroDescriptionTypography(viewportWidth),
@@ -510,7 +508,8 @@ export function DeploymentFeaturePageContent() {
             ) : null}
 
             {!isMobile ? (
-              <div className="absolute z-4"
+              <div
+                className="absolute z-4"
                 style={{
                   left: isTablet ? -18 : isCompactDesktop ? -36 : -74,
                   top: "50%",
@@ -549,13 +548,15 @@ export function DeploymentFeaturePageContent() {
                   borderBottom: "1px solid rgb(255 255 255 / .055)",
                 }}
               >
-                <div className="flex items-center gap-2"
+                <div
+                  className="flex items-center gap-2"
                   style={{
                     flex: "0 0 auto",
                   }}
                 >
                   {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
-                    <span className="w-2.5 h-2.5 rounded-full"
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
                       key={color}
                       style={{
                         background: color,
@@ -565,7 +566,8 @@ export function DeploymentFeaturePageContent() {
                   ))}
                 </div>
 
-                <div className="min-w-0 text-center type-caption weight-bold overflow-hidden"
+                <div
+                  className="min-w-0 text-center type-caption weight-bold overflow-hidden"
                   style={{
                     flex: "1 1 auto",
                     color: "rgb(255 255 255 / .84)",
@@ -576,7 +578,8 @@ export function DeploymentFeaturePageContent() {
                   <LocalizedText text={deploymentFeature.preview.panelTitle} />
                 </div>
 
-                <div className="w-11.5 h-px"
+                <div
+                  className="w-11.5 h-px"
                   aria-hidden="true"
                   style={{
                     flex: "0 0 auto",
@@ -590,7 +593,8 @@ export function DeploymentFeaturePageContent() {
                   minHeight: isPhone ? 228 : undefined,
                   borderRadius: getFeatureCardRadius(viewportWidth),
                   border: "1px solid rgb(255 255 255 / .06)",
-                  background: "linear-gradient(180deg, rgb(14 14 18 / .98) 0%, rgb(9 9 12 / .99) 100%)",
+                  background:
+                    "linear-gradient(180deg, rgb(14 14 18 / .98) 0%, rgb(9 9 12 / .99) 100%)",
                 }}
               >
                 <Image
@@ -610,7 +614,8 @@ export function DeploymentFeaturePageContent() {
                   }}
                 />
 
-                <div className="absolute inset-0"
+                <div
+                  className="absolute inset-0"
                   style={{
                     background:
                       "linear-gradient(180deg, rgb(10 10 10 / .04) 0%, rgb(10 10 10 / .07) 54%, rgb(10 10 10 / .2) 100%)",
@@ -657,9 +662,7 @@ export function DeploymentFeaturePageContent() {
 
             {isMobile ? (
               <div className="mt-4 grid gap-3.5">
-                <div
-                  className="deployment-preview-mobile-tools flex flex-wrap items-center justify-center gap-2.5"
-                >
+                <div className="deployment-preview-mobile-tools flex flex-wrap items-center justify-center gap-2.5">
                   <div className="deployment-preview-floating-dock deployment-preview-mobile-dock">
                     <DeploymentDockIcon>
                       <GitLabLogo />
@@ -681,8 +684,7 @@ export function DeploymentFeaturePageContent() {
                   </div>
                 </div>
 
-                <div className="flex justify-center"
-                >
+                <div className="flex justify-center">
                   <DeploymentMascot
                     autoMessageKey="preview"
                     autoShowMessage={previewInView}
@@ -698,21 +700,22 @@ export function DeploymentFeaturePageContent() {
 
         <section
           ref={stepsRef}
-          className={`${stepsInView
+          className={`${
+            stepsInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-steps"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-steps"} max-w-285`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-steps"
+          } max-w-285`}
           style={{
             ["--deployment-reveal-delay" as string]: "70ms",
             margin: `${sectionGapSm}px auto 0`,
           }}
         >
-          <div
-            className="deployment-section-head max-w-180 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head max-w-180 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -722,7 +725,8 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.04, 0.08),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -731,7 +735,8 @@ export function DeploymentFeaturePageContent() {
               />
               <LocalizedText text={deploymentFeature.steps.eyebrow} />
             </div>
-            <h2 className="text-content type-title weight-black"
+            <h2
+              className="text-content type-title weight-black"
               style={{
                 margin: "18px 0 0",
                 fontSize: isPhone ? 30 : isTablet ? 38 : 44,
@@ -741,7 +746,8 @@ export function DeploymentFeaturePageContent() {
             >
               <LocalizedText text={deploymentFeature.steps.titleLineOne} />
             </h2>
-            <h3 className="type-title weight-black"
+            <h3
+              className="type-title weight-black"
               style={{
                 margin: "4px 0 0",
                 fontSize: isPhone ? 28 : isTablet ? 34 : 40,
@@ -749,13 +755,12 @@ export function DeploymentFeaturePageContent() {
                 letterSpacing: "-0.02em",
               }}
             >
-              <span
-                className="deployment-title-accent bg-brand-gradient"
-              >
+              <span className="deployment-title-accent bg-brand-gradient">
                 <LocalizedText text={deploymentFeature.steps.titleLineTwo} />
               </span>
             </h3>
-            <p className="max-w-130 text-muted type-body"
+            <p
+              className="max-w-130 text-muted type-body"
               style={{
                 margin: "14px auto 0",
                 lineHeight: 1.72,
@@ -782,13 +787,15 @@ export function DeploymentFeaturePageContent() {
               const copy = deploymentFeature.steps.items[item.key];
 
               return (
-                <div className="relative flex flex-col h-full"
+                <div
+                  className="relative flex flex-col h-full"
                   key={item.key}
                   style={{
                     paddingTop: isPhone ? 18 : 28,
                   }}
                 >
-                  <div className="absolute top-0 z-2 w-10.5 h-10.5 rounded-full grid type-caption weight-black"
+                  <div
+                    className="absolute top-0 z-2 w-10.5 h-10.5 rounded-full grid type-caption weight-black"
                     style={{
                       left: isPhone ? 22 : "50%",
                       transform: isPhone ? "none" : "translateX(-50%)",
@@ -818,7 +825,8 @@ export function DeploymentFeaturePageContent() {
                       boxShadow: softGlassShadow(0.05, 0.1),
                     }}
                   >
-                    <div className="w-13.5 h-13.5 grid"
+                    <div
+                      className="w-13.5 h-13.5 grid"
                       style={{
                         borderRadius: getFeatureIconRadius(viewportWidth),
                         placeItems: "center",
@@ -830,12 +838,14 @@ export function DeploymentFeaturePageContent() {
                       <Icon size={24} />
                     </div>
 
-                    <div className="grid gap-0"
+                    <div
+                      className="grid gap-0"
                       style={{
                         flex: 1,
                       }}
                     >
-                      <h4 className="m-0 text-content type-card-title"
+                      <h4
+                        className="m-0 text-content type-card-title"
                         style={{
                           fontSize: 18,
                           minHeight: isPhone ? undefined : 52,
@@ -843,7 +853,8 @@ export function DeploymentFeaturePageContent() {
                       >
                         <LocalizedText text={copy.title} />
                       </h4>
-                      <p className="text-muted type-body-sm"
+                      <p
+                        className="text-muted type-body-sm"
                         style={{
                           margin: "10px 0 0",
                           lineHeight: 1.68,
@@ -861,22 +872,23 @@ export function DeploymentFeaturePageContent() {
 
         <section
           ref={typesRef}
-          className={`${typesInView
+          className={`${
+            typesInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-types"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-types"} max-w-295`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-types"
+          } max-w-295`}
           style={{
             ["--deployment-reveal-delay" as string]: "72ms",
             margin: `${sectionGapLg}px auto 0`,
           }}
           data-guide-side="left"
         >
-          <div
-            className="deployment-section-head max-w-190 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head max-w-190 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -886,7 +898,8 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.04, 0.08),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -896,7 +909,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.types.eyebrow} />
             </div>
 
-            <h2 className="text-content type-title weight-black"
+            <h2
+              className="text-content type-title weight-black"
               style={{
                 margin: "18px 0 0",
                 fontSize: isPhone ? 30 : isTablet ? 38 : 44,
@@ -907,7 +921,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.types.title} />
             </h2>
 
-            <p className="max-w-175 text-muted type-body"
+            <p
+              className="max-w-175 text-muted type-body"
               style={{
                 margin: "14px auto 0",
                 lineHeight: 1.74,
@@ -925,8 +940,8 @@ export function DeploymentFeaturePageContent() {
                 : isStackedLayout
                   ? "1fr"
                   : isTablet
-                  ? "minmax(264px, 314px) minmax(0, 1fr)"
-                  : "minmax(300px, 348px) minmax(0, 1fr)",
+                    ? "minmax(264px, 314px) minmax(0, 1fr)"
+                    : "minmax(300px, 348px) minmax(0, 1fr)",
               gap: isPhone ? 22 : isTablet ? 24 : 40,
               marginTop: isPhone ? 26 : 34,
             }}
@@ -953,7 +968,8 @@ export function DeploymentFeaturePageContent() {
                   justifyItems: isMobile ? "center" : "start",
                 }}
               >
-                <div className="flex w-full"
+                <div
+                  className="flex w-full"
                   style={{
                     justifyContent: isMobile ? "center" : "flex-start",
                   }}
@@ -967,8 +983,7 @@ export function DeploymentFeaturePageContent() {
                   />
                 </div>
 
-                <div className="grid gap-2.5 w-full"
-                >
+                <div className="grid gap-2.5 w-full">
                   {deploymentFeatureTypeMeta.map((item, index) => (
                     <div
                       key={item.key}
@@ -982,7 +997,8 @@ export function DeploymentFeaturePageContent() {
                           : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
                       }}
                     >
-                      <div className="w-10.5 h-10.5 rounded-full grid type-caption weight-black"
+                      <div
+                        className="w-10.5 h-10.5 rounded-full grid type-caption weight-black"
                         style={{
                           placeItems: "center",
                           background: `${item.accent}18`,
@@ -992,9 +1008,9 @@ export function DeploymentFeaturePageContent() {
                       >
                         0{index + 1}
                       </div>
-                      <div className="grid gap-0.5 min-w-0"
-                      >
-                        <span className="text-content type-caption weight-bold"
+                      <div className="grid gap-0.5 min-w-0">
+                        <span
+                          className="text-content type-caption weight-bold"
                           style={{
                             whiteSpace: "normal",
                             lineHeight: 1.4,
@@ -1004,14 +1020,17 @@ export function DeploymentFeaturePageContent() {
                             text={deploymentFeature.types.items[item.key].title}
                           />
                         </span>
-                        <span className="type-caption uppercase weight-black"
+                        <span
+                          className="type-caption uppercase weight-black"
                           style={{
                             color: item.accent,
                             fontSize: 11,
                             letterSpacing: "0.08em",
                           }}
                         >
-                          <LocalizedText text={deploymentFeature.types.detailLabel} />
+                          <LocalizedText
+                            text={deploymentFeature.types.detailLabel}
+                          />
                         </span>
                       </div>
                     </div>
@@ -1051,20 +1070,21 @@ export function DeploymentFeaturePageContent() {
                       minHeight: isPhone ? undefined : 404,
                     }}
                   >
-                    <div className="grid"
+                    <div
+                      className="grid"
                       style={{
                         gap: isPhone ? 18 : 20,
                       }}
                     >
-                      <div
-                        className="deployment-type-card-head flex flex-wrap items-start justify-between gap-4"
-                      >
-                        <div className="flex items-start gap-3.5 min-w-0"
+                      <div className="deployment-type-card-head flex flex-wrap items-start justify-between gap-4">
+                        <div
+                          className="flex items-start gap-3.5 min-w-0"
                           style={{
                             flex: "1 1 420px",
                           }}
                         >
-                          <div className="rounded-4.5 grid"
+                          <div
+                            className="rounded-4.5 grid"
                             style={{
                               width: isPhone ? 56 : 62,
                               height: isPhone ? 56 : 62,
@@ -1080,10 +1100,11 @@ export function DeploymentFeaturePageContent() {
                           </div>
 
                           <div className="min-w-0">
-                            <div className="inline-flex items-center gap-2 min-h-7.5 type-caption weight-black mb-2.5"
+                            <div
+                              className="inline-flex items-center gap-2 min-h-7.5 type-caption weight-black mb-2.5"
                               style={{
                                 padding: "0 12px",
-                                borderRadius: borderRadii.pill,
+                                borderRadius: borderRadius.pill,
                                 border: `1px solid ${item.accent}26`,
                                 background: `${item.accent}12`,
                                 color: item.accent,
@@ -1092,7 +1113,8 @@ export function DeploymentFeaturePageContent() {
                               0{index + 1}
                             </div>
 
-                            <h3 className="m-0 text-content type-title weight-black"
+                            <h3
+                              className="m-0 text-content type-title weight-black"
                               style={{
                                 fontSize: isPhone ? 24 : 30,
                                 lineHeight: 1.08,
@@ -1104,27 +1126,32 @@ export function DeploymentFeaturePageContent() {
                           </div>
                         </div>
 
-                        <span className="inline-flex items-center gap-2 min-h-8.5 text-content type-caption weight-bold"
+                        <span
+                          className="inline-flex items-center gap-2 min-h-8.5 text-content type-caption weight-bold"
                           style={{
                             padding: "0 14px",
-                            borderRadius: borderRadii.pill,
+                            borderRadius: borderRadius.pill,
                             border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
                             background: isLightTheme
                               ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
                               : `linear-gradient(180deg, rgb(12 12 12 / .58) 0%, ${item.accent}12 100%)`,
                           }}
                         >
-                          <span className="w-2 h-2 rounded-full"
+                          <span
+                            className="w-2 h-2 rounded-full"
                             aria-hidden="true"
                             style={{
                               background: item.accent,
                             }}
                           />
-                          <LocalizedText text={deploymentFeature.types.detailLabel} />
+                          <LocalizedText
+                            text={deploymentFeature.types.detailLabel}
+                          />
                         </span>
                       </div>
 
-                      <p className="m-0 text-muted type-body max-w-195"
+                      <p
+                        className="m-0 text-muted type-body max-w-195"
                         style={{
                           lineHeight: 1.76,
                         }}
@@ -1135,7 +1162,9 @@ export function DeploymentFeaturePageContent() {
                       <div
                         className="deployment-type-details-grid grid gap-3"
                         style={{
-                          gridTemplateColumns: isPhone ? "1fr" : "repeat(2, minmax(0, 1fr))",
+                          gridTemplateColumns: isPhone
+                            ? "1fr"
+                            : "repeat(2, minmax(0, 1fr))",
                         }}
                       >
                         {(
@@ -1158,7 +1187,8 @@ export function DeploymentFeaturePageContent() {
                                 : `linear-gradient(180deg, rgb(12 12 12 / .56) 0%, ${item.accent}12 100%)`,
                             }}
                           >
-                            <span className="type-caption weight-black uppercase"
+                            <span
+                              className="type-caption weight-black uppercase"
                               style={{
                                 color: item.accent,
                                 letterSpacing: "0.08em",
@@ -1168,7 +1198,8 @@ export function DeploymentFeaturePageContent() {
                                 text={deploymentFeature.types.labels[detailKey]}
                               />
                             </span>
-                            <p className="m-0 text-content type-body-sm"
+                            <p
+                              className="m-0 text-content type-body-sm"
                               style={{
                                 lineHeight: 1.66,
                               }}
@@ -1179,28 +1210,30 @@ export function DeploymentFeaturePageContent() {
                         ))}
                       </div>
 
-                      <div className="grid gap-3"
-                      >
-                        <div className="inline-flex items-center gap-2 min-h-7.5 text-content type-caption weight-bold"
+                      <div className="grid gap-3">
+                        <div
+                          className="inline-flex items-center gap-2 min-h-7.5 text-content type-caption weight-bold"
                           style={{
                             width: "fit-content",
                             padding: "0 12px",
-                            borderRadius: borderRadii.pill,
+                            borderRadius: borderRadius.pill,
                             border: `1px solid ${item.accent}24`,
                             background: `${item.accent}10`,
                           }}
                         >
-                          <span className="w-2 h-2 rounded-full"
+                          <span
+                            className="w-2 h-2 rounded-full"
                             aria-hidden="true"
                             style={{
                               background: item.accent,
                             }}
                           />
-                          <LocalizedText text={deploymentFeature.types.highlightLabel} />
+                          <LocalizedText
+                            text={deploymentFeature.types.highlightLabel}
+                          />
                         </div>
 
-                        <div className="grid gap-2.5"
-                        >
+                        <div className="grid gap-2.5">
                           {copy.highlights.map((highlight) => (
                             <div
                               key={`${item.key}-${highlight}`}
@@ -1213,7 +1246,8 @@ export function DeploymentFeaturePageContent() {
                                   : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
                               }}
                             >
-                              <span className="w-2.5 h-2.5 mt-1 rounded-full"
+                              <span
+                                className="w-2.5 h-2.5 mt-1 rounded-full"
                                 aria-hidden="true"
                                 style={{
                                   background: item.accent,
@@ -1221,7 +1255,8 @@ export function DeploymentFeaturePageContent() {
                                   flex: "0 0 auto",
                                 }}
                               />
-                              <span className="text-content type-body-sm weight-medium"
+                              <span
+                                className="text-content type-body-sm weight-medium"
                                 style={{
                                   lineHeight: 1.6,
                                 }}
@@ -1242,21 +1277,22 @@ export function DeploymentFeaturePageContent() {
 
         <section
           ref={capabilitiesRef}
-          className={`${capabilitiesInView
+          className={`${
+            capabilitiesInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-capabilities"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-capabilities"} max-w-290`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-capabilities"
+          } max-w-290`}
           style={{
             ["--deployment-reveal-delay" as string]: "78ms",
             margin: `${sectionGapMd}px auto 0`,
           }}
         >
-          <div
-            className="deployment-section-head max-w-190 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head max-w-190 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -1266,7 +1302,8 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.04, 0.08),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -1276,7 +1313,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.capabilities.eyebrow} />
             </div>
 
-            <h2 className="text-content type-title weight-black"
+            <h2
+              className="text-content type-title weight-black"
               style={{
                 margin: "18px 0 0",
                 fontSize: isPhone ? 30 : isTablet ? 38 : 44,
@@ -1287,13 +1325,16 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.capabilities.title} />
             </h2>
 
-            <p className="max-w-170 text-muted type-body"
+            <p
+              className="max-w-170 text-muted type-body"
               style={{
                 margin: "14px auto 0",
                 lineHeight: 1.74,
               }}
             >
-              <LocalizedText text={deploymentFeature.capabilities.description} />
+              <LocalizedText
+                text={deploymentFeature.capabilities.description}
+              />
             </p>
           </div>
 
@@ -1329,15 +1370,16 @@ export function DeploymentFeaturePageContent() {
                     boxShadow: softGlassShadow(0.05, 0.1),
                   }}
                 >
-                  <div className="absolute inset-0 pointer-events-none"
+                  <div
+                    className="absolute inset-0 pointer-events-none"
                     aria-hidden="true"
                     style={{
                       background: `radial-gradient(circle at 14% 0%, ${item.accent}20 0%, transparent 28%), radial-gradient(circle at 100% 100%, ${item.accent}14 0%, transparent 24%)`,
                     }}
                   />
-                  <div className="relative z-1 grid gap-3.5"
-                  >
-                    <div className="w-13.5 h-13.5 grid"
+                  <div className="relative z-1 grid gap-3.5">
+                    <div
+                      className="w-13.5 h-13.5 grid"
                       style={{
                         borderRadius: getFeatureIconRadius(viewportWidth),
                         placeItems: "center",
@@ -1351,14 +1393,16 @@ export function DeploymentFeaturePageContent() {
                     </div>
 
                     <div>
-                      <h3 className="m-0 text-content type-card-title"
+                      <h3
+                        className="m-0 text-content type-card-title"
                         style={{
                           fontSize: 20,
                         }}
                       >
                         <LocalizedText text={copy.title} />
                       </h3>
-                      <p className="text-muted type-body-sm"
+                      <p
+                        className="text-muted type-body-sm"
                         style={{
                           margin: "10px 0 0",
                           lineHeight: 1.7,
@@ -1368,8 +1412,7 @@ export function DeploymentFeaturePageContent() {
                       </p>
                     </div>
 
-                    <div className="grid gap-2.5"
-                    >
+                    <div className="grid gap-2.5">
                       {copy.points.map((point) => (
                         <div
                           key={`${item.key}-${point}`}
@@ -1382,14 +1425,16 @@ export function DeploymentFeaturePageContent() {
                               : `linear-gradient(180deg, rgb(12 12 12 / .52) 0%, ${item.accent}14 100%)`,
                           }}
                         >
-                          <CheckCircle2 className="mt-0.5"
+                          <CheckCircle2
+                            className="mt-0.5"
                             size={16}
                             color={item.accent}
                             style={{
                               flex: "0 0 auto",
                             }}
                           />
-                          <span className="text-content type-body-sm weight-medium"
+                          <span
+                            className="text-content type-body-sm weight-medium"
                             style={{
                               lineHeight: 1.58,
                             }}
@@ -1408,21 +1453,22 @@ export function DeploymentFeaturePageContent() {
 
         <section
           ref={flowRef}
-          className={`${flowInView
+          className={`${
+            flowInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-flow"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-flow"} max-w-290`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-flow"
+          } max-w-290`}
           style={{
             ["--deployment-reveal-delay" as string]: "80ms",
             margin: `${sectionGapMd}px auto 0`,
           }}
         >
-          <div
-            className="deployment-section-head max-w-195 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head max-w-195 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -1432,7 +1478,8 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.04, 0.08),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -1442,7 +1489,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.flow.eyebrow} />
             </div>
 
-            <h2 className="text-content type-title weight-black"
+            <h2
+              className="text-content type-title weight-black"
               style={{
                 margin: "18px 0 0",
                 fontSize: isPhone ? 30 : isTablet ? 38 : 44,
@@ -1453,7 +1501,8 @@ export function DeploymentFeaturePageContent() {
               <LocalizedText text={deploymentFeature.flow.title} />
             </h2>
 
-            <p className="max-w-175 text-muted type-body"
+            <p
+              className="max-w-175 text-muted type-body"
               style={{
                 margin: "14px auto 0",
                 lineHeight: 1.74,
@@ -1495,17 +1544,17 @@ export function DeploymentFeaturePageContent() {
                     boxShadow: softGlassShadow(0.05, 0.09),
                   }}
                 >
-                  <div className="absolute inset-0 pointer-events-none"
+                  <div
+                    className="absolute inset-0 pointer-events-none"
                     aria-hidden="true"
                     style={{
                       background: `radial-gradient(circle at 14% 0%, ${item.accent}18 0%, transparent 28%)`,
                     }}
                   />
-                  <div className="relative z-1 grid gap-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-3"
-                    >
-                      <div className="w-12 h-12 grid"
+                  <div className="relative z-1 grid gap-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div
+                        className="w-12 h-12 grid"
                         style={{
                           borderRadius: getFeatureIconRadius(viewportWidth),
                           placeItems: "center",
@@ -1516,7 +1565,8 @@ export function DeploymentFeaturePageContent() {
                       >
                         <Icon size={22} />
                       </div>
-                      <span className="type-caption weight-black"
+                      <span
+                        className="type-caption weight-black"
                         style={{
                           color: item.accent,
                         }}
@@ -1526,14 +1576,16 @@ export function DeploymentFeaturePageContent() {
                     </div>
 
                     <div>
-                      <h3 className="m-0 text-content type-card-title"
+                      <h3
+                        className="m-0 text-content type-card-title"
                         style={{
                           fontSize: 18,
                         }}
                       >
                         <LocalizedText text={copy.title} />
                       </h3>
-                      <p className="text-muted type-body-sm"
+                      <p
+                        className="text-muted type-body-sm"
                         style={{
                           margin: "10px 0 0",
                           lineHeight: 1.68,
@@ -1544,7 +1596,8 @@ export function DeploymentFeaturePageContent() {
                     </div>
                   </div>
 
-                  {!isPhone && index < deploymentFeatureFlowStageMeta.length - 1 ? (
+                  {!isPhone &&
+                  index < deploymentFeatureFlowStageMeta.length - 1 ? (
                     <div
                       className="deployment-flow-stage-arrow absolute top-7 z-2 w-6 h-6 rounded-full text-primary"
                       aria-hidden="true"
@@ -1577,7 +1630,7 @@ export function DeploymentFeaturePageContent() {
                 ? "1fr"
                 : isStackedLayout
                   ? "1fr"
-                : "minmax(0, 1.04fr) minmax(0, 0.96fr)",
+                  : "minmax(0, 1.04fr) minmax(0, 0.96fr)",
               gap: isPhone ? 16 : 18,
             }}
           >
@@ -1595,19 +1648,20 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.05, 0.1),
               }}
             >
-              <div className="absolute inset-0 pointer-events-none"
+              <div
+                className="absolute inset-0 pointer-events-none"
                 aria-hidden="true"
                 style={{
                   background: `radial-gradient(circle at 8% 0%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 28%), radial-gradient(circle at 100% 100%, ${withBrandOpacity("secondary", 0.14)} 0%, transparent 26%)`,
                 }}
               />
-              <div className="relative z-1 grid gap-4"
-              >
-                <div className="inline-flex items-center gap-2 min-h-9 text-content type-caption weight-bold"
+              <div className="relative z-1 grid gap-4">
+                <div
+                  className="inline-flex items-center gap-2 min-h-9 text-content type-caption weight-bold"
                   style={{
                     padding: "0 14px",
                     width: "fit-content",
-                    borderRadius: borderRadii.pill,
+                    borderRadius: borderRadius.pill,
                     border: `1px solid ${withBrandOpacity("primary", 0.16)}`,
                     background: isLightTheme
                       ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
@@ -1615,10 +1669,13 @@ export function DeploymentFeaturePageContent() {
                   }}
                 >
                   <GitBranch size={14} color={brandColors.primary} />
-                  <LocalizedText text={deploymentFeature.flow.gitopsCardTitle} />
+                  <LocalizedText
+                    text={deploymentFeature.flow.gitopsCardTitle}
+                  />
                 </div>
 
-                <p className="m-0 text-muted type-body"
+                <p
+                  className="m-0 text-muted type-body"
                   style={{
                     lineHeight: 1.76,
                   }}
@@ -1628,8 +1685,7 @@ export function DeploymentFeaturePageContent() {
                   />
                 </p>
 
-                <div className="grid gap-2.5"
-                >
+                <div className="grid gap-2.5">
                   {deploymentFeature.flow.gitopsHighlights.map((highlight) => (
                     <div
                       key={highlight}
@@ -1647,8 +1703,7 @@ export function DeploymentFeaturePageContent() {
                         color={brandColors.primary}
                         style={{ flex: "0 0 auto" }}
                       />
-                      <span className="text-content type-body-sm weight-medium"
-                      >
+                      <span className="text-content type-body-sm weight-medium">
                         <LocalizedText text={highlight} />
                       </span>
                     </div>
@@ -1671,24 +1726,28 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.05, 0.1),
               }}
             >
-              <div className="absolute inset-0 pointer-events-none"
+              <div
+                className="absolute inset-0 pointer-events-none"
                 aria-hidden="true"
                 style={{
                   background: `radial-gradient(circle at 100% 0%, ${withBrandOpacity("secondary", 0.16)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 28%)`,
                 }}
               />
-              <div className="relative z-1 grid gap-4"
-              >
+              <div className="relative z-1 grid gap-4">
                 <div>
-                  <h3 className="m-0 text-content type-title weight-black"
+                  <h3
+                    className="m-0 text-content type-title weight-black"
                     style={{
                       fontSize: isPhone ? 24 : 28,
                       lineHeight: 1.08,
                     }}
                   >
-                    <LocalizedText text={deploymentFeature.flow.environmentTitle} />
+                    <LocalizedText
+                      text={deploymentFeature.flow.environmentTitle}
+                    />
                   </h3>
-                  <p className="text-muted type-body-sm"
+                  <p
+                    className="text-muted type-body-sm"
                     style={{
                       margin: "12px 0 0",
                       lineHeight: 1.72,
@@ -1700,8 +1759,7 @@ export function DeploymentFeaturePageContent() {
                   </p>
                 </div>
 
-                <div className="grid gap-3"
-                >
+                <div className="grid gap-3">
                   {deploymentFeatureEnvironmentMeta.map((item) => {
                     const copy = deploymentFeature.flow.environments[item.key];
 
@@ -1720,16 +1778,18 @@ export function DeploymentFeaturePageContent() {
                             : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}12 100%)`,
                         }}
                       >
-                        <div className="inline-flex items-center gap-2.5 min-h-8.5 text-content type-caption weight-black"
+                        <div
+                          className="inline-flex items-center gap-2.5 min-h-8.5 text-content type-caption weight-black"
                           style={{
                             width: "fit-content",
                             padding: "0 12px",
-                            borderRadius: borderRadii.pill,
+                            borderRadius: borderRadius.pill,
                             background: `${item.accent}18`,
                             border: `1px solid ${item.accent}2c`,
                           }}
                         >
-                          <span className="w-2 h-2 rounded-full"
+                          <span
+                            className="w-2 h-2 rounded-full"
                             aria-hidden="true"
                             style={{
                               background: item.accent,
@@ -1737,7 +1797,8 @@ export function DeploymentFeaturePageContent() {
                           />
                           <LocalizedText text={copy.title} />
                         </div>
-                        <p className="m-0 text-muted type-body-sm"
+                        <p
+                          className="m-0 text-muted type-body-sm"
                           style={{
                             lineHeight: 1.66,
                           }}
@@ -1755,22 +1816,23 @@ export function DeploymentFeaturePageContent() {
 
         <section
           ref={logsRef}
-          className={`${logsInView
+          className={`${
+            logsInView
               ? "deployment-page-reveal is-visible deployment-feature-section-shell deployment-feature-section-logs"
-              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-logs"} max-w-245`}
+              : "deployment-page-reveal deployment-feature-section-shell deployment-feature-section-logs"
+          } max-w-245`}
           style={{
             ["--deployment-reveal-delay" as string]: "80ms",
             margin: `${sectionGapMd}px auto 0`,
           }}
           data-guide-side="left"
         >
-          <div
-            className="deployment-section-head max-w-180 mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
+          <div className="deployment-section-head max-w-180 mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 min-h-8.5 text-primary type-caption weight-bold"
               style={{
                 padding: "0 14px",
-                borderRadius: borderRadii.pill,
+                borderRadius: borderRadius.pill,
                 border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                 background: createGlassSurface({
                   strongOpacity: isLightTheme ? 0.9 : 0.24,
@@ -1780,7 +1842,8 @@ export function DeploymentFeaturePageContent() {
                 boxShadow: softGlassShadow(0.04, 0.08),
               }}
             >
-              <span className="w-2 h-2 rounded-full"
+              <span
+                className="w-2 h-2 rounded-full"
                 aria-hidden="true"
                 style={{
                   background: brandColors.primary,
@@ -1789,7 +1852,8 @@ export function DeploymentFeaturePageContent() {
               />
               <LocalizedText text={deploymentFeature.logs.eyebrow} />
             </div>
-            <h2 className="text-content type-title weight-black"
+            <h2
+              className="text-content type-title weight-black"
               style={{
                 margin: "18px 0 0",
                 fontSize: isPhone ? 30 : isTablet ? 38 : 44,
@@ -1799,7 +1863,8 @@ export function DeploymentFeaturePageContent() {
             >
               <LocalizedText text={deploymentFeature.logs.title} />
             </h2>
-            <p className="max-w-130 text-muted type-body"
+            <p
+              className="max-w-130 text-muted type-body"
               style={{
                 margin: "12px auto 0",
                 lineHeight: 1.72,
@@ -1844,19 +1909,22 @@ export function DeploymentFeaturePageContent() {
                   : `0 20px 40px ${withThemeOpacity("shadow", 0.14)}`,
               }}
             >
-              <div className="relative z-1"
+              <div
+                className="relative z-1"
                 style={{
                   padding: isPhone ? "14px 14px 16px" : "16px 18px 18px",
                 }}
               >
-                <div className="flex items-center justify-between gap-3 pb-3"
+                <div
+                  className="flex items-center justify-between gap-3 pb-3"
                   style={{
                     borderBottom: "1px solid rgb(255 255 255 / .055)",
                   }}
                 >
                   <div className="flex items-center gap-2">
                     {["#ff5f57", "#ffbd2f", "#28c840"].map((color) => (
-                      <span className="w-2.5 h-2.5 rounded-full"
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
                         key={color}
                         style={{
                           background: color,
@@ -1864,7 +1932,8 @@ export function DeploymentFeaturePageContent() {
                       />
                     ))}
                   </div>
-                  <div className="type-caption weight-bold"
+                  <div
+                    className="type-caption weight-bold"
                     style={{
                       color: "rgba(255,255,255,0.62)",
                     }}
@@ -1873,10 +1942,11 @@ export function DeploymentFeaturePageContent() {
                   </div>
                 </div>
 
-                <div className="mt-3.5 inline-flex items-center gap-2 min-h-7.5 type-caption weight-bold"
+                <div
+                  className="mt-3.5 inline-flex items-center gap-2 min-h-7.5 type-caption weight-bold"
                   style={{
                     padding: "0 12px",
-                    borderRadius: borderRadii.pill,
+                    borderRadius: borderRadius.pill,
                     background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / .06) 100%)`,
                     color: "rgba(255,255,255,0.92)",
                   }}
@@ -1885,14 +1955,16 @@ export function DeploymentFeaturePageContent() {
                   <LocalizedText text={deploymentFeature.logs.promptLabel} />
                 </div>
 
-                <pre className="overflow-y-auto overflow-x-auto"
+                <pre
+                  className="overflow-y-auto overflow-x-auto"
                   ref={logStreamRef}
                   style={{
                     margin: "16px 0 0",
                     padding: isPhone ? "14px 14px 16px" : "16px 16px 18px",
-                    borderRadius: borderRadii.xl,
+                    borderRadius: borderRadius.xl,
                     border: "1px solid rgb(255 255 255 / .06)",
-                    background: "linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .02) 100%)",
+                    background:
+                      "linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .02) 100%)",
                     height: isPhone ? 236 : 288,
                     color: "rgba(255,255,255,0.72)",
                     fontFamily: "var(--font-geist-mono), monospace",
@@ -1905,26 +1977,26 @@ export function DeploymentFeaturePageContent() {
                     {deploymentFeatureLogLines
                       .slice(0, visibleLogCount)
                       .map((line, index, visibleLines) => (
-                      <span
-                        key={`${line}-${index}`}
-                        className={
-                          index === visibleLines.length - 1
-                            ? "deployment-log-line deployment-log-line-latest"
-                            : "deployment-log-line"
-                        }
-                      >
-                        {line}
-                        {index === visibleLines.length - 1 ? (
-                          <span
-                            className="deployment-log-cursor"
-                            aria-hidden="true"
-                          >
-                            ▍
-                          </span>
-                        ) : null}
-                        {index < visibleLines.length - 1 ? "\n" : ""}
-                      </span>
-                    ))}
+                        <span
+                          key={`${line}-${index}`}
+                          className={
+                            index === visibleLines.length - 1
+                              ? "deployment-log-line deployment-log-line-latest"
+                              : "deployment-log-line"
+                          }
+                        >
+                          {line}
+                          {index === visibleLines.length - 1 ? (
+                            <span
+                              className="deployment-log-cursor"
+                              aria-hidden="true"
+                            >
+                              ▍
+                            </span>
+                          ) : null}
+                          {index < visibleLines.length - 1 ? "\n" : ""}
+                        </span>
+                      ))}
                   </code>
                 </pre>
               </div>
@@ -1932,7 +2004,6 @@ export function DeploymentFeaturePageContent() {
           </div>
         </section>
       </section>
-      <ScrollToTopButton />
     </main>
   );
 }

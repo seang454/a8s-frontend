@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 export function DeploymentActionButton({
@@ -20,11 +20,13 @@ export function DeploymentActionButton({
     tone === "primary"
       ? {
           border: "1px solid transparent",
-          backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+          backgroundImage:
+            "linear-gradient(135deg, var(--primary), var(--secondary))",
           color: "#fff7ed",
         }
       : {
-          border: "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
+          border:
+            "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
           background: "var(--dashboard-panel)",
           color: "var(--dashboard-text)",
         };
@@ -39,7 +41,7 @@ export function DeploymentActionButton({
   const style = {
     minHeight: 40,
     padding: "0 16px",
-    borderRadius: borderRadii.sm,
+    borderRadius: borderRadius.sm,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -52,7 +54,8 @@ export function DeploymentActionButton({
 
   if (!href) {
     return (
-      <button className="cursor-pointer"
+      <button
+        className="cursor-pointer"
         type="button"
         style={{
           ...style,
@@ -65,16 +68,15 @@ export function DeploymentActionButton({
 
   if (external) {
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        style={style}
-      >
+      <a href={href} target="_blank" rel="noreferrer" style={style}>
         {content}
       </a>
     );
   }
 
-  return <Link href={href} style={style}>{content}</Link>;
+  return (
+    <Link href={href} style={style}>
+      {content}
+    </Link>
+  );
 }

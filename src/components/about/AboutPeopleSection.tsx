@@ -19,7 +19,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 import type {
   AboutPerson,
   AboutPersonSocial,
@@ -559,10 +559,10 @@ function TeamMemberCard({
             <div
               className="about-team-card-footer grid"
               style={{
-                gap: isMobile ? 10 : 12,
+                gap: isMobile ? 2 : 4,
                 width: `min(100%, ${resolvedFooterWidth}px)`,
                 padding: isMobile ? "10px 10px 9px" : "12px 12px 11px",
-                borderRadius: isMobile ? borderRadii.md : borderRadii.lg,
+                borderRadius: isMobile ? borderRadius.md : borderRadius.lg,
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                 background: footerBackground,
                 backdropFilter: "blur(14px)",
@@ -588,11 +588,11 @@ function TeamMemberCard({
                   WebkitLineClamp: 2,
                   minHeight: isExpandedCard
                     ? isMobile
-                      ? "2.28em"
-                      : "2.38em"
+                      ? "1.8em"
+                      : "1.8em"
                     : isMobile
-                      ? "2.3em"
-                      : "2.38em",
+                      ? "1.8em"
+                      : "1.8em",
                   textWrap: "balance",
                 }}
               >

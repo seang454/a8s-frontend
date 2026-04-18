@@ -6,13 +6,9 @@ import Link from "next/link";
 import type { FlattenedDeployment } from "@/data/deployments/deployment-types";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 
-export function DeploymentCard({
-  row,
-}: {
-  row: FlattenedDeployment;
-}) {
+export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
   const status = getStatusPalette(row.status);
   const initials =
     row.author
@@ -23,24 +19,28 @@ export function DeploymentCard({
       .slice(0, 2) || "A8";
 
   return (
-    <Link className="flex items-center gap-4 flex-wrap no-underline"
+    <Link
+      className="flex items-center gap-4 flex-wrap no-underline"
       href={`/deployments/${row.id}`}
       style={{
-        borderRadius: borderRadii.lg,
+        borderRadius: borderRadius.lg,
         padding: "14px 18px",
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+        boxShadow:
+          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
         color: "inherit",
       }}
     >
-      <div className="min-w-0 grid gap-1"
+      <div
+        className="min-w-0 grid gap-1"
         style={{
           flex: "1 1 142px",
         }}
       >
-        <strong className="type-body-strong m-0"
+        <strong
+          className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
             fontSize: 13,
@@ -48,9 +48,9 @@ export function DeploymentCard({
         >
           {row.id}
         </strong>
-        <div className="flex items-center gap-1.75 flex-wrap"
-        >
-          <span className="type-body-sm"
+        <div className="flex items-center gap-1.75 flex-wrap">
+          <span
+            className="type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
               fontSize: 12,
@@ -59,11 +59,13 @@ export function DeploymentCard({
             {row.environment}
           </span>
           {row.isCurrent ? (
-            <span className="min-h-5 rounded-full flex items-center justify-center type-caption weight-bold text-center"
+            <span
+              className="min-h-5 rounded-full flex items-center justify-center type-caption weight-bold text-center"
               style={{
                 padding: "0 8px",
                 background: "color-mix(in srgb, #2670ff 14%, transparent)",
-                border: "1px solid color-mix(in srgb, #2670ff 34%, var(--dashboard-border) 66%)",
+                border:
+                  "1px solid color-mix(in srgb, #2670ff 34%, var(--dashboard-border) 66%)",
                 color: "#4a97ff",
                 width: "fit-content",
                 fontSize: 11,
@@ -76,18 +78,21 @@ export function DeploymentCard({
         </div>
       </div>
 
-      <div className="min-w-24 grid gap-1"
+      <div
+        className="min-w-24 grid gap-1"
         style={{
           flex: "0 1 112px",
         }}
       >
-        <span className="inline-flex items-center gap-1.75 type-body-strong"
+        <span
+          className="inline-flex items-center gap-1.75 type-body-strong"
           style={{
             color: status.text,
             fontSize: 13,
           }}
         >
-          <span className="w-2 h-2 rounded-full"
+          <span
+            className="w-2 h-2 rounded-full"
             style={{
               background: status.dot,
               boxShadow: `0 0 0 2px color-mix(in srgb, ${status.dot} 16%, transparent)`,
@@ -95,7 +100,8 @@ export function DeploymentCard({
           />
           {status.label}
         </span>
-        <span className="type-body-sm"
+        <span
+          className="type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
             fontSize: 12,
@@ -105,20 +111,22 @@ export function DeploymentCard({
         </span>
       </div>
 
-      <div className="min-w-0 grid gap-1"
+      <div
+        className="min-w-0 grid gap-1"
         style={{
           flex: "1 1 200px",
         }}
       >
-        <div className="flex items-center gap-2 min-w-0"
-        >
-          <span className="w-5.5 h-3.5 grid"
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-5.5 h-3.5 grid"
             style={{
               placeItems: "center",
               flexShrink: 0,
             }}
           >
-            <Image className="object-contain"
+            <Image
+              className="object-contain"
               src={getPublicAssetUrl("/logo/Logo.svg")}
               alt="A8S"
               width={22}
@@ -126,7 +134,8 @@ export function DeploymentCard({
               sizes="22px"
             />
           </span>
-          <strong className="type-body-strong min-w-0 overflow-hidden"
+          <strong
+            className="type-body-strong min-w-0 overflow-hidden"
             style={{
               color: "var(--dashboard-text)",
               fontSize: 13,
@@ -137,7 +146,8 @@ export function DeploymentCard({
             {row.projectName}
           </strong>
         </div>
-        <span className="type-body-sm overflow-hidden"
+        <span
+          className="type-body-sm overflow-hidden"
           style={{
             color: "var(--dashboard-muted)",
             fontSize: 12,
@@ -149,19 +159,22 @@ export function DeploymentCard({
         </span>
       </div>
 
-      <div className="min-w-0 grid gap-1"
+      <div
+        className="min-w-0 grid gap-1"
         style={{
           flex: "1 1 224px",
         }}
       >
-        <span className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
+        <span
+          className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-text)",
             fontSize: 12.5,
           }}
         >
           <GitBranch size={14} />
-          <span className="min-w-0 overflow-hidden"
+          <span
+            className="min-w-0 overflow-hidden"
             style={{
               whiteSpace: "nowrap",
               textOverflow: "ellipsis",
@@ -170,14 +183,16 @@ export function DeploymentCard({
             {row.branch}
           </span>
         </span>
-        <span className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
+        <span
+          className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
             fontSize: 12.5,
           }}
         >
           <GitCommitHorizontal size={14} />
-          <span className="min-w-0 overflow-hidden"
+          <span
+            className="min-w-0 overflow-hidden"
             style={{
               whiteSpace: "nowrap",
               textOverflow: "ellipsis",
@@ -188,12 +203,14 @@ export function DeploymentCard({
         </span>
       </div>
 
-      <div className="min-w-33 flex items-center justify-end gap-1.75 ml-auto"
+      <div
+        className="min-w-33 flex items-center justify-end gap-1.75 ml-auto"
         style={{
           flex: "0 1 152px",
         }}
       >
-        <span className="type-body-sm"
+        <span
+          className="type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
             whiteSpace: "nowrap",
@@ -202,7 +219,8 @@ export function DeploymentCard({
         >
           {row.createdAt}
         </span>
-        <span className="w-6 h-6 rounded-full grid type-caption weight-bold"
+        <span
+          className="w-6 h-6 rounded-full grid type-caption weight-bold"
           style={{
             placeItems: "center",
             background:

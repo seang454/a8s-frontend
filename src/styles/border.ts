@@ -1,32 +1,32 @@
 import type { CSSProperties } from "react";
 
-export const borderRadii = {
+export const borderRadius = {
   none: 0,
   xs: "8px",
   sm: "var(--radius-sm)",
   md: "var(--radius-md)",
   lg: "var(--radius-lg)",
   xl: "var(--radius-xl)",
-  "2xl": "var(--radius-2xl)",
+  xxl: "var(--radius-2xl)",
   pill: "var(--radius-pill)",
   circle: "50%",
 } as const;
 
 export const featureBorderRadius = {
-  badge: borderRadii.pill,
-  button: borderRadii.pill,
-  commandHint: borderRadii.pill,
+  badge: borderRadius.pill,
+  button: borderRadius.pill,
+  commandHint: borderRadius.pill,
   icon: {
-    phone: borderRadii.sm,
-    default: borderRadii.md,
+    phone: borderRadius.sm,
+    default: borderRadius.md,
   },
   panel: {
-    phone: borderRadii.xl,
-    default: borderRadii["2xl"],
+    phone: borderRadius.xl,
+    default: borderRadius.xxl,
   },
   card: {
-    phone: borderRadii.xl,
-    default: borderRadii["2xl"],
+    phone: borderRadius.xl,
+    default: borderRadius.xxl,
   },
 } as const;
 

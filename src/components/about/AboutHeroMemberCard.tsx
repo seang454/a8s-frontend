@@ -153,7 +153,7 @@ export function AboutHeroMemberCard({
       <div
         className="about-editorial-copy absolute left-3.5 right-3.5 bottom-4 opacity-0 pointer-events-none"
         style={{
-          transform: "translateY(18px)",
+          transform: "translateY(10px)",
         }}
       >
         <div className="weight-bold overflow-hidden"

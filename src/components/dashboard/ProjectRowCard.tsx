@@ -13,39 +13,44 @@ import {
   getStatusPalette,
 } from "@/data/deployments/deployment-data";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 
 export function ProjectRowCard({ project }: { project: DeploymentProject }) {
   const latestDeployment = project.deployments[0];
   const activeDeployment =
     project.deployments.find((deployment) => deployment.isCurrent) ||
-    project.deployments.find((deployment) => deployment.environment === "Production") ||
+    project.deployments.find(
+      (deployment) => deployment.environment === "Production",
+    ) ||
     latestDeployment;
   const status = getStatusPalette(activeDeployment.status);
 
   return (
-    <Link className="grid gap-3 no-underline select-text"
+    <Link
+      className="grid gap-3 no-underline select-text"
       href={`/project/${project.id}`}
       style={{
-        borderRadius: borderRadii.lg,
+        borderRadius: borderRadius.lg,
         padding: "13px 14px",
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+        boxShadow:
+          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
         color: "inherit",
         WebkitUserSelect: "text",
       }}
     >
-      <div className="grid gap-3 items-center"
+      <div
+        className="grid gap-3 items-center"
         style={{
           gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
         }}
       >
         <div className="grid gap-2 min-w-0">
-          <div className="flex items-center justify-between gap-3 flex-wrap"
-          >
-            <h2 className="type-body-strong m-0 overflow-hidden"
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h2
+              className="type-body-strong m-0 overflow-hidden"
               style={{
                 color: "var(--dashboard-text)",
                 fontSize: 16,
@@ -56,7 +61,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
               {project.name}
             </h2>
 
-            <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+            <span
+              className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
               style={{
                 padding: "0 12px",
                 border: `1px solid ${status.border}`,
@@ -72,17 +78,18 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-2.5 min-w-0"
+          <div
+            className="inline-flex items-center gap-2.5 min-w-0"
             style={{
               color: "var(--dashboard-muted)",
             }}
           >
-            <span className="inline-flex"
-            >
+            <span className="inline-flex">
               <RepoProviderMark provider={project.repoProvider} compact />
             </span>
             <div className="grid gap-0.75 min-w-0">
-              <span className="type-body-sm overflow-hidden"
+              <span
+                className="type-body-sm overflow-hidden"
                 style={{
                   color: "var(--dashboard-text)",
                   fontSize: 13,
@@ -92,7 +99,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
               >
                 {project.repo}
               </span>
-              <span className="type-caption"
+              <span
+                className="type-caption"
                 style={{
                   color: "var(--dashboard-muted)",
                   fontSize: 11,
@@ -105,14 +113,16 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
         </div>
 
         <div className="grid gap-2 min-w-0">
-          <span className="inline-flex items-center gap-2 min-w-0 type-body-sm"
+          <span
+            className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
               fontSize: 13,
             }}
           >
             <Globe2 size={15} color="var(--dashboard-muted)" />
-            <span className="min-w-0 overflow-hidden"
+            <span
+              className="min-w-0 overflow-hidden"
               style={{
                 whiteSpace: "nowrap",
                 textOverflow: "ellipsis",
@@ -122,7 +132,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             </span>
           </span>
 
-          <span className="inline-flex items-center gap-2 type-caption"
+          <span
+            className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
               fontSize: 11,
@@ -133,14 +144,16 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
         </div>
 
         <div className="grid gap-2 min-w-0">
-          <span className="inline-flex items-center gap-2 min-w-0 type-body-sm"
+          <span
+            className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
               fontSize: 13,
             }}
           >
             <GitBranch size={15} color="var(--dashboard-muted)" />
-            <span className="min-w-0 overflow-hidden"
+            <span
+              className="min-w-0 overflow-hidden"
               style={{
                 whiteSpace: "nowrap",
                 textOverflow: "ellipsis",
@@ -150,14 +163,16 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             </span>
           </span>
 
-          <span className="inline-flex items-center gap-2 min-w-0 type-body-sm"
+          <span
+            className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
               fontSize: 13,
             }}
           >
             <GitCommitHorizontal size={15} color="var(--dashboard-muted)" />
-            <span className="min-w-0 overflow-hidden"
+            <span
+              className="min-w-0 overflow-hidden"
               style={{
                 whiteSpace: "nowrap",
                 textOverflow: "ellipsis",
@@ -168,11 +183,10 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
           </span>
         </div>
 
-        <div className="grid justify-items-end gap-1.5 min-w-33"
-        >
-          <div className="flex items-center gap-2 flex-wrap justify-end"
-          >
-            <span className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
+        <div className="grid justify-items-end gap-1.5 min-w-33">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <span
+              className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
               style={{
                 padding: "0 10px",
                 border: "1px solid var(--dashboard-border)",
@@ -186,7 +200,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
               {project.deployments.length}
             </span>
 
-            <span className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
+            <span
+              className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
               style={{
                 padding: "0 10px",
                 border: "1px solid var(--dashboard-border)",
@@ -201,7 +216,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-2 type-caption"
+          <span
+            className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
               fontSize: 11,

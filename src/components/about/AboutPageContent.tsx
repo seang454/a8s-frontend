@@ -13,16 +13,13 @@ import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
 
+
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
   { ssr: false },
 );
 const Particles = dynamic(
   () => import("../home/Particles").then((mod) => mod.Particles),
-  { ssr: false },
-);
-const ScrollToTopButton = dynamic(
-  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
   { ssr: false },
 );
 
@@ -143,7 +140,6 @@ export function AboutPageContent() {
           variant="team"
         />
       </section>
-      <ScrollToTopButton />
     </main>
   );
 }

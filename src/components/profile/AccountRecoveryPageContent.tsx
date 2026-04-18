@@ -14,7 +14,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 
 type AccountRecoveryPageContentProps = {
   daysUntilDeletion: number;
@@ -69,9 +69,10 @@ export function AccountRecoveryPageContent({
     () => formatScheduledDeletion(scheduledDeletionAt),
     [scheduledDeletionAt],
   );
-  const recoveryWindowLabel = daysUntilDeletion === 1
-    ? "1 day left before permanent deletion"
-    : `${daysUntilDeletion} days left before permanent deletion`;
+  const recoveryWindowLabel =
+    daysUntilDeletion === 1
+      ? "1 day left before permanent deletion"
+      : `${daysUntilDeletion} days left before permanent deletion`;
 
   async function handleRecover() {
     setIsRecovering(true);
@@ -99,7 +100,8 @@ export function AccountRecoveryPageContent({
   }
 
   return (
-    <main className="min-h-screen grid"
+    <main
+      className="min-h-screen grid"
       style={{
         placeItems: "center",
         padding: "32px 20px",
@@ -108,7 +110,8 @@ export function AccountRecoveryPageContent({
           : `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.18)} 0%, transparent 30%), linear-gradient(180deg, ${withThemeOpacity("background", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
       }}
     >
-      <section className="w-[min(100%,680px)] p-8 rounded-8 grid gap-6"
+      <section
+        className="w-[min(100%,680px)] p-8 rounded-8 grid gap-6"
         style={{
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
@@ -119,7 +122,8 @@ export function AccountRecoveryPageContent({
             : `0 30px 90px ${withThemeOpacity("shadow", 0.3)}`,
         }}
       >
-        <div className="w-15 h-15 rounded-5 grid"
+        <div
+          className="w-15 h-15 rounded-5 grid"
           style={{
             placeItems: "center",
             color: "#ffffff",
@@ -131,14 +135,16 @@ export function AccountRecoveryPageContent({
         </div>
 
         <div className="grid gap-2.5">
-          <span className="type-eyebrow"
+          <span
+            className="type-eyebrow"
             style={{
               color: withBrandOpacity("primary", isLightTheme ? 0.88 : 0.94),
             }}
           >
             <LocalizedText text="Account recovery" />
           </span>
-          <h1 className="type-display m-0"
+          <h1
+            className="type-display m-0"
             style={{
               fontSize: "clamp(2rem, 4.4vw, 3rem)",
               lineHeight: 0.96,
@@ -146,7 +152,8 @@ export function AccountRecoveryPageContent({
           >
             <LocalizedText text="Recover this account?" />
           </h1>
-          <p className="type-body m-0 max-w-140"
+          <p
+            className="type-body m-0 max-w-140"
             style={{
               color: withThemeOpacity("text", 0.74),
             }}
@@ -157,7 +164,8 @@ export function AccountRecoveryPageContent({
           </p>
         </div>
 
-        <div className="grid gap-3.5 rounded-6"
+        <div
+          className="grid gap-3.5 rounded-6"
           style={{
             padding: "18px 20px",
             border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.16)}`,
@@ -167,56 +175,79 @@ export function AccountRecoveryPageContent({
           }}
         >
           <div className="grid gap-1">
-            <p className="type-body-strong m-0"
-            >
+            <p className="type-body-strong m-0">
               <LocalizedText text={recoveryWindowLabel} />
             </p>
-            <p className="type-body-sm m-0"
+            <p
+              className="type-body-sm m-0"
               style={{
                 color: withThemeOpacity("text", 0.7),
               }}
             >
-              <LocalizedText text={`Scheduled permanent deletion: ${scheduledDeletionLabel}`} />
+              <LocalizedText
+                text={`Scheduled permanent deletion: ${scheduledDeletionLabel}`}
+              />
             </p>
           </div>
 
-          <div className="grid gap-2.5"
+          <div
+            className="grid gap-2.5"
             style={{
               gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
             }}
           >
-            <div className="rounded-5"
+            <div
+              className="rounded-5"
               style={{
                 padding: "14px 16px",
-                background: withThemeOpacity("text", isLightTheme ? 0.04 : 0.05),
+                background: withThemeOpacity(
+                  "text",
+                  isLightTheme ? 0.04 : 0.05,
+                ),
               }}
             >
-              <p className="type-caption m-0" style={{
-                color: withThemeOpacity("text", 0.58),
-              }}>
+              <p
+                className="type-caption m-0"
+                style={{
+                  color: withThemeOpacity("text", 0.58),
+                }}
+              >
                 <LocalizedText text="Account" />
               </p>
-              <p className="type-body-strong" style={{
-                margin: "4px 0 0",
-              }}>
+              <p
+                className="type-body-strong"
+                style={{
+                  margin: "4px 0 0",
+                }}
+              >
                 <LocalizedText text={accountDisplayName} />
               </p>
             </div>
-            <div className="rounded-5"
+            <div
+              className="rounded-5"
               style={{
                 padding: "14px 16px",
-                background: withThemeOpacity("text", isLightTheme ? 0.04 : 0.05),
+                background: withThemeOpacity(
+                  "text",
+                  isLightTheme ? 0.04 : 0.05,
+                ),
               }}
             >
-              <p className="type-caption m-0" style={{
-                color: withThemeOpacity("text", 0.58),
-              }}>
+              <p
+                className="type-caption m-0"
+                style={{
+                  color: withThemeOpacity("text", 0.58),
+                }}
+              >
                 <LocalizedText text="Email" />
               </p>
-              <p className="type-body-strong" style={{
-                margin: "4px 0 0",
-                wordBreak: "break-word",
-              }}>
+              <p
+                className="type-body-strong"
+                style={{
+                  margin: "4px 0 0",
+                  wordBreak: "break-word",
+                }}
+              >
                 <LocalizedText text={accountEmail} />
               </p>
             </div>
@@ -224,7 +255,8 @@ export function AccountRecoveryPageContent({
         </div>
 
         {feedback ? (
-          <div className="rounded-4.5 type-body-sm"
+          <div
+            className="rounded-4.5 type-body-sm"
             style={{
               padding: "14px 16px",
               border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
@@ -236,15 +268,15 @@ export function AccountRecoveryPageContent({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-3 items-center"
-        >
-          <button className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button weight-bold"
+        <div className="flex flex-wrap gap-3 items-center">
+          <button
+            className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button weight-bold"
             type="button"
             onClick={() => void handleRecover()}
             disabled={isRecovering}
             style={{
               padding: "0 20px",
-              borderRadius: borderRadii.lg,
+              borderRadius: borderRadius.lg,
               border: "none",
               background: brandGradients.diagonal,
               color: "#ffffff",
@@ -253,16 +285,19 @@ export function AccountRecoveryPageContent({
             }}
           >
             <RefreshCcw size={18} />
-            <LocalizedText text={isRecovering ? "Recovering..." : "Recover account"} />
+            <LocalizedText
+              text={isRecovering ? "Recovering..." : "Recover account"}
+            />
           </button>
 
-          <button className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button"
+          <button
+            className="min-h-12 inline-flex items-center justify-center gap-2.5 type-button"
             type="button"
             onClick={() => void handleSignOut()}
             disabled={isRecovering}
             style={{
               padding: "0 20px",
-              borderRadius: borderRadii.lg,
+              borderRadius: borderRadius.lg,
               border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.1 : 0.18)}`,
               background: "transparent",
               color: withThemeOpacity("text", 0.82),

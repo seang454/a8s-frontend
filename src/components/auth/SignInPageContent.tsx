@@ -22,7 +22,7 @@ import {
   setAuthUiPostLoginSyncStatus,
   setAuthUiRedirectTo,
 } from "@/store/slices/auth-ui-slice";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 import { brandGradients, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function resolveAuthErrorBanner(
@@ -236,7 +236,7 @@ export function SignInPageContent({
               disabled={isBusy}
               style={{
                 padding: "0 20px",
-                borderRadius: borderRadii.lg,
+                borderRadius: borderRadius.lg,
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
@@ -251,7 +251,7 @@ export function SignInPageContent({
             <div className="min-h-12 inline-flex items-center justify-center gap-2.5 text-content type-button"
               style={{
                 padding: "0 20px",
-                borderRadius: borderRadii.lg,
+                borderRadius: borderRadius.lg,
                 background: isLightTheme
                   ? withThemeOpacity("surfaceStrong", 0.64)
                   : withThemeOpacity("surface", 0.18),
@@ -267,7 +267,7 @@ export function SignInPageContent({
             href="/home"
             style={{
               padding: "0 18px",
-              borderRadius: borderRadii.lg,
+              borderRadius: borderRadius.lg,
               border: `1px solid ${withBrandOpacity("primary", 0.38)}`,
               background: isLightTheme
                 ? withThemeOpacity("surface", 0.94)

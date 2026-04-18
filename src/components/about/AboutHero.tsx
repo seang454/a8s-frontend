@@ -255,7 +255,7 @@ export function AboutHero() {
   }, [hasVisibleSpotlight, isMobile, isTablet]);
 
   return (
-    <section className="relative overflow-hidden w-screen ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)]"
+    <section className="relative overflow-hidden w-screen ml-[calc(50%-50vw)]] mr-[calc(50%-50vw)]"
       ref={sectionRef}
     >
       <AboutHeroStyles />

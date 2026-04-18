@@ -17,10 +17,6 @@ const Particles = dynamic(
   () => import("./Particles").then((mod) => mod.Particles),
   { ssr: false },
 );
-const ScrollToTopButton = dynamic(
-  () => import("./ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
-  { ssr: false },
-);
 const TechStack = dynamic(
   () => import("./TechStack").then((mod) => mod.TechStack),
 );
@@ -133,7 +129,6 @@ export function HomePageContent() {
           </div>
         </div>
       </div>
-      <ScrollToTopButton />
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { GuideMascotStyles } from "@/components/GuideMascotStyles";
 import { LocalizedText } from "@/components/LocalizedText";
 import { GuideMascot } from "@/components/home";
-import { borderRadii } from "@/styles/border";
+import { borderRadius } from "@/styles/border";
 import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 type MascotLoadingTone = "default" | "dashboard" | "sign-out";
@@ -43,7 +43,9 @@ export function MascotLoadingScene({
 
   return (
     <section
-      className={className ? `mascot-loading-scene ${className}` : "mascot-loading-scene"}
+      className={
+        className ? `mascot-loading-scene ${className}` : "mascot-loading-scene"
+      }
       style={{
         width: "min(100%, 430px)",
         display: "grid",
@@ -130,7 +132,7 @@ export function MascotLoadingScene({
         .mascot-loading-halo {
           position: absolute;
           inset: 20% 6% 0;
-          border-radius: ${borderRadii.circle};
+          border-radius: ${borderRadius.circle};
           background:
             radial-gradient(circle, ${withBrandOpacity("primary", 0.22)} 0%, transparent 66%),
             radial-gradient(circle at 66% 48%, ${withBrandOpacity("secondary", 0.14)} 0%, transparent 52%);
@@ -210,7 +212,7 @@ export function MascotLoadingScene({
           left: 50%;
           width: 14px;
           height: 2px;
-          border-radius: ${borderRadii.pill};
+          border-radius: ${borderRadius.pill};
           background: var(--mascot-phone-hardware);
           transform: translateX(-50%);
           z-index: 2;
@@ -222,7 +224,7 @@ export function MascotLoadingScene({
           left: 50%;
           width: 16px;
           height: 2px;
-          border-radius: ${borderRadii.pill};
+          border-radius: ${borderRadius.pill};
           background: var(--mascot-phone-hardware);
           transform: translateX(-50%);
           z-index: 2;
@@ -248,7 +250,7 @@ export function MascotLoadingScene({
         .mascot-loading-phone-dots span {
           width: 3px;
           height: 3px;
-          border-radius: ${borderRadii.circle};
+          border-radius: ${borderRadius.circle};
           background: ${withBrandOpacity("primary", 0.34)};
         }
 
@@ -262,7 +264,7 @@ export function MascotLoadingScene({
           bottom: clamp(58px, 7vw, 69px);
           width: clamp(19px, 2.5vw, 23px);
           height: clamp(19px, 2.5vw, 23px);
-          border-radius: ${borderRadii.circle};
+          border-radius: ${borderRadius.circle};
           background: linear-gradient(135deg, ${withBrandOpacity("primary", 0.95)}, ${withBrandOpacity("secondary", 0.9)});
           box-shadow: 0 8px 14px ${withBrandOpacity("primary", 0.12)};
           z-index: 6;
@@ -285,7 +287,7 @@ export function MascotLoadingScene({
           justify-content: center;
           gap: 9px;
           padding: 0 15px;
-          border-radius: ${borderRadii.pill};
+          border-radius: ${borderRadius.pill};
           border: 1px solid ${withThemeOpacity("text", 0.07)};
           background: ${withThemeOpacity("surfaceStrong", 0.52)};
           color: ${withThemeOpacity("text", 0.64)};
@@ -353,7 +355,12 @@ export function MascotLoadingScene({
 
       {currentStatus ? (
         <div className="mascot-loading-status type-caption weight-bold">
-          <LoaderCircle aria-hidden="true" className="animate-spin" size={15} strokeWidth={2.3} />
+          <LoaderCircle
+            aria-hidden="true"
+            className="animate-spin"
+            size={15}
+            strokeWidth={2.3}
+          />
           <LocalizedText text={currentStatus} />
         </div>
       ) : null}

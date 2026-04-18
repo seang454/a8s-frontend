@@ -3,7 +3,13 @@
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale } from "@/hooks/useLocale";
-import { createGlassBorder, createGlassSurface, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import {
+  createGlassBorder,
+  createGlassSurface,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
+import { borderRadius } from "@/styles/border";
 
 const SHOW_SCROLL_OFFSET = 520;
 
@@ -29,7 +35,8 @@ export function ScrollToTopButton() {
   const visibleScale = isInteracting ? 1.06 : 1;
 
   return (
-    <button className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-5 text-content cursor-pointer z-7 overflow-hidden"
+    <button
+      className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-5 text-content cursor-pointer z-7 overflow-hidden"
       type="button"
       aria-label={label}
       title={label}
@@ -71,17 +78,21 @@ export function ScrollToTopButton() {
           : "translate3d(0, 18px, 0) scale(0.88)",
         transition:
           "opacity 0.26s ease, transform 0.26s cubic-bezier(.22, 1, .36, 1), box-shadow 0.26s ease, border-color 0.26s ease, background 0.26s ease",
+        borderRadius: borderRadius.lg,
       }}
     >
-      <span className="absolute inset-0 pointer-events-none"
+      <span
+        className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
-          background: "linear-gradient(135deg, rgb(255 255 255 / .26) 0%, transparent 42%, rgb(255 255 255 / .08) 100%)",
+          background:
+            "linear-gradient(135deg, rgb(255 255 255 / .26) 0%, transparent 42%, rgb(255 255 255 / .08) 100%)",
           opacity: isVisible ? (isInteracting ? 0.72 : 0.52) : 0,
           transition: "opacity 0.26s ease",
         }}
       />
-      <span className="absolute inset-2.25 rounded-3.5 pointer-events-none"
+      <span
+        className="absolute inset-2.25 rounded-3.5 pointer-events-none"
         aria-hidden="true"
         style={{
           background: `radial-gradient(circle, ${withBrandOpacity("primary", isInteracting ? 0.34 : 0.22)} 0%, transparent 72%)`,
@@ -90,19 +101,23 @@ export function ScrollToTopButton() {
           transition: "opacity 0.26s ease",
         }}
       />
-      <span className="absolute inset-0 pointer-events-none"
+      <span
+        className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
           borderRadius: "inherit",
           boxShadow: `inset 0 1px 0 ${withThemeOpacity("surfaceStrong", 0.34)}, inset 0 -16px 28px ${withThemeOpacity("shadow", 0.08)}`,
         }}
       />
-      <ArrowUp className="relative z-1"
+      <ArrowUp
+        className="relative z-1"
         size={20}
         strokeWidth={2.35}
         style={{
           color: isInteracting ? "var(--primary)" : "currentColor",
-          filter: isInteracting ? `drop-shadow(0 0 10px ${withBrandOpacity("primary", 0.34)})` : undefined,
+          filter: isInteracting
+            ? `drop-shadow(0 0 10px ${withBrandOpacity("primary", 0.34)})`
+            : undefined,
           transition: "color 0.26s ease, filter 0.26s ease",
         }}
       />
