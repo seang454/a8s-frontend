@@ -44,6 +44,8 @@ type SessionUserShape = {
 
 const profileSessionRequiredMessage = "Sign in again to open your profile.";
 const profileEditSessionExpiredMessage = "Your profile session expired. Sign in again to continue editing your profile.";
+const profileBackendUnavailableMessage =
+  "Could not reach the backend profile service. Check BACKEND_API_BASE_URL and backend status.";
 
 function createUnauthorizedResponse(message: string) {
   return NextResponse.json(
@@ -51,6 +53,15 @@ function createUnauthorizedResponse(message: string) {
       message,
     },
     { status: 401 },
+  );
+}
+
+function createBackendUnavailableResponse() {
+  return NextResponse.json(
+    {
+      message: profileBackendUnavailableMessage,
+    },
+    { status: 502 },
   );
 }
 
@@ -167,7 +178,13 @@ async function handleProfileDelete(request: Request) {
     return createUnauthorizedResponse("An authenticated session is required to deactivate this account.");
   }
 
-  const backendResult = await callBackendProfileDelete(keycloakAccessToken);
+  let backendResult;
+  try {
+    backendResult = await callBackendProfileDelete(keycloakAccessToken);
+  } catch {
+    return createBackendUnavailableResponse();
+  }
+
   if (!backendResult.response.ok) {
     return NextResponse.json(
       {
@@ -232,7 +249,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const backendResult = await callBackendProfileGet(keycloakAccessToken);
+  let backendResult;
+  try {
+    backendResult = await callBackendProfileGet(keycloakAccessToken);
+  } catch {
+    return createBackendUnavailableResponse();
+  }
+
   if (!backendResult.response.ok || !backendResult.payload) {
     return NextResponse.json(
       {
@@ -267,7 +290,13 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const backendResult = await callBackendProfilePatch(keycloakAccessToken, body);
+  let backendResult;
+  try {
+    backendResult = await callBackendProfilePatch(keycloakAccessToken, body);
+  } catch {
+    return createBackendUnavailableResponse();
+  }
+
   if (!backendResult.response.ok || !backendResult.payload) {
     return NextResponse.json(
       {

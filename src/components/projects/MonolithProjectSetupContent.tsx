@@ -46,6 +46,7 @@ import {
   selectRepoImportSelectedRepository,
   selectRepoImportVisibleLimit,
 } from "@/store/selectors/repo-import-selectors";
+import { selectProjectSetupProjectName } from "@/store/selectors/project-setup-selectors";
 import {
   buildRepoImportRequestCacheKey,
   cacheRepoImportProviderState,
@@ -70,6 +71,10 @@ import {
   type RepoImportRequestCacheEntry,
   type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
+import {
+  setProjectSetupProjectName,
+  setProjectSetupRepository,
+} from "@/store/slices/project-setup-slice";
 import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
@@ -360,6 +365,39 @@ function buildProviderCallbackErrorMessage(
   }
 }
 
+type MonolithDeployResponse = {
+  projectId: string;
+  name: string;
+  status: string;
+  repoProvider?: string;
+  autoDeployEnabled?: boolean;
+  deployUrl?: string;
+  queueUrl?: string;
+  queueItemId?: string;
+  jenkinsJobName?: string;
+  webhook?: {
+    url?: string;
+    events?: string;
+    secret?: string;
+  };
+};
+
+function suggestProjectName(repository: RepositoryListItem) {
+  return (buildSelectionLabel(repository).split("/").at(-1) || repository.name)
+    .replace(/\.git$/i, "")
+    .trim();
+}
+
+function parseAppPort(value: string) {
+  const parsed = Number.parseInt(value.trim(), 10);
+
+  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 65_535) {
+    return null;
+  }
+
+  return parsed;
+}
+
 function MonolithProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -378,8 +416,14 @@ function MonolithProjectSetupContent() {
   const searchValue = useAppSelector(selectRepoImportSearchValue);
   const visibleLimit = useAppSelector(selectRepoImportVisibleLimit);
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
+  const projectName = useAppSelector(selectProjectSetupProjectName);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
+  const [monolithBranch, setMonolithBranch] = useState("");
+  const [appPortValue, setAppPortValue] = useState("3000");
+  const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [deployMessage, setDeployMessage] = useState<string | null>(null);
+  const [deployResponse, setDeployResponse] = useState<MonolithDeployResponse | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue.trim());
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const providerStatesRef = useRef(providerStates);
@@ -405,6 +449,34 @@ function MonolithProjectSetupContent() {
       }),
     );
   }, [dispatch]);
+
+  const selectedRepositoryLabel = selectedRepository
+    ? buildSelectionLabel(selectedRepository)
+    : "";
+  const selectedRepositoryUrl = selectedRepository
+    ? selectedRepository.htmlUrl
+      || buildRepositoryUrl(selectedRepository.provider, selectedRepositoryLabel)
+    : "";
+  const selectedRepositoryDefaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
+  const monolithBranchValue = monolithBranch.trim() || selectedRepositoryDefaultBranch;
+
+  useEffect(() => {
+    if (!selectedRepository) {
+      return;
+    }
+
+    dispatch(setProjectSetupRepository(selectedRepositoryUrl));
+
+    if (!projectName.trim()) {
+      dispatch(setProjectSetupProjectName(suggestProjectName(selectedRepository)));
+    }
+  }, [
+    dispatch,
+    projectName,
+    selectedRepository,
+    selectedRepositoryDefaultBranch,
+    selectedRepositoryUrl,
+  ]);
 
   const activeState = providerStates[provider];
   const activeRepositories = activeState.repositories;
@@ -919,6 +991,85 @@ function MonolithProjectSetupContent() {
     }
   }
 
+  async function handleDeployMonolithic() {
+    if (!selectedRepository) {
+      setDeployStatus("error");
+      setDeployMessage("Import a repository first before deploying.");
+      setDeployResponse(null);
+      return;
+    }
+
+    const projectNameValue = projectName.trim();
+    const fallbackName = suggestProjectName(selectedRepository);
+    const parsedAppPort = parseAppPort(appPortValue);
+
+    if (!parsedAppPort) {
+      setDeployStatus("error");
+      setDeployMessage("App port must be a number between 1 and 65535.");
+      setDeployResponse(null);
+      return;
+    }
+
+    const repoFullName = selectedRepository.fullName || selectedRepositoryLabel;
+    const repoUrl = selectedRepositoryUrl;
+    const branchValue = monolithBranch.trim() || selectedRepositoryDefaultBranch;
+
+    if (!repoUrl || !repoFullName) {
+      setDeployStatus("error");
+      setDeployMessage("A valid repository selection is required before deploying.");
+      setDeployResponse(null);
+      return;
+    }
+
+    setDeployStatus("loading");
+    setDeployMessage(null);
+    setDeployResponse(null);
+
+    try {
+      const response = await fetch("/api/projects/monolithic", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          appPort: parsedAppPort,
+          architectureType: "monolithic",
+          branch: branchValue,
+          projectName: projectNameValue || fallbackName,
+          repoFullName,
+          repoUrl,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+
+      if (
+        !response.ok
+        || !payload
+        || typeof payload !== "object"
+        || !("projectId" in payload)
+      ) {
+        setDeployStatus("error");
+        setDeployMessage(
+          extractErrorMessage(
+            payload,
+            "The backend rejected the monolithic deployment request.",
+          ),
+        );
+        setDeployResponse(null);
+        return;
+      }
+
+      const normalizedResponse = payload as MonolithDeployResponse;
+      setDeployStatus("success");
+      setDeployMessage(`Deployment queued for ${normalizedResponse.name || fallbackName}.`);
+      setDeployResponse(normalizedResponse);
+    } catch {
+      setDeployStatus("error");
+      setDeployMessage("The deployment request could not reach the backend.");
+      setDeployResponse(null);
+    }
+  }
+
   function handleProviderChange(nextProvider: ProviderKey) {
     if (nextProvider === provider) {
       return;
@@ -933,8 +1084,27 @@ function MonolithProjectSetupContent() {
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
+    const repositoryLabel = buildSelectionLabel(repository);
+    const repositoryUrl = repository.htmlUrl
+      || buildRepositoryUrl(repository.provider, repositoryLabel);
+
     dispatch(setRepoImportSelectedRepository(repository));
+    dispatch(setProjectSetupRepository(repositoryUrl));
+    setMonolithBranch(repository.defaultBranch || "main");
+    setDeployStatus("idle");
+    setDeployMessage(null);
+    setDeployResponse(null);
+
+    if (!projectName.trim()) {
+      dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
+    }
   }
+
+  const canDeployMonolith =
+    Boolean(selectedRepository)
+    && deployStatus !== "loading"
+    && !isInitialLoading
+    && activeState.status !== "loading";
 
   return (
     <section className="grid gap-2.5 w-full"
@@ -1608,6 +1778,249 @@ function MonolithProjectSetupContent() {
                   {activeState.message
                     || `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
                 </span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3.5"
+            style={{
+              padding: "20px 18px",
+              borderRadius: 18,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+            }}
+          >
+            <div className="grid gap-1.5">
+              <strong className="type-body-strong"
+                style={{
+                  color: "var(--dashboard-text)",
+                  fontSize: 17,
+                }}
+              >
+                Deploy Monolithic Project
+              </strong>
+              <span className="type-body-sm"
+                style={{
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                After importing one repository, confirm this deploy config and send it to your backend pipeline.
+              </span>
+            </div>
+
+            <div className="grid gap-3.5"
+              style={{
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+              }}
+            >
+              <label className="grid gap-1.25">
+                <span className="type-caption"
+                  style={{
+                    color: "var(--dashboard-muted)",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Project Name
+                </span>
+                <input
+                  type="text"
+                  value={projectName}
+                  onChange={(event) => {
+                    dispatch(setProjectSetupProjectName(event.target.value));
+                    setDeployStatus("idle");
+                    setDeployMessage(null);
+                    setDeployResponse(null);
+                  }}
+                  placeholder="my-monolith-app"
+                  style={{
+                    ...compactFieldStyle,
+                    padding: "0 12px",
+                  }}
+                />
+              </label>
+
+              <label className="grid gap-1.25">
+                <span className="type-caption"
+                  style={{
+                    color: "var(--dashboard-muted)",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Branch
+                </span>
+                <input
+                  type="text"
+                  value={monolithBranchValue}
+                  onChange={(event) => {
+                    setMonolithBranch(event.target.value);
+                    setDeployStatus("idle");
+                    setDeployMessage(null);
+                    setDeployResponse(null);
+                  }}
+                  placeholder="main"
+                  style={{
+                    ...compactFieldStyle,
+                    padding: "0 12px",
+                  }}
+                />
+              </label>
+
+              <label className="grid gap-1.25">
+                <span className="type-caption"
+                  style={{
+                    color: "var(--dashboard-muted)",
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  App Port
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={65535}
+                  value={appPortValue}
+                  onChange={(event) => {
+                    setAppPortValue(event.target.value);
+                    setDeployStatus("idle");
+                    setDeployMessage(null);
+                    setDeployResponse(null);
+                  }}
+                  placeholder="3000"
+                  style={{
+                    ...compactFieldStyle,
+                    padding: "0 12px",
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-1.25">
+              <span className="type-caption"
+                style={{
+                  color: "var(--dashboard-muted)",
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                }}
+              >
+                Selected Repository
+              </span>
+              <span className="type-body-sm"
+                style={{
+                  color: selectedRepository ? "var(--dashboard-text)" : "var(--dashboard-muted)",
+                }}
+              >
+                {selectedRepository
+                  ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})`
+                  : "Import one repository first to enable deployment."}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 flex-wrap"
+            >
+              <button className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+                type="button"
+                onClick={() => {
+                  void handleDeployMonolithic();
+                }}
+                disabled={!canDeployMonolith}
+                style={{
+                  padding: "0 16px",
+                  borderRadius: 18,
+                  border: "none",
+                  color: "#fff7ed",
+                  backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+                  boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                  cursor: canDeployMonolith ? "pointer" : "not-allowed",
+                  opacity: canDeployMonolith ? 1 : 0.7,
+                }}
+              >
+                {deployStatus === "loading" ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : null}
+                {deployStatus === "loading" ? "Deploying..." : "Deploy Monolithic"}
+              </button>
+
+              {deployResponse?.deployUrl ? (
+                <a className="inline-flex items-center gap-1.5 no-underline type-caption"
+                  href={deployResponse.deployUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  Open deploy URL
+                  <ArrowUpRight size={12} />
+                </a>
+              ) : null}
+            </div>
+
+            {deployMessage ? (
+              <div className="grid gap-2"
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 16,
+                  border:
+                    deployStatus === "error"
+                      ? "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)"
+                      : "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+                  background:
+                    deployStatus === "error"
+                      ? "color-mix(in srgb, #ff6b6b 10%, transparent)"
+                      : "var(--dashboard-accent-soft)",
+                }}
+              >
+                <span className="type-body-sm"
+                  style={{
+                    color: "var(--dashboard-text)",
+                  }}
+                >
+                  {deployMessage}
+                </span>
+              </div>
+            ) : null}
+
+            {deployResponse ? (
+              <div className="grid gap-1.5"
+                style={{
+                  paddingTop: 6,
+                  borderTop: "1px solid var(--dashboard-border-soft)",
+                }}
+              >
+                {[
+                  ["Project ID", deployResponse.projectId],
+                  ["Project Name", deployResponse.name],
+                  ["Status", deployResponse.status],
+                  ["Queue Item", deployResponse.queueItemId || "-"],
+                  ["Jenkins Job", deployResponse.jenkinsJobName || "-"],
+                  ["Deploy URL", deployResponse.deployUrl || "-"],
+                ].map(([label, value]) => (
+                  <div className="flex items-center justify-between gap-3"
+                    key={label}
+                  >
+                    <span className="type-caption"
+                      style={{
+                        color: "var(--dashboard-muted)",
+                        letterSpacing: "0.04em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {label}
+                    </span>
+                    <span className="type-body-sm"
+                      style={{
+                        color: "var(--dashboard-text)",
+                        textAlign: "right",
+                      }}
+                    >
+                      {value}
+                    </span>
+                  </div>
+                ))}
               </div>
             ) : null}
           </div>
