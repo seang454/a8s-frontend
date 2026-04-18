@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { callBackendProfileGet } from "@/lib/profile-api";
 
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
@@ -54,6 +55,20 @@ function normalizeOptionalText(value: unknown) {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
     : undefined;
+}
+
+function extractBackendUserId(payload: unknown) {
+  if (
+    payload
+    && typeof payload === "object"
+    && "userId" in payload
+    && typeof payload.userId === "string"
+    && payload.userId.trim().length > 0
+  ) {
+    return payload.userId.trim();
+  }
+
+  return null;
 }
 
 function normalizeAppPort(value: unknown) {
@@ -128,8 +143,34 @@ export async function POST(request: Request) {
     );
   }
 
+  let backendUserId: string | null = null;
+  try {
+    const backendProfileResult = await callBackendProfileGet(keycloakTokenResult.accessToken);
+    const resolvedBackendUserId = extractBackendUserId(backendProfileResult.payload);
+
+    if (!backendProfileResult.response.ok || !resolvedBackendUserId) {
+      return NextResponse.json(
+        {
+          message: !backendProfileResult.response.ok
+            ? backendProfileResult.message
+            : "Could not resolve the backend user profile before deploying.",
+        },
+        { status: backendProfileResult.response.status },
+      );
+    }
+
+    backendUserId = resolvedBackendUserId;
+  } catch {
+    return NextResponse.json(
+      {
+        message: "Could not reach the backend profile endpoint before deploying.",
+      },
+      { status: 502 },
+    );
+  }
+
   const backendBody = {
-    userId: session.user.id,
+    userId: backendUserId,
     projectName: normalizeOptionalText(payload.projectName),
     repoUrl: payload.repoUrl.trim(),
     repoFullName: normalizeOptionalText(payload.repoFullName),
