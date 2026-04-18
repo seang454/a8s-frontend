@@ -848,7 +848,7 @@ export function DeploymentFeaturePageContent() {
                         className="m-0 text-content type-card-title"
                         style={{
                           fontSize: 18,
-                          minHeight: isPhone ? undefined : 52,
+                          minHeight: isPhone ? undefined : 40,
                         }}
                       >
                         <LocalizedText text={copy.title} />
@@ -856,7 +856,7 @@ export function DeploymentFeaturePageContent() {
                       <p
                         className="text-muted type-body-sm"
                         style={{
-                          margin: "10px 0 0",
+                          // margin: "10px 0 0",
                           lineHeight: 1.68,
                         }}
                       >
