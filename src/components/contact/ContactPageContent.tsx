@@ -476,7 +476,6 @@ export function ContactPageContent() {
           faqMutedAccent={faqMutedAccent}
           isPhone={isPhone}
           isMobile={isMobile}
-          isTablet={isTablet}
           useFaqAccordion={useFaqAccordion}
           useCompactFaqDesktop={useCompactFaqDesktop}
           isLightTheme={isLightTheme}

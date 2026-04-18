@@ -40,7 +40,6 @@ export function ContactFaqSection({
   faqMutedAccent,
   isPhone,
   isMobile,
-  isTablet,
   useFaqAccordion,
   useCompactFaqDesktop,
   isLightTheme,
@@ -61,7 +60,6 @@ export function ContactFaqSection({
   faqMutedAccent: string;
   isPhone: boolean;
   isMobile: boolean;
-  isTablet: boolean;
   useFaqAccordion: boolean;
   useCompactFaqDesktop: boolean;
   isLightTheme: boolean;
@@ -122,6 +120,9 @@ export function ContactFaqSection({
                       );
                     }}
                     style={{
+                      boxSizing: "border-box",
+                      height: isPhone ? 58 : 62,
+                      padding: isPhone ? "8px 14px" : "10px 16px",
                       borderRadius: borderRadius.lg,
                       border: isActive
                         ? `1.5px solid ${withBrandOpacity("primary", 0.82)}`
@@ -157,7 +158,7 @@ export function ContactFaqSection({
                         }}
                       />
                       <span
-                        className={isActive ? "text-[15px] leading-[1.45] type-body-strong weight-extrabold" : "text-[15px] leading-[1.45] type-body-strong weight-semibold"}
+                        className={isActive ? "text-[15px] leading-[1.24] type-body-strong weight-extrabold" : "text-[15px] leading-[1.24] type-body-strong weight-semibold"}
                         style={twoLineQuestionStyle}
                       >
                         <LocalizedText text={item.question} />
@@ -246,8 +247,10 @@ export function ContactFaqSection({
                       setActiveFaqIndex(index);
                     }}
                     style={{
+                      boxSizing: "border-box",
                       gap: 16,
-                      padding: isTablet ? "16px 16px" : "18px 18px",
+                      height: useCompactFaqDesktop ? 58 : 62,
+                      padding: useCompactFaqDesktop ? "8px 14px" : "10px 16px",
                       borderRadius: borderRadius.lg,
                       border: isActive
                         ? `1.5px solid ${withBrandOpacity("primary", 0.86)}`
@@ -284,7 +287,7 @@ export function ContactFaqSection({
                         }}
                       />
                       <span
-                        className={isActive ? "leading-[1.45] type-body-strong weight-extrabold" : "leading-[1.45] type-body-strong weight-semibold"}
+                        className={isActive ? "leading-[1.24] type-body-strong weight-extrabold" : "leading-[1.24] type-body-strong weight-semibold"}
                         style={{
                           ...twoLineQuestionStyle,
                           fontSize: useCompactFaqDesktop ? 15 : 16,
