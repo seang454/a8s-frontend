@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AppTransitionOverlay } from "@/components/loading/AppTransitionOverlay";
+import { Toaster } from "sonner";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { ThemeProvider } from "@/components/theme";
 import { ReduxProvider } from "@/store/provider";
@@ -22,7 +22,7 @@ export function AppProviders({
       <LocaleProvider initialLocale={initialLocale}>
         <ThemeProvider initialTheme={initialTheme}>
           {children}
-          <AppTransitionOverlay />
+          <Toaster richColors position="top-right" />
         </ThemeProvider>
       </LocaleProvider>
     </ReduxProvider>

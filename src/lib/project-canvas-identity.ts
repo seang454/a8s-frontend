@@ -89,3 +89,23 @@ export function normalizeStoredCanvasLayout(layout: {
     nodes: normalizedNodes,
   };
 }
+
+export function filterCanvasLayoutByServices(
+  layout: {
+    edges: CanvasFlowEdge[];
+    nodes: CanvasFlowNode[];
+  },
+  services: CanvasImportedService[],
+) {
+  const allowedNodeIds = new Set(services.map((service) => getCanvasNodeId(service)));
+  const filteredNodes = layout.nodes.filter((node) => allowedNodeIds.has(node.id));
+  const filteredNodeIds = new Set(filteredNodes.map((node) => node.id));
+  const filteredEdges = layout.edges.filter(
+    (edge) => filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target),
+  );
+
+  return {
+    edges: filteredEdges,
+    nodes: filteredNodes,
+  };
+}

@@ -1,6 +1,12 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +16,7 @@ import {
   FolderGit2,
   FolderSearch2,
   GitBranch,
+  Layers3,
   LoaderCircle,
   ShieldCheck,
   Sparkles,
@@ -18,7 +25,7 @@ import {
 import { buildRepositoryUrl } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { authClient } from "@/lib/auth-client";
+import { authClient, signInWithKeycloak } from "@/lib/auth-client";
 import {
   emptyProjectCanvasDraftStorage,
   loadProjectCanvasDraftStorage,
@@ -34,10 +41,28 @@ import {
   setProjectCanvasDraft,
   setProjectCanvasImportResult,
 } from "@/store/slices/project-canvas-slice";
-import type { CanvasImportedService, CanvasImportResponse } from "@/types/project-canvas";
+import type {
+  CanvasImportedService,
+  CanvasImportMode,
+  CanvasImportResponse,
+  CanvasSelectedRepository,
+} from "@/types/project-canvas";
 
 const inputClassName =
   "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+
+type ScanErrorCode =
+  | "AUTH_SESSION_REQUIRED"
+  | "KEYCLOAK_TOKEN_REQUIRED";
+
+class ProjectCanvasScanError extends Error {
+  code: ScanErrorCode | null;
+
+  constructor(message: string, code: ScanErrorCode | null = null) {
+    super(message);
+    this.code = code;
+  }
+}
 
 function Field({
   children,
@@ -54,22 +79,131 @@ function Field({
         {label}
       </span>
       {children}
-      {helper ? <span className="text-[12px] leading-5 text-(--dashboard-muted)">{helper}</span> : null}
+      {helper ? (
+        <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+          {helper}
+        </span>
+      ) : null}
     </label>
   );
 }
 
-function normalizeProjectName(value: string, repoFullName: string) {
+function toSelectedRepository(
+  repository:
+    | {
+        provider: "github" | "gitlab";
+        id: string | null;
+        name: string;
+        fullName: string | null;
+        htmlUrl: string | null;
+        defaultBranch: string | null;
+        privateRepo: boolean;
+      }
+    | null
+    | undefined,
+): CanvasSelectedRepository | null {
+  if (!repository) {
+    return null;
+  }
+
+  const fullName = repository.fullName || repository.name;
+
+  return {
+    provider: repository.provider,
+    id: repository.id,
+    name: repository.name,
+    fullName,
+    htmlUrl:
+      repository.htmlUrl || buildRepositoryUrl(repository.provider, fullName),
+    defaultBranch: repository.defaultBranch || "main",
+    privateRepo: repository.privateRepo,
+  };
+}
+
+function dedupeServices(services: CanvasImportedService[]) {
+  const keys = new Set<string>();
+  const deduped: CanvasImportedService[] = [];
+
+  for (const service of services) {
+    const key = `${service.repoFullName}::${service.path}::${service.name}`;
+    if (keys.has(key)) {
+      continue;
+    }
+
+    keys.add(key);
+    deduped.push(service);
+  }
+
+  return deduped;
+}
+
+function normalizeProjectName(
+  value: string,
+  repositories: CanvasSelectedRepository[],
+  importMode: CanvasImportMode,
+) {
   const trimmedValue = value.trim();
   if (trimmedValue.length > 0) {
     return trimmedValue;
   }
 
-  return (repoFullName.split("/").pop() || "microservice-workspace").replace(/\.git$/i, "");
+  if (importMode === "mono-repo") {
+    const monoName =
+      repositories[0]?.fullName.split("/").pop() || "microservice-workspace";
+    return monoName.replace(/\.git$/i, "");
+  }
+
+  const firstRepositoryOwner = repositories[0]?.fullName.split("/")[0];
+  if (firstRepositoryOwner) {
+    return `${firstRepositoryOwner}-microservice-workspace`;
+  }
+
+  return "microservice-workspace";
 }
 
 function readinessTone(ready: boolean) {
   return ready ? "#59b45a" : "var(--dashboard-muted)";
+}
+
+async function scanRepository({
+  branch,
+  githubToken,
+  repoUrl,
+}: {
+  branch: string;
+  githubToken: string;
+  repoUrl: string;
+}) {
+  const response = await fetch("/api/project-canvas/import", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      branch,
+      githubToken,
+      repoUrl,
+    }),
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | CanvasImportResponse
+    | { code?: ScanErrorCode; message?: string }
+    | null;
+
+  if (!response.ok || !payload || !("services" in payload)) {
+    const message =
+      payload && "message" in payload && typeof payload.message === "string"
+        ? payload.message
+        : "Could not scan this repository right now.";
+    const code =
+      payload && "code" in payload && typeof payload.code === "string"
+        ? payload.code
+        : null;
+    throw new ProjectCanvasScanError(message, code);
+  }
+
+  return payload;
 }
 
 export function MicroserviceRepositoryImportPageContent() {
@@ -81,57 +215,104 @@ export function MicroserviceRepositoryImportPageContent() {
   const setupRepository = useAppSelector(selectProjectSetupRepository);
   const canvasState = useAppSelector(selectProjectCanvasState);
   const [hydrated, setHydrated] = useState(false);
-  const [persistedCanvasDraft, setPersistedCanvasDraft] = useState(emptyProjectCanvasDraftStorage);
-  const [projectName, setProjectName] = useState(canvasState.projectName || setupProjectName || "");
-  const [branch, setBranch] = useState(canvasState.branch || selectedRepository?.defaultBranch || "main");
-  const [githubToken, setGithubToken] = useState("");
-  const [scanStatus, setScanStatus] = useState<"idle" | "loading" | "ready" | "error">(
-    canvasState.services.length > 0 ? "ready" : "idle",
+  const [persistedCanvasDraft, setPersistedCanvasDraft] = useState(
+    emptyProjectCanvasDraftStorage,
   );
+  const [projectName, setProjectName] = useState(
+    canvasState.projectName || setupProjectName || "",
+  );
+  const [monoBranch, setMonoBranch] = useState(canvasState.branch || "main");
+  const [githubToken, setGithubToken] = useState("");
+  const [scanStatus, setScanStatus] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >(canvasState.services.length > 0 ? "ready" : "idle");
   const [scanMessage, setScanMessage] = useState<string | null>(null);
-  const [previewServices, setPreviewServices] = useState<CanvasImportedService[]>(canvasState.services);
-
-  const resolvedUserId = session?.user?.id || canvasState.userId || persistedCanvasDraft.userId;
-  const selectedRepoUrl =
-    selectedRepository?.htmlUrl
-    || persistedCanvasDraft.repoUrl
-    || canvasState.repoUrl
-    || setupRepository
-    || "";
-  const selectedRepoFullName =
-    selectedRepository?.fullName
-    || persistedCanvasDraft.repoFullName
-    || canvasState.repoFullName
-    || "";
-  const selectedRepoDefaultBranch =
-    selectedRepository?.defaultBranch
-    || persistedCanvasDraft.branch
-    || canvasState.branch
-    || "main";
-  const selectedRepoOpenUrl =
-    selectedRepository?.htmlUrl
-    || (selectedRepoFullName ? buildRepositoryUrl("github", selectedRepoFullName) : selectedRepoUrl);
+  const [previewServices, setPreviewServices] = useState<CanvasImportedService[]>(
+    canvasState.services,
+  );
+  const [scanProgress, setScanProgress] = useState<{
+    current: number;
+    repository: string;
+    total: number;
+  } | null>(null);
 
   useEffect(() => {
     const nextDraft = loadProjectCanvasDraftStorage();
     startTransition(() => {
       setPersistedCanvasDraft(nextDraft);
-      setProjectName((current) => current || nextDraft.projectName || setupProjectName || "");
-      setBranch((current) => current || nextDraft.branch || selectedRepository?.defaultBranch || "main");
-      setPreviewServices((current) => (current.length > 0 ? current : nextDraft.services));
+      setProjectName(
+        (current) => current || nextDraft.projectName || setupProjectName || "",
+      );
+      setMonoBranch((current) => current || nextDraft.branch || "main");
+      setPreviewServices((current) =>
+        current.length > 0 ? current : nextDraft.services,
+      );
       setHydrated(true);
     });
-  }, [selectedRepository?.defaultBranch, setupProjectName]);
+  }, [setupProjectName]);
 
+  const resolvedSelectedRepositories = useMemo(() => {
+    if (canvasState.repositories.length > 0) {
+      return canvasState.repositories;
+    }
+
+    if (persistedCanvasDraft.repositories.length > 0) {
+      return persistedCanvasDraft.repositories;
+    }
+
+    const fallbackRepository = toSelectedRepository(selectedRepository);
+    return fallbackRepository ? [fallbackRepository] : [];
+  }, [
+    canvasState.repositories,
+    persistedCanvasDraft.repositories,
+    selectedRepository,
+  ]);
+
+  const resolvedImportMode: CanvasImportMode = useMemo(() => {
+    if (resolvedSelectedRepositories.length > 1) {
+      return "multi-repo";
+    }
+
+    if (
+      canvasState.importMode === "multi-repo" ||
+      persistedCanvasDraft.importMode === "multi-repo"
+    ) {
+      return "multi-repo";
+    }
+
+    return "mono-repo";
+  }, [
+    canvasState.importMode,
+    persistedCanvasDraft.importMode,
+    resolvedSelectedRepositories.length,
+  ]);
+
+  const leadRepository = resolvedSelectedRepositories[0] ?? null;
+  const resolvedUserId =
+    session?.user?.id || canvasState.userId || persistedCanvasDraft.userId;
   const serviceBreakdown = useMemo(() => {
     return previewServices.reduce<Record<string, number>>((accumulator, service) => {
-      accumulator[service.serviceType] = (accumulator[service.serviceType] || 0) + 1;
+      accumulator[service.serviceType] =
+        (accumulator[service.serviceType] || 0) + 1;
       return accumulator;
     }, {});
   }, [previewServices]);
-
   const canContinue = previewServices.length > 0 && Boolean(resolvedUserId);
   const isBusy = scanStatus === "loading" || sessionPending;
+
+  useEffect(() => {
+    if (!leadRepository) {
+      return;
+    }
+
+    startTransition(() => {
+      setMonoBranch((current) =>
+        current.trim().length > 0
+          ? current
+          : leadRepository.defaultBranch || "main",
+      );
+    });
+  }, [leadRepository]);
 
   if (!hydrated) {
     return (
@@ -141,7 +322,7 @@ export function MicroserviceRepositoryImportPageContent() {
             Preparing Import
           </span>
           <span className="text-[16px] text-(--dashboard-muted)">
-            Loading your saved repository draft...
+            Loading your repository workspace...
           </span>
         </div>
       </section>
@@ -149,32 +330,49 @@ export function MicroserviceRepositoryImportPageContent() {
   }
 
   const handleScan = async () => {
-    if (!selectedRepoUrl.trim()) {
+    if (resolvedSelectedRepositories.length === 0) {
       setScanStatus("error");
-      setScanMessage("Import a repository first before scanning.");
+      setScanMessage("Choose repositories first before scanning.");
       return;
     }
 
     if (!resolvedUserId) {
       setScanStatus("error");
-      setScanMessage("A signed-in user is required before scanning and continuing to deployment.");
+      setScanMessage(
+        "A signed-in user is required before scanning and continuing to deployment.",
+      );
       return;
     }
 
+    const repositoriesToScan =
+      resolvedImportMode === "mono-repo"
+        ? resolvedSelectedRepositories.slice(0, 1)
+        : resolvedSelectedRepositories;
+    const firstRepository = repositoriesToScan[0] ?? null;
+    const nextDraftBranch =
+      resolvedImportMode === "mono-repo"
+        ? monoBranch.trim() || firstRepository?.defaultBranch || "main"
+        : firstRepository?.defaultBranch || "main";
+
     dispatch(
       setProjectCanvasDraft({
-        branch,
+        branch: nextDraftBranch,
+        importMode: resolvedImportMode,
         projectName,
-        repoUrl: selectedRepoUrl,
+        repoFullName: firstRepository?.fullName || "",
+        repoUrl: firstRepository?.htmlUrl || setupRepository || "",
+        repositories: repositoriesToScan,
         userId: resolvedUserId,
       }),
     );
 
     saveProjectCanvasDraftStorage({
-      branch,
+      branch: nextDraftBranch,
+      importMode: resolvedImportMode,
       projectName,
-      repoFullName: selectedRepoFullName || canvasState.repoFullName || persistedCanvasDraft.repoFullName,
-      repoUrl: selectedRepoUrl,
+      repoFullName: firstRepository?.fullName || "",
+      repoUrl: firstRepository?.htmlUrl || setupRepository || "",
+      repositories: repositoriesToScan,
       scannedAt: persistedCanvasDraft.scannedAt,
       services: previewServices,
       userId: resolvedUserId,
@@ -182,74 +380,117 @@ export function MicroserviceRepositoryImportPageContent() {
 
     setScanStatus("loading");
     setScanMessage(null);
+    setScanProgress({
+      current: 0,
+      repository: "",
+      total: repositoriesToScan.length,
+    });
 
     try {
-      const response = await fetch("/api/project-canvas/import", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const results: CanvasImportResponse[] = [];
+
+      for (const [index, repository] of repositoriesToScan.entries()) {
+        const branch =
+          resolvedImportMode === "mono-repo"
+            ? monoBranch.trim() || repository.defaultBranch || "main"
+            : repository.defaultBranch || "main";
+
+        setScanProgress({
+          current: index + 1,
+          repository: repository.fullName,
+          total: repositoriesToScan.length,
+        });
+
+        const payload = await scanRepository({
           branch,
           githubToken,
-          repoUrl: selectedRepoUrl,
-        }),
-      });
+          repoUrl: repository.htmlUrl,
+        });
 
-      const payload = (await response.json().catch(() => null)) as
-        | CanvasImportResponse
-        | { message?: string }
-        | null;
-
-      if (!response.ok || !payload || !("services" in payload)) {
-        setScanStatus("error");
-        setScanMessage(
-          payload && "message" in payload && typeof payload.message === "string"
-            ? payload.message
-            : "Could not scan this repository right now.",
-        );
-        return;
+        results.push(payload);
       }
 
-      const nextProjectName = normalizeProjectName(projectName, payload.repository.fullName);
+      const nextProjectName = normalizeProjectName(
+        projectName,
+        repositoriesToScan,
+        resolvedImportMode,
+      );
+      const combinedServices = dedupeServices(
+        results.flatMap((result) => result.services),
+      );
+      const resolvedBranch =
+        resolvedImportMode === "mono-repo"
+          ? results[0]?.repository.defaultBranch ||
+            monoBranch.trim() ||
+            firstRepository?.defaultBranch ||
+            "main"
+          : firstRepository?.defaultBranch || "main";
 
       setProjectName(nextProjectName);
-      setBranch(payload.repository.defaultBranch || branch || "main");
-      setPreviewServices(payload.services);
+      setMonoBranch(resolvedBranch);
+      setPreviewServices(combinedServices);
       setScanStatus("ready");
+      setScanProgress(null);
       setScanMessage(
-        payload.services.length > 0
-          ? `Detected ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} in ${payload.repository.fullName}.`
-          : `No deployable services were detected in ${payload.repository.fullName}.`,
+        resolvedImportMode === "mono-repo"
+          ? combinedServices.length > 0
+            ? `Detected ${combinedServices.length} service${combinedServices.length === 1 ? "" : "s"} in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
+            : `No deployable services were detected in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
+          : combinedServices.length > 0
+            ? `Detected ${combinedServices.length} service${combinedServices.length === 1 ? "" : "s"} across ${repositoriesToScan.length} repositories.`
+            : `No deployable services were detected across the selected repositories.`,
       );
 
       dispatch(
         setProjectCanvasImportResult({
-          branch: payload.repository.defaultBranch || branch || "main",
+          branch: resolvedBranch,
+          importMode: resolvedImportMode,
           projectName: nextProjectName,
-          repoFullName: payload.repository.fullName,
-          repoUrl: payload.repository.htmlUrl,
-          services: payload.services,
+          repoFullName: firstRepository?.fullName || "",
+          repoUrl: firstRepository?.htmlUrl || "",
+          repositories: repositoriesToScan,
+          services: combinedServices,
           userId: resolvedUserId,
         }),
       );
 
       saveProjectCanvasDraftStorage({
-        branch: payload.repository.defaultBranch || branch || "main",
+        branch: resolvedBranch,
+        importMode: resolvedImportMode,
         projectName: nextProjectName,
-        repoFullName: payload.repository.fullName,
-        repoUrl: payload.repository.htmlUrl,
+        repoFullName: firstRepository?.fullName || "",
+        repoUrl: firstRepository?.htmlUrl || "",
+        repositories: repositoriesToScan,
         scannedAt: Date.now(),
-        services: payload.services,
+        services: combinedServices,
         userId: resolvedUserId,
       });
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof ProjectCanvasScanError &&
+        (error.code === "AUTH_SESSION_REQUIRED" ||
+          error.code === "KEYCLOAK_TOKEN_REQUIRED")
+      ) {
+        setScanStatus("error");
+        setScanProgress(null);
+        setScanMessage(
+          "Refreshing your secure backend session. You’ll come back here right after Keycloak finishes signing you in.",
+        );
+        await signInWithKeycloak("/project/new/import");
+        return;
+      }
+
       setScanStatus("error");
-      setScanMessage("The repository scan could not reach the backend.");
+      setScanProgress(null);
+      setScanMessage(
+        error instanceof ProjectCanvasScanError || error instanceof Error
+          ? error.message
+          : "The repository scan could not reach the backend.",
+      );
     }
   };
 
-  if (!selectedRepoUrl.trim()) {
+  if (resolvedSelectedRepositories.length === 0) {
     return (
       <section className="grid w-full gap-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -266,7 +507,8 @@ export function MicroserviceRepositoryImportPageContent() {
               </h1>
             </div>
             <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
-              Choose a repository first, then come back here to scan and review the detected microservices.
+              Choose the repository plan first, then come back here to scan and
+              review the detected services.
             </p>
           </div>
         </div>
@@ -277,17 +519,19 @@ export function MicroserviceRepositoryImportPageContent() {
               <FolderGit2 size={28} />
             </span>
             <span className="text-[24px] font-bold text-(--dashboard-text)">
-              No repository imported yet
+              No repositories selected yet
             </span>
             <span className="text-[15px] leading-7 text-(--dashboard-muted)">
-              Start with the repository selection step first, then this screen will focus only on the scan and preview flow.
+              Start with the repository selection step first, choose either a
+              mono repo or a multi-repo workspace, then this screen will focus
+              only on the scan and preview flow.
             </span>
             <div className="flex justify-center">
               <Link
                 href="/project/new/setup?architecture=microservice"
                 className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] px-4 text-[15px] font-bold text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
               >
-                Choose Repository
+                Choose Repositories
               </Link>
             </div>
           </div>
@@ -319,7 +563,9 @@ export function MicroserviceRepositoryImportPageContent() {
           </div>
 
           <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
-            Now that the repository is imported, this step stays focused on scanning and reviewing the detected services before you move into the canvas.
+            {resolvedImportMode === "mono-repo"
+              ? "This workspace starts from one repository and detects multiple service candidates inside it before the canvas."
+              : "This workspace starts from several repositories. We scan them one by one, then merge the detected services into one deployment canvas."}
           </p>
         </div>
 
@@ -328,7 +574,7 @@ export function MicroserviceRepositoryImportPageContent() {
             href="/project/new/setup?architecture=microservice"
             className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[15px] font-bold text-(--dashboard-text)"
           >
-            Change Repository
+            Change Repositories
           </Link>
           <Link
             href="/project/new/canvas"
@@ -340,40 +586,81 @@ export function MicroserviceRepositoryImportPageContent() {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-        <section className="grid gap-5 rounded-7.5 border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+        <section className="grid gap-5 rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
           <div className="grid gap-2">
             <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-              Selected Repository
+              Selected Sources
             </span>
             <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-(--dashboard-text)">
-              Prepare the repository scan
+              Prepare the workspace scan
             </h2>
             <p className="text-[14px] leading-6 text-(--dashboard-muted)">
-              The repository is already chosen. This screen now focuses only on scan controls and the detected output.
+              {resolvedImportMode === "mono-repo"
+                ? "The repository is already chosen. This step now focuses only on scan controls and the detected output."
+                : "Your repository set is already chosen. This step now focuses on scanning all selected repos and reviewing the combined result."}
             </p>
           </div>
 
-          <div className="grid gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="grid gap-1 min-w-0">
-                <span className="text-[16px] font-bold text-(--dashboard-text) truncate" title={selectedRepoFullName || selectedRepoUrl}>
-                  {selectedRepoFullName || selectedRepoUrl}
-                </span>
-                <a
-                  href={selectedRepoOpenUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[12px] text-(--dashboard-muted)"
-                >
-                  Open repository
-                </a>
-              </div>
-              <span className="inline-flex min-h-7 items-center justify-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-[12px] font-semibold text-(--dashboard-text)">
-                <GitBranch size={12} />
-                {selectedRepoDefaultBranch}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
+            <div className="grid gap-1">
+              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+                Workspace mode
+              </span>
+              <span className="text-[16px] font-bold text-(--dashboard-text)">
+                {resolvedImportMode === "mono-repo"
+                  ? "Mono Repo"
+                  : "Multi Repo"}
               </span>
             </div>
+
+            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)">
+              {resolvedImportMode === "mono-repo" ? (
+                <FolderGit2 size={12} />
+              ) : (
+                <Layers3 size={12} />
+              )}
+              {resolvedSelectedRepositories.length} source
+              {resolvedSelectedRepositories.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          <div className="grid gap-3">
+            {resolvedSelectedRepositories.map((repository) => (
+              <div
+                key={`${repository.provider}:${repository.id ?? repository.fullName}`}
+                className="grid gap-2 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="grid min-w-0 gap-1">
+                    <span
+                      className="truncate text-[16px] font-bold text-(--dashboard-text)"
+                      title={repository.fullName}
+                    >
+                      {repository.fullName}
+                    </span>
+                    <a
+                      href={repository.htmlUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[12px] text-(--dashboard-muted)"
+                    >
+                      Open repository
+                    </a>
+                  </div>
+                  <span className="inline-flex min-h-7 items-center justify-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-[12px] font-semibold text-(--dashboard-text)">
+                    <GitBranch size={12} />
+                    {repository.defaultBranch}
+                  </span>
+                </div>
+
+                <span className="text-[12px] text-(--dashboard-muted)">
+                  {repository.privateRepo
+                    ? "Private repository"
+                    : "Public repository"}
+                </span>
+              </div>
+            ))}
           </div>
 
           <Field label="Project Name">
@@ -385,18 +672,27 @@ export function MicroserviceRepositoryImportPageContent() {
             />
           </Field>
 
-          <Field label="Branch">
-            <input
-              value={branch}
-              onChange={(event) => setBranch(event.target.value)}
-              placeholder="main"
-              className={inputClassName}
-            />
-          </Field>
+          {resolvedImportMode === "mono-repo" ? (
+            <Field label="Branch">
+              <input
+                value={monoBranch}
+                onChange={(event) => setMonoBranch(event.target.value)}
+                placeholder={leadRepository?.defaultBranch || "main"}
+                className={inputClassName}
+              />
+            </Field>
+          ) : (
+            // <div className="rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-3 text-[13px] leading-6 text-(--dashboard-muted)">
+            //   Multi-repo mode uses each repository&apos;s default branch during
+            //   the initial scan. After the services land on the canvas, each
+            //   node still keeps its own repository and branch metadata.
+            // </div>
+            <></>
+          )}
 
           <Field
             label="GitHub Token"
-            helper="Optional. Add this when the repo is private or GitHub rate limits anonymous scans."
+            helper="Optional. Add this when repos are private or GitHub rate limits anonymous scans."
           >
             <input
               type="password"
@@ -418,8 +714,14 @@ export function MicroserviceRepositoryImportPageContent() {
                   : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
               }`}
             >
-              {scanStatus === "loading" ? <LoaderCircle size={16} className="animate-spin" /> : <FolderSearch2 size={16} />}
-              Scan Repository
+              {scanStatus === "loading" ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <FolderSearch2 size={16} />
+              )}
+              {resolvedImportMode === "mono-repo"
+                ? "Scan Repository"
+                : "Scan Repositories"}
             </button>
 
             <button
@@ -453,31 +755,45 @@ export function MicroserviceRepositoryImportPageContent() {
             {[
               {
                 icon: FolderGit2,
-                label: "Repository already imported",
-                value: "This step no longer mixes repo browsing into the scan screen",
+                label:
+                  resolvedImportMode === "mono-repo"
+                    ? "One repository source"
+                    : "Many repository sources",
+                value:
+                  resolvedImportMode === "mono-repo"
+                    ? "This scan stays focused on one repo and detects all deployable components inside it."
+                    : "This scan loops through each selected repo and combines everything into one shared workspace result.",
               },
               {
                 icon: GitBranch,
                 label: "Branch-aware scan",
-                value: "The backend scans the selected branch and falls back to the repo default when needed",
+                value:
+                  resolvedImportMode === "mono-repo"
+                    ? "You can override the branch before scanning."
+                    : "Each selected repo starts from its default branch during the initial scan.",
               },
               {
                 icon: ShieldCheck,
                 label: "Canvas handoff",
-                value: "Detected components are stored and ready for the next canvas step",
+                value:
+                  "Detected components are stored and ready for the next canvas step.",
               },
             ].map((item) => {
               const Icon = item.icon;
 
               return (
                 <div key={item.label} className="flex items-start gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-3.5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
                     <Icon size={18} />
                   </span>
 
                   <div className="grid gap-1">
-                    <span className="text-[15px] font-bold text-(--dashboard-text)">{item.label}</span>
-                    <span className="text-[14px] leading-6 text-(--dashboard-muted)">{item.value}</span>
+                    <span className="text-[15px] font-bold text-(--dashboard-text)">
+                      {item.label}
+                    </span>
+                    <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                      {item.value}
+                    </span>
                   </div>
                 </div>
               );
@@ -485,7 +801,7 @@ export function MicroserviceRepositoryImportPageContent() {
           </div>
         </section>
 
-        <section className="grid min-h-180 gap-5 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
+        <section className="grid  gap-5 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-2">
               <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
@@ -497,13 +813,17 @@ export function MicroserviceRepositoryImportPageContent() {
                   : "Run the scan to generate component candidates"}
               </h2>
               <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
-                The repository is already chosen. This stage is only about verifying what the backend detected before you shape the service graph on the canvas.
+                {resolvedImportMode === "mono-repo"
+                  ? "The scan will verify what the backend detected inside the selected repo before you shape the service graph on the canvas."
+                  : "The scan will merge all detected services from the selected repositories before you shape the shared service graph on the canvas."}
               </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
+                 <div className="flex flex-wrap gap-2">
               <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
                 {previewServices.length} detected
+              </span>
+              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+                {resolvedSelectedRepositories.length} repo
+                {resolvedSelectedRepositories.length === 1 ? "" : "s"}
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
@@ -514,21 +834,40 @@ export function MicroserviceRepositoryImportPageContent() {
                 </span>
               ))}
             </div>
+            </div>
+
+         
           </div>
+
+          {scanProgress ? (
+            <div className="grid gap-2 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_44%,var(--dashboard-panel)_56%)] p-4">
+              <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+                Scan progress
+              </span>
+              <span className="text-[16px] font-semibold text-(--dashboard-text)">
+                Scanning {scanProgress.repository || "selected repositories"}
+              </span>
+              <span className="text-[13px] text-(--dashboard-muted)">
+                Step {scanProgress.current} of {scanProgress.total}
+              </span>
+            </div>
+          ) : null}
 
           <div className="grid min-h-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="grid min-h-0 gap-4 content-start">
               {previewServices.length === 0 ? (
-                <div className="grid min-h-104 place-items-center rounded-7 border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
+                <div className="grid min-h-104 place-items-center rounded-3xl border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
                   <div className="grid max-w-md gap-4">
-                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-5.5 bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
                       <FolderSearch2 size={28} />
                     </span>
                     <span className="text-[24px] font-bold text-(--dashboard-text)">
                       No components detected yet
                     </span>
                     <span className="text-[15px] leading-7 text-(--dashboard-muted)">
-                      Run the repository scan and this stage will fill with detected microservices that can move into the canvas.
+                      {resolvedImportMode === "mono-repo"
+                        ? "Run the repository scan and this stage will fill with detected microservices from the selected repo."
+                        : "Run the repository batch scan and this stage will fill with the combined services from the selected repositories."}
                     </span>
                   </div>
                 </div>
@@ -536,12 +875,12 @@ export function MicroserviceRepositoryImportPageContent() {
                 <div className="grid min-h-0 gap-4 overflow-y-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden xl:max-h-[calc(135vh-18rem)]">
                   {previewServices.map((service, index) => (
                     <div
-                      key={service.id}
+                      key={`${service.repoFullName}:${service.path}:${service.name}`}
                       className="grid gap-3 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] p-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="grid h-10 w-10 place-items-center rounded-3.5 bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
+                          <span className="grid h-10 w-10 place-items-center rounded-full bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
                             {index + 1}
                           </span>
                           <div className="grid gap-1">
@@ -549,7 +888,10 @@ export function MicroserviceRepositoryImportPageContent() {
                               {service.name}
                             </span>
                             <span className="text-[12px] text-(--dashboard-muted)">
-                              {service.path} · {service.manifest}
+                              {service.path} {service.manifest}
+                            </span>
+                            <span className="text-[12px] text-(--dashboard-muted)">
+                              {service.repoFullName}
                             </span>
                           </div>
                         </div>
@@ -562,7 +904,7 @@ export function MicroserviceRepositoryImportPageContent() {
                       <div className="flex flex-wrap gap-2">
                         {[service.serviceType, service.framework].map((item) => (
                           <span
-                            key={item}
+                            key={`${service.id}-${item}`}
                             className="inline-flex min-h-7 items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)"
                           >
                             {item}
@@ -583,8 +925,8 @@ export function MicroserviceRepositoryImportPageContent() {
               <div className="grid gap-3">
                 {[
                   {
-                    label: "Repository imported",
-                    ready: Boolean(selectedRepoUrl),
+                    label: "Repositories selected",
+                    ready: resolvedSelectedRepositories.length > 0,
                   },
                   {
                     label: "Authenticated session ready",
@@ -595,7 +937,10 @@ export function MicroserviceRepositoryImportPageContent() {
                     ready: previewServices.length > 0,
                   },
                 ].map(({ label, ready }) => (
-                  <div key={label} className="flex items-center justify-between gap-3">
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-3"
+                  >
                     <span className="text-[14px] font-medium text-(--dashboard-muted-strong)">
                       {label}
                     </span>

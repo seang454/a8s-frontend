@@ -10,6 +10,10 @@ type ImportPayload = {
   githubToken?: string;
 };
 
+type ImportErrorCode =
+  | "AUTH_SESSION_REQUIRED"
+  | "KEYCLOAK_TOKEN_REQUIRED";
+
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -71,6 +75,7 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json(
       {
+        code: "AUTH_SESSION_REQUIRED" satisfies ImportErrorCode,
         message: "You need an active authenticated session before scanning a repository.",
       },
       { status: 401 },
@@ -85,6 +90,7 @@ export async function POST(request: Request) {
   if (!keycloakTokenResult.accessToken) {
     return NextResponse.json(
       {
+        code: "KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode,
         message: "A Keycloak access token is required before scanning a repository.",
       },
       { status: 401 },
@@ -120,6 +126,10 @@ export async function POST(request: Request) {
     if (!backendResponse.ok) {
       return NextResponse.json(
         {
+          code:
+            backendResponse.status === 401
+              ? ("KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode)
+              : undefined,
           message: extractErrorMessage(
             backendPayload,
             "The backend could not scan this repository.",
