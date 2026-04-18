@@ -9,6 +9,7 @@ import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import { getSectionTitleTypography } from "@/styles/typography";
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -64,6 +65,7 @@ export function HowItWorks() {
         </p>
         <h2 className="text-content type-title"
           style={{
+            ...getSectionTitleTypography(viewportWidth),
             margin: "0 0 14px",
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(20px)",

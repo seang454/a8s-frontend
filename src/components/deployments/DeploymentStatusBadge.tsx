@@ -1,5 +1,3 @@
-
-
 export function DeploymentStatusBadge({
   label,
   tone = "neutral",

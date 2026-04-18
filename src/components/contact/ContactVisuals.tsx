@@ -7,6 +7,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { getResponsiveCardTitleTypography } from "@/styles/typography";
 import type { ContactInfoCardModel } from "./contactPageTypes";
 
 export function ContactMascotMark({
@@ -184,6 +185,15 @@ export function ContactInfoCard({
   minHeight: number;
 }) {
   const DetailIcon = detailIcon;
+  const infoCardTitleTypography = getResponsiveCardTitleTypography(1280, {
+    fontSize: {
+      desktop: 23,
+    },
+    lineHeight: {
+      default: 1.16,
+    },
+    letterSpacing: "-0.03em",
+  });
 
   return (
     <div
@@ -210,11 +220,14 @@ export function ContactInfoCard({
       </div>
 
       <div className="contact-info-card-body relative z-1">
-        <div className="type-card-title text-[23px] leading-[1.16] text-content weight-extrabold">
+        <div
+          className="type-card-title text-content weight-extrabold"
+          style={infoCardTitleTypography}
+        >
           <LocalizedText text={title} />
         </div>
 
-        <p className="mb-0 mt-3 max-w-80 text-[15px] leading-[1.58] text-muted type-body">
+        <p className="mb-0 mt-3 max-w-80 text-muted type-card-description">
           <LocalizedText text={description} />
         </p>
       </div>

@@ -13,7 +13,11 @@ import {
   createGlassSurface,
   withThemeOpacity,
 } from "@/styles/colors";
-import { typography } from "@/styles/typography";
+import {
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
+  typography,
+} from "@/styles/typography";
 
 export function AboutStats() {
   const { about } = useAboutI18n();
@@ -47,13 +51,11 @@ export function AboutStats() {
         >
           <h2 className="m-0 type-title weight-black"
             style={{
+              ...getSectionTitleTypography(viewportWidth),
               background: brandGradients.diagonal,
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
               color: "transparent",
-              fontSize: isPhone ? 30 : isMobile ? 34 : isTablet ? 44 : 52,
-              lineHeight: isPhone ? 1.26 : isMobile ? 1.22 : isTablet ? 1.16 : 1.12,
-              letterSpacing: "-0.05em",
               paddingTop: "0.06em",
               paddingBottom: "0.14em",
               minHeight: isPhone ? "1.46em" : isMobile ? "1.4em" : "1.34em",
@@ -61,13 +63,12 @@ export function AboutStats() {
           >
             <LocalizedText text={about.stats.heading} />
           </h2>
-          <p className="type-body"
+          <p className="type-subtitle"
             style={{
+              ...getSectionSubtitleTypography(viewportWidth),
               margin: isPhone ? "12px auto 0" : isMobile ? "14px auto 0" : "18px auto 0",
               maxWidth: isPhone ? "100%" : 720,
               color: withThemeOpacity("text", 0.58),
-              fontSize: isPhone ? 14 : isMobile ? 15 : isTablet ? 16 : 17,
-              lineHeight: 1.65,
             }}
           >
             <LocalizedText text={about.stats.description} />

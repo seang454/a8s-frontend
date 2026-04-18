@@ -1,5 +1,9 @@
 import type { RefObject } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import {
+  getResponsiveTitleTypography,
+  getSectionSubtitleTypography,
+} from "@/styles/typography";
 import type { ContactPageHeroCopy } from "@/types/contact";
 import { ContactInfoCard } from "./ContactVisuals";
 import type { ContactInfoCardModel } from "./contactPageTypes";
@@ -19,7 +23,6 @@ export function ContactHeroSection({
   isPhone,
   isMobile,
   isTablet,
-  useSingleColumnForm,
 }: {
   hero: ContactPageHeroCopy;
   infoCards: readonly ContactInfoCardModel[];
@@ -35,7 +38,6 @@ export function ContactHeroSection({
   isPhone: boolean;
   isMobile: boolean;
   isTablet: boolean;
-  useSingleColumnForm: boolean;
 }) {
   return (
     <div
@@ -55,30 +57,32 @@ export function ContactHeroSection({
 
       <div
         ref={heroIntroRef}
-        className={`${heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"} relative z-1 ${
-          useSingleColumnForm ? "mx-auto text-center" : "text-left"
-        }`}
+        className={`${heroIntroInView ? "contact-page-reveal is-visible" : "contact-page-reveal"} relative z-1 mx-auto text-center`}
         style={{
           ["--contact-reveal-delay" as string]: "40ms",
-          maxWidth: useSingleColumnForm ? "100%" : 760,
+          maxWidth: isPhone ? "100%" : isMobile ? 560 : isTablet ? 700 : 860,
         }}
       >
         <h1
-          className="contact-hero-title m-0 max-w-190 text-content weight-black"
+          className="contact-hero-title m-0 mx-auto max-w-190 text-content flex justify-center flex-col weight-black "
           style={{
-            minHeight: isPhone
-              ? 214
-              : isMobile
-                ? 256
-                : useSingleColumnForm
-                  ? 290
-                  : isTablet
-                    ? 316
-                    : 350,
-            fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-            fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 66 : 76,
-            lineHeight: isPhone ? 1.3 : isMobile ? 1.26 : 1.22,
-            letterSpacing: isPhone ? "-0.02em" : "-0.03em",
+            ...getResponsiveTitleTypography(
+              isPhone ? 479 : isMobile ? 767 : isTablet ? 1199 : 1440,
+              {
+                fontSize: {
+                  phone: 42,
+                  mobile: 56,
+                  tablet: 66,
+                  desktop: 76,
+                },
+                lineHeight: {
+                  phone: 1.3,
+                  mobile: 1.26,
+                  desktop: 1.22,
+                },
+                letterSpacing: isPhone ? "-0.02em" : "-0.03em",
+              },
+            ),
             ["--contact-title-line-height" as string]: isPhone
               ? 1.24
               : isMobile
@@ -107,11 +111,12 @@ export function ContactHeroSection({
         </h1>
 
         <p
-          className="max-w-155 text-muted type-body-lg"
+          className="mx-auto max-w-120 text-muted type-subtitle text-center"
           style={{
-            margin: useSingleColumnForm ? "18px auto 0" : "18px 0 0",
-            fontSize: isPhone ? 15 : 16,
-            lineHeight: 1.62,
+            ...getSectionSubtitleTypography(
+              isPhone ? 479 : isMobile ? 767 : isTablet ? 1199 : 1440,
+            ),
+            margin: "18px auto 0",
           }}
         >
           <LocalizedText text={hero.description} />

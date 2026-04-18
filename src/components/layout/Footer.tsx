@@ -39,6 +39,7 @@ export function Footer() {
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
   const schoolLogoHeight = Math.round(schoolLogoWidth / SCHOOL_LOGO_RATIO);
+  const brandBlockGap = isMobile ? 18 : 22;
   const brandColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "240px";
   const exploreColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "180px";
   const contactColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "320px";
@@ -48,12 +49,8 @@ export function Footer() {
     : isTablet
       ? `${brandColumnWidth} ${exploreColumnWidth}`
       : `${brandColumnWidth} ${exploreColumnWidth} ${contactColumnWidth} ${addressColumnWidth}`;
-  const footerContentWidth = isMobile
-    ? "min(80%, 320px)"
-    : isTablet
-      ? "80%"
-      : "80%";
-  const footerGridWidth = isMobile ? "100%" : "fit-content";
+  const footerContentWidth = "80%";
+  const footerGridWidth = "100%";
 
   const columnTransition = (index: number) => ({
     opacity: inView ? 1 : 0,
@@ -79,7 +76,7 @@ export function Footer() {
         }}
       />
 
-      <div className="relative w-full"
+      <div className="relative flex w-full justify-center"
         style={{
           maxWidth: "100%",
         }}
@@ -88,7 +85,8 @@ export function Footer() {
           style={{
             width: footerContentWidth,
             maxWidth: "100%",
-            marginInline: "auto",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
         <div className="grid items-start"
@@ -96,9 +94,9 @@ export function Footer() {
             gridTemplateColumns: footerGridColumns,
             width: footerGridWidth,
             maxWidth: "100%",
-            marginInline: "auto",
             gap: isMobile ? 28 : 36,
             justifyItems: "stretch",
+            justifyContent: "center",
           }}
         >
           <div className="max-w-70" style={{
@@ -106,7 +104,11 @@ export function Footer() {
             width: brandColumnWidth,
             textAlign: "left",
           }}>
-            <div className="mb-4.5">
+            <div
+              style={{
+                marginBottom: brandBlockGap,
+              }}
+            >
               <Image className="object-contain"
                 src={getPublicAssetUrl(brandLogoSrc)}
                 alt="A8S logo"
@@ -218,7 +220,7 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {CONTACT_EMAIL}
+              <LocalizedText text={CONTACT_EMAIL} />
             </a>
 
             <a className="inline-block m-0 no-underline type-body weight-medium"
@@ -228,7 +230,7 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {CONTACT_PHONE_DISPLAY}
+              <LocalizedText text={CONTACT_PHONE_DISPLAY} />
             </a>
           </div>
 

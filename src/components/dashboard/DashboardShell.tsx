@@ -54,7 +54,11 @@ import {
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
 import { borderRadius } from "@/styles/border";
-import { fontWeights, typography } from "@/styles/typography";
+import {
+  fontWeights,
+  getResponsiveTitleTypography,
+  typography,
+} from "@/styles/typography";
 import type { SidebarCopy } from "@/types/i18n";
 
 type DashboardShellProps = {
@@ -1651,8 +1655,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               className="type-title m-0"
               style={{
                 color: palette.text,
-                fontSize: isMobile ? 24 : 28,
-                lineHeight: 1.1,
+                ...getResponsiveTitleTypography(isMobile ? 640 : 1280, {
+                  fontSize: {
+                    mobile: 24,
+                    desktop: 28,
+                  },
+                  lineHeight: {
+                    default: 1.1,
+                  },
+                  letterSpacing: "-0.03em",
+                }),
               }}
             >
               <LocalizedText text={pageMeta.title} />

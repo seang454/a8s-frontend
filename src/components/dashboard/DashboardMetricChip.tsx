@@ -1,5 +1,3 @@
-
-
 export function DashboardMetricChip({
   label,
   value,

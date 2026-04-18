@@ -51,11 +51,17 @@
   --type-track-display: -4.8px;
   --type-weight-display: var(--font-weight-black);
   --type-size-title: clamp(30px, 3vw, 36px);
-  --type-line-title: 1.15;
+  --type-line-title: 1.22;
   --type-weight-title: var(--font-weight-extrabold);
+  --type-size-subtitle: clamp(15px, 1.6vw, 17px);
+  --type-line-subtitle: 1.92;
+  --type-weight-subtitle: var(--font-weight-regular);
   --type-size-card-title: 18px;
   --type-line-card-title: 1.25;
   --type-weight-card-title: var(--font-weight-extrabold);
+  --type-size-card-description: 16px;
+  --type-line-card-description: 1.65;
+  --type-weight-card-description: var(--font-weight-regular);
   --type-size-body-lg: 17px;
   --type-line-body-lg: 1.5;
   --type-weight-body-lg: var(--font-weight-medium);
@@ -293,11 +299,25 @@ body {
     font-weight: var(--type-weight-title);
   }
 
+  .type-subtitle {
+    font-family: var(--font-body), Arial, Helvetica, sans-serif;
+    font-size: var(--type-size-subtitle);
+    line-height: var(--type-line-subtitle);
+    font-weight: var(--type-weight-subtitle);
+  }
+
   .type-card-title {
     font-family: var(--font-body), Arial, Helvetica, sans-serif;
     font-size: var(--type-size-card-title);
     line-height: var(--type-line-card-title);
     font-weight: var(--type-weight-card-title);
+  }
+
+  .type-card-description {
+    font-family: var(--font-body), Arial, Helvetica, sans-serif;
+    font-size: var(--type-size-card-description);
+    line-height: var(--type-line-card-description);
+    font-weight: var(--type-weight-card-description);
   }
 
   .type-body-lg {

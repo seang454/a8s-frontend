@@ -23,6 +23,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { getResponsiveTitleTypography } from "@/styles/typography";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import {
   buildRepositoryUrl,
@@ -1013,8 +1014,15 @@ function MonolithProjectSetupContent() {
                 className="type-title m-0"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: "clamp(28px, 4vw, 40px)",
-                  lineHeight: 1.05,
+                  ...getResponsiveTitleTypography(1280, {
+                    fontSize: {
+                      desktop: "clamp(28px, 4vw, 40px)",
+                    },
+                    lineHeight: {
+                      default: 1.05,
+                    },
+                    letterSpacing: "-0.04em",
+                  }),
                 }}
               >
                 Import Repository

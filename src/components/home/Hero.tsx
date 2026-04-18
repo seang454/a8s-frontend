@@ -72,7 +72,7 @@ export function Hero() {
   }, [heroCards.length]);
 
   return (
-    <section className="flex relative overflow-hidden"
+    <section className="home-section-frame flex relative overflow-hidden"
       ref={sectionRef}
       id="about"
       style={{
@@ -99,7 +99,7 @@ export function Hero() {
 
       <div className="absolute inset-0 pointer-events-none"
         style={{
-          backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.03)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.03)} 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.03)} 1px, transparent 1px)`,
           backgroundSize: "60px 60px",
           opacity: isMobile ? 0.72 : 1,
         }}

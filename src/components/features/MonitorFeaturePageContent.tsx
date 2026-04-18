@@ -31,7 +31,11 @@ import { useInView } from "@/hooks/useInView";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { borderRadius } from "@/styles/border";
+import {
+  borderRadius,
+  getFeatureCardRadius,
+  getFeatureIconRadius,
+} from "@/styles/border";
 import {
   brandColors,
   createGlassBorder,
@@ -47,6 +51,10 @@ import {
   getFeatureHeroTitleLetterSpacing,
   getFeatureHeroTitleLineHeight,
   getFeatureHeroTitleMinHeight,
+  getResponsiveCardTitleTypography,
+  getResponsiveTitleTypography,
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
 } from "@/styles/typography";
 import type {
   MonitorFeatureCapabilityKey,
@@ -354,8 +362,9 @@ function MonitorAlertPanel({
             }}
           >
             <span
-              className="w-7 h-7 rounded-2.5 inline-flex items-center justify-center weight-bold"
+              className="w-7 h-7 inline-flex items-center justify-center weight-bold"
               style={{
+                borderRadius: borderRadius.md,
                 background: `${item.accent}14`,
                 border: `1px solid ${item.accent}2f`,
                 color: item.accent,
@@ -648,8 +657,9 @@ function MonitorPreviewBoard({
         </div>
 
         <div
-          className="rounded-4.5 p-0 grid"
+          className="p-0 grid"
           style={{
+            borderRadius: borderRadius.md,
             border: isDarkTheme
               ? "1px solid rgba(255,255,255,0.08)"
               : "1px solid rgba(255,106,34,0.08)",
@@ -703,8 +713,8 @@ function MonitorPreviewBoard({
         </div>
 
         <div
-          className="rounded-6"
           style={{
+            borderRadius: borderRadius.xl,
             border: isDarkTheme
               ? "1px solid rgba(255,255,255,0.08)"
               : "1px solid rgba(255,106,34,0.08)",
@@ -816,8 +826,9 @@ function MonitorPreviewBoard({
         </div>
 
         <div
-          className="rounded-5.5 overflow-hidden"
+          className="overflow-hidden"
           style={{
+            borderRadius: borderRadius.lg,
             border: isDarkTheme
               ? "1px solid rgba(255,255,255,0.08)"
               : "1px solid rgba(255,106,34,0.08)",
@@ -955,8 +966,9 @@ function MonitorLogWindow({
 
       <pre
         ref={logStreamRef}
-        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto rounded-5"
+        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto"
         style={{
+          borderRadius: borderRadius.xl,
           flex: 1,
           padding: "14px 14px 16px",
           border: isDarkTheme
@@ -1039,6 +1051,8 @@ function MonitorFeaturePageContent() {
       : "min(1120px, calc(100vw - 72px))";
   const sectionSpacing = isPhone ? 112 : isMobile ? 132 : 156;
   const sectionSeparation = isPhone ? 52 : isMobile ? 68 : 84;
+  const sectionTitleTypography = getSectionTitleTypography(viewportWidth);
+  const sectionSubtitleTypography = getSectionSubtitleTypography(viewportWidth);
   const pageBackground = isDarkTheme
     ? "linear-gradient(180deg, #130d0a 0%, #140f0c 34%, #110d0b 100%)"
     : "linear-gradient(180deg, #fbf3e7 0%, #fff9ef 38%, #fff6ea 100%)";
@@ -1314,22 +1328,19 @@ function MonitorFeaturePageContent() {
           }}
         >
           <h2
-            className="m-0 text-primary type-display"
+            className="m-0 text-primary type-title"
             style={{
-              fontSize: isPhone ? 32 : 40,
-              lineHeight: 1.06,
-              letterSpacing: "-0.05em",
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.pillars.title} />
           </h2>
           <p
-            className="max-w-160 text-muted type-body-lg"
+            className="max-w-160 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "14px auto 0",
-              fontSize: isPhone ? 14 : 15,
-              lineHeight: 1.62,
             }}
           >
             <LocalizedText text={monitorFeature.pillars.description} />
@@ -1369,6 +1380,9 @@ function MonitorFeaturePageContent() {
                   <div
                     className="w-14 h-14 inline-flex items-center justify-center"
                     style={{
+                      borderRadius: getFeatureIconRadius(viewportWidth),
+                      border: `1px solid ${item.accent}26`,
+                      background: `${item.accent}10`,
                       color: item.accent,
                       margin: "0 auto 16px",
                     }}
@@ -1378,18 +1392,24 @@ function MonitorFeaturePageContent() {
                   <h3
                     className="m-0 text-content type-title text-center"
                     style={{
-                      fontSize: isPhone ? 20 : 22,
-                      lineHeight: 1.08,
-                      letterSpacing: "-0.045em",
+                      ...getResponsiveTitleTypography(viewportWidth, {
+                        fontSize: {
+                          phone: 20,
+                          desktop: 22,
+                        },
+                        lineHeight: {
+                          default: 1.08,
+                        },
+                        letterSpacing: "-0.045em",
+                      }),
                     }}
                   >
                     <LocalizedText text={copy.title} />
                   </h3>
                   <p
-                    className="text-muted type-body-lg text-center"
+                    className="text-muted type-card-description text-center"
                     style={{
                       margin: "12px 0 0",
-                      fontSize: 15,
                       lineHeight: 1.68,
                     }}
                   >
@@ -1425,17 +1445,17 @@ function MonitorFeaturePageContent() {
           <h2
             className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.capabilities.title} />
           </h2>
           <p
-            className="max-w-180 text-muted type-body-lg"
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.capabilities.description} />
@@ -1450,10 +1470,11 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-capability-card monitor-stage-fade rounded-7"
+                className="monitor-capability-card monitor-stage-fade"
                 data-capability={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 48}ms`,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   border: createGlassBorder(0.1),
                   background: createGlassSurface({
                     angle: 156,
@@ -1466,8 +1487,9 @@ function MonitorFeaturePageContent() {
                 }}
               >
                 <div
-                  className="w-13.5 h-13.5 rounded-4.5 inline-flex items-center justify-center mb-4.5"
+                  className="w-13.5 h-13.5 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
                     color: item.accent,
@@ -1478,18 +1500,23 @@ function MonitorFeaturePageContent() {
                 <h3
                   className="m-0 text-content type-card-title"
                   style={{
-                    fontSize: 22,
-                    lineHeight: 1.12,
-                    letterSpacing: "-0.04em",
+                    ...getResponsiveCardTitleTypography(viewportWidth, {
+                      fontSize: {
+                        desktop: 22,
+                      },
+                      lineHeight: {
+                        default: 1.12,
+                      },
+                      letterSpacing: "-0.04em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
                 <p
-                  className="text-muted type-body"
+                  className="text-muted type-card-description"
                   style={{
                     margin: "12px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.66,
                   }}
                 >
@@ -1524,17 +1551,17 @@ function MonitorFeaturePageContent() {
           <h2
             className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.logs.title} />
           </h2>
           <p
-            className="max-w-180 text-muted type-body-lg"
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.logs.description} />
@@ -1543,9 +1570,10 @@ function MonitorFeaturePageContent() {
 
         <div className="monitor-log-shell">
           <div
-            className="monitor-log-info-card monitor-stage-rise rounded-7 flex flex-col justify-center h-full"
+            className="monitor-log-info-card monitor-stage-rise flex flex-col justify-center h-full"
             style={{
               ["--monitor-item-delay" as string]: "150ms",
+              borderRadius: getFeatureCardRadius(viewportWidth),
               border: createGlassBorder(0.12),
               background: createGlassSurface({
                 angle: 152,
@@ -1558,8 +1586,9 @@ function MonitorFeaturePageContent() {
             }}
           >
             <div
-              className="w-14 h-14 rounded-5 text-primary inline-flex items-center justify-center mb-4.5"
+              className="w-14 h-14 text-primary inline-flex items-center justify-center mb-4.5"
               style={{
+                borderRadius: getFeatureIconRadius(viewportWidth),
                 border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
                 background: withBrandOpacity("primary", 0.12),
               }}
@@ -1569,9 +1598,15 @@ function MonitorFeaturePageContent() {
             <h3
               className="m-0 text-content type-title"
               style={{
-                fontSize: 24,
-                lineHeight: 1.08,
-                letterSpacing: "-0.045em",
+                ...getResponsiveTitleTypography(viewportWidth, {
+                  fontSize: {
+                    desktop: 24,
+                  },
+                  lineHeight: {
+                    default: 1.08,
+                  },
+                  letterSpacing: "-0.045em",
+                }),
               }}
             >
               <LocalizedText text={monitorFeature.logs.infoTitle} />
@@ -1636,17 +1671,17 @@ function MonitorFeaturePageContent() {
           <h2
             className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.testingAudit.title} />
           </h2>
           <p
-            className="max-w-180 text-muted type-body-lg"
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.testingAudit.description} />
@@ -1661,10 +1696,11 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-testing-card monitor-stage-fade rounded-7.5"
+                className="monitor-testing-card monitor-stage-fade"
                 data-testing-card={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 70}ms`,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   border: createGlassBorder(
                     item.key === "testing" ? 0.14 : 0.1,
                   ),
@@ -1689,8 +1725,9 @@ function MonitorFeaturePageContent() {
                 }}
               >
                 <div
-                  className="w-15 h-15 rounded-5 inline-flex items-center justify-center mb-4.5"
+                  className="w-15 h-15 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
                     color: item.accent,
@@ -1701,18 +1738,24 @@ function MonitorFeaturePageContent() {
                 <h3
                   className="m-0 text-content type-title"
                   style={{
-                    fontSize: isPhone ? 24 : 28,
-                    lineHeight: 1.08,
-                    letterSpacing: "-0.045em",
+                    ...getResponsiveTitleTypography(viewportWidth, {
+                      fontSize: {
+                        phone: 24,
+                        desktop: 28,
+                      },
+                      lineHeight: {
+                        default: 1.08,
+                      },
+                      letterSpacing: "-0.045em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
                 <p
-                  className="text-muted type-body-lg max-w-135"
+                  className="text-muted type-card-description max-w-135"
                   style={{
                     margin: "14px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.68,
                   }}
                 >

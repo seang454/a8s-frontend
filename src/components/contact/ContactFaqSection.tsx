@@ -12,6 +12,10 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import {
+  getResponsiveCardTitleTypography,
+  getSectionTitleTypography,
+} from "@/styles/typography";
 import type { ContactPageFaqCopy } from "@/types/contact";
 
 const twoLineQuestionStyle: CSSProperties = {
@@ -83,8 +87,9 @@ export function ContactFaqSection({
       <h2
         className="m-0 text-content type-title weight-extrabold"
         style={{
-          fontSize: isPhone ? 28 : isMobile ? 34 : 42,
-          lineHeight: isPhone ? 1.18 : 1.08,
+          ...getSectionTitleTypography(
+            isPhone ? 479 : isMobile ? 767 : 1280,
+          ),
         }}
       >
         <LocalizedText text={faq.title} />
@@ -333,8 +338,19 @@ export function ContactFaqSection({
                 <div
                   className="text-content type-card-title weight-extrabold"
                   style={{
-                    fontSize: useCompactFaqDesktop ? 28 : 36,
-                    lineHeight: useCompactFaqDesktop ? 1.16 : 1.12,
+                    ...getResponsiveCardTitleTypography(
+                      useCompactFaqDesktop ? 960 : 1280,
+                      {
+                        fontSize: {
+                          mobile: 28,
+                          desktop: 36,
+                        },
+                        lineHeight: {
+                          default: useCompactFaqDesktop ? 1.16 : 1.12,
+                        },
+                        letterSpacing: "-0.03em",
+                      },
+                    ),
                     maxWidth: useCompactFaqDesktop ? "100%" : 460,
                   }}
                 >
