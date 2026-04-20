@@ -3,6 +3,7 @@
 import { startTransition, useDeferredValue, useEffect, useRef, useState } from "react";
 import { LoaderCircle, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
 import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
 import {
@@ -46,6 +47,7 @@ const inputClassName =
 
 const dialogImportMode = "mono-repo";
 const addServicesKeycloakRetryStorageKey = "a8s-project-canvas-add-services-keycloak-retry";
+const keycloakRedirectDelayMs = 1400;
 
 function beginOneTimeKeycloakRetry(storageKey: string) {
   if (typeof window === "undefined") {
@@ -113,6 +115,14 @@ export function CanvasAddServicesDialog({
   const [errorCode, setErrorCode] = useState<ImportRouteErrorCode | null>(null);
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    clearOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey);
+  }, [open]);
 
   useEffect(() => {
     if (!providerMenuOpen) {
@@ -368,7 +378,15 @@ export function CanvasAddServicesDialog({
           if (beginOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey)) {
             setStatus("loading");
             setErrorCode(null);
-            setMessage("Refreshing your secure Keycloak session...");
+            setMessage("Redirecting you to refresh your secure Keycloak session...");
+            toast.error(
+              payload.code === "AUTH_SESSION_REQUIRED"
+                ? "Your session expired. Redirecting you to sign in again before importing services."
+                : "Your Keycloak sign-in expired. Redirecting you to sign in again before importing services.",
+            );
+            await new Promise((resolve) =>
+              window.setTimeout(resolve, keycloakRedirectDelayMs),
+            );
             await signInWithKeycloak("/project/new/canvas");
             return;
           }
@@ -517,24 +535,15 @@ export function CanvasAddServicesDialog({
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"
             }`}
             style={{ margin: "0 1.5rem 1rem" }}
-          >
-            <span>{message}</span>
-            {status === "error" && errorCode ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => signInWithKeycloak("/project/new/canvas")}
-                  className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-current/20 bg-white/70 px-4 text-[13px] font-bold text-current"
-                >
-                  Refresh Keycloak Session
-                </button>
-                <span className="text-[12px] leading-5 text-current/80">
-                  We&apos;ll bring you back to the canvas after sign-in.
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        >
+          <span>{message}</span>
+          {status === "error" && errorCode ? (
+            <span className="text-[12px] leading-5 text-current/80">
+              Sign in again to continue if the redirect did not complete.
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-(--dashboard-border-soft) bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)] px-6 py-4">
           <button

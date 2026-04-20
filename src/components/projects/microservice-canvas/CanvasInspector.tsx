@@ -254,16 +254,6 @@ export function CanvasInspector({
               </select>
             </Field>
 
-            <Field label="Framework">
-              <input
-                value={selectedNode.data.framework}
-                onChange={(event) => onInspectorFieldChange("framework", event.target.value)}
-                className={inputClassName}
-              />
-            </Field>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <Field label={serviceConfig?.portLabel || "Service Port"}>
               <input
                 value={String(selectedNode.data.appPort)}
@@ -272,39 +262,7 @@ export function CanvasInspector({
                 className={inputClassName}
               />
             </Field>
-
-            <Field label="Branch Override">
-              <input
-                value={selectedNode.data.branch}
-                onChange={(event) => onInspectorFieldChange("branch", event.target.value)}
-                className={inputClassName}
-              />
-            </Field>
           </div>
-
-          <Field label="Repository URL">
-            <input
-              value={selectedNode.data.repoUrl}
-              onChange={(event) => onInspectorFieldChange("repoUrl", event.target.value)}
-              className={inputClassName}
-            />
-          </Field>
-
-          <Field label="Repository Full Name">
-            <input
-              value={selectedNode.data.repoFullName}
-              onChange={(event) => onInspectorFieldChange("repoFullName", event.target.value)}
-              className={inputClassName}
-            />
-          </Field>
-
-          <Field label="Repo Credentials ID" helper="Optional Jenkins credentials reference.">
-            <input
-              value={selectedNode.data.repoCredentialsId}
-              onChange={(event) => onInspectorFieldChange("repoCredentialsId", event.target.value)}
-              className={inputClassName}
-            />
-          </Field>
 
           {serviceConfig ? (
             <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">

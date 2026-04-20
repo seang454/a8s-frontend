@@ -329,7 +329,9 @@ async function decryptStoredAccountToken(
       context,
     );
   } catch {
-    return "";
+    const fallbackToken = encryptedToken.trim();
+    const looksLikeJwt = fallbackToken.split(".").length === 3;
+    return looksLikeJwt ? fallbackToken : "";
   }
 }
 
@@ -573,7 +575,12 @@ export async function resolveFreshOAuthAccessToken(
           ),
           accessTokenExpiresAt: refreshedAccessTokenExpiresAt,
           refreshTokenExpiresAt: refreshedRefreshTokenExpiresAt,
-          idToken: refreshPayload?.id_token?.trim() || fallbackAccount.idToken || undefined,
+          idToken: refreshPayload?.id_token?.trim()
+            ? await setTokenUtil(
+              refreshPayload.id_token.trim(),
+              authContext as unknown as Parameters<typeof setTokenUtil>[1],
+            )
+            : fallbackAccount.idToken || undefined,
           scope: refreshPayload?.scope?.trim() || fallbackAccount.scope || undefined,
         });
 

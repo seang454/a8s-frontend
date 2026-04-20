@@ -22,6 +22,7 @@ import {
   Sparkles,
   Workflow,
 } from "lucide-react";
+import { toast } from "sonner";
 import { buildRepositoryUrl } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -51,6 +52,7 @@ import type {
 const inputClassName =
   "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
 const scanKeycloakRetryStorageKey = "a8s-project-canvas-import-keycloak-retry";
+const keycloakRedirectDelayMs = 1400;
 
 type ScanErrorCode =
   | "AUTH_SESSION_REQUIRED"
@@ -258,6 +260,10 @@ export function MicroserviceRepositoryImportPageContent() {
     repository: string;
     total: number;
   } | null>(null);
+
+  useEffect(() => {
+    clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
+  }, []);
 
   useEffect(() => {
     const nextDraft = loadProjectCanvasDraftStorage();
@@ -505,7 +511,15 @@ export function MicroserviceRepositoryImportPageContent() {
           setScanStatus("loading");
           setScanProgress(null);
           setScanErrorCode(null);
-          setScanMessage("Refreshing your secure Keycloak session...");
+          setScanMessage("Redirecting you to refresh your secure Keycloak session...");
+          toast.error(
+            error.code === "AUTH_SESSION_REQUIRED"
+              ? "Your session expired. Redirecting you to sign in again before scanning."
+              : "Your Keycloak sign-in expired. Redirecting you to sign in again before scanning.",
+          );
+          await new Promise((resolve) =>
+            window.setTimeout(resolve, keycloakRedirectDelayMs),
+          );
           await signInWithKeycloak("/project/new/import");
           return;
         }
@@ -783,27 +797,18 @@ export function MicroserviceRepositoryImportPageContent() {
           </div>
 
           {scanMessage ? (
-            <div
-              className={`grid gap-3 rounded-2xl border px-4 py-3 text-[14px] leading-6 ${
-                scanStatus === "error"
+          <div
+            className={`grid gap-3 rounded-2xl border px-4 py-3 text-[14px] leading-6 ${
+              scanStatus === "error"
                   ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                   : "border-[color-mix(in_srgb,#8bdd8b_28%,var(--dashboard-border)_72%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_60%,var(--dashboard-panel)_40%)] text-(--dashboard-muted-strong)"
               }`}
             >
               <span>{scanMessage}</span>
               {scanStatus === "error" && scanErrorCode ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => signInWithKeycloak("/project/new/import")}
-                    className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-current/20 bg-white/70 px-4 text-[13px] font-bold text-current"
-                  >
-                    Refresh Keycloak Session
-                  </button>
-                  <span className="text-[12px] leading-5 text-current/80">
-                    We&apos;ll bring you back here after sign-in.
-                  </span>
-                </div>
+                <span className="text-[12px] leading-5 text-current/80">
+                  Sign in again to continue if the redirect did not complete.
+                </span>
               ) : null}
             </div>
           ) : null}
