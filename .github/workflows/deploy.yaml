@@ -286,6 +286,26 @@ jobs:
               fi
             }
 
+            cleanup_domain_nginx_configs() {
+              local candidate
+
+              while IFS= read -r candidate; do
+                [ -n "${candidate}" ] || continue
+
+                if [ "${candidate}" = "${nginx_conf_path}" ]; then
+                  continue
+                fi
+
+                echo "Removing conflicting nginx config: ${candidate}"
+                sudo rm -f "${candidate}"
+              done < <(
+                sudo grep -rl "server_name ${DOMAIN_NAME};" \
+                  /etc/nginx/conf.d \
+                  /etc/nginx/sites-enabled \
+                  /etc/nginx/sites-available 2>/dev/null || true
+              )
+            }
+
             echo "=== Installing dependencies ==="
             if ! command -v nginx >/dev/null 2>&1; then
               sudo apt-get update
@@ -330,6 +350,7 @@ jobs:
 
             echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
             sudo rm -f /etc/nginx/sites-enabled/default
+            cleanup_domain_nginx_configs
 
             echo "=== Writing HTTP bootstrap nginx config ==="
             write_http_bootstrap_config
