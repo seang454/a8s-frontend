@@ -218,9 +218,24 @@ jobs:
             }
 
             verify_domain_certificate() {
-              curl -fsSI --retry 6 --retry-delay 2 --max-time 15 \
+              curl -fsS --retry 6 --retry-delay 2 --max-time 15 \
                 --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
                 "https://${DOMAIN_NAME}/health" >/dev/null
+            }
+
+            check_local_app_health() {
+              curl -fsS --retry 10 --retry-delay 2 --retry-connrefused --max-time 10 \
+                "http://127.0.0.1:3000/health" >/dev/null
+            }
+
+            print_local_app_health_debug() {
+              echo "=== Local health probe failed ===" >&2
+              echo "--- docker ps ---" >&2
+              docker ps --filter "name=autonomous-frontend" >&2 || true
+              echo "--- docker logs ---" >&2
+              docker logs autonomous-frontend --tail 200 >&2 || true
+              echo "--- curl http://127.0.0.1:3000/health ---" >&2
+              curl -i -sS --max-time 10 "http://127.0.0.1:3000/health" >&2 || true
             }
 
             echo "=== Installing dependencies ==="
@@ -259,7 +274,10 @@ jobs:
             sleep 5
             docker logs autonomous-frontend --tail 100 || true
             echo "=== Checking local app health ==="
-            curl -fsSI --retry 10 --retry-delay 2 --max-time 10 http://127.0.0.1:3000/health >/dev/null
+            if ! check_local_app_health; then
+              print_local_app_health_debug
+              exit 1
+            fi
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
