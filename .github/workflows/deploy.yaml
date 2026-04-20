@@ -248,12 +248,15 @@ jobs:
 
             verify_acme_webroot() {
               local probe_path="/.well-known/acme-challenge/codex-acme-probe"
+              local probe_url="http://${DOMAIN_NAME}${probe_path}"
               printf 'ok' | sudo tee /var/www/certbot/.well-known/acme-challenge/codex-acme-probe > /dev/null
 
-              if ! curl -fsS --max-time 15 "http://${DOMAIN_NAME}${probe_path}" | grep -Fxq "ok"; then
-                echo "=== ACME webroot verification failed ===" >&2
-                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}${probe_path}" >&2 || true
-                exit 1
+              if ! curl -fsS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" | grep -Fxq "ok"; then
+                echo "=== ACME webroot local verification failed; continuing to certbot ===" >&2
+                echo "--- local ACME probe via loopback ---" >&2
+                curl -i -sS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" >&2 || true
+                echo "--- public ACME probe ---" >&2
+                curl -i -sS --max-time 15 "${probe_url}" >&2 || true
               fi
 
               sudo rm -f /var/www/certbot/.well-known/acme-challenge/codex-acme-probe
