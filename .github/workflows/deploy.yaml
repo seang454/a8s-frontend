@@ -231,22 +231,6 @@ jobs:
                 "https://${DOMAIN_NAME}/health" >/dev/null
             }
 
-            existing_certificate_is_valid() {
-              if [ ! -s "${cert_fullchain}" ] || [ ! -s "${cert_privkey}" ]; then
-                return 1
-              fi
-
-              set +e
-              sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName 2>/dev/null \
-                | grep -Fq "DNS:${DOMAIN_NAME}"
-              local san_status=$?
-              sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null 2>&1
-              local expiry_status=$?
-              set -e
-
-              [ "${san_status}" -eq 0 ] && [ "${expiry_status}" -eq 0 ]
-            }
-
             print_http_proxy_debug() {
               echo "=== HTTP proxy verification failed ===" >&2
               echo "--- docker ps ---" >&2
@@ -259,7 +243,36 @@ jobs:
               curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
             }
 
+            verify_acme_webroot() {
+              local challenge_dir="/var/www/certbot/.well-known/acme-challenge"
+              local challenge_file="${challenge_dir}/a8s-health-check"
+              local challenge_value="ok-${DOMAIN_NAME}"
+
+              sudo mkdir -p "${challenge_dir}"
+              printf '%s\n' "${challenge_value}" | sudo tee "${challenge_file}" >/dev/null
+
+              set +e
+              local challenge_response
+              challenge_response="$(curl -fsS --max-time 15 "http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check")"
+              local challenge_status=$?
+              set -e
+
+              sudo rm -f "${challenge_file}"
+
+              if [ "${challenge_status}" -ne 0 ] || [ "${challenge_response}" != "${challenge_value}" ]; then
+                echo "=== ACME webroot verification failed ===" >&2
+                echo "--- expected ---" >&2
+                printf '%s\n' "${challenge_value}" >&2
+                echo "--- received ---" >&2
+                printf '%s\n' "${challenge_response}" >&2
+                echo "--- curl http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check ---" >&2
+                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check" >&2 || true
+                exit 1
+              fi
+            }
+
             request_certificate() {
+              echo "=== Requesting certificate for ${DOMAIN_NAME} ==="
               set +e
               sudo certbot certonly \
                 --webroot \
@@ -322,14 +335,9 @@ jobs:
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
-            cert_valid=false
 
             echo "=== Preparing ACME webroot ==="
             sudo mkdir -p /var/www/certbot
-
-            if existing_certificate_is_valid; then
-              cert_valid=true
-            fi
 
             echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
             sudo rm -f /etc/nginx/sites-enabled/default
@@ -349,13 +357,11 @@ jobs:
               exit 1
             fi
 
+            echo "=== Verifying ACME webroot ==="
+            verify_acme_webroot
+
             echo "=== SSL certificate ==="
-            if [ "${cert_valid}" = "true" ]; then
-              echo "Existing certificate is valid for ${DOMAIN_NAME}"
-            else
-              echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
-              request_certificate
-            fi
+            request_certificate
 
             echo "=== Verifying certificate file ==="
             sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
