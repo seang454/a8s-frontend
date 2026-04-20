@@ -288,11 +288,13 @@ jobs:
 
             cleanup_conflicting_nginx_configs() {
               local candidate
-              local -a search_roots=(
-                /etc/nginx/conf.d
-                /etc/nginx/sites-enabled
-                /etc/nginx/sites-available
-              )
+              local candidate_list
+              candidate_list="/tmp/nginx-conflicts-${DOMAIN_NAME}.txt"
+
+              {
+                sudo grep -rl "proxy_pass http://127.0.0.1:3000;" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
+                sudo grep -rl "server_name ${DOMAIN_NAME};" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
+              } | sort -u > "${candidate_list}"
 
               while IFS= read -r candidate; do
                 [ -n "${candidate}" ] || continue
@@ -303,12 +305,9 @@ jobs:
 
                 echo "Removing conflicting nginx config: ${candidate}"
                 sudo rm -f "${candidate}"
-              done < <(
-                {
-                  sudo grep -rl "proxy_pass http://127.0.0.1:3000;" "${search_roots[@]}" 2>/dev/null || true
-                  sudo grep -rl "server_name ${DOMAIN_NAME};" "${search_roots[@]}" 2>/dev/null || true
-                } | sort -u
-              )
+              done < "${candidate_list}"
+
+              rm -f "${candidate_list}"
             }
 
             echo "=== Installing dependencies ==="
