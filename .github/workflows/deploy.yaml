@@ -223,6 +223,22 @@ jobs:
                 "https://${DOMAIN_NAME}/health" >/dev/null
             }
 
+            existing_certificate_is_valid() {
+              if [ ! -s "${cert_fullchain}" ] || [ ! -s "${cert_privkey}" ]; then
+                return 1
+              fi
+
+              set +e
+              sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName 2>/dev/null \
+                | grep -Fq "DNS:${DOMAIN_NAME}"
+              local san_status=$?
+              sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null 2>&1
+              local expiry_status=$?
+              set -e
+
+              [ "${san_status}" -eq 0 ] && [ "${expiry_status}" -eq 0 ]
+            }
+
             check_local_app_health() {
               curl -fsS --max-time 10 \
                 "http://127.0.0.1:3000/health" >/dev/null
@@ -297,74 +313,62 @@ jobs:
               print_local_app_health_debug
               exit 1
             fi
+
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
-            current_ssl_probe="$(echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName 2>/dev/null || true)"
-            current_ssl_healthy=false
             cert_valid=false
 
-            if [ -s "${cert_fullchain}" ] && [ -s "${cert_privkey}" ]; then
-              if sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}" \
-                && sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null; then
-                cert_valid=true
-              fi
+            if existing_certificate_is_valid; then
+              cert_valid=true
             fi
 
-            if printf '%s' "${current_ssl_probe}" | grep -Fq "DNS:${DOMAIN_NAME}" && verify_domain_certificate; then
-              current_ssl_healthy=true
-            fi
+            echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
+            sudo rm -f /etc/nginx/sites-enabled/default
 
-            if [ "${current_ssl_healthy}" = "true" ]; then
-              echo "=== Existing nginx + SSL for ${DOMAIN_NAME} is healthy; skipping bootstrap ==="
+            echo "=== Writing HTTP bootstrap nginx config ==="
+            write_http_bootstrap_config
+
+            echo "=== Testing nginx ==="
+            sudo nginx -t
+
+            echo "=== Reloading nginx ==="
+            sudo systemctl reload nginx
+
+            echo "=== SSL certificate ==="
+            if [ "${cert_valid}" = "true" ]; then
+              echo "Existing certificate is valid for ${DOMAIN_NAME}"
             else
-              echo "=== Bootstrapping nginx + SSL for ${DOMAIN_NAME} ==="
-              sudo rm -f /etc/nginx/sites-enabled/default
+              echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
+              sudo certbot certonly \
+                --nginx \
+                --cert-name "${DOMAIN_NAME}" \
+                -d "${DOMAIN_NAME}" \
+                --non-interactive \
+                --agree-tos \
+                -m admin@cambostack.app \
+                --force-renewal
+            fi
 
-              echo "=== Writing HTTP bootstrap nginx config ==="
-              write_http_bootstrap_config
+            echo "=== Verifying certificate file ==="
+            sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
+            sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
 
-              echo "=== Testing nginx ==="
-              sudo nginx -t
+            echo "=== Writing HTTPS nginx config ==="
+            write_https_config
 
-              echo "=== Reloading nginx ==="
-              sudo systemctl reload nginx
-
-              echo "=== SSL certificate ==="
-              if [ "${cert_valid}" = "true" ]; then
-                echo "Existing certificate is valid for ${DOMAIN_NAME}"
-              else
-                echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
-                sudo certbot certonly \
-                  --nginx \
-                  --cert-name "${DOMAIN_NAME}" \
-                  -d "${DOMAIN_NAME}" \
-                  --non-interactive \
-                  --agree-tos \
-                  -m admin@cambostack.app \
-                  --force-renewal
-              fi
-
-              echo "=== Verifying certificate file ==="
-              sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
-              sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
-
-              echo "=== Writing HTTPS nginx config ==="
-              write_https_config
-
-              echo "=== Testing HTTPS through nginx ==="
-              sudo nginx -t
-              sudo systemctl reload nginx
-              echo "=== Loaded nginx config for target domain ==="
-              sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
-              echo "=== Served HTTPS certificate ==="
-              echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
-                | openssl x509 -noout -subject -issuer -ext subjectAltName || true
-              if ! verify_domain_certificate; then
-                echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap. Another active SSL server block is taking precedence on this VM." >&2
-                echo "Please clean or migrate the conflicting nginx site once, then re-run deploy." >&2
-                exit 1
-              fi
+            echo "=== Testing HTTPS through nginx ==="
+            sudo nginx -t
+            sudo systemctl reload nginx
+            echo "=== Loaded nginx config for target domain ==="
+            sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
+            echo "=== Served HTTPS certificate ==="
+            echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
+              | openssl x509 -noout -subject -issuer -ext subjectAltName || true
+            if ! verify_domain_certificate; then
+              echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap. Another active SSL server block is taking precedence on this VM." >&2
+              echo "Please clean or migrate the conflicting nginx site once, then re-run deploy." >&2
+              exit 1
             fi
 
             echo "=== Cleanup old images ==="
