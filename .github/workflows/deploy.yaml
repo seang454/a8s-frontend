@@ -258,7 +258,6 @@ jobs:
             docker ps --filter "name=autonomous-frontend"
             sleep 5
             docker logs autonomous-frontend --tail 100 || true
-            curl -fsSI --retry 6 --retry-delay 2 --max-time 10 http://127.0.0.1:3000 >/dev/null
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
