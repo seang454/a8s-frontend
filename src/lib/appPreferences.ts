@@ -17,3 +17,4 @@ export function getLocaleHtmlLang(locale: AppLocale) {
 export function isThemeMode(value: string | null | undefined): value is ThemeMode {
   return value === "light" || value === "dark";
 }
+
