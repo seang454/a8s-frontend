@@ -23,3 +23,4 @@ export const metadata: Metadata = buildPageMetadata({
 export default function AboutPage() {
   return <AboutPageContent />;
 }
+
