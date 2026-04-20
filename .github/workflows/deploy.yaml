@@ -158,10 +158,6 @@ jobs:
               "    listen 80;" \
               "    server_name ${DOMAIN_NAME};" \
               "" \
-              "    location /.well-known/acme-challenge/ {" \
-              "        root /var/www/certbot;" \
-              "    }" \
-              "" \
               "    location / {" \
               "        proxy_pass http://127.0.0.1:3000;" \
               "        proxy_http_version 1.1;" \
@@ -197,15 +193,8 @@ jobs:
               "" \
               "    ssl_certificate /etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem;" \
               "    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem;" \
-              "    ssl_protocols TLSv1.2 TLSv1.3;" \
-              "    ssl_session_timeout 1d;" \
-              "    ssl_session_cache shared:SSL:10m;" \
-              "    ssl_session_tickets off;" \
-              "    ssl_prefer_server_ciphers off;" \
-              "" \
-              "    location /.well-known/acme-challenge/ {" \
-              "        root /var/www/certbot;" \
-              "    }" \
+              "    include /etc/letsencrypt/options-ssl-nginx.conf;" \
+              "    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;" \
               "" \
               "    location / {" \
               "        proxy_pass http://127.0.0.1:3000;" \
@@ -229,75 +218,9 @@ jobs:
             }
 
             verify_domain_certificate() {
-              curl -fsS --retry 6 --retry-delay 2 --max-time 15 \
+              curl -fsSI --retry 6 --retry-delay 2 --max-time 15 \
                 --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
-                "https://${DOMAIN_NAME}/health" >/dev/null
-            }
-
-            print_http_proxy_debug() {
-              echo "=== HTTP proxy verification failed ===" >&2
-              echo "--- docker ps ---" >&2
-              docker ps --filter "name=autonomous-frontend" >&2 || true
-              echo "--- docker logs ---" >&2
-              docker logs autonomous-frontend --tail 200 >&2 || true
-              echo "--- curl http://127.0.0.1:3000/health ---" >&2
-              curl -i -sS --max-time 10 "http://127.0.0.1:3000/health" >&2 || true
-              echo "--- curl http://${DOMAIN_NAME}/health ---" >&2
-              curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
-            }
-
-            verify_acme_webroot() {
-              local challenge_dir="/var/www/certbot/.well-known/acme-challenge"
-              local challenge_file="${challenge_dir}/a8s-health-check"
-              local challenge_value="ok-${DOMAIN_NAME}"
-
-              sudo mkdir -p "${challenge_dir}"
-              printf '%s\n' "${challenge_value}" | sudo tee "${challenge_file}" >/dev/null
-
-              set +e
-              local challenge_response
-              challenge_response="$(curl -fsS --max-time 15 "http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check")"
-              local challenge_status=$?
-              set -e
-
-              sudo rm -f "${challenge_file}"
-
-              if [ "${challenge_status}" -ne 0 ] || [ "${challenge_response}" != "${challenge_value}" ]; then
-                echo "=== ACME webroot verification failed ===" >&2
-                echo "--- expected ---" >&2
-                printf '%s\n' "${challenge_value}" >&2
-                echo "--- received ---" >&2
-                printf '%s\n' "${challenge_response}" >&2
-                echo "--- curl http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check ---" >&2
-                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/.well-known/acme-challenge/a8s-health-check" >&2 || true
-                exit 1
-              fi
-            }
-
-            request_certificate() {
-              echo "=== Requesting certificate for ${DOMAIN_NAME} ==="
-              set +e
-              sudo certbot certonly \
-                --webroot \
-                -w /var/www/certbot \
-                -d "${DOMAIN_NAME}" \
-                --non-interactive \
-                --agree-tos \
-                -m admin@cambostack.app \
-                --force-renewal
-              local certbot_status=$?
-              set -e
-
-              if [ "${certbot_status}" -ne 0 ]; then
-                echo "=== Certbot failed for ${DOMAIN_NAME} ===" >&2
-                echo "--- certbot certificates ---" >&2
-                sudo certbot certificates >&2 || true
-                echo "--- letsencrypt log tail ---" >&2
-                sudo tail -n 200 /var/log/letsencrypt/letsencrypt.log >&2 || true
-                echo "--- public HTTP health from VM ---" >&2
-                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
-                exit "${certbot_status}"
-              fi
+                "https://${DOMAIN_NAME}/" >/dev/null
             }
 
             echo "=== Installing dependencies ==="
@@ -335,56 +258,75 @@ jobs:
             docker ps --filter "name=autonomous-frontend"
             sleep 5
             docker logs autonomous-frontend --tail 100 || true
+            curl -fsSI --retry 6 --retry-delay 2 --max-time 10 http://127.0.0.1:3000 >/dev/null
             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
+            current_ssl_probe="$(echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName 2>/dev/null || true)"
+            current_ssl_healthy=false
+            cert_valid=false
 
-            echo "=== Preparing ACME webroot ==="
-            sudo mkdir -p /var/www/certbot
-
-            echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
-            sudo rm -f /etc/nginx/sites-enabled/default
-
-            echo "=== Writing HTTP bootstrap nginx config ==="
-            write_http_bootstrap_config
-
-            echo "=== Testing nginx ==="
-            sudo nginx -t
-
-            echo "=== Reloading nginx ==="
-            sudo systemctl reload nginx
-
-            echo "=== Verifying HTTP proxy ==="
-            if ! curl -fsS --max-time 15 "http://${DOMAIN_NAME}/health" >/dev/null; then
-              print_http_proxy_debug
-              exit 1
+            if [ -s "${cert_fullchain}" ] && [ -s "${cert_privkey}" ]; then
+              if sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}" \
+                && sudo openssl x509 -checkend 604800 -noout -in "${cert_fullchain}" >/dev/null; then
+                cert_valid=true
+              fi
             fi
 
-            echo "=== Verifying ACME webroot ==="
-            verify_acme_webroot
+            if printf '%s' "${current_ssl_probe}" | grep -Fq "DNS:${DOMAIN_NAME}" && verify_domain_certificate; then
+              current_ssl_healthy=true
+            fi
 
-            echo "=== SSL certificate ==="
-            request_certificate
+            if [ "${current_ssl_healthy}" = "true" ]; then
+              echo "=== Existing nginx + SSL for ${DOMAIN_NAME} is healthy; skipping bootstrap ==="
+            else
+              echo "=== Bootstrapping nginx + SSL for ${DOMAIN_NAME} ==="
+              sudo rm -f /etc/nginx/sites-enabled/default
 
-            echo "=== Verifying certificate file ==="
-            sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
-            sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+              echo "=== Writing HTTP bootstrap nginx config ==="
+              write_http_bootstrap_config
 
-            echo "=== Writing HTTPS nginx config ==="
-            write_https_config
+              echo "=== Testing nginx ==="
+              sudo nginx -t
 
-            echo "=== Testing HTTPS through nginx ==="
-            sudo nginx -t
-            sudo systemctl reload nginx
-            echo "=== Loaded nginx config for target domain ==="
-            sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
-            echo "=== Served HTTPS certificate ==="
-            echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
-              | openssl x509 -noout -subject -issuer -ext subjectAltName || true
-            if ! verify_domain_certificate; then
-              echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap. Another active SSL server block is taking precedence on this VM." >&2
-              echo "Please clean or migrate the conflicting nginx site once, then re-run deploy." >&2
-              exit 1
+              echo "=== Reloading nginx ==="
+              sudo systemctl reload nginx
+
+              echo "=== SSL certificate ==="
+              if [ "${cert_valid}" = "true" ]; then
+                echo "Existing certificate is valid for ${DOMAIN_NAME}"
+              else
+                echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
+                sudo certbot certonly \
+                  --nginx \
+                  --cert-name "${DOMAIN_NAME}" \
+                  -d "${DOMAIN_NAME}" \
+                  --non-interactive \
+                  --agree-tos \
+                  -m admin@cambostack.app \
+                  --force-renewal
+              fi
+
+              echo "=== Verifying certificate file ==="
+              sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
+              sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+
+              echo "=== Writing HTTPS nginx config ==="
+              write_https_config
+
+              echo "=== Testing HTTPS through nginx ==="
+              sudo nginx -t
+              sudo systemctl reload nginx
+              echo "=== Loaded nginx config for target domain ==="
+              sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
+              echo "=== Served HTTPS certificate ==="
+              echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
+                | openssl x509 -noout -subject -issuer -ext subjectAltName || true
+              if ! verify_domain_certificate; then
+                echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap. Another active SSL server block is taking precedence on this VM." >&2
+                echo "Please clean or migrate the conflicting nginx site once, then re-run deploy." >&2
+                exit 1
+              fi
             fi
 
             echo "=== Cleanup old images ==="
@@ -395,7 +337,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [build, test, deploy]
-    if: false
+    if: always()
     environment: GitHub Secrets
 
     steps:
