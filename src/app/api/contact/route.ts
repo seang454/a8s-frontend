@@ -5,6 +5,7 @@ import {
   sendContactEmail,
   type ContactEmailPayload,
 } from "@/lib/contact-email";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,11 @@ async function parsePayload(request: Request): Promise<ContactEmailPayload | Nex
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const payload = await parsePayload(request);
 
   if (payload instanceof NextResponse) {

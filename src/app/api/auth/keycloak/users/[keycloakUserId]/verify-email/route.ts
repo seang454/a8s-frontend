@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 function buildBackendUrl(keycloakUserId: string) {
   return `${getBackendApiBaseUrl()}/api/v1/auth/keycloak/users/${encodeURIComponent(keycloakUserId)}/verify-email`;
@@ -26,12 +27,12 @@ async function proxyOnboardingRequest(
     return NextResponse.json(payload, {
       status: backendResponse.status,
     });
-  } catch {
+  } catch (error) {
+    console.warn("Backend onboarding proxy request failed.", error);
+
     return NextResponse.json(
       {
-        message: method === "POST"
-          ? "Failed to trigger backend onboarding."
-          : "Failed to load backend onboarding status.",
+        message: "Could not reach the backend onboarding endpoint right now.",
       },
       { status: 502 },
     );
@@ -47,9 +48,14 @@ export async function GET(
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ keycloakUserId: string }> },
 ) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const { keycloakUserId } = await context.params;
   return proxyOnboardingRequest("POST", keycloakUserId);
 }

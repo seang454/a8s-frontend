@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SITE_URL } from "@/lib/seo";
 
 const SEO_IMAGE_SIZE = {
   width: 1200,
@@ -199,7 +200,7 @@ function createSeoImage({
                 letterSpacing: "-0.03em",
               }}
             >
-              a8s.cambostack.app
+              {SITE_URL.host}
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   addEdge,
   applyEdgeChanges,
@@ -33,6 +34,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
+  filterCanvasLayoutByServices,
   getCanvasEdgeId,
   getCanvasNodeId,
   getImportedServiceKey,
@@ -49,12 +51,16 @@ import {
   selectProjectCanvasBranch,
   selectProjectCanvasProjectName,
   selectProjectCanvasRepoFullName,
+  selectProjectCanvasRepositories,
   selectProjectCanvasRepoUrl,
   selectProjectCanvasScannedAt,
   selectProjectCanvasServices,
   selectProjectCanvasUserId,
 } from "@/store/selectors/project-canvas-selectors";
-import { appendProjectCanvasServices } from "@/store/slices/project-canvas-slice";
+import {
+  appendProjectCanvasServices,
+  setProjectCanvasDraft,
+} from "@/store/slices/project-canvas-slice";
 import type {
   CanvasImportResponse,
   CanvasDeployPayload,
@@ -63,6 +69,7 @@ import type {
   CanvasFlowEdge,
   CanvasFlowNode,
   CanvasImportedService,
+  CanvasSelectedRepository,
   ServiceCanvasNodeData,
 } from "@/types/project-canvas";
 import "@xyflow/react/dist/style.css";
@@ -96,6 +103,40 @@ function createEmptyEnvVar(): CanvasEnvVar {
     name: "",
     value: "",
   };
+}
+
+function dedupeImportedServices(services: CanvasImportedService[]) {
+  const seenKeys = new Set<string>();
+  const dedupedServices: CanvasImportedService[] = [];
+
+  for (const service of services) {
+    const key = getImportedServiceKey(service);
+    if (seenKeys.has(key)) {
+      continue;
+    }
+
+    seenKeys.add(key);
+    dedupedServices.push(service);
+  }
+
+  return dedupedServices;
+}
+
+function dedupeSelectedRepositories(repositories: CanvasSelectedRepository[]) {
+  const seenKeys = new Set<string>();
+  const dedupedRepositories: CanvasSelectedRepository[] = [];
+
+  for (const repository of repositories) {
+    const key = `${repository.provider}:${repository.id ?? repository.fullName}`;
+    if (seenKeys.has(key)) {
+      continue;
+    }
+
+    seenKeys.add(key);
+    dedupedRepositories.push(repository);
+  }
+
+  return dedupedRepositories;
 }
 
 function toNode(
@@ -185,9 +226,12 @@ export function MicroserviceCanvasPageContent() {
   const storedBranch = useAppSelector(selectProjectCanvasBranch);
   const storedRepoUrl = useAppSelector(selectProjectCanvasRepoUrl);
   const storedRepoFullName = useAppSelector(selectProjectCanvasRepoFullName);
+  const storedRepositories = useAppSelector(selectProjectCanvasRepositories);
   const storedServices = useAppSelector(selectProjectCanvasServices);
   const scannedAt = useAppSelector(selectProjectCanvasScannedAt);
   const canvasViewportRef = useRef<HTMLDivElement | null>(null);
+  const hasInitializedCanvasRef = useRef(false);
+  const deployToastIdRef = useRef<string | number | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [persistedCanvasDraft, setPersistedCanvasDraft] = useState(emptyProjectCanvasDraftStorage);
 
@@ -198,7 +242,6 @@ export function MicroserviceCanvasPageContent() {
   const [isAddServicesOpen, setIsAddServicesOpen] = useState(false);
   const [isCanvasDropActive, setIsCanvasDropActive] = useState(false);
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [deployMessage, setDeployMessage] = useState<string | null>(null);
   const [deployResponse, setDeployResponse] = useState<CanvasDeployResponse | null>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
   const [nodes, setNodes] = useState<CanvasFlowNode[]>([]);
@@ -211,8 +254,17 @@ export function MicroserviceCanvasPageContent() {
   const isDesktop = viewportWidth >= 1280;
 
   useEffect(() => {
+    if (hasInitializedCanvasRef.current) {
+      return;
+    }
+
+    hasInitializedCanvasRef.current = true;
     const nextDraft = loadProjectCanvasDraftStorage();
-    const nextLayout = normalizeStoredCanvasLayout(loadProjectCanvasLayoutStorage());
+    const nextServices = storedServices.length > 0 ? storedServices : nextDraft.services;
+    const nextLayout = filterCanvasLayoutByServices(
+      normalizeStoredCanvasLayout(loadProjectCanvasLayoutStorage()),
+      nextServices,
+    );
 
     startTransition(() => {
       setPersistedCanvasDraft(nextDraft);
@@ -220,10 +272,17 @@ export function MicroserviceCanvasPageContent() {
       setEdges(nextLayout.edges);
       setHydrated(true);
     });
-  }, []);
+  }, [storedServices]);
 
   const resolvedUserId = session?.user?.id || storedUserId || persistedCanvasDraft.userId;
-  const availableServices = storedServices.length > 0 ? storedServices : persistedCanvasDraft.services;
+  const resolvedRepositories = useMemo(
+    () => dedupeSelectedRepositories([...persistedCanvasDraft.repositories, ...storedRepositories]),
+    [persistedCanvasDraft.repositories, storedRepositories],
+  );
+  const availableServices = useMemo(
+    () => dedupeImportedServices([...persistedCanvasDraft.services, ...storedServices]),
+    [persistedCanvasDraft.services, storedServices],
+  );
   const filteredServices = useMemo(() => {
     const searchValue = deferredServiceSearch.trim().toLowerCase();
     if (!searchValue) {
@@ -635,25 +694,25 @@ export function MicroserviceCanvasPageContent() {
     const resolvedBranch = (storedBranch || persistedCanvasDraft.branch || "main").trim();
     if (!trimmedProjectName) {
       setDeployStatus("error");
-      setDeployMessage("Finish the import step with a project name before deploying.");
+      toast.error("Finish the import step with a project name before deploying.");
       return;
     }
 
     if (!resolvedUserId || resolvedUserId.trim().length === 0) {
       setDeployStatus("error");
-      setDeployMessage("A valid authenticated backend user was not found for this session.");
+      toast.error("A valid authenticated backend user was not found for this session.");
       return;
     }
 
     if (nodes.length === 0) {
       setDeployStatus("error");
-      setDeployMessage("Add at least one detected service onto the canvas before deploying.");
+      toast.error("Add at least one detected service onto the canvas before deploying.");
       return;
     }
 
     setDeployStatus("loading");
-    setDeployMessage(null);
     setDeployResponse(null);
+    deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
 
     try {
       const response = await fetch("/api/project-canvas/deploy", {
@@ -678,31 +737,85 @@ export function MicroserviceCanvasPageContent() {
 
       if (!response.ok || !payload || !("projectId" in payload)) {
         setDeployStatus("error");
-        setDeployMessage(
+        toast.error(
           payload && "message" in payload && typeof payload.message === "string"
             ? payload.message
             : "The backend did not accept the microservice deployment payload.",
+          {
+            id: deployToastIdRef.current ?? undefined,
+          },
         );
+        deployToastIdRef.current = null;
         return;
       }
 
       setDeployStatus("success");
-      setDeployMessage(`Deployment queued for ${payload.name}.`);
       setDeployResponse(payload);
+      toast.success(`Deployment queued for ${payload.name}.`, {
+        id: deployToastIdRef.current ?? undefined,
+      });
+      deployToastIdRef.current = null;
     } catch {
       setDeployStatus("error");
-      setDeployMessage("The deployment request could not reach the backend.");
+      toast.error("The deployment request could not reach the backend.", {
+        id: deployToastIdRef.current ?? undefined,
+      });
+      deployToastIdRef.current = null;
     }
   };
 
-  const handleImportMoreServices = (payload: CanvasImportResponse) => {
+  const handleImportMoreServices = (
+    payload: CanvasImportResponse,
+    repository: CanvasSelectedRepository,
+  ) => {
+    const nextRepositories = dedupeSelectedRepositories([
+      ...resolvedRepositories,
+      repository,
+    ]);
+    const nextServices = dedupeImportedServices([
+      ...availableServices,
+      ...payload.services,
+    ]);
+    const nextImportMode = nextRepositories.length > 1 ? "multi-repo" : persistedCanvasDraft.importMode;
+    const nextScannedAt = Date.now();
+
     dispatch(
       appendProjectCanvasServices({
+        repository,
         services: payload.services,
       }),
     );
+    dispatch(
+      setProjectCanvasDraft({
+        branch: storedBranch || persistedCanvasDraft.branch,
+        importMode: nextImportMode,
+        projectName: storedProjectName || persistedCanvasDraft.projectName,
+        repoFullName: storedRepoFullName || persistedCanvasDraft.repoFullName,
+        repoUrl: storedRepoUrl || persistedCanvasDraft.repoUrl,
+        repositories: nextRepositories,
+        userId: resolvedUserId || "",
+      }),
+    );
+    setPersistedCanvasDraft((current) => ({
+      ...current,
+      importMode: nextImportMode,
+      repositories: nextRepositories,
+      scannedAt: nextScannedAt,
+      services: nextServices,
+    }));
+    saveProjectCanvasDraftStorage({
+      branch: storedBranch || persistedCanvasDraft.branch,
+      importMode: nextImportMode,
+      projectName: storedProjectName || persistedCanvasDraft.projectName,
+      repoFullName: storedRepoFullName || persistedCanvasDraft.repoFullName,
+      repoUrl: storedRepoUrl || persistedCanvasDraft.repoUrl,
+      repositories: nextRepositories,
+      scannedAt: nextScannedAt,
+      services: nextServices,
+      userId: resolvedUserId || "",
+    });
 
-    setDeployMessage(
+    toast.success(
       `Added ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} from ${payload.repository.fullName}.`,
     );
     setDeployStatus("idle");
@@ -715,9 +828,11 @@ export function MicroserviceCanvasPageContent() {
 
     saveProjectCanvasDraftStorage({
       branch: storedBranch || persistedCanvasDraft.branch,
+      importMode: persistedCanvasDraft.importMode,
       projectName: storedProjectName || persistedCanvasDraft.projectName,
       repoFullName: storedRepoFullName || persistedCanvasDraft.repoFullName,
       repoUrl: storedRepoUrl || persistedCanvasDraft.repoUrl,
+      repositories: resolvedRepositories,
       scannedAt: scannedAt || persistedCanvasDraft.scannedAt,
       services: availableServices,
       userId: resolvedUserId || "",
@@ -725,15 +840,18 @@ export function MicroserviceCanvasPageContent() {
   }, [
     availableServices,
     persistedCanvasDraft.branch,
+    persistedCanvasDraft.importMode,
     persistedCanvasDraft.projectName,
     persistedCanvasDraft.repoFullName,
     persistedCanvasDraft.repoUrl,
     persistedCanvasDraft.scannedAt,
+    resolvedRepositories,
     resolvedUserId,
     scannedAt,
     storedBranch,
     storedProjectName,
     storedRepoFullName,
+    storedRepositories,
     storedRepoUrl,
     hydrated,
   ]);
@@ -767,7 +885,7 @@ export function MicroserviceCanvasPageContent() {
   if (availableServices.length === 0) {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
-        <div className="grid max-w-2xl gap-5 rounded-7.5 border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
+        <div className="grid max-w-2xl gap-5 rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
           <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-3xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
             <ScanLine size={30} />
           </span>
@@ -974,22 +1092,6 @@ export function MicroserviceCanvasPageContent() {
               ) : null}
             </ReactFlow>
           </div>
-
-          {deployMessage ? (
-            <div
-              className={`absolute left-3 top-28 z-20 max-w-[min(24rem,calc(100%-24px))] rounded-4.5 border px-4 py-3 text-[14px] leading-6 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur ${
-                deployStatus === "error"
-                  ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
-                  : "border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-text)"
-              }`}
-            >
-              {deployStatus === "loading"
-                ? "Sending deployment request to the backend..."
-                : sessionPending
-                  ? "Checking authenticated session for deployment..."
-                  : deployMessage}
-            </div>
-          ) : null}
 
           {deployResponse ? (
             <div className="absolute bottom-20 left-3 z-20 grid w-[min(24rem,calc(100%-24px))] gap-3 rounded-5.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur">

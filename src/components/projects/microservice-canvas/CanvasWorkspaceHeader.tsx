@@ -24,7 +24,7 @@ export function CanvasWorkspaceHeader({
         <div className="flex items-center gap-3">
           <Link
             href="/project/new/import"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-muted-strong)"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
           >
             <ArrowLeft size={16} />
           </Link>
@@ -40,8 +40,9 @@ export function CanvasWorkspaceHeader({
         </div>
 
         <p className="max-w-4xl text-[15px] leading-7 text-(--dashboard-muted)">
-          Build the service map first, then deploy from the same workspace. The canvas stays clean until
-          you open detected components or select a service to inspect.
+          Build the service map first, then deploy from the same workspace. The
+          canvas stays clean until you open detected components or select a
+          service to inspect.
         </p>
       </div>
 

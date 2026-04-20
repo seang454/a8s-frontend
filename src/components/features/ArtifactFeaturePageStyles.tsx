@@ -203,15 +203,6 @@ export function ArtifactFeaturePageStyles() {
         align-items: center;
       }
 
-      .artifact-hero-title-line {
-        display: block;
-        line-height: 1.02;
-      }
-
-      .artifact-hero-title-line + .artifact-hero-title-line {
-        margin-top: .06em;
-      }
-
       .artifact-hero-accent {
         background-clip: text !important;
         -webkit-background-clip: text !important;
@@ -1120,8 +1111,9 @@ export function ArtifactFeaturePageStyles() {
       .artifact-integrations-panel-description {
         margin: 12px 0 0;
         color: rgb(var(--app-text-muted-rgb));
-        font-size: 15px;
-        line-height: 1.64;
+        font-size: var(--type-size-card-description);
+        line-height: var(--type-line-card-description);
+        font-weight: var(--type-weight-card-description);
       }
 
       .artifact-version-points,
@@ -1597,8 +1589,9 @@ export function ArtifactFeaturePageStyles() {
       .artifact-control-registry-description {
         margin: 10px 0 0;
         color: rgba(255,255,255,.66);
-        font-size: 14.5px;
-        line-height: 1.62;
+        font-size: var(--type-size-card-description);
+        line-height: var(--type-line-card-description);
+        font-weight: var(--type-weight-card-description);
       }
 
       .artifact-control-credentials,

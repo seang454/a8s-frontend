@@ -1,152 +1,152 @@
 {
   "hero": {
-    "titleLineOne": "មើលឃើញគ្រប់ជ្រុងជ្រោយ",
-    "titleLineTwo": "គ្មានចំណុចណា",
-    "titleAccent": "ដែលមើលមិនឃើញ។",
-    "description": "ពិនិត្យមើលរាល់ metrics សំខាន់ៗ, log streams ផ្ទាល់, សម្ពាធនៃ alert និងសុខភាពសេវាកម្មនៅកន្លែងតែមួយ ដើម្បីឱ្យក្រុមការងាររបស់អ្នកអាចមើលឃើញហានិភ័យមុនគេ និងរក្សាភាពនឹងនរក្នុងពេល production។",
-    "primaryCta": "ចាប់ផ្តើម",
-    "secondaryCta": "មើលឯកសារណែនាំ"
+    "titleLineOne": "Total Visibility.",
+    "titleLineTwo": "No more",
+    "titleAccent": "blind spots.",
+    "description": "Monitor critical metrics, live log streams, alert pressure, and service health in one unified workspace. Empower your team to identify risks faster and manage production with confidence.",
+    "primaryCta": "Get Started",
+    "secondaryCta": "View Docs"
   },
   "preview": {
-    "eyebrow": "មុខងារតាមដាន",
-    "title": "កន្លែងធ្វើការ Observability",
-    "description": "Metrics, dashboards, alerts និងសុខភាពសេវាកម្មដំណើរការទៅជាមួយគ្នា ដូច្នេះរាល់ការ deploy មកជាមួយបរិបទនៃ production ភ្លាមៗ។",
+    "eyebrow": "Monitor features",
+    "title": "Observability workspace",
+    "description": "Metrics, dashboards, alerts, and service health work in sync to provide immediate production context for every deployment.",
     "primaryMetric": {
       "label": "P95 latency",
       "value": "189 ms"
     },
     "secondaryMetric": {
-      "label": "សេវាកម្មដែលមានសុខភាពល្អ",
+      "label": "Healthy services",
       "value": "12 / 12"
     },
     "tertiaryMetric": {
-      "label": "Alert ដែលកំពុងបើក",
+      "label": "Open alerts",
       "value": "02"
     },
-    "responseChartLabel": "ល្បឿនឆ្លើយតប (Request latency)",
-    "throughputChartLabel": "ចរាចរណ៍ទិន្នន័យ + សុខភាព",
-    "coverageTitle": "វិសាលភាពនៃការគ្របដណ្តប់",
-    "serviceHealthTitle": "សុខភាពសេវាកម្ម",
+    "responseChartLabel": "Request latency",
+    "throughputChartLabel": "Traffic + health",
+    "coverageTitle": "Coverage",
+    "serviceHealthTitle": "Service health",
     "serviceHealthItems": [
-      "API gateway មានសុខភាពល្អ",
-      "Worker queue កំពុងងើបឡើងវិញយ៉ាងរហ័ស",
-      "Edge cache ធ្វើសមកាលកម្មរួចរាល់"
+      "API Gateway is healthy",
+      "Worker queue recovering rapidly",
+      "Edge cache synchronized"
     ],
     "cards": {
       "latency": {
-        "title": "និន្នាការ Latency",
+        "title": "Latency trend",
         "lines": [
-          "កម្រិត P95 មានភាពល្អប្រសើរជាងការ release លើកមុន។",
-          "រាល់ការកើនឡើងខ្លាំងត្រូវបានកាត់បន្ថយមុនពេលទៅដល់អ្នកប្រើប្រាស់។"
+          "P95 improved after the latest release.",
+          "Short spikes detected before impacting users."
         ]
       },
       "alerts": {
-        "title": "លំហូរ Alert",
+        "title": "Alert stream",
         "lines": [
-          "បង្ហាញតែ alert ណាដែលចាំបាច់ត្រូវដោះស្រាយប៉ុណ្ណោះ។",
-          "កាត់បន្ថយការរំខាន ខណៈពេលដែលផ្លូវឆ្លើយតបត្រៀមខ្លួនរួចជាស្រេច។"
+          "Surface only actionable alerts.",
+          "Noise reduced while response paths remain ready."
         ]
       },
       "coverage": {
-        "title": "វិសាលភាពនៃការមើលឃើញ",
+        "title": "Visibility coverage",
         "lines": [
-          "Dashboards, alerts, traces និង logs ត្រូវបានតភ្ជាប់គ្នា។",
-          "សេវាកម្មនីមួយៗរក្សានូវបរិបទប្រតិបត្តិការដូចគ្នា។"
+          "Dashboards, alerts, traces, and logs are unified.",
+          "Every service shares the same operational context."
         ]
       },
       "services": {
-        "title": "ទិដ្ឋភាពទូទៅនៃសេវាកម្ម",
+        "title": "Service overview",
         "lines": [
-          "ពិនិត្យស្ថានភាពយ៉ាងរហ័សសម្រាប់សេវាកម្មដែលសំខាន់បំផុត។",
-          "ផ្លូវដែលមានសុខភាពល្អត្រូវបានបង្ហាញយ៉ាងច្បាស់ភ្លាមៗ។"
+          "Quickly audit critical service status.",
+          "Identify healthy routes at a glance."
         ]
       }
     }
   },
   "pillars": {
-    "eyebrow": "",
-    "title": "សសរស្តម្ភទាំង ៤ នៃ Observability",
-    "description": "រាល់ការដាក់ឱ្យដំណើរការមកជាមួយការប្រមូល metrics, dashboard ផ្ទាល់, ការផ្ដល់ដំណឹង និងការពិនិត្យ logs ដោយស្វ័យប្រវត្តិសម្រាប់កម្មវិធីរបស់អ្នក។",
+    "eyebrow": "The Core",
+    "title": "The 4 Pillars of Observability",
+    "description": "Every deployment comes pre-configured with automated metrics collection, live dashboards, alerting, and log exploration tailored for your app.",
     "items": {
       "metrics": {
-        "title": "ការប្រមូល Metrics",
-        "description": "Prometheus ទាញយកទិន្នន័យ CPU, memory, request rate, error rate និង latency ពីគ្រប់ pod រៀងរាល់ ១៥ វិនាទីម្តង។ ទិន្នន័យត្រូវបានរក្សាទុកក្នុង time-series DB របស់ Prometheus និងកំណត់សិទ្ធិមើលឃើញតាមអ្នកប្រើប្រាស់ម្នាក់ៗ។"
+        "title": "Metrics Collection",
+        "description": "Prometheus scrapes CPU, memory, request rates, error rates, and latency from every pod every 15 seconds. Data is stored in a Prometheus time-series DB with strict isolation—no cross-tenant visibility."
       },
       "visualization": {
-        "title": "ការបង្ហាញជាក្រាហ្វ (Visualization)",
-        "description": "Grafana ទាញទិន្នន័យពី Prometheus នៅពេល dashboard ត្រូវបានបើក និងបង្ហាញជាតារាងក្រាហ្វផ្ទាល់សម្រាប់ CPU, memory, requests និង latency។ តារាងទាំងនេះ update ដោយស្វ័យប្រវត្តិដោយមិនបាច់ refresh ទំព័រឡើយ។"
+        "title": "Visualization",
+        "description": "Grafana queries Prometheus on dashboard load to render live charts for system performance. Charts update automatically, eliminating the need for manual page refreshes."
       },
       "alerts": {
-        "title": "ប្រព័ន្ធផ្ដល់ដំណឹង (Alert System)",
-        "description": "Alertmanager ត្រួតពិនិត្យលក្ខខណ្ឌជានិច្ច។ នៅពេលដែលវាលើសពីដែនកំណត់ (ឧទាហរណ៍ CPU > 80% រយៈពេល ៥ នាទី ឬសេវាកម្មគាំង) ដំណឹងនឹងត្រូវបានផ្ញើទៅកាន់ channel ដែលបានកំណត់ និងបង្ហាញលើ dashboard។"
+        "title": "Alert System",
+        "description": "Alertmanager continuously monitors rules. When thresholds are breached (e.g., CPU > 80% for 5m), alerts are dispatched to configured channels and highlighted on the dashboard."
       },
       "logs": {
-        "title": "ការមើល Logs (Log Streaming)",
-        "description": "Loki ប្រមូលផ្ដុំរាល់ log ពី pods ទាំងអស់។ អ្នកប្រើប្រាស់អាចមើល logs ផ្ទាល់ ឬស្វែងរកតាម keyword, ចន្លោះពេល ឬតាមសេវាកម្មដោយផ្ទាល់ក្នុង UI ដោយមិនបាច់ប្រើ kubectl ឬ SSH ឡើយ។"
+        "title": "Log Streaming",
+        "description": "Loki aggregates all pod logs. Users can live-tail logs or search/filter by keyword, time range, or service directly within the UI. No kubectl or SSH access required."
       }
     }
   },
   "capabilities": {
-    "eyebrow": "សមត្ថភាពនៃការតាមដាន",
-    "title": "អ្វីដែលក្រុមការងាររបស់អ្នកអាចមើលឃើញក្នុង Production",
-    "description": "A8S នាំយក metrics, alerts, logs, សញ្ញានៃការ scaling និងបរិបទនៃប្រសិទ្ធភាពការងារចូលទៅក្នុងលំហូរតាមដានតែមួយ ដើម្បីឱ្យគម្រោងនីមួយៗអាចតាមដានបានដោយមិនបាច់រៀបចំច្រើន។",
+    "eyebrow": "Monitoring capabilities",
+    "title": "Full Production Insight for Your Team",
+    "description": "A8S unifies metrics, alerts, logs, scaling signals, and performance context into a single flow, providing instant visibility for every project without extra setup.",
     "items": {
       "metrics": {
-        "title": "ការតាមដាន Metrics ក្នុងពេលជាក់ស្តែង",
-        "description": "តាមដានការប្រើប្រាស់ CPU, memory, request rate, error rate និង latency តាមរយៈតារាងក្រាហ្វផ្ទាល់របស់ Prometheus និង Grafana នៅក្នុង dashboard។"
+        "title": "Real-time metrics monitoring",
+        "description": "Track CPU, memory, request rates, and latency for every application using Prometheus and Grafana live charts directly in your dashboard."
       },
       "scoped": {
-        "title": "ការតាមដានតាមកម្រិតអ្នកប្រើប្រាស់",
-        "description": "ទិដ្ឋភាព metrics និង observability ត្រូវបានបែងចែកដាច់ដោយឡែកតាមអ្នកប្រើប្រាស់ និង project នីមួយៗ ធានាបាននូវសុវត្ថិភាព និងឯកជនភាពទិន្នន័យ។"
+        "title": "User-scoped observability",
+        "description": "Metrics and observability views are isolated by user and project, ensuring secure multi-tenant monitoring with zero cross-user visibility."
       },
       "alerts": {
-        "title": "ការផ្ដល់ដំណឹង (Alerts & notifications)",
-        "description": "Alertmanager ពិនិត្យលក្ខខណ្ឌនានា និងផ្ញើដំណឹងតាមអ៊ីមែល, Slack ឬ webhooks ព្រមទាំងបង្ហាញលើ dashboard និងបិទដំណឹងនោះវិញដោយស្វ័យប្រវត្តិនៅពេលប្រព័ន្ធមានសភាពធម្មតា។"
+        "title": "Alerts & notifications",
+        "description": "Alertmanager monitors rules like CPU usage, sends alerts via email/Slack/webhooks, and auto-resolves once the system stabilizes."
       },
       "deploymentLogs": {
-        "title": "ការតាមដាន Log ពេលដាក់ឱ្យដំណើរការ",
-        "description": "Build និង deployment logs បង្ហាញក្នុងពេលជាក់ស្តែងនៅពេល release ដូច្នេះក្រុមការងារអាចតាមដានលទ្ធផល pipeline ផ្ទាល់ក្នុង UI ដោយមិនបាច់ប្តូរឧបករណ៍ប្រើប្រាស់។"
+        "title": "Deployment log tracking",
+        "description": "Stream build and deployment logs in real-time during releases, allowing teams to monitor pipeline output without switching tools."
       },
       "scaling": {
-        "title": "ការមើលឃើញពីការរីកកម្រិត (Auto scaling)",
-        "description": "មើលព្រឹត្តិការណ៍ scale-up និង scale-down ដែលបញ្ជាដោយ HPA និង Prometheus metrics ជាមួយទិន្នន័យដែលបង្ហាញនៅក្បែរសុខភាពសេវាកម្ម។"
+        "title": "Auto-scaling visibility",
+        "description": "Monitor scale-up and scale-down events triggered by HPA and Prometheus metrics to understand scaling behavior alongside service health."
       },
       "performance": {
-        "title": "ការតាមដានប្រសិទ្ធភាព និង Latency",
-        "description": "វាស់ស្ទង់ល្បឿនឆ្លើយតប និង throughput ជាប្រចាំ ដើម្បីស្វែងរកសេវាកម្មដែលយឺតឱ្យបានរហ័ស និងស្វែងយល់ពីឥទ្ធិពលនៃការ release លើប្រសិទ្ធភាពកម្មវិធី។"
+        "title": "Performance & latency monitoring",
+        "description": "Continuously measure response times and throughput to catch slow services early and understand the performance impact of every release."
       }
     }
   },
   "logs": {
     "eyebrow": "Live stream",
-    "title": "រាល់បន្ទាត់នៃ Log ក្នុងពេលភ្លាមៗ",
-    "description": "ប្រើប្រាស់លំហូរទិន្នន័យពីគ្រប់សេវាកម្ម គ្រប់តំបន់ និងគ្រប់ environment ដើម្បីតាមដានសកម្មភាពក្នុង production នៅខណៈពេលដែលការ release ចាប់ផ្តើម។",
-    "infoTitle": "ហេតុអ្វីបានជាក្រុមការងារគួរតាមដានវា",
+    "title": "Every log line, instantly",
+    "description": "Stream from every service, region, and environment to track production behavior as releases go live.",
+    "infoTitle": "Why teams keep this open",
     "points": [
-      "ស្វែងរកបញ្ហានៃការ rollout មុនពេលប៉ះពាល់ដល់អ្នកប្រើប្រាស់។",
-      "តាមដាន request ដែលយឺតទៅដល់ប្រភពនៃសេវាកម្មជាក់លាក់។",
-      "ពិនិត្យបរិបទនៃ alert ជាមួយ logs ដែលបង្កឱ្យមានបញ្ហានោះ។",
-      "ទាញយកទិន្នន័យសំខាន់ៗសម្រាប់ការត្រួតពិនិត្យបញ្ហា (incident review)។"
+      "Identify rollout issues before users notice.",
+      "Trace slow requests back to the relevant service path.",
+      "Link alert context directly to the offending logs.",
+      "Export critical signals for post-incident reviews."
     ],
     "windowTitle": "production-logs",
-    "streamLabel": "មើលផ្ទាល់ (Live tail)"
+    "streamLabel": "Live tail"
   },
   "testingAudit": {
-    "eyebrow": "ការសាកល្បង និងការត្រួតពិនិត្យ",
-    "title": "ភាពជឿជាក់បន្ទាប់ពីការ Release រាល់លើក",
-    "description": "លទ្ធផលនៃការសាកល្បង និងប្រវត្តិសកម្មភាពត្រូវបានបង្ហាញយ៉ាងច្បាស់ ដើម្បីឱ្យក្រុមការងារអាចផ្ទៀងផ្ទាត់សកម្មភាព ស្វែងរកបញ្ហា និងរក្សាប្រវត្តិប្រតិបត្តិការឱ្យមានរបៀបរៀបរយ។",
+    "eyebrow": "Testing & audit",
+    "title": "Post-release Confidence",
+    "description": "Testing results and activity trails are preserved for full visibility, allowing teams to validate behavior and maintain a clean operational history.",
     "items": {
       "testing": {
-        "title": "ការភ្ជាប់ការសាកល្បងជាមួយការតាមដាន",
-        "description": "លទ្ធផលពី load testing, stress testing និង performance testing អាចបញ្ជូនផ្ទាល់ទៅកាន់ប្រព័ន្ធតាមដាន ដើម្បីបង្ហាញលើ dashboard តែមួយ។"
+        "title": "Integrated Testing & Monitoring",
+        "description": "Load, stress, performance, and failover tests integrate directly with monitoring, visualizing results in the same unified dashboard."
       },
       "audit": {
-        "title": "កំណត់ត្រាសកម្មភាព (Audit logs)",
-        "description": "តាមដានរាល់សកម្មភាពរបស់អ្នកប្រើប្រាស់ និងព្រឹត្តិការណ៍ deployment សម្រាប់ប្រើក្នុងការ debug, ការពិនិត្យសុវត្ថិភាព និងការតាមដានប្រវត្តិបញ្ហាកាន់តែពេញលេញ។"
+        "title": "Audit & Activity Logs",
+        "description": "Track user actions, deployment events, and optional database access logs for debugging, security reviews, and comprehensive incident trails."
       }
     }
   },
   "mascot": {
-    "preview": "កូននាគ កំពុងជួយពិនិត្យមើល metrics និងសញ្ញាសំខាន់ៗដែលក្រុមការងាររបស់អ្នកមិនគួររំលង។"
+    "preview": "Kon Neak is keeping an eye on metrics and the critical signals your team shouldn't miss."
   }
 }

@@ -1,63 +1,132 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
-  Check,
-  FolderGit2,
-  GitBranch,
-  LoaderCircle,
-  Search,
   Sparkles,
 } from "lucide-react";
-import { buildRepositoryUrl } from "@/data/deployments/deployment-data";
+import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
+import {
+  emptyProjectCanvasDraftStorage,
+  loadProjectCanvasDraftStorage,
+  saveProjectCanvasDraftStorage,
+} from "@/lib/project-canvas-storage";
+import { selectProjectCanvasState } from "@/store/selectors/project-canvas-selectors";
 import { setProjectSetupRepository } from "@/store/slices/project-setup-slice";
 import {
+  setProjectCanvasDraft,
+  setProjectCanvasRepositoryPlan,
+} from "@/store/slices/project-canvas-slice";
+import {
   setRepoImportSelectedRepository,
-  type RepositoryListItem,
+  type ProviderKey,
 } from "@/store/slices/repo-import-slice";
-import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
-
-const inputClassName =
-  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
-
-function extractErrorMessage(payload: unknown, fallback: string) {
-  if (
-    payload
-    && typeof payload === "object"
-    && "message" in payload
-    && typeof payload.message === "string"
-    && payload.message.trim().length > 0
-  ) {
-    return payload.message.trim();
-  }
-
-  return fallback;
-}
+import type { CanvasImportMode, CanvasSelectedRepository } from "@/types/project-canvas";
+import type {
+  RepositoryImportRouteResponse,
+} from "@/types/gitIntegration";
+import { MicroserviceImportModeCards } from "@/components/projects/microservice-repository-selection/MicroserviceImportModeCards";
+import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
+import { MicroserviceRepositorySelectionSummary } from "@/components/projects/microservice-repository-selection/MicroserviceRepositorySelectionSummary";
+import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
+import {
+  buildLoadMoreSummary,
+  buildRepositoryCountLabel,
+  deriveInitialImportMode,
+  emptyProviderState,
+  extractErrorMessage,
+  initialRepositoryLimit,
+  repositoryKey,
+  repositoryLimitStep,
+  toCanvasSelectedRepository,
+  type ActiveProviderState,
+} from "@/components/projects/microservice-repository-selection/selection-helpers";
 
 export function MicroserviceRepositorySelectionPageContent() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
+  const canvasState = useAppSelector(selectProjectCanvasState);
+  const [hydrated, setHydrated] = useState(false);
+  const [provider, setProvider] = useState<ProviderKey>("github");
+  const [providerMenuOpen, setProviderMenuOpen] = useState(false);
+  const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const [searchValue, setSearchValue] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(8);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState<string | null>(null);
-  const [repositories, setRepositories] = useState<RepositoryListItem[]>([]);
+  const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
+  const [isLoadingMoreRepositories, setIsLoadingMoreRepositories] = useState(false);
+  const [activeState, setActiveState] = useState<ActiveProviderState>(emptyProviderState);
+  const [importMode, setImportMode] = useState<CanvasImportMode>("mono-repo");
+  const [selectedRepositories, setSelectedRepositories] = useState<
+    CanvasSelectedRepository[]
+  >([]);
+  const [persistedDraft, setPersistedDraft] = useState(
+    emptyProjectCanvasDraftStorage,
+  );
+  const providerMenuRef = useRef<HTMLLabelElement | null>(null);
+  const hasInitializedStateRef = useRef(false);
   const deferredSearchValue = useDeferredValue(searchValue);
 
   useEffect(() => {
-    let active = true;
+    if (hasInitializedStateRef.current) {
+      return;
+    }
+
+    const nextDraft = loadProjectCanvasDraftStorage();
+    const stateRepositories = canvasState.repositories;
+    const nextRepositories =
+      stateRepositories.length > 0
+        ? stateRepositories
+        : nextDraft.repositories;
+
+    hasInitializedStateRef.current = true;
+    startTransition(() => {
+      setPersistedDraft(nextDraft);
+      setSelectedRepositories(nextRepositories);
+      setImportMode(
+        deriveInitialImportMode(nextRepositories, nextDraft.importMode),
+      );
+      setHydrated(true);
+    });
+  }, [canvasState.repositories]);
+
+  useEffect(() => {
+    if (!providerMenuOpen) {
+      return undefined;
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!providerMenuRef.current?.contains(event.target as Node)) {
+        setProviderMenuOpen(false);
+        setHoveredProviderOption(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [providerMenuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
 
     const loadRepositories = async () => {
-      setStatus("loading");
-      setMessage(null);
+      setActiveState((current) => ({
+        ...current,
+        status: "loading",
+        message: null,
+      }));
 
       try {
         const params = new URLSearchParams();
@@ -66,240 +135,447 @@ export function MicroserviceRepositorySelectionPageContent() {
           params.set("query", deferredSearchValue.trim());
         }
 
-        const response = await fetch(`/api/git-integrations/github?${params.toString()}`, {
-          method: "GET",
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as RepositoryImportRouteResponse | null;
+        const response = await fetch(
+          `/api/git-integrations/${provider}?${params.toString()}`,
+          {
+            method: "GET",
+            cache: "no-store",
+          },
+        );
+        const payload = (await response
+          .json()
+          .catch(() => null)) as RepositoryImportRouteResponse | null;
 
-        if (!active) {
+        if (cancelled) {
           return;
         }
 
         if (
-          response.ok
-          && payload
-          && payload.status === "ready"
-          && Array.isArray(payload.repositories)
+          response.ok &&
+          payload &&
+          Array.isArray(payload.repositories)
         ) {
-          setRepositories(payload.repositories);
-          setStatus("ready");
-          setMessage(
-            payload.repositories.length > 0
-              ? `Showing ${payload.repositories.length} GitHub repos ready for import.`
-              : deferredSearchValue.trim().length > 0
-                ? "No GitHub repositories matched this search."
-                : "No GitHub repositories are available right now.",
-          );
+          setActiveState({
+            hasMore: Boolean(payload.hasMore),
+            message: payload.message || null,
+            redirectUrl: payload.redirectUrl || null,
+            repositories: payload.repositories,
+            status: payload.status,
+            totalCount:
+              typeof payload.totalCount === "number"
+                ? payload.totalCount
+                : payload.repositories.length,
+          });
+          setIsLoadingMoreRepositories(false);
           return;
         }
 
-        setRepositories([]);
-        setStatus("error");
-        setMessage(extractErrorMessage(payload, "Could not load your GitHub repositories right now."));
+        setActiveState({
+          ...emptyProviderState,
+          message: extractErrorMessage(
+            payload,
+            `Could not load ${getRepositoryProviderLabel(provider)} repositories right now.`,
+          ),
+          status: "error",
+        });
+        setIsLoadingMoreRepositories(false);
       } catch {
-        if (!active) {
+        if (cancelled) {
           return;
         }
-        setRepositories([]);
-        setStatus("error");
-        setMessage("Could not reach the GitHub repository list right now.");
+
+        setActiveState({
+          ...emptyProviderState,
+          message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
+          status: "error",
+        });
+        setIsLoadingMoreRepositories(false);
       }
     };
 
     void loadRepositories();
 
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [deferredSearchValue, visibleLimit]);
+  }, [deferredSearchValue, provider, visibleLimit]);
 
-  const canLoadMore = useMemo(
-    () => status === "ready" && repositories.length >= visibleLimit && deferredSearchValue.trim().length === 0,
-    [deferredSearchValue, repositories.length, status, visibleLimit],
+  const selectedRepositoryKeys = useMemo(
+    () =>
+      new Set(
+        selectedRepositories.map((repository) => repositoryKey(repository)),
+      ),
+    [selectedRepositories],
+  );
+  const activeRepositories = activeState.repositories;
+  const visibleRepositoryCount = activeRepositories.length;
+  const canLoadMoreRepositories =
+    activeState.status === "ready" &&
+    activeState.totalCount > visibleRepositoryCount;
+  const repositoryCountLabel = useMemo(() => {
+    return buildRepositoryCountLabel({
+      provider,
+      visibleRepositoryCount,
+      totalCount: activeState.totalCount,
+      status: activeState.status,
+      canLoadMoreRepositories,
+      searchValue: deferredSearchValue,
+    });
+  }, [
+    activeState.status,
+    activeState.totalCount,
+    canLoadMoreRepositories,
+    deferredSearchValue,
+    provider,
+    visibleRepositoryCount,
+  ]);
+  const loadMoreSummary = useMemo(() => {
+    return buildLoadMoreSummary({
+      visibleRepositoryCount,
+      totalCount: activeState.totalCount,
+      canLoadMoreRepositories,
+      searchValue: deferredSearchValue,
+    });
+  }, [
+    activeState.totalCount,
+    canLoadMoreRepositories,
+    deferredSearchValue,
+    visibleRepositoryCount,
+  ]);
+  const canContinue = selectedRepositories.length > 0;
+  const statusMessage = useMemo(() => {
+    if (activeState.status === "loading") {
+      return `Checking your ${getRepositoryProviderLabel(provider)} connection.`;
+    }
+
+    if (activeState.status === "connecting") {
+      return `Connecting ${getRepositoryProviderLabel(provider)}...`;
+    }
+
+    if (activeState.status === "ready") {
+      return repositoryCountLabel;
+    }
+
+    return (
+      activeState.message
+      || `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`
+    );
+  }, [activeState.message, activeState.status, provider, repositoryCountLabel]);
+
+  const persistRepositoryPlan = useCallback(
+    (
+      nextMode: CanvasImportMode,
+      nextRepositories: CanvasSelectedRepository[],
+      options?: { resetScan?: boolean },
+    ) => {
+      const resetScan = options?.resetScan ?? true;
+      const plannedRepositories =
+        nextMode === "mono-repo"
+          ? nextRepositories.slice(0, 1)
+          : nextRepositories;
+      const leadRepository = plannedRepositories[0] ?? null;
+      const nextBranch =
+        leadRepository?.defaultBranch
+        || canvasState.branch
+        || persistedDraft.branch
+        || "main";
+      const nextProjectName = canvasState.projectName || persistedDraft.projectName;
+      const nextUserId = canvasState.userId || persistedDraft.userId;
+      const nextDraft = {
+        branch: nextBranch,
+        importMode: nextMode,
+        projectName: nextProjectName,
+        repoFullName: leadRepository?.fullName || "",
+        repoUrl: leadRepository?.htmlUrl || "",
+        repositories: plannedRepositories,
+        scannedAt: resetScan
+          ? null
+          : canvasState.scannedAt ?? persistedDraft.scannedAt,
+        services: resetScan
+          ? []
+          : canvasState.services.length > 0
+            ? canvasState.services
+            : persistedDraft.services,
+        userId: nextUserId,
+      };
+
+      if (resetScan) {
+        dispatch(
+          setProjectCanvasRepositoryPlan({
+            importMode: nextMode,
+            repositories: plannedRepositories,
+          }),
+        );
+      }
+
+      dispatch(
+        setProjectCanvasDraft({
+          branch: nextBranch,
+          importMode: nextMode,
+          projectName: nextProjectName,
+          repoFullName: leadRepository?.fullName || "",
+          repoUrl: leadRepository?.htmlUrl || "",
+          repositories: plannedRepositories,
+          userId: nextUserId,
+        }),
+      );
+      dispatch(setProjectSetupRepository(leadRepository?.htmlUrl || ""));
+      dispatch(setRepoImportSelectedRepository(null));
+      saveProjectCanvasDraftStorage(nextDraft);
+      setPersistedDraft(nextDraft);
+
+      return plannedRepositories;
+    },
+    [
+      canvasState.branch,
+      canvasState.projectName,
+      canvasState.scannedAt,
+      canvasState.services,
+      canvasState.userId,
+      dispatch,
+      persistedDraft,
+    ],
   );
 
-  const handleSelectRepository = (repository: RepositoryListItem) => {
-    dispatch(setRepoImportSelectedRepository(repository));
-    dispatch(setProjectSetupRepository(repository.htmlUrl || buildRepositoryUrl(repository.provider, repository.fullName || repository.name)));
+  const applySelectionPlan = useCallback(
+    (
+      nextMode: CanvasImportMode,
+      nextRepositories: CanvasSelectedRepository[],
+      options?: { resetScan?: boolean },
+    ) => {
+      const normalizedRepositories = persistRepositoryPlan(
+        nextMode,
+        nextRepositories,
+        options,
+      );
+
+      setImportMode(nextMode);
+      setSelectedRepositories(normalizedRepositories);
+    },
+    [persistRepositoryPlan],
+  );
+
+  const handleModeChange = (nextMode: CanvasImportMode) => {
+    const nextRepositories =
+      nextMode === "mono-repo"
+        ? selectedRepositories.slice(0, 1)
+        : selectedRepositories;
+
+    applySelectionPlan(nextMode, nextRepositories);
   };
 
+  const handleProviderChange = (nextProvider: ProviderKey) => {
+    if (nextProvider === provider) {
+      return;
+    }
+
+    setProvider(nextProvider);
+    setSearchValue("");
+    setVisibleLimit(initialRepositoryLimit);
+    setActiveState(emptyProviderState);
+    dispatch(setRepoImportSelectedRepository(null));
+  };
+
+  const handleRepositoryAction = (repository: ActiveProviderState["repositories"][number]) => {
+    const nextRepository = toCanvasSelectedRepository(repository);
+    const key = repositoryKey(nextRepository);
+    const exists = selectedRepositories.some(
+      (entry) => repositoryKey(entry) === key,
+    );
+
+    if (importMode === "mono-repo") {
+      const nextSelections = exists ? [] : [nextRepository];
+      applySelectionPlan("mono-repo", nextSelections);
+      return;
+    }
+
+    const nextSelections = exists
+      ? selectedRepositories.filter((entry) => repositoryKey(entry) !== key)
+      : [...selectedRepositories, nextRepository];
+    applySelectionPlan(importMode, nextSelections);
+  };
+
+  const handleConnectProvider = async () => {
+    setActiveState((current) => ({
+      ...current,
+      message: null,
+      status: "connecting",
+    }));
+
+    try {
+      const response = await fetch(`/api/git-integrations/${provider}`, {
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; url?: string }
+        | null;
+
+      if (!response.ok) {
+        setActiveState((current) => ({
+          ...current,
+          message: extractErrorMessage(
+            payload,
+            `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
+          ),
+          status: "error",
+        }));
+        return;
+      }
+
+      const redirectUrl =
+        payload?.url && typeof payload.url === "string"
+          ? payload.url.trim()
+          : "";
+
+      if (!redirectUrl) {
+        setActiveState((current) => ({
+          ...current,
+          message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
+          status: "error",
+        }));
+        return;
+      }
+
+      window.location.assign(redirectUrl);
+    } catch {
+      setActiveState((current) => ({
+        ...current,
+        message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
+        status: "error",
+      }));
+    }
+  };
+
+  const handleRemoveRepository = (repository: CanvasSelectedRepository) => {
+    const nextSelections =
+      importMode === "mono-repo"
+        ? []
+        : selectedRepositories.filter(
+            (entry) => repositoryKey(entry) !== repositoryKey(repository),
+          );
+
+    applySelectionPlan(importMode, nextSelections);
+  };
+
+  const handleClearSelection = () => {
+    applySelectionPlan(importMode, []);
+  };
+
+  const handleContinue = () => {
+    if (!canContinue) {
+      return;
+    }
+
+    persistRepositoryPlan(importMode, selectedRepositories, {
+      resetScan: false,
+    });
+    router.push("/project/new/import");
+  };
+
+  if (!hydrated) {
+    return (
+      <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
+        <div className="grid gap-3 text-center">
+          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+            Preparing Setup
+          </span>
+          <span className="text-[16px] text-(--dashboard-muted)">
+            Loading your repository selection flow...
+          </span>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="grid w-full gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid max-w-4xl gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/project/new"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
-            >
-              <ArrowLeft size={16} />
-            </Link>
+    <section className="grid w-full gap-2.5">
+      <article className="grid w-full gap-4">
+        <div className="grid gap-4 border-b border-(--dashboard-border-soft) pb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/project/new"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong) no-underline"
+              >
+                <ArrowLeft size={16} />
+              </Link>
 
-            <h1 className="text-[clamp(28px,4vw,40px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
-              Select Repository
-            </h1>
+              <div className="grid gap-1">
+                <h1 className="m-0 text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.04em] text-(--dashboard-text)">
+                  Import Repositories
+                </h1>
+                <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
+                  Start the microservice workspace with either one mono repo or a selected set of repos.
+                </p>
+              </div>
+            </div>
 
-            <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+            <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
               <Sparkles size={14} />
               Step 2 of 4
             </span>
           </div>
 
-          <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
-            Start with the repository first. After you import one, the next screen will focus only on
-            scanning and reviewing detected microservices.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => router.push("/project/new/import")}
-          disabled={!selectedRepository}
-          className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
-            selectedRepository
-              ? "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
-              : "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
-          }`}
-        >
-          Continue to Scan
-        </button>
-      </div>
-
-      <section className="grid gap-5 rounded-8 border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-          <div className="grid gap-2">
-            <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-              GitHub Repositories
-            </span>
-            <h2 className="text-[clamp(24px,3vw,34px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
-              Import your code repository to get started
-            </h2>
-            <p className="text-[15px] leading-7 text-(--dashboard-muted)">
-              Keep the repository browsing here so the scan page stays focused on branch selection,
-              service detection, and the preview state.
-            </p>
-          </div>
-
-          {selectedRepository ? (
-            <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_28%,var(--dashboard-border)_72%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
-              <Check size={12} />
-              {selectedRepository.fullName || selectedRepository.name} imported
-            </span>
-          ) : null}
-        </div>
-
-        <label className="relative grid">
-          <input
-            type="search"
-            value={searchValue}
-            onChange={(event) => {
-              setSearchValue(event.target.value);
-              setVisibleLimit(8);
-            }}
-            placeholder="Search repositories"
-            className={`${inputClassName} pl-11`}
+          <MicroserviceImportModeCards
+            importMode={importMode}
+            onModeChange={handleModeChange}
           />
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--dashboard-muted)">
-            <Search size={16} />
-          </span>
-        </label>
-
-        <div className="grid gap-3">
-          {status === "loading" ? (
-            <div className="grid justify-items-center gap-2 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-10 text-center">
-              <LoaderCircle size={20} className="animate-spin text-(--dashboard-accent)" />
-              <span className="text-[14px] text-(--dashboard-muted)">Loading repositories</span>
-            </div>
-          ) : null}
-
-          {status !== "loading" && repositories.length === 0 ? (
-            <div className="grid justify-items-center gap-2 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-10 text-center">
-              <FolderGit2 size={20} className="text-(--dashboard-accent)" />
-              <span className="text-[14px] text-(--dashboard-muted)">
-                {message || "No repositories are ready for import right now."}
-              </span>
-            </div>
-          ) : null}
-
-          {repositories.length > 0 ? (
-            <div className="grid gap-1 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-3">
-              {repositories.map((repository) => {
-                const repositoryLabel = repository.fullName || repository.name;
-                const repositoryUrl =
-                  repository.htmlUrl || buildRepositoryUrl(repository.provider, repositoryLabel);
-                const isSelected =
-                  selectedRepository?.provider === repository.provider
-                  && selectedRepository?.id === repository.id
-                  && selectedRepository?.name === repository.name;
-
-                return (
-                  <div
-                    key={`${repository.provider}:${repository.id ?? repositoryLabel}`}
-                    className={`grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center ${
-                      isSelected
-                        ? "border-b border-[color-mix(in_srgb,var(--dashboard-accent)_35%,var(--dashboard-border)_65%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_62%,transparent)_0%,transparent_100%)]"
-                        : "border-b border-(--dashboard-border)"
-                    } last:border-b-0`}
-                  >
-                    <div className="grid gap-1.5 min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                        <span className="h-3.5 w-3.5 rounded-full bg-[linear-gradient(135deg,var(--primary),var(--secondary))]" />
-                        <strong className="truncate text-[15px] text-(--dashboard-text)" title={repositoryLabel}>
-                          {repositoryLabel}
-                        </strong>
-                        <a
-                          href={repositoryUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[12px] text-(--dashboard-muted)"
-                        >
-                          Open
-                          <ArrowUpRight size={12} />
-                        </a>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex min-h-6 items-center gap-1.75 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2 text-[12px] text-(--dashboard-text)">
-                          <GitBranch size={12} />
-                          {repository.defaultBranch || "No default branch"}
-                        </span>
-                        <span className="text-[12px] text-(--dashboard-muted)">
-                          {repository.privateRepo ? "Private repository" : "Public repository"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSelectRepository(repository)}
-                      className={`inline-flex min-h-7.5 items-center justify-center gap-2 rounded-3 px-3 text-[12px] font-bold ${
-                        isSelected
-                          ? "bg-[linear-gradient(135deg,color-mix(in_srgb,var(--secondary)_90%,white_10%),var(--secondary))] text-[#fff7ed] shadow-[0_10px_20px_rgb(255_106_24_/_0.16)]"
-                          : "bg-[linear-gradient(135deg,var(--primary),var(--secondary))] text-[#fff7ed] shadow-[0_10px_20px_rgb(255_106_24_/_0.16)]"
-                      }`}
-                    >
-                      {isSelected ? "Imported" : "Import"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {canLoadMore ? (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setVisibleLimit((current) => current + 8)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[14px] font-semibold text-(--dashboard-text)"
-              >
-                Load 8 more
-              </button>
-            </div>
-          ) : null}
         </div>
-      </section>
+
+        <div className="grid gap-3 w-full">
+          <MicroserviceRepositoryToolbar
+            importMode={importMode}
+            provider={provider}
+            providerMenuOpen={providerMenuOpen}
+            hoveredProviderOption={hoveredProviderOption}
+            providerMenuRef={providerMenuRef}
+            searchValue={searchValue}
+            selectedCount={selectedRepositories.length}
+            statusMessage={statusMessage}
+            onHoverProviderOption={setHoveredProviderOption}
+            onProviderChange={(nextProvider) => {
+              setProviderMenuOpen(false);
+              setHoveredProviderOption(null);
+              handleProviderChange(nextProvider);
+            }}
+            onSearchChange={(nextValue) => {
+              setSearchValue(nextValue);
+              startTransition(() => {
+                setVisibleLimit(initialRepositoryLimit);
+              });
+            }}
+            onToggleProviderMenu={() => setProviderMenuOpen((current) => !current)}
+          />
+
+          <MicroserviceRepositoryBrowser
+            activeState={activeState}
+            canLoadMoreRepositories={canLoadMoreRepositories}
+            deferredSearchValue={deferredSearchValue}
+            importMode={importMode}
+            isLoadingMoreRepositories={isLoadingMoreRepositories}
+            loadMoreSummary={loadMoreSummary}
+            provider={provider}
+            selectedRepositoryKeys={selectedRepositoryKeys}
+            onConnectProvider={handleConnectProvider}
+            onLoadMore={() => {
+              setIsLoadingMoreRepositories(true);
+              startTransition(() => {
+                setVisibleLimit((current) => current + repositoryLimitStep);
+              });
+            }}
+            onRepositoryAction={handleRepositoryAction}
+          />
+
+          <MicroserviceRepositorySelectionSummary
+            canContinue={canContinue}
+            importMode={importMode}
+            selectedRepositories={selectedRepositories}
+            onClearSelection={handleClearSelection}
+            onContinue={handleContinue}
+            onRemoveRepository={handleRemoveRepository}
+          />
+        </div>
+      </article>
     </section>
   );
 }

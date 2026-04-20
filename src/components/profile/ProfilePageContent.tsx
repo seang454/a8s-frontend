@@ -1,12 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Activity, BadgeCheck, Building2, Globe2, Languages, Mail, MapPin, RotateCcw, Save, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import {
+  Activity,
+  BadgeCheck,
+  Building2,
+  Globe2,
+  Languages,
+  Mail,
+  MapPin,
+  RotateCcw,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useLocale } from "@/hooks/useLocale";
 import { signInWithKeycloak, signOutCompletely } from "@/lib/auth-client";
+import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import {
   beginCurrentProfileProviderLink,
   deactivateCurrentProfileAccount,
@@ -24,6 +47,7 @@ import {
   setProfilePersonalField,
   uploadProfileAvatar,
 } from "@/store/slices/profile-slice";
+import { borderRadius } from "@/styles/border";
 import type { AppLocale } from "@/types/i18n";
 import type {
   ProfileLocaleState as LocaleFormState,
@@ -54,16 +78,18 @@ const dashboardInsetBackground =
 
 const dashboardGlassCardStyle: CSSProperties = {
   border: "1px solid var(--dashboard-border)",
-  borderRadius: 18,
+  borderRadius: borderRadius.lg,
   background: dashboardGlassBackground,
-  boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+  boxShadow:
+    "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
 };
 
 const dashboardSecondaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
-  borderRadius: 18,
-  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
+  borderRadius: borderRadius.lg,
+  border:
+    "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
   background: "var(--dashboard-panel)",
   color: "var(--dashboard-text)",
   display: "inline-flex",
@@ -78,7 +104,7 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
   border: "1px solid transparent",
-  borderRadius: 18,
+  borderRadius: borderRadius.lg,
   backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
   color: "#fff7ed",
   display: "inline-flex",
@@ -93,9 +119,10 @@ const dashboardPrimaryButtonStyle: CSSProperties = {
 const dashboardPillStyle: CSSProperties = {
   minHeight: 38,
   padding: "0 16px",
-  borderRadius: 18,
+  borderRadius: borderRadius.lg,
   border: "1px solid var(--dashboard-border)",
-  background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+  background:
+    "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
   color: "var(--dashboard-muted-strong)",
   display: "inline-flex",
   alignItems: "center",
@@ -110,7 +137,7 @@ const baseInputStyle: CSSProperties = {
   minHeight: 48,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 18,
+  borderRadius: borderRadius.lg,
   border: "1px solid var(--dashboard-border)",
   background: dashboardInsetBackground,
   color: "var(--dashboard-text)",
@@ -131,7 +158,10 @@ function getInitials(name: string) {
   );
 }
 
-function joinNonEmpty(values: Array<string | null | undefined>, separator: string) {
+function joinNonEmpty(
+  values: Array<string | null | undefined>,
+  separator: string,
+) {
   return values
     .map((value) => value?.trim() ?? "")
     .filter(Boolean)
@@ -144,6 +174,10 @@ function shortenValue(value: string, start = 8, end = 6) {
   }
 
   return `${value.slice(0, start)}...${value.slice(-end)}`;
+}
+
+function renderLocalizedNode(value: ReactNode) {
+  return typeof value === "string" ? <LocalizedText text={value} /> : value;
 }
 
 function toLocaleValue(language: LocaleFormState["language"]): AppLocale {
@@ -167,20 +201,22 @@ function formatMemberSince(createdAt: string | null) {
 }
 
 function buildConnectedAccounts(linkedProviders: ProfileProvider[]) {
-  return ([
-    {
-      id: "github",
-      label: "GitHub",
-      subtitle: "Repository access and deployment sync",
-      connected: linkedProviders.includes("github"),
-    },
-    {
-      id: "gitlab",
-      label: "GitLab",
-      subtitle: "Mirror pipelines and fallback repository sync",
-      connected: linkedProviders.includes("gitlab"),
-    },
-  ] as const).map((account) => ({
+  return (
+    [
+      {
+        id: "github",
+        label: "GitHub",
+        subtitle: "Repository access and deployment sync",
+        connected: linkedProviders.includes("github"),
+      },
+      {
+        id: "gitlab",
+        label: "GitLab",
+        subtitle: "Mirror pipelines and fallback repository sync",
+        connected: linkedProviders.includes("gitlab"),
+      },
+    ] as const
+  ).map((account) => ({
     ...account,
     helper: account.connected
       ? "Connected for repository access in the current workspace flow."
@@ -201,7 +237,8 @@ function Avatar({
   const borderRadius = Math.max(22, Math.round(size * 0.3));
 
   return (
-    <div className="overflow-hidden grid"
+    <div
+      className="overflow-hidden grid"
       style={{
         width: size,
         height: size,
@@ -218,45 +255,46 @@ function Avatar({
       }}
     >
       {image ? null : (
-        <span className="type-body-strong weight-extrabold"
+        <span
+          className="type-body-strong weight-extrabold"
           style={{
             fontSize: Math.max(24, Math.round(size * 0.26)),
             letterSpacing: "0.08em",
           }}
         >
-          {getInitials(name)}
+          <LocalizedText text={getInitials(name)} />
         </span>
       )}
     </div>
   );
 }
 
-function ProfileReadinessRing({
-  value,
-}: {
-  value: number;
-}) {
+function ProfileReadinessRing({ value }: { value: number }) {
   const clampedValue = Math.max(0, Math.min(100, value));
   const ringBackground = `conic-gradient(from 210deg, var(--primary) 0deg, var(--secondary) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) ${clampedValue * 3.6}deg, color-mix(in srgb, var(--dashboard-border) 88%, transparent) 360deg)`;
 
   return (
-    <div className="relative w-31.5 h-31.5 rounded-full grid"
+    <div
+      className="relative w-31.5 h-31.5 rounded-full grid"
       style={{
         background: ringBackground,
         placeItems: "center",
         boxShadow: "0 5px 14px rgb(255 106 24 / 0.12)",
       }}
     >
-      <div className="w-24 h-24 rounded-full grid text-center"
+      <div
+        className="w-24 h-24 rounded-full grid text-center"
         style={{
           placeItems: "center",
-          border: "1px solid color-mix(in srgb, var(--dashboard-border) 84%, white 16%)",
+          border:
+            "1px solid color-mix(in srgb, var(--dashboard-border) 84%, white 16%)",
           background:
             "radial-gradient(circle at top, color-mix(in srgb, var(--dashboard-panel-soft) 96%, white 4%) 0%, var(--dashboard-panel) 100%)",
         }}
       >
         <div className="grid gap-0.5">
-          <span className="type-body-strong"
+          <span
+            className="type-body-strong"
             style={{
               color: "var(--dashboard-text)",
               fontSize: 24,
@@ -265,13 +303,14 @@ function ProfileReadinessRing({
           >
             {clampedValue}%
           </span>
-          <span className="type-caption uppercase"
+          <span
+            className="type-caption uppercase"
             style={{
               color: "var(--dashboard-muted)",
               letterSpacing: "0.08em",
             }}
           >
-            Ready
+            {renderLocalizedNode("Ready")}
           </span>
         </div>
       </div>
@@ -285,7 +324,7 @@ function SoftPill({
   tone = "default",
 }: {
   icon: LucideIcon;
-  label: string;
+  label: ReactNode;
   tone?: "default" | "accent" | "success";
 }) {
   const palette =
@@ -293,25 +332,29 @@ function SoftPill({
       ? {
           text: "#76d48a",
           background: "color-mix(in srgb, #76d48a 14%, transparent)",
-          border: "color-mix(in srgb, #76d48a 28%, var(--dashboard-border) 72%)",
+          border:
+            "color-mix(in srgb, #76d48a 28%, var(--dashboard-border) 72%)",
         }
       : tone === "accent"
         ? {
             text: "var(--dashboard-accent)",
             background: "var(--dashboard-accent-soft)",
-            border: "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
+            border:
+              "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
           }
         : {
             text: "var(--dashboard-muted-strong)",
-            background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+            background:
+              "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
             border: "var(--dashboard-border)",
           };
 
   return (
-    <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
+    <span
+      className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
       style={{
         padding: "0 12px",
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: palette.text,
@@ -320,41 +363,38 @@ function SoftPill({
       }}
     >
       <Icon size={14} />
-      {label}
+      {renderLocalizedNode(label)}
     </span>
   );
 }
 
-function StatTile({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function StatTile({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="grid gap-1.5 p-4"
+    <div
+      className="grid gap-1.5 p-4"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
       }}
     >
-      <span className="type-caption uppercase"
+      <span
+        className="type-caption uppercase"
         style={{
           color: "var(--dashboard-muted)",
           letterSpacing: "0.08em",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
-      <span className="type-body-strong"
+      <span
+        className="type-body-strong"
         style={{
           color: "var(--dashboard-text)",
           fontSize: 22,
         }}
       >
-        {value}
+        {renderLocalizedNode(value)}
       </span>
     </div>
   );
@@ -363,14 +403,15 @@ function StatTile({
 function LoadingBlock({
   width = "100%",
   height = 14,
-  radius = 999,
+  radius = borderRadius.pill,
 }: {
   width?: CSSProperties["width"];
   height?: number;
-  radius?: number;
+  radius?: CSSProperties["borderRadius"];
 }) {
   return (
-    <span className="block"
+    <span
+      className="block"
       aria-hidden="true"
       style={{
         width,
@@ -395,18 +436,19 @@ function SectionCard({
 }: {
   id: string;
   icon: LucideIcon;
-  eyebrow: string;
-  title: string;
-  description: string;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  description: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   tone?: "default" | "warning";
 }) {
   return (
-    <section className="grid gap-4.5"
+    <section
+      className="grid gap-4.5"
       id={id}
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         padding: "clamp(20px, 3vw, 26px)",
         border:
           tone === "warning"
@@ -420,19 +462,21 @@ function SectionCard({
         scrollMarginTop: 96,
       }}
     >
-      <div className="flex items-start justify-between gap-4 flex-wrap"
-      >
+      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="grid gap-2 min-w-0">
-          <div className="inline-flex items-center gap-2.5"
+          <div
+            className="inline-flex items-center gap-2.5"
             style={{
               color: tone === "warning" ? "#ff9d74" : "var(--dashboard-accent)",
             }}
           >
-            <span className="w-8.5 h-8.5 grid"
+            <span
+              className="w-8.5 h-8.5 grid"
               style={{
                 placeItems: "center",
-                borderRadius: 18,
-                border: "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
+                borderRadius: borderRadius.lg,
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
                 background:
                   tone === "warning"
                     ? "color-mix(in srgb, #ff7a2f 16%, transparent)"
@@ -441,30 +485,33 @@ function SectionCard({
             >
               <Icon size={16} />
             </span>
-            <span className="type-caption uppercase"
+            <span
+              className="type-caption uppercase"
               style={{
                 color: "var(--dashboard-muted)",
                 letterSpacing: "0.08em",
               }}
             >
-              {eyebrow}
+              {renderLocalizedNode(eyebrow)}
             </span>
           </div>
           <div className="grid gap-1.5">
-            <h2 className="type-body-strong m-0"
+            <h2
+              className="type-body-strong m-0"
               style={{
                 color: "var(--dashboard-text)",
                 fontSize: 20,
               }}
             >
-              {title}
+              {renderLocalizedNode(title)}
             </h2>
-            <p className="type-body-sm m-0 max-w-160"
+            <p
+              className="type-body-sm m-0 max-w-160"
               style={{
                 color: "var(--dashboard-muted)",
               }}
             >
-              {description}
+              {renderLocalizedNode(description)}
             </p>
           </div>
         </div>
@@ -481,32 +528,35 @@ function Field({
   full = false,
   children,
 }: {
-  label: string;
-  helper?: string;
+  label: ReactNode;
+  helper?: ReactNode;
   full?: boolean;
   children: ReactNode;
 }) {
   return (
-    <label className="grid gap-2"
+    <label
+      className="grid gap-2"
       style={{
         gridColumn: full ? "1 / -1" : undefined,
       }}
     >
-      <span className="type-caption"
+      <span
+        className="type-caption"
         style={{
           color: "var(--dashboard-muted)",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
       {children}
       {helper ? (
-        <span className="type-caption"
+        <span
+          className="type-caption"
           style={{
             color: "var(--dashboard-muted)",
           }}
         >
-          {helper}
+          {renderLocalizedNode(helper)}
         </span>
       ) : null}
     </label>
@@ -545,7 +595,8 @@ function TextAreaInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <textarea className="min-h-31 p-3.5 resize-y"
+    <textarea
+      className="min-h-31 p-3.5 resize-y"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       rows={4}
@@ -594,8 +645,7 @@ function SectionButtons({
   const disabled = saving || !dirty;
 
   return (
-    <div className="flex items-center gap-2.5 flex-wrap"
-    >
+    <div className="flex items-center gap-2.5 flex-wrap">
       <button
         type="button"
         onClick={onDiscard}
@@ -609,7 +659,7 @@ function SectionButtons({
       >
         <span className="inline-flex items-center gap-2">
           <RotateCcw size={15} />
-          Discard
+          {renderLocalizedNode("Discard")}
         </span>
       </button>
       <button
@@ -627,44 +677,41 @@ function SectionButtons({
       >
         <span className="inline-flex items-center gap-2">
           <Save size={15} />
-          {saving ? "Saving..." : "Save changes"}
+          {renderLocalizedNode(saving ? "Saving..." : "Save changes")}
         </span>
       </button>
     </div>
   );
 }
 
-function OverviewRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function OverviewRow({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3"
+    <div
+      className="flex items-center justify-between gap-3"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         padding: "12px 14px",
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
       }}
     >
-      <span className="type-caption"
+      <span
+        className="type-caption"
         style={{
           color: "var(--dashboard-muted)",
         }}
       >
-        {label}
+        {renderLocalizedNode(label)}
       </span>
-      <span className="type-body-sm text-right max-w-47.5 overflow-hidden"
+      <span
+        className="type-body-sm text-right max-w-47.5 overflow-hidden"
         style={{
           color: "var(--dashboard-text)",
           whiteSpace: "nowrap",
           textOverflow: "ellipsis",
         }}
       >
-        {value}
+        {renderLocalizedNode(value)}
       </span>
     </div>
   );
@@ -674,40 +721,45 @@ function ActivityRow({
   title,
   description,
 }: {
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
 }) {
   return (
-    <div className="grid gap-3 items-start"
+    <div
+      className="grid gap-3 items-start"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         padding: "14px 16px",
         border: "1px solid var(--dashboard-border)",
         background: dashboardInsetBackground,
         gridTemplateColumns: "auto minmax(0, 1fr)",
       }}
     >
-      <span className="w-2.5 h-2.5 rounded-full mt-1.5"
+      <span
+        className="w-2.5 h-2.5 rounded-full mt-1.5"
         style={{
           background: "var(--dashboard-accent)",
-          boxShadow: "0 0 0 3px color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
+          boxShadow:
+            "0 0 0 3px color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
         }}
       />
       <div className="grid gap-1">
-        <p className="type-body-strong m-0"
+        <p
+          className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
             fontSize: 14,
           }}
         >
-          {title}
+          {renderLocalizedNode(title)}
         </p>
-        <p className="type-body-sm m-0"
+        <p
+          className="type-body-sm m-0"
           style={{
             color: "var(--dashboard-muted)",
           }}
         >
-          {description}
+          {renderLocalizedNode(description)}
         </p>
       </div>
     </div>
@@ -726,43 +778,50 @@ function ConnectedAccountRow({
   onAction: (provider: ProfileProvider) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 flex-wrap"
+    <div
+      className="flex items-center justify-between gap-4 flex-wrap"
       style={{
-        borderRadius: 18,
+        borderRadius: borderRadius.lg,
         padding: "16px 18px",
         border: account.connected
           ? "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)"
           : "1px solid var(--dashboard-border)",
-        background:
-          account.connected
-            ? dashboardInsetBackground
-            : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
-        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+        background: account.connected
+          ? dashboardInsetBackground
+          : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
+        boxShadow:
+          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
       }}
     >
-      <div className="flex items-center gap-3.5 min-w-0"
-      >
-        <span className="w-10.5 h-10.5 grid"
+      <div className="flex items-center gap-3.5 min-w-0">
+        <span
+          className="w-10.5 h-10.5 grid"
           style={{
             placeItems: "center",
-            borderRadius: 18,
+            borderRadius: borderRadius.lg,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
-            color: account.connected ? "var(--dashboard-accent)" : "var(--dashboard-muted-strong)",
+            color: account.connected
+              ? "var(--dashboard-accent)"
+              : "var(--dashboard-muted-strong)",
             flexShrink: 0,
           }}
         >
-          {account.id === "github" ? <BadgeCheck size={18} /> : <Globe2 size={18} />}
+          {account.id === "github" ? (
+            <BadgeCheck size={18} />
+          ) : (
+            <Globe2 size={18} />
+          )}
         </span>
         <div className="grid gap-1 min-w-0">
-          <div className="inline-flex items-center gap-2.5 flex-wrap"
-          >
-            <span className="type-body-strong"
+          <div className="inline-flex items-center gap-2.5 flex-wrap">
+            <span
+              className="type-body-strong"
               style={{
                 color: "var(--dashboard-text)",
               }}
             >
-              {account.label}
+              {renderLocalizedNode(account.label)}
             </span>
             <SoftPill
               icon={account.connected ? BadgeCheck : Sparkles}
@@ -770,19 +829,21 @@ function ConnectedAccountRow({
               tone={account.connected ? "success" : "default"}
             />
           </div>
-          <span className="type-body-sm"
+          <span
+            className="type-body-sm"
             style={{
               color: "var(--dashboard-muted-strong)",
             }}
           >
-            {account.subtitle}
+            {renderLocalizedNode(account.subtitle)}
           </span>
-          <span className="type-caption"
+          <span
+            className="type-caption"
             style={{
               color: "var(--dashboard-muted)",
             }}
           >
-            {account.helper}
+            {renderLocalizedNode(account.helper)}
           </span>
         </div>
       </div>
@@ -792,16 +853,20 @@ function ConnectedAccountRow({
         onClick={() => onAction(account.id)}
         disabled={busy || disabled}
         style={{
-          ...(account.connected ? dashboardSecondaryButtonStyle : dashboardPrimaryButtonStyle),
+          ...(account.connected
+            ? dashboardSecondaryButtonStyle
+            : dashboardPrimaryButtonStyle),
           opacity: busy || disabled ? 0.7 : 1,
           cursor: busy || disabled ? "wait" : "pointer",
         }}
       >
-        {busy
-          ? account.connected
-            ? "Disconnecting..."
-            : "Connecting..."
-          : account.actionLabel}
+        {renderLocalizedNode(
+          busy
+            ? account.connected
+              ? "Disconnecting..."
+              : "Connecting..."
+            : account.actionLabel,
+        )}
       </button>
     </div>
   );
@@ -809,7 +874,7 @@ function ConnectedAccountRow({
 
 export function ProfilePageContent() {
   const dispatch = useAppDispatch();
-  const { setLocale } = useLocale();
+  const { locale, setLocale } = useLocale();
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const localeOptions = [
     { label: "Asia/Phnom Penh (UTC+7)", value: "Asia/Phnom Penh" },
@@ -847,29 +912,47 @@ export function ProfilePageContent() {
     deletingAvatar,
   } = useAppSelector(selectProfileState);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
-  const [activeProviderAction, setActiveProviderAction] = useState<ProfileProvider | null>(null);
+  const [activeProviderAction, setActiveProviderAction] =
+    useState<ProfileProvider | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleteDialogError, setDeleteDialogError] = useState<string | null>(null);
+  const [deleteDialogError, setDeleteDialogError] = useState<string | null>(
+    null,
+  );
+  const sidebarCopy = getSidebarCopy(locale);
 
   const hasResolvedBackendProfile =
-    userId.trim().length > 0
-    || personal.displayName.trim().length > 0
-    || personal.email.trim().length > 0
-    || createdAt !== null
-    || linkedProviders.length > 0;
-  const showInitialLoadingState = (!hasLoadedProfile || loadingProfile) && !hasResolvedBackendProfile;
-  const personalDirty = JSON.stringify(personal) !== JSON.stringify(savedPersonal);
-  const localeDirty = JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
+    userId.trim().length > 0 ||
+    personal.displayName.trim().length > 0 ||
+    personal.email.trim().length > 0 ||
+    createdAt !== null ||
+    linkedProviders.length > 0;
+  const showInitialLoadingState =
+    (!hasLoadedProfile || loadingProfile) && !hasResolvedBackendProfile;
+  const personalDirty =
+    JSON.stringify(personal) !== JSON.stringify(savedPersonal);
+  const localeDirty =
+    JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
   const accounts = buildConnectedAccounts(linkedProviders);
   const connectedCount = accounts.filter((account) => account.connected).length;
+  const displayProfileName =
+    personal.displayName.trim() ||
+    joinNonEmpty([personal.firstName, personal.lastName], " ") ||
+    sidebarCopy.common.a8sUser;
+  const displayProfileEmail =
+    personal.email.trim() || sidebarCopy.common.signedInUser;
   const profileStrength = Math.round(
-    (Object.values(personal).filter((value) => value.trim().length > 0).length / Object.keys(personal).length) * 100,
+    (Object.values(personal).filter((value) => value.trim().length > 0).length /
+      Object.keys(personal).length) *
+      100,
   );
   const memberSince = formatMemberSince(createdAt);
-  const profileHeadline = personal.bio.trim()
-    || "Add a short bio so this profile reads clearly across workspace flows.";
-  const locationLabel = joinNonEmpty([localeForm.city, localeForm.country], ", ") || "Location not set";
+  const profileHeadline =
+    personal.bio.trim() ||
+    "Add a short bio so this profile reads clearly across workspace flows.";
+  const locationLabel =
+    joinNonEmpty([localeForm.city, localeForm.country], ", ") ||
+    "Location not set";
   const localeCode = localeForm.language === "Khmer" ? "KH" : "EN";
   const providerSummary =
     connectedCount === 0
@@ -911,15 +994,26 @@ export function ProfilePageContent() {
   const identityTags = [
     { icon: UserRound, label: personal.displayName },
     personal.email ? { icon: Mail, label: personal.email } : null,
-    personal.department ? { icon: Building2, label: personal.department } : null,
+    personal.department
+      ? { icon: Building2, label: personal.department }
+      : null,
     { icon: Languages, label: localeForm.language, tone: "accent" as const },
-    locationLabel !== "Location not set" ? { icon: MapPin, label: locationLabel } : null,
-  ].filter(Boolean) as Array<{ icon: LucideIcon; label: string; tone?: "default" | "accent" | "success" }>;
+    locationLabel !== "Location not set"
+      ? { icon: MapPin, label: locationLabel }
+      : null,
+  ].filter(Boolean) as Array<{
+    icon: LucideIcon;
+    label: string;
+    tone?: "default" | "accent" | "success";
+  }>;
 
   const requestedProfileLoadRef = useRef(false);
 
   useEffect(() => {
-    if ((hasLoadedProfile && !loadedFromCache && !requiresReauth) || requestedProfileLoadRef.current) {
+    if (
+      (hasLoadedProfile && !loadedFromCache && !requiresReauth) ||
+      requestedProfileLoadRef.current
+    ) {
       return;
     }
 
@@ -951,7 +1045,13 @@ export function ProfilePageContent() {
     return () => {
       active = false;
     };
-  }, [cacheUserId, dispatch, hasLoadedProfile, loadedFromCache, requiresReauth]);
+  }, [
+    cacheUserId,
+    dispatch,
+    hasLoadedProfile,
+    loadedFromCache,
+    requiresReauth,
+  ]);
 
   useEffect(() => {
     if (!feedback) {
@@ -968,7 +1068,10 @@ export function ProfilePageContent() {
     };
   }, [feedback]);
 
-  function updatePersonal<K extends keyof PersonalFormState>(key: K, value: PersonalFormState[K]) {
+  function updatePersonal<K extends keyof PersonalFormState>(
+    key: K,
+    value: PersonalFormState[K],
+  ) {
     dispatch(
       setProfilePersonalField({
         key,
@@ -977,7 +1080,10 @@ export function ProfilePageContent() {
     );
   }
 
-  function updateLocale<K extends keyof LocaleFormState>(key: K, value: LocaleFormState[K]) {
+  function updateLocale<K extends keyof LocaleFormState>(
+    key: K,
+    value: LocaleFormState[K],
+  ) {
     dispatch(
       setProfileLocaleField({
         key,
@@ -1109,7 +1215,9 @@ export function ProfilePageContent() {
     if (!refreshedProfile.ok) {
       setFeedback({
         tone: "error",
-        text: refreshedProfile.message || `Disconnected ${currentAccount.label}, but failed to refresh the profile state.`,
+        text:
+          refreshedProfile.message ||
+          `Disconnected ${currentAccount.label}, but failed to refresh the profile state.`,
       });
       setActiveProviderAction(null);
       return;
@@ -1150,7 +1258,9 @@ export function ProfilePageContent() {
     if (!result.ok) {
       if (result.status === 401) {
         setDeletingAccount(false);
-        setDeleteDialogError("Your profile session expired. Sign in again to finish deactivating this account.");
+        setDeleteDialogError(
+          "Your profile session expired. Sign in again to finish deactivating this account.",
+        );
         setFeedback({
           tone: "error",
           text: "Your profile session expired. Redirecting to sign in again.",
@@ -1159,7 +1269,8 @@ export function ProfilePageContent() {
         return;
       }
 
-      const errorMessage = result.message || "Failed to deactivate the current account.";
+      const errorMessage =
+        result.message || "Failed to deactivate the current account.";
       setDeleteDialogError(errorMessage);
       setFeedback({
         tone: "error",
@@ -1174,15 +1285,17 @@ export function ProfilePageContent() {
   }
 
   return (
-    <section className="grid"
+    <section
+      className="grid"
       style={{
         gap: "clamp(18px, 2.6vw, 24px)",
       }}
     >
       {feedback ? (
-        <div className="type-body-sm"
+        <div
+          className="type-body-sm"
           style={{
-            borderRadius: 18,
+            borderRadius: borderRadius.lg,
             padding: "14px 16px",
             border:
               feedback.tone === "error"
@@ -1192,46 +1305,51 @@ export function ProfilePageContent() {
               feedback.tone === "error"
                 ? "color-mix(in srgb, #ff7a2f 12%, transparent)"
                 : "color-mix(in srgb, #76d48a 12%, transparent)",
-            color:
-              feedback.tone === "error"
-                ? "#ffb28d"
-                : "#93ddb0",
+            color: feedback.tone === "error" ? "#ffb28d" : "#93ddb0",
           }}
         >
-          {feedback.text}
+          <LocalizedText text={feedback.text} />
         </div>
       ) : null}
 
-      <article className="grid gap-4.5"
+      <article
+        className="grid gap-4.5"
         style={{
           padding: "clamp(20px, 2.8vw, 24px)",
           ...dashboardGlassCardStyle,
         }}
       >
         {showInitialLoadingState ? (
-          <div className="grid gap-4.5"
-          >
-            <div className="grid gap-5 items-center"
+          <div className="grid gap-4.5">
+            <div
+              className="grid gap-5 items-center"
               style={{
                 gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
               }}
             >
               <div className="grid gap-4 min-w-0">
-                <div className="flex items-center gap-4 flex-wrap"
-                >
-                  <div className="w-22 h-22"
+                <div className="flex items-center gap-4 flex-wrap">
+                  <div
+                    className="w-22 h-22"
                     style={{
-                      borderRadius: 18,
+                      borderRadius: borderRadius.lg,
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
                     }}
                   />
 
-                  <div className="grid gap-2.5 min-w-0" style={{
-                    flex: "1 1 280px",
-                  }}>
+                  <div
+                    className="grid gap-2.5 min-w-0"
+                    style={{
+                      flex: "1 1 280px",
+                    }}
+                  >
                     <LoadingBlock width={110} height={12} />
-                    <LoadingBlock width="min(280px, 72%)" height={30} radius={12} />
+                    <LoadingBlock
+                      width="min(280px, 72%)"
+                      height={30}
+                      radius={12}
+                    />
                     <LoadingBlock width="100%" height={14} />
                     <LoadingBlock width="82%" height={14} />
                     <LoadingBlock width="58%" height={13} />
@@ -1246,17 +1364,20 @@ export function ProfilePageContent() {
               </div>
 
               <div className="grid gap-3">
-                <div className="flex items-center justify-between gap-3.5 flex-wrap"
-                >
-                  <div className="grid gap-2" style={{
-                    flex: "1 1 180px",
-                  }}>
+                <div className="flex items-center justify-between gap-3.5 flex-wrap">
+                  <div
+                    className="grid gap-2"
+                    style={{
+                      flex: "1 1 180px",
+                    }}
+                  >
                     <LoadingBlock width={84} height={12} />
                     <LoadingBlock width={170} height={24} radius={12} />
                     <LoadingBlock width="100%" height={14} />
                     <LoadingBlock width="76%" height={14} />
                   </div>
-                  <div className="w-31.5 h-31.5 rounded-full"
+                  <div
+                    className="w-31.5 h-31.5 rounded-full"
                     style={{
                       border: "1px solid var(--dashboard-border)",
                       background: dashboardInsetBackground,
@@ -1271,9 +1392,9 @@ export function ProfilePageContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2.5 flex-wrap"
-            >
-              <p className="type-body-sm m-0"
+            <div className="flex items-center justify-between gap-2.5 flex-wrap">
+              <p
+                className="type-body-sm m-0"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
@@ -1284,18 +1405,18 @@ export function ProfilePageContent() {
           </div>
         ) : (
           <>
-            <div className="grid gap-5 items-center"
+            <div
+              className="grid gap-5 items-center"
               style={{
                 gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
               }}
             >
               <div className="grid gap-4 min-w-0">
-                <div className="flex items-center gap-4 flex-wrap"
-                >
-                  <div className="grid gap-3 justify-items-center"
-                  >
-                    <Avatar name={personal.displayName || "Profile"} image={image} size={88} />
-                    <input className="hidden"
+                <div className="flex items-center gap-4 flex-wrap">
+                  <div className="grid gap-3 justify-items-center">
+                    <Avatar name={displayProfileName} image={image} size={88} />
+                    <input
+                      className="hidden"
                       ref={avatarInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -1309,15 +1430,17 @@ export function ProfilePageContent() {
 
                   <div className="grid gap-2.5 min-w-0 max-w-140">
                     <div className="grid gap-1.5">
-                      <span className="type-caption uppercase"
+                      <span
+                        className="type-caption uppercase"
                         style={{
                           color: "var(--dashboard-muted)",
                           letterSpacing: "0.08em",
                         }}
                       >
-                        Profile overview
+                        <LocalizedText text="Profile overview" />
                       </span>
-                      <h2 className="type-body-strong m-0"
+                      <h2
+                        className="type-body-strong m-0"
                         style={{
                           color: "var(--dashboard-text)",
                           fontSize: "clamp(28px, 3.8vw, 34px)",
@@ -1325,68 +1448,93 @@ export function ProfilePageContent() {
                           letterSpacing: "-0.03em",
                         }}
                       >
-                        {personal.displayName || "Profile not set"}
+                        <LocalizedText text={displayProfileName} />
                       </h2>
-                      <p className="type-body-sm m-0 max-w-140"
+                      <p
+                        className="type-body-sm m-0 max-w-140"
                         style={{
                           color: "var(--dashboard-muted-strong)",
                         }}
                       >
-                        {profileHeadline}
+                        <LocalizedText text={profileHeadline} />
                       </p>
                     </div>
 
                     <div className="grid gap-1">
-                      <p className="type-body-sm m-0"
+                      <p
+                        className="type-body-sm m-0"
                         style={{
                           color: "var(--dashboard-text)",
                         }}
                       >
-                        {personal.email || "No email saved yet"}
+                        <LocalizedText text={displayProfileEmail} />
                       </p>
-                      <p className="type-body-sm m-0"
+                      <p
+                        className="type-body-sm m-0"
                         style={{
                           color: "var(--dashboard-muted)",
                         }}
                       >
-                        {locationLabel} · Member since {createdAt ? memberSince : "Not available"}
+                        <LocalizedText
+                          text={`${locationLabel} · Member since ${createdAt ? memberSince : "Not available"}`}
+                        />
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap"
-                >
-                  <button className="min-h-9.5"
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    className="min-h-9.5"
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={uploadingAvatar || deletingAvatar}
                     style={{
                       ...dashboardSecondaryButtonStyle,
                       padding: "0 14px",
-                      cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
+                      cursor:
+                        uploadingAvatar || deletingAvatar
+                          ? "not-allowed"
+                          : "pointer",
                     }}
                   >
-                    {uploadingAvatar ? "Uploading..." : image ? "Replace avatar" : "Upload avatar"}
+                    <LocalizedText
+                      text={
+                        uploadingAvatar
+                          ? "Uploading..."
+                          : image
+                            ? "Replace avatar"
+                            : "Upload avatar"
+                      }
+                    />
                   </button>
                   {image ? (
-                    <button className="min-h-9.5"
+                    <button
+                      className="min-h-9.5"
                       type="button"
                       onClick={() => void handleDeleteAvatar()}
                       disabled={uploadingAvatar || deletingAvatar}
                       style={{
                         ...dashboardSecondaryButtonStyle,
                         padding: "0 14px",
-                        border: "1px solid color-mix(in srgb, #ff7a2f 24%, var(--dashboard-border) 76%)",
-                        background: "color-mix(in srgb, var(--dashboard-panel) 92%, #ff7a2f 8%)",
+                        border:
+                          "1px solid color-mix(in srgb, #ff7a2f 24%, var(--dashboard-border) 76%)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel) 92%, #ff7a2f 8%)",
                         color: "var(--dashboard-text)",
-                        cursor: uploadingAvatar || deletingAvatar ? "not-allowed" : "pointer",
+                        cursor:
+                          uploadingAvatar || deletingAvatar
+                            ? "not-allowed"
+                            : "pointer",
                       }}
                     >
-                      {deletingAvatar ? "Removing..." : "Remove"}
+                      <LocalizedText
+                        text={deletingAvatar ? "Removing..." : "Remove"}
+                      />
                     </button>
                   ) : null}
-                  <span className="min-h-9.5"
+                  <span
+                    className="min-h-9.5"
                     style={{
                       ...dashboardPillStyle,
                       padding: "0 14px",
@@ -1399,82 +1547,87 @@ export function ProfilePageContent() {
                 </div>
               </div>
 
-              <div className="grid gap-3 self-stretch"
-              >
-                <div className="flex items-center justify-between gap-3.5 flex-wrap"
-                >
+              <div className="grid gap-3 self-stretch">
+                <div className="flex items-center justify-between gap-3.5 flex-wrap">
                   <div className="grid gap-1.5 max-w-65">
-                    <span className="type-caption uppercase"
+                    <span
+                      className="type-caption uppercase"
                       style={{
                         color: "var(--dashboard-muted)",
                         letterSpacing: "0.08em",
                       }}
                     >
-                      Readiness
+                      <LocalizedText text="Readiness" />
                     </span>
-                    <h3 className="type-body-strong m-0"
+                    <h3
+                      className="type-body-strong m-0"
                       style={{
                         color: "var(--dashboard-text)",
                         fontSize: 20,
                       }}
                     >
-                      Profile readiness
+                      <LocalizedText text="Profile readiness" />
                     </h3>
-                    <p className="type-body-sm m-0"
+                    <p
+                      className="type-body-sm m-0"
                       style={{
                         color: "var(--dashboard-muted-strong)",
                       }}
                     >
-                      {providerSummary}
+                      <LocalizedText text={providerSummary} />
                     </p>
                   </div>
 
                   <ProfileReadinessRing value={profileStrength} />
                 </div>
 
-                <div className="grid gap-2"
-                >
-                  <div className="h-2.5 rounded-full overflow-hidden"
+                <div className="grid gap-2">
+                  <div
+                    className="h-2.5 rounded-full overflow-hidden"
                     style={{
-                      background: "color-mix(in srgb, var(--dashboard-panel) 84%, var(--dashboard-border) 16%)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel) 84%, var(--dashboard-border) 16%)",
                     }}
                   >
-                    <div className="h-full rounded-full"
+                    <div
+                      className="h-full rounded-full"
                       style={{
                         width: `${profileStrength}%`,
-                        background: "linear-gradient(90deg, var(--primary), var(--secondary))",
+                        background:
+                          "linear-gradient(90deg, var(--primary), var(--secondary))",
                         boxShadow: "0 3px 8px rgb(255 106 24 / 0.14)",
                       }}
                     />
                   </div>
-                  <span className="type-caption"
+                  <span
+                    className="type-caption"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    {connectedCount} connected · {localeForm.language} selected
+                    <LocalizedText
+                      text={`${connectedCount} connected · ${localeForm.language} selected`}
+                    />
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2.5 flex-wrap"
-            >
-              <div className="flex gap-2 flex-wrap"
-              >
+            <div className="flex items-center justify-between gap-2.5 flex-wrap">
+              <div className="flex gap-2 flex-wrap">
                 {loadingProfile ? (
-                  <p className="type-body-sm m-0 self-center"
+                  <p
+                    className="type-body-sm m-0 self-center"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Refreshing saved profile...
+                    <LocalizedText text="Refreshing saved profile..." />
                   </p>
                 ) : null}
               </div>
 
-              <div className="flex gap-2 flex-wrap"
-              >
+              <div className="flex gap-2 flex-wrap">
                 {[
                   ["#profile-personal", "Personal info"],
                   ["#profile-address", "Address & locale"],
@@ -1488,7 +1641,7 @@ export function ProfilePageContent() {
                       ...dashboardPillStyle,
                     }}
                   >
-                    {label}
+                    {renderLocalizedNode(label)}
                   </a>
                 ))}
               </div>
@@ -1498,7 +1651,8 @@ export function ProfilePageContent() {
       </article>
 
       {showInitialLoadingState ? (
-        <div className="grid"
+        <div
+          className="grid"
           style={{
             gap: "clamp(18px, 2.5vw, 24px)",
           }}
@@ -1509,22 +1663,25 @@ export function ProfilePageContent() {
               ...dashboardGlassCardStyle,
             }}
           >
-            <p className="type-body-sm m-0"
+            <p
+              className="type-body-sm m-0"
               style={{
                 color: "var(--dashboard-muted)",
               }}
             >
-              Loading profile forms and connected account state...
+              <LocalizedText text="Loading profile forms and connected account state..." />
             </p>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-start"
+        <div
+          className="flex flex-wrap items-start"
           style={{
             gap: "clamp(18px, 2.5vw, 24px)",
           }}
         >
-          <div className="min-w-0 grid"
+          <div
+            className="min-w-0 grid"
             style={{
               flex: "1 1 760px",
               gap: "clamp(18px, 2.4vw, 22px)",
@@ -1545,9 +1702,11 @@ export function ProfilePageContent() {
                 />
               }
             >
-              <div className="grid gap-4"
+              <div
+                className="grid gap-4"
                 style={{
-                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                 }}
               >
                 <Field label="First name">
@@ -1568,17 +1727,17 @@ export function ProfilePageContent() {
                     onChange={(value) => updatePersonal("displayName", value)}
                   />
                 </Field>
-              <Field
-                label="Email address"
-                helper="Managed by Keycloak for this account."
-                full
-              >
-                <TextInput
-                  value={personal.email}
-                  onChange={() => {}}
-                  disabled
-                />
-              </Field>
+                <Field
+                  label="Email address"
+                  helper="Managed by Keycloak for this account."
+                  full
+                >
+                  <TextInput
+                    value={personal.email}
+                    onChange={() => {}}
+                    disabled
+                  />
+                </Field>
                 <Field label="Job title">
                   <TextInput
                     value={personal.jobTitle}
@@ -1615,9 +1774,11 @@ export function ProfilePageContent() {
                 />
               }
             >
-              <div className="grid gap-4"
+              <div
+                className="grid gap-4"
                 style={{
-                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                 }}
               >
                 <Field label="City">
@@ -1642,7 +1803,12 @@ export function ProfilePageContent() {
                 <Field label="Language">
                   <SelectInput
                     value={localeForm.language}
-                    onChange={(value) => updateLocale("language", value as LocaleFormState["language"])}
+                    onChange={(value) =>
+                      updateLocale(
+                        "language",
+                        value as LocaleFormState["language"],
+                      )
+                    }
                     options={languageOptions}
                   />
                 </Field>
@@ -1684,44 +1850,48 @@ export function ProfilePageContent() {
               description="Deactivate your account now, keep it recoverable for 30 days, and let permanent deletion happen automatically after the grace period."
               tone="warning"
             >
-              <div className="flex items-center justify-between gap-4 flex-wrap"
-              >
+              <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div className="grid gap-1.5 max-w-140">
-                  <p className="type-body-strong m-0"
+                  <p
+                    className="type-body-strong m-0"
                     style={{
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Session and account controls
+                    <LocalizedText text="Session and account controls" />
                   </p>
-                  <p className="type-body-sm m-0"
+                  <p
+                    className="type-body-sm m-0"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Signing out clears this device session. Deactivate account signs you out now and keeps recovery available for the next 30 days.
+                    <LocalizedText text="Signing out clears this device session. Deactivate account signs you out now and keeps recovery available for the next 30 days." />
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 flex-wrap"
-                >
-                  <button className="min-h-10 type-button"
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    className="min-h-10 type-button"
                     type="button"
                     onClick={handleDeleteAccount}
                     disabled={deletingAccount || activeProviderAction !== null}
                     style={{
                       padding: "0 15px",
-                      borderRadius: 18,
-                      border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
-                      color: deletingAccount ? "var(--dashboard-muted)" : "#ffb28d",
+                      color: deletingAccount
+                        ? "var(--dashboard-muted)"
+                        : "#ffb28d",
                       cursor: deletingAccount ? "wait" : "pointer",
                       opacity: deletingAccount ? 0.7 : 1,
                     }}
                   >
                     <span className="inline-flex items-center gap-2">
                       <Trash2 size={15} />
-                      Deactivate account
+                      <LocalizedText text="Deactivate account" />
                     </span>
                   </button>
                   <DashboardSignOutButton compact />
@@ -1730,7 +1900,8 @@ export function ProfilePageContent() {
             </SectionCard>
           </div>
 
-          <aside className="min-w-[min(100%,300px)] grid self-start sticky top-23"
+          <aside
+            className="min-w-[min(100%,300px)] grid self-start sticky top-23"
             style={{
               flex: "0 1 320px",
               gap: "clamp(18px, 2.4vw, 22px)",
@@ -1743,7 +1914,8 @@ export function ProfilePageContent() {
               title="Snapshot"
               description="A quick read on identity, preferences, and workspace readiness."
             >
-              <div className="grid gap-3"
+              <div
+                className="grid gap-3"
                 style={{
                   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                 }}
@@ -1786,8 +1958,7 @@ export function ProfilePageContent() {
               title="Identity tags"
               description="A few small visual anchors instead of a busy badge wall."
             >
-              <div className="flex flex-wrap gap-2.5"
-              >
+              <div className="flex flex-wrap gap-2.5">
                 {identityTags.map((tag) => (
                   <SoftPill
                     key={tag.label}
@@ -1803,7 +1974,8 @@ export function ProfilePageContent() {
       )}
 
       {deleteDialogOpen ? (
-        <div className="fixed inset-0 z-120 grid p-5"
+        <div
+          className="fixed inset-0 z-120 grid p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-delete-dialog-title"
@@ -1813,55 +1985,66 @@ export function ProfilePageContent() {
             backdropFilter: "blur(8px)",
           }}
         >
-          <div className="w-[min(100%,460px)] grid gap-4"
+          <div
+            className="w-[min(100%,460px)] grid gap-4"
             style={{
               padding: "22px 22px 20px",
               ...dashboardGlassCardStyle,
             }}
           >
             <div className="grid gap-2.5">
-              <span className="type-eyebrow"
+              <span
+                className="type-eyebrow"
                 style={{
                   color: "#ffb28d",
                 }}
               >
-                Account Lifecycle
+                <LocalizedText text="Account Lifecycle" />
               </span>
-              <h3 className="type-card-title m-0"
+              <h3
+                className="type-card-title m-0"
                 id="profile-delete-dialog-title"
                 style={{
                   color: "var(--dashboard-text)",
                 }}
               >
-                {requiresReauth ? "Sign in again to deactivate account" : "Deactivate account"}
+                {renderLocalizedNode(
+                  requiresReauth
+                    ? "Sign in again to deactivate account"
+                    : "Deactivate account",
+                )}
               </h3>
-              <p className="type-body-sm m-0"
+              <p
+                className="type-body-sm m-0"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {requiresReauth
-                  ? "Your Keycloak session is no longer active, so we need a fresh sign-in before this deactivation can continue."
-                  : "This signs you out now, keeps the account recoverable for 30 days, and permanently deletes it after the grace period unless you recover it."}
+                {renderLocalizedNode(
+                  requiresReauth
+                    ? "Your Keycloak session is no longer active, so we need a fresh sign-in before this deactivation can continue."
+                    : "This signs you out now, keeps the account recoverable for 30 days, and permanently deletes it after the grace period unless you recover it.",
+                )}
               </p>
             </div>
 
             {deleteDialogError ? (
-              <div className="type-body-sm"
+              <div
+                className="type-body-sm"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: borderRadius.lg,
                   padding: "12px 14px",
-                  border: "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
+                  border:
+                    "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
                   color: "#ffb28d",
                 }}
               >
-                {deleteDialogError}
+                <LocalizedText text={deleteDialogError} />
               </div>
             ) : null}
 
-            <div className="flex justify-end gap-2.5 flex-wrap"
-            >
+            <div className="flex justify-end gap-2.5 flex-wrap">
               <button
                 type="button"
                 onClick={handleDeleteDialogClose}
@@ -1872,7 +2055,7 @@ export function ProfilePageContent() {
                   cursor: deletingAccount ? "wait" : "pointer",
                 }}
               >
-                Cancel
+                <LocalizedText text="Cancel" />
               </button>
               <button
                 type="button"
@@ -1884,11 +2067,13 @@ export function ProfilePageContent() {
                   cursor: deletingAccount ? "wait" : "pointer",
                 }}
               >
-                {requiresReauth
-                  ? "Sign in again"
-                  : deletingAccount
-                    ? "Deactivating..."
-                    : "Deactivate now"}
+                {renderLocalizedNode(
+                  requiresReauth
+                    ? "Sign in again"
+                    : deletingAccount
+                      ? "Deactivating..."
+                      : "Deactivate now",
+                )}
               </button>
             </div>
           </div>
@@ -1897,4 +2082,3 @@ export function ProfilePageContent() {
     </section>
   );
 }
-

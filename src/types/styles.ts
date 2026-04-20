@@ -13,7 +13,9 @@ type ThemeTone =
 type TypographyToken =
   | "display"
   | "title"
+  | "subtitle"
   | "cardTitle"
+  | "cardDescription"
   | "bodyLg"
   | "body"
   | "bodyStrong"

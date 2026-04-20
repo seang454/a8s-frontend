@@ -21,6 +21,7 @@ import {
   normalizeGitProvider,
   type SupportedGitProvider,
 } from "@/lib/git-provider-sync";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 type RouteContext = {
   params: Promise<{
@@ -769,6 +770,11 @@ export async function POST(
   request: Request,
   context: RouteContext,
 ) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const { provider } = await context.params;
 
   if (!isSupportedGitProvider(provider)) {
@@ -793,6 +799,11 @@ export async function DELETE(
   request: Request,
   context: RouteContext,
 ) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const { provider } = await context.params;
 
   if (!isSupportedGitProvider(provider)) {

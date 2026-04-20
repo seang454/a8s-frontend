@@ -17,10 +17,17 @@ import type {
 } from "@/data/deployments/deployment-data";
 import { DeploymentCard } from "@/components/deployments/DeploymentCard";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
+import { borderRadius } from "@/styles/border";
 import { fontWeights } from "@/styles/typography";
 
 type DateRangeFilter = "all" | "24h" | "3d" | "7d" | "30d";
-type OpenFilter = "date" | "project" | "environment" | "branch" | "status" | null;
+type OpenFilter =
+  | "date"
+  | "project"
+  | "environment"
+  | "branch"
+  | "status"
+  | null;
 
 const DATE_RANGE_OPTIONS: Array<{ value: DateRangeFilter; label: string }> = [
   { value: "all", label: "All time" },
@@ -30,10 +37,18 @@ const DATE_RANGE_OPTIONS: Array<{ value: DateRangeFilter; label: string }> = [
   { value: "30d", label: "Last 30 days" },
 ];
 
-const STATUS_OPTIONS: DeploymentStatus[] = ["ready", "building", "queued", "failed"];
+const STATUS_OPTIONS: DeploymentStatus[] = [
+  "ready",
+  "building",
+  "queued",
+  "failed",
+];
 
 function getDateRangeLabel(value: DateRangeFilter) {
-  return DATE_RANGE_OPTIONS.find((option) => option.value === value)?.label || "All time";
+  return (
+    DATE_RANGE_OPTIONS.find((option) => option.value === value)?.label ||
+    "All time"
+  );
 }
 
 function getDateRangeThreshold(value: DateRangeFilter, referenceNow: number) {
@@ -70,13 +85,13 @@ function FilterDropdown({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative"
-    >
-      <button className="min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer"
+    <div className="relative">
+      <button
+        className="min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer"
         type="button"
         onClick={() => onToggle(id)}
         style={{
-          borderRadius: 18,
+          borderRadius: borderRadius.lg,
           padding: "0 13px",
           border: "1px solid var(--dashboard-border)",
           background: isOpen
@@ -85,10 +100,10 @@ function FilterDropdown({
           color: "var(--dashboard-text)",
         }}
       >
-        <span className="inline-flex items-center gap-2.5 min-w-0"
-        >
+        <span className="inline-flex items-center gap-2.5 min-w-0">
           <Icon size={18} />
-          <span className="type-body-sm overflow-hidden"
+          <span
+            className="type-body-sm overflow-hidden"
             style={{
               color: "var(--dashboard-text)",
               whiteSpace: "nowrap",
@@ -98,16 +113,19 @@ function FilterDropdown({
             {value}
           </span>
         </span>
-        <span className="inline-flex items-center gap-2"
+        <span
+          className="inline-flex items-center gap-2"
           style={{
             flexShrink: 0,
           }}
         >
           {badge ? (
-            <span className="min-h-6.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+            <span
+              className="min-h-6.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
               style={{
                 padding: "0 9px",
-                background: "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)",
+                background:
+                  "color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent)",
                 border: "1px solid var(--dashboard-border)",
                 color: "var(--dashboard-muted-strong)",
                 lineHeight: 1,
@@ -121,13 +139,15 @@ function FilterDropdown({
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 z-30 w-[min(320px,100%)] min-w-full p-2.5 rounded-4"
+        <div
+          className="absolute left-0 z-30 w-[min(320px,100%)] min-w-full p-2.5 rounded-4"
           style={{
             top: "calc(100% + 8px)",
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-            boxShadow: "0 6px 16px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
+            boxShadow:
+              "0 6px 16px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
           }}
         >
           {children}
@@ -139,7 +159,8 @@ function FilterDropdown({
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
+    <span
+      className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
       style={{
         padding: "0 10px",
         border: "1px solid var(--dashboard-border)",
@@ -148,7 +169,8 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
         lineHeight: 1,
       }}
     >
-      <strong className="weight-bold"
+      <strong
+        className="weight-bold"
         style={{
           color: "var(--dashboard-text)",
         }}
@@ -173,7 +195,9 @@ export function DeploymentsPageContent({
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [selectedEnvironment, setSelectedEnvironment] = useState<string>("all");
   const [selectedBranch, setSelectedBranch] = useState<string>("all");
-  const [selectedStatuses, setSelectedStatuses] = useState<DeploymentStatus[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<DeploymentStatus[]>(
+    [],
+  );
   const [projectQuery, setProjectQuery] = useState("");
 
   useEffect(() => {
@@ -223,7 +247,10 @@ export function DeploymentsPageContent({
       return false;
     }
 
-    if (selectedEnvironment !== "all" && row.environment !== selectedEnvironment) {
+    if (
+      selectedEnvironment !== "all" &&
+      row.environment !== selectedEnvironment
+    ) {
       return false;
     }
 
@@ -252,11 +279,17 @@ export function DeploymentsPageContent({
       return false;
     }
 
-    if (selectedEnvironment !== "all" && row.environment !== selectedEnvironment) {
+    if (
+      selectedEnvironment !== "all" &&
+      row.environment !== selectedEnvironment
+    ) {
       return false;
     }
 
-    if (effectiveSelectedBranch !== "all" && row.branch !== effectiveSelectedBranch) {
+    if (
+      effectiveSelectedBranch !== "all" &&
+      row.branch !== effectiveSelectedBranch
+    ) {
       return false;
     }
 
@@ -271,7 +304,9 @@ export function DeploymentsPageContent({
     project.name.toLowerCase().includes(projectQuery.toLowerCase().trim()),
   );
 
-  const filteredReadyCount = filteredRows.filter((row) => row.status === "ready").length;
+  const filteredReadyCount = filteredRows.filter(
+    (row) => row.status === "ready",
+  ).length;
   const filteredProductionCount = filteredRows.filter(
     (row) => row.environment === "Production",
   ).length;
@@ -279,13 +314,15 @@ export function DeploymentsPageContent({
   const currentProjectLabel =
     selectedProjectId === "all"
       ? "All projects..."
-      : projectOptions.find((project) => project.id === selectedProjectId)?.name ||
-        "All projects...";
+      : projectOptions.find((project) => project.id === selectedProjectId)
+          ?.name || "All projects...";
 
   const currentEnvironmentLabel =
     selectedEnvironment === "all" ? "All environments" : selectedEnvironment;
   const currentBranchLabel =
-    effectiveSelectedBranch === "all" ? "All branches" : effectiveSelectedBranch;
+    effectiveSelectedBranch === "all"
+      ? "All branches"
+      : effectiveSelectedBranch;
   const currentStatusLabel =
     selectedStatuses.length === 0
       ? "Status"
@@ -304,9 +341,9 @@ export function DeploymentsPageContent({
   }
 
   return (
-    <section className="grid gap-3.5 w-full"
-    >
-      <div className="grid gap-2.5"
+    <section className="grid gap-3.5 w-full">
+      <div
+        className="grid gap-2.5"
         ref={filtersRef}
         style={{
           gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
@@ -317,11 +354,14 @@ export function DeploymentsPageContent({
           icon={CalendarRange}
           value={getDateRangeLabel(dateRange)}
           isOpen={openFilter === "date"}
-          onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
+          onToggle={(id) =>
+            setOpenFilter((current) => (current === id ? null : id))
+          }
         >
           <div className="grid gap-1.5">
             {DATE_RANGE_OPTIONS.map((option) => (
-              <button className="min-h-9.5 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
+              <button
+                className="min-h-9.5 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                 key={option.value}
                 type="button"
                 onClick={() => {
@@ -339,7 +379,10 @@ export function DeploymentsPageContent({
                     dateRange === option.value
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-text)",
-                  fontWeight: dateRange === option.value ? fontWeights.bold : fontWeights.medium,
+                  fontWeight:
+                    dateRange === option.value
+                      ? fontWeights.bold
+                      : fontWeights.medium,
                 }}
               >
                 {option.label}
@@ -354,10 +397,13 @@ export function DeploymentsPageContent({
           icon={Search}
           value={currentProjectLabel}
           isOpen={openFilter === "project"}
-          onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
+          onToggle={(id) =>
+            setOpenFilter((current) => (current === id ? null : id))
+          }
         >
           <div className="grid gap-2">
-            <input className="min-h-10 w-full rounded-3 type-body-sm"
+            <input
+              className="min-h-10 w-full rounded-3 type-body-sm"
               value={projectQuery}
               onChange={(event) => setProjectQuery(event.target.value)}
               placeholder="Search project"
@@ -369,7 +415,8 @@ export function DeploymentsPageContent({
                 outline: "none",
               }}
             />
-            <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
+            <button
+              className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedProjectId("all");
@@ -387,7 +434,9 @@ export function DeploymentsPageContent({
                     ? "var(--dashboard-accent)"
                     : "var(--dashboard-text)",
                 fontWeight:
-                  selectedProjectId === "all" ? fontWeights.bold : fontWeights.medium,
+                  selectedProjectId === "all"
+                    ? fontWeights.bold
+                    : fontWeights.medium,
               }}
             >
               All projects
@@ -396,7 +445,8 @@ export function DeploymentsPageContent({
             <div className="grid gap-1.5 max-h-55 overflow-y-auto">
               {filteredProjectOptions.length > 0 ? (
                 filteredProjectOptions.map((project) => (
-                  <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
+                  <button
+                    className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                     key={project.id}
                     type="button"
                     onClick={() => {
@@ -421,11 +471,14 @@ export function DeploymentsPageContent({
                     }}
                   >
                     {project.name}
-                    {selectedProjectId === project.id ? <Check size={15} /> : null}
+                    {selectedProjectId === project.id ? (
+                      <Check size={15} />
+                    ) : null}
                   </button>
                 ))
               ) : (
-                <div className="rounded-3 type-body-sm"
+                <div
+                  className="rounded-3 type-body-sm"
                   style={{
                     padding: "10px 12px",
                     border: "1px solid var(--dashboard-border)",
@@ -445,13 +498,16 @@ export function DeploymentsPageContent({
           icon={Globe2}
           value={currentEnvironmentLabel}
           isOpen={openFilter === "environment"}
-          onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
+          onToggle={(id) =>
+            setOpenFilter((current) => (current === id ? null : id))
+          }
         >
           <div className="grid gap-1.5">
             {["all", ...environmentOptions].map((environment) => {
               const isActive = selectedEnvironment === environment;
               return (
-                <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
+                <button
+                  className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                   key={environment}
                   type="button"
                   onClick={() => {
@@ -461,9 +517,15 @@ export function DeploymentsPageContent({
                   style={{
                     padding: "0 12px",
                     border: "1px solid var(--dashboard-border)",
-                    background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
-                    color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-                    fontWeight: isActive ? fontWeights.bold : fontWeights.medium,
+                    background: isActive
+                      ? "var(--dashboard-accent-soft)"
+                      : "var(--dashboard-panel)",
+                    color: isActive
+                      ? "var(--dashboard-accent)"
+                      : "var(--dashboard-text)",
+                    fontWeight: isActive
+                      ? fontWeights.bold
+                      : fontWeights.medium,
                   }}
                 >
                   {environment === "all" ? "All environments" : environment}
@@ -479,10 +541,13 @@ export function DeploymentsPageContent({
           icon={GitBranch}
           value={currentBranchLabel}
           isOpen={openFilter === "branch"}
-          onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
+          onToggle={(id) =>
+            setOpenFilter((current) => (current === id ? null : id))
+          }
         >
           <div className="grid gap-1.5 max-h-65 overflow-y-auto">
-            <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
+            <button
+              className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
               type="button"
               onClick={() => {
                 setSelectedBranch("all");
@@ -509,7 +574,8 @@ export function DeploymentsPageContent({
               {effectiveSelectedBranch === "all" ? <Check size={15} /> : null}
             </button>
             {branchOptions.map((branch) => (
-              <button className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
+              <button
+                className="min-h-9.5 rounded-3 flex items-center justify-between cursor-pointer type-body-sm"
                 key={branch}
                 type="button"
                 onClick={() => {
@@ -534,7 +600,9 @@ export function DeploymentsPageContent({
                 }}
               >
                 {branch}
-                {effectiveSelectedBranch === branch ? <Check size={15} /> : null}
+                {effectiveSelectedBranch === branch ? (
+                  <Check size={15} />
+                ) : null}
               </button>
             ))}
           </div>
@@ -546,12 +614,14 @@ export function DeploymentsPageContent({
           value={currentStatusLabel}
           badge={`${filteredRows.length}/${rows.length}`}
           isOpen={openFilter === "status"}
-          onToggle={(id) => setOpenFilter((current) => (current === id ? null : id))}
+          onToggle={(id) =>
+            setOpenFilter((current) => (current === id ? null : id))
+          }
         >
           <div className="grid gap-2">
-            <div className="flex items-center justify-between gap-3"
-            >
-              <button className="min-h-8.5 rounded-2.5 cursor-pointer type-body-sm"
+            <div className="flex items-center justify-between gap-3">
+              <button
+                className="min-h-8.5 rounded-2.5 cursor-pointer type-body-sm"
                 type="button"
                 onClick={() => setSelectedStatuses([])}
                 style={{
@@ -563,46 +633,57 @@ export function DeploymentsPageContent({
               >
                 Reset
               </button>
-              <span className="type-body-sm"
+              <span
+                className="type-body-sm"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {selectedStatuses.length === 0 ? "All statuses visible" : "Multi-select"}
+                {selectedStatuses.length === 0
+                  ? "All statuses visible"
+                  : "Multi-select"}
               </span>
             </div>
             {STATUS_OPTIONS.map((status) => {
               const palette = getStatusPalette(status);
               const isActive = selectedStatuses.includes(status);
-              const matchCount = rows.filter((row) => row.status === status).length;
+              const matchCount = rows.filter(
+                (row) => row.status === status,
+              ).length;
 
               return (
-                <button className="min-h-10 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
+                <button
+                  className="min-h-10 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm"
                   key={status}
                   type="button"
                   onClick={() => toggleStatus(status)}
                   style={{
                     padding: "0 12px",
                     border: `1px solid ${isActive ? palette.border : "var(--dashboard-border)"}`,
-                    background: isActive ? palette.background : "var(--dashboard-panel)",
+                    background: isActive
+                      ? palette.background
+                      : "var(--dashboard-panel)",
                     color: isActive ? palette.text : "var(--dashboard-text)",
-                    fontWeight: isActive ? fontWeights.bold : fontWeights.medium,
+                    fontWeight: isActive
+                      ? fontWeights.bold
+                      : fontWeights.medium,
                   }}
                 >
-                  <span className="inline-flex items-center gap-2"
-                  >
-                    <span className="w-2 h-2 rounded-full"
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="w-2 h-2 rounded-full"
                       style={{
                         background: palette.dot,
                       }}
                     />
                     {palette.label}
                   </span>
-                  <span className="inline-flex items-center gap-2"
-                  >
+                  <span className="inline-flex items-center gap-2">
                     <span
                       style={{
-                        color: isActive ? palette.text : "var(--dashboard-muted)",
+                        color: isActive
+                          ? palette.text
+                          : "var(--dashboard-muted)",
                       }}
                     >
                       {matchCount}
@@ -616,56 +697,62 @@ export function DeploymentsPageContent({
         </FilterDropdown>
       </div>
 
-      <div className="flex items-center gap-2.5 flex-wrap"
-      >
+      <div className="flex items-center gap-2.5 flex-wrap">
         <SummaryPill label="projects" value={String(projectCount)} />
         <SummaryPill label="visible" value={String(filteredRows.length)} />
-        <SummaryPill label="production" value={String(filteredProductionCount)} />
+        <SummaryPill
+          label="production"
+          value={String(filteredProductionCount)}
+        />
         <SummaryPill label="ready" value={String(filteredReadyCount)} />
       </div>
 
-      <div className="grid gap-3"
-      >
+      <div className="grid gap-3">
         {filteredRows.length > 0 ? (
           filteredRows.map((row) => (
-            <DeploymentCard
-              key={`${row.projectId}-${row.id}`}
-              row={row}
-            />
+            <DeploymentCard key={`${row.projectId}-${row.id}`} row={row} />
           ))
         ) : (
-          <div className="grid gap-1.5 rounded-4.5"
+          <div
+            className="grid gap-1.5 rounded-4.5"
             style={{
               padding: "28px 18px",
               border: "1px solid var(--dashboard-border)",
-              background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-              boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+              background:
+                "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow:
+                "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
             }}
           >
-            <strong className="type-body-strong"
+            <strong
+              className="type-body-strong"
               style={{
                 color: "var(--dashboard-text)",
               }}
             >
               No deployments match the current filters.
             </strong>
-            <p className="type-body-sm m-0"
+            <p
+              className="type-body-sm m-0"
               style={{
                 color: "var(--dashboard-muted)",
               }}
             >
-              Try widening the date range or clearing one of the project, branch, or status filters.
+              Try widening the date range or clearing one of the project,
+              branch, or status filters.
             </p>
           </div>
         )}
       </div>
 
-      <p className="type-body-sm m-0"
+      <p
+        className="type-body-sm m-0"
         style={{
           color: "var(--dashboard-muted)",
         }}
       >
-        Every filter is live now. Project, environment, branch, status, and date range all update the deployment feed immediately.
+        Every filter is live now. Project, environment, branch, status, and date
+        range all update the deployment feed immediately.
       </p>
     </section>
   );

@@ -1,14 +1,41 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
+import { hasOAuthProxyStatePackage } from "@/lib/auth-oauth-proxy";
 
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
+const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
 
 type RouteContext = {
   params: Promise<{
     providerId: string;
   }>;
 };
+
+function withClearedKeycloakCookies(response: Response, secure: boolean) {
+  const nextResponse = new NextResponse(response.body, {
+    headers: response.headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+
+  nextResponse.cookies.set(forceFreshKeycloakLoginCookieName, "", {
+    httpOnly: true,
+    maxAge: 0,
+    path: "/",
+    sameSite: "lax",
+    secure,
+  });
+  nextResponse.cookies.set(keycloakIdpHintCookieName, "", {
+    httpOnly: true,
+    maxAge: 0,
+    path: "/",
+    sameSite: "lax",
+    secure,
+  });
+
+  return nextResponse;
+}
 
 export async function GET(
   request: Request,
@@ -22,6 +49,18 @@ export async function GET(
 
   const requestUrl = new URL(request.url);
   const authEnv = getAuthEnv();
+  const isSecure = requestUrl.protocol === "https:";
+  const hasOAuthProxyState = await hasOAuthProxyStatePackage(
+    requestUrl.searchParams.get("state"),
+    authEnv.betterAuthSecret,
+  );
+
+  if (hasOAuthProxyState) {
+    const response = await getAuth().handler(request);
+
+    return withClearedKeycloakCookies(response, isSecure);
+  }
+
   const authError = requestUrl.searchParams.get("error")?.trim() || "";
   const authErrorDescription =
     requestUrl.searchParams.get("error_description")?.trim() || "";
@@ -43,15 +82,9 @@ export async function GET(
     `/api/auth/oauth2/callback/${providerId}${requestUrl.search}`,
     authEnv.betterAuthUrl,
   );
-  const response = NextResponse.redirect(rewrittenUrl);
 
-  response.cookies.set(forceFreshKeycloakLoginCookieName, "", {
-    httpOnly: true,
-    maxAge: 0,
-    path: "/",
-    sameSite: "lax",
-    secure: rewrittenUrl.protocol === "https:",
-  });
-
-  return response;
+  return withClearedKeycloakCookies(
+    NextResponse.redirect(rewrittenUrl),
+    rewrittenUrl.protocol === "https:",
+  );
 }

@@ -1,18 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useRef, useState } from "react";
 import { LoaderCircle, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { CanvasImportResponse } from "@/types/project-canvas";
+import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
+import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
+import {
+  buildLoadMoreSummary,
+  buildRepositoryCountLabel,
+  emptyProviderState,
+  extractErrorMessage,
+  initialRepositoryLimit,
+  repositoryKey,
+  repositoryLimitStep,
+  toCanvasSelectedRepository,
+  type ActiveProviderState,
+} from "@/components/projects/microservice-repository-selection/selection-helpers";
+import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
+import { signInWithKeycloak } from "@/lib/auth-client";
+import type {
+  CanvasImportResponse,
+  CanvasSelectedRepository,
+} from "@/types/project-canvas";
+import type {
+  ProviderKey,
+  RepositoryListItem,
+} from "@/store/slices/repo-import-slice";
+import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 type CanvasAddServicesDialogProps = {
   onClose: () => void;
-  onImportSuccess: (payload: CanvasImportResponse) => void;
+  onImportSuccess: (
+    payload: CanvasImportResponse,
+    repository: CanvasSelectedRepository,
+  ) => void;
   open: boolean;
 };
 
+type ImportRouteErrorCode =
+  | "AUTH_SESSION_REQUIRED"
+  | "KEYCLOAK_TOKEN_REQUIRED";
+
 const inputClassName =
-  "min-h-11 w-full rounded-3.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+
+const dialogImportMode = "mono-repo";
 
 function Field({
   children,
@@ -29,7 +61,12 @@ function Field({
         {label}
       </span>
       {children}
-      {helper ? <span className="text-[12px] leading-5 text-(--dashboard-muted)">{helper}</span> : null}
+      <span
+        className={`min-h-5 text-[12px] leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
+        aria-hidden={helper ? undefined : true}
+      >
+        {helper || " "}
+      </span>
     </label>
   );
 }
@@ -39,20 +76,239 @@ export function CanvasAddServicesDialog({
   onImportSuccess,
   open,
 }: CanvasAddServicesDialogProps) {
-  const [repoUrl, setRepoUrl] = useState("");
+  const [provider, setProvider] = useState<ProviderKey>("github");
+  const [providerMenuOpen, setProviderMenuOpen] = useState(false);
+  const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
+  const [isLoadingMoreRepositories, setIsLoadingMoreRepositories] = useState(false);
+  const [activeState, setActiveState] = useState<ActiveProviderState>(emptyProviderState);
+  const [selectedRepository, setSelectedRepository] = useState<CanvasSelectedRepository | null>(null);
   const [branch, setBranch] = useState("main");
   const [githubToken, setGithubToken] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const providerMenuRef = useRef<HTMLLabelElement | null>(null);
+  const deferredSearchValue = useDeferredValue(searchValue);
+
+  useEffect(() => {
+    if (!providerMenuOpen) {
+      return undefined;
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!providerMenuRef.current?.contains(event.target as Node)) {
+        setProviderMenuOpen(false);
+        setHoveredProviderOption(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [providerMenuOpen]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadRepositories = async () => {
+      setActiveState((current) => ({
+        ...current,
+        status: "loading",
+        message: null,
+      }));
+
+      try {
+        const params = new URLSearchParams();
+        params.set("limit", String(visibleLimit));
+        if (deferredSearchValue.trim().length > 0) {
+          params.set("query", deferredSearchValue.trim());
+        }
+
+        const response = await fetch(
+          `/api/git-integrations/${provider}?${params.toString()}`,
+          {
+            method: "GET",
+            cache: "no-store",
+          },
+        );
+        const payload = (await response
+          .json()
+          .catch(() => null)) as RepositoryImportRouteResponse | null;
+
+        if (cancelled) {
+          return;
+        }
+
+        if (response.ok && payload && Array.isArray(payload.repositories)) {
+          setActiveState({
+            hasMore: Boolean(payload.hasMore),
+            message: payload.message || null,
+            redirectUrl: payload.redirectUrl || null,
+            repositories: payload.repositories,
+            status: payload.status,
+            totalCount:
+              typeof payload.totalCount === "number"
+                ? payload.totalCount
+                : payload.repositories.length,
+          });
+          setIsLoadingMoreRepositories(false);
+          return;
+        }
+
+        setActiveState({
+          ...emptyProviderState,
+          message: extractErrorMessage(
+            payload,
+            `Could not load ${getRepositoryProviderLabel(provider)} repositories right now.`,
+          ),
+          status: "error",
+        });
+        setIsLoadingMoreRepositories(false);
+      } catch {
+        if (cancelled) {
+          return;
+        }
+
+        setActiveState({
+          ...emptyProviderState,
+          message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
+          status: "error",
+        });
+        setIsLoadingMoreRepositories(false);
+      }
+    };
+
+    void loadRepositories();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [deferredSearchValue, open, provider, visibleLimit]);
 
   if (!open) {
     return null;
   }
 
+  const selectedRepositoryKeys = selectedRepository
+    ? new Set([repositoryKey(selectedRepository)])
+    : new Set<string>();
+  const visibleRepositoryCount = activeState.repositories.length;
+  const canLoadMoreRepositories =
+    activeState.status === "ready"
+    && activeState.totalCount > visibleRepositoryCount;
+  const repositoryCountLabel = buildRepositoryCountLabel({
+    provider,
+    visibleRepositoryCount,
+    totalCount: activeState.totalCount,
+    status: activeState.status,
+    canLoadMoreRepositories,
+    searchValue: deferredSearchValue,
+  });
+  const loadMoreSummary = buildLoadMoreSummary({
+    visibleRepositoryCount,
+    totalCount: activeState.totalCount,
+    canLoadMoreRepositories,
+    searchValue: deferredSearchValue,
+  });
+  const statusMessage =
+    activeState.status === "loading"
+      ? `Checking your ${getRepositoryProviderLabel(provider)} connection.`
+      : activeState.status === "connecting"
+        ? `Connecting ${getRepositoryProviderLabel(provider)}...`
+        : activeState.status === "ready"
+          ? repositoryCountLabel
+          : activeState.message
+            || `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`;
+
+  const handleProviderChange = (nextProvider: ProviderKey) => {
+    if (nextProvider === provider) {
+      setProviderMenuOpen(false);
+      setHoveredProviderOption(null);
+      return;
+    }
+
+    setProvider(nextProvider);
+    setSearchValue("");
+    setVisibleLimit(initialRepositoryLimit);
+    setActiveState(emptyProviderState);
+    setProviderMenuOpen(false);
+    setHoveredProviderOption(null);
+  };
+
+  const handleRepositoryAction = (repository: RepositoryListItem) => {
+    const nextRepository = toCanvasSelectedRepository(repository);
+    const selectedKey = selectedRepository
+      ? repositoryKey(selectedRepository)
+      : null;
+    const nextKey = repositoryKey(nextRepository);
+    const shouldClear = selectedKey === nextKey;
+
+    setSelectedRepository(shouldClear ? null : nextRepository);
+    setBranch(shouldClear ? "main" : nextRepository.defaultBranch || "main");
+    setMessage(null);
+  };
+
+  const handleConnectProvider = async () => {
+    setActiveState((current) => ({
+      ...current,
+      message: null,
+      status: "connecting",
+    }));
+
+    try {
+      const response = await fetch(`/api/git-integrations/${provider}`, {
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; url?: string }
+        | null;
+
+      if (!response.ok) {
+        setActiveState((current) => ({
+          ...current,
+          message: extractErrorMessage(
+            payload,
+            `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
+          ),
+          status: "error",
+        }));
+        return;
+      }
+
+      const redirectUrl =
+        payload?.url && typeof payload.url === "string"
+          ? payload.url.trim()
+          : "";
+
+      if (!redirectUrl) {
+        setActiveState((current) => ({
+          ...current,
+          message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
+          status: "error",
+        }));
+        return;
+      }
+
+      window.location.assign(redirectUrl);
+    } catch {
+      setActiveState((current) => ({
+        ...current,
+        message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
+        status: "error",
+      }));
+    }
+  };
+
   const handleImport = async () => {
-    if (!repoUrl.trim()) {
+    if (!selectedRepository?.htmlUrl.trim()) {
       setStatus("error");
-      setMessage("Add a repository URL before importing more services.");
+      setMessage("Select a repository before importing more services.");
       return;
     }
 
@@ -68,15 +324,29 @@ export function CanvasAddServicesDialog({
         body: JSON.stringify({
           branch,
           githubToken,
-          repoUrl,
+          repoUrl: selectedRepository.htmlUrl,
         }),
       });
       const payload = (await response.json().catch(() => null)) as
         | CanvasImportResponse
-        | { message?: string }
+        | { code?: ImportRouteErrorCode; message?: string }
         | null;
 
       if (!response.ok || !payload || !("services" in payload)) {
+        if (
+          payload &&
+          "code" in payload &&
+          (payload.code === "AUTH_SESSION_REQUIRED" ||
+            payload.code === "KEYCLOAK_TOKEN_REQUIRED")
+        ) {
+          setStatus("error");
+          setMessage(
+            "Refreshing your secure backend session. You’ll return here after Keycloak signs you in again.",
+          );
+          await signInWithKeycloak("/project/new/canvas");
+          return;
+        }
+
         setStatus("error");
         setMessage(
           payload && "message" in payload && typeof payload.message === "string"
@@ -86,8 +356,8 @@ export function CanvasAddServicesDialog({
         return;
       }
 
-      onImportSuccess(payload);
-      setRepoUrl("");
+      onImportSuccess(payload, selectedRepository);
+      setSelectedRepository(null);
       setBranch("main");
       setGithubToken("");
       setStatus("idle");
@@ -100,10 +370,17 @@ export function CanvasAddServicesDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 px-4 py-8 backdrop-blur-sm">
-      <div className="grid w-full max-w-2xl gap-5 rounded-7 border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_28px_54px_var(--dashboard-shadow)]">
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/30 px-4 py-6 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="grid w-full max-w-3xl overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] shadow-[0_28px_54px_var(--dashboard-shadow)] max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
         <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-2">
+          <div className="grid gap-2 px-6 pt-6">
             <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
               Add Services
             </span>
@@ -118,45 +395,76 @@ export function CanvasAddServicesDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong)"
+            className="inline-flex h-10 w-10 mr-6 mt-6 shrink-0 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong) transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] hover:text-(--dashboard-text)"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="grid gap-4 md:col-span-2">
-            <Field label="Repository URL">
+        <div className="grid min-h-0 gap-4 overflow-y-auto px-6 py-4">
+          <MicroserviceRepositoryToolbar
+            importMode={dialogImportMode}
+            provider={provider}
+            providerMenuOpen={providerMenuOpen}
+            hoveredProviderOption={hoveredProviderOption}
+            providerMenuRef={providerMenuRef}
+            searchValue={searchValue}
+            selectedCount={selectedRepository ? 1 : 0}
+            statusMessage={statusMessage}
+            onHoverProviderOption={setHoveredProviderOption}
+            onProviderChange={handleProviderChange}
+            onSearchChange={(nextValue) => {
+              setSearchValue(nextValue);
+              startTransition(() => {
+                setVisibleLimit(initialRepositoryLimit);
+              });
+            }}
+            onToggleProviderMenu={() => setProviderMenuOpen((current) => !current)}
+          />
+
+          <MicroserviceRepositoryBrowser
+            activeState={activeState}
+            canLoadMoreRepositories={canLoadMoreRepositories}
+            deferredSearchValue={deferredSearchValue}
+            importMode={dialogImportMode}
+            isLoadingMoreRepositories={isLoadingMoreRepositories}
+            listClassName="max-h-[min(30vh,240px)]"
+            loadMoreSummary={loadMoreSummary}
+            provider={provider}
+            selectedRepositoryKeys={selectedRepositoryKeys}
+            onConnectProvider={handleConnectProvider}
+            onLoadMore={() => {
+              setIsLoadingMoreRepositories(true);
+              startTransition(() => {
+                setVisibleLimit((current) => current + repositoryLimitStep);
+              });
+            }}
+            onRepositoryAction={handleRepositoryAction}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Branch">
               <input
-                value={repoUrl}
-                onChange={(event) => setRepoUrl(event.target.value)}
-                placeholder="https://github.com/owner/repo"
+                value={branch}
+                onChange={(event) => setBranch(event.target.value)}
+                placeholder="main"
+                className={inputClassName}
+              />
+            </Field>
+
+            <Field
+              label="Access Token"
+              helper="Optional for private repos or rate-limited scans."
+            >
+              <input
+                type="password"
+                value={githubToken}
+                onChange={(event) => setGithubToken(event.target.value)}
+                placeholder="Personal access token"
                 className={inputClassName}
               />
             </Field>
           </div>
-
-          <Field label="Branch">
-            <input
-              value={branch}
-              onChange={(event) => setBranch(event.target.value)}
-              placeholder="main"
-              className={inputClassName}
-            />
-          </Field>
-
-          <Field
-            label="GitHub Token"
-            helper="Optional for private repos or rate-limited scans."
-          >
-            <input
-              type="password"
-              value={githubToken}
-              onChange={(event) => setGithubToken(event.target.value)}
-              placeholder="ghp_..."
-              className={inputClassName}
-            />
-          </Field>
         </div>
 
         {message ? (
@@ -166,12 +474,13 @@ export function CanvasAddServicesDialog({
                 ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"
             }`}
+            style={{ margin: "0 1.5rem 1rem" }}
           >
             {message}
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-(--dashboard-border-soft) bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)] px-6 py-4">
           <button
             type="button"
             onClick={onClose}
@@ -183,9 +492,9 @@ export function CanvasAddServicesDialog({
           <button
             type="button"
             onClick={handleImport}
-            disabled={status === "loading"}
+            disabled={status === "loading" || !selectedRepository}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
-              status === "loading"
+              status === "loading" || !selectedRepository
                 ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
                 : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed]"
             }`}

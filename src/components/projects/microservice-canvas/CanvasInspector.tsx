@@ -38,7 +38,7 @@ function Field({
 }
 
 const inputClassName =
-  "min-h-11 w-full rounded-3.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
+  "min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
 
 function resolveServiceConfig(service: ServiceCanvasNodeData) {
   const serviceType = service.serviceType.trim().toLowerCase();
@@ -216,7 +216,7 @@ export function CanvasInspector({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong)"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong)"
           >
             <X size={16} />
           </button>
@@ -225,7 +225,7 @@ export function CanvasInspector({
 
       {selectedNode ? (
         <>
-          <div className="rounded-4.5 border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) p-3">
+          <div className="rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) p-3">
             <p className="text-[14px] leading-6 text-(--dashboard-muted-strong)">
               {serviceConfig?.description}
             </p>
@@ -307,7 +307,7 @@ export function CanvasInspector({
           </Field>
 
           {serviceConfig ? (
-            <div className="grid gap-3 rounded-4.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
+            <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
               <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
                 Suggested Inputs
               </span>
@@ -327,7 +327,7 @@ export function CanvasInspector({
             </div>
           ) : null}
 
-          <div className="grid gap-3 rounded-4.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
+          <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
                 Environment Variables
@@ -344,7 +344,7 @@ export function CanvasInspector({
             </div>
 
             {selectedNode.data.env.length === 0 ? (
-              <div className="rounded-3.5 border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
+              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
                 No environment variables yet.
               </div>
             ) : null}
@@ -352,7 +352,7 @@ export function CanvasInspector({
             {selectedNode.data.env.map((entry: CanvasEnvVar) => (
               <div
                 key={entry.id}
-                className="grid gap-2 rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
+                className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
               >
                 <input
                   value={entry.name}
@@ -378,13 +378,13 @@ export function CanvasInspector({
             ))}
           </div>
 
-          <div className="grid gap-3 rounded-4.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
+          <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
             <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
               Relationships
             </span>
 
             {outgoingEdges.length === 0 ? (
-              <div className="rounded-3.5 border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
+              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
                 Draw a connection from this service to another node to create a relationship.
               </div>
             ) : null}
@@ -395,19 +395,19 @@ export function CanvasInspector({
               return (
                 <div
                   key={edge.id}
-                  className="grid gap-2 rounded-3.5 border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
+                  className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
                 >
                   <div className="flex items-center gap-2 text-[13px] font-semibold text-(--dashboard-text)">
                     <span className="inline-flex min-h-7 items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-(--dashboard-accent)">
                       {selectedNode.data.name}
                     </span>
-                    <ArrowDown size={14} className="rotate-[-90deg] text-(--dashboard-muted)" />
+                    <ArrowDown size={14} className="-rotate-90 text-(--dashboard-muted)" />
                     <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)">
                       {targetNode?.data.name || edge.target}
                     </span>
                   </div>
 
-                  <div className="grid gap-1.5 rounded-3 border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
+                  <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
                       Dependency
                     </span>
@@ -437,12 +437,12 @@ export function CanvasInspector({
               </div>
             </div>
 
-            <div className="grid gap-2 py-6 rounded-4 border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_56%,var(--dashboard-panel)_44%)] p-3">
+            <div className="grid gap-2 py-6 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_56%,var(--dashboard-panel)_44%)] p-3">
               <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold pb-5">
                 <span className="inline-flex min-h-8 items-center justify-center rounded-full bg-(--dashboard-panel) px-3 text-(--dashboard-text)">
                   {selectedEdgeSourceName}
                 </span>
-                <ArrowDown size={14} className="rotate-[-90deg] text-(--dashboard-muted)" />
+                <ArrowDown size={14} className="-rotate-90 text-(--dashboard-muted)" />
                 <span className="inline-flex min-h-8 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)">
                   {selectedEdgeTargetName}
                 </span>

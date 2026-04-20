@@ -15,10 +15,7 @@ import {
 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import {
-  GuideMascot,
-} from "@/components/home";
-import { Footer, Navbar } from "@/components/layout";
+import { GuideMascot } from "@/components/home";
 import {
   monitorFeatureCapabilityMeta,
   monitorFeatureLogLines,
@@ -31,11 +28,34 @@ import {
   monitorPreviewUptimeRows,
 } from "@/data/monitorFeatureData";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useMonitorFeatureI18n } from "@/hooks/useMonitorFeatureI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity } from "@/styles/colors";
+import {
+  borderRadius,
+  getFeatureCardRadius,
+  getFeatureIconRadius,
+} from "@/styles/border";
+import {
+  brandColors,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
+  themeColors,
+  withBrandOpacity,
+} from "@/styles/colors";
+import {
+  featureHeroTypography,
+  getFeatureHeroDescriptionTypography,
+  getFeatureHeroTitleFontSize,
+  getFeatureHeroTitleLetterSpacing,
+  getFeatureHeroTitleLineHeight,
+  getFeatureHeroTitleMinHeight,
+  getResponsiveCardTitleTypography,
+  getResponsiveTitleTypography,
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
+} from "@/styles/typography";
 import type {
   MonitorFeatureCapabilityKey,
   MonitorFeaturePillarKey,
@@ -51,11 +71,6 @@ const Particles = dynamic(
   () => import("../home/Particles").then((mod) => mod.Particles),
   { ssr: false },
 );
-const ScrollToTopButton = dynamic(
-  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
-  { ssr: false },
-);
-
 const pillarIconMap: Record<MonitorFeaturePillarKey, LucideIcon> = {
   metrics: Activity,
   visualization: ChartColumn,
@@ -77,7 +92,12 @@ const testingAuditIconMap: Record<MonitorFeatureTestingAuditKey, LucideIcon> = {
   audit: ScrollText,
 };
 
-function buildLinePath(points: readonly number[], width: number, height: number, padding = 10) {
+function buildLinePath(
+  points: readonly number[],
+  width: number,
+  height: number,
+  padding = 10,
+) {
   const min = Math.min(...points);
   const max = Math.max(...points);
   const usableWidth = width - padding * 2;
@@ -86,7 +106,8 @@ function buildLinePath(points: readonly number[], width: number, height: number,
 
   return points
     .map((point, index) => {
-      const x = padding + (usableWidth * index) / Math.max(points.length - 1, 1);
+      const x =
+        padding + (usableWidth * index) / Math.max(points.length - 1, 1);
       const y = padding + usableHeight - ((point - min) / range) * usableHeight;
 
       return `${index === 0 ? "M" : "L"} ${x} ${y}`;
@@ -94,7 +115,12 @@ function buildLinePath(points: readonly number[], width: number, height: number,
     .join(" ");
 }
 
-function buildAreaPath(points: readonly number[], width: number, height: number, padding = 10) {
+function buildAreaPath(
+  points: readonly number[],
+  width: number,
+  height: number,
+  padding = 10,
+) {
   const linePath = buildLinePath(points, width, height, padding);
   const usableWidth = width - padding * 2;
   const lastX = padding + usableWidth;
@@ -104,11 +130,10 @@ function buildAreaPath(points: readonly number[], width: number, height: number,
 
 function WindowDots() {
   return (
-    <div className="inline-flex gap-1.5 items-center"
-      aria-hidden="true"
-    >
+    <div className="inline-flex gap-1.5 items-center" aria-hidden="true">
       {["#ff5f57", "#febc2e", "#28c840"].map((color) => (
-        <span className="w-2 h-2 rounded-full inline-block"
+        <span
+          className="w-2 h-2 rounded-full inline-block"
           key={color}
           style={{
             background: color,
@@ -119,11 +144,7 @@ function WindowDots() {
   );
 }
 
-function PrometheusLogo({
-  size = 26,
-}: {
-  size?: number;
-}) {
+function PrometheusLogo({ size = 26 }: { size?: number }) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -136,10 +157,7 @@ function PrometheusLogo({
         fill="#E6522C"
         d="M16 30c-2.506 0-4.539-1.674-4.539-3.739h9.077C20.539 28.325 18.507 30 16 30Z"
       />
-      <path
-        fill="#E6522C"
-        d="M8.503 22.304h14.994v2.719H8.503z"
-      />
+      <path fill="#E6522C" d="M8.503 22.304h14.994v2.719H8.503z" />
       <path
         fill="#E6522C"
         d="M23.443 20.9H8.546a10.867 10.867 0 0 1-2.396-3.995c-.006-.033 1.861.381 3.185.679 0 0 .681.158 1.677.339a6.225 6.225 0 0 1-1.524-4c0-3.2 2.452-5.992 1.568-8.25.861.07 1.782 1.817 1.844 4.549a9.769 9.769 0 0 0 1.3-4.992c0-1.467.966-3.17 1.933-3.229-.862 1.42.223 2.638 1.188 5.658.362 1.134.316 3.044.595 4.254.093-2.515.525-6.184 2.12-7.45-.7 1.6.1 3.591.657 4.551a8.623 8.623 0 0 1 1.432 4.94 6.17 6.17 0 0 1-1.476 3.983c1.053-.2 1.781-.376 1.781-.376l3.421-.667A9.7 9.7 0 0 1 23.443 20.9Z"
@@ -164,7 +182,13 @@ function GrafanaLogo({
       role="img"
     >
       <defs>
-        <linearGradient id="monitor-grafana-gradient" x1="49.995%" x2="49.995%" y1="122.45%" y2="31.139%">
+        <linearGradient
+          id="monitor-grafana-gradient"
+          x1="49.995%"
+          x2="49.995%"
+          y1="122.45%"
+          y2="31.139%"
+        >
           <stop offset="0%" stopColor="#FFF100" />
           <stop offset="100%" stopColor="#F05A28" />
         </linearGradient>
@@ -209,7 +233,7 @@ function MonitorSignalCard({
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
         padding: "14px 20px 13px",
         minHeight: 94,
-        borderRadius: "22px",
+        borderRadius: borderRadius.lg,
         border: createGlassBorder(isDarkTheme ? 0.12 : 0.1),
         background: createGlassSurface({
           angle: 158,
@@ -224,11 +248,10 @@ function MonitorSignalCard({
         width: "100%",
       }}
     >
-      <div className="flex justify-between gap-2.5 mb-2.5"
-      >
-        <div className="grid gap-0.5"
-        >
-          <div className="type-body weight-medium"
+      <div className="flex justify-between gap-2.5 mb-2.5">
+        <div className="grid gap-0.5">
+          <div
+            className="type-body weight-medium"
             style={{
               color: isDarkTheme ? "rgba(255,255,255,0.86)" : themeColors.text,
               fontSize: 12.5,
@@ -236,13 +259,20 @@ function MonitorSignalCard({
             }}
           >
             {title}
-            <span style={{ color: isDarkTheme ? "rgba(255,255,255,0.48)" : themeColors.textMuted }}>
+            <span
+              style={{
+                color: isDarkTheme
+                  ? "rgba(255,255,255,0.48)"
+                  : themeColors.textMuted,
+              }}
+            >
               {" · "}
               {subtitle}
             </span>
           </div>
         </div>
-        <span className="type-body weight-bold"
+        <span
+          className="type-body weight-bold"
           style={{
             color: accent,
             fontSize: 13,
@@ -253,7 +283,8 @@ function MonitorSignalCard({
         </span>
       </div>
 
-      <svg className="w-full h-9.5 overflow-visible"
+      <svg
+        className="w-full h-9.5 overflow-visible"
         aria-hidden="true"
         viewBox={`0 0 ${sparklineWidth} ${sparklineHeight}`}
       >
@@ -285,7 +316,7 @@ function MonitorAlertPanel({
       className={`monitor-preview-alert-panel${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "24px",
+        borderRadius: borderRadius.xl,
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -299,9 +330,9 @@ function MonitorAlertPanel({
         padding: "14px 18px 16px",
       }}
     >
-      <div className="flex items-center justify-between gap-3 mb-3"
-      >
-        <span className="text-content type-body weight-semibold"
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <span
+          className="text-content type-body weight-semibold"
           style={{
             fontSize: 13,
             fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
@@ -309,7 +340,8 @@ function MonitorAlertPanel({
         >
           Alerts · team-prod
         </span>
-        <span className="rounded-full type-body weight-semibold"
+        <span
+          className="rounded-full type-body weight-semibold"
           style={{
             padding: "4px 10px",
             background: "rgba(251, 113, 133, 0.12)",
@@ -322,14 +354,17 @@ function MonitorAlertPanel({
       </div>
       <div className="grid gap-3.5">
         {monitorPreviewAlertItems.map((item) => (
-          <div className="grid gap-3"
+          <div
+            className="grid gap-3"
             key={item.key}
             style={{
               gridTemplateColumns: "28px minmax(0, 1fr)",
             }}
           >
-            <span className="w-7 h-7 rounded-2.5 inline-flex items-center justify-center weight-bold"
+            <span
+              className="w-7 h-7 inline-flex items-center justify-center weight-bold"
               style={{
+                borderRadius: borderRadius.md,
                 background: `${item.accent}14`,
                 border: `1px solid ${item.accent}2f`,
                 color: item.accent,
@@ -339,16 +374,17 @@ function MonitorAlertPanel({
               {item.status === "resolved" ? "✓" : "!"}
             </span>
             <div className="min-w-0">
-              <div className="flex items-center justify-between gap-2.5 mb-0.75"
-              >
-                <span className="text-content type-body weight-semibold"
+              <div className="flex items-center justify-between gap-2.5 mb-0.75">
+                <span
+                  className="text-content type-body weight-semibold"
                   style={{
                     fontSize: 13.5,
                   }}
                 >
                   {item.title}
                 </span>
-                <span className="text-muted type-body"
+                <span
+                  className="text-muted type-body"
                   style={{
                     fontSize: 11.5,
                     whiteSpace: "nowrap",
@@ -357,9 +393,9 @@ function MonitorAlertPanel({
                   {item.time}
                 </span>
               </div>
-              <div className="inline-flex items-center gap-2 mb-1"
-              >
-                <span className="type-body weight-bold uppercase"
+              <div className="inline-flex items-center gap-2 mb-1">
+                <span
+                  className="type-body weight-bold uppercase"
                   style={{
                     color: item.accent,
                     fontSize: 11,
@@ -368,7 +404,8 @@ function MonitorAlertPanel({
                   {item.statusLabel}
                 </span>
               </div>
-              <p className="m-0 text-muted type-body"
+              <p
+                className="m-0 text-muted type-body"
                 style={{
                   fontSize: 12.5,
                   lineHeight: 1.5,
@@ -398,7 +435,7 @@ function MonitorUptimePanel({
       className={`monitor-preview-uptime-panel${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "26px",
+        borderRadius: borderRadius.xxl,
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -412,17 +449,19 @@ function MonitorUptimePanel({
         padding: "0 0 12px",
       }}
     >
-      <div className="flex items-center justify-between gap-3"
+      <div
+        className="flex items-center justify-between gap-3"
         style={{
           margin: "0 0 10px",
           padding: "12px 18px",
-          borderRadius: "18px 18px 0 0",
+          borderRadius: `${borderRadius.lg} ${borderRadius.lg} 0 0`,
           borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
           background:
             "linear-gradient(180deg, rgba(96,165,250,0.08) 0%, rgba(96,165,250,0.02) 100%)",
         }}
       >
-        <div className="text-content type-body weight-semibold"
+        <div
+          className="text-content type-body weight-semibold"
           style={{
             fontSize: 13,
             fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
@@ -430,7 +469,8 @@ function MonitorUptimePanel({
         >
           Service Uptime · 90 days
         </div>
-        <div className="type-body weight-bold"
+        <div
+          className="type-body weight-bold"
           style={{
             color: "#22c55e",
             fontSize: 12,
@@ -440,29 +480,37 @@ function MonitorUptimePanel({
         </div>
       </div>
 
-      <div className="grid gap-2.5"
+      <div
+        className="grid gap-2.5"
         style={{
           padding: "0 18px",
         }}
       >
         {monitorPreviewUptimeRows.map(([service, value, accent]) => (
-          <div className="grid items-center gap-2.5 text-muted type-body"
+          <div
+            className="grid items-center gap-2.5 text-muted type-body"
             key={service}
             style={{
               gridTemplateColumns: "12px minmax(0, 1fr) auto",
               fontSize: 12.5,
             }}
           >
-            <span className="w-2 h-2 rounded-full"
+            <span
+              className="w-2 h-2 rounded-full"
               style={{
                 background: accent,
                 boxShadow: `0 0 0 6px ${accent}18`,
               }}
             />
             <span>{service}</span>
-            <span className="weight-semibold" style={{
-              color: accent,
-            }}>{value}</span>
+            <span
+              className="weight-semibold"
+              style={{
+                color: accent,
+              }}
+            >
+              {value}
+            </span>
           </div>
         ))}
       </div>
@@ -488,7 +536,7 @@ function MonitorPreviewDock({
         alignItems: "center",
         gap: 18,
         padding: "14px 24px",
-        borderRadius: 20,
+        borderRadius: borderRadius.lg,
         border: createGlassBorder(0.08),
         background: createGlassSurface({
           angle: 156,
@@ -544,7 +592,7 @@ function MonitorPreviewBoard({
       className={`monitor-preview-board${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "32px",
+        borderRadius: borderRadius.xxl,
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
         background: isDarkTheme
           ? "linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(16, 16, 18, 0.92) 100%)"
@@ -556,18 +604,21 @@ function MonitorPreviewBoard({
         color: isDarkTheme ? "#ffffff" : themeColors.text,
       }}
     >
-      <div className="flex items-center justify-between gap-3 mb-4"
-      >
+      <div className="flex items-center justify-between gap-3 mb-4">
         <WindowDots />
-        <span className="type-body weight-medium"
+        <span
+          className="type-body weight-medium"
           style={{
-            color: isDarkTheme ? "rgba(255,255,255,0.78)" : themeColors.textMuted,
+            color: isDarkTheme
+              ? "rgba(255,255,255,0.78)"
+              : themeColors.textMuted,
             fontSize: 11.5,
           }}
         >
           a8s.io / monitoring / team-prod
         </span>
-        <span className="opacity-0 rounded-full"
+        <span
+          className="opacity-0 rounded-full"
           style={{
             padding: "5px 10px",
           }}
@@ -576,14 +627,15 @@ function MonitorPreviewBoard({
         </span>
       </div>
 
-      <div className="grid gap-3"
-      >
-        <div className="flex items-center justify-between gap-2.5"
+      <div className="grid gap-3">
+        <div
+          className="flex items-center justify-between gap-2.5"
           style={{
             padding: "8px 10px 0",
           }}
         >
-          <span className="rounded-full type-body weight-semibold"
+          <span
+            className="rounded-full type-body weight-semibold"
             style={{
               padding: "5px 10px",
               background: "rgba(34,197,94,0.14)",
@@ -594,20 +646,26 @@ function MonitorPreviewBoard({
           >
             Live · updates every 10s
           </span>
-          <span className="w-2 h-2 rounded-full"
+          <span
+            className="w-2 h-2 rounded-full"
             style={{
-              background: isDarkTheme ? "rgba(255,255,255,0.32)" : "rgba(22,163,74,0.42)",
+              background: isDarkTheme
+                ? "rgba(255,255,255,0.32)"
+                : "rgba(22,163,74,0.42)",
             }}
           />
         </div>
 
-        <div className="rounded-4.5 p-0 grid"
+        <div
+          className="p-0 grid"
           style={{
-            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
-            background:
-              isDarkTheme
-                ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
-                : "linear-gradient(180deg, rgba(255,255,255,0.66) 0%, rgba(255,248,243,0.54) 100%)",
+            borderRadius: borderRadius.md,
+            border: isDarkTheme
+              ? "1px solid rgba(255,255,255,0.08)"
+              : "1px solid rgba(255,106,34,0.08)",
+            background: isDarkTheme
+              ? "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)"
+              : "linear-gradient(180deg, rgba(255,255,255,0.66) 0%, rgba(255,248,243,0.54) 100%)",
             gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
           }}
         >
@@ -629,15 +687,19 @@ function MonitorPreviewBoard({
                       : "1px solid rgba(255,106,34,0.07)",
               }}
             >
-              <div className="type-body mb-1.75"
+              <div
+                className="type-body mb-1.75"
                 style={{
-                  color: isDarkTheme ? "rgba(255,255,255,0.52)" : themeColors.textMuted,
+                  color: isDarkTheme
+                    ? "rgba(255,255,255,0.52)"
+                    : themeColors.textMuted,
                   fontSize: 11.5,
                 }}
               >
                 <LocalizedText text={String(label)} />
               </div>
-              <div className="type-body weight-bold"
+              <div
+                className="type-body weight-bold"
                 style={{
                   color: String(accent),
                   fontSize: 20,
@@ -650,19 +712,21 @@ function MonitorPreviewBoard({
           ))}
         </div>
 
-        <div className="rounded-6"
+        <div
           style={{
-            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
-            background:
-              isDarkTheme
-                ? "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)"
-                : "linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,247,241,0.54) 100%)",
+            borderRadius: borderRadius.xl,
+            border: isDarkTheme
+              ? "1px solid rgba(255,255,255,0.08)"
+              : "1px solid rgba(255,106,34,0.08)",
+            background: isDarkTheme
+              ? "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)"
+              : "linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,247,241,0.54) 100%)",
             padding: "14px 14px 12px",
           }}
         >
-          <div className="flex items-center justify-between gap-2.5 mb-2.5"
-          >
-            <span className="type-body weight-semibold"
+          <div className="flex items-center justify-between gap-2.5 mb-2.5">
+            <span
+              className="type-body weight-semibold"
               style={{
                 color: isDarkTheme ? "#ffffff" : themeColors.text,
                 fontSize: 13,
@@ -671,9 +735,12 @@ function MonitorPreviewBoard({
               <LocalizedText text={responseChartLabel} />
               {" · 6h"}
             </span>
-            <span className="type-body"
+            <span
+              className="type-body"
               style={{
-                color: isDarkTheme ? "rgba(255,255,255,0.48)" : themeColors.textMuted,
+                color: isDarkTheme
+                  ? "rgba(255,255,255,0.48)"
+                  : themeColors.textMuted,
                 fontSize: 12,
               }}
             >
@@ -681,7 +748,8 @@ function MonitorPreviewBoard({
             </span>
           </div>
 
-          <svg className="w-full h-45 overflow-visible"
+          <svg
+            className="w-full h-45 overflow-visible"
             aria-hidden="true"
             viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           >
@@ -692,7 +760,11 @@ function MonitorPreviewBoard({
                 y1={(chartHeight / 4) * index}
                 x2={chartWidth}
                 y2={(chartHeight / 4) * index}
-                stroke={isDarkTheme ? "rgba(255,255,255,0.08)" : "rgba(255,106,34,0.08)"}
+                stroke={
+                  isDarkTheme
+                    ? "rgba(255,255,255,0.08)"
+                    : "rgba(255,106,34,0.08)"
+                }
                 strokeWidth="1"
               />
             ))}
@@ -703,17 +775,31 @@ function MonitorPreviewBoard({
                 y1="0"
                 x2={(chartWidth / 6) * index}
                 y2={chartHeight}
-                stroke={isDarkTheme ? "rgba(255,255,255,0.05)" : "rgba(255,106,34,0.05)"}
+                stroke={
+                  isDarkTheme
+                    ? "rgba(255,255,255,0.05)"
+                    : "rgba(255,106,34,0.05)"
+                }
                 strokeWidth="1"
               />
             ))}
             <path
-              d={buildAreaPath(monitorFeaturePrimaryChartSeries, chartWidth, chartHeight, 12)}
+              d={buildAreaPath(
+                monitorFeaturePrimaryChartSeries,
+                chartWidth,
+                chartHeight,
+                12,
+              )}
               fill="rgba(255,106,34,0.16)"
             />
             <path
               className="monitor-preview-chart-line"
-              d={buildLinePath(monitorFeaturePrimaryChartSeries, chartWidth, chartHeight, 12)}
+              d={buildLinePath(
+                monitorFeaturePrimaryChartSeries,
+                chartWidth,
+                chartHeight,
+                12,
+              )}
               fill="none"
               stroke={brandColors.primary}
               strokeWidth="3"
@@ -722,7 +808,12 @@ function MonitorPreviewBoard({
             />
             <path
               className="monitor-preview-chart-line"
-              d={buildLinePath(monitorFeatureSecondaryChartSeries, chartWidth, chartHeight, 12)}
+              d={buildLinePath(
+                monitorFeatureSecondaryChartSeries,
+                chartWidth,
+                chartHeight,
+                12,
+              )}
               fill="none"
               stroke="#fb7185"
               strokeDasharray="5 4"
@@ -734,18 +825,33 @@ function MonitorPreviewBoard({
           </svg>
         </div>
 
-        <div className="rounded-5.5 overflow-hidden"
+        <div
+          className="overflow-hidden"
           style={{
-            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
-            background: isDarkTheme ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.42)",
+            borderRadius: borderRadius.lg,
+            border: isDarkTheme
+              ? "1px solid rgba(255,255,255,0.08)"
+              : "1px solid rgba(255,106,34,0.08)",
+            background: isDarkTheme
+              ? "rgba(255,255,255,0.03)"
+              : "rgba(255,255,255,0.42)",
           }}
         >
           {[
-            ["Admin Portal Unreachable", "admin · sin · 0/1 healthy", "#ef4444"],
-            ["Webhook Latency SLO Breach", "payments · iad · p99 2,400ms", "#f59e0b"],
+            [
+              "Admin Portal Unreachable",
+              "admin · sin · 0/1 healthy",
+              "#ef4444",
+            ],
+            [
+              "Webhook Latency SLO Breach",
+              "payments · iad · p99 2,400ms",
+              "#f59e0b",
+            ],
             ["Disk Alert Resolved", "payments · sin · 42%", "#4ade80"],
           ].map(([alert, meta, accent], index) => (
-            <div className="grid gap-3"
+            <div
+              className="grid gap-3"
               key={String(alert)}
               style={{
                 gridTemplateColumns: "12px minmax(0, 1fr)",
@@ -758,14 +864,16 @@ function MonitorPreviewBoard({
                       : "1px solid rgba(255,106,34,0.08)",
               }}
             >
-              <span className="w-2.5 h-2.5 rounded-full mt-1.25"
+              <span
+                className="w-2.5 h-2.5 rounded-full mt-1.25"
                 style={{
                   background: String(accent),
                   boxShadow: `0 0 0 6px ${String(accent)}16`,
                 }}
               />
               <div>
-                <div className="type-body weight-semibold mb-0.75"
+                <div
+                  className="type-body weight-semibold mb-0.75"
                   style={{
                     color: isDarkTheme ? "#ffffff" : themeColors.text,
                     fontSize: 12.8,
@@ -773,9 +881,12 @@ function MonitorPreviewBoard({
                 >
                   {alert}
                 </div>
-                <div className="type-body"
+                <div
+                  className="type-body"
                   style={{
-                    color: isDarkTheme ? "rgba(255,255,255,0.48)" : themeColors.textMuted,
+                    color: isDarkTheme
+                      ? "rgba(255,255,255,0.48)"
+                      : themeColors.textMuted,
                     fontSize: 11.5,
                   }}
                 >
@@ -812,10 +923,13 @@ function MonitorLogWindow({
       className={`monitor-log-window${className ? ` ${className}` : ""}`}
       style={{
         ["--monitor-item-delay" as string]: revealDelay ?? "0ms",
-        borderRadius: "28px",
+        borderRadius: borderRadius.xxl,
         border: createGlassBorder(isDarkTheme ? 0.16 : 0.12),
-        background: "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)",
-        boxShadow: isDarkTheme ? "0 20px 48px rgba(0,0,0,0.14)" : "0 20px 48px rgba(94, 64, 33, 0.12)",
+        background:
+          "linear-gradient(180deg, rgba(16, 16, 19, 0.98) 0%, rgba(10, 10, 13, 0.94) 100%)",
+        boxShadow: isDarkTheme
+          ? "0 20px 48px rgba(0,0,0,0.14)"
+          : "0 20px 48px rgba(94, 64, 33, 0.12)",
         padding: "18px 18px 16px",
         color: "#ffffff",
         display: "flex",
@@ -823,11 +937,11 @@ function MonitorLogWindow({
         height: "100%",
       }}
     >
-      <div className="flex items-center justify-between gap-3 mb-3.5"
-      >
+      <div className="flex items-center justify-between gap-3 mb-3.5">
         <div className="flex items-center gap-3">
           <WindowDots />
-          <span className="type-body weight-semibold"
+          <span
+            className="type-body weight-semibold"
             style={{
               color: "#ffffff",
               fontSize: 13,
@@ -836,7 +950,8 @@ function MonitorLogWindow({
             <LocalizedText text={title} />
           </span>
         </div>
-        <span className="rounded-full type-body weight-semibold"
+        <span
+          className="rounded-full type-body weight-semibold"
           style={{
             padding: "5px 10px",
             background: "rgba(255,106,34,0.14)",
@@ -851,17 +966,21 @@ function MonitorLogWindow({
 
       <pre
         ref={logStreamRef}
-        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto rounded-5"
-          style={{
-            flex: 1,
-            padding: "14px 14px 16px",
-            border: isDarkTheme ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(255,106,34,0.08)",
-            background: "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)",
-            fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
-            fontSize: 12,
-            lineHeight: 1.7,
-            whiteSpace: "pre-wrap",
-          }}
+        className="monitor-log-stream m-0 min-h-0 overflow-y-auto overflow-x-auto"
+        style={{
+          borderRadius: borderRadius.xl,
+          flex: 1,
+          padding: "14px 14px 16px",
+          border: isDarkTheme
+            ? "1px solid rgba(255,255,255,0.08)"
+            : "1px solid rgba(255,106,34,0.08)",
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)",
+          fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
+          fontSize: 12,
+          lineHeight: 1.7,
+          whiteSpace: "pre-wrap",
+        }}
       >
         <code>
           {monitorFeatureLogLines
@@ -882,15 +1001,18 @@ function MonitorLogWindow({
                       : line.includes("component=query")
                         ? "#c4b5fd"
                         : line.includes("scrape_pool")
-                        ? "#93c5fd"
-                        : line.includes("server ready") || line.includes("target healthy")
-                          ? "#4ade80"
+                          ? "#93c5fd"
+                          : line.includes("server ready") ||
+                              line.includes("target healthy")
+                            ? "#4ade80"
                             : "rgba(255,255,255,0.78)",
                 }}
               >
                 {line}
                 {index === visibleLines.length - 1 ? (
-                  <span className="monitor-log-caret" aria-hidden="true">▍</span>
+                  <span className="monitor-log-caret" aria-hidden="true">
+                    ▍
+                  </span>
                 ) : null}
                 {index < visibleLines.length - 1 ? "\n" : ""}
               </span>
@@ -903,14 +1025,11 @@ function MonitorLogWindow({
 
 function MonitorFeaturePageContent() {
   const { monitorFeature } = useMonitorFeatureI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 640;
   const isMobile = viewportWidth < 960;
   const isCompactPreview = viewportWidth < 1120;
-  const isTablet = viewportWidth < 1200;
-  const isKhmer = locale === "KH";
   const isDarkTheme = theme === "dark";
   const heroRef = useRef<HTMLDivElement>(null);
   const pillarsRef = useRef<HTMLDivElement>(null);
@@ -932,6 +1051,8 @@ function MonitorFeaturePageContent() {
       : "min(1120px, calc(100vw - 72px))";
   const sectionSpacing = isPhone ? 112 : isMobile ? 132 : 156;
   const sectionSeparation = isPhone ? 52 : isMobile ? 68 : 84;
+  const sectionTitleTypography = getSectionTitleTypography(viewportWidth);
+  const sectionSubtitleTypography = getSectionSubtitleTypography(viewportWidth);
   const pageBackground = isDarkTheme
     ? "linear-gradient(180deg, #130d0a 0%, #140f0c 34%, #110d0b 100%)"
     : "linear-gradient(180deg, #fbf3e7 0%, #fff9ef 38%, #fff6ea 100%)";
@@ -993,7 +1114,8 @@ function MonitorFeaturePageContent() {
       <CursorGlow />
       <Particles />
 
-      <div className="absolute inset-0 pointer-events-none"
+      <div
+        className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(${gridColor} 1px, transparent 1px), linear-gradient(90deg, ${gridColor} 1px, transparent 1px)`,
@@ -1001,7 +1123,8 @@ function MonitorFeaturePageContent() {
           opacity: isDarkTheme ? 0.62 : 0.58,
         }}
       />
-      <div className="absolute rounded-full pointer-events-none"
+      <div
+        className="absolute rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           top: isPhone ? 110 : 120,
@@ -1012,7 +1135,8 @@ function MonitorFeaturePageContent() {
           filter: "blur(18px)",
         }}
       />
-      <div className="absolute rounded-full pointer-events-none"
+      <div
+        className="absolute rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           top: isPhone ? "52%" : "36%",
@@ -1024,9 +1148,8 @@ function MonitorFeaturePageContent() {
         }}
       />
 
-      <Navbar />
-
-      <section className="relative"
+      <section
+        className="relative"
         style={{
           paddingTop: isPhone ? 116 : 140,
           paddingBottom: sectionSpacing,
@@ -1049,27 +1172,22 @@ function MonitorFeaturePageContent() {
             <h1
               className="monitor-hero-title m-0 text-content weight-black"
               style={{
-                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                fontSize: isPhone ? 42 : isMobile ? 58 : isTablet ? 68 : 76,
-                minHeight: isKhmer
-                  ? isPhone ? 170 : isMobile ? 196 : isTablet ? 228 : 244
-                  : isPhone ? 154 : isMobile ? 182 : isTablet ? 208 : 224,
-                lineHeight: isKhmer
-                  ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
-                  : isPhone ? 1.08 : 1.04,
-                letterSpacing: isKhmer
-                  ? isPhone ? "-0.015em" : "-0.02em"
-                  : isPhone ? "-0.05em" : "-0.055em",
+                fontFamily: featureHeroTypography.title.fontFamily,
+                fontWeight: featureHeroTypography.title.fontWeight,
+                fontSize: getFeatureHeroTitleFontSize(viewportWidth),
+                minHeight: getFeatureHeroTitleMinHeight(viewportWidth),
+                lineHeight: getFeatureHeroTitleLineHeight(viewportWidth),
+                letterSpacing: getFeatureHeroTitleLetterSpacing(viewportWidth),
               }}
             >
-              <span className="monitor-hero-title-line">
+              <span className="feature-hero-title-line">
                 <LocalizedText text={monitorFeature.hero.titleLineOne} />
               </span>
-              <span className="monitor-hero-title-line">
+              <span className="feature-hero-title-line">
                 <LocalizedText text={monitorFeature.hero.titleLineTwo} />
               </span>
               <span
-                className="monitor-hero-title-line monitor-hero-title-accent block bg-brand-gradient"
+                className="feature-hero-title-line monitor-hero-title-accent bg-brand-gradient"
                 style={{
                   marginInline: "auto",
                 }}
@@ -1078,15 +1196,15 @@ function MonitorFeaturePageContent() {
               </span>
             </h1>
 
-            <p className="max-w-170 text-muted type-body-lg"
+            <p
+              className="max-w-170 text-muted type-body-lg"
               style={{
                 margin: "18px auto 0",
-                fontSize: isPhone ? 15 : 16,
-                lineHeight: 1.64,
+                ...getFeatureHeroDescriptionTypography(viewportWidth),
               }}
             >
-                <LocalizedText text={monitorFeature.hero.description} />
-              </p>
+              <LocalizedText text={monitorFeature.hero.description} />
+            </p>
           </div>
 
           <div
@@ -1096,26 +1214,24 @@ function MonitorFeaturePageContent() {
               marginTop: isPhone ? 34 : isCompactPreview ? 40 : 46,
             }}
           >
-            {!isCompactPreview ? (
-              monitorPreviewSignalCards.map((card, index) => (
-                <MonitorSignalCard
-                  key={card.key}
-                  accent={card.accent}
-                  badge={card.badge}
-                  className="monitor-stage-fade"
-                  isDarkTheme={isDarkTheme}
-                  position={card.position}
-                  revealDelay={`${180 + index * 55}ms`}
-                  sparkline={card.points}
-                  subtitle={card.subtitle}
-                  title={card.title}
-                />
-              ))
-            ) : null}
+            {!isCompactPreview
+              ? monitorPreviewSignalCards.map((card, index) => (
+                  <MonitorSignalCard
+                    key={card.key}
+                    accent={card.accent}
+                    badge={card.badge}
+                    className="monitor-stage-fade"
+                    isDarkTheme={isDarkTheme}
+                    position={card.position}
+                    revealDelay={`${180 + index * 55}ms`}
+                    sparkline={card.points}
+                    subtitle={card.subtitle}
+                    title={card.title}
+                  />
+                ))
+              : null}
 
-            <div
-              className="monitor-preview-center mx-auto"
-            >
+            <div className="monitor-preview-center mx-auto">
               <MonitorPreviewBoard
                 className="monitor-stage-fade"
                 description={monitorFeature.preview.description}
@@ -1124,10 +1240,18 @@ function MonitorFeaturePageContent() {
                 primaryMetricValue={monitorFeature.preview.primaryMetric.value}
                 revealDelay="180ms"
                 responseChartLabel={monitorFeature.preview.responseChartLabel}
-                secondaryMetricLabel={monitorFeature.preview.secondaryMetric.label}
-                secondaryMetricValue={monitorFeature.preview.secondaryMetric.value}
-                tertiaryMetricLabel={monitorFeature.preview.tertiaryMetric.label}
-                tertiaryMetricValue={monitorFeature.preview.tertiaryMetric.value}
+                secondaryMetricLabel={
+                  monitorFeature.preview.secondaryMetric.label
+                }
+                secondaryMetricValue={
+                  monitorFeature.preview.secondaryMetric.value
+                }
+                tertiaryMetricLabel={
+                  monitorFeature.preview.tertiaryMetric.label
+                }
+                tertiaryMetricValue={
+                  monitorFeature.preview.tertiaryMetric.value
+                }
               />
             </div>
 
@@ -1203,21 +1327,20 @@ function MonitorFeaturePageContent() {
             margin: "0 auto 38px",
           }}
         >
-          <h2 className="m-0 text-primary type-display"
+          <h2
+            className="m-0 text-primary type-title"
             style={{
-              fontSize: isPhone ? 32 : 40,
-              lineHeight: 1.06,
-              letterSpacing: "-0.05em",
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.pillars.title} />
           </h2>
-          <p className="max-w-160 text-muted type-body-lg"
+          <p
+            className="max-w-160 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "14px auto 0",
-              fontSize: isPhone ? 14 : 15,
-              lineHeight: 1.62,
             }}
           >
             <LocalizedText text={monitorFeature.pillars.description} />
@@ -1233,10 +1356,10 @@ function MonitorFeaturePageContent() {
                   ["--monitor-item-delay" as string]: "160ms",
                 }}
               >
-              <span className="monitor-pillar-core-glow" />
-              <span className="monitor-pillar-core-ring" />
-              <span className="monitor-pillar-core-ring monitor-pillar-core-ring-secondary" />
-              <MonitorPillarMascot />
+                <span className="monitor-pillar-core-glow" />
+                <span className="monitor-pillar-core-ring" />
+                <span className="monitor-pillar-core-ring monitor-pillar-core-ring-secondary" />
+                <MonitorPillarMascot />
               </div>
             </div>
             {monitorFeaturePillarMeta.map((item, index) => {
@@ -1254,27 +1377,39 @@ function MonitorFeaturePageContent() {
                     minHeight: isPhone ? 184 : 250,
                   }}
                 >
-                  <div className="w-14 h-14 inline-flex items-center justify-center"
+                  <div
+                    className="w-14 h-14 inline-flex items-center justify-center"
                     style={{
+                      borderRadius: getFeatureIconRadius(viewportWidth),
+                      border: `1px solid ${item.accent}26`,
+                      background: `${item.accent}10`,
                       color: item.accent,
                       margin: "0 auto 16px",
                     }}
                   >
                     <Icon size={24} strokeWidth={2.1} />
                   </div>
-                  <h3 className="m-0 text-content type-title text-center"
+                  <h3
+                    className="m-0 text-content type-title text-center"
                     style={{
-                      fontSize: isPhone ? 20 : 22,
-                      lineHeight: 1.08,
-                      letterSpacing: "-0.045em",
+                      ...getResponsiveTitleTypography(viewportWidth, {
+                        fontSize: {
+                          phone: 20,
+                          desktop: 22,
+                        },
+                        lineHeight: {
+                          default: 1.08,
+                        },
+                        letterSpacing: "-0.045em",
+                      }),
                     }}
                   >
                     <LocalizedText text={copy.title} />
                   </h3>
-                  <p className="text-muted type-body-lg text-center"
+                  <p
+                    className="text-muted type-card-description text-center"
                     style={{
                       margin: "12px 0 0",
-                      fontSize: 15,
                       lineHeight: 1.68,
                     }}
                   >
@@ -1304,22 +1439,23 @@ function MonitorFeaturePageContent() {
             margin: "0 auto 38px",
           }}
         >
-          <p className="m-0 text-primary type-eyebrow mb-3"
-          >
+          <p className="m-0 text-primary type-eyebrow mb-3">
             <LocalizedText text={monitorFeature.capabilities.eyebrow} />
           </p>
-          <h2 className="m-0 text-content type-title"
+          <h2
+            className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.capabilities.title} />
           </h2>
-          <p className="max-w-180 text-muted type-body-lg"
+          <p
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.capabilities.description} />
@@ -1334,10 +1470,11 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-capability-card monitor-stage-fade rounded-7"
+                className="monitor-capability-card monitor-stage-fade"
                 data-capability={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 48}ms`,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   border: createGlassBorder(0.1),
                   background: createGlassSurface({
                     angle: 156,
@@ -1349,8 +1486,10 @@ function MonitorFeaturePageContent() {
                   padding: isPhone ? "20px 18px" : "24px 22px",
                 }}
               >
-                <div className="w-13.5 h-13.5 rounded-4.5 inline-flex items-center justify-center mb-4.5"
+                <div
+                  className="w-13.5 h-13.5 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
                     color: item.accent,
@@ -1358,19 +1497,26 @@ function MonitorFeaturePageContent() {
                 >
                   <Icon size={24} strokeWidth={2.05} />
                 </div>
-                <h3 className="m-0 text-content type-card-title"
+                <h3
+                  className="m-0 text-content type-card-title"
                   style={{
-                    fontSize: 22,
-                    lineHeight: 1.12,
-                    letterSpacing: "-0.04em",
+                    ...getResponsiveCardTitleTypography(viewportWidth, {
+                      fontSize: {
+                        desktop: 22,
+                      },
+                      lineHeight: {
+                        default: 1.12,
+                      },
+                      letterSpacing: "-0.04em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
-                <p className="text-muted type-body"
+                <p
+                  className="text-muted type-card-description"
                   style={{
                     margin: "12px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.66,
                   }}
                 >
@@ -1399,22 +1545,23 @@ function MonitorFeaturePageContent() {
             margin: "0 auto 38px",
           }}
         >
-          <p className="m-0 text-primary type-eyebrow mb-3"
-          >
+          <p className="m-0 text-primary type-eyebrow mb-3">
             <LocalizedText text={monitorFeature.logs.eyebrow} />
           </p>
-          <h2 className="m-0 text-content type-title"
+          <h2
+            className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.logs.title} />
           </h2>
-          <p className="max-w-180 text-muted type-body-lg"
+          <p
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.logs.description} />
@@ -1423,9 +1570,10 @@ function MonitorFeaturePageContent() {
 
         <div className="monitor-log-shell">
           <div
-            className="monitor-log-info-card monitor-stage-rise rounded-7 flex flex-col justify-center h-full"
+            className="monitor-log-info-card monitor-stage-rise flex flex-col justify-center h-full"
             style={{
               ["--monitor-item-delay" as string]: "150ms",
+              borderRadius: getFeatureCardRadius(viewportWidth),
               border: createGlassBorder(0.12),
               background: createGlassSurface({
                 angle: 152,
@@ -1437,37 +1585,45 @@ function MonitorFeaturePageContent() {
               padding: isPhone ? "22px 20px" : "26px 24px",
             }}
           >
-            <div className="w-14 h-14 rounded-5 text-primary inline-flex items-center justify-center mb-4.5"
+            <div
+              className="w-14 h-14 text-primary inline-flex items-center justify-center mb-4.5"
               style={{
+                borderRadius: getFeatureIconRadius(viewportWidth),
                 border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
                 background: withBrandOpacity("primary", 0.12),
               }}
             >
               <Logs size={24} strokeWidth={2.1} />
             </div>
-            <h3 className="m-0 text-content type-title"
+            <h3
+              className="m-0 text-content type-title"
               style={{
-                fontSize: 24,
-                lineHeight: 1.08,
-                letterSpacing: "-0.045em",
+                ...getResponsiveTitleTypography(viewportWidth, {
+                  fontSize: {
+                    desktop: 24,
+                  },
+                  lineHeight: {
+                    default: 1.08,
+                  },
+                  letterSpacing: "-0.045em",
+                }),
               }}
             >
               <LocalizedText text={monitorFeature.logs.infoTitle} />
             </h3>
-            <div className="grid gap-3 mt-4.5"
-            >
+            <div className="grid gap-3 mt-4.5">
               {monitorFeature.logs.points.map((point) => (
-                <div className="flex items-start gap-3"
-                  key={point}
-                >
-                  <span className="w-2.25 h-2.25 rounded-full mt-2"
+                <div className="flex items-start gap-3" key={point}>
+                  <span
+                    className="w-2.25 h-2.25 rounded-full mt-2"
                     style={{
                       background: brandColors.primary,
                       boxShadow: `0 0 0 7px ${withBrandOpacity("primary", 0.1)}`,
                       flexShrink: 0,
                     }}
                   />
-                  <p className="m-0 text-muted type-body-lg"
+                  <p
+                    className="m-0 text-muted type-body-lg"
                     style={{
                       fontSize: 15,
                       lineHeight: 1.62,
@@ -1509,22 +1665,23 @@ function MonitorFeaturePageContent() {
             margin: "0 auto 38px",
           }}
         >
-          <p className="m-0 text-primary type-eyebrow mb-3"
-          >
+          <p className="m-0 text-primary type-eyebrow mb-3">
             <LocalizedText text={monitorFeature.testingAudit.eyebrow} />
           </p>
-          <h2 className="m-0 text-content type-title"
+          <h2
+            className="m-0 text-content type-title"
             style={{
+              ...sectionTitleTypography,
               textWrap: "balance",
             }}
           >
             <LocalizedText text={monitorFeature.testingAudit.title} />
           </h2>
-          <p className="max-w-180 text-muted type-body-lg"
+          <p
+            className="max-w-180 text-muted type-subtitle"
             style={{
+              ...sectionSubtitleTypography,
               margin: "16px auto 0",
-              fontSize: 16,
-              lineHeight: 1.66,
             }}
           >
             <LocalizedText text={monitorFeature.testingAudit.description} />
@@ -1539,11 +1696,14 @@ function MonitorFeaturePageContent() {
             return (
               <article
                 key={item.key}
-                className="monitor-testing-card monitor-stage-fade rounded-7.5"
+                className="monitor-testing-card monitor-stage-fade"
                 data-testing-card={item.key}
                 style={{
                   ["--monitor-item-delay" as string]: `${150 + index * 70}ms`,
-                  border: createGlassBorder(item.key === "testing" ? 0.14 : 0.1),
+                  borderRadius: getFeatureCardRadius(viewportWidth),
+                  border: createGlassBorder(
+                    item.key === "testing" ? 0.14 : 0.1,
+                  ),
                   background:
                     item.key === "testing"
                       ? createGlassSurface({
@@ -1558,12 +1718,16 @@ function MonitorFeaturePageContent() {
                           surfaceOpacity: isDarkTheme ? 0.68 : 0.9,
                           accentOpacity: 0.07,
                         }),
-                  boxShadow: createGlassShadow(item.key === "testing" ? 0.1 : 0.08),
+                  boxShadow: createGlassShadow(
+                    item.key === "testing" ? 0.1 : 0.08,
+                  ),
                   padding: isPhone ? "22px 20px" : "28px 26px",
                 }}
               >
-                <div className="w-15 h-15 rounded-5 inline-flex items-center justify-center mb-4.5"
+                <div
+                  className="w-15 h-15 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${item.accent}34`,
                     background: `${item.accent}16`,
                     color: item.accent,
@@ -1571,19 +1735,27 @@ function MonitorFeaturePageContent() {
                 >
                   <Icon size={26} strokeWidth={2.05} />
                 </div>
-                <h3 className="m-0 text-content type-title"
+                <h3
+                  className="m-0 text-content type-title"
                   style={{
-                    fontSize: isPhone ? 24 : 28,
-                    lineHeight: 1.08,
-                    letterSpacing: "-0.045em",
+                    ...getResponsiveTitleTypography(viewportWidth, {
+                      fontSize: {
+                        phone: 24,
+                        desktop: 28,
+                      },
+                      lineHeight: {
+                        default: 1.08,
+                      },
+                      letterSpacing: "-0.045em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
-                <p className="text-muted type-body-lg max-w-135"
+                <p
+                  className="text-muted type-card-description max-w-135"
                   style={{
                     margin: "14px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.68,
                   }}
                 >
@@ -1595,8 +1767,6 @@ function MonitorFeaturePageContent() {
         </div>
       </section>
 
-      <Footer />
-      <ScrollToTopButton />
     </main>
   );
 }

@@ -1,5 +1,3 @@
-import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-
 type BackendKeycloakOnboardingResult = {
   response: Response;
   payload: unknown;
@@ -8,14 +6,17 @@ type BackendKeycloakOnboardingResult = {
 
 type BackendKeycloakOnboardingMethod = "GET" | "POST";
 
-function buildBackendKeycloakOnboardingUrl(keycloakUserId: string) {
+function buildKeycloakOnboardingProxyUrl(keycloakUserId: string) {
   const encodedKeycloakUserId = encodeURIComponent(keycloakUserId);
+  const pathname = `/api/auth/keycloak/users/${encodedKeycloakUserId}/verify-email`;
 
   if (typeof window !== "undefined") {
-    return `/api/auth/keycloak/users/${encodedKeycloakUserId}/verify-email`;
+    return pathname;
   }
 
-  return `${getBackendApiBaseUrl()}/api/v1/auth/keycloak/users/${encodedKeycloakUserId}/verify-email`;
+  const appBaseUrl = process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+
+  return new URL(pathname, appBaseUrl).toString();
 }
 
 export function extractKeycloakOnboardingErrorMessage(
@@ -63,7 +64,7 @@ export async function callBackendKeycloakOnboarding(
   keycloakUserId: string,
   method: BackendKeycloakOnboardingMethod,
 ): Promise<BackendKeycloakOnboardingResult> {
-  const response = await fetch(buildBackendKeycloakOnboardingUrl(keycloakUserId), {
+  const response = await fetch(buildKeycloakOnboardingProxyUrl(keycloakUserId), {
     method,
     headers: {
       Accept: "application/json",

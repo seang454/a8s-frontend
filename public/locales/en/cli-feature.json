@@ -4,7 +4,7 @@
     "previewNote": "This CLI feature is coming soon and is not available yet.",
     "titleLineOne": "Build",
     "titleLineTwo": "Debug",
-    "titleAccent": "& Deploy Application.",
+    "titleAccent": "Deploy Application.",
     "description": "Run the full A8S workflow from your terminal with one clean CLI for authentication, setup, secrets, logs, rollout tracking, and instant recovery.",
     "primaryCta": "Contact Team",
     "secondaryCta": "Back Home",

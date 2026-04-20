@@ -4,7 +4,7 @@
     "previewNote": "មុខងារ CLI នេះនឹងមកដល់ឆាប់ៗនេះ ពេលនេះមិនទាន់អាចប្រើប្រាស់បាននៅឡើយទេ។",
     "titleLineOne": "Build",
     "titleLineTwo": "Debug",
-    "titleAccent": "& Deploy Application.",
+    "titleAccent": "Deploy Application.",
     "description": "ដំណើរការការងារ A8S ទាំងមូលពី terminal របស់អ្នកជាមួយ CLI តែមួយសម្រាប់ការផ្ទៀងផ្ទាត់ (authentication), ការរៀបចំ setup, secrets, logs, ការតាមដាន rollout និងការសង្គ្រោះប្រព័ន្ធភ្លាមៗ។",
     "primaryCta": "ទាក់ទងក្រុមការងារ",
     "secondaryCta": "ត្រឡប់ទៅ Home",
@@ -212,8 +212,8 @@
     }
   },
   "examples": {
-    "titleLineOne": "ពាក្យបញ្ជាជាក់ស្តែង។",
-    "titleLineTwo": "ការងារប្រចាំថ្ងៃ។",
+    "titleLineOne": "ពាក្យបញ្ជាជាក់ស្តែង",
+    "titleLineTwo": "ការងារប្រចាំថ្ងៃ",
     "description": "ផ្លូវ CLI ដ៏សាមញ្ញសម្រាប់ការផ្ទៀងផ្ទាត់, ការរៀបចំ project, ការ deploy, logs និង rollback។",
     "helperText": "ប្រើឧទាហរណ៍ពាក្យបញ្ជាទាំងនេះសម្រាប់ការងារប្រចាំថ្ងៃលើការផ្ទៀងផ្ទាត់, ការរៀបចំ project, ការកំណត់ runtime config, ការ deploy, logs និង rollback។",
     "terminalTitle": "ឧទាហរណ៍ cli workflow",

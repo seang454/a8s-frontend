@@ -52,6 +52,10 @@ export default function ScrollStack({
   topPadding = "0px",
   bottomPadding = "28vh",
   sidePadding = "0px",
+  smoothDuration = 1.7,
+  wheelMultiplier = 1,
+  touchMultiplier = 1.08,
+  syncTouchLerp = 0.04,
   onStackComplete,
 }: ScrollStackProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -169,10 +173,10 @@ export default function ScrollStack({
       }
 
       const nextTransform: TransformSnapshot = {
-        translateY: Math.round(translateY * 100) / 100,
-        scale: Math.round(scale * 1000) / 1000,
-        rotation: Math.round(rotation * 100) / 100,
-        blur: Math.round(blur * 100) / 100,
+        translateY: Math.round(translateY * 1000) / 1000,
+        scale: Math.round(scale * 10_000) / 10_000,
+        rotation: Math.round(rotation * 1000) / 1000,
+        blur: Math.round(blur * 1000) / 1000,
       };
 
       const previousTransform = lastTransformsRef.current.get(index);
@@ -265,24 +269,24 @@ export default function ScrollStack({
 
     const lenis = useWindowScroll
       ? new Lenis({
-          duration: 1.7,
-          easing: (t: number) => 1 - (1 - t) ** 5.5,
+          duration: smoothDuration,
+          easing: (t: number) => 1 - (1 - t) ** 5.8,
           smoothWheel: true,
-          wheelMultiplier: 1,
-          touchMultiplier: 1.08,
+          wheelMultiplier,
+          touchMultiplier,
           syncTouch: true,
-          syncTouchLerp: 0.04,
+          syncTouchLerp,
         })
       : new Lenis({
           wrapper: scroller as HTMLElement,
           content: root.querySelector(".scroll-stack-inner") as HTMLElement,
-          duration: 1.7,
-          easing: (t: number) => 1 - (1 - t) ** 5.5,
+          duration: smoothDuration,
+          easing: (t: number) => 1 - (1 - t) ** 5.8,
           smoothWheel: true,
-          wheelMultiplier: 1,
-          touchMultiplier: 1.08,
+          wheelMultiplier,
+          touchMultiplier,
           syncTouch: true,
-          syncTouchLerp: 0.04,
+          syncTouchLerp,
         });
 
     lenis.on("scroll", handleScroll);
@@ -339,7 +343,17 @@ export default function ScrollStack({
       stackCompletedRef.current = false;
       isUpdatingRef.current = false;
     };
-  }, [getStaticOffset, handleScroll, itemDistance, updateCardTransforms, useWindowScroll]);
+  }, [
+    getStaticOffset,
+    handleScroll,
+    itemDistance,
+    smoothDuration,
+    syncTouchLerp,
+    touchMultiplier,
+    updateCardTransforms,
+    useWindowScroll,
+    wheelMultiplier,
+  ]);
 
   if (useWindowScroll) {
     return (

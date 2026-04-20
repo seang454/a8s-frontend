@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
-import { Footer, Navbar } from "@/components/layout";
 import {
   cliFeatureCommandMeta,
   cliFeatureOperationMeta,
@@ -29,11 +28,38 @@ import {
 } from "@/data/cliFeatureData";
 import { useCliFeatureI18n } from "@/hooks/useCliFeatureI18n";
 import { useInView } from "@/hooks/useInView";
-import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
-import { fontWeights } from "@/styles/typography";
+import {
+  borderRadius,
+  getFeatureCardRadius,
+  getFeatureIconRadius,
+  getFeaturePanelRadius,
+} from "@/styles/border";
+import {
+  brandColors,
+  createGlassBorder,
+  createGlassShadow,
+  createGlassSurface,
+  themeColors,
+  withBrandOpacity,
+  withThemeOpacity,
+} from "@/styles/colors";
+import {
+  featureHeroTypography,
+  fontWeights,
+  getFeatureHeroBadgeTypography,
+  getFeatureHeroDescriptionTypography,
+  getFeatureHeroSubtitleTypography,
+  getFeatureHeroTitleFontSize,
+  getFeatureHeroTitleLetterSpacing,
+  getFeatureHeroTitleLineHeight,
+  getFeatureHeroTitleMinHeight,
+  getResponsiveCardTitleTypography,
+  getResponsiveTitleTypography,
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
+} from "@/styles/typography";
 import type {
   CliFeatureCommandKey,
   CliFeatureOperationItemKey,
@@ -49,11 +75,6 @@ const Particles = dynamic(
   () => import("../home/Particles").then((mod) => mod.Particles),
   { ssr: false },
 );
-const ScrollToTopButton = dynamic(
-  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
-  { ssr: false },
-);
-
 const commandIconMap: Record<CliFeatureCommandKey, LucideIcon> = {
   deploy: Rocket,
   logs: ScrollText,
@@ -78,11 +99,10 @@ const operationIconMap: Record<CliFeatureOperationItemKey, LucideIcon> = {
 
 function WindowDots() {
   return (
-    <div className="inline-flex gap-2 items-center"
-      aria-hidden="true"
-    >
+    <div className="inline-flex gap-2 items-center" aria-hidden="true">
       {["#ff5f57", "#febc2e", "#28c840"].map((color, index) => (
-        <span className="cli-feature-window-dot w-3 h-3 rounded-full inline-block"
+        <span
+          className="cli-feature-window-dot w-3 h-3 rounded-full inline-block"
           key={color}
           style={{
             ["--cli-feature-dot-delay" as string]: `${index * 160}ms`,
@@ -104,10 +124,16 @@ function TerminalBrandMark({ isPhone }: { isPhone: boolean }) {
         fontSize: isPhone ? 38 : 82,
       }}
     >
-      <div aria-hidden="true" className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-back">
+      <div
+        aria-hidden="true"
+        className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-back"
+      >
         AUTONOMOUS
       </div>
-      <div aria-hidden="true" className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-front">
+      <div
+        aria-hidden="true"
+        className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-front"
+      >
         AUTONOMOUS
       </div>
       <div className="cli-feature-terminal-brand" lang="en">
@@ -173,7 +199,9 @@ function TerminalLine({
     isPrompt ? "is-prompt" : "",
     isSuccess ? "is-success" : "",
     isProgressLine ? "is-progress" : "",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
   const tone = isPrompt
     ? "#48d3d2"
     : isVersionBanner
@@ -185,7 +213,8 @@ function TerminalLine({
           : isInfoSummary
             ? "#b3b8c4"
             : themeColors.textSoft;
-  const fontWeight = isPrompt || isSectionHeading ? fontWeights.bold : fontWeights.medium;
+  const fontWeight =
+    isPrompt || isSectionHeading ? fontWeights.bold : fontWeights.medium;
 
   return (
     <div
@@ -198,10 +227,15 @@ function TerminalLine({
         fontWeight,
       }}
     >
-      <span className="cli-feature-terminal-line-text" lang="en">{line}</span>
+      <span className="cli-feature-terminal-line-text" lang="en">
+        {line}
+      </span>
       {showCursor ? <span className="cli-feature-terminal-cursor" /> : null}
       {isProgressLine ? (
-        <span className="cli-feature-terminal-progress-track" aria-hidden="true">
+        <span
+          className="cli-feature-terminal-progress-track"
+          aria-hidden="true"
+        >
           <span className="cli-feature-terminal-progress-fill" />
         </span>
       ) : null}
@@ -230,9 +264,10 @@ function HeroTerminal({
     <div
       className="cli-feature-hero-terminal w-full"
       style={{
-        borderRadius: isPhone ? 24 : 30,
+        borderRadius: isPhone ? borderRadius.xl : borderRadius.xxl,
         border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.12 : 0.1)}`,
-        background: "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
+        background:
+          "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
         boxShadow: isLightTheme
           ? `0 26px 54px ${withThemeOpacity("shadow", 0.1)}`
           : `0 34px 80px ${withThemeOpacity("shadow", 0.18)}`,
@@ -243,12 +278,15 @@ function HeroTerminal({
         className="cli-feature-terminal-header relative z-1 flex items-center justify-start gap-3"
         style={{
           padding: isPhone ? "12px 16px" : "14px 18px",
-          borderBottom: isLightTheme ? "1px solid rgb(255 255 255 / .08)" : "1px solid rgb(255 255 255 / .055)",
+          borderBottom: isLightTheme
+            ? "1px solid rgb(255 255 255 / .08)"
+            : "1px solid rgb(255 255 255 / .055)",
         }}
       >
         <div className="flex items-center gap-3">
           <WindowDots />
-          <span className="type-body weight-semibold opacity-42"
+          <span
+            className="type-body weight-semibold opacity-42"
             lang="en"
             style={{
               color: "rgb(255 255 255 / .84)",
@@ -258,7 +296,8 @@ function HeroTerminal({
             <LocalizedText text={title} />
           </span>
         </div>
-        <span className="ml-auto rounded-full type-caption weight-bold uppercase"
+        <span
+          className="ml-auto rounded-full type-caption weight-bold uppercase"
           data-terminal-status="true"
           style={{
             padding: isPhone ? "4px 8px" : "5px 10px",
@@ -309,33 +348,31 @@ function CliSectionHeading({
   titleLineOne,
   titleLineTwo,
   description,
-  isPhone,
-  isMobile,
+  viewportWidth,
   themeText,
   themeTextMuted,
 }: {
   titleLineOne: string;
   titleLineTwo: string;
   description: string;
-  isPhone: boolean;
-  isMobile: boolean;
+  viewportWidth: number;
   themeText: string;
   themeTextMuted: string;
 }) {
   return (
-    <div className="text-center max-w-190 mx-auto"
-    >
-      <h2 className="m-0 type-title weight-black"
+    <div className="text-center max-w-190 mx-auto">
+      <h2
+        className="m-0 type-title weight-black"
         style={{
+          ...getSectionTitleTypography(viewportWidth),
           color: themeText,
-          fontSize: isPhone ? 34 : isMobile ? 42 : 54,
-          lineHeight: isPhone ? 1.16 : 1.04,
         }}
       >
         <span className="block">
           <LocalizedText text={titleLineOne} />
         </span>
-        <span className="block bg-brand-gradient"
+        <span
+          className="block bg-brand-gradient"
           style={{
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
@@ -345,12 +382,12 @@ function CliSectionHeading({
         </span>
       </h2>
 
-      <p className="max-w-170 type-body-lg"
+      <p
+        className="max-w-170 type-subtitle"
         style={{
+          ...getSectionSubtitleTypography(viewportWidth),
           margin: "16px auto 0",
           color: themeTextMuted,
-          fontSize: isPhone ? 15 : 17,
-          lineHeight: 1.66,
         }}
       >
         <LocalizedText text={description} />
@@ -361,10 +398,8 @@ function CliSectionHeading({
 
 export function CliFeaturePageContent() {
   const { cliFeature } = useCliFeatureI18n();
-  const { locale } = useLocale();
   const { theme } = useTheme();
   const viewportWidth = useViewportWidth();
-  const isKhmer = locale === "KH";
   const heroRef = useRef<HTMLElement>(null);
   const setupRef = useRef<HTMLElement>(null);
   const commandsRef = useRef<HTMLElement>(null);
@@ -504,7 +539,8 @@ export function CliFeaturePageContent() {
     : "1px solid rgb(255 255 255 / .06)";
 
   return (
-    <main className="min-h-screen relative overflow-x-clip text-content"
+    <main
+      className="min-h-screen relative overflow-x-clip text-content"
       style={{
         background: pageBackground,
       }}
@@ -512,27 +548,29 @@ export function CliFeaturePageContent() {
       <CliFeaturePageStyles />
       <CursorGlow />
       <Particles />
-      <Navbar />
 
-      <div className="absolute inset-0 pointer-events-none"
+      <div
+        className="absolute inset-0 pointer-events-none"
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.04)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.04)} 1px, transparent 1px)`,
-          backgroundSize: isPhone ? "28px 28px" : isMobile ? "38px 38px" : "56px 56px",
+          backgroundSize: isPhone
+            ? "28px 28px"
+            : isMobile
+              ? "38px 38px"
+              : "56px 56px",
           opacity: isLightTheme ? 0.06 : 0.08,
         }}
       />
 
-      <section className="relative z-1"
+      <section
+        className="relative z-1"
         style={{
           padding: stagePadding,
         }}
       >
-        <div className="max-w-340 mx-auto"
-        >
-          <section className="relative text-center"
-            ref={heroRef}
-          >
+        <div className="max-w-340 mx-auto">
+          <section className="relative text-center" ref={heroRef}>
             <div
               className={`${heroInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"} max-w-215 mx-auto relative z-1`}
               style={{
@@ -540,9 +578,11 @@ export function CliFeaturePageContent() {
               }}
             >
               {heroBadgeSecondary ? (
-                <div className="gap-2.5 justify-items-center rounded-6"
+                <div
+                  className="gap-2.5 justify-items-center rounded-6"
                   style={{
                     display: "inline-grid",
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     padding: isPhone ? "12px 16px" : "14px 20px",
                     border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
                     background: isLightTheme
@@ -552,15 +592,19 @@ export function CliFeaturePageContent() {
                     marginBottom: isPhone ? 18 : 22,
                   }}
                 >
-                  <span className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
+                  <span
+                    className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
                     style={{
                       padding: "6px 12px",
+                      borderRadius: borderRadius.pill,
                       border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                       background: withBrandOpacity("primary", 0.08),
+                      ...getFeatureHeroBadgeTypography(viewportWidth),
                       letterSpacing: "0.12em",
                     }}
                   >
-                    <span className="w-2 h-2 rounded-full"
+                    <span
+                      className="w-2 h-2 rounded-full"
                       style={{
                         background: brandColors.primary,
                         boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.08)}`,
@@ -568,9 +612,10 @@ export function CliFeaturePageContent() {
                     />
                     <LocalizedText text={heroBadgePrimary} />
                   </span>
-                  <span className="text-content type-body-strong weight-semibold uppercase"
+                  <span
+                    className="text-content type-body-strong weight-semibold uppercase"
                     style={{
-                      fontSize: isPhone ? 13 : 14,
+                      ...getFeatureHeroSubtitleTypography(viewportWidth),
                       letterSpacing: "0.02em",
                     }}
                   >
@@ -578,17 +623,21 @@ export function CliFeaturePageContent() {
                   </span>
                 </div>
               ) : (
-                <span className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
+                <span
+                  className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
                   style={{
                     padding: isPhone ? "8px 14px" : "9px 16px",
+                    borderRadius: borderRadius.pill,
                     border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                     background: withBrandOpacity("primary", 0.08),
+                    ...getFeatureHeroBadgeTypography(viewportWidth),
                     letterSpacing: "0.12em",
                     boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.1)}`,
                     marginBottom: isPhone ? 18 : 22,
                   }}
                 >
-                  <span className="w-2 h-2 rounded-full"
+                  <span
+                    className="w-2 h-2 rounded-full"
                     style={{
                       background: brandColors.primary,
                       boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.08)}`,
@@ -598,50 +647,48 @@ export function CliFeaturePageContent() {
                 </span>
               )}
 
-              <h1 className="m-0 text-content weight-black"
+              <h1
+                className="m-0 text-content weight-black"
                 style={{
-                  fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                  fontSize: isPhone ? 42 : isMobile ? 56 : isTablet ? 68 : 78,
-                  minHeight: isKhmer
-                    ? isPhone ? 170 : isMobile ? 192 : isTablet ? 228 : 246
-                    : isPhone ? 154 : isMobile ? 178 : isTablet ? 210 : 224,
-                  lineHeight: isKhmer
-                    ? isPhone ? 1.18 : isMobile ? 1.14 : 1.1
-                    : isPhone ? 1.08 : 1.02,
-                  letterSpacing: isKhmer
-                    ? isPhone ? "-0.015em" : "-0.02em"
-                    : isPhone ? "-0.045em" : "-0.06em",
+                  fontFamily: featureHeroTypography.title.fontFamily,
+                  fontWeight: featureHeroTypography.title.fontWeight,
+                  fontSize: getFeatureHeroTitleFontSize(viewportWidth),
+                  minHeight: getFeatureHeroTitleMinHeight(viewportWidth),
+                  lineHeight: getFeatureHeroTitleLineHeight(viewportWidth),
+                  letterSpacing:
+                    getFeatureHeroTitleLetterSpacing(viewportWidth),
                 }}
               >
-                <span className="inline-flex items-center justify-center"
+                <span
+                  className="feature-hero-title-line"
                   style={{
-                    gap: isPhone ? 10 : 12,
-                    flexWrap: isPhone ? "wrap" : "nowrap",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <span className="inline-block">
-                    <LocalizedText text={cliFeature.hero.titleLineOne} />
-                  </span>
-                  <span className="grid text-primary"
+                  <LocalizedText text={cliFeature.hero.titleLineOne} />{" "}
+                  <span
+                    aria-hidden="true"
+                    className="text-primary"
                     style={{
+                      display: "inline-grid",
                       width: isPhone ? 44 : 54,
                       height: isPhone ? 44 : 54,
-                      borderRadius: isPhone ? 14 : 16,
+                      marginInlineEnd: isPhone ? 8 : 10,
+                      borderRadius: getFeatureIconRadius(viewportWidth),
                       placeItems: "center",
+                      verticalAlign: "middle",
                       background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withBrandOpacity("secondary", 0.1)} 100%)`,
                       border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
                       boxShadow: `0 12px 24px ${withBrandOpacity("primary", 0.14)}`,
                     }}
                   >
                     <Terminal size={isPhone ? 20 : 24} strokeWidth={2.1} />
-                  </span>
-                  <span className="inline-block">
-                    <LocalizedText text={cliFeature.hero.titleLineTwo} />
-                  </span>
+                  </span>{" "}
+                  <LocalizedText text={cliFeature.hero.titleLineTwo} />
                 </span>
-                <span className="block bg-brand-gradient"
+                <span
+                  className="feature-hero-title-line bg-brand-gradient"
                   style={{
-                    marginTop: ".06em",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
                   }}
@@ -650,17 +697,18 @@ export function CliFeaturePageContent() {
                 </span>
               </h1>
 
-              <p className="max-w-180 text-muted type-body-lg"
+              <p
+                className="max-w-180 text-muted type-body-lg"
                 style={{
                   margin: isPhone ? "18px auto 0" : "20px auto 0",
-                  fontSize: isPhone ? 15 : 17,
-                  lineHeight: 1.65,
+                  ...getFeatureHeroDescriptionTypography(viewportWidth),
                 }}
               >
                 <LocalizedText text={cliFeature.hero.description} />
               </p>
 
-              <div className="flex items-center justify-center gap-3 flex-wrap"
+              <div
+                className="flex items-center justify-center gap-3 flex-wrap"
                 style={{
                   marginTop: isPhone ? 20 : 24,
                 }}
@@ -671,6 +719,7 @@ export function CliFeaturePageContent() {
                   style={{
                     minWidth: isPhone ? "100%" : 160,
                     padding: "0 20px",
+                    borderRadius: borderRadius.pill,
                     border: "none",
                     color: "#ffffff",
                     boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.18)}`,
@@ -686,6 +735,7 @@ export function CliFeaturePageContent() {
                   style={{
                     minWidth: isPhone ? "100%" : 152,
                     padding: "0 20px",
+                    borderRadius: borderRadius.pill,
                     border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                     background: withThemeOpacity("surface", 0.7),
                   }}
@@ -695,12 +745,15 @@ export function CliFeaturePageContent() {
                 </Link>
               </div>
 
-              <div className="mt-4 inline-flex items-center justify-center rounded-full text-muted type-body-sm"
+              <div
+                className="mt-4 inline-flex items-center justify-center rounded-full text-muted type-body-sm"
                 style={{
                   padding: "8px 14px",
+                  borderRadius: borderRadius.pill,
                   border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                   background: withThemeOpacity("surface", 0.56),
-                  fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                  fontFamily:
+                    "var(--font-body-latin), Arial, Helvetica, sans-serif",
                 }}
               >
                 <LocalizedText text={cliFeature.hero.commandHint} />
@@ -727,8 +780,14 @@ export function CliFeaturePageContent() {
                   height: isPhone ? 320 : isTablet ? 460 : 560,
                 }}
               >
-                <span className="cli-feature-orbit-node" style={{ top: "10%", left: "16%" }} />
-                <span className="cli-feature-orbit-node" style={{ top: "74%", left: "84%", animationDelay: ".6s" }} />
+                <span
+                  className="cli-feature-orbit-node"
+                  style={{ top: "10%", left: "16%" }}
+                />
+                <span
+                  className="cli-feature-orbit-node"
+                  style={{ top: "74%", left: "84%", animationDelay: ".6s" }}
+                />
               </div>
               <div
                 className="cli-feature-orbit opacity-70"
@@ -759,7 +818,11 @@ export function CliFeaturePageContent() {
             }}
           >
             <div
-              className={setupInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"}
+              className={
+                setupInView
+                  ? "cli-feature-reveal is-visible"
+                  : "cli-feature-reveal"
+              }
               style={{
                 ["--cli-feature-delay" as string]: "40ms",
               }}
@@ -768,17 +831,19 @@ export function CliFeaturePageContent() {
                 titleLineOne={cliFeature.setup.titleLineOne}
                 titleLineTwo={cliFeature.setup.titleLineTwo}
                 description={cliFeature.setup.description}
-                isPhone={isPhone}
-                isMobile={isMobile}
+                viewportWidth={viewportWidth}
                 themeText={themeColors.text}
                 themeTextMuted={themeColors.textMuted}
               />
             </div>
 
-            <div className="grid items-stretch"
+            <div
+              className="grid items-stretch"
               style={{
                 marginTop: isPhone ? 28 : 38,
-                gridTemplateColumns: useStackedSetup ? "1fr" : "minmax(0, 280px) minmax(0, 1fr)",
+                gridTemplateColumns: useStackedSetup
+                  ? "1fr"
+                  : "minmax(0, 280px) minmax(0, 1fr)",
                 gap: isPhone ? 16 : isTablet ? 18 : 26,
               }}
             >
@@ -786,6 +851,7 @@ export function CliFeaturePageContent() {
                 className={`${setupInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"} rounded-7 grid gap-4.5 h-full`}
                 style={{
                   ["--cli-feature-delay" as string]: "120ms",
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                   background: panelSurface,
                   boxShadow: createGlassShadow(0.1),
@@ -793,7 +859,8 @@ export function CliFeaturePageContent() {
                   gridTemplateRows: "auto auto 1fr",
                 }}
               >
-                <div className="text-primary type-caption weight-bold uppercase"
+                <div
+                  className="text-primary type-caption weight-bold uppercase"
                   style={{
                     letterSpacing: "0.12em",
                   }}
@@ -801,7 +868,8 @@ export function CliFeaturePageContent() {
                   <LocalizedText text={cliFeature.setup.flowLabel} />
                 </div>
 
-                <p className="m-0 text-muted type-body"
+                <p
+                  className="m-0 text-muted type-body"
                   style={{
                     fontSize: isPhone ? 14.5 : 15.5,
                     lineHeight: 1.68,
@@ -810,23 +878,25 @@ export function CliFeaturePageContent() {
                   <LocalizedText text={cliFeature.setup.flowDescription} />
                 </p>
 
-                <div className="relative grid gap-3.5 pl-5"
-                >
-                  <span className="absolute left-1.5 top-1 bottom-1 w-0.5 rounded-full"
+                <div className="relative grid gap-3.5 pl-5">
+                  <span
+                    className="absolute left-1.5 top-1 bottom-1 w-0.5 rounded-full"
                     aria-hidden="true"
                     style={{
                       background: withThemeOpacity("text", 0.12),
                     }}
                   />
                   {setupItems.map((item) => (
-                    <div className="relative text-muted type-body-sm"
+                    <div
+                      className="relative text-muted type-body-sm"
                       key={`rail-${item.key}`}
                       style={{
                         fontSize: 13,
                         lineHeight: 1.55,
                       }}
                     >
-                      <span className="absolute top-2 w-2.5 h-2.5 rounded-full"
+                      <span
+                        className="absolute top-2 w-2.5 h-2.5 rounded-full"
                         aria-hidden="true"
                         style={{
                           left: -18,
@@ -834,8 +904,7 @@ export function CliFeaturePageContent() {
                           boxShadow: `0 0 0 6px ${item.accent}14`,
                         }}
                       />
-                      <div className="text-content type-body-strong weight-bold"
-                      >
+                      <div className="text-content type-body-strong weight-bold">
                         <LocalizedText text={item.title} />
                       </div>
                       <div>
@@ -846,7 +915,8 @@ export function CliFeaturePageContent() {
                 </div>
               </div>
 
-              <div className="grid h-full"
+              <div
+                className="grid h-full"
                 style={{
                   gap: isPhone ? 14 : 16,
                 }}
@@ -860,19 +930,23 @@ export function CliFeaturePageContent() {
                       className={`${setupInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                       style={{
                         ["--cli-feature-delay" as string]: `${160 + index * 70}ms`,
-                        borderRadius: 26,
+                        borderRadius: getFeatureCardRadius(viewportWidth),
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: softPanelSurface,
                         boxShadow: createGlassShadow(0.08),
                         padding: isPhone ? "16px" : "18px 20px",
                         display: "grid",
-                        gridTemplateColumns: isPhone ? "1fr" : "auto minmax(0, 1fr) auto",
+                        gridTemplateColumns: isPhone
+                          ? "1fr"
+                          : "auto minmax(0, 1fr) auto",
                         gap: isPhone ? 12 : 16,
                         alignItems: "center",
                       }}
                     >
-                      <span className="w-12.5 h-12.5 rounded-4 grid"
+                      <span
+                        className="w-12.5 h-12.5 rounded-4 grid"
                         style={{
+                          borderRadius: getFeatureIconRadius(viewportWidth),
                           placeItems: "center",
                           background: `${item.accent}16`,
                           border: `1px solid ${item.accent}30`,
@@ -883,7 +957,8 @@ export function CliFeaturePageContent() {
                       </span>
 
                       <div className="min-w-0">
-                        <div className="type-caption weight-bold uppercase"
+                        <div
+                          className="type-caption weight-bold uppercase"
                           style={{
                             color: item.accent,
                             letterSpacing: "0.08em",
@@ -891,19 +966,28 @@ export function CliFeaturePageContent() {
                         >
                           <LocalizedText text={item.eyebrow} />
                         </div>
-                        <h3 className="text-content type-card-title weight-black"
+                        <h3
+                          className="text-content type-card-title weight-black"
                           style={{
                             margin: "6px 0 0",
-                            fontSize: isPhone ? 22 : 24,
-                            lineHeight: 1.1,
+                            ...getResponsiveCardTitleTypography(viewportWidth, {
+                              fontSize: {
+                                phone: 22,
+                                desktop: 24,
+                              },
+                              lineHeight: {
+                                default: 1.1,
+                              },
+                              letterSpacing: "-0.03em",
+                            }),
                           }}
                         >
                           <LocalizedText text={item.title} />
                         </h3>
-                        <p className="text-muted type-body"
+                        <p
+                          className="text-muted type-card-description"
                           style={{
                             margin: "8px 0 0",
-                            fontSize: isPhone ? 14.5 : 15,
                             lineHeight: 1.62,
                           }}
                         >
@@ -915,6 +999,7 @@ export function CliFeaturePageContent() {
                         lang="en"
                         className="cli-feature-terminal-line rounded-4 type-body-sm"
                         style={{
+                          borderRadius: borderRadius.md,
                           padding: "10px 12px",
                           border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                           background: withThemeOpacity("surface", 0.5),
@@ -945,16 +1030,17 @@ export function CliFeaturePageContent() {
                 ["--cli-feature-delay" as string]: "40ms",
               }}
             >
-              <h2 className="m-0 text-content type-title weight-black"
+              <h2
+                className="m-0 text-content type-title weight-black"
                 style={{
-                  fontSize: isPhone ? 34 : isMobile ? 42 : 54,
-                  lineHeight: isPhone ? 1.16 : 1.04,
+                  ...getSectionTitleTypography(viewportWidth),
                 }}
               >
                 <span className="block">
                   <LocalizedText text={cliFeature.commands.titleLineOne} />
                 </span>
-                <span className="block bg-brand-gradient"
+                <span
+                  className="block bg-brand-gradient"
                   style={{
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
@@ -964,18 +1050,19 @@ export function CliFeaturePageContent() {
                 </span>
               </h2>
 
-              <p className="max-w-160 text-muted type-body-lg"
+              <p
+                className="max-w-160 text-muted type-subtitle"
                 style={{
+                  ...getSectionSubtitleTypography(viewportWidth),
                   margin: "16px auto 0",
-                  fontSize: isPhone ? 15 : 17,
-                  lineHeight: 1.66,
                 }}
               >
                 <LocalizedText text={cliFeature.commands.description} />
               </p>
             </div>
 
-            <div className="grid items-stretch"
+            <div
+              className="grid items-stretch"
               style={{
                 marginTop: isPhone ? 28 : 38,
                 gridTemplateColumns: commandPanelColumns,
@@ -994,9 +1081,10 @@ export function CliFeaturePageContent() {
                   ["--cli-feature-delay" as string]: "120ms",
                 }}
               >
-                <div className="relative h-full grid gap-2.5 content-start"
+                <div
+                  className="relative h-full grid gap-2.5 content-start"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: softPanelSurface,
                     boxShadow: createGlassShadow(0.08),
@@ -1004,7 +1092,8 @@ export function CliFeaturePageContent() {
                   }}
                 >
                   {!useStackedCommands ? (
-                    <span className="absolute left-7 top-5.5 bottom-5.5 w-px rounded-full"
+                    <span
+                      className="absolute left-7 top-5.5 bottom-5.5 w-px rounded-full"
                       aria-hidden="true"
                       style={{
                         background: withThemeOpacity("text", 0.12),
@@ -1021,7 +1110,11 @@ export function CliFeaturePageContent() {
                         type="button"
                         className={`cli-feature-command-nav-item${isActive ? " is-active" : ""}`}
                         onClick={() => {
-                          setActiveCommandIndex(commandItems.findIndex((entry) => entry.key === item.key));
+                          setActiveCommandIndex(
+                            commandItems.findIndex(
+                              (entry) => entry.key === item.key,
+                            ),
+                          );
                         }}
                         style={{
                           position: "relative",
@@ -1031,14 +1124,18 @@ export function CliFeaturePageContent() {
                           alignItems: "center",
                           gap: isPhone ? 12 : 14,
                           padding: isPhone ? "12px 14px" : "14px 16px",
-                          paddingLeft: useStackedCommands ? (isPhone ? 14 : 16) : 24,
+                          paddingLeft: useStackedCommands
+                            ? isPhone
+                              ? 14
+                              : 16
+                            : 24,
                           textAlign: "left",
-                          borderRadius: 20,
+                          borderRadius: borderRadius.lg,
                           border: `1px solid ${isActive ? withThemeOpacity("text", 0.08) : "transparent"}`,
                           background: isActive
-                            ? (isLightTheme
-                                ? "linear-gradient(180deg, rgb(255 255 255 / .94) 0%, rgb(248 245 239 / .9) 100%)"
-                                : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`)
+                            ? isLightTheme
+                              ? "linear-gradient(180deg, rgb(255 255 255 / .94) 0%, rgb(248 245 239 / .9) 100%)"
+                              : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.9)} 0%, ${withThemeOpacity("surface", 0.84)} 100%)`
                             : "transparent",
                           color: themeColors.text,
                           boxShadow: isActive
@@ -1049,33 +1146,40 @@ export function CliFeaturePageContent() {
                         }}
                       >
                         {!useStackedCommands ? (
-                          <span className="absolute left-6.75 w-0.75 rounded-full"
+                          <span
+                            className="absolute left-6.75 w-0.75 rounded-full"
                             aria-hidden="true"
                             style={{
                               top: "50%",
                               height: isActive ? 34 : 0,
                               background: item.accent,
-                              boxShadow: isActive ? `0 0 0 5px ${item.accent}12` : "none",
+                              boxShadow: isActive
+                                ? `0 0 0 5px ${item.accent}12`
+                                : "none",
                               transform: "translate(-50%, -50%)",
                               transition:
                                 "height .24s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease, background .24s ease",
                             }}
                           />
                         ) : null}
-                        <span className="w-10.5 h-10.5 rounded-3.5 grid"
+                        <span
+                          className="w-10.5 h-10.5 rounded-3.5 grid"
                           style={{
+                            borderRadius: getFeatureIconRadius(viewportWidth),
                             flexShrink: 0,
                             placeItems: "center",
-                            background: isActive ? `${item.accent}12` : "transparent",
+                            background: isActive
+                              ? `${item.accent}12`
+                              : "transparent",
                             border: `1px solid ${item.accent}70`,
                             color: item.accent,
                           }}
                         >
                           <Icon size={17} strokeWidth={2.1} />
                         </span>
-                        <span className="min-w-0 grid gap-0.5"
-                        >
-                          <span className="text-content type-body-strong weight-bold lowercase"
+                        <span className="min-w-0 grid gap-0.5">
+                          <span
+                            className="text-content type-body-strong weight-bold lowercase"
                             style={{
                               fontSize: isPhone ? 14 : 15,
                               lineHeight: 1.25,
@@ -1083,7 +1187,8 @@ export function CliFeaturePageContent() {
                           >
                             <LocalizedText text={item.label} />
                           </span>
-                          <span className="text-muted type-body-sm overflow-hidden"
+                          <span
+                            className="text-muted type-body-sm overflow-hidden"
                             style={{
                               fontSize: isPhone ? 12.5 : 13,
                               lineHeight: 1.35,
@@ -1109,7 +1214,7 @@ export function CliFeaturePageContent() {
                 <div
                   className="cli-feature-command-detail-card h-full"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: panelSurface,
                     boxShadow: createGlassShadow(0.12),
@@ -1120,17 +1225,19 @@ export function CliFeaturePageContent() {
                     key={activeCommand.key}
                     className="cli-feature-command-content-swap relative z-1 grid gap-4.5"
                   >
-                    <div className="flex items-start justify-between gap-3.5"
+                    <div
+                      className="flex items-start justify-between gap-3.5"
                       style={{
                         flexWrap: isPhone ? "wrap" : "nowrap",
                       }}
                     >
-                      <div className="flex items-start gap-3.5 min-w-0"
-                      >
-                        <span className="rounded-4.5 grid"
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <span
+                          className="rounded-4.5 grid"
                           style={{
                             width: isPhone ? 48 : 54,
                             height: isPhone ? 48 : 54,
+                            borderRadius: getFeatureIconRadius(viewportWidth),
                             placeItems: "center",
                             background: `${activeCommand.accent}18`,
                             border: `1px solid ${activeCommand.accent}30`,
@@ -1140,23 +1247,38 @@ export function CliFeaturePageContent() {
                         >
                           {(() => {
                             const Icon = commandIconMap[activeCommand.key];
-                            return <Icon size={isPhone ? 20 : 22} strokeWidth={2.1} />;
+                            return (
+                              <Icon
+                                size={isPhone ? 20 : 22}
+                                strokeWidth={2.1}
+                              />
+                            );
                           })()}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-content type-title weight-black"
+                          <div
+                            className="text-content type-title weight-black"
                             style={{
-                              fontSize: isPhone ? 28 : isTablet ? 32 : 38,
-                              lineHeight: 1.08,
+                              ...getResponsiveTitleTypography(viewportWidth, {
+                                fontSize: {
+                                  phone: 28,
+                                  tablet: 32,
+                                  desktop: 38,
+                                },
+                                lineHeight: {
+                                  default: 1.08,
+                                },
+                                letterSpacing: "-0.04em",
+                              }),
                               textWrap: "balance",
                             }}
                           >
                             <LocalizedText text={activeCommand.title} />
                           </div>
-                          <p className="max-w-155 text-muted type-body"
+                          <p
+                            className="max-w-155 text-muted type-card-description"
                             style={{
                               margin: "12px 0 0",
-                              fontSize: isPhone ? 14.5 : 16,
                               lineHeight: 1.66,
                             }}
                           >
@@ -1165,7 +1287,8 @@ export function CliFeaturePageContent() {
                         </div>
                       </div>
 
-                      <div className="rounded-full type-caption weight-bold max-w-full overflow-hidden"
+                      <div
+                        className="rounded-full type-caption weight-bold max-w-full overflow-hidden"
                         style={{
                           padding: "7px 11px",
                           border: `1px solid ${activeCommand.accent}24`,
@@ -1182,17 +1305,18 @@ export function CliFeaturePageContent() {
                     <div
                       className="cli-feature-shell-window rounded-6 overflow-hidden"
                       style={{
+                        borderRadius: getFeaturePanelRadius(viewportWidth),
                         border: `1px solid ${withThemeOpacity("text", 0.1)}`,
                         background: terminalPanelBackground,
                         boxShadow: terminalPanelShadow,
                       }}
-                      >
-                        <div
-                          className="cli-feature-shell-window-head flex items-center justify-between gap-3"
-                          style={{
-                            padding: isPhone ? "14px 16px" : "16px 20px",
-                            borderBottom: terminalHeaderBorder,
-                          }}
+                    >
+                      <div
+                        className="cli-feature-shell-window-head flex items-center justify-between gap-3"
+                        style={{
+                          padding: isPhone ? "14px 16px" : "16px 20px",
+                          borderBottom: terminalHeaderBorder,
+                        }}
                       >
                         <div className="flex items-center gap-3">
                           <WindowDots />
@@ -1211,14 +1335,16 @@ export function CliFeaturePageContent() {
                           className="cli-feature-shell-window-meta type-caption"
                           style={{
                             color: "rgb(255 255 255 / .56)",
-                            fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                            fontFamily:
+                              "var(--font-body-latin), Arial, Helvetica, sans-serif",
                           }}
                         >
                           <LocalizedText text={activeCommand.command} />
                         </span>
                       </div>
 
-                      <div className="grid gap-1.25"
+                      <div
+                        className="grid gap-1.25"
                         lang="en"
                         style={{
                           padding: isPhone ? "16px" : "18px 20px",
@@ -1229,14 +1355,15 @@ export function CliFeaturePageContent() {
                             key={`${activeCommand.key}-${line}-${index}`}
                             line={line}
                             isPhone={isPhone}
-                            showCursor={index === activeCommand.terminalLines.length - 1}
+                            showCursor={
+                              index === activeCommand.terminalLines.length - 1
+                            }
                           />
                         ))}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 items-center"
-                    >
+                    <div className="flex flex-wrap gap-2 items-center">
                       {activeCommand.tags.map((tag) => (
                         <span
                           key={`${activeCommand.key}-${tag}`}
@@ -1264,7 +1391,11 @@ export function CliFeaturePageContent() {
             }}
           >
             <div
-              className={operationsInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"}
+              className={
+                operationsInView
+                  ? "cli-feature-reveal is-visible"
+                  : "cli-feature-reveal"
+              }
               style={{
                 ["--cli-feature-delay" as string]: "40ms",
               }}
@@ -1273,17 +1404,19 @@ export function CliFeaturePageContent() {
                 titleLineOne={cliFeature.operations.titleLineOne}
                 titleLineTwo={cliFeature.operations.titleLineTwo}
                 description={cliFeature.operations.description}
-                isPhone={isPhone}
-                isMobile={isMobile}
+                viewportWidth={viewportWidth}
                 themeText={themeColors.text}
                 themeTextMuted={themeColors.textMuted}
               />
             </div>
 
-            <div className="grid"
+            <div
+              className="grid"
               style={{
                 marginTop: isPhone ? 28 : 38,
-                gridTemplateColumns: useStackedOperations ? "1fr" : "minmax(0, 1.12fr) minmax(0, 0.88fr)",
+                gridTemplateColumns: useStackedOperations
+                  ? "1fr"
+                  : "minmax(0, 1.12fr) minmax(0, 0.88fr)",
                 gap: isPhone ? 16 : isTablet ? 18 : 24,
               }}
             >
@@ -1293,16 +1426,21 @@ export function CliFeaturePageContent() {
                   style={{
                     ["--cli-feature-delay" as string]: "120ms",
                     position: "relative",
-                    borderRadius: 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(isLightTheme ? 0.14 : 0.12),
                     background: panelSurface,
                     boxShadow: createGlassShadow(isLightTheme ? 0.1 : 0.12),
-                    padding: isPhone ? "18px" : isTablet ? "22px" : "24px 24px 22px",
+                    padding: isPhone
+                      ? "18px"
+                      : isTablet
+                        ? "22px"
+                        : "24px 24px 22px",
                     display: "grid",
                     gap: isPhone ? 18 : 22,
                   }}
                 >
-                  <div className="absolute inset-0 pointer-events-none z-0"
+                  <div
+                    className="absolute inset-0 pointer-events-none z-0"
                     aria-hidden="true"
                     style={{
                       borderRadius: "inherit",
@@ -1314,17 +1452,18 @@ export function CliFeaturePageContent() {
                     }}
                   />
 
-                  <div className="relative z-1 grid"
+                  <div
+                    className="relative z-1 grid"
                     style={{
                       gap: isPhone ? 14 : 16,
                     }}
                   >
-                    <div className="flex items-center justify-between gap-3 flex-wrap"
-                    >
-                      <div className="inline-flex items-center gap-2.5 min-w-0"
-                      >
-                        <span className="w-10.5 h-10.5 rounded-4 grid"
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="inline-flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-10.5 h-10.5 rounded-4 grid"
                           style={{
+                            borderRadius: getFeatureIconRadius(viewportWidth),
                             placeItems: "center",
                             background: `${featuredOperation.accent}14`,
                             border: `1px solid ${featuredOperation.accent}22`,
@@ -1333,11 +1472,13 @@ export function CliFeaturePageContent() {
                           }}
                         >
                           {(() => {
-                            const Icon = operationIconMap[featuredOperation.key];
+                            const Icon =
+                              operationIconMap[featuredOperation.key];
                             return <Icon size={18} strokeWidth={2.1} />;
                           })()}
                         </span>
-                        <div className="type-caption weight-bold uppercase"
+                        <div
+                          className="type-caption weight-bold uppercase"
                           style={{
                             color: featuredOperation.accent,
                             letterSpacing: "0.08em",
@@ -1347,7 +1488,8 @@ export function CliFeaturePageContent() {
                         </div>
                       </div>
 
-                      <span className="rounded-full type-caption weight-bold"
+                      <span
+                        className="rounded-full type-caption weight-bold"
                         style={{
                           padding: "7px 11px",
                           border: `1px solid ${featuredOperation.accent}${isLightTheme ? "24" : "20"}`,
@@ -1356,26 +1498,37 @@ export function CliFeaturePageContent() {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        <LocalizedText text={cliFeature.operations.featuredBadge} />
+                        <LocalizedText
+                          text={cliFeature.operations.featuredBadge}
+                        />
                       </span>
                     </div>
 
                     <div className="min-w-0">
-                      <h3 className="m-0 text-content type-card-title weight-black max-w-180"
+                      <h3
+                        className="m-0 text-content type-card-title weight-black max-w-180"
                         style={{
-                          fontSize: isPhone ? 30 : isTablet ? 34 : 42,
-                          lineHeight: 1.02,
-                          letterSpacing: isPhone ? "-0.03em" : "-0.05em",
+                          ...getResponsiveCardTitleTypography(viewportWidth, {
+                            fontSize: {
+                              phone: 30,
+                              tablet: 34,
+                              desktop: 42,
+                            },
+                            lineHeight: {
+                              default: 1.02,
+                            },
+                            letterSpacing: isPhone ? "-0.03em" : "-0.05em",
+                          }),
                           textWrap: "balance",
                         }}
                       >
                         <LocalizedText text={featuredOperation.title} />
                       </h3>
 
-                      <p className="text-muted type-body max-w-190"
+                      <p
+                        className="text-muted type-card-description max-w-190"
                         style={{
                           margin: "12px 0 0",
-                          fontSize: isPhone ? 14.5 : 16,
                           lineHeight: 1.66,
                         }}
                       >
@@ -1384,34 +1537,43 @@ export function CliFeaturePageContent() {
                     </div>
                   </div>
 
-                  <div className="relative z-1 grid items-stretch"
+                  <div
+                    className="relative z-1 grid items-stretch"
                     style={{
                       gap: isPhone ? 14 : 18,
                     }}
                   >
-                    <div className="grid gap-3 content-start rounded-6"
+                    <div
+                      className="grid gap-3 content-start rounded-6"
                       style={{
-                        gridTemplateColumns: isPhone ? "1fr" : "repeat(3, minmax(0, 1fr))",
+                        borderRadius: isPhone ? borderRadius.lg : borderRadius.xl,
+                        gridTemplateColumns: isPhone
+                          ? "1fr"
+                          : "repeat(3, minmax(0, 1fr))",
                         padding: isPhone ? "14px" : "16px",
                         border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.07)}`,
                         background: isLightTheme
                           ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.76)} 0%, ${withBrandOpacity("primary", 0.03)} 100%)`
                           : `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.46)} 0%, ${withThemeOpacity("surface", 0.3)} 100%)`,
                       }}
+                    >
+                      <div
+                        className="text-muted type-caption weight-bold uppercase col-span-full"
+                        style={{
+                          letterSpacing: "0.08em",
+                          padding: "2px 2px 0",
+                        }}
                       >
-                        <div className="text-muted type-caption weight-bold uppercase col-span-full"
-                          style={{
-                            letterSpacing: "0.08em",
-                            padding: "2px 2px 0",
-                          }}
-                        >
-                          <LocalizedText text={cliFeature.operations.featuredRailLabel} />
-                        </div>
+                        <LocalizedText
+                          text={cliFeature.operations.featuredRailLabel}
+                        />
+                      </div>
                       {featuredOperationFlow.map((item, index) => {
                         const Icon = item.icon;
 
                         return (
-                          <div className="grid gap-3 items-start"
+                          <div
+                            className="grid gap-3 items-start"
                             key={item.title}
                             style={{
                               gridTemplateColumns: "auto minmax(0, 1fr)",
@@ -1421,13 +1583,16 @@ export function CliFeaturePageContent() {
                                   ? "none"
                                   : `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.07)}`
                                 : "none",
-                              borderLeft: !isPhone && index > 0
-                                ? `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.07)}`
-                                : "none",
+                              borderLeft:
+                                !isPhone && index > 0
+                                  ? `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.07)}`
+                                  : "none",
                             }}
                           >
-                            <span className="w-9 h-9 rounded-3 grid"
+                            <span
+                              className="w-9 h-9 rounded-3 grid"
                               style={{
+                                borderRadius: borderRadius.md,
                                 placeItems: "center",
                                 background: `${featuredOperation.accent}${index === 1 ? "16" : "10"}`,
                                 border: `1px solid ${featuredOperation.accent}${index === 1 ? "2a" : "1e"}`,
@@ -1439,7 +1604,8 @@ export function CliFeaturePageContent() {
                             </span>
 
                             <div className="min-w-0">
-                              <div className="text-content type-body weight-semibold"
+                              <div
+                                className="text-content type-body weight-semibold"
                                 style={{
                                   fontSize: isPhone ? 14.5 : 15,
                                   lineHeight: 1.35,
@@ -1447,13 +1613,21 @@ export function CliFeaturePageContent() {
                               >
                                 <LocalizedText text={item.title} />
                               </div>
-                              <div className="mt-1.25 type-caption"
+                              <div
+                                className="mt-1.25 type-caption"
                                 lang="en"
                                 style={{
-                                  color: index === 1 ? featuredOperation.accent : themeColors.textMuted,
+                                  color:
+                                    index === 1
+                                      ? featuredOperation.accent
+                                      : themeColors.textMuted,
                                   fontSize: 12.5,
-                                  fontWeight: index === 1 ? fontWeights.semibold : fontWeights.medium,
-                                  letterSpacing: index === 1 ? "0.01em" : undefined,
+                                  fontWeight:
+                                    index === 1
+                                      ? fontWeights.semibold
+                                      : fontWeights.medium,
+                                  letterSpacing:
+                                    index === 1 ? "0.01em" : undefined,
                                 }}
                               >
                                 {item.detail}
@@ -1467,7 +1641,8 @@ export function CliFeaturePageContent() {
                 </article>
               ) : null}
 
-              <div className="grid"
+              <div
+                className="grid"
                 style={{
                   gap: isPhone ? 14 : 16,
                 }}
@@ -1481,7 +1656,7 @@ export function CliFeaturePageContent() {
                       className={`${operationsInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                       style={{
                         ["--cli-feature-delay" as string]: `${180 + index * 60}ms`,
-                        borderRadius: 26,
+                        borderRadius: getFeatureCardRadius(viewportWidth),
                         border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                         background: softPanelSurface,
                         boxShadow: createGlassShadow(0.08),
@@ -1490,10 +1665,11 @@ export function CliFeaturePageContent() {
                         gap: 12,
                       }}
                     >
-                      <div className="flex items-center gap-3.5"
-                      >
-                        <span className="w-11.5 h-11.5 rounded-4 grid"
+                      <div className="flex items-center gap-3.5">
+                        <span
+                          className="w-11.5 h-11.5 rounded-4 grid"
                           style={{
+                            borderRadius: getFeatureIconRadius(viewportWidth),
                             placeItems: "center",
                             background: `${item.accent}16`,
                             border: `1px solid ${item.accent}2a`,
@@ -1505,15 +1681,25 @@ export function CliFeaturePageContent() {
                         </span>
 
                         <div className="min-w-0">
-                          <h3 className="m-0 text-content type-card-title weight-black"
+                          <h3
+                            className="m-0 text-content type-card-title weight-black"
                             style={{
-                              fontSize: isPhone ? 22 : 24,
-                              lineHeight: 1.08,
+                              ...getResponsiveCardTitleTypography(viewportWidth, {
+                                fontSize: {
+                                  phone: 22,
+                                  desktop: 24,
+                                },
+                                lineHeight: {
+                                  default: 1.08,
+                                },
+                                letterSpacing: "-0.03em",
+                              }),
                             }}
                           >
                             <LocalizedText text={item.title} />
                           </h3>
-                          <div className="mt-1.5 type-caption weight-bold uppercase"
+                          <div
+                            className="mt-1.5 type-caption weight-bold uppercase"
                             style={{
                               color: item.accent,
                               letterSpacing: "0.06em",
@@ -1524,9 +1710,9 @@ export function CliFeaturePageContent() {
                         </div>
                       </div>
 
-                      <p className="m-0 text-muted type-body"
+                      <p
+                        className="m-0 text-muted type-card-description"
                         style={{
-                          fontSize: isPhone ? 14.5 : 15.5,
                           lineHeight: 1.66,
                         }}
                       >
@@ -1546,7 +1732,11 @@ export function CliFeaturePageContent() {
             }}
           >
             <div
-              className={examplesInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"}
+              className={
+                examplesInView
+                  ? "cli-feature-reveal is-visible"
+                  : "cli-feature-reveal"
+              }
               style={{
                 ["--cli-feature-delay" as string]: "40ms",
               }}
@@ -1555,14 +1745,14 @@ export function CliFeaturePageContent() {
                 titleLineOne={cliFeature.examples.titleLineOne}
                 titleLineTwo={cliFeature.examples.titleLineTwo}
                 description={cliFeature.examples.description}
-                isPhone={isPhone}
-                isMobile={isMobile}
+                viewportWidth={viewportWidth}
                 themeText={themeColors.text}
                 themeTextMuted={themeColors.textMuted}
               />
             </div>
 
-            <div className="grid"
+            <div
+              className="grid"
               style={{
                 marginTop: isPhone ? 28 : 38,
                 gap: isPhone ? 18 : 22,
@@ -1584,7 +1774,8 @@ export function CliFeaturePageContent() {
                       background: withThemeOpacity("surface", 0.5),
                     }}
                   >
-                    <span className="w-6 h-6 rounded-full grid text-primary weight-bold"
+                    <span
+                      className="w-6 h-6 rounded-full grid text-primary weight-bold"
                       style={{
                         placeItems: "center",
                         background: withBrandOpacity("primary", 0.12),
@@ -1599,7 +1790,11 @@ export function CliFeaturePageContent() {
               </div>
 
               <div
-                className={examplesInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"}
+                className={
+                  examplesInView
+                    ? "cli-feature-reveal is-visible"
+                    : "cli-feature-reveal"
+                }
                 style={{
                   ["--cli-feature-delay" as string]: "180ms",
                   animationDelay: ".9s",
@@ -1608,7 +1803,7 @@ export function CliFeaturePageContent() {
                 <div
                   className="cli-feature-command-detail-card cli-feature-floating"
                   style={{
-                    borderRadius: isPhone ? 26 : 30,
+                    borderRadius: getFeaturePanelRadius(viewportWidth),
                     border: createGlassBorder(0.14),
                     background: panelSurface,
                     boxShadow: createGlassShadow(0.12),
@@ -1616,7 +1811,8 @@ export function CliFeaturePageContent() {
                     animationDelay: "1.1s",
                   }}
                 >
-                  <div className="mb-4.5 text-muted type-body"
+                  <div
+                    className="mb-4.5 text-muted type-body"
                     style={{
                       fontSize: isPhone ? 14.5 : 15.5,
                       lineHeight: 1.66,
@@ -1625,21 +1821,22 @@ export function CliFeaturePageContent() {
                     <LocalizedText text={cliFeature.examples.helperText} />
                   </div>
 
+                  <div
+                    className="cli-feature-shell-window rounded-6 overflow-hidden"
+                    style={{
+                      borderRadius: getFeaturePanelRadius(viewportWidth),
+                      border: `1px solid ${withThemeOpacity("text", 0.1)}`,
+                      background: terminalPanelBackground,
+                      boxShadow: terminalPanelShadow,
+                    }}
+                  >
                     <div
-                      className="cli-feature-shell-window rounded-6 overflow-hidden"
+                      className="cli-feature-shell-window-head flex items-center justify-between gap-3"
                       style={{
-                        border: `1px solid ${withThemeOpacity("text", 0.1)}`,
-                        background: terminalPanelBackground,
-                        boxShadow: terminalPanelShadow,
+                        padding: isPhone ? "14px 16px" : "16px 20px",
+                        borderBottom: terminalHeaderBorder,
                       }}
                     >
-                      <div
-                        className="cli-feature-shell-window-head flex items-center justify-between gap-3"
-                        style={{
-                          padding: isPhone ? "14px 16px" : "16px 20px",
-                          borderBottom: terminalHeaderBorder,
-                        }}
-                      >
                       <div className="flex items-center gap-3">
                         <WindowDots />
                         <span
@@ -1650,21 +1847,25 @@ export function CliFeaturePageContent() {
                             fontSize: isPhone ? 12 : 13,
                           }}
                         >
-                          <LocalizedText text={cliFeature.examples.terminalTitle} />
+                          <LocalizedText
+                            text={cliFeature.examples.terminalTitle}
+                          />
                         </span>
                       </div>
                       <span
                         className="cli-feature-shell-window-meta type-caption"
                         style={{
                           color: "rgb(255 255 255 / .56)",
-                          fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+                          fontFamily:
+                            "var(--font-body-latin), Arial, Helvetica, sans-serif",
                         }}
                       >
                         a8s cli
                       </span>
                     </div>
 
-                    <div className="grid gap-1.25"
+                    <div
+                      className="grid gap-1.25"
                       lang="en"
                       style={{
                         padding: isPhone ? "16px" : "18px 20px",
@@ -1675,7 +1876,9 @@ export function CliFeaturePageContent() {
                           key={`${line}-${index}`}
                           line={line}
                           isPhone={isPhone}
-                          showCursor={index === cliFeature.examples.lines.length - 1}
+                          showCursor={
+                            index === cliFeature.examples.lines.length - 1
+                          }
                         />
                       ))}
                     </div>
@@ -1692,7 +1895,11 @@ export function CliFeaturePageContent() {
             }}
           >
             <div
-              className={stepsInView ? "cli-feature-reveal is-visible" : "cli-feature-reveal"}
+              className={
+                stepsInView
+                  ? "cli-feature-reveal is-visible"
+                  : "cli-feature-reveal"
+              }
               style={{
                 ["--cli-feature-delay" as string]: "40ms",
               }}
@@ -1701,8 +1908,7 @@ export function CliFeaturePageContent() {
                 titleLineOne={cliFeature.steps.titleLineOne}
                 titleLineTwo={cliFeature.steps.titleLineTwo}
                 description={cliFeature.steps.description}
-                isPhone={isPhone}
-                isMobile={isMobile}
+                viewportWidth={viewportWidth}
                 themeText={themeColors.text}
                 themeTextMuted={themeColors.textMuted}
               />
@@ -1712,7 +1918,9 @@ export function CliFeaturePageContent() {
               className="cli-feature-step-grid grid"
               style={{
                 marginTop: isPhone ? 30 : 40,
-                gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))",
+                gridTemplateColumns: isMobile
+                  ? "1fr"
+                  : "repeat(2, minmax(0, 1fr))",
                 gap: isPhone ? 16 : isTablet ? 18 : 22,
               }}
             >
@@ -1722,7 +1930,7 @@ export function CliFeaturePageContent() {
                   className={`${stepsInView ? "cli-feature-reveal is-visible " : "cli-feature-reveal "}cli-feature-step-card`}
                   style={{
                     ["--cli-feature-delay" as string]: `${120 + index * 70}ms`,
-                    borderRadius: 28,
+                    borderRadius: getFeatureCardRadius(viewportWidth),
                     border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: softPanelSurface,
                     boxShadow: createGlassShadow(0.08),
@@ -1732,9 +1940,9 @@ export function CliFeaturePageContent() {
                     minHeight: isMobile ? 0 : 260,
                   }}
                 >
-                  <div className="flex items-start justify-between gap-3"
-                  >
-                    <div className="w-10.5 h-10.5 rounded-full grid type-body-strong weight-black"
+                  <div className="flex items-start justify-between gap-3">
+                    <div
+                      className="w-10.5 h-10.5 rounded-full grid type-body-strong weight-black"
                       style={{
                         placeItems: "center",
                         background: `${item.accent}18`,
@@ -1745,7 +1953,8 @@ export function CliFeaturePageContent() {
                       {item.number}
                     </div>
 
-                    <CheckCircle2 className="opacity-80"
+                    <CheckCircle2
+                      className="opacity-80"
                       size={18}
                       strokeWidth={2.2}
                       style={{
@@ -1755,18 +1964,27 @@ export function CliFeaturePageContent() {
                   </div>
 
                   <div className="grid gap-2.5">
-                    <h3 className="m-0 text-content type-card-title weight-black"
+                    <h3
+                      className="m-0 text-content type-card-title weight-black"
                       style={{
-                        fontSize: isPhone ? 24 : 28,
-                        lineHeight: 1.08,
+                        ...getResponsiveCardTitleTypography(viewportWidth, {
+                          fontSize: {
+                            phone: 24,
+                            desktop: 28,
+                          },
+                          lineHeight: {
+                            default: 1.08,
+                          },
+                          letterSpacing: "-0.04em",
+                        }),
                       }}
                     >
                       <LocalizedText text={item.title} />
                     </h3>
 
-                    <p className="m-0 text-muted type-body max-w-115"
+                    <p
+                      className="m-0 text-muted type-card-description max-w-115"
                       style={{
-                        fontSize: isPhone ? 14.5 : 15.5,
                         lineHeight: 1.66,
                       }}
                     >
@@ -1774,9 +1992,11 @@ export function CliFeaturePageContent() {
                     </p>
                   </div>
 
-                  <div className="mt-auto rounded-5 grid gap-1.5"
+                  <div
+                    className="mt-auto rounded-5 grid gap-1.5"
                     lang="en"
                     style={{
+                      borderRadius: isPhone ? borderRadius.lg : borderRadius.xl,
                       padding: "14px 14px 12px",
                       border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                       background: withThemeOpacity("surface", 0.56),
@@ -1787,7 +2007,9 @@ export function CliFeaturePageContent() {
                         key={`${item.key}-${lineIndex}`}
                         className="cli-feature-terminal-line type-body-sm"
                         style={{
-                          color: line.startsWith("$") ? item.accent : themeColors.textSoft,
+                          color: line.startsWith("$")
+                            ? item.accent
+                            : themeColors.textSoft,
                           fontSize: 13.5,
                           lineHeight: 1.62,
                         }}
@@ -1802,11 +2024,6 @@ export function CliFeaturePageContent() {
           </section>
         </div>
       </section>
-
-      <div className="relative z-1">
-        <Footer />
-      </div>
-      <ScrollToTopButton />
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveFreshKeycloakBearerToken } from "@/lib/auth";
 import { callBackendProfileReactivate } from "@/lib/profile-api";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 const profileEditSessionExpiredMessage =
   "Your profile session expired. Sign in again to continue managing this account.";
@@ -15,6 +16,11 @@ function createUnauthorizedResponse(message: string) {
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
     request.headers,
   );

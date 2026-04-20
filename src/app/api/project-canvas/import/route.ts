@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasImportResponse } from "@/types/project-canvas";
 
 type ImportPayload = {
@@ -8,6 +9,10 @@ type ImportPayload = {
   branch?: string;
   githubToken?: string;
 };
+
+type ImportErrorCode =
+  | "AUTH_SESSION_REQUIRED"
+  | "KEYCLOAK_TOKEN_REQUIRED";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -48,6 +53,11 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const payload = (await request.json().catch(() => null)) as ImportPayload | null;
   if (!payload?.repoUrl?.trim()) {
     return NextResponse.json(
@@ -65,6 +75,7 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json(
       {
+        code: "AUTH_SESSION_REQUIRED" satisfies ImportErrorCode,
         message: "You need an active authenticated session before scanning a repository.",
       },
       { status: 401 },
@@ -79,6 +90,7 @@ export async function POST(request: Request) {
   if (!keycloakTokenResult.accessToken) {
     return NextResponse.json(
       {
+        code: "KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode,
         message: "A Keycloak access token is required before scanning a repository.",
       },
       { status: 401 },
@@ -114,6 +126,10 @@ export async function POST(request: Request) {
     if (!backendResponse.ok) {
       return NextResponse.json(
         {
+          code:
+            backendResponse.status === 401
+              ? ("KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode)
+              : undefined,
           message: extractErrorMessage(
             backendPayload,
             "The backend could not scan this repository.",

@@ -9,11 +9,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
-import {
-  usePathname,
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -27,12 +23,14 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { getResponsiveTitleTypography } from "@/styles/typography";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
 } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { borderRadius } from "@/styles/border";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import {
@@ -84,7 +82,10 @@ const initialRepositoryLimit = 5;
 const repositoryLimitStep = 5;
 const repositoryListMaxHeight = "clamp(460px, 62vh, 470px)";
 const frontendRepoCacheTtlMs = 1000 * 60 * 2;
-const inFlightProviderStateLoads = new Map<string, Promise<ProviderImportState>>();
+const inFlightProviderStateLoads = new Map<
+  string,
+  Promise<ProviderImportState>
+>();
 
 function buildProviderStateLoadKey(
   provider: ProviderKey,
@@ -96,11 +97,11 @@ function buildProviderStateLoadKey(
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (
-    payload
-    && typeof payload === "object"
-    && "message" in payload
-    && typeof payload.message === "string"
-    && payload.message.trim().length > 0
+    payload &&
+    typeof payload === "object" &&
+    "message" in payload &&
+    typeof payload.message === "string" &&
+    payload.message.trim().length > 0
   ) {
     return payload.message.trim();
   }
@@ -147,12 +148,12 @@ async function loadProviderState(
       const payload = await response.json().catch(() => null);
 
       if (
-        response.ok
-        && payload
-        && typeof payload === "object"
-        && "status" in payload
-        && "repositories" in payload
-        && Array.isArray(payload.repositories)
+        response.ok &&
+        payload &&
+        typeof payload === "object" &&
+        "status" in payload &&
+        "repositories" in payload &&
+        Array.isArray(payload.repositories)
       ) {
         const normalizedPayload = payload as RepositoryImportRouteResponse;
 
@@ -201,7 +202,10 @@ async function loadProviderState(
         resolvedAt: Date.now(),
       };
     } finally {
-      if (loadPromise && inFlightProviderStateLoads.get(requestKey) === loadPromise) {
+      if (
+        loadPromise &&
+        inFlightProviderStateLoads.get(requestKey) === loadPromise
+      ) {
         inFlightProviderStateLoads.delete(requestKey);
       }
     }
@@ -216,7 +220,10 @@ function createProviderOrder(preferredProvider: ProviderKey | null) {
     return providers;
   }
 
-  return [preferredProvider, ...providers.filter((provider) => provider !== preferredProvider)];
+  return [
+    preferredProvider,
+    ...providers.filter((provider) => provider !== preferredProvider),
+  ];
 }
 
 function readPreferredProvider() {
@@ -224,7 +231,9 @@ function readPreferredProvider() {
     return null;
   }
 
-  const storedProvider = window.localStorage.getItem(providerPreferenceStorageKey);
+  const storedProvider = window.localStorage.getItem(
+    providerPreferenceStorageKey,
+  );
   return storedProvider === "github" || storedProvider === "gitlab"
     ? storedProvider
     : null;
@@ -256,7 +265,9 @@ function resolveVisibleProvider(
   fallbackProvider: ProviderKey,
 ) {
   const readyProvider = providers.find(
-    (provider) => states[provider].status === "ready" || states[provider].status === "auto-connect",
+    (provider) =>
+      states[provider].status === "ready" ||
+      states[provider].status === "auto-connect",
   );
   if (readyProvider) {
     return readyProvider;
@@ -307,7 +318,10 @@ function canReuseResolvedProviderState(
     query: string;
   },
 ) {
-  if (!state.resolvedAt || Date.now() - state.resolvedAt > frontendRepoCacheTtlMs) {
+  if (
+    !state.resolvedAt ||
+    Date.now() - state.resolvedAt > frontendRepoCacheTtlMs
+  ) {
     return false;
   }
 
@@ -429,9 +443,7 @@ function MonolithProjectSetupContent() {
   const providerStatesRef = useRef(providerStates);
   const requestCacheRef = useRef(requestCache);
   const hasRecoveredAutoConnectAttemptRef = useRef(false);
-  const skipNextSelectedRefreshRef = useRef(
-    hasResolvedInitialProvider,
-  );
+  const skipNextSelectedRefreshRef = useRef(hasResolvedInitialProvider);
   const skipNextSearchPaginationRefreshRef = useRef(false);
 
   useEffect(() => {
@@ -480,7 +492,9 @@ function MonolithProjectSetupContent() {
 
   const activeState = providerStates[provider];
   const activeRepositories = activeState.repositories;
-  const isProviderNotConfigured = isGitProviderNotConfiguredMessage(activeState.message);
+  const isProviderNotConfigured = isGitProviderNotConfiguredMessage(
+    activeState.message,
+  );
   const visibleRepositories = useMemo(
     () =>
       activeState.status === "ready"
@@ -489,20 +503,25 @@ function MonolithProjectSetupContent() {
     [activeRepositories, activeState.status, visibleLimit],
   );
   const autoConnectProvider = providers.find(
-    (candidateProvider) => providerStates[candidateProvider].status === "auto-connect",
+    (candidateProvider) =>
+      providerStates[candidateProvider].status === "auto-connect",
   );
   const isInitialLoading =
-    activeState.status === "loading"
-    && activeRepositories.length === 0
-    && !hasResolvedInitialProvider;
+    activeState.status === "loading" &&
+    activeRepositories.length === 0 &&
+    !hasResolvedInitialProvider;
   const isProviderConnecting =
-    activeState.status === "connecting" || activeState.status === "auto-connect";
-  const isSearchingAllRepositories = pendingAction === "search" && isRefreshingProvider;
-  const isLoadingMoreRepositories = pendingAction === "more" && isRefreshingProvider;
+    activeState.status === "connecting" ||
+    activeState.status === "auto-connect";
+  const isSearchingAllRepositories =
+    pendingAction === "search" && isRefreshingProvider;
+  const isLoadingMoreRepositories =
+    pendingAction === "more" && isRefreshingProvider;
   const visibleRepositoryCount =
     activeState.status === "ready" ? visibleRepositories.length : 0;
   const canLoadMoreRepositories =
-    activeState.status === "ready" && activeState.totalCount > visibleRepositoryCount;
+    activeState.status === "ready" &&
+    activeState.totalCount > visibleRepositoryCount;
   const repositoryCountLabel = useMemo(() => {
     if (activeState.status !== "ready") {
       return null;
@@ -517,7 +536,12 @@ function MonolithProjectSetupContent() {
     }
 
     return `${activeState.totalCount} repositories`;
-  }, [activeState.status, activeState.totalCount, canLoadMoreRepositories, visibleRepositoryCount]);
+  }, [
+    activeState.status,
+    activeState.totalCount,
+    canLoadMoreRepositories,
+    visibleRepositoryCount,
+  ]);
   const hasVisibleRepositories =
     activeState.status === "ready" && visibleRepositoryCount > 0;
   const loadMoreSummary = hasVisibleRepositories
@@ -530,7 +554,7 @@ function MonolithProjectSetupContent() {
   const compactFieldStyle = {
     minHeight: 40,
     width: "100%",
-    borderRadius: 18,
+    borderRadius: borderRadius.lg,
     border: "1px solid var(--dashboard-border)",
     background: "var(--dashboard-panel)",
     color: "var(--dashboard-text)",
@@ -542,8 +566,9 @@ function MonolithProjectSetupContent() {
     ...compactFieldStyle,
     minHeight: 42,
     padding: "0 44px 0 56px",
-    border: "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
-    borderRadius: 18,
+    border:
+      "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
+    borderRadius: borderRadius.lg,
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #312115 10%), color-mix(in srgb, var(--dashboard-panel-soft) 94%, black 6%))",
     boxShadow:
@@ -558,11 +583,13 @@ function MonolithProjectSetupContent() {
     left: 0,
     right: 0,
     padding: 12,
-    borderRadius: 18,
-    border: "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
+    borderRadius: borderRadius.lg,
+    border:
+      "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #101010 18%) 100%)",
-    boxShadow: "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
+    boxShadow:
+      "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
     backdropFilter: "blur(18px)",
     display: "grid",
     gap: 8,
@@ -632,8 +659,8 @@ function MonolithProjectSetupContent() {
           candidateProvider,
           request,
         );
-        const nextState = cachedState
-          ?? await loadProviderState(candidateProvider, request);
+        const nextState =
+          cachedState ?? (await loadProviderState(candidateProvider, request));
 
         if (cancelled) {
           return;
@@ -661,7 +688,10 @@ function MonolithProjectSetupContent() {
           }),
         );
 
-        if (nextState.status === "ready" || nextState.status === "auto-connect") {
+        if (
+          nextState.status === "ready" ||
+          nextState.status === "auto-connect"
+        ) {
           break;
         }
       }
@@ -670,7 +700,10 @@ function MonolithProjectSetupContent() {
         return;
       }
 
-      const nextProvider = resolveVisibleProvider(nextStates, preferredProvider);
+      const nextProvider = resolveVisibleProvider(
+        nextStates,
+        preferredProvider,
+      );
 
       if (nextStates[nextProvider].status === "ready") {
         persistPreferredProvider(nextProvider);
@@ -721,7 +754,14 @@ function MonolithProjectSetupContent() {
       : pathname;
 
     router.replace(nextUrl, { scroll: false });
-  }, [dispatch, pathname, provider, providerCallbackErrorMessage, router, searchParams]);
+  }, [
+    dispatch,
+    pathname,
+    provider,
+    providerCallbackErrorMessage,
+    router,
+    searchParams,
+  ]);
 
   useEffect(() => {
     if (!hasResolvedInitialProvider) {
@@ -729,17 +769,17 @@ function MonolithProjectSetupContent() {
     }
 
     if (
-      skipNextSelectedRefreshRef.current
-      && visibleLimit === initialRepositoryLimit
-      && deferredSearchValue.length === 0
+      skipNextSelectedRefreshRef.current &&
+      visibleLimit === initialRepositoryLimit &&
+      deferredSearchValue.length === 0
     ) {
       skipNextSelectedRefreshRef.current = false;
       return;
     }
 
     if (
-      deferredSearchValue.length > 0
-      && skipNextSearchPaginationRefreshRef.current
+      deferredSearchValue.length > 0 &&
+      skipNextSearchPaginationRefreshRef.current
     ) {
       skipNextSearchPaginationRefreshRef.current = false;
       return;
@@ -767,7 +807,8 @@ function MonolithProjectSetupContent() {
         provider,
         request,
       );
-      const nextState = cachedState ?? await loadProviderState(provider, request);
+      const nextState =
+        cachedState ?? (await loadProviderState(provider, request));
 
       if (cancelled) {
         return;
@@ -804,7 +845,13 @@ function MonolithProjectSetupContent() {
     return () => {
       cancelled = true;
     };
-  }, [deferredSearchValue, dispatch, hasResolvedInitialProvider, provider, visibleLimit]);
+  }, [
+    deferredSearchValue,
+    dispatch,
+    hasResolvedInitialProvider,
+    provider,
+    visibleLimit,
+  ]);
 
   useEffect(() => {
     if (!autoConnectProvider) {
@@ -820,7 +867,8 @@ function MonolithProjectSetupContent() {
       return;
     }
 
-    const didAttemptAutoConnect = window.sessionStorage.getItem(attemptStorageKey) === "done";
+    const didAttemptAutoConnect =
+      window.sessionStorage.getItem(attemptStorageKey) === "done";
 
     if (didAttemptAutoConnect && hasRecoveredAutoConnectAttemptRef.current) {
       return;
@@ -850,8 +898,8 @@ function MonolithProjectSetupContent() {
           }
 
           if (
-            nextState.status !== "auto-connect"
-            && nextState.status !== "connecting"
+            nextState.status !== "auto-connect" &&
+            nextState.status !== "connecting"
           ) {
             break;
           }
@@ -953,10 +1001,10 @@ function MonolithProjectSetupContent() {
       }
 
       const redirectUrl =
-        payload
-        && typeof payload === "object"
-        && "url" in payload
-        && typeof payload.url === "string"
+        payload &&
+        typeof payload === "object" &&
+        "url" in payload &&
+        typeof payload.url === "string"
           ? payload.url.trim()
           : "";
 
@@ -1107,23 +1155,21 @@ function MonolithProjectSetupContent() {
     && activeState.status !== "loading";
 
   return (
-    <section className="grid gap-2.5 w-full"
-    >
-      <article className="grid gap-4 w-full"
-      >
-        <div className="grid gap-4 pb-1.5"
+    <section className="grid gap-2.5 w-full">
+      <article className="grid gap-4 w-full">
+        <div
+          className="grid gap-4 pb-1.5"
           style={{
             borderBottom: "1px solid var(--dashboard-border-soft)",
           }}
         >
-          <div className="flex items-center justify-between gap-4 flex-wrap"
-          >
-            <div className="flex items-center gap-3"
-            >
-              <Link className="w-9 h-9 inline-flex items-center justify-center no-underline"
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <Link
+                className="w-9 h-9 inline-flex items-center justify-center no-underline"
                 href="/project/new"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
                   background:
                     "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -1133,52 +1179,63 @@ function MonolithProjectSetupContent() {
               >
                 <ArrowLeft size={16} />
               </Link>
-              <h1 className="type-title m-0"
+              <h1
+                className="type-title m-0"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: "clamp(28px, 4vw, 40px)",
-                  lineHeight: 1.05,
+                  ...getResponsiveTitleTypography(1280, {
+                    fontSize: {
+                      desktop: "clamp(28px, 4vw, 40px)",
+                    },
+                    lineHeight: {
+                      default: 1.05,
+                    },
+                    letterSpacing: "-0.04em",
+                  }),
                 }}
               >
                 Import Repository
               </h1>
             </div>
-              <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
-                style={{
-                  padding: "0 12px",
-                  borderRadius: 18,
-                  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-                  background: "var(--dashboard-accent-soft)",
-                  color: "var(--dashboard-accent)",
-                  width: "fit-content",
-                  lineHeight: 1,
-                }}
-              >
-                <Sparkles size={14} />
-                Monolithic setup
-              </span>
-            </div>
-
-            <p className="type-body-sm m-0 max-w-190"
+            <span
+              className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
               style={{
-                color: "var(--dashboard-muted)",
+                padding: "0 12px",
+                borderRadius: borderRadius.lg,
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
+                background: "var(--dashboard-accent-soft)",
+                color: "var(--dashboard-accent)",
+                width: "fit-content",
+                lineHeight: 1,
               }}
             >
-              Pick one repo to start this monolithic project.
-            </p>
+              <Sparkles size={14} />
+              Monolithic setup
+            </span>
           </div>
 
-        <div className="grid gap-3 w-full"
-        >
-          <div className="grid gap-3.5"
+          <p
+            className="type-body-sm m-0 max-w-190"
             style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+              color: "var(--dashboard-muted)",
             }}
           >
-            <label className="relative grid"
-              ref={providerMenuRef}
-            >
-              <button className="flex items-center justify-between text-left"
+            Pick one repo to start this monolithic project.
+          </p>
+        </div>
+
+        <div className="grid gap-3 w-full">
+          <div
+            className="grid gap-3.5"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+            }}
+          >
+            <label className="relative grid" ref={providerMenuRef}>
+              <button
+                className="flex items-center justify-between text-left"
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={providerMenuOpen}
@@ -1193,7 +1250,8 @@ function MonolithProjectSetupContent() {
                     : providerFieldStyle.boxShadow,
                 }}
               >
-                <span className="inline-flex items-center type-body-strong"
+                <span
+                  className="inline-flex items-center type-body-strong"
                   style={{
                     color: "var(--dashboard-text)",
                     fontSize: 18,
@@ -1204,7 +1262,8 @@ function MonolithProjectSetupContent() {
                 </span>
               </button>
 
-              <span className="absolute pointer-events-none"
+              <span
+                className="absolute pointer-events-none"
                 style={{
                   insetInlineStart: 12,
                   top: "50%",
@@ -1214,7 +1273,8 @@ function MonolithProjectSetupContent() {
                 <RepoProviderMark provider={provider} compact />
               </span>
 
-              <span className="absolute top-2.25 bottom-2.25 w-px pointer-events-none"
+              <span
+                className="absolute top-2.25 bottom-2.25 w-px pointer-events-none"
                 style={{
                   insetInlineStart: 47,
                   background:
@@ -1222,15 +1282,18 @@ function MonolithProjectSetupContent() {
                 }}
               />
 
-              <span className="absolute w-5.5 h-5.5 rounded-full inline-flex items-center justify-center pointer-events-none"
+              <span
+                className="absolute w-5.5 h-5.5 rounded-full inline-flex items-center justify-center pointer-events-none"
                 style={{
                   insetInlineEnd: 9,
                   top: "50%",
                   transform: "translateY(-50%)",
-                  border: "1px solid color-mix(in srgb, var(--dashboard-border) 72%, white 28%)",
+                  border:
+                    "1px solid color-mix(in srgb, var(--dashboard-border) 72%, white 28%)",
                   background:
                     "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 94%, white 6%), color-mix(in srgb, var(--dashboard-panel) 86%, black 14%))",
-                  boxShadow: "inset 0 1px 0 color-mix(in srgb, white 10%, transparent)",
+                  boxShadow:
+                    "inset 0 1px 0 color-mix(in srgb, white 10%, transparent)",
                   color: "var(--dashboard-muted-strong)",
                 }}
               >
@@ -1248,7 +1311,8 @@ function MonolithProjectSetupContent() {
                     const hovered = hoveredProviderOption === option;
 
                     return (
-                      <button className="grid items-center gap-3 w-full cursor-pointer text-left box-border"
+                      <button
+                        className="grid items-center gap-3 w-full cursor-pointer text-left box-border"
                         key={option}
                         type="button"
                         role="option"
@@ -1263,7 +1327,7 @@ function MonolithProjectSetupContent() {
                         style={{
                           gridTemplateColumns: "auto minmax(0, 1fr) auto",
                           padding: "12px 12px",
-                          borderRadius: 18,
+                          borderRadius: borderRadius.lg,
                           border: `1px solid ${
                             active
                               ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
@@ -1280,9 +1344,9 @@ function MonolithProjectSetupContent() {
                         }}
                       >
                         <RepoProviderMark provider={option} compact />
-                        <div className="grid gap-0.75 min-w-0"
-                        >
-                          <span className="type-body-strong"
+                        <div className="grid gap-0.75 min-w-0">
+                          <span
+                            className="type-body-strong"
                             style={{
                               fontSize: 14,
                               lineHeight: 1.1,
@@ -1291,9 +1355,12 @@ function MonolithProjectSetupContent() {
                           >
                             {getRepositoryProviderLabel(option)}
                           </span>
-                          <span className="type-caption normal-case"
+                          <span
+                            className="type-caption normal-case"
                             style={{
-                              color: active ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
+                              color: active
+                                ? "var(--dashboard-accent)"
+                                : "var(--dashboard-muted)",
                               letterSpacing: 0,
                             }}
                           >
@@ -1303,9 +1370,11 @@ function MonolithProjectSetupContent() {
                           </span>
                         </div>
                         {active ? (
-                          <span className="w-6.5 h-6.5 rounded-full inline-flex items-center justify-center"
+                          <span
+                            className="w-6.5 h-6.5 rounded-full inline-flex items-center justify-center"
                             style={{
-                              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
+                              border:
+                                "1px solid color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
                               background: "var(--dashboard-panel)",
                               color: "var(--dashboard-accent)",
                               flexShrink: 0,
@@ -1323,8 +1392,7 @@ function MonolithProjectSetupContent() {
               ) : null}
             </label>
 
-            <label className="relative grid"
-            >
+            <label className="relative grid">
               <input
                 type="search"
                 value={searchValue}
@@ -1342,7 +1410,8 @@ function MonolithProjectSetupContent() {
                 }}
               />
 
-              <span className="absolute pointer-events-none"
+              <span
+                className="absolute pointer-events-none"
                 style={{
                   insetInlineStart: 12,
                   top: "50%",
@@ -1355,10 +1424,10 @@ function MonolithProjectSetupContent() {
             </label>
           </div>
 
-          <div className="flex items-center justify-between gap-3 flex-wrap"
-          >
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="grid gap-1">
-              <strong className="type-body-strong"
+              <strong
+                className="type-body-strong"
                 style={{
                   color: "var(--dashboard-text)",
                   fontSize: 16,
@@ -1366,7 +1435,8 @@ function MonolithProjectSetupContent() {
               >
                 {getRepositoryProviderLabel(provider)} repositories
               </strong>
-              <span className="type-body-sm"
+              <span
+                className="type-body-sm"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
@@ -1377,22 +1447,25 @@ function MonolithProjectSetupContent() {
                     ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
                     : isSearchingAllRepositories
                       ? `Searching across all ${getRepositoryProviderLabel(provider)} repositories...`
-                  : isRefreshingProvider && activeRepositories.length > 0
-                    ? "Showing cached results while refreshing the current provider."
-                    : activeState.status === "ready"
-                      ? repositoryCountLabel || "Repository list ready."
-                      : activeState.status === "auto-connect"
-                        ? `Connecting ${getRepositoryProviderLabel(provider)} automatically.`
-                        : activeState.message || `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`}
+                      : isRefreshingProvider && activeRepositories.length > 0
+                        ? "Showing cached results while refreshing the current provider."
+                        : activeState.status === "ready"
+                          ? repositoryCountLabel || "Repository list ready."
+                          : activeState.status === "auto-connect"
+                            ? `Connecting ${getRepositoryProviderLabel(provider)} automatically.`
+                            : activeState.message ||
+                              `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`}
               </span>
             </div>
 
             {selectedRepository ? (
-              <span className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
+              <span
+                className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
                 style={{
                   padding: "0 12px",
-                  borderRadius: 18,
-                  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+                  borderRadius: borderRadius.lg,
+                  border:
+                    "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
                   background: "var(--dashboard-accent-soft)",
                   color: "var(--dashboard-accent)",
                   lineHeight: 1,
@@ -1404,20 +1477,22 @@ function MonolithProjectSetupContent() {
             ) : null}
           </div>
 
-          <div className="grid gap-3"
-          >
+          <div className="grid gap-3">
             {isInitialLoading ? (
-              <div className="grid gap-2.5 justify-items-center text-center"
+              <div
+                className="grid gap-2.5 justify-items-center text-center"
                 style={{
                   padding: "26px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
-                <span className="w-11.5 h-11.5 inline-flex items-center justify-center"
+                <span
+                  className="w-11.5 h-11.5 inline-flex items-center justify-center"
                   style={{
-                    borderRadius: 18,
+                    borderRadius: borderRadius.lg,
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
                     background: "var(--dashboard-panel)",
@@ -1426,7 +1501,8 @@ function MonolithProjectSetupContent() {
                   <LoaderCircle size={20} className="animate-spin" />
                 </span>
                 <div className="grid gap-1.5">
-                  <strong className="type-body-strong"
+                  <strong
+                    className="type-body-strong"
                     style={{
                       color: "var(--dashboard-text)",
                       fontSize: 15,
@@ -1434,43 +1510,53 @@ function MonolithProjectSetupContent() {
                   >
                     Loading repositories
                   </strong>
-                  <span className="type-body-sm"
+                  <span
+                    className="type-body-sm"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    We’re checking which Git provider should feed this monolithic project.
+                    We’re checking which Git provider should feed this
+                    monolithic project.
                   </span>
                 </div>
               </div>
             ) : null}
 
-            {!isInitialLoading && activeState.status === "ready" && activeRepositories.length > 0 ? (
+            {!isInitialLoading &&
+            activeState.status === "ready" &&
+            activeRepositories.length > 0 ? (
               <>
-                <div className="grid gap-2.5 content-start box-border"
+                <div
+                  className="grid gap-2.5 content-start box-border"
                   style={{
                     maxHeight: repositoryListMaxHeight,
-                    overflowY: visibleRepositoryCount > initialRepositoryLimit ? "auto" : "visible",
-                    paddingRight: visibleRepositoryCount > initialRepositoryLimit ? 14 : 10,
+                    overflowY:
+                      visibleRepositoryCount > initialRepositoryLimit
+                        ? "auto"
+                        : "visible",
+                    paddingRight:
+                      visibleRepositoryCount > initialRepositoryLimit ? 14 : 10,
                   }}
                 >
                   {visibleRepositories.map((repository) => {
                     const repositoryLabel = buildSelectionLabel(repository);
                     const repositoryUrl =
-                      repository.htmlUrl
-                      || buildRepositoryUrl(repository.provider, repositoryLabel);
+                      repository.htmlUrl ||
+                      buildRepositoryUrl(repository.provider, repositoryLabel);
                     const isSelected =
-                      selectedRepository?.provider === repository.provider
-                      && selectedRepository?.id === repository.id
-                      && selectedRepository?.name === repository.name;
+                      selectedRepository?.provider === repository.provider &&
+                      selectedRepository?.id === repository.id &&
+                      selectedRepository?.name === repository.name;
 
                     return (
-                      <div className="grid gap-3 items-center"
+                      <div
+                        className="grid gap-3 items-center"
                         key={`${repository.provider}:${repository.id ?? repositoryLabel}`}
                         style={{
                           gridTemplateColumns: "minmax(0, 1fr) auto",
                           padding: "14px 14px",
-                          borderRadius: 18,
+                          borderRadius: borderRadius.lg,
                           border: `1px solid ${
                             isSelected
                               ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
@@ -1481,11 +1567,10 @@ function MonolithProjectSetupContent() {
                             : "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                         }}
                       >
-                        <div className="grid gap-1.5 min-w-0"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-wrap"
-                          >
-                            <span className="w-3.5 h-3.5 rounded-full"
+                        <div className="grid gap-1.5 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                            <span
+                              className="w-3.5 h-3.5 rounded-full"
                               style={{
                                 background:
                                   "linear-gradient(135deg, var(--primary), var(--secondary))",
@@ -1493,7 +1578,8 @@ function MonolithProjectSetupContent() {
                               }}
                             />
 
-                            <strong className="type-body-strong overflow-hidden min-w-0"
+                            <strong
+                              className="type-body-strong overflow-hidden min-w-0"
                               style={{
                                 color: "var(--dashboard-text)",
                                 fontSize: 15,
@@ -1505,7 +1591,8 @@ function MonolithProjectSetupContent() {
                               {repositoryLabel}
                             </strong>
 
-                            <a className="inline-flex items-center gap-1.5 no-underline type-caption"
+                            <a
+                              className="inline-flex items-center gap-1.5 no-underline type-caption"
                               href={repositoryUrl}
                               target="_blank"
                               rel="noreferrer"
@@ -1518,12 +1605,12 @@ function MonolithProjectSetupContent() {
                             </a>
                           </div>
 
-                          <div className="flex items-center gap-2.5 flex-wrap"
-                          >
-                            <span className="inline-flex items-center gap-1.75 min-h-6 type-caption"
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <span
+                              className="inline-flex items-center gap-1.75 min-h-6 type-caption"
                               style={{
                                 padding: "0 8px",
-                                borderRadius: 18,
+                                borderRadius: borderRadius.lg,
                                 border: "1px solid var(--dashboard-border)",
                                 background: "var(--dashboard-panel)",
                                 color: "var(--dashboard-text)",
@@ -1534,22 +1621,26 @@ function MonolithProjectSetupContent() {
                               {repository.defaultBranch || "No default branch"}
                             </span>
 
-                            <span className="type-caption"
+                            <span
+                              className="type-caption"
                               style={{
                                 color: "var(--dashboard-muted)",
                               }}
                             >
-                              {repository.privateRepo ? "Private repository" : "Public repository"}
+                              {repository.privateRepo
+                                ? "Private repository"
+                                : "Public repository"}
                             </span>
                           </div>
                         </div>
 
-                        <button className="min-h-7.5 inline-flex items-center justify-center gap-2 cursor-pointer type-button"
+                        <button
+                          className="min-h-7.5 inline-flex items-center justify-center gap-2 cursor-pointer type-button"
                           type="button"
                           onClick={() => handleSelectRepository(repository)}
                           style={{
                             padding: "0 12px",
-                            borderRadius: 18,
+                            borderRadius: borderRadius.lg,
                             border: "none",
                             color: "#fff7ed",
                             backgroundImage: isSelected
@@ -1566,21 +1657,24 @@ function MonolithProjectSetupContent() {
                   })}
                 </div>
 
-                <div className="flex items-center justify-between gap-3 flex-wrap"
+                <div
+                  className="flex items-center justify-between gap-3 flex-wrap"
                   style={{
                     padding: "10px 0 2px",
                     borderTop: "1px solid var(--dashboard-border)",
                   }}
                 >
                   <div className="grid gap-1">
-                    <span className="type-body-sm weight-semibold"
+                    <span
+                      className="type-body-sm weight-semibold"
                       style={{
                         color: "var(--dashboard-text)",
                       }}
                     >
                       {loadMoreSummary}
                     </span>
-                    <span className="type-caption"
+                    <span
+                      className="type-caption"
                       style={{
                         color: "var(--dashboard-muted)",
                       }}
@@ -1596,7 +1690,8 @@ function MonolithProjectSetupContent() {
                   </div>
 
                   {canLoadMoreRepositories ? (
-                    <button className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
+                    <button
+                      className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
                       type="button"
                       onClick={() => {
                         if (deferredSearchValue.length > 0) {
@@ -1605,13 +1700,17 @@ function MonolithProjectSetupContent() {
                           dispatch(setRepoImportPendingAction("more"));
                         }
                         startTransition(() => {
-                          dispatch(incrementRepoImportVisibleLimit(repositoryLimitStep));
+                          dispatch(
+                            incrementRepoImportVisibleLimit(
+                              repositoryLimitStep,
+                            ),
+                          );
                         });
                       }}
                       disabled={isLoadingMoreRepositories}
                       style={{
                         padding: "0 16px",
-                        borderRadius: 18,
+                        borderRadius: borderRadius.lg,
                         border: "1px solid var(--dashboard-border)",
                         background: "var(--dashboard-panel)",
                         color: "var(--dashboard-text)",
@@ -1622,25 +1721,32 @@ function MonolithProjectSetupContent() {
                       {isLoadingMoreRepositories ? (
                         <LoaderCircle size={15} className="animate-spin" />
                       ) : null}
-                      {isLoadingMoreRepositories ? "Loading more..." : `Load ${repositoryLimitStep} more`}
+                      {isLoadingMoreRepositories
+                        ? "Loading more..."
+                        : `Load ${repositoryLimitStep} more`}
                     </button>
                   ) : null}
                 </div>
               </>
             ) : null}
 
-            {!isInitialLoading && activeState.status === "ready" && activeRepositories.length === 0 ? (
-              <div className="grid gap-2.5 justify-items-center text-center"
+            {!isInitialLoading &&
+            activeState.status === "ready" &&
+            activeRepositories.length === 0 ? (
+              <div
+                className="grid gap-2.5 justify-items-center text-center"
                 style={{
                   padding: "24px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
-                <span className="w-12 h-12 inline-flex items-center justify-center"
+                <span
+                  className="w-12 h-12 inline-flex items-center justify-center"
                   style={{
-                    borderRadius: 18,
+                    borderRadius: borderRadius.lg,
                     border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
                     background: "var(--dashboard-panel)",
@@ -1649,7 +1755,8 @@ function MonolithProjectSetupContent() {
                   <FolderGit2 size={20} />
                 </span>
                 <div className="grid gap-1.5">
-                  <strong className="type-body-strong"
+                  <strong
+                    className="type-body-strong"
                     style={{
                       color: "var(--dashboard-text)",
                       fontSize: 15,
@@ -1657,7 +1764,8 @@ function MonolithProjectSetupContent() {
                   >
                     No repositories found
                   </strong>
-                  <span className="type-body-sm"
+                  <span
+                    className="type-body-sm"
                     style={{
                       color: "var(--dashboard-muted)",
                     }}
@@ -1670,24 +1778,25 @@ function MonolithProjectSetupContent() {
               </div>
             ) : null}
 
-            {!isInitialLoading
-            && (
-              activeState.status === "connect-required"
-              || activeState.status === "connecting"
-              || activeState.status === "auto-connect"
-            ) ? (
-              <div className="grid gap-3.5"
+            {!isInitialLoading &&
+            (activeState.status === "connect-required" ||
+              activeState.status === "connecting" ||
+              activeState.status === "auto-connect") ? (
+              <div
+                className="grid gap-3.5"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: 18,
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
                 <div className="grid gap-2">
-                  <span className="w-10.5 h-10.5 inline-flex items-center justify-center"
+                  <span
+                    className="w-10.5 h-10.5 inline-flex items-center justify-center"
                     style={{
-                      borderRadius: 18,
+                      borderRadius: borderRadius.lg,
                       border: "1px solid var(--dashboard-border)",
                       color: "var(--dashboard-accent)",
                       background: "var(--dashboard-panel)",
@@ -1696,7 +1805,8 @@ function MonolithProjectSetupContent() {
                     <Link2 size={18} />
                   </span>
                   <div className="grid gap-1.25">
-                    <strong className="type-body-strong"
+                    <strong
+                      className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
                         fontSize: 16,
@@ -1704,20 +1814,22 @@ function MonolithProjectSetupContent() {
                     >
                       Connect {getRepositoryProviderLabel(provider)}
                     </strong>
-                    <span className="type-body-sm"
+                    <span
+                      className="type-body-sm"
                       style={{
                         color: "var(--dashboard-muted)",
                       }}
                     >
                       {activeState.status === "auto-connect"
                         ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this login.`
-                        : activeState.message
-                          || `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                        : activeState.message ||
+                          `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
                     </span>
                   </div>
                 </div>
 
-                <button className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+                <button
+                  className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
                   type="button"
                   onClick={() => {
                     void handleConnectProvider();
@@ -1725,10 +1837,11 @@ function MonolithProjectSetupContent() {
                   disabled={isProviderConnecting}
                   style={{
                     padding: "0 16px",
-                    borderRadius: 18,
+                    borderRadius: borderRadius.lg,
                     border: "none",
                     color: "#ffffff",
-                    backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+                    backgroundImage:
+                      "linear-gradient(135deg, var(--primary), var(--secondary))",
                     boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
                     cursor: isProviderConnecting ? "wait" : "pointer",
                   }}
@@ -1746,21 +1859,25 @@ function MonolithProjectSetupContent() {
             ) : null}
 
             {!isInitialLoading && activeState.status === "error" ? (
-              <div className="grid gap-2.5"
+              <div
+                className="grid gap-2.5"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: 18,
-                  border: "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
+                  borderRadius: borderRadius.lg,
+                  border:
+                    "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
                   background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
                 }}
               >
-                <div className="flex items-center gap-2"
+                <div
+                  className="flex items-center gap-2"
                   style={{
                     color: "#ff6b6b",
                   }}
                 >
                   <ShieldAlert size={18} />
-                  <strong className="type-body-strong"
+                  <strong
+                    className="type-body-strong"
                     style={{
                       fontSize: 15,
                     }}
@@ -1770,18 +1887,18 @@ function MonolithProjectSetupContent() {
                       : `${getRepositoryProviderLabel(provider)} needs attention`}
                   </strong>
                 </div>
-                <span className="type-body-sm"
+                <span
+                  className="type-body-sm"
                   style={{
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {activeState.message
-                    || `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
+                  {activeState.message ||
+                    `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
                 </span>
               </div>
             ) : null}
           </div>
-
           <div className="grid gap-3.5"
             style={{
               padding: "20px 18px",
@@ -2024,7 +2141,6 @@ function MonolithProjectSetupContent() {
               </div>
             ) : null}
           </div>
-
         </div>
       </article>
     </section>

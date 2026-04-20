@@ -71,9 +71,9 @@ export function ServiceCanvasNode({
         </span>
 
         <div className="flex flex-wrap gap-2">
-          <span className="inline-flex min-h-6 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-[12px] font-medium text-(--dashboard-muted-strong)">
+          {/* <span className="inline-flex min-h-6 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-[12px] font-medium text-(--dashboard-muted-strong)">
             {data.path}
-          </span>
+          </span> */}
 
           <span className="inline-flex min-h-6 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-[12px] font-medium text-(--dashboard-muted-strong)">
             {data.manifest}

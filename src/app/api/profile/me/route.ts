@@ -9,6 +9,7 @@ import {
   callBackendProfileDelete,
   callBackendProfilePatch,
 } from "@/lib/profile-api";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { ProfileSnapshot } from "@/types/profile";
 
 type BackendProfileResponse = {
@@ -130,7 +131,7 @@ function mapSessionUserToSnapshot(
 ): ProfileSnapshot {
   const displayName = user.name?.trim()
     || user.email?.split("@")[0]?.trim()
-    || "A8S User";
+    || "";
 
   return {
     userId: user.id?.trim() || "",
@@ -274,6 +275,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
   if (!keycloakAccessToken) {
@@ -319,9 +325,19 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   return handleProfileDelete(request);
 }
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   return handleProfileDelete(request);
 }

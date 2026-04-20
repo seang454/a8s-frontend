@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 export function ProjectToolbarButton({
@@ -22,8 +23,10 @@ export function ProjectToolbarButton({
           background: "var(--dashboard-panel)",
         }
       : {
-          border: "1px solid color-mix(in srgb, var(--dashboard-border) 82%, white 18%)",
-          background: "color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent)",
+          border:
+            "1px solid color-mix(in srgb, var(--dashboard-border) 82%, white 18%)",
+          background:
+            "color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent)",
         };
 
   const content = (
@@ -36,7 +39,7 @@ export function ProjectToolbarButton({
   const style = {
     minHeight: 40,
     padding: "0 15px",
-    borderRadius: 12,
+    borderRadius: borderRadius.sm,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -49,7 +52,8 @@ export function ProjectToolbarButton({
 
   if (!href) {
     return (
-      <button className="cursor-pointer"
+      <button
+        className="cursor-pointer"
         type="button"
         style={{
           ...style,
@@ -62,12 +66,7 @@ export function ProjectToolbarButton({
 
   if (external) {
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        style={style}
-      >
+      <a href={href} target="_blank" rel="noreferrer" style={style}>
         {content}
       </a>
     );

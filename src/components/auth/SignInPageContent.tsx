@@ -10,6 +10,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSiteI18n } from "@/hooks/useSiteI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { signInWithKeycloak, authClient } from "@/lib/auth-client";
+import { announceAppTransition } from "@/lib/app-transition-events";
 import {
   selectAuthUiErrorBanner,
   selectAuthUiIsBusy,
@@ -21,6 +22,7 @@ import {
   setAuthUiPostLoginSyncStatus,
   setAuthUiRedirectTo,
 } from "@/store/slices/auth-ui-slice";
+import { borderRadius } from "@/styles/border";
 import { brandGradients, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function resolveAuthErrorBanner(
@@ -104,6 +106,10 @@ export function SignInPageContent({
 
   useEffect(() => {
     if (session) {
+      if (redirectTo.startsWith("/dashboard")) {
+        announceAppTransition("dashboard");
+      }
+
       router.replace(redirectTo);
     }
   }, [redirectTo, router, session]);
@@ -186,16 +192,22 @@ export function SignInPageContent({
               lineHeight: 0.96,
             }}
           >
-            {error ? "Sign in needs another try" : "Redirecting to sign in"}
+            <LocalizedText
+              text={error ? "Sign in needs another try" : messages.auth.title}
+            />
           </h1>
           <p className="type-body m-0 max-w-105"
             style={{
               color: withThemeOpacity("text", 0.72),
             }}
           >
-            {error
-              ? "The secure login flow did not finish cleanly, so you can restart it here."
-              : "A8S is sending you to Keycloak now so you can continue securely."}
+            <LocalizedText
+              text={
+                error
+                  ? "The secure login flow did not finish cleanly, so you can restart it here."
+                  : messages.auth.description
+              }
+            />
           </p>
         </div>
 
@@ -212,7 +224,7 @@ export function SignInPageContent({
           {error && !authErrorBanner ? (
             <LocalizedText text={messages.auth.errorMessage} />
           ) : (
-            authErrorBanner
+            authErrorBanner ? <LocalizedText text={authErrorBanner} /> : null
           )}
         </div>
 
@@ -224,7 +236,7 @@ export function SignInPageContent({
               disabled={isBusy}
               style={{
                 padding: "0 20px",
-                borderRadius: "var(--radius-lg)",
+                borderRadius: borderRadius.lg,
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
@@ -233,13 +245,13 @@ export function SignInPageContent({
               }}
             >
               {isBusy ? <LoaderCircle size={18} className="animate-spin" /> : <LogIn size={18} />}
-              Try sign in again
+              <LocalizedText text={messages.auth.continueWithKeycloak} />
             </button>
           ) : (
             <div className="min-h-12 inline-flex items-center justify-center gap-2.5 text-content type-button"
               style={{
                 padding: "0 20px",
-                borderRadius: "var(--radius-lg)",
+                borderRadius: borderRadius.lg,
                 background: isLightTheme
                   ? withThemeOpacity("surfaceStrong", 0.64)
                   : withThemeOpacity("surface", 0.18),
@@ -247,7 +259,7 @@ export function SignInPageContent({
               }}
             >
               <LoaderCircle size={18} className="animate-spin" />
-              Opening Keycloak...
+              <LocalizedText text="Opening Keycloak..." />
             </div>
           )}
 
@@ -255,7 +267,7 @@ export function SignInPageContent({
             href="/home"
             style={{
               padding: "0 18px",
-              borderRadius: "var(--radius-lg)",
+              borderRadius: borderRadius.lg,
               border: `1px solid ${withBrandOpacity("primary", 0.38)}`,
               background: isLightTheme
                 ? withThemeOpacity("surface", 0.94)

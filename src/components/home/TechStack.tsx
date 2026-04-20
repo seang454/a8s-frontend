@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { poweredTechStack, techStack } from "../../data/homeData";
 import {
   poweredBoardCircuitNodes,
@@ -30,11 +31,27 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { borderRadius } from "@/styles/border";
+import {
+  getResponsiveCardTitleTypography,
+  getSectionTitleTypography,
+} from "@/styles/typography";
 import type {
   PoweredCircuitNode,
   PoweredCircuitPath,
   ServiceVisualVariant,
 } from "@/types/homeVisual";
+
+type HomeMessages = ReturnType<typeof useHomeI18n>["messages"];
+type HomeTheme = ReturnType<typeof useTheme>["theme"];
+
+type ServiceCardItem = {
+  key: string;
+  accent: string;
+  variant: ServiceVisualVariant;
+  title: string;
+  desc: string;
+};
 
 function getPoweredCircuitStroke(path: PoweredCircuitPath) {
   return (
@@ -84,8 +101,12 @@ function buildPoweredCircuitLayout({
     return null;
   }
 
-  const coreX = roundCircuitPoint(coreRect.left - boardRect.left + coreRect.width / 2);
-  const coreY = roundCircuitPoint(coreRect.top - boardRect.top + coreRect.height / 2);
+  const coreX = roundCircuitPoint(
+    coreRect.left - boardRect.left + coreRect.width / 2,
+  );
+  const coreY = roundCircuitPoint(
+    coreRect.top - boardRect.top + coreRect.height / 2,
+  );
   const rowTolerance = isPhone ? 72 : isMobile ? 64 : 56;
   const branchOffset = isPhone ? 34 : isMobile ? 40 : 46;
   const cardTargetOffset = isPhone ? 6 : isMobile ? 7 : 8;
@@ -95,9 +116,11 @@ function buildPoweredCircuitLayout({
       topY: roundCircuitPoint(card.top - boardRect.top + cardTargetOffset),
       accent: card.accent,
     }))
-    .sort((a, b) => (a.topY === b.topY ? a.centerX - b.centerX : a.topY - b.topY));
+    .sort((a, b) =>
+      a.topY === b.topY ? a.centerX - b.centerX : a.topY - b.topY,
+    );
 
-  const rows = sortedCards.reduce<typeof sortedCards[]>((groups, card) => {
+  const rows = sortedCards.reduce<(typeof sortedCards)[]>((groups, card) => {
     const lastGroup = groups.at(-1);
 
     if (!lastGroup) {
@@ -106,7 +129,8 @@ function buildPoweredCircuitLayout({
     }
 
     const lastAverageTop =
-      lastGroup.reduce((sum, rowCard) => sum + rowCard.topY, 0) / lastGroup.length;
+      lastGroup.reduce((sum, rowCard) => sum + rowCard.topY, 0) /
+      lastGroup.length;
 
     if (Math.abs(card.topY - lastAverageTop) <= rowTolerance) {
       lastGroup.push(card);
@@ -136,9 +160,15 @@ function buildPoweredCircuitLayout({
       rowIndex === 0
         ? branchOffset
         : branchOffset + (isPhone ? 20 : isMobile ? 26 : 34);
-    const branchY = roundCircuitPoint(Math.max(previousBranchY + 28, rowTop - rowBranchOffset));
-    const rowMinX = roundCircuitPoint(Math.min(...row.map((card) => card.centerX)));
-    const rowMaxX = roundCircuitPoint(Math.max(...row.map((card) => card.centerX)));
+    const branchY = roundCircuitPoint(
+      Math.max(previousBranchY + 28, rowTop - rowBranchOffset),
+    );
+    const rowMinX = roundCircuitPoint(
+      Math.min(...row.map((card) => card.centerX)),
+    );
+    const rowMaxX = roundCircuitPoint(
+      Math.max(...row.map((card) => card.centerX)),
+    );
     const trunkDelay = `${(rowIndex * 0.18).toFixed(2)}s, ${(rowIndex * 0.08).toFixed(2)}s`;
 
     if (branchY > previousBranchY + 2) {
@@ -233,7 +263,8 @@ function TechServiceVisual({
   if (variant === "stack") {
     return (
       <div className="relative w-full h-full">
-        <div className="absolute"
+        <div
+          className="absolute"
           aria-hidden="true"
           style={{
             inset: "12% 14% 18%",
@@ -242,7 +273,8 @@ function TechServiceVisual({
           }}
         />
         {[0, 1, 2, 3].map((layer) => (
-          <div className="absolute rounded-full"
+          <div
+            className="absolute rounded-full"
             key={`stack-layer-${layer}`}
             style={{
               left: "50%",
@@ -252,7 +284,10 @@ function TechServiceVisual({
               transform: "translateX(-50%) perspective(180px) rotateX(62deg)",
               border: `1px solid ${mixWithTransparent(accent, 0.14)}`,
               background: `linear-gradient(180deg, rgb(255 255 255 / ${0.02 + layer * 0.01}) 0%, transparent 100%)`,
-              boxShadow: layer === 3 ? `0 0 26px ${mixWithTransparent(accent, 0.32)}` : "none",
+              boxShadow:
+                layer === 3
+                  ? `0 0 26px ${mixWithTransparent(accent, 0.32)}`
+                  : "none",
             }}
           />
         ))}
@@ -278,25 +313,33 @@ function TechServiceVisual({
             width: iconSize,
             height: iconSize,
             transform: "translateX(-50%)",
-            clipPath: "polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%)",
+            clipPath:
+              "polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%)",
             background: `linear-gradient(160deg, ${mixWithTransparent(accent, 0.9)} 0%, ${accent} 56%, ${mixWithTransparent(accent, 0.34)} 100%)`,
             boxShadow: `0 14px 36px ${mixWithTransparent(accent, 0.32)}`,
           }}
         >
-          <span className="absolute inset-0 grid"
+          <span
+            className="absolute inset-0 grid"
             aria-hidden="true"
             style={{
               placeItems: "center",
             }}
           >
-            <span className="relative block"
+            <span
+              className="relative block"
               style={{
                 width: isPhone ? 36 : 42,
                 height: isPhone ? 36 : 42,
               }}
             >
-              {[["50%", "18%"], ["20%", "64%"], ["80%", "64%"]].map(([left, top], index) => (
-                <span className="absolute rounded-full"
+              {[
+                ["50%", "18%"],
+                ["20%", "64%"],
+                ["80%", "64%"],
+              ].map(([left, top], index) => (
+                <span
+                  className="absolute rounded-full"
                   key={`stack-node-${index}`}
                   style={{
                     left,
@@ -310,11 +353,30 @@ function TechServiceVisual({
                 />
               ))}
               {[
-                { left: "50%", top: "30%", width: 2, height: isPhone ? 16 : 18, rotate: 0 },
-                { left: "34%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: -27 },
-                { left: "66%", top: "54%", width: isPhone ? 18 : 20, height: 2, rotate: 27 },
+                {
+                  left: "50%",
+                  top: "30%",
+                  width: 2,
+                  height: isPhone ? 16 : 18,
+                  rotate: 0,
+                },
+                {
+                  left: "34%",
+                  top: "54%",
+                  width: isPhone ? 18 : 20,
+                  height: 2,
+                  rotate: -27,
+                },
+                {
+                  left: "66%",
+                  top: "54%",
+                  width: isPhone ? 18 : 20,
+                  height: 2,
+                  rotate: 27,
+                },
               ].map((line, index) => (
-                <span className="absolute rounded-full"
+                <span
+                  className="absolute rounded-full"
                   key={`stack-line-${index}`}
                   style={{
                     left: line.left,
@@ -336,7 +398,8 @@ function TechServiceVisual({
   if (variant === "flow") {
     return (
       <div className="relative w-full h-full">
-        <div className="absolute"
+        <div
+          className="absolute"
           aria-hidden="true"
           style={{
             inset: "0 0 auto auto",
@@ -347,7 +410,8 @@ function TechServiceVisual({
             filter: "blur(4px)",
           }}
         />
-        <svg className="absolute inset-0 w-full h-full"
+        <svg
+          className="absolute inset-0 w-full h-full"
           viewBox="0 0 320 170"
           aria-hidden="true"
         >
@@ -372,9 +436,22 @@ function TechServiceVisual({
             { cx: 146, cy: 97 },
             { cx: 244, cy: 43 },
           ].map((node, index) => (
-            <g key={`flow-node-${index}`} className="home-tech-service-visual-node">
-              <circle cx={node.cx} cy={node.cy} r="9" fill={mixWithTransparent(accent, 0.34)} />
-              <circle cx={node.cx} cy={node.cy} r="3.6" fill="rgb(255 255 255 / .92)" />
+            <g
+              key={`flow-node-${index}`}
+              className="home-tech-service-visual-node"
+            >
+              <circle
+                cx={node.cx}
+                cy={node.cy}
+                r="9"
+                fill={mixWithTransparent(accent, 0.34)}
+              />
+              <circle
+                cx={node.cx}
+                cy={node.cy}
+                r="3.6"
+                fill="rgb(255 255 255 / .92)"
+              />
             </g>
           ))}
         </svg>
@@ -390,23 +467,24 @@ function TechServiceVisual({
           style={{
             left: "7%",
             top: "14%",
-            borderRadius: isPhone ? 22 : 26,
+            borderRadius: isPhone ? borderRadius.xl : borderRadius.xxl,
             border: `1px solid ${mixWithTransparent(accent, 0.18)}`,
             background: `linear-gradient(180deg, rgb(255 255 255 / .035) 0%, rgb(255 255 255 / .01) 100%)`,
             boxShadow: `0 18px 32px ${mixWithTransparent(accent, 0.1)}`,
           }}
         >
-          <div className="absolute left-0 right-0 top-0"
+          <div
+            className="absolute left-0 right-0 top-0"
             style={{
               height: isPhone ? 24 : 28,
               borderBottom: `1px solid ${mixWithTransparent(accent, 0.12)}`,
               background: "rgb(255 255 255 / .02)",
             }}
           />
-          <div className="absolute left-3 top-2.5 flex gap-1.5"
-          >
+          <div className="absolute left-3 top-2.5 flex gap-1.5">
             {["#ef4444", "#f59e0b", "#22c55e"].map((dot) => (
-              <span className="w-1.5 h-1.5 rounded-full"
+              <span
+                className="w-1.5 h-1.5 rounded-full"
                 key={dot}
                 style={{
                   background: dot,
@@ -414,7 +492,8 @@ function TechServiceVisual({
               />
             ))}
           </div>
-          <svg className="absolute w-[calc(100%_-_32px)] h-[calc(100%_-_48px)]"
+          <svg
+            className="absolute w-[calc(100%_-_32px)] h-[calc(100%_-_48px)]"
             viewBox="0 0 180 110"
             aria-hidden="true"
             style={{
@@ -435,8 +514,16 @@ function TechServiceVisual({
               [94, 34],
               [170, 18],
             ].map(([cx, cy], index) => (
-              <g key={`observe-node-${index}`} className="home-tech-service-visual-node">
-                <circle cx={cx} cy={cy} r="7.5" fill={mixWithTransparent(accent, 0.28)} />
+              <g
+                key={`observe-node-${index}`}
+                className="home-tech-service-visual-node"
+              >
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r="7.5"
+                  fill={mixWithTransparent(accent, 0.28)}
+                />
                 <circle cx={cx} cy={cy} r="3.2" fill="rgb(255 255 255 / .94)" />
               </g>
             ))}
@@ -453,17 +540,20 @@ function TechServiceVisual({
             placeItems: "center",
           }}
         >
-          <span className="absolute w-full h-full rounded-full"
+          <span
+            className="absolute w-full h-full rounded-full"
             style={{
               border: `1px solid ${mixWithTransparent(accent, 0.22)}`,
             }}
           />
-          <span className="absolute w-[72%] h-[72%] rounded-full"
+          <span
+            className="absolute w-[72%] h-[72%] rounded-full"
             style={{
               border: `1px solid ${mixWithTransparent(accent, 0.3)}`,
             }}
           />
-          <span className="rounded-full"
+          <span
+            className="rounded-full"
             style={{
               width: isPhone ? 10 : 12,
               height: isPhone ? 10 : 12,
@@ -478,23 +568,26 @@ function TechServiceVisual({
 
   return (
     <div className="relative w-full h-full">
-      <div className="absolute w-[50%] h-[58%] overflow-hidden"
+      <div
+        className="absolute w-[50%] h-[58%] overflow-hidden"
         style={{
           left: "7%",
           top: "16%",
-          borderRadius: isPhone ? 24 : 28,
+          borderRadius: isPhone ? borderRadius.xl : borderRadius.xxl,
           border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
           background: `linear-gradient(180deg, rgb(255 255 255 / .03) 0%, transparent 100%)`,
         }}
       >
-        <div className="absolute left-0 right-0 top-0"
+        <div
+          className="absolute left-0 right-0 top-0"
           style={{
             height: isPhone ? 24 : 28,
             borderBottom: `1px solid ${mixWithTransparent(accent, 0.1)}`,
             background: "rgb(255 255 255 / .015)",
           }}
         />
-        <div className="absolute"
+        <div
+          className="absolute"
           style={{
             inset: isPhone ? "44px 18px 18px" : "50px 22px 22px",
             borderLeft: `1px solid ${mixWithTransparent(accent, 0.14)}`,
@@ -513,27 +606,32 @@ function TechServiceVisual({
           placeItems: "center",
         }}
       >
-        <span className="absolute w-full h-full rounded-full"
+        <span
+          className="absolute w-full h-full rounded-full"
           style={{
             border: `1px solid ${mixWithTransparent(accent, 0.16)}`,
           }}
         />
-        <span className="absolute w-[72%] h-[72%] rounded-full"
+        <span
+          className="absolute w-[72%] h-[72%] rounded-full"
           style={{
             border: `2px solid ${mixWithTransparent(accent, 0.28)}`,
             boxShadow: `0 0 24px ${mixWithTransparent(accent, 0.14)}`,
           }}
         />
-        <span className="relative"
+        <span
+          className="relative"
           style={{
             width: isPhone ? 50 : 58,
             height: isPhone ? 60 : 68,
-            clipPath: "polygon(50% 0%, 86% 17%, 86% 54%, 50% 100%, 14% 54%, 14% 17%)",
+            clipPath:
+              "polygon(50% 0%, 86% 17%, 86% 54%, 50% 100%, 14% 54%, 14% 17%)",
             background: `linear-gradient(180deg, ${mixWithTransparent(accent, 0.92)} 0%, ${mixWithTransparent(accent, 0.34)} 100%)`,
             boxShadow: `0 0 18px ${mixWithTransparent(accent, 0.28)}`,
           }}
         >
-          <span className="absolute rounded-full"
+          <span
+            className="absolute rounded-full"
             style={{
               left: "50%",
               top: "50%",
@@ -568,7 +666,8 @@ function TechStackMark({
 }) {
   if (src) {
     return (
-      <Image className="object-contain"
+      <Image
+        className="object-contain"
         src={getPublicAssetUrl(src)}
         alt={`${name} logo`}
         width={size}
@@ -584,7 +683,8 @@ function TechStackMark({
 
   if (srcGroup?.length) {
     return (
-      <span className="relative inline-flex items-center justify-center"
+      <span
+        className="relative inline-flex items-center justify-center"
         aria-hidden="true"
         style={{
           minWidth: size + 12,
@@ -596,7 +696,8 @@ function TechStackMark({
           const badgeSize = Math.max(24, Math.round(size * 0.74));
 
           return (
-            <span className="inline-flex items-center justify-center rounded-full overflow-hidden"
+            <span
+              className="inline-flex items-center justify-center rounded-full overflow-hidden"
               key={`${name}-${entry.alt}`}
               style={{
                 width: badgeSize,
@@ -612,7 +713,8 @@ function TechStackMark({
                 boxShadow: createGlassShadow(0.08),
               }}
             >
-              <Image className="object-contain"
+              <Image
+                className="object-contain"
                 src={getPublicAssetUrl(entry.src)}
                 alt={`${entry.alt} logo`}
                 width={Math.round(badgeSize * 0.64)}
@@ -632,7 +734,8 @@ function TechStackMark({
 
   if (symbolGroup?.length) {
     return (
-      <span className="relative inline-flex items-center justify-center"
+      <span
+        className="relative inline-flex items-center justify-center"
         aria-hidden="true"
         style={{
           minWidth: size + 8,
@@ -641,7 +744,8 @@ function TechStackMark({
         }}
       >
         {symbolGroup.map((entry, index) => (
-          <span className="inline-flex items-center justify-center rounded-full weight-black"
+          <span
+            className="inline-flex items-center justify-center rounded-full weight-black"
             key={`${name}-${entry.label}`}
             style={{
               width: Math.max(24, Math.round(size * 0.74)),
@@ -655,7 +759,8 @@ function TechStackMark({
                 accentOpacity: 0.06,
               }),
               color: entry.accent,
-              fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
+              fontFamily:
+                "var(--font-body-latin), Arial, Helvetica, sans-serif",
               fontSize: Math.max(14, Math.round(size * 0.28)),
               lineHeight: 1,
               letterSpacing: "-0.04em",
@@ -670,7 +775,8 @@ function TechStackMark({
   }
 
   return (
-    <span className="inline-flex items-center justify-center weight-black"
+    <span
+      className="inline-flex items-center justify-center weight-black"
       aria-hidden="true"
       style={{
         minWidth: size,
@@ -687,6 +793,901 @@ function TechStackMark({
     >
       <span lang="en">{symbol}</span>
     </span>
+  );
+}
+
+function TechnologyMarqueeSection({
+  contentMaxWidth,
+  contentPaddingInline,
+  inView,
+  isLightTheme,
+  isMobile,
+  isPhone,
+  marqueeGroups,
+  marqueeHeadingPadding,
+  marqueeIconSize,
+  marqueeLaneVerticalPadding,
+  marqueeTileSize,
+  messages,
+  theme,
+  themeAssetsReady,
+  viewportWidth,
+}: {
+  contentMaxWidth: number;
+  contentPaddingInline: number;
+  inView: boolean;
+  isLightTheme: boolean;
+  isMobile: boolean;
+  isPhone: boolean;
+  marqueeGroups: Array<typeof techStack>;
+  marqueeHeadingPadding: string;
+  marqueeIconSize: number;
+  marqueeLaneVerticalPadding: number;
+  marqueeTileSize: number;
+  messages: HomeMessages;
+  theme: HomeTheme;
+  themeAssetsReady: boolean;
+  viewportWidth: number;
+}) {
+  return (
+    <>
+      <div
+        className="mx-auto relative z-1"
+        style={{
+          maxWidth: contentMaxWidth,
+          paddingInline: contentPaddingInline,
+        }}
+      >
+        <div
+          className="text-center"
+          style={{
+            padding: marqueeHeadingPadding,
+            marginBottom: isPhone ? 24 : isMobile ? 28 : 34,
+          }}
+        >
+          <div
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? "translateY(0)" : "translateY(20px)",
+              transition: "opacity 0.6s ease, transform 0.6s ease",
+            }}
+          >
+            <p className="text-primary type-eyebrow mb-2">
+              <LocalizedText text={messages.techStack.eyebrow} />
+            </p>
+            <h2 className="text-content type-title m-0">
+              <span style={getSectionTitleTypography(viewportWidth)}>
+                <LocalizedText text={messages.techStack.title} />
+              </span>
+            </h2>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="relative z-1 overflow-hidden"
+        style={{
+          left: "50%",
+          width: "100vw",
+          minWidth: "100vw",
+          maxWidth: "100vw",
+          transform: "translateX(-50%)",
+          padding: `${marqueeLaneVerticalPadding}px 0`,
+          borderTop: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+          borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
+          background: isLightTheme
+            ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.3)} 0%, ${withThemeOpacity("surface", 0.18)} 100%),
+              linear-gradient(${withThemeOpacity("text", 0.026)} 1px, transparent 1px),
+              linear-gradient(90deg, ${withThemeOpacity("text", 0.024)} 1px, transparent 1px)`
+            : `linear-gradient(180deg, rgb(255 255 255 / .055) 0%, rgb(255 255 255 / .022) 100%),
+              linear-gradient(rgb(255 255 255 / .024) 1px, transparent 1px),
+              linear-gradient(90deg, rgb(255 255 255 / .022) 1px, transparent 1px)`,
+          backgroundPosition: "center center",
+          backgroundSize: "auto, 130px 130px, 130px 130px",
+          boxShadow: isLightTheme
+            ? "inset 0 1px 0 rgb(255 255 255 / .32), inset 0 -1px 0 rgb(255 255 255 / .18)"
+            : "inset 0 1px 0 rgb(255 255 255 / .045), inset 0 -1px 0 rgb(255 255 255 / .03)",
+          backdropFilter: "blur(18px)",
+        }}
+      >
+        <div className="relative z-1">
+          <div className="marquee-track">
+            {marqueeGroups.map((group, groupIndex) => (
+              <div
+                className="marquee-group"
+                key={`marquee-group-${groupIndex}`}
+                aria-hidden={groupIndex > 0 ? true : undefined}
+              >
+                {group.map((item, index) => (
+                  <div
+                    className="flex flex-col items-center gap-2.5 cursor-pointer"
+                    key={`${item.name}-${groupIndex}-${index}`}
+                    style={{
+                      flexShrink: 0,
+                      minWidth: marqueeTileSize,
+                    }}
+                  >
+                    <div
+                      className="tech-icon"
+                      style={{
+                        width: marqueeTileSize,
+                        height: marqueeTileSize,
+                        display: "grid",
+                        placeItems: "center",
+                        borderRadius: borderRadius.lg,
+                        background: isLightTheme
+                          ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.58)} 0%, ${withThemeOpacity("surface", 0.36)} 100%)`
+                          : "linear-gradient(180deg, rgb(255 255 255 / .075) 0%, rgb(255 255 255 / .032) 100%)",
+                        border: `1px solid ${isLightTheme ? withThemeOpacity("text", 0.075) : "rgb(255 255 255 / .095)"}`,
+                        boxShadow: isLightTheme
+                          ? `0 8px 20px ${withThemeOpacity("shadow", 0.045)}, inset 0 1px 0 rgb(255 255 255 / .45)`
+                          : "0 10px 24px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .065)",
+                        transition:
+                          "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
+                      }}
+                      onMouseEnter={(event) => {
+                        event.currentTarget.style.transform =
+                          "translateY(-6px) scale(1.06)";
+                        event.currentTarget.style.boxShadow = isLightTheme
+                          ? `0 12px 24px ${withBrandOpacity("primary", 0.13)}, inset 0 1px 0 rgb(255 255 255 / .56)`
+                          : `0 14px 28px rgb(0 0 0 / .18), 0 0 0 1px ${withBrandOpacity("primary", 0.16)}, inset 0 1px 0 rgb(255 255 255 / .08)`;
+                        event.currentTarget.style.borderColor =
+                          withBrandOpacity("primary", 0.5);
+                      }}
+                      onMouseLeave={(event) => {
+                        event.currentTarget.style.transform =
+                          "translateY(0) scale(1)";
+                        event.currentTarget.style.boxShadow = isLightTheme
+                          ? `0 8px 20px ${withThemeOpacity("shadow", 0.045)}, inset 0 1px 0 rgb(255 255 255 / .45)`
+                          : "0 10px 24px rgb(0 0 0 / .12), inset 0 1px 0 rgb(255 255 255 / .065)";
+                        event.currentTarget.style.borderColor = isLightTheme
+                          ? withThemeOpacity("text", 0.075)
+                          : "rgb(255 255 255 / .095)";
+                      }}
+                    >
+                      <Image
+                        className="object-contain"
+                        src={
+                          !themeAssetsReady
+                            ? getPublicAssetUrl(item.src)
+                            : theme === "light"
+                              ? getPublicAssetUrl(item.lightSrc ?? item.src)
+                              : getPublicAssetUrl(item.darkSrc ?? item.src)
+                        }
+                        alt={`${item.name} logo`}
+                        width={marqueeIconSize}
+                        height={marqueeIconSize}
+                        sizes={`${marqueeIconSize}px`}
+                        style={{
+                          width: marqueeIconSize,
+                          height: marqueeIconSize,
+                        }}
+                      />
+                    </div>
+                    <span
+                      className="type-caption text-soft"
+                      style={{
+                        color: isLightTheme
+                          ? themeColors.textMuted
+                          : "rgb(156 163 175 / .78)",
+                        fontSize: isPhone ? 11 : isMobile ? 11 : 12,
+                        fontWeight: 600,
+                        letterSpacing: "0.01em",
+                      }}
+                    >
+                      <LocalizedText text={item.name} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PoweredStackSection({
+  boardPadding,
+  contentPaddingInline,
+  headingPadding,
+  iconSize,
+  inView,
+  isDesktopBoard,
+  isMobile,
+  isPhone,
+  isTablet,
+  isThreeColumnBoard,
+  isTwoColumnBoard,
+  messages,
+  poweredBoardMinHeight,
+  poweredBoardRef,
+  poweredCardMinHeight,
+  poweredCardPadding,
+  poweredCardRefs,
+  poweredCircuitNodes,
+  poweredCircuitOpacity,
+  poweredCircuitPaths,
+  poweredCircuitViewBox,
+  poweredCoreMinWidth,
+  poweredCorePadding,
+  poweredCoreRef,
+  poweredCoreTop,
+  poweredGridPaddingTop,
+  poweredGridTemplateColumns,
+  viewportWidth,
+}: {
+  boardPadding: string;
+  contentPaddingInline: number;
+  headingPadding: string;
+  iconSize: number;
+  inView: boolean;
+  isDesktopBoard: boolean;
+  isMobile: boolean;
+  isPhone: boolean;
+  isTablet: boolean;
+  isThreeColumnBoard: boolean;
+  isTwoColumnBoard: boolean;
+  messages: HomeMessages;
+  poweredBoardMinHeight: number;
+  poweredBoardRef: RefObject<HTMLDivElement | null>;
+  poweredCardMinHeight: number;
+  poweredCardPadding: string;
+  poweredCardRefs: { current: Array<HTMLElement | null> };
+  poweredCircuitNodes: PoweredCircuitNode[];
+  poweredCircuitOpacity: number;
+  poweredCircuitPaths: PoweredCircuitPath[];
+  poweredCircuitViewBox: string;
+  poweredCoreMinWidth: number;
+  poweredCorePadding: string;
+  poweredCoreRef: RefObject<HTMLDivElement | null>;
+  poweredCoreTop: number;
+  poweredGridPaddingTop: number;
+  poweredGridTemplateColumns: string;
+  viewportWidth: number;
+}) {
+  return (
+    <div
+      className="relative z-1"
+      style={{
+        width: "100%",
+        maxWidth: "none",
+        paddingInline: contentPaddingInline,
+      }}
+    >
+        <div
+          className="text-center"
+          style={{
+            padding: headingPadding,
+            marginTop: isPhone ? 64 : isMobile ? 72 : isTablet ? 86 : 98,
+            marginBottom: isPhone ? 22 : isMobile ? 28 : 34,
+          }}
+        >
+          <div
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? "translateY(0)" : "translateY(20px)",
+              transition: "opacity 0.6s ease, transform 0.6s ease",
+            }}
+          >
+            <p className="text-primary type-eyebrow mb-2.5">
+              <LocalizedText text={messages.poweredStack.eyebrow} />
+            </p>
+            <h2
+              className="text-content type-title m-0"
+              style={{
+                ...getSectionTitleTypography(viewportWidth),
+                maxWidth: isPhone ? 360 : 980,
+                marginInline: "auto",
+                textWrap: "balance",
+              }}
+            >
+              <LocalizedText text={messages.poweredStack.title} />
+            </h2>
+          </div>
+        </div>
+
+        <div
+          className={`home-tech-powered-board${inView ? " is-visible" : ""}`}
+          ref={poweredBoardRef}
+          style={{
+            position: "relative",
+            padding: boardPadding,
+            borderRadius: borderRadius.xxl,
+            border: createGlassBorder(0.12),
+            background: createGlassSurface({
+              angle: 156,
+              strongOpacity: 0.96,
+              surfaceOpacity: 0.88,
+              accentOpacity: 0.08,
+            }),
+            boxShadow: `0 28px 74px ${withThemeOpacity("shadow", 0.14)}`,
+            overflow: "hidden",
+            minHeight: poweredBoardMinHeight,
+          }}
+        >
+        <svg
+          className="home-tech-powered-circuit absolute inset-0 w-full h-full pointer-events-none z-0"
+          viewBox={poweredCircuitViewBox}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          style={{
+            opacity: poweredCircuitOpacity,
+          }}
+        >
+          <defs>
+            <filter
+              id="home-tech-circuit-glow"
+              x="-30%"
+              y="-30%"
+              width="160%"
+              height="160%"
+            >
+              <feGaussianBlur stdDeviation="2.4" result="blur" />
+              <feColorMatrix
+                in="blur"
+                type="matrix"
+                values="1 0 0 0 0
+                        0 1 0 0 0
+                        0 0 1 0 0
+                        0 0 0 1 0"
+              />
+            </filter>
+          </defs>
+          {poweredCircuitPaths.map((path) => (
+            <path
+              key={`base-${path.d}`}
+              d={path.d}
+              fill="none"
+              stroke={path.baseStroke}
+              strokeWidth={path.baseWidth}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
+          {poweredCircuitPaths.map((path) => (
+            <path
+              key={`active-${path.d}`}
+              className="is-active"
+              d={path.d}
+              fill="none"
+              stroke={getPoweredCircuitStroke(path)}
+              strokeWidth={path.activeWidth}
+              strokeDasharray="10 14"
+              filter="url(#home-tech-circuit-glow)"
+              style={{
+                animationDelay: path.delay,
+              }}
+            />
+          ))}
+          {poweredCircuitPaths.map((path) => (
+            <path
+              key={`signal-${path.d}`}
+              className="is-signal"
+              d={path.d}
+              pathLength={120}
+              fill="none"
+              stroke={getPoweredCircuitSignalStroke(path)}
+              strokeWidth={path.activeWidth + 1.4}
+              strokeDasharray="12 108"
+              filter="url(#home-tech-circuit-glow)"
+              style={{
+                animationDelay: path.delay,
+              }}
+            />
+          ))}
+          {poweredCircuitPaths.map((path) => (
+            <path
+              key={`spark-${path.d}`}
+              className="is-spark"
+              d={path.d}
+              pathLength={120}
+              fill="none"
+              stroke={getPoweredCircuitSparkStroke(path)}
+              strokeWidth={path.activeWidth + 0.9}
+              strokeDasharray="4 116"
+              filter="url(#home-tech-circuit-glow)"
+              style={{
+                animationDelay: path.delay,
+              }}
+            />
+          ))}
+          {poweredCircuitNodes.map((node, index) => (
+            <circle
+              key={`${node.x}-${node.y}-${index}`}
+              className="home-tech-powered-circuit-node"
+              cx={node.x}
+              cy={node.y}
+              r="4"
+              fill={node.fill}
+              style={{ animationDelay: node.delay }}
+            />
+          ))}
+        </svg>
+
+        <div
+          className="home-tech-powered-core absolute flex items-center justify-center gap-3 z-1"
+          ref={poweredCoreRef}
+          style={{
+            left: "50%",
+            top: poweredCoreTop,
+            minWidth: poweredCoreMinWidth,
+            padding: poweredCorePadding,
+            borderRadius: "var(--radius-xl)",
+            border: createGlassBorder(0.18),
+            background: createGlassSurface({
+              angle: 156,
+              strongOpacity: 0.96,
+              surfaceOpacity: 0.86,
+              accentOpacity: 0.08,
+            }),
+            boxShadow: createGlassShadow(0.14),
+          }}
+        >
+          <div
+            className="home-tech-powered-core-pin-row is-top"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 6 }).map((_, index) => (
+              <span
+                key={`core-pin-top-${index}`}
+                className="home-tech-powered-core-pin"
+                style={{ animationDelay: `${index * 0.18}s` }}
+              />
+            ))}
+          </div>
+          <div
+            className="home-tech-powered-core-pin-row is-bottom"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 6 }).map((_, index) => (
+              <span
+                key={`core-pin-bottom-${index}`}
+                className="home-tech-powered-core-pin"
+                style={{ animationDelay: `${0.6 + index * 0.16}s` }}
+              />
+            ))}
+          </div>
+          <div
+            className="home-tech-powered-core-pin-column is-left"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 3 }).map((_, index) => (
+              <span
+                key={`core-pin-left-${index}`}
+                className="home-tech-powered-core-pin"
+                style={{ animationDelay: `${0.3 + index * 0.14}s` }}
+              />
+            ))}
+          </div>
+          <div
+            className="home-tech-powered-core-pin-column is-right"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 3 }).map((_, index) => (
+              <span
+                key={`core-pin-right-${index}`}
+                className="home-tech-powered-core-pin"
+                style={{ animationDelay: `${0.9 + index * 0.14}s` }}
+              />
+            ))}
+          </div>
+          <div
+            className="home-tech-powered-core-connector"
+            aria-hidden="true"
+          />
+          <span
+            className="rounded-full"
+            aria-hidden="true"
+            style={{
+              width: isPhone ? 10 : 12,
+              height: isPhone ? 10 : 12,
+              background: brandColors.primary,
+              boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.1)}`,
+              flexShrink: 0,
+            }}
+          />
+          <span
+            className="text-content type-body-strong"
+            style={{
+              fontSize: isPhone ? 16 : isMobile ? 17 : 22,
+              letterSpacing: "-0.03em",
+            }}
+          >
+            <LocalizedText text={messages.poweredStack.eyebrow} />
+          </span>
+        </div>
+
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: poweredGridTemplateColumns,
+            gap: isPhone ? 12 : isMobile ? 14 : isTablet ? 16 : 18,
+            paddingTop: poweredGridPaddingTop,
+          }}
+        >
+          {poweredTechStack.map((item, index) => (
+            <div
+              key={item.name}
+              className="home-tech-powered-card-wrap"
+              style={{
+                gridColumn: isDesktopBoard
+                  ? item.desktopColumn
+                  : isThreeColumnBoard &&
+                      index === poweredTechStack.length - 1
+                    ? "2 / span 1"
+                    : isTwoColumnBoard &&
+                        index === poweredTechStack.length - 1
+                      ? "1 / -1"
+                      : undefined,
+                gridRow: isDesktopBoard ? item.desktopRow : undefined,
+                justifySelf:
+                  isThreeColumnBoard && index === poweredTechStack.length - 1
+                    ? "stretch"
+                    : isTwoColumnBoard &&
+                        index === poweredTechStack.length - 1
+                      ? "center"
+                      : undefined,
+                width:
+                  isTwoColumnBoard && index === poweredTechStack.length - 1
+                    ? "min(100%, 360px)"
+                    : undefined,
+                animationDelay: `${0.16 + index * 0.08}s`,
+              }}
+            >
+              <article
+                className="home-tech-powered-card grid content-between"
+                ref={(node) => {
+                  poweredCardRefs.current[index] = node;
+                }}
+                style={{
+                  ["--tech-accent-color" as string]: item.accent,
+                  ["--tech-accent-soft" as string]: `${item.accent}22`,
+                  ["--tech-accent-border" as string]: `${item.accent}66`,
+                  ["--tech-accent-shadow" as string]: `${item.accent}55`,
+                  minHeight: poweredCardMinHeight,
+                  padding: poweredCardPadding,
+                  borderRadius: "var(--radius-xl)",
+                  border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                  background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
+                  boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.08)}`,
+                  gap: isPhone ? 14 : 18,
+                }}
+              >
+                <div
+                  className="home-tech-powered-card-accent absolute top-0 left-0 w-full h-0.75 opacity-96"
+                  aria-hidden="true"
+                  style={{
+                    background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
+                  }}
+                />
+
+                <div className="flex items-start justify-between gap-3">
+                  <div
+                    className="home-tech-powered-icon-shell inline-flex items-center justify-center"
+                    style={{
+                      width: isPhone ? 58 : isMobile ? 66 : 74,
+                      height: isPhone ? 58 : isMobile ? 66 : 74,
+                      borderRadius: isPhone
+                        ? borderRadius.lg
+                        : borderRadius.xl,
+                      border: `1px solid ${withThemeOpacity("text", 0.08)}`,
+                      background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
+                      boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
+                    }}
+                  >
+                    <TechStackMark
+                      name={item.name}
+                      src={item.src}
+                      srcGroup={item.srcGroup}
+                      symbol={item.symbol}
+                      symbolGroup={item.symbolGroup}
+                      accent={item.accent}
+                      size={iconSize}
+                    />
+                  </div>
+
+                  <span
+                    className="home-tech-powered-arrow type-body-strong opacity-82"
+                    aria-hidden="true"
+                    style={{
+                      color: withThemeOpacity("text", 0.36),
+                      fontSize: isPhone ? 18 : 20,
+                      lineHeight: 1,
+                    }}
+                  >
+                    <span lang="en">↗</span>
+                  </span>
+                </div>
+
+                <div
+                  className="grid"
+                  style={{
+                    gap: isPhone ? 8 : 10,
+                  }}
+                >
+                  <h3
+                    className="home-tech-powered-card-title m-0 text-content type-card-title"
+                    style={{
+                      transition: "letter-spacing .28s ease",
+                    }}
+                  >
+                    <LocalizedText text={item.name} />
+                  </h3>
+                  <p
+                    className="m-0 text-muted type-card-description"
+                    style={{
+                      maxWidth: isDesktopBoard ? 360 : "100%",
+                      textWrap: "pretty",
+                    }}
+                  >
+                    <LocalizedText text={item.description} />
+                  </p>
+                </div>
+              </article>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ServicesMarqueeSection({
+  headingPadding,
+  inView,
+  isLightTheme,
+  isMobile,
+  isPhone,
+  messages,
+  serviceCardBackground,
+  serviceCardGap,
+  serviceCardHoverBackground,
+  serviceCardHoverShadow,
+  serviceCardInnerBorder,
+  serviceCardOverlayOpacity,
+  serviceCardShadow,
+  serviceCardTopHighlight,
+  serviceCardWidth,
+  serviceCopyColor,
+  serviceHoverCopyColor,
+  serviceHoverTitleColor,
+  serviceItems,
+  serviceSectionGap,
+  serviceStageBackground,
+  serviceStageHoverShadow,
+  serviceStageShadow,
+  serviceTitleColor,
+  serviceVisualHeight,
+  servicesAnchorRef,
+  viewportWidth,
+}: {
+  headingPadding: string;
+  inView: boolean;
+  isLightTheme: boolean;
+  isMobile: boolean;
+  isPhone: boolean;
+  messages: HomeMessages;
+  serviceCardBackground: string;
+  serviceCardGap: number;
+  serviceCardHoverBackground: string;
+  serviceCardHoverShadow: string;
+  serviceCardInnerBorder: string;
+  serviceCardOverlayOpacity: string;
+  serviceCardShadow: string;
+  serviceCardTopHighlight: string;
+  serviceCardWidth: number;
+  serviceCopyColor: string;
+  serviceHoverCopyColor: string;
+  serviceHoverTitleColor: string;
+  serviceItems: ServiceCardItem[];
+  serviceSectionGap: number;
+  serviceStageBackground: string;
+  serviceStageHoverShadow: string;
+  serviceStageShadow: string;
+  serviceTitleColor: string;
+  serviceVisualHeight: number;
+  servicesAnchorRef?: (node: HTMLDivElement | null) => void;
+  viewportWidth: number;
+}) {
+  return (
+    <div
+      className={`home-tech-services-shell${inView ? " is-visible" : ""}`}
+      style={{
+        marginTop: serviceSectionGap,
+        position: "relative",
+      }}
+    >
+      <div
+        className="absolute w-55 h-55 pointer-events-none opacity-0"
+        ref={servicesAnchorRef}
+        aria-hidden="true"
+        style={{
+          top: isPhone ? 0 : isMobile ? 0 : 288,
+          right: isPhone ? 0 : isMobile ? 0 : 48,
+        }}
+      />
+      <div
+        className="relative"
+        style={{
+          left: "50%",
+          width: "100vw",
+          minWidth: "100vw",
+          maxWidth: "100vw",
+          transform: "translateX(-50%)",
+        }}
+      >
+        <div
+          className="grid gap-3 text-center justify-items-center"
+          style={{
+            padding: headingPadding,
+            marginBottom: isPhone ? 22 : isMobile ? 26 : 30,
+            maxWidth: isPhone ? "100%" : 760,
+            marginInline: "auto",
+          }}
+        >
+          <p className="m-0 text-primary type-eyebrow">
+            <LocalizedText text={messages.servicesSection.eyebrow} />
+          </p>
+          <h3
+            className="m-0 text-content type-card-title"
+            style={{
+              ...getSectionTitleTypography(viewportWidth, "compact"),
+              textWrap: "balance",
+            }}
+          >
+            <LocalizedText text={messages.servicesSection.title} />
+          </h3>
+        </div>
+
+        <div
+          className="home-tech-services-marquee"
+          style={{
+            padding: 0,
+          }}
+        >
+          <div
+            className="home-tech-services-track"
+            style={{
+              gap: serviceCardGap,
+              paddingInline: 0,
+            }}
+          >
+            {serviceItems.map((card, index) => (
+              <article
+                key={`${card.key}-${index}`}
+                className="home-tech-service-card"
+                aria-hidden={index >= serviceItems.length / 3 ? true : undefined}
+                style={{
+                  ["--service-accent" as string]: card.accent,
+                  ["--service-card-top-highlight" as string]:
+                    serviceCardTopHighlight,
+                  ["--service-card-overlay-opacity" as string]:
+                    serviceCardOverlayOpacity,
+                  ["--service-card-inner-border" as string]:
+                    serviceCardInnerBorder,
+                  ["--service-card-hover-background" as string]:
+                    serviceCardHoverBackground,
+                  ["--service-card-hover-shadow" as string]:
+                    serviceCardHoverShadow,
+                  ["--service-stage-hover-shadow" as string]:
+                    serviceStageHoverShadow,
+                  ["--service-hover-title-color" as string]:
+                    serviceHoverTitleColor,
+                  ["--service-hover-copy-color" as string]:
+                    serviceHoverCopyColor,
+                  width: serviceCardWidth,
+                  minWidth: serviceCardWidth,
+                  borderRadius: "var(--radius-2xl)",
+                  border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.14 : 0.18)}`,
+                  background: serviceCardBackground,
+                  boxShadow: serviceCardShadow,
+                  backdropFilter: isLightTheme
+                    ? "blur(10px) saturate(1.02)"
+                    : undefined,
+                  WebkitBackdropFilter: isLightTheme
+                    ? "blur(10px) saturate(1.02)"
+                    : undefined,
+                  padding: isPhone
+                    ? "18px 18px 20px"
+                    : isMobile
+                      ? "20px 20px 22px"
+                      : "24px 24px 26px",
+                }}
+              >
+                <div
+                  className="home-tech-service-card-meta flex items-center gap-3"
+                  aria-hidden="true"
+                  style={{
+                    marginBottom: isPhone ? 14 : 16,
+                  }}
+                >
+                  <span
+                    className="home-tech-service-card-dot w-2.5 h-2.5 rounded-full"
+                    style={{
+                      background: "var(--service-accent)",
+                      boxShadow:
+                        "0 0 0 7px color-mix(in srgb, var(--service-accent) 10%, transparent), 0 0 18px color-mix(in srgb, var(--service-accent) 18%, transparent)",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span
+                    className="home-tech-service-card-line h-0.5 rounded-full opacity-82"
+                    style={{
+                      width: isPhone ? 52 : 72,
+                      background:
+                        "linear-gradient(90deg, color-mix(in srgb, var(--service-accent) 72%, white 6%) 0%, color-mix(in srgb, var(--service-accent) 12%, transparent) 100%)",
+                    }}
+                  />
+                </div>
+
+                <div
+                  className="home-tech-service-visual-stage overflow-hidden"
+                  style={{
+                    height: serviceVisualHeight,
+                    marginBottom: isPhone ? 18 : 22,
+                    borderRadius: isPhone ? borderRadius.xl : borderRadius.xxl,
+                    border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.16 : 0.12)}`,
+                    background: serviceStageBackground,
+                    boxShadow: serviceStageShadow,
+                    transition:
+                      "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease, filter .28s ease",
+                  }}
+                >
+                  <TechServiceVisual
+                    accent={card.accent}
+                    isPhone={isPhone}
+                    isMobile={isMobile}
+                    variant={card.variant}
+                  />
+                </div>
+
+                <div
+                  className="home-tech-service-body grid"
+                  style={{
+                    gap: isPhone ? 10 : 12,
+                  }}
+                >
+                  <h3
+                    className="home-tech-service-title m-0 type-card-title"
+                    style={{
+                      color: serviceTitleColor,
+                      ...getResponsiveCardTitleTypography(viewportWidth, {
+                        fontSize: {
+                          phone: 24,
+                          mobile: 28,
+                          desktop: 32,
+                        },
+                        lineHeight: {
+                          phone: 1.18,
+                          default: 1.14,
+                        },
+                        letterSpacing: "-0.045em",
+                      }),
+                      textWrap: "balance",
+                      transition: "color .28s ease, letter-spacing .28s ease",
+                    }}
+                  >
+                    <LocalizedText text={card.title} />
+                  </h3>
+                  <p
+                    className="home-tech-service-copy m-0 type-card-description"
+                    style={{
+                      color: serviceCopyColor,
+                      textWrap: "pretty",
+                      transition: "color .28s ease",
+                    }}
+                  >
+                    <LocalizedText text={card.desc} />
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -709,7 +1710,7 @@ function TechStack({
     paths: PoweredCircuitPath[];
     nodes: PoweredCircuitNode[];
   } | null>(null);
-  const items = [...techStack, ...techStack, ...techStack];
+  const marqueeGroups = [techStack, techStack, techStack];
   const isLightTheme = theme === "light";
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 720;
@@ -717,6 +1718,8 @@ function TechStack({
   const isDesktopBoard = viewportWidth >= 1280;
   const isTwoColumnBoard = !isPhone && isMobile;
   const isThreeColumnBoard = !isDesktopBoard && !isMobile;
+  const contentMaxWidth = isDesktopBoard ? 1460 : isTablet ? 1200 : 960;
+  const contentPaddingInline = isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52;
 
   const sectionPadding = isPhone
     ? "54px 0 64px"
@@ -747,18 +1750,22 @@ function TechStack({
       : isTablet
         ? "0 32px"
         : "0 80px";
-  const marqueeLanePadding = isPhone
-    ? 14
+  const marqueeLaneVerticalPadding = isPhone
+    ? 18
     : isMobile
       ? 22
       : isTablet
-        ? 42
-        : 86;
-  const marqueeLaneVerticalPadding = isPhone ? 18 : isMobile ? 22 : isTablet ? 28 : 34;
-  const edgeFadeWidth = isPhone ? 72 : isMobile ? 96 : isTablet ? 160 : 260;
-  const marqueeIconPadding = isMobile ? 10 : 14;
+        ? 28
+        : 34;
+  const marqueeTileSize = isPhone ? 56 : isMobile ? 60 : isTablet ? 66 : 72;
   const marqueeIconSize = isMobile ? 36 : 44;
-  const serviceCardWidth = isPhone ? 260 : isMobile ? 296 : isTablet ? 332 : 378;
+  const serviceCardWidth = isPhone
+    ? 260
+    : isMobile
+      ? 296
+      : isTablet
+        ? 332
+        : 378;
   const serviceCardGap = isPhone ? 16 : isMobile ? 18 : 22;
   const serviceVisualHeight = isPhone ? 164 : isMobile ? 178 : 206;
   const serviceSectionGap = isPhone ? 38 : isMobile ? 46 : isTablet ? 58 : 76;
@@ -783,15 +1790,17 @@ function TechStack({
   const serviceStageBackground = isLightTheme
     ? "linear-gradient(180deg, rgb(255 255 255 / .18) 0%, rgb(255 255 255 / .06) 100%)"
     : "linear-gradient(180deg, rgb(255 255 255 / .025) 0%, rgb(255 255 255 / .008) 100%)";
-  const serviceStageShadow = isLightTheme
-    ? "none"
-    : "none";
+  const serviceStageShadow = isLightTheme ? "none" : "none";
   const serviceStageHoverShadow = isLightTheme
     ? `0 10px 20px color-mix(in srgb, var(--service-accent) 8%, transparent), inset 0 1px 0 rgb(255 255 255 / .5)`
     : "0 22px 40px color-mix(in srgb, var(--service-accent) 14%, transparent), inset 0 1px 0 rgb(255 255 255 / .04)";
   const serviceCardOverlayOpacity = isLightTheme ? "0.34" : "1";
-  const serviceTitleColor = isLightTheme ? themeColors.text : "rgb(255 255 255 / .96)";
-  const serviceCopyColor = isLightTheme ? themeColors.textSoft : "rgb(255 255 255 / .72)";
+  const serviceTitleColor = isLightTheme
+    ? themeColors.text
+    : "rgb(255 255 255 / .96)";
+  const serviceCopyColor = isLightTheme
+    ? themeColors.textSoft
+    : "rgb(255 255 255 / .72)";
   const serviceHoverTitleColor = isLightTheme
     ? themeColors.text
     : "color-mix(in srgb, white 92%, var(--service-accent) 8%)";
@@ -840,9 +1849,11 @@ function TechStack({
       : isTwoColumnBoard
         ? "0 0 1000 1140"
         : "0 0 1200 760";
-  const poweredCircuitPaths = poweredCircuitLayout?.paths ?? fallbackPoweredCircuitPaths;
-  const poweredCircuitNodes = poweredCircuitLayout?.nodes ?? fallbackPoweredCircuitNodes.map(
-    ([x, y], index) => ({
+  const poweredCircuitPaths =
+    poweredCircuitLayout?.paths ?? fallbackPoweredCircuitPaths;
+  const poweredCircuitNodes =
+    poweredCircuitLayout?.nodes ??
+    fallbackPoweredCircuitNodes.map(([x, y], index) => ({
       x,
       y,
       fill: isDesktopBoard
@@ -853,10 +1864,16 @@ function TechStack({
           ? withBrandOpacity("primary", 0.56)
           : withBrandOpacity("secondary", 0.54),
       delay: `${index * 0.18}s`,
-    }),
-  );
-  const poweredCircuitViewBox = poweredCircuitLayout?.viewBox ?? fallbackPoweredCircuitViewBox;
-  const poweredCircuitOpacity = isPhone ? 0.72 : isTwoColumnBoard ? 0.78 : isThreeColumnBoard ? 0.82 : 0.84;
+    }));
+  const poweredCircuitViewBox =
+    poweredCircuitLayout?.viewBox ?? fallbackPoweredCircuitViewBox;
+  const poweredCircuitOpacity = isPhone
+    ? 0.72
+    : isTwoColumnBoard
+      ? 0.78
+      : isThreeColumnBoard
+        ? 0.82
+        : 0.84;
   const poweredGridTemplateColumns = isDesktopBoard
     ? "repeat(12, minmax(0, 1fr))"
     : isPhone
@@ -864,13 +1881,43 @@ function TechStack({
       : isTwoColumnBoard
         ? "repeat(2, minmax(0, 1fr))"
         : "repeat(3, minmax(0, 1fr))";
-  const poweredGridPaddingTop = isDesktopBoard ? 126 : isPhone ? 84 : isTwoColumnBoard ? 96 : 108;
-  const poweredBoardMinHeight = isDesktopBoard ? 656 : isThreeColumnBoard ? 720 : 0;
-  const poweredCoreTop = isPhone ? 30 : isTwoColumnBoard ? 38 : isThreeColumnBoard ? 46 : 54;
+  const poweredGridPaddingTop = isDesktopBoard
+    ? 126
+    : isPhone
+      ? 84
+      : isTwoColumnBoard
+        ? 96
+        : 108;
+  const poweredBoardMinHeight = isDesktopBoard
+    ? 656
+    : isThreeColumnBoard
+      ? 720
+      : 0;
+  const poweredCoreTop = isPhone
+    ? 30
+    : isTwoColumnBoard
+      ? 38
+      : isThreeColumnBoard
+        ? 46
+        : 54;
   const poweredCoreMinWidth = isPhone ? 144 : isTwoColumnBoard ? 160 : 188;
-  const poweredCorePadding = isPhone ? "11px 16px" : isTwoColumnBoard ? "12px 18px" : "15px 26px";
-  const poweredCardMinHeight = isPhone ? 156 : isTwoColumnBoard ? 172 : isThreeColumnBoard ? 188 : 210;
-  const poweredCardPadding = isPhone ? "14px 12px 12px" : isTwoColumnBoard ? "15px 14px 13px" : "21px 20px 18px";
+  const poweredCorePadding = isPhone
+    ? "11px 16px"
+    : isTwoColumnBoard
+      ? "12px 18px"
+      : "15px 26px";
+  const poweredCardMinHeight = isPhone
+    ? 156
+    : isTwoColumnBoard
+      ? 172
+      : isThreeColumnBoard
+        ? 188
+        : 210;
+  const poweredCardPadding = isPhone
+    ? "14px 12px 12px"
+    : isTwoColumnBoard
+      ? "15px 14px 13px"
+      : "21px 20px 18px";
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -959,7 +2006,8 @@ function TechStack({
   }, [isMobile, isPhone, viewportWidth]);
 
   return (
-    <section className="relative overflow-hidden"
+    <section
+      className="relative"
       ref={sectionRef}
       style={{
         padding: sectionPadding,
@@ -1175,7 +2223,47 @@ function TechStack({
           overflow: hidden;
         }
 
+        .home-tech-services-marquee::before,
+        .home-tech-services-marquee::after {
+          content: "";
+          position: absolute;
+          top: -28px;
+          bottom: -28px;
+          width: clamp(120px, 15vw, 260px);
+          pointer-events: none;
+          z-index: 2;
+          opacity: .96;
+          backdrop-filter: blur(24px) saturate(.92);
+          -webkit-backdrop-filter: blur(24px) saturate(.92);
+        }
+
+        .home-tech-services-marquee::before {
+          left: 0;
+          background:
+            radial-gradient(ellipse at 0% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
+            radial-gradient(ellipse at 18% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
+            radial-gradient(ellipse at 22% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
+            linear-gradient(90deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%);
+          box-shadow: 34px 0 58px rgb(0 0 0 / .34);
+          -webkit-mask-image: linear-gradient(90deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
+          mask-image: linear-gradient(90deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
+        }
+
+        .home-tech-services-marquee::after {
+          right: 0;
+          background:
+            radial-gradient(ellipse at 100% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
+            radial-gradient(ellipse at 82% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
+            radial-gradient(ellipse at 78% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
+            linear-gradient(270deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%);
+          box-shadow: -34px 0 58px rgb(0 0 0 / .34);
+          -webkit-mask-image: linear-gradient(270deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
+          mask-image: linear-gradient(270deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
+        }
+
         .home-tech-services-track {
+          position: relative;
+          z-index: 1;
           display: flex;
           align-items: stretch;
           gap: 22px;
@@ -1185,27 +2273,6 @@ function TechStack({
 
         .home-tech-services-marquee:hover .home-tech-services-track {
           animation-play-state: paused;
-        }
-
-        .home-tech-services-marquee::before,
-        .home-tech-services-marquee::after {
-          content: "";
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          width: 48px;
-          z-index: 2;
-          pointer-events: none;
-        }
-
-        .home-tech-services-marquee::before {
-          left: 0;
-          background: linear-gradient(90deg, ${withThemeOpacity("background", 0.96)} 0%, transparent 100%);
-        }
-
-        .home-tech-services-marquee::after {
-          right: 0;
-          background: linear-gradient(270deg, ${withThemeOpacity("background", 0.96)} 0%, transparent 100%);
         }
 
         .home-tech-service-card {
@@ -1691,7 +2758,8 @@ function TechStack({
         }
       `}</style>
 
-      <div className="absolute top-13 rounded-full pointer-events-none"
+      <div
+        className="absolute top-13 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           left: "-4%",
@@ -1701,7 +2769,8 @@ function TechStack({
           filter: "blur(14px)",
         }}
       />
-      <div className="absolute bottom-5 rounded-full pointer-events-none"
+      <div
+        className="absolute bottom-5 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
           right: "-4%",
@@ -1712,636 +2781,85 @@ function TechStack({
         }}
       />
 
-      <div className="mx-auto relative z-1"
-        style={{
-          maxWidth: isDesktopBoard ? 1460 : isTablet ? 1200 : 960,
-          paddingInline: isPhone ? 18 : isMobile ? 24 : isTablet ? 32 : 52,
-        }}
-      >
-        <div className="text-center"
-          style={{
-            padding: marqueeHeadingPadding,
-            marginBottom: isPhone ? 24 : isMobile ? 28 : 34,
-          }}
-        >
-          <div
-            style={{
-              opacity: inView ? 1 : 0,
-              transform: inView ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.6s ease, transform 0.6s ease",
-            }}
-          >
-            <p className="text-primary type-eyebrow mb-2"
-            >
-              <LocalizedText text={messages.techStack.eyebrow} />
-            </p>
-            <h2 className="text-content type-title m-0"
-            >
-              <LocalizedText text={messages.techStack.title} />
-            </h2>
-          </div>
-        </div>
+      <TechnologyMarqueeSection
+        contentMaxWidth={contentMaxWidth}
+        contentPaddingInline={contentPaddingInline}
+        inView={inView}
+        isLightTheme={isLightTheme}
+        isMobile={isMobile}
+        isPhone={isPhone}
+        marqueeGroups={marqueeGroups}
+        marqueeHeadingPadding={marqueeHeadingPadding}
+        marqueeIconSize={marqueeIconSize}
+        marqueeLaneVerticalPadding={marqueeLaneVerticalPadding}
+        marqueeTileSize={marqueeTileSize}
+        messages={messages}
+        theme={theme}
+        themeAssetsReady={themeAssetsReady}
+        viewportWidth={viewportWidth}
+      />
 
-        <div className="relative z-1 ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)] w-screen overflow-hidden"
-          style={{
-            padding: `${marqueeLaneVerticalPadding}px 0`,
-            borderTop: `1px solid ${withThemeOpacity("text", 0.05)}`,
-            borderBottom: `1px solid ${withThemeOpacity("text", 0.05)}`,
-            background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.2)} 0%, ${withThemeOpacity("surface", 0.44)} 14%, ${withThemeOpacity("background", 0.82)} 50%, ${withThemeOpacity("surface", 0.44)} 86%, ${withThemeOpacity("surfaceStrong", 0.2)} 100%)`,
-            boxShadow: `inset 0 46px 110px ${withThemeOpacity("background", 0.72)}, inset 0 -46px 110px ${withThemeOpacity("background", 0.72)}`,
-          }}
-        >
-          <div className="absolute inset-0 pointer-events-none"
-            aria-hidden="true"
-            style={{
-              background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.07)} 0%, transparent 18%, transparent 82%, ${withBrandOpacity("secondary", 0.07)} 100%), linear-gradient(180deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px), linear-gradient(90deg, ${withThemeOpacity("text", 0.015)} 1px, transparent 1px)`,
-              backgroundSize: "auto, 100% 42px, 92px 100%",
-            }}
-          />
-          <div className="absolute left-0 top-0 bottom-0 z-2 pointer-events-none"
-            style={{
-              width: edgeFadeWidth,
-              background: `linear-gradient(90deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
-            }}
-          />
-          <div className="absolute right-0 top-0 bottom-0 z-2 pointer-events-none"
-            style={{
-              width: edgeFadeWidth,
-              background: `linear-gradient(270deg, ${withThemeOpacity("background", 0.98)} 0%, ${withThemeOpacity("background", 0.86)} 36%, ${withThemeOpacity("background", 0.42)} 68%, transparent 100%)`,
-            }}
-          />
-          <div className="relative z-1"
-            style={{
-              paddingInline: marqueeLanePadding,
-            }}
-          >
-            <div className="marquee-track">
-              {items.map((item, index) => (
-                <div className="flex flex-col items-center gap-2.5 cursor-pointer"
-                  key={`${item.name}-${index}`}
-                  style={{
-                    flexShrink: 0,
-                  }}
-                >
-                  <div
-                    className="tech-icon"
-                    style={{
-                      padding: marqueeIconPadding,
-                      borderRadius: "var(--radius-md)",
-                      background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.42)} 0%, ${withThemeOpacity("surface", 0.26)} 100%)`,
-                      border: `1px solid ${themeColors.border}`,
-                      transition:
-                        "transform 0.25s, box-shadow 0.25s, border-color 0.25s",
-                    }}
-                    onMouseEnter={(event) => {
-                      event.currentTarget.style.transform =
-                        "translateY(-8px) scale(1.1)";
-                      event.currentTarget.style.boxShadow =
-                        `0 8px 18px ${withBrandOpacity("primary", 0.16)}`;
-                      event.currentTarget.style.borderColor =
-                        withBrandOpacity("primary", 0.5);
-                    }}
-                    onMouseLeave={(event) => {
-                      event.currentTarget.style.transform =
-                        "translateY(0) scale(1)";
-                      event.currentTarget.style.boxShadow = "none";
-                      event.currentTarget.style.borderColor = themeColors.border;
-                    }}
-                  >
-                    <Image className="object-contain"
-                      src={
-                        !themeAssetsReady
-                          ? getPublicAssetUrl(item.src)
-                          : theme === "light"
-                            ? getPublicAssetUrl(item.lightSrc ?? item.src)
-                            : getPublicAssetUrl(item.darkSrc ?? item.src)
-                      }
-                      alt={`${item.name} logo`}
-                      width={marqueeIconSize}
-                      height={marqueeIconSize}
-                      sizes={`${marqueeIconSize}px`}
-                      style={{
-                        width: marqueeIconSize,
-                        height: marqueeIconSize,
-                      }}
-                    />
-                  </div>
-                  <span className="type-caption text-soft"
-                    style={{
-                      fontSize: isMobile ? 11 : 12,
-                    }}
-                  >
-                    <LocalizedText text={item.name} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        <div className="text-center"
-          style={{
-            padding: headingPadding,
-            marginTop: isPhone ? 64 : isMobile ? 72 : isTablet ? 86 : 98,
-            marginBottom: isPhone ? 22 : isMobile ? 28 : 34,
-          }}
-        >
-          <div
-            style={{
-              opacity: inView ? 1 : 0,
-              transform: inView ? "translateY(0)" : "translateY(20px)",
-              transition: "opacity 0.6s ease, transform 0.6s ease",
-            }}
-          >
-            <p className="text-primary type-eyebrow mb-2.5"
-            >
-              <LocalizedText text={messages.poweredStack.eyebrow} />
-            </p>
-            <h2 className="text-content type-title m-0"
-              style={{
-                maxWidth: isPhone ? 360 : 980,
-                marginInline: "auto",
-                textWrap: "balance",
-              }}
-            >
-              <LocalizedText text={messages.poweredStack.title} />
-            </h2>
-          </div>
-        </div>
+      <PoweredStackSection
+        boardPadding={boardPadding}
+        contentPaddingInline={contentPaddingInline}
+        headingPadding={headingPadding}
+        iconSize={iconSize}
+        inView={inView}
+        isDesktopBoard={isDesktopBoard}
+        isMobile={isMobile}
+        isPhone={isPhone}
+        isTablet={isTablet}
+        isThreeColumnBoard={isThreeColumnBoard}
+        isTwoColumnBoard={isTwoColumnBoard}
+        messages={messages}
+        poweredBoardMinHeight={poweredBoardMinHeight}
+        poweredBoardRef={poweredBoardRef}
+        poweredCardMinHeight={poweredCardMinHeight}
+        poweredCardPadding={poweredCardPadding}
+        poweredCardRefs={poweredCardRefs}
+        poweredCircuitNodes={poweredCircuitNodes}
+        poweredCircuitOpacity={poweredCircuitOpacity}
+        poweredCircuitPaths={poweredCircuitPaths}
+        poweredCircuitViewBox={poweredCircuitViewBox}
+        poweredCoreMinWidth={poweredCoreMinWidth}
+        poweredCorePadding={poweredCorePadding}
+        poweredCoreRef={poweredCoreRef}
+        poweredCoreTop={poweredCoreTop}
+        poweredGridPaddingTop={poweredGridPaddingTop}
+        poweredGridTemplateColumns={poweredGridTemplateColumns}
+        viewportWidth={viewportWidth}
+      />
 
-        <div
-          className={`home-tech-powered-board${inView ? " is-visible" : ""}`}
-          ref={poweredBoardRef}
-          style={{
-            position: "relative",
-            padding: boardPadding,
-            borderRadius: isPhone ? "28px" : isMobile ? "32px" : "var(--radius-2xl)",
-            border: createGlassBorder(0.12),
-            background: createGlassSurface({
-              angle: 156,
-              strongOpacity: 0.96,
-              surfaceOpacity: 0.88,
-              accentOpacity: 0.08,
-            }),
-            boxShadow: `0 28px 74px ${withThemeOpacity("shadow", 0.14)}`,
-            overflow: "hidden",
-            minHeight: poweredBoardMinHeight,
-          }}
-        >
-          <svg
-            className="home-tech-powered-circuit absolute inset-0 w-full h-full pointer-events-none z-0"
-            viewBox={poweredCircuitViewBox}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            style={{
-              opacity: poweredCircuitOpacity,
-            }}
-          >
-            <defs>
-              <filter id="home-tech-circuit-glow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="2.4" result="blur" />
-                <feColorMatrix
-                  in="blur"
-                  type="matrix"
-                  values="1 0 0 0 0
-                          0 1 0 0 0
-                          0 0 1 0 0
-                          0 0 0 1 0"
-                />
-              </filter>
-            </defs>
-            {poweredCircuitPaths.map((path) => (
-              <path
-                key={`base-${path.d}`}
-                d={path.d}
-                fill="none"
-                stroke={path.baseStroke}
-                strokeWidth={path.baseWidth}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-            {poweredCircuitPaths.map((path) => (
-              <path
-                key={`active-${path.d}`}
-                className="is-active"
-                d={path.d}
-                fill="none"
-                stroke={getPoweredCircuitStroke(path)}
-                strokeWidth={path.activeWidth}
-                strokeDasharray="10 14"
-                filter="url(#home-tech-circuit-glow)"
-                style={{
-                  animationDelay: path.delay,
-                }}
-              />
-            ))}
-            {poweredCircuitPaths.map((path) => (
-              <path
-                key={`signal-${path.d}`}
-                className="is-signal"
-                d={path.d}
-                pathLength={120}
-                fill="none"
-                stroke={getPoweredCircuitSignalStroke(path)}
-                strokeWidth={path.activeWidth + 1.4}
-                strokeDasharray="12 108"
-                filter="url(#home-tech-circuit-glow)"
-                style={{
-                  animationDelay: path.delay,
-                }}
-              />
-            ))}
-            {poweredCircuitPaths.map((path) => (
-              <path
-                key={`spark-${path.d}`}
-                className="is-spark"
-                d={path.d}
-                pathLength={120}
-                fill="none"
-                stroke={getPoweredCircuitSparkStroke(path)}
-                strokeWidth={path.activeWidth + 0.9}
-                strokeDasharray="4 116"
-                filter="url(#home-tech-circuit-glow)"
-                style={{
-                  animationDelay: path.delay,
-                }}
-              />
-            ))}
-            {poweredCircuitNodes.map((node, index) => (
-              <circle
-                key={`${node.x}-${node.y}-${index}`}
-                className="home-tech-powered-circuit-node"
-                cx={node.x}
-                cy={node.y}
-                r="4"
-                fill={node.fill}
-                style={{ animationDelay: node.delay }}
-              />
-            ))}
-          </svg>
-
-          <div
-            className="home-tech-powered-core absolute flex items-center justify-center gap-3 z-1"
-            ref={poweredCoreRef}
-            style={{
-              left: "50%",
-              top: poweredCoreTop,
-              minWidth: poweredCoreMinWidth,
-              padding: poweredCorePadding,
-              borderRadius: "var(--radius-xl)",
-              border: createGlassBorder(0.18),
-              background: createGlassSurface({
-                angle: 156,
-                strongOpacity: 0.96,
-                surfaceOpacity: 0.86,
-                accentOpacity: 0.08,
-              }),
-              boxShadow: createGlassShadow(0.14),
-            }}
-          >
-            <div className="home-tech-powered-core-pin-row is-top" aria-hidden="true">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <span
-                  key={`core-pin-top-${index}`}
-                  className="home-tech-powered-core-pin"
-                  style={{ animationDelay: `${index * 0.18}s` }}
-                />
-              ))}
-            </div>
-            <div className="home-tech-powered-core-pin-row is-bottom" aria-hidden="true">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <span
-                  key={`core-pin-bottom-${index}`}
-                  className="home-tech-powered-core-pin"
-                  style={{ animationDelay: `${0.6 + index * 0.16}s` }}
-                />
-              ))}
-            </div>
-            <div className="home-tech-powered-core-pin-column is-left" aria-hidden="true">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <span
-                  key={`core-pin-left-${index}`}
-                  className="home-tech-powered-core-pin"
-                  style={{ animationDelay: `${0.3 + index * 0.14}s` }}
-                />
-              ))}
-            </div>
-            <div className="home-tech-powered-core-pin-column is-right" aria-hidden="true">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <span
-                  key={`core-pin-right-${index}`}
-                  className="home-tech-powered-core-pin"
-                  style={{ animationDelay: `${0.9 + index * 0.14}s` }}
-                />
-              ))}
-            </div>
-            <div className="home-tech-powered-core-connector" aria-hidden="true" />
-            <span className="rounded-full"
-              aria-hidden="true"
-              style={{
-                width: isPhone ? 10 : 12,
-                height: isPhone ? 10 : 12,
-                background: brandColors.primary,
-                boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.1)}`,
-                flexShrink: 0,
-              }}
-            />
-            <span className="text-content type-body-strong"
-              style={{
-                fontSize: isPhone ? 16 : isMobile ? 17 : 22,
-                letterSpacing: "-0.03em",
-              }}
-            >
-              <LocalizedText text={messages.poweredStack.eyebrow} />
-            </span>
-          </div>
-
-          <div className="grid"
-            style={{
-              gridTemplateColumns: poweredGridTemplateColumns,
-              gap: isPhone ? 12 : isMobile ? 14 : isTablet ? 16 : 18,
-              paddingTop: poweredGridPaddingTop,
-            }}
-          >
-            {poweredTechStack.map((item, index) => (
-              <div
-                key={item.name}
-                className="home-tech-powered-card-wrap"
-                style={{
-                  gridColumn: isDesktopBoard
-                    ? item.desktopColumn
-                    : isThreeColumnBoard && index === poweredTechStack.length - 1
-                      ? "2 / span 1"
-                      : isTwoColumnBoard && index === poweredTechStack.length - 1
-                        ? "1 / -1"
-                        : undefined,
-                  gridRow: isDesktopBoard ? item.desktopRow : undefined,
-                  justifySelf:
-                    isThreeColumnBoard && index === poweredTechStack.length - 1
-                      ? "stretch"
-                      : isTwoColumnBoard && index === poweredTechStack.length - 1
-                        ? "center"
-                        : undefined,
-                  width:
-                    isTwoColumnBoard && index === poweredTechStack.length - 1
-                      ? "min(100%, 360px)"
-                      : undefined,
-                  animationDelay: `${0.16 + index * 0.08}s`,
-                }}
-              >
-                <article
-                  className="home-tech-powered-card grid content-between"
-                  ref={(node) => {
-                    poweredCardRefs.current[index] = node;
-                  }}
-                  style={{
-                    ["--tech-accent-color" as string]: item.accent,
-                    ["--tech-accent-soft" as string]: `${item.accent}22`,
-                    ["--tech-accent-border" as string]: `${item.accent}66`,
-                    ["--tech-accent-shadow" as string]: `${item.accent}55`,
-                    minHeight: poweredCardMinHeight,
-                    padding: poweredCardPadding,
-                    borderRadius: "var(--radius-xl)",
-                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                    background: `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.94)} 0%, ${withThemeOpacity("surface", 0.9)} 100%)`,
-                    boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.08)}`,
-                    gap: isPhone ? 14 : 18,
-                  }}
-                >
-                  <div
-                    className="home-tech-powered-card-accent absolute top-0 left-0 w-full h-0.75 opacity-96"
-                    aria-hidden="true"
-                    style={{
-                      background: `linear-gradient(90deg, ${item.accent} 0%, ${withBrandOpacity("secondary", 0.72)} 100%)`,
-                    }}
-                  />
-
-                  <div className="flex items-start justify-between gap-3"
-                  >
-                    <div
-                      className="home-tech-powered-icon-shell inline-flex items-center justify-center"
-                      style={{
-                        width: isPhone ? 58 : isMobile ? 66 : 74,
-                        height: isPhone ? 58 : isMobile ? 66 : 74,
-                        borderRadius: isPhone ? 18 : 22,
-                        border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-                        background: `linear-gradient(145deg, ${withThemeOpacity("surfaceStrong", 0.78)} 0%, ${withThemeOpacity("surface", 0.54)} 100%)`,
-                        boxShadow: `0 12px 22px ${withThemeOpacity("shadow", 0.1)}`,
-                      }}
-                    >
-                    <TechStackMark
-                      name={item.name}
-                      src={item.src}
-                      srcGroup={item.srcGroup}
-                      symbol={item.symbol}
-                      symbolGroup={item.symbolGroup}
-                      accent={item.accent}
-                        size={iconSize}
-                      />
-                    </div>
-
-                    <span
-                      className="home-tech-powered-arrow type-body-strong opacity-82"
-                      aria-hidden="true"
-                      style={{
-                        color: withThemeOpacity("text", 0.36),
-                        fontSize: isPhone ? 18 : 20,
-                        lineHeight: 1,
-                      }}
-                    >
-                      <span lang="en">↗</span>
-                    </span>
-                  </div>
-
-                  <div className="grid" style={{
-                    gap: isPhone ? 8 : 10,
-                  }}>
-                    <h3
-                      className="home-tech-powered-card-title m-0 text-content type-card-title"
-                      style={{
-                        transition: "letter-spacing .28s ease",
-                      }}
-                    >
-                      <LocalizedText text={item.name} />
-                    </h3>
-                    <p className="m-0 text-muted type-caption"
-                      style={{
-                        maxWidth: isDesktopBoard ? 360 : "100%",
-                        textWrap: "pretty",
-                      }}
-                    >
-                      <LocalizedText text={item.description} />
-                    </p>
-                  </div>
-                </article>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div
-          className={`home-tech-services-shell${inView ? " is-visible" : ""}`}
-          style={{
-            marginTop: serviceSectionGap,
-            position: "relative",
-          }}
-        >
-          <div className="absolute w-55 h-55 pointer-events-none opacity-0"
-            ref={servicesAnchorRef}
-            aria-hidden="true"
-            style={{
-              top: isPhone ? 0 : isMobile ? 0 : 288,
-              right: isPhone ? 0 : isMobile ? 0 : 48,
-            }}
-          />
-          <div className="grid gap-3 text-center justify-items-center"
-            style={{
-              padding: headingPadding,
-              marginBottom: isPhone ? 22 : isMobile ? 26 : 30,
-              maxWidth: isPhone ? "100%" : 760,
-              marginInline: "auto",
-            }}
-          >
-            <p className="m-0 text-primary type-eyebrow"
-            >
-              <LocalizedText text={messages.servicesSection.eyebrow} />
-            </p>
-            <h3 className="m-0 text-content type-card-title"
-              style={{
-                fontSize: isPhone ? 26 : isMobile ? 30 : 38,
-                lineHeight: isPhone ? 1.18 : 1.12,
-                letterSpacing: "-0.04em",
-                textWrap: "balance",
-              }}
-            >
-              <LocalizedText text={messages.servicesSection.title} />
-            </h3>
-          </div>
-
-          <div
-            className="home-tech-services-marquee"
-            style={{
-              padding: "8px 0",
-            }}
-          >
-            <div
-              className="home-tech-services-track"
-              style={{
-                gap: serviceCardGap,
-                paddingInline: isPhone ? 6 : 10,
-              }}
-            >
-              {serviceItems.map((card, index) => (
-              <article
-                key={`${card.key}-${index}`}
-                className="home-tech-service-card"
-                aria-hidden={index >= serviceCards.length ? true : undefined}
-                style={{
-                  ["--service-accent" as string]: card.accent,
-                  ["--service-card-top-highlight" as string]: serviceCardTopHighlight,
-                  ["--service-card-overlay-opacity" as string]: serviceCardOverlayOpacity,
-                  ["--service-card-inner-border" as string]: serviceCardInnerBorder,
-                  ["--service-card-hover-background" as string]: serviceCardHoverBackground,
-                  ["--service-card-hover-shadow" as string]: serviceCardHoverShadow,
-                  ["--service-stage-hover-shadow" as string]: serviceStageHoverShadow,
-                  ["--service-hover-title-color" as string]: serviceHoverTitleColor,
-                  ["--service-hover-copy-color" as string]: serviceHoverCopyColor,
-                  width: serviceCardWidth,
-                  minWidth: serviceCardWidth,
-                  borderRadius: "var(--radius-2xl)",
-                  border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.14 : 0.18)}`,
-                  background: serviceCardBackground,
-                  boxShadow: serviceCardShadow,
-                  backdropFilter: isLightTheme ? "blur(10px) saturate(1.02)" : undefined,
-                  WebkitBackdropFilter: isLightTheme ? "blur(10px) saturate(1.02)" : undefined,
-                  padding: isPhone ? "18px 18px 20px" : isMobile ? "20px 20px 22px" : "24px 24px 26px",
-                }}
-              >
-                <div
-                  className="home-tech-service-card-meta flex items-center gap-3"
-                  aria-hidden="true"
-                  style={{
-                    marginBottom: isPhone ? 14 : 16,
-                  }}
-                >
-                  <span
-                    className="home-tech-service-card-dot w-2.5 h-2.5 rounded-full"
-                    style={{
-                      background: "var(--service-accent)",
-                      boxShadow:
-                        "0 0 0 7px color-mix(in srgb, var(--service-accent) 10%, transparent), 0 0 18px color-mix(in srgb, var(--service-accent) 18%, transparent)",
-                      flexShrink: 0,
-                    }}
-                  />
-                  <span
-                    className="home-tech-service-card-line h-0.5 rounded-full opacity-82"
-                    style={{
-                      width: isPhone ? 52 : 72,
-                      background:
-                        "linear-gradient(90deg, color-mix(in srgb, var(--service-accent) 72%, white 6%) 0%, color-mix(in srgb, var(--service-accent) 12%, transparent) 100%)",
-                    }}
-                  />
-                </div>
-
-                <div
-                  className="home-tech-service-visual-stage overflow-hidden"
-                  style={{
-                    height: serviceVisualHeight,
-                    marginBottom: isPhone ? 18 : 22,
-                    borderRadius: isPhone ? 22 : 26,
-                    border: `1px solid ${mixWithTransparent(card.accent, isLightTheme ? 0.16 : 0.12)}`,
-                    background: serviceStageBackground,
-                    boxShadow: serviceStageShadow,
-                    transition:
-                      "transform .34s cubic-bezier(.22, 1, .36, 1), border-color .28s ease, box-shadow .28s ease, filter .28s ease",
-                  }}
-                >
-                  <TechServiceVisual
-                    accent={card.accent}
-                    isPhone={isPhone}
-                    isMobile={isMobile}
-                    variant={card.variant}
-                  />
-                </div>
-
-                <div
-                  className="home-tech-service-body grid"
-                  style={{
-                    gap: isPhone ? 10 : 12,
-                  }}
-                >
-                  <h3
-                    className="home-tech-service-title m-0 type-card-title"
-                    style={{
-                      color: serviceTitleColor,
-                      fontSize: isPhone ? 24 : isMobile ? 28 : 32,
-                      lineHeight: isPhone ? 1.18 : 1.14,
-                      letterSpacing: "-0.045em",
-                      textWrap: "balance",
-                      transition: "color .28s ease, letter-spacing .28s ease",
-                    }}
-                  >
-                    <LocalizedText text={card.title} />
-                  </h3>
-                  <p
-                    className="home-tech-service-copy m-0 type-body"
-                    style={{
-                      color: serviceCopyColor,
-                      fontSize: isPhone ? 15 : undefined,
-                      textWrap: "pretty",
-                      transition: "color .28s ease",
-                    }}
-                  >
-                    <LocalizedText text={card.desc} />
-                  </p>
-                </div>
-              </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <ServicesMarqueeSection
+        headingPadding={headingPadding}
+        inView={inView}
+        isLightTheme={isLightTheme}
+        isMobile={isMobile}
+        isPhone={isPhone}
+        messages={messages}
+        serviceCardBackground={serviceCardBackground}
+        serviceCardGap={serviceCardGap}
+        serviceCardHoverBackground={serviceCardHoverBackground}
+        serviceCardHoverShadow={serviceCardHoverShadow}
+        serviceCardInnerBorder={serviceCardInnerBorder}
+        serviceCardOverlayOpacity={serviceCardOverlayOpacity}
+        serviceCardShadow={serviceCardShadow}
+        serviceCardTopHighlight={serviceCardTopHighlight}
+        serviceCardWidth={serviceCardWidth}
+        serviceCopyColor={serviceCopyColor}
+        serviceHoverCopyColor={serviceHoverCopyColor}
+        serviceHoverTitleColor={serviceHoverTitleColor}
+        serviceItems={serviceItems}
+        serviceSectionGap={serviceSectionGap}
+        serviceStageBackground={serviceStageBackground}
+        serviceStageHoverShadow={serviceStageHoverShadow}
+        serviceStageShadow={serviceStageShadow}
+        serviceTitleColor={serviceTitleColor}
+        serviceVisualHeight={serviceVisualHeight}
+        servicesAnchorRef={servicesAnchorRef}
+        viewportWidth={viewportWidth}
+      />
     </section>
   );
 }

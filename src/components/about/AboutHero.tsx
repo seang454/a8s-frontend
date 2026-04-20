@@ -2,21 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Users } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useInView } from "@/hooks/useInView";
 import { formatCopy } from "@/lib/i18n/formatCopy";
-import { useLocale } from "@/hooks/useLocale";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import {
+  getResponsiveSubtitleTypography,
+  getResponsiveTitleTypography,
+} from "@/styles/typography";
 import { AboutHeroMemberCard } from "./AboutHeroMemberCard";
 import { AboutHeroSpotlightPanel } from "./AboutHeroSpotlightPanel";
 import { AboutHeroStyles } from "./AboutHeroStyles";
 
 export function AboutHero() {
   const { about } = useAboutI18n();
-  const { locale } = useLocale();
   const spotlightMembers = about.spotlightMembers;
   const viewportWidth = useViewportWidth();
   const isPhone = viewportWidth < 480;
@@ -24,7 +25,6 @@ export function AboutHero() {
   const isCompactTablet = viewportWidth < 900;
   const isTablet = viewportWidth < 1024;
   const isCompactDesktop = viewportWidth < 1280;
-  const isKhmer = locale === "KH";
   const total = spotlightMembers.length;
   const membersCountLabel = formatCopy(about.hero.membersCountLabel, {
     count: String(total),
@@ -258,8 +258,12 @@ export function AboutHero() {
   }, [hasVisibleSpotlight, isMobile, isTablet]);
 
   return (
-    <section className="relative overflow-hidden w-screen ml-[calc(50%_-_50vw)] mr-[calc(50%_-_50vw)]"
+    <section
+      className="relative overflow-hidden w-screen"
       ref={sectionRef}
+      style={{
+        marginInline: "calc(50% - 50vw)",
+      }}
     >
       <AboutHeroStyles />
 
@@ -303,14 +307,6 @@ export function AboutHero() {
             filter: "blur(36px)",
           }}
         />
-        <div className="absolute left-0 right-0 h-px pointer-events-none"
-          aria-hidden="true"
-          style={{
-            top: isMobile ? 74 : 96,
-            background: `linear-gradient(90deg, transparent 0%, ${withThemeOpacity("text", 0.08)} 18%, ${withThemeOpacity("text", 0.08)} 82%, transparent 100%)`,
-          }}
-        />
-
         <div
           className={heroInView ? "about-page-reveal is-visible" : "about-page-reveal"}
           style={{
@@ -346,7 +342,6 @@ export function AboutHero() {
                   flexShrink: 0,
                 }}
               />
-              <Users size={14} />
               <span className="type-caption weight-semibold uppercase"
                 style={{
                   letterSpacing: "0.1em",
@@ -359,26 +354,25 @@ export function AboutHero() {
 
             <h1 className="m-0 text-content weight-black"
               style={{
-                fontFamily: "var(--font-body), Arial, Helvetica, sans-serif",
-                lineHeight: isKhmer ? 1.14 : 0.98,
-                letterSpacing: isKhmer ? "-0.02em" : "-0.06em",
-                paddingTop: isKhmer ? "0.1em" : "0.02em",
-                paddingBottom: isKhmer ? "0.18em" : "0.06em",
-                fontSize: isPhone
-                  ? "clamp(42px, 13vw, 56px)"
-                  : isMobile
-                    ? "clamp(50px, 14vw, 72px)"
-                    : isTablet
-                      ? "clamp(72px, 10vw, 94px)"
-                      : "clamp(84px, 7vw, 108px)",
+                ...getResponsiveTitleTypography(viewportWidth, {
+                  fontSize: {
+                    phone: "clamp(42px, 13vw, 56px)",
+                    mobile: "clamp(50px, 14vw, 72px)",
+                    tablet: "clamp(72px, 10vw, 94px)",
+                    desktop: "clamp(84px, 7vw, 108px)",
+                  },
+                  lineHeight: {
+                    default: 1.14,
+                  },
+                  letterSpacing: "-0.03em",
+                }),
+                paddingTop: "0.1em",
               }}
             >
               <span
                 className="about-editorial-title-word"
                 style={{
                   animationDelay: "0.18s",
-                  paddingTop: isKhmer ? "0.06em" : 0,
-                  paddingBottom: isKhmer ? "0.08em" : 0,
                 }}
               >
                 <LocalizedText text={about.hero.titleLead} />
@@ -391,8 +385,8 @@ export function AboutHero() {
                   minWidth: isPhone ? "1.78em" : isMobile ? "1.9em" : "2.02em",
                   paddingInline: isPhone ? "0.02em" : "0.04em",
                   fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-                  paddingTop: isKhmer ? "0.06em" : 0,
-                  paddingBottom: isKhmer ? "0.08em" : 0,
+                  paddingTop: "0.06em",
+                  paddingBottom: "0.08em",
                   background: `linear-gradient(135deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
                   WebkitBackgroundClip: "text",
                   backgroundClip: "text",
@@ -407,10 +401,18 @@ export function AboutHero() {
             <p
               className="about-editorial-sub text-muted type-body"
               style={{
-                margin: isPhone ? "16px auto 0" : isMobile ? "18px auto 0" : "22px auto 0",
+                margin: isPhone ? "0 auto 0" : isMobile ? "0 auto 0" : "0 auto 0",
                 maxWidth: isPhone ? 360 : 520,
-                fontSize: isPhone ? 14 : isMobile ? 15 : 17,
-                lineHeight: 1.7,
+                ...getResponsiveSubtitleTypography(viewportWidth, {
+                  fontSize: {
+                    phone: 14,
+                    mobile: 15,
+                    desktop: 17,
+                  },
+                  lineHeight: {
+                    default: 1.7,
+                  },
+                }),
                 animationDelay: "0.46s",
               }}
             >

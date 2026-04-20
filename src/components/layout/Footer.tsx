@@ -35,15 +35,22 @@ export function Footer() {
     : isTablet
       ? "52px 28px 26px"
       : "56px 36px 28px";
-  const footerGridColumns = isMobile
-    ? "1fr"
-    : isTablet
-      ? "repeat(2, minmax(0, 1fr))"
-      : "repeat(4, minmax(0, 1fr))";
   const brandLogoWidth = isMobile ? 92 : 112;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
   const schoolLogoHeight = Math.round(schoolLogoWidth / SCHOOL_LOGO_RATIO);
+  const brandBlockGap = isMobile ? 18 : 22;
+  const brandColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "240px";
+  const exploreColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "180px";
+  const contactColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "320px";
+  const addressColumnWidth = isMobile ? "100%" : isTablet ? "280px" : "240px";
+  const footerGridColumns = isMobile
+    ? "minmax(0, 1fr)"
+    : isTablet
+      ? `${brandColumnWidth} ${exploreColumnWidth}`
+      : `${brandColumnWidth} ${exploreColumnWidth} ${contactColumnWidth} ${addressColumnWidth}`;
+  const footerContentWidth = "80%";
+  const footerGridWidth = "100%";
 
   const columnTransition = (index: number) => ({
     opacity: inView ? 1 : 0,
@@ -69,20 +76,39 @@ export function Footer() {
         }}
       />
 
-      <div className="relative max-w-330 mx-auto"
+      <div className="relative flex w-full justify-center"
+        style={{
+          maxWidth: "100%",
+        }}
       >
+        <div
+          style={{
+            width: footerContentWidth,
+            maxWidth: "100%",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
         <div className="grid items-start"
           style={{
             gridTemplateColumns: footerGridColumns,
+            width: footerGridWidth,
+            maxWidth: "100%",
             gap: isMobile ? 28 : 36,
-            justifyItems: isMobile ? "center" : "stretch",
+            justifyItems: "stretch",
+            justifyContent: "center",
           }}
         >
           <div className="max-w-70" style={{
             ...columnTransition(0),
-            textAlign: isMobile ? "center" : "left",
+            width: brandColumnWidth,
+            textAlign: "left",
           }}>
-            <div className="mb-4.5">
+            <div
+              style={{
+                marginBottom: brandBlockGap,
+              }}
+            >
               <Image className="object-contain"
                 src={getPublicAssetUrl(brandLogoSrc)}
                 alt="A8S logo"
@@ -91,7 +117,7 @@ export function Footer() {
                 sizes={`${brandLogoWidth}px`}
                 loading="eager"
                 style={{
-                  objectPosition: isMobile ? "center center" : "left center",
+                  objectPosition: "left center",
                 }}
                 onError={() => {
                   if (brandLogoSrc !== BRAND_LOGO_FALLBACK) {
@@ -112,7 +138,11 @@ export function Footer() {
             </p>
           </div>
 
-          <div style={{ ...columnTransition(1), textAlign: isMobile ? "center" : "left" }}>
+          <div style={{
+            ...columnTransition(1),
+            width: exploreColumnWidth,
+            textAlign: "left",
+          }}>
             <h4 className="type-body-strong weight-bold"
               style={{
                 margin: "0 0 18px",
@@ -123,8 +153,7 @@ export function Footer() {
               <LocalizedText text={messages.footer.explore} />
             </h4>
 
-            <ul className="list-none m-0 p-0 grid gap-4"
-            >
+            <ul className="list-none m-0 p-0 grid gap-4">
               {navigation.footer.map((item) => (
                 <li key={item.label}>
                   <Link className="inline-flex items-center no-underline type-body weight-medium"
@@ -153,7 +182,8 @@ export function Footer() {
 
           <div className="max-w-97.5" style={{
             ...columnTransition(2),
-            textAlign: isMobile ? "center" : "left",
+            width: contactColumnWidth,
+            textAlign: "left",
           }}>
             <h4 className="type-body-strong weight-bold"
               style={{
@@ -190,7 +220,7 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {CONTACT_EMAIL}
+              <LocalizedText text={CONTACT_EMAIL} />
             </a>
 
             <a className="inline-block m-0 no-underline type-body weight-medium"
@@ -200,13 +230,14 @@ export function Footer() {
                 fontSize: isMobile ? 14 : undefined,
               }}
             >
-              {CONTACT_PHONE_DISPLAY}
+              <LocalizedText text={CONTACT_PHONE_DISPLAY} />
             </a>
           </div>
 
           <div className="max-w-90" style={{
             ...columnTransition(3),
-            textAlign: isMobile ? "center" : "left",
+            width: addressColumnWidth,
+            textAlign: "left",
           }}>
             <h4 className="type-body-strong weight-bold"
               style={{
@@ -252,8 +283,10 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="w-[min(100%,1068px)] h-px"
+        <div className="h-px"
           style={{
+            width: "100%",
+            maxWidth: "100%",
             margin: isMobile ? "34px auto 18px" : "50px auto 20px",
             background: "rgba(255,255,255,0.56)",
           }}
@@ -261,6 +294,8 @@ export function Footer() {
 
         <div className="text-center type-body weight-medium"
           style={{
+            width: "100%",
+            maxWidth: "100%",
             color: "rgba(255,255,255,0.96)",
             fontSize: isMobile ? 13 : undefined,
           }}
@@ -271,6 +306,7 @@ export function Footer() {
           <p className="m-0">
             <LocalizedText text={messages.footer.builtBy} />
           </p>
+        </div>
         </div>
       </div>
     </footer>

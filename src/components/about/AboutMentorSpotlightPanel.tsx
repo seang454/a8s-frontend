@@ -9,6 +9,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { formatCopy } from "@/lib/i18n/formatCopy";
 import { brandColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import { getResponsiveTitleTypography } from "@/styles/typography";
 import type { AboutPerson } from "@/types/about";
 
 function getMentorInitials(name: string) {
@@ -186,9 +187,20 @@ export function AboutMentorSpotlightPanel({
           <div className="grid gap-2.5">
             <h3 className="m-0 text-content type-title"
               style={{
-                fontSize: isMobile ? 30 : isTablet ? 38 : 44,
-                lineHeight: 1.12,
-                letterSpacing: "-0.04em",
+                ...getResponsiveTitleTypography(
+                  isMobile ? 640 : isTablet ? 1024 : 1440,
+                  {
+                    fontSize: {
+                      mobile: 30,
+                      tablet: 38,
+                      desktop: 44,
+                    },
+                    lineHeight: {
+                      default: 1.12,
+                    },
+                    letterSpacing: "-0.04em",
+                  },
+                ),
               }}
             >
               <LocalizedText text={person.name} />

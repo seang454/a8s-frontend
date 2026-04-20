@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Footer, Navbar } from "@/components/layout";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
@@ -14,16 +13,13 @@ import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
 
+
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
   { ssr: false },
 );
 const Particles = dynamic(
   () => import("../home/Particles").then((mod) => mod.Particles),
-  { ssr: false },
-);
-const ScrollToTopButton = dynamic(
-  () => import("../home/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
   { ssr: false },
 );
 
@@ -47,7 +43,6 @@ export function AboutPageContent() {
       <AboutPageStyles />
       <CursorGlow />
       <Particles />
-      <Navbar />
 
       <div
         className="about-page-grid absolute inset-0 opacity-16 pointer-events-none"
@@ -145,13 +140,6 @@ export function AboutPageContent() {
           variant="team"
         />
       </section>
-
-      <div
-        className="about-page-footer-wrap relative z-1"
-      >
-        <Footer />
-      </div>
-      <ScrollToTopButton />
     </main>
   );
 }

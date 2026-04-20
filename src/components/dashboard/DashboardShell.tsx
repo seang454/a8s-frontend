@@ -32,6 +32,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import { getProjectById } from "@/data/deployments/deployment-data";
@@ -52,7 +53,12 @@ import {
   setSidebarCollapsed,
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
-import { fontWeights, typography } from "@/styles/typography";
+import { borderRadius } from "@/styles/border";
+import {
+  fontWeights,
+  getResponsiveTitleTypography,
+  typography,
+} from "@/styles/typography";
 import type { SidebarCopy } from "@/types/i18n";
 
 type DashboardShellProps = {
@@ -80,7 +86,9 @@ type NavigationGroup = {
   items: NavigationItem[];
 };
 
-function getDashboardNavigation(copy: SidebarCopy["navigation"]): NavigationGroup[] {
+function getDashboardNavigation(
+  copy: SidebarCopy["navigation"],
+): NavigationGroup[] {
   return [
     {
       key: "workspace",
@@ -224,12 +232,17 @@ function getProjectNavigation(
   ];
 }
 
-function getDashboardProfileName(user: DashboardShellProps["user"], hasLoadedProfile: boolean, personal: {
-  firstName: string;
-  lastName: string;
-  displayName: string;
-  email: string;
-}, fallbackName: string) {
+function getDashboardProfileName(
+  user: DashboardShellProps["user"],
+  hasLoadedProfile: boolean,
+  personal: {
+    firstName: string;
+    lastName: string;
+    displayName: string;
+    email: string;
+  },
+  fallbackName: string,
+) {
   if (!hasLoadedProfile) {
     return user.name.trim() || user.email.trim() || fallbackName;
   }
@@ -241,12 +254,12 @@ function getDashboardProfileName(user: DashboardShellProps["user"], hasLoadedPro
     .trim();
 
   return (
-    personal.displayName.trim()
-    || joinedName
-    || user.name.trim()
-    || personal.email.trim()
-    || user.email.trim()
-    || fallbackName
+    personal.displayName.trim() ||
+    joinedName ||
+    user.name.trim() ||
+    personal.email.trim() ||
+    user.email.trim() ||
+    fallbackName
   );
 }
 
@@ -263,7 +276,8 @@ function DashboardAvatar({
   const initials = getInitials(name) || "A8";
 
   return (
-    <div className="relative rounded-full overflow-hidden grid"
+    <div
+      className="relative rounded-full overflow-hidden grid"
       style={{
         width: avatarSize,
         height: avatarSize,
@@ -280,13 +294,14 @@ function DashboardAvatar({
       }}
     >
       {image ? null : (
-        <span className="type-body-strong weight-extrabold"
+        <span
+          className="type-body-strong weight-extrabold"
           style={{
             letterSpacing: "0.06em",
             fontSize: size === "md" ? 14 : 12,
           }}
         >
-          {initials}
+          <LocalizedText text={initials} />
         </span>
       )}
     </div>
@@ -370,7 +385,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       }
     }
 
-    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
+    if (
+      hasLoadedProfile &&
+      !loadedFromCache &&
+      cachedProfileUserId === sessionUserId
+    ) {
       return;
     }
 
@@ -387,7 +406,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   useEffect(() => {
     const syncViewport = () => {
       const nextWidth = window.innerWidth;
-      setViewportWidth((currentWidth) => (currentWidth === nextWidth ? currentWidth : nextWidth));
+      setViewportWidth((currentWidth) =>
+        currentWidth === nextWidth ? currentWidth : nextWidth,
+      );
 
       if (nextWidth < 860 && !sidebarCollapsed) {
         dispatch(setSidebarCollapsed(true));
@@ -462,8 +483,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const isMobile = viewportWidth > 0 && viewportWidth < 860;
   const isTablet = viewportWidth > 0 && viewportWidth < 1180;
   const projectMatch = pathname.match(/^\/project\/([^/]+)(?:\/([^/]+))?/);
-  const currentProjectId = projectMatch?.[1] ? decodeURIComponent(projectMatch[1]) : null;
-  const currentProject = currentProjectId ? getProjectById(currentProjectId) : undefined;
+  const currentProjectId = projectMatch?.[1]
+    ? decodeURIComponent(projectMatch[1])
+    : null;
+  const currentProject = currentProjectId
+    ? getProjectById(currentProjectId)
+    : undefined;
   const isProjectScoped = Boolean(currentProject);
   const isProjectCreationFlow =
     pathname === "/project/new" || pathname.startsWith("/project/new/");
@@ -491,9 +516,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         : isCompactSidebar
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
-  const navigationGroups = isProjectScoped && currentProject
-    ? getProjectNavigation(currentProject.id, sidebarCopy.navigation)
-    : getDashboardNavigation(sidebarCopy.navigation);
+  const navigationGroups =
+    isProjectScoped && currentProject
+      ? getProjectNavigation(currentProject.id, sidebarCopy.navigation)
+      : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
     hasLoadedProfile,
@@ -501,7 +527,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     sidebarCopy.common.a8sUser,
   );
   const dashboardUserEmail = hasLoadedProfile
-    ? profilePersonal.email.trim() || user.email.trim() || sidebarCopy.common.signedInUser
+    ? profilePersonal.email.trim() ||
+      user.email.trim() ||
+      sidebarCopy.common.signedInUser
     : user.email || sidebarCopy.common.signedInUser;
   const dashboardUserImage = hasLoadedProfile ? profileImage : user.image;
   const workspaceName = dashboardUserName.trim()
@@ -523,7 +551,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       minHeight: useCompactAccountMenu ? 44 : 50,
       width: "100%",
       padding: useCompactAccountMenu ? "0 10px" : "0 12px",
-      borderRadius: 18,
+      borderRadius: borderRadius.lg,
       border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
       background: hovered
         ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
@@ -535,7 +563,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       gap: useCompactAccountMenu ? 10 : 12,
       textDecoration: "none",
       cursor: "pointer",
-      boxShadow: hovered ? `0 4px 10px ${palette.shadow}` : "0 1px 0 rgb(255 255 255 / 0.03)",
+      boxShadow: hovered
+        ? `0 4px 10px ${palette.shadow}`
+        : "0 1px 0 rgb(255 255 255 / 0.03)",
       transition:
         "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, color 180ms ease",
       transform: hovered ? "translateY(-1px)" : "translateY(0)",
@@ -546,9 +576,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const preferenceChipStyle = (active: boolean): CSSProperties => ({
     minHeight: useCompactAccountMenu ? 36 : 42,
     padding: useCompactAccountMenu ? "0 8px" : "0 10px",
-    borderRadius: useCompactAccountMenu ? 12 : 14,
+    borderRadius: useCompactAccountMenu ? borderRadius.sm : borderRadius.md,
     border: `1px solid ${
-      active ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)" : "transparent"
+      active
+        ? "color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)"
+        : "transparent"
     }`,
     background: active
       ? `linear-gradient(180deg, ${palette.accentSoft} 0%, color-mix(in srgb, ${palette.accentSoft} 78%, ${palette.panel} 22%) 100%)`
@@ -572,7 +604,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const preferenceIconStyle = (active: boolean): CSSProperties => ({
     width: useCompactAccountMenu ? 22 : 24,
     height: useCompactAccountMenu ? 22 : 24,
-    borderRadius: useCompactAccountMenu ? 7 : 8,
+    borderRadius: borderRadius.xs,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -580,21 +612,33 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     color: active ? palette.accent : palette.mutedStrong,
     border: `1px solid ${active ? "rgb(255 255 255 / 0.82)" : palette.borderSoft}`,
   });
-  const navItemStyle = (active: boolean, hovered: boolean, muted = false): CSSProperties => ({
+  const navItemStyle = (
+    active: boolean,
+    hovered: boolean,
+    muted = false,
+  ): CSSProperties => ({
     minHeight: isCompactSidebar ? 42 : 36,
     minWidth: isCompactSidebar ? 42 : undefined,
     width: isCompactSidebar ? 46 : "100%",
     padding: isCompactSidebar ? 0 : "0 12px",
-    borderRadius: 10,
+    borderRadius: borderRadius.sm,
     display: "flex",
     alignItems: "center",
     justifyContent: isCompactSidebar ? "center" : "flex-start",
     justifySelf: isCompactSidebar ? "center" : "stretch",
     gap: isCompactSidebar ? 0 : 12,
-    color: active ? palette.accent : hovered && !muted ? palette.text : palette.mutedStrong,
+    color: active
+      ? palette.accent
+      : hovered && !muted
+        ? palette.text
+        : palette.mutedStrong,
     textDecoration: "none",
     border: `1px solid ${active ? (theme === "dark" ? "rgb(255 122 47 / 0.3)" : "#ffd4bd") : "transparent"}`,
-    background: active ? palette.accentSoft : hovered && !muted ? palette.panelSoft : "transparent",
+    background: active
+      ? palette.accentSoft
+      : hovered && !muted
+        ? palette.panelSoft
+        : "transparent",
     cursor: muted ? "default" : "pointer",
     ...typography.body,
     fontSize: 13,
@@ -620,7 +664,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   } as CSSProperties;
 
   return (
-    <div className="grid w-full overflow-hidden"
+    <div
+      className="grid w-full overflow-hidden"
       style={{
         ...shellVars,
         height: "100dvh",
@@ -631,20 +676,28 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         background: palette.page,
         color: palette.text,
         colorScheme: theme,
-        transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        transition:
+          "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
       {!isProjectCreationFlow ? (
-        <aside className="self-start grid box-border z-2"
+        <aside
+          className="self-start grid box-border z-2"
           style={{
             position: isMobile ? "relative" : "sticky",
             top: isMobile ? "auto" : 0,
             height: isMobile ? "auto" : "100dvh",
-            padding: isCompactSidebar ? "12px 10px 14px" : isMobile ? "16px 16px 14px" : "12px 16px 14px",
-            gridTemplateRows: showSidebarSections ? "auto auto minmax(0, 1fr) auto" : "auto",
+            padding: isCompactSidebar
+              ? "12px 10px 14px"
+              : isMobile
+                ? "16px 16px 14px"
+                : "12px 16px 14px",
+            gridTemplateRows: showSidebarSections
+              ? "auto auto minmax(0, 1fr) auto"
+              : "auto",
             gap: isCompactSidebar ? 12 : isMobile ? 14 : 16,
             background: palette.sidebar,
-            borderRadius: 0,
+            borderRadius: borderRadius.none,
             borderRight: isMobile ? "none" : `1px solid ${palette.borderSoft}`,
             borderBottom: isMobile ? `1px solid ${palette.borderSoft}` : "none",
             boxShadow: isMobile ? `0 6px 16px ${palette.shadow}` : "none",
@@ -652,84 +705,97 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               "padding 240ms cubic-bezier(0.22, 1, 0.36, 1), gap 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease",
           }}
         >
-        <div className="relative flex items-center gap-2.5"
-          style={{
-            justifyContent: isCompactSidebar ? "center" : "flex-start",
-            minHeight: isCompactSidebar ? 40 : isMobile ? 44 : 48,
-            paddingRight: isMobile ? 40 : 0,
-            transition: "min-height 240ms ease, justify-content 240ms ease",
-          }}
-        >
-          {isProjectScoped ? (
-            <Link className="inline-flex items-center no-underline rounded-xl"
-              href="/dashboard"
-              style={{
-                justifyContent: isCompactSidebar ? "center" : "flex-start",
-                gap: showBrandText ? 10 : 0,
-                transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
-                opacity: brandHovered ? 0.92 : 1,
-                transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
-                color: palette.text,
-                minHeight: isCompactSidebar ? 40 : 42,
-                padding: isCompactSidebar ? 0 : "0 10px 0 2px",
-              }}
-              onMouseEnter={() => setBrandHovered(true)}
-              onMouseLeave={() => setBrandHovered(false)}
-            >
-              <ChevronLeft size={showBrandText ? 20 : 18} strokeWidth={2.2} />
-              {showBrandText ? (
-                <span className="type-body-strong weight-semibold"
-                  style={{
-                    color: palette.text,
-                    fontSize: isMobile ? 18 : 16,
-                    lineHeight: 1,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {sidebarCopy.common.back}
-                </span>
-              ) : null}
-            </Link>
-          ) : (
-            <Link className="inline-flex items-center no-underline rounded-xl"
-              href="/home"
-              style={{
-                justifyContent: isCompactSidebar ? "center" : "flex-start",
-                gap: showBrandText ? 12 : 0,
-                transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
-                opacity: brandHovered ? 0.92 : 1,
-                transition: "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
-                minHeight: isCompactSidebar ? 40 : 42,
-                padding: isCompactSidebar ? 0 : "0 10px 0 2px",
-              }}
-              onMouseEnter={() => setBrandHovered(true)}
-              onMouseLeave={() => setBrandHovered(false)}
-            >
-              <Image className="block h-auto object-contain"
-                src={getPublicAssetUrl("/logo/Logo.svg")}
-                alt="A8S logo"
-                width={isCompactSidebar ? 52 : 76}
-                height={isCompactSidebar ? 24 : 34}
-                sizes={isCompactSidebar ? "52px" : "76px"}
-                priority
-                unoptimized
-              />
-              {showBrandText ? (
-                <span className="type-body-strong weight-bold"
-                  style={{
-                    color: palette.accent,
-                    fontSize: isMobile ? 23 : 19,
-                    lineHeight: 1,
-                    letterSpacing: "0.01em",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Autonomous
-                </span>
-              ) : null}
-            </Link>
-          )}
-            <button className="absolute rounded-lg inline-flex items-center justify-center cursor-pointer"
+          <div
+            className="relative flex items-center gap-2.5"
+            style={{
+              justifyContent: isCompactSidebar ? "center" : "flex-start",
+              minHeight: isCompactSidebar ? 40 : isMobile ? 44 : 48,
+              paddingRight: isMobile ? 40 : 0,
+              transition: "min-height 240ms ease, justify-content 240ms ease",
+            }}
+          >
+            {isProjectScoped ? (
+              <Link
+                className="inline-flex items-center no-underline rounded-xl"
+                href="/dashboard"
+                style={{
+                  justifyContent: isCompactSidebar ? "center" : "flex-start",
+                  gap: showBrandText ? 10 : 0,
+                  transform: brandHovered
+                    ? "translateY(-1px)"
+                    : "translateY(0)",
+                  opacity: brandHovered ? 0.92 : 1,
+                  transition:
+                    "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
+                  color: palette.text,
+                  minHeight: isCompactSidebar ? 40 : 42,
+                  padding: isCompactSidebar ? 0 : "0 10px 0 2px",
+                }}
+                onMouseEnter={() => setBrandHovered(true)}
+                onMouseLeave={() => setBrandHovered(false)}
+              >
+                <ChevronLeft size={showBrandText ? 20 : 18} strokeWidth={2.2} />
+                {showBrandText ? (
+                  <span
+                    className="type-body-strong weight-semibold"
+                    style={{
+                      color: palette.text,
+                      fontSize: isMobile ? 18 : 16,
+                      lineHeight: 1,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {sidebarCopy.common.back}
+                  </span>
+                ) : null}
+              </Link>
+            ) : (
+              <Link
+                className="inline-flex items-center no-underline rounded-xl"
+                href="/home"
+                style={{
+                  justifyContent: isCompactSidebar ? "center" : "flex-start",
+                  gap: showBrandText ? 12 : 0,
+                  transform: brandHovered
+                    ? "translateY(-1px)"
+                    : "translateY(0)",
+                  opacity: brandHovered ? 0.92 : 1,
+                  transition:
+                    "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
+                  minHeight: isCompactSidebar ? 40 : 42,
+                  padding: isCompactSidebar ? 0 : "0 10px 0 2px",
+                }}
+                onMouseEnter={() => setBrandHovered(true)}
+                onMouseLeave={() => setBrandHovered(false)}
+              >
+                <Image
+                  className="block h-auto object-contain"
+                  src={getPublicAssetUrl("/logo/Logo.svg")}
+                  alt="A8S logo"
+                  width={isCompactSidebar ? 52 : 76}
+                  height={isCompactSidebar ? 24 : 34}
+                  sizes={isCompactSidebar ? "52px" : "76px"}
+                  priority
+                  unoptimized
+                />
+                {showBrandText ? (
+                  <span
+                    className="type-body-strong weight-bold"
+                    style={{
+                      color: palette.accent,
+                      fontSize: isMobile ? 23 : 19,
+                      lineHeight: 1,
+                      letterSpacing: "0.01em",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Autonomous
+                  </span>
+                ) : null}
+              </Link>
+            )}
+            <button
+              className="absolute rounded-lg inline-flex items-center justify-center cursor-pointer"
               type="button"
               aria-label={
                 sidebarCollapsed
@@ -739,697 +805,833 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               onClick={() => dispatch(toggleSidebarCollapsed())}
               onMouseEnter={() => setToggleHovered(true)}
               onMouseLeave={() => setToggleHovered(false)}
-            style={{
-              top: isMobile ? 12 : isCompactSidebar ? 11 : 18,
-              right: isMobile ? 0 : isCompactSidebar ? -22 : -31,
-              width: isMobile ? 28 : 22,
-              height: isMobile ? 28 : 22,
-              border: `1px solid ${palette.border}`,
-              background: toggleHovered ? palette.panelSoft : palette.panel,
-              color: toggleHovered ? palette.text : palette.mutedStrong,
-              boxShadow: `0 3px 8px ${palette.shadow}`,
-              transform: toggleHovered ? "scale(1.05)" : "scale(1)",
-              transition:
-                "right 220ms ease, top 220ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease",
-            }}
-          >
-            <ChevronLeft
-              size={13}
-              strokeWidth={2.2}
               style={{
-                transform: sidebarCollapsed ? "rotate(180deg)" : "rotate(0deg)",
-                transition: "transform 220ms ease",
-              }}
-            />
-          </button>
-        </div>
-
-        {isProjectScoped && currentProject ? (
-          <div className="grid gap-2 rounded-4.5"
-            style={{
-              padding: showSidebarLabels ? "10px 12px" : "10px 0",
-              border: `1px solid ${palette.borderSoft}`,
-              background:
-                theme === "dark"
-                  ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
-                  : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
-              justifyItems: showSidebarLabels ? "stretch" : "center",
-            }}
-          >
-            <div className="inline-flex items-center min-w-0"
-              style={{
-                justifyContent: showSidebarLabels ? "flex-start" : "center",
-                gap: showSidebarLabels ? 10 : 0,
+                top: isMobile ? 12 : isCompactSidebar ? 11 : 18,
+                right: isMobile ? 0 : isCompactSidebar ? -22 : -31,
+                width: isMobile ? 28 : 22,
+                height: isMobile ? 28 : 22,
+                border: `1px solid ${palette.border}`,
+                background: toggleHovered ? palette.panelSoft : palette.panel,
+                color: toggleHovered ? palette.text : palette.mutedStrong,
+                boxShadow: `0 3px 8px ${palette.shadow}`,
+                transform: toggleHovered ? "scale(1.05)" : "scale(1)",
+                transition:
+                  "right 220ms ease, top 220ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease",
               }}
             >
-              <span className="w-6 h-4 grid"
+              <ChevronLeft
+                size={13}
+                strokeWidth={2.2}
                 style={{
-                  placeItems: "center",
-                  flexShrink: 0,
+                  transform: sidebarCollapsed
+                    ? "rotate(180deg)"
+                    : "rotate(0deg)",
+                  transition: "transform 220ms ease",
+                }}
+              />
+            </button>
+          </div>
+
+          {isProjectScoped && currentProject ? (
+            <div
+              className="grid gap-2 rounded-4.5"
+              style={{
+                padding: showSidebarLabels ? "10px 12px" : "10px 0",
+                border: `1px solid ${palette.borderSoft}`,
+                background:
+                  theme === "dark"
+                    ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
+                    : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
+                justifyItems: showSidebarLabels ? "stretch" : "center",
+              }}
+            >
+              <div
+                className="inline-flex items-center min-w-0"
+                style={{
+                  justifyContent: showSidebarLabels ? "flex-start" : "center",
+                  gap: showSidebarLabels ? 10 : 0,
                 }}
               >
-                <Image className="object-contain"
-                  src={getPublicAssetUrl("/logo/Logo.svg")}
-                  alt="Project logo"
-                  width={24}
-                  height={16}
-                  sizes="24px"
-                />
-              </span>
-              {showSidebarLabels ? (
-                <div className="grid gap-0.5 min-w-0">
-                  <span className="type-body-strong overflow-hidden"
-                    style={{
-                      color: palette.text,
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                      fontSize: 14,
-                    }}
-                  >
-                    {currentProject.name}
-                  </span>
-                  <span className="type-body-sm"
-                    style={{
-                      color: palette.muted,
-                    }}
-                  >
-                    {pageMeta.title}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {showSidebarSearch ? (
-          <div className="grid gap-1.5"
-            style={{
-              paddingBottom: showSidebarLabels ? 8 : 4,
-            }}
-          >
-            {showSidebarLabels ? (
-              <p className="type-caption m-0 uppercase pl-2.5"
-                style={{
-                  color: palette.muted,
-                  letterSpacing: "0.08em",
-                  fontSize: 10,
-                  lineHeight: 1.2,
-                }}
-                >
-                {sidebarCopy.search.title}
-              </p>
-            ) : null}
-            <label className="rounded-xl flex items-center box-border"
-              style={{
-                minHeight: isCompactSidebar ? 40 : 42,
-                minWidth: isCompactSidebar ? 42 : undefined,
-                width: isCompactSidebar ? 46 : "100%",
-                padding: isCompactSidebar ? 0 : "0 12px",
-                border: `1px solid ${searchFocused ? palette.accent : palette.border}`,
-                background: palette.panel,
-                justifyContent: isCompactSidebar ? "center" : "flex-start",
-                justifySelf: isCompactSidebar ? "center" : "stretch",
-                gap: isCompactSidebar ? 0 : 10,
-                boxShadow: searchFocused ? `0 0 0 4px ${palette.accentSoft}` : "none",
-                transition: "border-color 180ms ease, box-shadow 180ms ease",
-              }}
-            >
-              <Search size={16} color={palette.text} />
-              {showSidebarLabels ? (
-                <input className="w-full type-body-sm"
-                  type="text"
-                  placeholder={sidebarCopy.search.placeholder}
-                  aria-label={sidebarCopy.search.ariaLabel}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setSearchFocused(false)}
+                <span
+                  className="w-6 h-4 grid"
                   style={{
-                    border: "none",
-                    outline: "none",
-                    background: "transparent",
-                    color: palette.text,
-                    fontSize: 13,
+                    placeItems: "center",
+                    flexShrink: 0,
                   }}
-                />
-              ) : null}
-            </label>
-          </div>
-        ) : null}
-
-        {showSidebarSections ? (
-          <nav className="grid gap-3 content-start min-h-0 overflow-hidden"
-            aria-label={sidebarCopy.aria.dashboardSections}
-          >
-            {navigationGroups.map((group) => (
-              <div className="grid gap-1.5"
-                key={group.key}
-              >
+                >
+                  <Image
+                    className="object-contain"
+                    src={getPublicAssetUrl("/logo/Logo.svg")}
+                    alt="Project logo"
+                    width={24}
+                    height={16}
+                    sizes="24px"
+                  />
+                </span>
                 {showSidebarLabels ? (
-                  <div className="grid pl-2.5"
-                    style={{
-                    gap: group.key === "workspace" ? 4 : 0,
-                    }}
-                  >
-                    <p className="type-caption m-0 uppercase"
+                  <div className="grid gap-0.5 min-w-0">
+                    <span
+                      className="type-body-strong overflow-hidden"
                       style={{
-                        color: palette.muted,
-                        letterSpacing: "0.08em",
-                        fontSize: 10,
-                        lineHeight: 1.2,
+                        color: palette.text,
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
+                        fontSize: 14,
                       }}
                     >
-                      {group.section}
-                    </p>
-                    {group.key === "workspace" ? (
-                      <p className="type-body-sm m-0 pl-px"
-                        style={{
-                          color: palette.mutedStrong,
-                          fontSize: 12,
-                          lineHeight: 1.35,
-                          letterSpacing: 0,
-                        }}
-                  >
-                    {workspaceName}
-                      </p>
-                    ) : null}
+                      <LocalizedText text={currentProject.name} />
+                    </span>
+                    <span
+                      className="type-body-sm"
+                      style={{
+                        color: palette.muted,
+                      }}
+                    >
+                      <LocalizedText text={pageMeta.title} />
+                    </span>
                   </div>
                 ) : null}
-                <div className="grid gap-0.5"
-                >
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const itemKey = `${group.key}-${item.key}`;
-                    const isActive =
-                      item.href != null
-                      && ((item.match ?? "prefix") === "exact"
-                        ? pathname === item.href
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`));
-                    const isHovered = hoveredNav === itemKey;
+              </div>
+            </div>
+          ) : null}
 
-                    if (item.href) {
+          {showSidebarSearch ? (
+            <div
+              className="grid gap-1.5"
+              style={{
+                paddingBottom: showSidebarLabels ? 8 : 4,
+              }}
+            >
+              {showSidebarLabels ? (
+                <p
+                  className="type-caption m-0 uppercase pl-2.5"
+                  style={{
+                    color: palette.muted,
+                    letterSpacing: "0.08em",
+                    fontSize: 10,
+                    lineHeight: 1.2,
+                  }}
+                >
+                  <LocalizedText text={sidebarCopy.search.title} />
+                </p>
+              ) : null}
+              <label
+                className="rounded-xl flex items-center box-border"
+                style={{
+                  minHeight: isCompactSidebar ? 40 : 42,
+                  minWidth: isCompactSidebar ? 42 : undefined,
+                  width: isCompactSidebar ? 46 : "100%",
+                  padding: isCompactSidebar ? 0 : "0 12px",
+                  border: `1px solid ${searchFocused ? palette.accent : palette.border}`,
+                  background: palette.panel,
+                  justifyContent: isCompactSidebar ? "center" : "flex-start",
+                  justifySelf: isCompactSidebar ? "center" : "stretch",
+                  gap: isCompactSidebar ? 0 : 10,
+                  boxShadow: searchFocused
+                    ? `0 0 0 4px ${palette.accentSoft}`
+                    : "none",
+                  transition: "border-color 180ms ease, box-shadow 180ms ease",
+                }}
+              >
+                <Search size={16} color={palette.text} />
+                {showSidebarLabels ? (
+                  <input
+                    className="w-full type-body-sm"
+                    type="text"
+                    placeholder={sidebarCopy.search.placeholder}
+                    aria-label={sidebarCopy.search.ariaLabel}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                    style={{
+                      border: "none",
+                      outline: "none",
+                      background: "transparent",
+                      color: palette.text,
+                      fontSize: 13,
+                    }}
+                  />
+                ) : null}
+              </label>
+            </div>
+          ) : null}
+
+          {showSidebarSections ? (
+            <nav
+              className="grid gap-3 content-start min-h-0 overflow-hidden"
+              aria-label={sidebarCopy.aria.dashboardSections}
+            >
+              {navigationGroups.map((group) => (
+                <div className="grid gap-1.5" key={group.key}>
+                  {showSidebarLabels ? (
+                    <div
+                      className="grid pl-2.5"
+                      style={{
+                        gap: group.key === "workspace" ? 4 : 0,
+                      }}
+                    >
+                      <p
+                        className="type-caption m-0 uppercase"
+                        style={{
+                          color: palette.muted,
+                          letterSpacing: "0.08em",
+                          fontSize: 10,
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        <LocalizedText text={group.section} />
+                      </p>
+                      {group.key === "workspace" ? (
+                        <p
+                          className="type-body-sm m-0 pl-px"
+                          style={{
+                            color: palette.mutedStrong,
+                            fontSize: 12,
+                            lineHeight: 1.35,
+                            letterSpacing: 0,
+                          }}
+                        >
+                          <LocalizedText text={workspaceName} />
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <div className="grid gap-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const itemKey = `${group.key}-${item.key}`;
+                      const isActive =
+                        item.href != null &&
+                        ((item.match ?? "prefix") === "exact"
+                          ? pathname === item.href
+                          : pathname === item.href ||
+                            pathname.startsWith(`${item.href}/`));
+                      const isHovered = hoveredNav === itemKey;
+
+                      if (item.href) {
+                        return (
+                          <Link
+                            key={item.key}
+                            href={item.href}
+                            style={navItemStyle(isActive, isHovered)}
+                            onMouseEnter={() => setHoveredNav(itemKey)}
+                            onMouseLeave={() => setHoveredNav(null)}
+                          >
+                            <Icon size={16} strokeWidth={2} />
+                            {showSidebarLabels ? (
+                              <span>
+                                <LocalizedText text={item.label} />
+                              </span>
+                            ) : null}
+                          </Link>
+                        );
+                      }
+
                       return (
-                        <Link
+                        <div
                           key={item.key}
-                          href={item.href}
-                          style={navItemStyle(isActive, isHovered)}
+                          style={navItemStyle(false, isHovered, true)}
                           onMouseEnter={() => setHoveredNav(itemKey)}
                           onMouseLeave={() => setHoveredNav(null)}
                         >
                           <Icon size={16} strokeWidth={2} />
-                          {showSidebarLabels ? <span>{item.label}</span> : null}
-                        </Link>
+                          {showSidebarLabels ? (
+                            <span>
+                              <LocalizedText text={item.label} />
+                            </span>
+                          ) : null}
+                        </div>
                       );
-                    }
-
-                    return (
-                      <div
-                        key={item.key}
-                        style={navItemStyle(false, isHovered, true)}
-                        onMouseEnter={() => setHoveredNav(itemKey)}
-                        onMouseLeave={() => setHoveredNav(null)}
-                      >
-                        <Icon size={16} strokeWidth={2} />
-                        {showSidebarLabels ? <span>{item.label}</span> : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-        ) : null}
-
-        {showSidebarSections ? (
-          <div className="grid gap-2"
-            style={{
-              marginTop: showSidebarLabels ? 18 : 12,
-              paddingTop: showSidebarLabels ? 16 : 12,
-              borderTop: `1px solid ${palette.borderSoft}`,
-            }}
-          >
-            <div className="relative"
-              ref={accountMenuRef}
-            >
-              <div className="grid items-center"
-                style={{
-                  borderRadius: 18,
-                  gridTemplateColumns: isCompactSidebar ? "1fr" : "auto minmax(0, 1fr) auto",
-                  justifyItems: isCompactSidebar ? "center" : "stretch",
-                  gap: isCompactSidebar ? 10 : 12,
-                  padding: isCompactSidebar ? "12px 0 12px" : "12px 12px",
-                  width: isCompactSidebar ? 56 : "100%",
-                  marginInline: isCompactSidebar ? "auto" : undefined,
-                  border: `1px solid ${
-                    profileHover || accountMenuOpen ? palette.accent : palette.borderSoft
-                  }`,
-                  background:
-                    profileHover || accountMenuOpen
-                      ? `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`
-                      : `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`,
-                  transition:
-                    "border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease",
-                  boxShadow:
-                    profileHover || accountMenuOpen
-                      ? `0 5px 12px ${palette.shadow}`
-                      : "0 8px 18px transparent",
-                  transform: profileHover ? "translateY(-1px)" : "translateY(0)",
-                }}
-                onMouseEnter={() => setProfileHover(true)}
-                onMouseLeave={() => setProfileHover(false)}
-              >
-                <DashboardAvatar
-                  image={dashboardUserImage}
-                  name={dashboardUserName}
-                  size={isCompactSidebar ? "sm" : "md"}
-                />
-
-                {showSidebarLabels ? (
-                  <div className="min-w-0 grid gap-1.25"
-                  >
-                    <p className="type-body-strong m-0 overflow-hidden"
-                      style={{
-                        color: palette.text,
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        fontSize: 14,
-                      }}
-                      >
-                      {dashboardUserName}
-                    </p>
-                    <div className="inline-flex items-center gap-0 min-w-0"
-                    >
-                      <p className="type-caption m-0 overflow-hidden normal-case"
-                        style={{
-                          color: palette.muted,
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          letterSpacing: 0,
-                        }}
-                      >
-                        {dashboardUserEmail}
-                      </p>
-                    </div>
+                    })}
                   </div>
-                ) : null}
+                </div>
+              ))}
+            </nav>
+          ) : null}
 
-                <button className="w-8.5 h-8.5 p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
-                  type="button"
-                  aria-label={sidebarCopy.aria.openAccountMenu}
-                  aria-expanded={accountMenuOpen}
-                  onClick={() => setAccountMenuOpen((current) => !current)}
-                  onMouseEnter={() => setAccountButtonHover(true)}
-                  onMouseLeave={() => setAccountButtonHover(false)}
+          {showSidebarSections ? (
+            <div
+              className="grid gap-2"
+              style={{
+                marginTop: showSidebarLabels ? 18 : 12,
+                paddingTop: showSidebarLabels ? 16 : 12,
+                borderTop: `1px solid ${palette.borderSoft}`,
+              }}
+            >
+              <div className="relative" ref={accountMenuRef}>
+                <div
+                  className="grid items-center"
                   style={{
+                    borderRadius: borderRadius.lg,
+                    gridTemplateColumns: isCompactSidebar
+                      ? "1fr"
+                      : "auto minmax(0, 1fr) auto",
+                    justifyItems: isCompactSidebar ? "center" : "stretch",
+                    gap: isCompactSidebar ? 10 : 12,
+                    padding: isCompactSidebar ? "12px 0 12px" : "12px 12px",
+                    width: isCompactSidebar ? 56 : "100%",
+                    marginInline: isCompactSidebar ? "auto" : undefined,
                     border: `1px solid ${
-                      accountButtonHover || accountMenuOpen ? palette.accent : "transparent"
+                      profileHover || accountMenuOpen
+                        ? palette.accent
+                        : palette.borderSoft
                     }`,
                     background:
-                      accountButtonHover || accountMenuOpen ? palette.accentSoft : "transparent",
-                    color:
-                      accountButtonHover || accountMenuOpen
-                        ? palette.accent
-                        : palette.mutedStrong,
-                    justifySelf: isCompactSidebar ? "center" : "end",
-                    transition: "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease",
-                    transform: accountButtonHover ? "translateY(-1px)" : "translateY(0)",
+                      profileHover || accountMenuOpen
+                        ? `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`
+                        : `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`,
+                    transition:
+                      "border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease",
+                    boxShadow:
+                      profileHover || accountMenuOpen
+                        ? `0 5px 12px ${palette.shadow}`
+                        : "0 8px 18px transparent",
+                    transform: profileHover
+                      ? "translateY(-1px)"
+                      : "translateY(0)",
                   }}
+                  onMouseEnter={() => setProfileHover(true)}
+                  onMouseLeave={() => setProfileHover(false)}
                 >
-                  <MoreHorizontal size={18} />
-                </button>
-              </div>
+                  <DashboardAvatar
+                    image={dashboardUserImage}
+                    name={dashboardUserName}
+                    size={isCompactSidebar ? "sm" : "md"}
+                  />
 
-              {accountMenuOpen ? (
-                <div className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto"
-                  style={{
-                    position: useCompactAccountMenu ? "fixed" : "absolute",
-                    bottom: isMobile
-                      ? "calc(100% + 14px)"
-                      : useCompactAccountMenu
-                        ? 20
-                        : 0,
-                    left: isMobile
-                      ? "auto"
-                      : useCompactAccountMenu
-                        ? sidebarWidth + 14
-                        : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
-                    right: isMobile ? 0 : "auto",
-                    width: accountPanelWidth,
-                    maxHeight: useCompactAccountMenu
-                      ? "calc(100dvh - 40px)"
-                      : "calc(100dvh - 32px)",
-                    padding: useCompactAccountMenu ? 12 : 16,
-                    gap: useCompactAccountMenu ? 12 : 16,
-                    borderRadius: useCompactAccountMenu ? 24 : 28,
-                    border: `1px solid ${palette.border}`,
-                    background:
-                      theme === "dark"
-                        ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
-                        : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
-                    boxShadow: `0 6px 14px ${palette.shadow}`,
-                    backdropFilter: "blur(18px)",
-                  }}
-                >
-                  <div className="grid"
-                    style={{
-                      gap: useCompactAccountMenu ? 10 : 12,
-                    }}
-                  >
-                    <div className="grid items-center min-w-0"
-                      style={{
-                        borderRadius: 18,
-                        gap: useCompactAccountMenu ? 10 : 10,
-                        gridTemplateColumns: "auto minmax(0, 1fr)",
-                        padding: useCompactAccountMenu ? 10 : 12,
-                        border: `1px solid ${palette.borderSoft}`,
-                        background:
-                          theme === "dark"
-                            ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 88%, #111111 12%) 100%)`
-                            : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
-                        boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${theme === "dark" ? "0.04" : "0.75"})`,
-                      }}
-                    >
-                      <DashboardAvatar image={dashboardUserImage} name={dashboardUserName} size="md" />
-                      <div className="min-w-0 grid gap-0.5"
+                  {showSidebarLabels ? (
+                    <div className="min-w-0 grid gap-1.25">
+                      <p
+                        className="type-body-strong m-0 overflow-hidden"
+                        style={{
+                          color: palette.text,
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          fontSize: 14,
+                        }}
                       >
-                        <p className="type-body-strong m-0 overflow-hidden"
-                          style={{
-                            color: palette.text,
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            fontSize: useCompactAccountMenu ? 14 : 15,
-                          }}
-                          >
-                          {dashboardUserName}
-                        </p>
-                        <p className="type-body m-0 overflow-hidden"
+                        <LocalizedText text={dashboardUserName} />
+                      </p>
+                      <div className="inline-flex items-center gap-0 min-w-0">
+                        <p
+                          className="type-caption m-0 overflow-hidden normal-case"
                           style={{
                             color: palette.muted,
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
-                            fontSize: useCompactAccountMenu ? 12 : 13,
+                            letterSpacing: 0,
                           }}
-                          >
-                          {dashboardUserEmail}
+                        >
+                          <LocalizedText text={dashboardUserEmail} />
                         </p>
                       </div>
                     </div>
+                  ) : null}
 
-                    <div className="grid"
+                  <button
+                    className="w-8.5 h-8.5 p-0 rounded-full inline-flex items-center justify-center cursor-pointer"
+                    type="button"
+                    aria-label={sidebarCopy.aria.openAccountMenu}
+                    aria-expanded={accountMenuOpen}
+                    onClick={() => setAccountMenuOpen((current) => !current)}
+                    onMouseEnter={() => setAccountButtonHover(true)}
+                    onMouseLeave={() => setAccountButtonHover(false)}
+                    style={{
+                      border: `1px solid ${
+                        accountButtonHover || accountMenuOpen
+                          ? palette.accent
+                          : "transparent"
+                      }`,
+                      background:
+                        accountButtonHover || accountMenuOpen
+                          ? palette.accentSoft
+                          : "transparent",
+                      color:
+                        accountButtonHover || accountMenuOpen
+                          ? palette.accent
+                          : palette.mutedStrong,
+                      justifySelf: isCompactSidebar ? "center" : "end",
+                      transition:
+                        "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease",
+                      transform: accountButtonHover
+                        ? "translateY(-1px)"
+                        : "translateY(0)",
+                    }}
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
+                </div>
+
+                {accountMenuOpen ? (
+                  <div
+                    className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto"
+                    style={{
+                      position: useCompactAccountMenu ? "fixed" : "absolute",
+                      bottom: isMobile
+                        ? "calc(100% + 14px)"
+                        : useCompactAccountMenu
+                          ? 20
+                          : 0,
+                      left: isMobile
+                        ? "auto"
+                        : useCompactAccountMenu
+                          ? sidebarWidth + 14
+                          : `calc(100% + ${isCompactSidebar ? 14 : 18}px)`,
+                      right: isMobile ? 0 : "auto",
+                      width: accountPanelWidth,
+                      maxHeight: useCompactAccountMenu
+                        ? "calc(100dvh - 40px)"
+                        : "calc(100dvh - 32px)",
+                      padding: useCompactAccountMenu ? 12 : 16,
+                      gap: useCompactAccountMenu ? 12 : 16,
+                      borderRadius: useCompactAccountMenu
+                        ? borderRadius.xl
+                        : borderRadius.xxl,
+                      border: `1px solid ${palette.border}`,
+                      background:
+                        theme === "dark"
+                          ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
+                          : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
+                      boxShadow: `0 6px 14px ${palette.shadow}`,
+                      backdropFilter: "blur(18px)",
+                    }}
+                  >
+                    <div
+                      className="grid"
                       style={{
-                        gap: useCompactAccountMenu ? 9 : 10,
+                        gap: useCompactAccountMenu ? 10 : 12,
                       }}
                     >
-                      <div className="grid"
+                      <div
+                        className="grid items-center min-w-0"
                         style={{
-                          borderRadius: 18,
-                          gap: useCompactAccountMenu ? 8 : 8,
-                          padding: useCompactAccountMenu ? 8 : 10,
+                          borderRadius: borderRadius.lg,
+                          gap: useCompactAccountMenu ? 10 : 10,
+                          gridTemplateColumns: "auto minmax(0, 1fr)",
+                          padding: useCompactAccountMenu ? 10 : 12,
+                          border: `1px solid ${palette.borderSoft}`,
                           background:
                             theme === "dark"
-                              ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
+                              ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 88%, #111111 12%) 100%)`
                               : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
-                          border: `1px solid ${palette.borderSoft}`,
+                          boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${theme === "dark" ? "0.04" : "0.75"})`,
                         }}
                       >
-                        <p className="type-caption m-0 uppercase"
-                          style={{
-                            color: palette.muted,
-                            letterSpacing: useCompactAccountMenu ? "0.12em" : "0.08em",
-                            fontSize: useCompactAccountMenu ? 9 : 10,
-                            padding: useCompactAccountMenu ? "0 2px" : "0 4px",
-                          }}
-                        >
-                          {sidebarCopy.account.account}
-                        </p>
-                        <Link
-                          href="/profile"
-                          onClick={() => setAccountMenuOpen(false)}
-                          onMouseEnter={() => setMenuHover("profile")}
-                          onMouseLeave={() => setMenuHover(null)}
-                          style={accountActionStyle("profile")}
-                        >
-                          <span className="inline-flex items-center gap-2.5"
-                          >
-                            <span
-                              style={{
-                                ...preferenceIconStyle(menuHover === "profile"),
-                                flexShrink: 0,
-                              }}
-                            >
-                              <UserRound size={14} />
-                            </span>
-                            <span className="type-body-strong"
-                              style={{
-                                color: palette.text,
-                                fontSize: useCompactAccountMenu ? 13 : 14,
-                                lineHeight: 1,
-                              }}
-                            >
-                              {sidebarCopy.account.profile}
-                            </span>
-                          </span>
-                          <UserRound size={14} color={palette.muted} />
-                        </Link>
-
-                        <Link
-                          href="/settings"
-                          onClick={() => setAccountMenuOpen(false)}
-                          onMouseEnter={() => setMenuHover("settings")}
-                          onMouseLeave={() => setMenuHover(null)}
-                          style={accountActionStyle("settings")}
-                        >
-                          <span className="inline-flex items-center gap-2.5"
-                          >
-                            <span
-                              style={{
-                                ...preferenceIconStyle(menuHover === "settings"),
-                                flexShrink: 0,
-                              }}
-                            >
-                              <Settings size={14} />
-                            </span>
-                            <span className="type-body-strong"
-                              style={{
-                                color: palette.text,
-                                fontSize: useCompactAccountMenu ? 13 : 14,
-                                lineHeight: 1,
-                              }}
-                            >
-                              {sidebarCopy.account.settings}
-                            </span>
-                          </span>
-                          <Settings size={14} color={palette.muted} />
-                        </Link>
-
-                        <div className="h-px"
-                          style={{
-                            background: palette.borderSoft,
-                            margin: "0 4px",
-                          }}
+                        <DashboardAvatar
+                          image={dashboardUserImage}
+                          name={dashboardUserName}
+                          size="md"
                         />
-
-                        <div className="grid gap-2.5"
-                          style={{
-                            padding: useCompactAccountMenu ? "0 1px 1px" : "2px 2px 2px",
-                          }}
-                        >
-                          <div className="grid gap-2">
-                            <div className="flex items-center justify-between gap-3"
-                            >
-                              <span className="type-body-sm weight-semibold"
-                                style={{
-                                  color: palette.mutedStrong,
-                                  letterSpacing: "0.01em",
-                                  fontSize: useCompactAccountMenu ? 11 : 12,
-                                }}
-                              >
-                                {sidebarCopy.account.theme}
-                              </span>
-                              <span className="type-caption normal-case"
-                                style={{
-                                  color: palette.muted,
-                                  letterSpacing: 0,
-                                  fontSize: useCompactAccountMenu ? 10 : 11,
-                                }}
-                              >
-                                {theme === "dark"
-                                  ? sidebarCopy.account.darkMode
-                                  : sidebarCopy.account.lightMode}
-                              </span>
-                            </div>
-                            <div className="grid"
-                              style={{
-                                borderRadius: 18,
-                                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                                gap: useCompactAccountMenu ? 6 : 8,
-                                padding: useCompactAccountMenu ? 3 : 4,
-                                background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
-                                border: `1px solid ${palette.border}`,
-                              }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setTheme("light")}
-                                style={preferenceChipStyle(theme === "light")}
-                              >
-                                <span style={preferenceIconStyle(theme === "light")}>
-                                  <SunMedium size={13} />
-                                </span>
-                                <span className="justify-self-center text-center"
-                                  style={{
-                                    color: theme === "light" ? palette.accent : palette.text,
-                                  }}
-                                >
-                                  {sidebarCopy.account.light}
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setTheme("dark")}
-                                style={preferenceChipStyle(theme === "dark")}
-                              >
-                                <span style={preferenceIconStyle(theme === "dark")}>
-                                  <MoonStar size={13} />
-                                </span>
-                                <span className="justify-self-center text-center"
-                                  style={{
-                                    color: theme === "dark" ? palette.accent : palette.text,
-                                  }}
-                                >
-                                  {sidebarCopy.account.dark}
-                                </span>
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="grid gap-2">
-                            <div className="flex items-center justify-between gap-3"
-                            >
-                              <span className="type-body-sm weight-semibold"
-                                style={{
-                                  color: palette.mutedStrong,
-                                  letterSpacing: "0.01em",
-                                  fontSize: useCompactAccountMenu ? 11 : 12,
-                                }}
-                              >
-                                {sidebarCopy.account.language}
-                              </span>
-                              <span className="type-caption normal-case"
-                                style={{
-                                  color: palette.muted,
-                                  letterSpacing: 0,
-                                  fontSize: useCompactAccountMenu ? 10 : 11,
-                                }}
-                              >
-                                {locale === "EN"
-                                  ? sidebarCopy.account.english
-                                  : sidebarCopy.account.khmer}
-                              </span>
-                            </div>
-                            <div className="grid"
-                              style={{
-                                borderRadius: 18,
-                                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                                gap: useCompactAccountMenu ? 6 : 8,
-                                padding: useCompactAccountMenu ? 3 : 4,
-                                background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
-                                border: `1px solid ${palette.border}`,
-                              }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setLocale("EN")}
-                                style={preferenceChipStyle(locale === "EN")}
-                              >
-                                <span style={preferenceIconStyle(locale === "EN")}>
-                                  <Languages size={13} />
-                                </span>
-                                <span className="justify-self-center text-center"
-                                  style={{
-                                    color: locale === "EN" ? palette.accent : palette.text,
-                                  }}
-                                >
-                                  {sidebarCopy.account.english}
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setLocale("KH")}
-                                style={preferenceChipStyle(locale === "KH")}
-                              >
-                                <span style={preferenceIconStyle(locale === "KH")}>
-                                  <Languages size={13} />
-                                </span>
-                                <span className="justify-self-center text-center"
-                                  style={{
-                                    color: locale === "KH" ? palette.accent : palette.text,
-                                  }}
-                                >
-                                  {sidebarCopy.account.khmer}
-                                </span>
-                              </button>
-                            </div>
-                          </div>
+                        <div className="min-w-0 grid gap-0.5">
+                          <p
+                            className="type-body-strong m-0 overflow-hidden"
+                            style={{
+                              color: palette.text,
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              fontSize: useCompactAccountMenu ? 14 : 15,
+                            }}
+                          >
+                            <LocalizedText text={dashboardUserName} />
+                          </p>
+                          <p
+                            className="type-body m-0 overflow-hidden"
+                            style={{
+                              color: palette.muted,
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              fontSize: useCompactAccountMenu ? 12 : 13,
+                            }}
+                          >
+                            <LocalizedText text={dashboardUserEmail} />
+                          </p>
                         </div>
                       </div>
 
-                    <button className="w-full inline-flex items-center type-body-strong justify-between"
-                      type="button"
-                      onClick={handleSignOut}
-                      disabled={isSigningOut}
-                      onMouseEnter={() => setSignOutHover(true)}
-                      onMouseLeave={() => setSignOutHover(false)}
-                      style={{
-                        minHeight: useCompactAccountMenu ? 44 : 50,
-                        borderRadius: 18,
-                        padding: useCompactAccountMenu ? "0 10px" : "0 12px",
-                        gap: useCompactAccountMenu ? 10 : 12,
-                        border: `1px solid ${
-                          signOutHover
-                            ? "color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)"
-                            : palette.borderSoft
-                        }`,
-                        background: signOutHover
-                          ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
-                          : palette.panel,
-                        color: palette.text,
-                        cursor: isSigningOut ? "wait" : "pointer",
-                        boxShadow: signOutHover ? `0 5px 12px ${palette.shadow}` : "none",
-                        fontSize: useCompactAccountMenu ? 13 : 14,
-                        transition:
-                          "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
-                        transform: signOutHover ? "translateY(-1px)" : "translateY(0)",
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-2.5"
+                      <div
+                        className="grid"
+                        style={{
+                          gap: useCompactAccountMenu ? 9 : 10,
+                        }}
                       >
-                        <span
+                        <div
+                          className="grid"
                           style={{
-                            ...preferenceIconStyle(signOutHover),
-                            flexShrink: 0,
-                            color: signOutHover ? palette.accent : palette.mutedStrong,
+                            borderRadius: borderRadius.lg,
+                            gap: useCompactAccountMenu ? 8 : 8,
+                            padding: useCompactAccountMenu ? 8 : 10,
+                            background:
+                              theme === "dark"
+                                ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
+                                : `linear-gradient(180deg, ${palette.panelSoft} 0%, ${palette.panel} 100%)`,
+                            border: `1px solid ${palette.borderSoft}`,
                           }}
                         >
-                          <LogOut size={14} />
-                        </span>
-                        <span>
-                          {isSigningOut
-                            ? sidebarCopy.account.signingOut
-                            : sidebarCopy.account.signOut}
-                        </span>
-                      </span>
-                      <LogOut size={14} color={palette.muted} />
-                    </button>
+                          <p
+                            className="type-caption m-0 uppercase"
+                            style={{
+                              color: palette.muted,
+                              letterSpacing: useCompactAccountMenu
+                                ? "0.12em"
+                                : "0.08em",
+                              fontSize: useCompactAccountMenu ? 9 : 10,
+                              padding: useCompactAccountMenu
+                                ? "0 2px"
+                                : "0 4px",
+                            }}
+                          >
+                            <LocalizedText text={sidebarCopy.account.account} />
+                          </p>
+                          <Link
+                            href="/profile"
+                            onClick={() => setAccountMenuOpen(false)}
+                            onMouseEnter={() => setMenuHover("profile")}
+                            onMouseLeave={() => setMenuHover(null)}
+                            style={accountActionStyle("profile")}
+                          >
+                            <span className="inline-flex items-center gap-2.5">
+                              <span
+                                style={{
+                                  ...preferenceIconStyle(
+                                    menuHover === "profile",
+                                  ),
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <UserRound size={14} />
+                              </span>
+                              <span
+                                className="type-body-strong"
+                                style={{
+                                  color: palette.text,
+                                  fontSize: useCompactAccountMenu ? 13 : 14,
+                                  lineHeight: 1,
+                                }}
+                              >
+                                <LocalizedText
+                                  text={sidebarCopy.account.profile}
+                                />
+                              </span>
+                            </span>
+                            <UserRound size={14} color={palette.muted} />
+                          </Link>
+
+                          <Link
+                            href="/settings"
+                            onClick={() => setAccountMenuOpen(false)}
+                            onMouseEnter={() => setMenuHover("settings")}
+                            onMouseLeave={() => setMenuHover(null)}
+                            style={accountActionStyle("settings")}
+                          >
+                            <span className="inline-flex items-center gap-2.5">
+                              <span
+                                style={{
+                                  ...preferenceIconStyle(
+                                    menuHover === "settings",
+                                  ),
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Settings size={14} />
+                              </span>
+                              <span
+                                className="type-body-strong"
+                                style={{
+                                  color: palette.text,
+                                  fontSize: useCompactAccountMenu ? 13 : 14,
+                                  lineHeight: 1,
+                                }}
+                              >
+                                <LocalizedText
+                                  text={sidebarCopy.account.settings}
+                                />
+                              </span>
+                            </span>
+                            <Settings size={14} color={palette.muted} />
+                          </Link>
+
+                          <div
+                            className="h-px"
+                            style={{
+                              background: palette.borderSoft,
+                              margin: "0 4px",
+                            }}
+                          />
+
+                          <div
+                            className="grid gap-2.5"
+                            style={{
+                              padding: useCompactAccountMenu
+                                ? "0 1px 1px"
+                                : "2px 2px 2px",
+                            }}
+                          >
+                            <div className="grid gap-2">
+                              <div className="flex items-center justify-between gap-3">
+                                <span
+                                  className="type-body-sm weight-semibold"
+                                  style={{
+                                    color: palette.mutedStrong,
+                                    letterSpacing: "0.01em",
+                                    fontSize: useCompactAccountMenu ? 11 : 12,
+                                  }}
+                                >
+                                  <LocalizedText
+                                    text={sidebarCopy.account.theme}
+                                  />
+                                </span>
+                                <span
+                                  className="type-caption normal-case"
+                                  style={{
+                                    color: palette.muted,
+                                    letterSpacing: 0,
+                                    fontSize: useCompactAccountMenu ? 10 : 11,
+                                  }}
+                                >
+                                  <LocalizedText
+                                    text={
+                                      theme === "dark"
+                                        ? sidebarCopy.account.darkMode
+                                        : sidebarCopy.account.lightMode
+                                    }
+                                  />
+                                </span>
+                              </div>
+                              <div
+                                className="grid"
+                                style={{
+                                  borderRadius: borderRadius.lg,
+                                  gridTemplateColumns:
+                                    "repeat(2, minmax(0, 1fr))",
+                                  gap: useCompactAccountMenu ? 6 : 8,
+                                  padding: useCompactAccountMenu ? 3 : 4,
+                                  background:
+                                    "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                                  border: `1px solid ${palette.border}`,
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setTheme("light")}
+                                  style={preferenceChipStyle(theme === "light")}
+                                >
+                                  <span
+                                    style={preferenceIconStyle(
+                                      theme === "light",
+                                    )}
+                                  >
+                                    <SunMedium size={13} />
+                                  </span>
+                                  <span
+                                    className="justify-self-center text-center"
+                                    style={{
+                                      color:
+                                        theme === "light"
+                                          ? palette.accent
+                                          : palette.text,
+                                    }}
+                                  >
+                                    <LocalizedText
+                                      text={sidebarCopy.account.light}
+                                    />
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setTheme("dark")}
+                                  style={preferenceChipStyle(theme === "dark")}
+                                >
+                                  <span
+                                    style={preferenceIconStyle(
+                                      theme === "dark",
+                                    )}
+                                  >
+                                    <MoonStar size={13} />
+                                  </span>
+                                  <span
+                                    className="justify-self-center text-center"
+                                    style={{
+                                      color:
+                                        theme === "dark"
+                                          ? palette.accent
+                                          : palette.text,
+                                    }}
+                                  >
+                                    <LocalizedText
+                                      text={sidebarCopy.account.dark}
+                                    />
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                              <div className="flex items-center justify-between gap-3">
+                                <span
+                                  className="type-body-sm weight-semibold"
+                                  style={{
+                                    color: palette.mutedStrong,
+                                    letterSpacing: "0.01em",
+                                    fontSize: useCompactAccountMenu ? 11 : 12,
+                                  }}
+                                >
+                                  <LocalizedText
+                                    text={sidebarCopy.account.language}
+                                  />
+                                </span>
+                                <span
+                                  className="type-caption normal-case"
+                                  style={{
+                                    color: palette.muted,
+                                    letterSpacing: 0,
+                                    fontSize: useCompactAccountMenu ? 10 : 11,
+                                  }}
+                                >
+                                  <LocalizedText
+                                    text={
+                                      locale === "EN"
+                                        ? sidebarCopy.account.english
+                                        : sidebarCopy.account.khmer
+                                    }
+                                  />
+                                </span>
+                              </div>
+                              <div
+                                className="grid"
+                                style={{
+                                  borderRadius: borderRadius.lg,
+                                  gridTemplateColumns:
+                                    "repeat(2, minmax(0, 1fr))",
+                                  gap: useCompactAccountMenu ? 6 : 8,
+                                  padding: useCompactAccountMenu ? 3 : 4,
+                                  background:
+                                    "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                                  border: `1px solid ${palette.border}`,
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setLocale("EN")}
+                                  style={preferenceChipStyle(locale === "EN")}
+                                >
+                                  <span
+                                    style={preferenceIconStyle(locale === "EN")}
+                                  >
+                                    <Languages size={13} />
+                                  </span>
+                                  <span
+                                    className="justify-self-center text-center"
+                                    style={{
+                                      color:
+                                        locale === "EN"
+                                          ? palette.accent
+                                          : palette.text,
+                                    }}
+                                  >
+                                    <LocalizedText
+                                      text={sidebarCopy.account.english}
+                                    />
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setLocale("KH")}
+                                  style={preferenceChipStyle(locale === "KH")}
+                                >
+                                  <span
+                                    style={preferenceIconStyle(locale === "KH")}
+                                  >
+                                    <Languages size={13} />
+                                  </span>
+                                  <span
+                                    className="justify-self-center text-center"
+                                    style={{
+                                      color:
+                                        locale === "KH"
+                                          ? palette.accent
+                                          : palette.text,
+                                    }}
+                                  >
+                                    <LocalizedText
+                                      text={sidebarCopy.account.khmer}
+                                    />
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          className="w-full inline-flex items-center type-body-strong justify-between"
+                          type="button"
+                          onClick={handleSignOut}
+                          disabled={isSigningOut}
+                          onMouseEnter={() => setSignOutHover(true)}
+                          onMouseLeave={() => setSignOutHover(false)}
+                          style={{
+                            minHeight: useCompactAccountMenu ? 44 : 50,
+                            borderRadius: borderRadius.lg,
+                            padding: useCompactAccountMenu
+                              ? "0 10px"
+                              : "0 12px",
+                            gap: useCompactAccountMenu ? 10 : 12,
+                            border: `1px solid ${
+                              signOutHover
+                                ? "color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)"
+                                : palette.borderSoft
+                            }`,
+                            background: signOutHover
+                              ? `linear-gradient(180deg, ${palette.panel} 0%, ${palette.panelSoft} 100%)`
+                              : palette.panel,
+                            color: palette.text,
+                            cursor: isSigningOut ? "wait" : "pointer",
+                            boxShadow: signOutHover
+                              ? `0 5px 12px ${palette.shadow}`
+                              : "none",
+                            fontSize: useCompactAccountMenu ? 13 : 14,
+                            transition:
+                              "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
+                            transform: signOutHover
+                              ? "translateY(-1px)"
+                              : "translateY(0)",
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <span
+                              style={{
+                                ...preferenceIconStyle(signOutHover),
+                                flexShrink: 0,
+                                color: signOutHover
+                                  ? palette.accent
+                                  : palette.mutedStrong,
+                              }}
+                            >
+                              <LogOut size={14} />
+                            </span>
+                            <span>
+                              <LocalizedText
+                                text={
+                                  isSigningOut
+                                    ? sidebarCopy.account.signingOut
+                                    : sidebarCopy.account.signOut
+                                }
+                              />
+                            </span>
+                          </span>
+                          <LogOut size={14} color={palette.muted} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  </div>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
         </aside>
       ) : null}
 
-      <div className="min-w-0 min-h-0 w-full max-w-full grid box-border overflow-hidden"
+      <div
+        className="min-w-0 min-h-0 w-full max-w-full grid box-border overflow-hidden"
         style={{
           gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
           gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
@@ -1438,7 +1640,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         }}
       >
         {!isProjectCreationFlow ? (
-          <header className="flex items-center justify-between"
+          <header
+            className="flex items-center justify-between"
             style={{
               padding: `${contentShellSpacing.top}px ${contentShellSpacing.right}px ${
                 isMobile ? 16 : 18
@@ -1448,25 +1651,36 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               boxShadow: "none",
             }}
           >
-            <h1 className="type-title m-0"
+            <h1
+              className="type-title m-0"
               style={{
                 color: palette.text,
-                fontSize: isMobile ? 24 : 28,
-                lineHeight: 1.1,
+                ...getResponsiveTitleTypography(isMobile ? 640 : 1280, {
+                  fontSize: {
+                    mobile: 24,
+                    desktop: 28,
+                  },
+                  lineHeight: {
+                    default: 1.1,
+                  },
+                  letterSpacing: "-0.03em",
+                }),
               }}
             >
-              {pageMeta.title}
+              <LocalizedText text={pageMeta.title} />
             </h1>
           </header>
         ) : null}
 
-        <main className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text"
+        <main
+          className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text"
           style={{
             WebkitUserSelect: "text",
             background: "transparent",
           }}
         >
-          <div className="min-w-0 min-h-full box-border"
+          <div
+            className="min-w-0 min-h-full box-border"
             style={{
               padding: `${
                 isProjectCreationFlow ? contentShellSpacing.top : 0

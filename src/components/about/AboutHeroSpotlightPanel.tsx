@@ -217,7 +217,7 @@ export function AboutHeroSpotlightPanel({
           gap: isMobile ? 14 : isTablet ? 18 : 24,
         }}
       >
-        <div className="relative aspect-[0.76_/_1] overflow-hidden"
+        <div className="relative aspect-[0.76/1] overflow-hidden"
           style={{
             width: isMobile ? "min(100%, 148px)" : spotlightImageWidth,
             background: withThemeOpacity("surface", 0.72),

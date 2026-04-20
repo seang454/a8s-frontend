@@ -51,11 +51,17 @@
   --type-track-display: -4.8px;
   --type-weight-display: var(--font-weight-black);
   --type-size-title: clamp(30px, 3vw, 36px);
-  --type-line-title: 1.15;
+  --type-line-title: 1.22;
   --type-weight-title: var(--font-weight-extrabold);
+  --type-size-subtitle: clamp(15px, 1.6vw, 17px);
+  --type-line-subtitle: 1.92;
+  --type-weight-subtitle: var(--font-weight-regular);
   --type-size-card-title: 18px;
   --type-line-card-title: 1.25;
   --type-weight-card-title: var(--font-weight-extrabold);
+  --type-size-card-description: 16px;
+  --type-line-card-description: 1.65;
+  --type-weight-card-description: var(--font-weight-regular);
   --type-size-body-lg: 17px;
   --type-line-body-lg: 1.5;
   --type-weight-body-lg: var(--font-weight-medium);
@@ -157,33 +163,11 @@ body,
 html[lang="km"],
 :lang(km) {
   --font-body: var(--font-body-khmer);
-  --font-weight-regular: 400;
-  --font-weight-medium: 400;
-  --font-weight-semibold: 700;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 900;
-  --font-weight-black: 900;
-  --type-line-display: 1.04;
-  --type-line-title: 1.24;
-  --type-line-card-title: 1.34;
-  --type-track-display: 0px;
-  --type-track-eyebrow: 0.04em;
-  --type-transform-eyebrow: none;
 }
 
 html[lang="en"],
 :lang(en) {
   --font-body: var(--font-body-latin);
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
-  --font-weight-black: 900;
-  --type-line-display: 0.9;
-  --type-track-display: -4.8px;
-  --type-track-eyebrow: 0.18em;
-  --type-transform-eyebrow: uppercase;
 }
 
 body {
@@ -315,11 +299,25 @@ body {
     font-weight: var(--type-weight-title);
   }
 
+  .type-subtitle {
+    font-family: var(--font-body), Arial, Helvetica, sans-serif;
+    font-size: var(--type-size-subtitle);
+    line-height: var(--type-line-subtitle);
+    font-weight: var(--type-weight-subtitle);
+  }
+
   .type-card-title {
     font-family: var(--font-body), Arial, Helvetica, sans-serif;
     font-size: var(--type-size-card-title);
     line-height: var(--type-line-card-title);
     font-weight: var(--type-weight-card-title);
+  }
+
+  .type-card-description {
+    font-family: var(--font-body), Arial, Helvetica, sans-serif;
+    font-size: var(--type-size-card-description);
+    line-height: var(--type-line-card-description);
+    font-weight: var(--type-weight-card-description);
   }
 
   .type-body-lg {
@@ -371,6 +369,15 @@ body {
     font-size: var(--type-size-button);
     line-height: var(--type-line-button);
     font-weight: var(--type-weight-button);
+  }
+
+  .feature-hero-title-line {
+    display: block;
+    line-height: inherit;
+  }
+
+  .feature-hero-title-line + .feature-hero-title-line {
+    margin-top: 0;
   }
 }
 

@@ -5,8 +5,10 @@ import { LocalizedText } from "@/components/LocalizedText";
 import { featureCardLayout } from "@/data/home/homeVisualData";
 import { useInView } from "../../hooks/useInView";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
+import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { renderHomeIcon } from "./homeIcons";
 import { createGlassBorder, createGlassShadow, createGlassSurface, mixWithTransparent, themeColors, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import { getSectionTitleTypography } from "@/styles/typography";
 
 function FeatureWaveBackground() {
   return (
@@ -45,6 +47,7 @@ function Features() {
   const inView = useInView(sectionRef);
   const [hovered, setHovered] = useState<number | null>(null);
   const { features, messages } = useHomeI18n();
+  const viewportWidth = useViewportWidth();
 
   return (
     <section
@@ -65,6 +68,7 @@ function Features() {
         </p>
         <h2 className="text-content type-title m-0"
           style={{
+            ...getSectionTitleTypography(viewportWidth),
             opacity: inView ? 1 : 0,
             transform: inView ? "translateY(0)" : "translateY(20px)",
             transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
@@ -163,7 +167,7 @@ function Features() {
                       >
                         <LocalizedText text={title} />
                       </h3>
-                      <p className="text-muted type-caption m-0 max-w-105"
+                      <p className="text-muted type-card-description m-0 max-w-105"
                       >
                         <LocalizedText text={desc} />
                       </p>

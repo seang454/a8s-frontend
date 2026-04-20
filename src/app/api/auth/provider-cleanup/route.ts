@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { type SupportedGitProvider } from "@/lib/git-provider-sync";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 const providers: SupportedGitProvider[] = ["github", "gitlab"];
 
@@ -10,6 +11,11 @@ type CleanupResult = {
 };
 
 export async function POST(request: Request) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
   const auth = getAuth();
   const session = await auth.api.getSession({
     headers: request.headers,

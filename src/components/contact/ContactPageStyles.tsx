@@ -189,6 +189,7 @@ export function ContactPageStyles() {
 
       .contact-hero-title-accent {
         width: fit-content;
+        margin-inline: auto;
         background-clip: text !important;
         -webkit-background-clip: text !important;
         color: transparent !important;

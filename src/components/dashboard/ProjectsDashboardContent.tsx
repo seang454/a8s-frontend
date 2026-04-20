@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DeploymentProject } from "@/data/deployments/deployment-types";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectRowCard } from "@/components/dashboard/ProjectRowCard";
+import { borderRadius } from "@/styles/border";
 
 export function ProjectsDashboardContent({
   projects,
@@ -14,12 +15,11 @@ export function ProjectsDashboardContent({
   );
 
   return (
-    <section className="grid gap-5 w-full"
-    >
-      <div className="flex items-center justify-between gap-4 flex-wrap"
-      >
+    <section className="grid gap-5 w-full">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="grid gap-2">
-          <h2 className="type-body-strong m-0"
+          <h2
+            className="type-body-strong m-0"
             style={{
               color: "var(--dashboard-text)",
               fontSize: 22,
@@ -27,27 +27,36 @@ export function ProjectsDashboardContent({
           >
             Project workspace
           </h2>
-          <p className="type-body-sm m-0"
+          <p
+            className="type-body-sm m-0"
             style={{
               color: "var(--dashboard-muted)",
             }}
           >
-            Open active projects here, then import repositories from the create-project flow when you start a new deployment.
+            Open active projects here, then import repositories from the
+            create-project flow when you start a new deployment.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap justify-end"
-        >
-          <DashboardMetricChip label="projects" value={String(projects.length)} />
-          <DashboardMetricChip label="deployments" value={String(deploymentCount)} />
-          <Link className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
+        <div className="flex items-center gap-2.5 flex-wrap justify-end">
+          <DashboardMetricChip
+            label="projects"
+            value={String(projects.length)}
+          />
+          <DashboardMetricChip
+            label="deployments"
+            value={String(deploymentCount)}
+          />
+          <Link
+            className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
             style={{
               padding: "0 18px",
-              borderRadius: 18,
+              borderRadius: borderRadius.lg,
               border: "none",
               color: "#ffffff",
-              backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+              backgroundImage:
+                "linear-gradient(135deg, var(--primary), var(--secondary))",
               boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
               fontSize: 14,
             }}
@@ -57,12 +66,11 @@ export function ProjectsDashboardContent({
         </div>
       </div>
 
-      <section className="grid gap-3.5"
-      >
-        <div className="flex items-center justify-between gap-3 flex-wrap"
-        >
+      <section className="grid gap-3.5">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="grid gap-1.25">
-            <h3 className="type-body-strong m-0"
+            <h3
+              className="type-body-strong m-0"
               style={{
                 color: "var(--dashboard-text)",
                 fontSize: 17,
@@ -70,7 +78,8 @@ export function ProjectsDashboardContent({
             >
               All projects
             </h3>
-            <span className="type-body-sm"
+            <span
+              className="type-body-sm"
               style={{
                 color: "var(--dashboard-muted)",
               }}
@@ -79,7 +88,8 @@ export function ProjectsDashboardContent({
             </span>
           </div>
 
-          <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+          <span
+            className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
             style={{
               padding: "0 12px",
               border: "1px solid var(--dashboard-border)",
