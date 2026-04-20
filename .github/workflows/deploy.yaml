@@ -7,7 +7,7 @@ on:
 
 env:
   APP_TITLE: Frontend
-  DOMAIN: a8s.cambostack.app
+  DOMAIN: autonomous-istad.com
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 permissions:
