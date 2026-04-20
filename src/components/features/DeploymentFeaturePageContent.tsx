@@ -588,7 +588,7 @@ export function DeploymentFeaturePageContent() {
               </div>
 
               <div
-                className="deployment-preview-image-frame relative aspect-[1440_/_967] overflow-hidden"
+                className="deployment-preview-image-frame relative aspect-1440/967 overflow-hidden"
                 style={{
                   minHeight: isPhone ? 228 : undefined,
                   borderRadius: getFeatureCardRadius(viewportWidth),

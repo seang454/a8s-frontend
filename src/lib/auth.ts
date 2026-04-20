@@ -474,7 +474,49 @@ export async function resolveFreshOAuthAccessToken(
   );
   const fallbackTokenStillValid =
     Boolean(fallbackAccessToken)
+    && (providerId !== "keycloak" || !isJwtExpired(fallbackAccessToken))
     && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+
+  if (
+    providerId === "keycloak"
+    && fallbackAccount?.refreshToken
+    && !fallbackTokenStillValid
+  ) {
+    const refreshResponse = await auth.api.refreshToken({
+      body: fallbackAccount.accountId
+        ? {
+          providerId,
+          accountId: fallbackAccount.accountId,
+          userId: resolvedUserId ?? undefined,
+        }
+        : resolvedUserId
+          ? {
+            providerId,
+            userId: resolvedUserId,
+          }
+          : {
+            providerId,
+          },
+      headers,
+      asResponse: true,
+    });
+    const refreshPayload = await parseGitProviderPayload(refreshResponse);
+    const refreshedAccessToken =
+      refreshPayload
+      && typeof refreshPayload === "object"
+      && "accessToken" in refreshPayload
+      && typeof refreshPayload.accessToken === "string"
+        ? refreshPayload.accessToken.trim()
+        : "";
+
+    if (refreshedAccessToken) {
+      return {
+        accessToken: refreshedAccessToken,
+        payload: refreshPayload as BetterAuthTokenResponse | string | null,
+        status: refreshResponse.status,
+      };
+    }
+  }
 
   if (
     providerId === "keycloak"

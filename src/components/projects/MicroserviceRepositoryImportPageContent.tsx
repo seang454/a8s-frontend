@@ -50,6 +50,7 @@ import type {
 
 const inputClassName =
   "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+const scanKeycloakRetryStorageKey = "a8s-project-canvas-import-keycloak-retry";
 
 type ScanErrorCode =
   | "AUTH_SESSION_REQUIRED"
@@ -62,6 +63,27 @@ class ProjectCanvasScanError extends Error {
     super(message);
     this.code = code;
   }
+}
+
+function beginOneTimeKeycloakRetry(storageKey: string) {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  if (window.sessionStorage.getItem(storageKey) === "1") {
+    return false;
+  }
+
+  window.sessionStorage.setItem(storageKey, "1");
+  return true;
+}
+
+function clearOneTimeKeycloakRetry(storageKey: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(storageKey);
 }
 
 function Field({
@@ -121,20 +143,20 @@ function toSelectedRepository(
 }
 
 function dedupeServices(services: CanvasImportedService[]) {
-  const keys = new Set<string>();
-  const deduped: CanvasImportedService[] = [];
+  const latestByKey = new Map<string, CanvasImportedService>();
+  const keyOrder: string[] = [];
 
   for (const service of services) {
     const key = `${service.repoFullName}::${service.path}::${service.name}`;
-    if (keys.has(key)) {
-      continue;
+    if (!latestByKey.has(key)) {
+      keyOrder.push(key);
     }
-
-    keys.add(key);
-    deduped.push(service);
+    latestByKey.set(key, service);
   }
 
-  return deduped;
+  return keyOrder
+    .map((key) => latestByKey.get(key))
+    .filter((service): service is CanvasImportedService => Boolean(service));
 }
 
 function normalizeProjectName(
@@ -227,6 +249,7 @@ export function MicroserviceRepositoryImportPageContent() {
     "idle" | "loading" | "ready" | "error"
   >(canvasState.services.length > 0 ? "ready" : "idle");
   const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const [scanErrorCode, setScanErrorCode] = useState<ScanErrorCode | null>(null);
   const [previewServices, setPreviewServices] = useState<CanvasImportedService[]>(
     canvasState.services,
   );
@@ -332,12 +355,16 @@ export function MicroserviceRepositoryImportPageContent() {
   const handleScan = async () => {
     if (resolvedSelectedRepositories.length === 0) {
       setScanStatus("error");
+      setScanErrorCode(null);
+      clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       setScanMessage("Choose repositories first before scanning.");
       return;
     }
 
     if (!resolvedUserId) {
       setScanStatus("error");
+      setScanErrorCode(null);
+      clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       setScanMessage(
         "A signed-in user is required before scanning and continuing to deployment.",
       );
@@ -380,6 +407,7 @@ export function MicroserviceRepositoryImportPageContent() {
 
     setScanStatus("loading");
     setScanMessage(null);
+    setScanErrorCode(null);
     setScanProgress({
       current: 0,
       repository: "",
@@ -431,6 +459,8 @@ export function MicroserviceRepositoryImportPageContent() {
       setPreviewServices(combinedServices);
       setScanStatus("ready");
       setScanProgress(null);
+      setScanErrorCode(null);
+      clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       setScanMessage(
         resolvedImportMode === "mono-repo"
           ? combinedServices.length > 0
@@ -471,17 +501,30 @@ export function MicroserviceRepositoryImportPageContent() {
         (error.code === "AUTH_SESSION_REQUIRED" ||
           error.code === "KEYCLOAK_TOKEN_REQUIRED")
       ) {
+        if (beginOneTimeKeycloakRetry(scanKeycloakRetryStorageKey)) {
+          setScanStatus("loading");
+          setScanProgress(null);
+          setScanErrorCode(null);
+          setScanMessage("Refreshing your secure Keycloak session...");
+          await signInWithKeycloak("/project/new/import");
+          return;
+        }
+
         setScanStatus("error");
         setScanProgress(null);
+        setScanErrorCode(error.code);
         setScanMessage(
-          "Refreshing your secure backend session. You’ll come back here right after Keycloak finishes signing you in.",
+          error.code === "AUTH_SESSION_REQUIRED"
+            ? "Your authenticated session is no longer active. Sign in again to continue scanning."
+            : "A fresh Keycloak session is required before scanning this repository.",
         );
-        await signInWithKeycloak("/project/new/import");
         return;
       }
 
       setScanStatus("error");
       setScanProgress(null);
+      setScanErrorCode(null);
+      clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       setScanMessage(
         error instanceof ProjectCanvasScanError || error instanceof Error
           ? error.message
@@ -741,13 +784,27 @@ export function MicroserviceRepositoryImportPageContent() {
 
           {scanMessage ? (
             <div
-              className={`rounded-2xl border px-4 py-3 text-[14px] leading-6 ${
+              className={`grid gap-3 rounded-2xl border px-4 py-3 text-[14px] leading-6 ${
                 scanStatus === "error"
                   ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                   : "border-[color-mix(in_srgb,#8bdd8b_28%,var(--dashboard-border)_72%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_60%,var(--dashboard-panel)_40%)] text-(--dashboard-muted-strong)"
               }`}
             >
-              {scanMessage}
+              <span>{scanMessage}</span>
+              {scanStatus === "error" && scanErrorCode ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => signInWithKeycloak("/project/new/import")}
+                    className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-current/20 bg-white/70 px-4 text-[13px] font-bold text-current"
+                  >
+                    Refresh Keycloak Session
+                  </button>
+                  <span className="text-[12px] leading-5 text-current/80">
+                    We&apos;ll bring you back here after sign-in.
+                  </span>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -859,15 +916,25 @@ export function MicroserviceRepositoryImportPageContent() {
                 <div className="grid min-h-104 place-items-center rounded-3xl border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
                   <div className="grid max-w-md gap-4">
                     <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
-                      <FolderSearch2 size={28} />
+                      {scanStatus === "loading" ? (
+                        <LoaderCircle size={28} className="animate-spin" />
+                      ) : (
+                        <FolderSearch2 size={28} />
+                      )}
                     </span>
                     <span className="text-[24px] font-bold text-(--dashboard-text)">
-                      No components detected yet
+                      {scanStatus === "loading"
+                        ? "Scanning repositories..."
+                        : "No components detected yet"}
                     </span>
                     <span className="text-[15px] leading-7 text-(--dashboard-muted)">
-                      {resolvedImportMode === "mono-repo"
-                        ? "Run the repository scan and this stage will fill with detected microservices from the selected repo."
-                        : "Run the repository batch scan and this stage will fill with the combined services from the selected repositories."}
+                      {scanStatus === "loading"
+                        ? resolvedImportMode === "mono-repo"
+                          ? "We’re scanning the selected repository now. Detected services will appear here as soon as the backend responds."
+                          : "We’re scanning the selected repositories now. The combined service result will appear here as each scan completes."
+                        : resolvedImportMode === "mono-repo"
+                          ? "Run the repository scan and this stage will fill with detected microservices from the selected repo."
+                          : "Run the repository batch scan and this stage will fill with the combined services from the selected repositories."}
                     </span>
                   </div>
                 </div>
@@ -876,27 +943,27 @@ export function MicroserviceRepositoryImportPageContent() {
                   {previewServices.map((service, index) => (
                     <div
                       key={`${service.repoFullName}:${service.path}:${service.name}`}
-                      className="grid gap-3 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] p-5"
+                      className="grid min-w-0 gap-3 overflow-hidden rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] p-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="grid h-10 w-10 place-items-center rounded-full bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
                             {index + 1}
                           </span>
-                          <div className="grid gap-1">
-                            <span className="text-[18px] font-bold text-(--dashboard-text)">
+                          <div className="grid min-w-0 gap-1">
+                            <span className="truncate text-[18px] font-bold text-(--dashboard-text)">
                               {service.name}
                             </span>
-                            <span className="text-[12px] text-(--dashboard-muted)">
-                              {service.path} {service.manifest}
+                            <span className="truncate text-[12px] text-(--dashboard-muted)">
+                              {service.path} · {service.manifest}
                             </span>
-                            <span className="text-[12px] text-(--dashboard-muted)">
+                            <span className="truncate text-[12px] text-(--dashboard-muted)">
                               {service.repoFullName}
                             </span>
                           </div>
                         </div>
 
-                        <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+                        <span className="inline-flex min-h-7 shrink-0 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
                           :{service.appPort}
                         </span>
                       </div>

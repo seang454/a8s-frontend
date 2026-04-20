@@ -87,7 +87,7 @@ type EnvTemplate = {
 };
 
 function createSummary(service: Pick<ServiceCanvasNodeData, "framework" | "path" | "serviceType">) {
-  return `${service.serviceType} service from ${service.path} using ${service.framework}.`;
+  return `${service.serviceType} · ${service.framework}`;
 }
 
 function createNodePosition(index: number) {
@@ -106,20 +106,20 @@ function createEmptyEnvVar(): CanvasEnvVar {
 }
 
 function dedupeImportedServices(services: CanvasImportedService[]) {
-  const seenKeys = new Set<string>();
-  const dedupedServices: CanvasImportedService[] = [];
+  const latestByKey = new Map<string, CanvasImportedService>();
+  const keyOrder: string[] = [];
 
   for (const service of services) {
     const key = getImportedServiceKey(service);
-    if (seenKeys.has(key)) {
-      continue;
+    if (!latestByKey.has(key)) {
+      keyOrder.push(key);
     }
-
-    seenKeys.add(key);
-    dedupedServices.push(service);
+    latestByKey.set(key, service);
   }
 
-  return dedupedServices;
+  return keyOrder
+    .map((key) => latestByKey.get(key))
+    .filter((service): service is CanvasImportedService => Boolean(service));
 }
 
 function dedupeSelectedRepositories(repositories: CanvasSelectedRepository[]) {
@@ -231,6 +231,7 @@ export function MicroserviceCanvasPageContent() {
   const scannedAt = useAppSelector(selectProjectCanvasScannedAt);
   const canvasViewportRef = useRef<HTMLDivElement | null>(null);
   const hasInitializedCanvasRef = useRef(false);
+  const previousIsDesktopRef = useRef<boolean | null>(null);
   const deployToastIdRef = useRef<string | number | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [persistedCanvasDraft, setPersistedCanvasDraft] = useState(emptyProjectCanvasDraftStorage);
@@ -238,7 +239,8 @@ export function MicroserviceCanvasPageContent() {
   const [serviceSearch, setServiceSearch] = useState("");
   const [showDesktopPalette, setShowDesktopPalette] = useState(true);
   const [showMobilePalette, setShowMobilePalette] = useState(false);
-  const [showMiniMap, setShowMiniMap] = useState(true);
+  const [showDesktopMiniMap, setShowDesktopMiniMap] = useState(true);
+  const [showMobileMiniMap, setShowMobileMiniMap] = useState(false);
   const [isAddServicesOpen, setIsAddServicesOpen] = useState(false);
   const [isCanvasDropActive, setIsCanvasDropActive] = useState(false);
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -252,6 +254,21 @@ export function MicroserviceCanvasPageContent() {
   const [snapToGrid, setSnapToGrid] = useState(true);
   const deferredServiceSearch = useDeferredValue(serviceSearch);
   const isDesktop = viewportWidth >= 1280;
+
+  useEffect(() => {
+    const previousIsDesktop = previousIsDesktopRef.current;
+    previousIsDesktopRef.current = isDesktop;
+
+    if (!(previousIsDesktop === true && !isDesktop)) {
+      return;
+    }
+
+    const closeMiniMapTimeout = window.setTimeout(() => {
+      setShowMobileMiniMap(false);
+    }, 0);
+
+    return () => window.clearTimeout(closeMiniMapTimeout);
+  }, [isDesktop]);
 
   useEffect(() => {
     if (hasInitializedCanvasRef.current) {
@@ -314,6 +331,7 @@ export function MicroserviceCanvasPageContent() {
 
   const hasSelection = Boolean(selectedNode || selectedEdge);
   const showPalette = isDesktop ? showDesktopPalette : showMobilePalette;
+  const showMiniMap = isDesktop ? showDesktopMiniMap : showMobileMiniMap;
   const canDeploy =
     (storedProjectName.trim().length > 0 || persistedCanvasDraft.projectName.trim().length > 0)
     && resolvedUserId.trim().length > 0
@@ -689,6 +707,15 @@ export function MicroserviceCanvasPageContent() {
     clearSelection();
   };
 
+  const handleMiniMapToggle = () => {
+    if (isDesktop) {
+      setShowDesktopMiniMap((current) => !current);
+      return;
+    }
+
+    setShowMobileMiniMap((current) => !current);
+  };
+
   const handleDeploy = async () => {
     const trimmedProjectName = (storedProjectName || persistedCanvasDraft.projectName).trim();
     const resolvedBranch = (storedBranch || persistedCanvasDraft.branch || "main").trim();
@@ -922,7 +949,7 @@ export function MicroserviceCanvasPageContent() {
   }
 
   return (
-    <section className="grid w-full gap-6">
+    <section className="grid h-[calc(100dvh-5.5rem)] min-h-[40rem] w-full min-w-0 max-w-full grid-rows-[auto_minmax(0,1fr)] gap-6 overflow-hidden">
       <CanvasWorkspaceHeader
         onAddServices={() => setIsAddServicesOpen(true)}
         canDeploy={canDeploy}
@@ -932,16 +959,16 @@ export function MicroserviceCanvasPageContent() {
       />
 
       <div
-        className={`grid gap-4 ${
+        className={`grid min-h-0 min-w-0 max-w-full gap-4 overflow-hidden ${
           isDesktop && showDesktopPalette
-            ? "xl:grid-cols-[300px_minmax(0,1fr)]"
+            ? "xl:grid-cols-[18.75rem_minmax(0,1fr)]"
             : "xl:grid-cols-[minmax(0,1fr)]"
         }`}
       >
         {isDesktop && showDesktopPalette ? (
-          <div className="hidden xl:block">
+          <div className="hidden h-full min-h-0 w-[18.75rem] min-w-[18.75rem] max-w-[18.75rem] overflow-hidden xl:block">
             <CanvasPalette
-              className="sticky top-6 max-h-[calc(100vh-11rem)]"
+              className="h-full w-full min-w-0 max-w-full"
               collapsed={false}
               nodes={nodes}
               onAddAll={handleAddAllServices}
@@ -955,7 +982,7 @@ export function MicroserviceCanvasPageContent() {
           </div>
         ) : null}
 
-        <div className="relative min-h-[calc(100vh-260px)] overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--dashboard-accent-soft)_24%,transparent)_0%,transparent_36%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_92%,white_8%)_100%)] shadow-[0_24px_48px_var(--dashboard-shadow)]">
+        <div className="relative h-full min-h-0 min-w-0 max-w-full overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--dashboard-accent-soft)_24%,transparent)_0%,transparent_36%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_92%,white_8%)_100%)] shadow-[0_24px_48px_var(--dashboard-shadow)]">
           <CanvasToolbar
             canDeleteSelected={Boolean(selectedNode || selectedEdge)}
             className=""
@@ -964,7 +991,7 @@ export function MicroserviceCanvasPageContent() {
             onClearLinks={handleClearLinks}
             onDeleteSelected={handleDeleteSelected}
             onFit={() => reactFlowInstance?.fitView({ duration: 320, padding: 0.18 })}
-            onMiniMapToggle={() => setShowMiniMap((current) => !current)}
+            onMiniMapToggle={handleMiniMapToggle}
             onSnapToggle={() => setSnapToGrid((current) => !current)}
             onTogglePalette={() => {
               if (isDesktop) {
@@ -1020,7 +1047,7 @@ export function MicroserviceCanvasPageContent() {
 
           <div
             ref={canvasViewportRef}
-            className="h-full min-h-[calc(100vh-260px)] w-full"
+            className="h-full min-h-0 w-full"
             onDrop={handleCanvasDrop}
             onDragEnter={handleCanvasDragEnter}
             onDragLeave={handleCanvasDragLeave}

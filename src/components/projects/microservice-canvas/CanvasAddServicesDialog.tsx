@@ -45,6 +45,28 @@ const inputClassName =
   "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
 
 const dialogImportMode = "mono-repo";
+const addServicesKeycloakRetryStorageKey = "a8s-project-canvas-add-services-keycloak-retry";
+
+function beginOneTimeKeycloakRetry(storageKey: string) {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  if (window.sessionStorage.getItem(storageKey) === "1") {
+    return false;
+  }
+
+  window.sessionStorage.setItem(storageKey, "1");
+  return true;
+}
+
+function clearOneTimeKeycloakRetry(storageKey: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.sessionStorage.removeItem(storageKey);
+}
 
 function Field({
   children,
@@ -88,6 +110,7 @@ export function CanvasAddServicesDialog({
   const [githubToken, setGithubToken] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<ImportRouteErrorCode | null>(null);
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue);
 
@@ -308,12 +331,15 @@ export function CanvasAddServicesDialog({
   const handleImport = async () => {
     if (!selectedRepository?.htmlUrl.trim()) {
       setStatus("error");
+      setErrorCode(null);
+      clearOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey);
       setMessage("Select a repository before importing more services.");
       return;
     }
 
     setStatus("loading");
     setMessage(null);
+    setErrorCode(null);
 
     try {
       const response = await fetch("/api/project-canvas/import", {
@@ -339,15 +365,27 @@ export function CanvasAddServicesDialog({
           (payload.code === "AUTH_SESSION_REQUIRED" ||
             payload.code === "KEYCLOAK_TOKEN_REQUIRED")
         ) {
+          if (beginOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey)) {
+            setStatus("loading");
+            setErrorCode(null);
+            setMessage("Refreshing your secure Keycloak session...");
+            await signInWithKeycloak("/project/new/canvas");
+            return;
+          }
+
           setStatus("error");
+          setErrorCode(payload.code);
           setMessage(
-            "Refreshing your secure backend session. You’ll return here after Keycloak signs you in again.",
+            payload.code === "AUTH_SESSION_REQUIRED"
+              ? "Your authenticated session is no longer active. Sign in again to continue importing services."
+              : "A fresh Keycloak session is required before importing services from this repository.",
           );
-          await signInWithKeycloak("/project/new/canvas");
           return;
         }
 
         setStatus("error");
+        setErrorCode(null);
+        clearOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey);
         setMessage(
           payload && "message" in payload && typeof payload.message === "string"
             ? payload.message
@@ -362,9 +400,13 @@ export function CanvasAddServicesDialog({
       setGithubToken("");
       setStatus("idle");
       setMessage(null);
+      setErrorCode(null);
+      clearOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey);
       onClose();
     } catch {
       setStatus("error");
+      setErrorCode(null);
+      clearOneTimeKeycloakRetry(addServicesKeycloakRetryStorageKey);
       setMessage("The additional repository scan could not reach the backend.");
     }
   };
@@ -469,14 +511,28 @@ export function CanvasAddServicesDialog({
 
         {message ? (
           <div
-            className={`rounded-4.5 border px-4 py-3 text-[14px] leading-6 ${
+            className={`grid gap-3 rounded-4.5 border px-4 py-3 text-[14px] leading-6 ${
               status === "error"
                 ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"
             }`}
             style={{ margin: "0 1.5rem 1rem" }}
           >
-            {message}
+            <span>{message}</span>
+            {status === "error" && errorCode ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => signInWithKeycloak("/project/new/canvas")}
+                  className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-current/20 bg-white/70 px-4 text-[13px] font-bold text-current"
+                >
+                  Refresh Keycloak Session
+                </button>
+                <span className="text-[12px] leading-5 text-current/80">
+                  We&apos;ll bring you back to the canvas after sign-in.
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

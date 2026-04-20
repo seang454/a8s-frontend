@@ -1,7 +1,10 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import {
+  getAuth,
+  resolveFreshKeycloakBearerToken,
+} from "@/lib/auth";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasDeployPayload } from "@/types/project-canvas";
 
@@ -138,12 +141,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+  const keycloakBearerToken = await resolveFreshKeycloakBearerToken(
     requestHeaders,
-    "keycloak",
     session.user.id,
   );
-  if (!keycloakTokenResult.accessToken) {
+  if (!keycloakBearerToken) {
     return NextResponse.json(
       {
         message: "A Keycloak access token is required before deploying.",
@@ -153,7 +155,7 @@ export async function POST(request: Request) {
   }
 
   const backendUserId = await resolveBackendUserId(
-    keycloakTokenResult.accessToken,
+    keycloakBearerToken,
   );
   if (!backendUserId) {
     return NextResponse.json(
@@ -176,7 +178,7 @@ export async function POST(request: Request) {
         method: "POST",
         headers: {
           Accept: "application/json",
-          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
+          Authorization: `Bearer ${keycloakBearerToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(normalizedPayload),
