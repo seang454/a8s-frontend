@@ -223,6 +223,31 @@ jobs:
                 "https://${DOMAIN_NAME}/health" >/dev/null
             }
 
+            request_certificate() {
+              set +e
+              sudo certbot certonly \
+                --nginx \
+                --cert-name "${DOMAIN_NAME}" \
+                -d "${DOMAIN_NAME}" \
+                --non-interactive \
+                --agree-tos \
+                -m admin@cambostack.app \
+                --force-renewal
+              local certbot_status=$?
+              set -e
+
+              if [ "${certbot_status}" -ne 0 ]; then
+                echo "=== Certbot failed for ${DOMAIN_NAME} ===" >&2
+                echo "--- certbot certificates ---" >&2
+                sudo certbot certificates >&2 || true
+                echo "--- letsencrypt log tail ---" >&2
+                sudo tail -n 200 /var/log/letsencrypt/letsencrypt.log >&2 || true
+                echo "--- public HTTP health from VM ---" >&2
+                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
+                exit "${certbot_status}"
+              fi
+            }
+
             existing_certificate_is_valid() {
               if [ ! -s "${cert_fullchain}" ] || [ ! -s "${cert_privkey}" ]; then
                 return 1
@@ -340,14 +365,7 @@ jobs:
               echo "Existing certificate is valid for ${DOMAIN_NAME}"
             else
               echo "Existing certificate is missing ${DOMAIN_NAME} or expires soon; issuing replacement"
-              sudo certbot certonly \
-                --nginx \
-                --cert-name "${DOMAIN_NAME}" \
-                -d "${DOMAIN_NAME}" \
-                --non-interactive \
-                --agree-tos \
-                -m admin@cambostack.app \
-                --force-renewal
+              request_certificate
             fi
 
             echo "=== Verifying certificate file ==="
