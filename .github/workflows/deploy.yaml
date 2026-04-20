@@ -405,7 +405,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [build, test, deploy]
-    if: false
+    if: always()
     environment: GitHub Secrets
 
     steps:
