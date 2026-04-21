@@ -8,6 +8,7 @@ import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak, oAuthProxy } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
+import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import {
   callBackendBrokeredGitProviderAccount,
   callBackendLinkedGitProviders,
@@ -21,7 +22,7 @@ import {
   parseGitProviderPayload,
   type SupportedGitProvider,
 } from "@/lib/git-provider-sync";
-import { callBackendKeycloakOnboarding } from "@/lib/keycloak-onboarding-sync";
+import { extractKeycloakOnboardingErrorMessage } from "@/lib/keycloak-onboarding-sync";
 
 type AuthHookContext = {
   headers?: Headers;
@@ -255,6 +256,26 @@ function isJwtExpired(token: string, clockSkewSeconds = 15) {
   return expiresAtMs <= Date.now() + clockSkewSeconds * 1000;
 }
 
+function isStoredAccessTokenStillValid(
+  providerId: string,
+  accessToken: string,
+  expiresAt: Date | null,
+) {
+  if (!accessToken) {
+    return false;
+  }
+
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    return false;
+  }
+
+  if (providerId === "keycloak" && isJwtExpired(accessToken)) {
+    return false;
+  }
+
+  return true;
+}
+
 function resolveBrokeredProviderFromKeycloakToken(token: string) {
   const payload = parseJwtPayload(token);
   if (!payload) {
@@ -473,8 +494,11 @@ export async function resolveFreshOAuthAccessToken(
     fallbackAccount?.accessTokenExpiresAt ?? null,
   );
   const fallbackTokenStillValid =
-    Boolean(fallbackAccessToken)
-    && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+    isStoredAccessTokenStillValid(
+      providerId,
+      fallbackAccessToken,
+      fallbackAccessTokenExpiresAt,
+    );
 
   if (
     providerId === "keycloak"
@@ -829,31 +853,54 @@ async function syncGitProviderAccountToBackend(
 
 async function syncKeycloakAccountOnboarding(
   account: AccountRecord,
+  context: AuthHookContext | null,
   method: "GET" | "POST",
 ) {
   if (!isKeycloakAccountProvider(account.providerId)) {
     return;
   }
 
-  const keycloakUserId = account.accountId?.trim();
-  if (!keycloakUserId) {
+  if (!(context?.headers instanceof Headers) || !account.userId) {
     return;
   }
 
   try {
-    const onboardingResult = await callBackendKeycloakOnboarding(
-      keycloakUserId,
-      method,
+    const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
+      context.headers,
+      account.userId,
     );
 
-    if (!onboardingResult.response.ok) {
+    if (!keycloakAccessToken) {
+      return;
+    }
+
+    const onboardingResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/workspaces/bootstrap`,
+      {
+        method,
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+    const payload = await onboardingResponse.json().catch(() => null);
+    const message = extractKeycloakOnboardingErrorMessage(
+      payload,
+      method === "POST"
+        ? "Failed to trigger backend workspace bootstrap."
+        : "Failed to load backend workspace bootstrap status.",
+    );
+
+    if (!onboardingResponse.ok) {
       console.warn(
-        `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}': ${onboardingResult.message}`,
+        `Failed to ${method === "POST" ? "trigger" : "refresh"} backend workspace bootstrap for user '${account.userId}': ${message}`,
       );
     }
   } catch (error) {
     console.warn(
-      `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}'.`,
+      `Failed to ${method === "POST" ? "trigger" : "refresh"} backend workspace bootstrap for user '${account.userId}'.`,
       error,
     );
   }
@@ -979,6 +1026,7 @@ function scheduleAccountBackendSync(
     if (isKeycloakAccountProvider(account.providerId)) {
       void syncKeycloakAccountOnboarding(
         account,
+        context,
         mode === "create" ? "POST" : "GET",
       );
       void syncBrokeredKeycloakProviderAccount(account, context);

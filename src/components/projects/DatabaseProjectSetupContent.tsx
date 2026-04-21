@@ -1,9 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Blocks,
@@ -11,6 +12,9 @@ import {
   ChevronDown,
   HardDrive,
   Layers3,
+  LoaderCircle,
+  Server,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { borderRadius } from "@/styles/border";
@@ -27,6 +31,7 @@ type DatabaseEngineOption = {
   accent: string;
   description: string;
   versions: string[];
+  available?: boolean;
 };
 
 type DatabaseDeploymentOption = {
@@ -35,6 +40,36 @@ type DatabaseDeploymentOption = {
   description: string;
   helper: string;
   icon: typeof HardDrive;
+  available?: boolean;
+};
+
+type DatabaseDeployStatus = "idle" | "loading" | "success" | "error";
+
+type DatabaseDeploymentResponse = {
+  id: string;
+  releaseName: string;
+  namespace: string;
+  engine: string;
+  deploymentMode: string;
+  projectName: string;
+  databaseName: string;
+  username: string;
+  version: string;
+  storageSize: string;
+  storageClassName: string | null;
+  environment: string | null;
+  status: string;
+  statusMessage: string | null;
+  serviceName: string | null;
+  serviceHost: string | null;
+  servicePort: number | null;
+  authSecretName: string | null;
+  tlsSecretName: string | null;
+  tlsEnabled: boolean;
+  requireSsl: boolean;
+  networkPolicyEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 const databaseEngineOptions: DatabaseEngineOption[] = [
@@ -45,6 +80,7 @@ const databaseEngineOptions: DatabaseEngineOption[] = [
     accent: "#22c55e",
     description: "Document storage with flexible schema support.",
     versions: ["7.0", "6.0"],
+    available: false,
   },
   {
     id: "postgresql",
@@ -71,6 +107,7 @@ const deploymentModeOptions: DatabaseDeploymentOption[] = [
     description: "Dev & staging use. One pod, one PVC.",
     helper: "Simple, lower-cost footprint for smaller environments.",
     icon: HardDrive,
+    available: true,
   },
   {
     id: "cluster",
@@ -78,6 +115,7 @@ const deploymentModeOptions: DatabaseDeploymentOption[] = [
     description: "HA with primary replicas and auto-failover.",
     helper: "Best for resilient production-grade database setups.",
     icon: Blocks,
+    available: false,
   },
 ];
 
@@ -245,10 +283,12 @@ function Field({
 function DatabaseSelectionCard({
   option,
   selected,
+  disabled,
   onSelect,
 }: {
   option: DatabaseDeploymentOption;
   selected: boolean;
+  disabled: boolean;
   onSelect: () => void;
 }) {
   const Icon = option.icon;
@@ -257,6 +297,7 @@ function DatabaseSelectionCard({
     <button
       type="button"
       onClick={onSelect}
+      disabled={disabled}
       className="grid gap-3 text-left"
       style={{
         width: "100%",
@@ -273,7 +314,8 @@ function DatabaseSelectionCard({
         boxShadow: selected
           ? "0 14px 30px color-mix(in srgb, var(--dashboard-shadow) 48%, transparent)"
           : "none",
-        cursor: "pointer",
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.58 : 1,
       }}
     >
       <div className="flex items-start gap-3">
@@ -325,6 +367,21 @@ function DatabaseSelectionCard({
                 }}
               >
                 <Check size={12} />
+              </span>
+            ) : disabled ? (
+              <span
+                className="inline-flex items-center justify-center"
+                style={{
+                  minHeight: 20,
+                  padding: "0 8px",
+                  borderRadius: borderRadius.pill,
+                  background: "var(--dashboard-panel)",
+                  border: "1px solid var(--dashboard-border)",
+                  color: "var(--dashboard-muted)",
+                  ...typography.caption,
+                }}
+              >
+                Soon
               </span>
             ) : null}
           </div>
@@ -452,7 +509,11 @@ function DatabaseStagePanel({
               }}
             >
               {databaseEngineOptions.map((option) => (
-                <option key={option.id} value={option.id}>
+                <option
+                  key={option.id}
+                  value={option.id}
+                  disabled={option.available === false}
+                >
                   {option.label}
                 </option>
               ))}
@@ -486,6 +547,7 @@ function DatabaseStagePanel({
                 key={option.id}
                 option={option}
                 selected={option.id === deploymentMode}
+                disabled={option.available === false}
                 onSelect={() => onDeploymentModeChange(option.id)}
               />
             ))}
@@ -555,14 +617,10 @@ function ConfigureStagePanel({
   onProjectNameChange,
   databaseName,
   onDatabaseNameChange,
-  username,
-  onUsernameChange,
   version,
   onVersionChange,
   storageSize,
   onStorageSizeChange,
-  environment,
-  onEnvironmentChange,
   onBack,
   onContinue,
 }: {
@@ -572,14 +630,10 @@ function ConfigureStagePanel({
   onProjectNameChange: (value: string) => void;
   databaseName: string;
   onDatabaseNameChange: (value: string) => void;
-  username: string;
-  onUsernameChange: (value: string) => void;
   version: string;
   onVersionChange: (value: string) => void;
   storageSize: string;
   onStorageSizeChange: (value: string) => void;
-  environment: string;
-  onEnvironmentChange: (value: string) => void;
   onBack: () => void;
   onContinue: () => void;
 }) {
@@ -594,7 +648,6 @@ function ConfigureStagePanel({
   const canContinue =
     projectName.trim().length > 0 &&
     databaseName.trim().length > 0 &&
-    username.trim().length > 0 &&
     storageSize.trim().length > 0;
 
   return (
@@ -619,7 +672,7 @@ function ConfigureStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          Set the names, version, and storage plan for the first environment.
+          Set the project name, database name, version, and storage plan.
         </p>
       </div>
 
@@ -714,28 +767,6 @@ function ConfigureStagePanel({
             style={controlSurfaceStyle}
           />
         </Field>
-
-        <Field label="Username">
-          <input
-            type="text"
-            value={username}
-            onChange={(event) => onUsernameChange(event.target.value)}
-            placeholder="a8s_admin"
-            style={controlSurfaceStyle}
-          />
-        </Field>
-
-        <Field label="Environment">
-          <select
-            value={environment}
-            onChange={(event) => onEnvironmentChange(event.target.value)}
-            style={controlSurfaceStyle}
-          >
-            <option value="production">Production</option>
-            <option value="staging">Staging</option>
-            <option value="development">Development</option>
-          </select>
-        </Field>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -791,23 +822,21 @@ function ReviewStagePanel({
   deploymentMode,
   projectName,
   databaseName,
-  username,
   version,
   storageSize,
-  environment,
+  isDeploying,
   onBack,
-  onPrepare,
+  onDeploy,
 }: {
   engine: DatabaseEngineId;
   deploymentMode: DatabaseDeploymentMode;
   projectName: string;
   databaseName: string;
-  username: string;
   version: string;
   storageSize: string;
-  environment: string;
+  isDeploying: boolean;
   onBack: () => void;
-  onPrepare: () => void;
+  onDeploy: () => void;
 }) {
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
@@ -822,10 +851,8 @@ function ReviewStagePanel({
     ["Deployment mode", selectedMode.label],
     ["Project name", projectName],
     ["Database name", databaseName],
-    ["Username", username],
     ["Version", version],
     ["Storage", storageSize],
-    ["Environment", environment],
   ];
 
   return (
@@ -950,7 +977,7 @@ function ReviewStagePanel({
             fontSize: 18,
           }}
         >
-          Ready for the next integration step
+          Ready to deploy
         </span>
         <p
           style={{
@@ -959,8 +986,7 @@ function ReviewStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          This prepares the blueprint for a dedicated database project flow.
-          Provisioning can be connected to the backend after this UI step.
+          This will send the selected single-instance database setup to the backend, deploy it into your workspace namespace, and wait for a success or failure result.
         </p>
       </div>
 
@@ -986,33 +1012,67 @@ function ReviewStagePanel({
 
         <button
           type="button"
-          onClick={onPrepare}
+          onClick={onDeploy}
+          disabled={isDeploying}
           className="inline-flex min-h-12 items-center justify-center gap-2 border-0"
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage:
+            backgroundImage: isDeploying
+              ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))"
+              :
               "linear-gradient(135deg, var(--primary), var(--secondary))",
-            boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
-            cursor: "pointer",
+            boxShadow: isDeploying ? "none" : "0 12px 24px rgb(255 106 24 / 0.18)",
+            cursor: isDeploying ? "wait" : "pointer",
             ...typography.button,
             fontWeight: 700,
           }}
         >
-          <Layers3 size={16} />
-          Prepare Database
+          {isDeploying ? (
+            <>
+              <LoaderCircle size={16} className="animate-spin" />
+              Deploying...
+            </>
+          ) : (
+            <>
+              <Layers3 size={16} />
+              Deploy Database
+            </>
+          )}
         </button>
       </div>
     </div>
   );
 }
 
-function DoneStagePanel({
+function DeploymentStatusPanel({
+  deployStatus,
+  deployResponse,
+  deployErrorMessage,
   onReviewAgain,
+  onStartOver,
 }: {
+  deployStatus: DatabaseDeployStatus;
+  deployResponse: DatabaseDeploymentResponse | null;
+  deployErrorMessage: string | null;
   onReviewAgain: () => void;
+  onStartOver: () => void;
 }) {
+  const isLoading = deployStatus === "loading";
+  const isSuccess = deployStatus === "success" && deployResponse;
+  const statusItems = deployResponse
+    ? [
+        ["Release", deployResponse.releaseName],
+        ["Namespace", deployResponse.namespace],
+        ["Service", deployResponse.serviceName || "Pending"],
+        ["Host", deployResponse.serviceHost || "Pending"],
+        ["Port", deployResponse.servicePort?.toString() || "Pending"],
+        ["Auth secret", deployResponse.authSecretName || "Pending"],
+        ["TLS", deployResponse.tlsEnabled ? "Enabled" : "Disabled"],
+      ]
+    : [];
+
   return (
     <div className="grid gap-5">
       <div
@@ -1021,11 +1081,25 @@ function DoneStagePanel({
           width: 60,
           height: 60,
           borderRadius: borderRadius.circle,
-          background: "var(--dashboard-accent-soft)",
-          color: "var(--dashboard-accent)",
+          background: isSuccess
+            ? "var(--dashboard-accent-soft)"
+            : isLoading
+              ? "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)"
+              : "color-mix(in srgb, #ef4444 16%, var(--dashboard-panel) 84%)",
+          color: isSuccess
+            ? "var(--dashboard-accent)"
+            : isLoading
+              ? "var(--dashboard-text)"
+              : "#ef4444",
         }}
       >
-        <Check size={26} />
+        {isSuccess ? (
+          <Check size={26} />
+        ) : isLoading ? (
+          <LoaderCircle size={26} className="animate-spin" />
+        ) : (
+          <AlertCircle size={26} />
+        )}
       </div>
 
       <div className="grid gap-1.5">
@@ -1039,7 +1113,11 @@ function DoneStagePanel({
             fontWeight: 800,
           }}
         >
-          Database blueprint ready
+          {isSuccess
+            ? "Database deployed"
+            : isLoading
+              ? "Deploying database"
+              : "Database deployment failed"}
         </h2>
         <p
           style={{
@@ -1048,33 +1126,200 @@ function DoneStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          The database setup flow is in place and ready for the provisioning
-          backend hookup.
+          {isSuccess
+            ? "The backend accepted the request, finished the Helm release, and returned the deployment details below."
+            : isLoading
+              ? "The backend is cloning the chart repo, rendering Helm values, and waiting for Kubernetes readiness."
+              : deployErrorMessage || "The database deployment did not complete successfully."}
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={onReviewAgain}
-          className="inline-flex min-h-12 items-center justify-center gap-2"
+      {isLoading && deployResponse?.statusMessage ? (
+        <div
+          className="grid gap-2 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
           style={{
-            padding: "0 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
+            padding: "16px 18px",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-            cursor: "pointer",
-            ...typography.button,
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
-          Review Again
-        </button>
+          <div className="flex items-center gap-2">
+            <LoaderCircle size={16} className="animate-spin" style={{ color: "var(--dashboard-accent)" }} />
+            <span
+              style={{
+                ...typography.bodyStrong,
+                color: "var(--dashboard-text)",
+              }}
+            >
+              Live deployment progress
+            </span>
+          </div>
+          <p
+            style={{
+              ...typography.bodySm,
+              margin: 0,
+              color: "var(--dashboard-muted)",
+              whiteSpace: "pre-wrap",
+            }}
+          >
+            {deployResponse.statusMessage}
+          </p>
+        </div>
+      ) : null}
+
+      {isSuccess && deployResponse ? (
+        <>
+          <div
+            className="grid gap-4"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+            }}
+          >
+            <div
+              className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+              style={{
+                padding: "18px",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 42%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+              }}
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className="inline-flex items-center justify-center"
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: borderRadius.lg,
+                    background: "var(--dashboard-accent-soft)",
+                    color: "var(--dashboard-accent)",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Server size={20} />
+                </span>
+                <div className="grid gap-1">
+                  <span
+                    style={{
+                      ...typography.bodyStrong,
+                      color: "var(--dashboard-text)",
+                      fontSize: 18,
+                    }}
+                  >
+                    {deployResponse.projectName}
+                  </span>
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-muted-strong)",
+                    }}
+                  >
+                    {deployResponse.databaseName}
+                  </span>
+                </div>
+              </div>
+
+              <p
+                style={{
+                  ...typography.bodySm,
+                  margin: 0,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {deployResponse.statusMessage || "Release installed and readiness checks passed."}
+              </p>
+            </div>
+
+            <div
+              className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+              style={{
+                padding: "18px",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+              }}
+            >
+              {statusItems.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-4"
+                  style={{
+                    paddingBottom: 12,
+                    borderBottom: "1px solid var(--dashboard-border-soft)",
+                  }}
+                >
+                  <span style={fieldLabelStyle}>{label}</span>
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-text)",
+                      textAlign: "right",
+                    }}
+                  >
+                    {value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="grid gap-2 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+            style={{
+              padding: "16px 18px",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={16} style={{ color: "var(--dashboard-accent)" }} />
+              <span
+                style={{
+                  ...typography.bodyStrong,
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                Deployment status: {deployResponse.status}
+              </span>
+            </div>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              The database is reachable inside your cluster at{" "}
+              <strong>{deployResponse.serviceHost}:{deployResponse.servicePort}</strong>.
+            </p>
+          </div>
+        </>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-3">
+        {!isLoading ? (
+          <button
+            type="button"
+            onClick={onReviewAgain}
+            className="inline-flex min-h-12 items-center justify-center gap-2"
+            style={{
+              padding: "0 16px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+              color: "var(--dashboard-text)",
+              cursor: "pointer",
+              ...typography.button,
+            }}
+          >
+            {isSuccess ? "Review Again" : "Back to Review"}
+          </button>
+        ) : null}
 
         <Link
           href="/project/new"
           className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+          onClick={onStartOver}
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
@@ -1086,7 +1331,7 @@ function DoneStagePanel({
             fontWeight: 700,
           }}
         >
-          Back to Type
+          Start Another
           <ArrowRight size={16} />
         </Link>
       </div>
@@ -1096,15 +1341,17 @@ function DoneStagePanel({
 
 export function DatabaseProjectSetupContent() {
   const [stage, setStage] = useState<DatabaseSetupStage>("database");
-  const [engine, setEngine] = useState<DatabaseEngineId>("mongodb");
+  const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
   const [deploymentMode, setDeploymentMode] =
-    useState<DatabaseDeploymentMode>("cluster");
+    useState<DatabaseDeploymentMode>("single-instance");
   const [projectName, setProjectName] = useState("data-platform");
   const [databaseName, setDatabaseName] = useState("app_primary");
-  const [username, setUsername] = useState("a8s_admin");
-  const [version, setVersion] = useState("7.0");
-  const [storageSize, setStorageSize] = useState("100Gi");
-  const [environment, setEnvironment] = useState("production");
+  const [version, setVersion] = useState("16");
+  const [storageSize, setStorageSize] = useState("10Gi");
+  const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
+  const [deployResponse, setDeployResponse] =
+    useState<DatabaseDeploymentResponse | null>(null);
+  const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
 
   const handleEngineChange = (value: DatabaseEngineId) => {
     const nextEngine =
@@ -1118,8 +1365,165 @@ export function DatabaseProjectSetupContent() {
     }
   };
 
+  const handleDeploy = async () => {
+    setStage("done");
+    setDeployStatus("loading");
+    setDeployResponse(null);
+    setDeployErrorMessage(null);
+
+    try {
+      const response = await fetch("/api/database-deployments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          projectName: projectName.trim(),
+          engine,
+          deploymentMode,
+          databaseName: databaseName.trim(),
+          version,
+          storageSize: storageSize.trim(),
+        }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | DatabaseDeploymentResponse
+        | { message?: string }
+        | null;
+
+      if (
+        !response.ok ||
+        !payload ||
+        !("id" in payload) ||
+        typeof payload.id !== "string"
+      ) {
+        setDeployStatus("error");
+        setDeployErrorMessage(
+          payload && "message" in payload && typeof payload.message === "string"
+            ? payload.message
+            : "The database deployment could not be completed.",
+        );
+        return;
+      }
+
+      setDeployResponse(payload);
+      if (payload.status === "FAILED") {
+        setDeployStatus("error");
+        setDeployErrorMessage(
+          payload.statusMessage || "The database deployment failed.",
+        );
+        return;
+      }
+
+      setDeployStatus(payload.status === "DEPLOYED" ? "success" : "loading");
+    } catch {
+      setDeployStatus("error");
+      setDeployErrorMessage(
+        "The deployment request could not reach the frontend API route.",
+      );
+    }
+  };
+
+  const handleReviewAgain = () => {
+    setStage("review");
+    setDeployStatus("idle");
+    setDeployErrorMessage(null);
+  };
+
+  const handleStartOver = () => {
+    setDeployStatus("idle");
+    setDeployResponse(null);
+    setDeployErrorMessage(null);
+  };
+
   const currentStep =
     stage === "database" ? 2 : stage === "configure" ? 3 : 4;
+
+  useEffect(() => {
+    if (
+      stage !== "done" ||
+      deployStatus !== "loading" ||
+      !deployResponse?.id
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const pollDeploymentStatus = async () => {
+      try {
+        const response = await fetch(
+          `/api/database-deployments/${encodeURIComponent(deployResponse.id)}`,
+          {
+            cache: "no-store",
+          },
+        );
+        const payload = (await response.json().catch(() => null)) as
+          | DatabaseDeploymentResponse
+          | { message?: string }
+          | null;
+
+        if (
+          !response.ok ||
+          !payload ||
+          !("id" in payload) ||
+          typeof payload.id !== "string"
+        ) {
+          if (!cancelled) {
+            setDeployStatus("error");
+            setDeployErrorMessage(
+              payload && "message" in payload && typeof payload.message === "string"
+                ? payload.message
+                : "Could not load the latest database deployment status.",
+            );
+          }
+          return;
+        }
+
+        if (cancelled) {
+          return;
+        }
+
+        setDeployResponse(payload);
+
+        if (payload.status === "DEPLOYED") {
+          setDeployStatus("success");
+          setDeployErrorMessage(null);
+          return;
+        }
+
+        if (payload.status === "FAILED") {
+          setDeployStatus("error");
+          setDeployErrorMessage(
+            payload.statusMessage || "The database deployment failed.",
+          );
+          return;
+        }
+
+        timeoutId = setTimeout(pollDeploymentStatus, 1500);
+      } catch (error) {
+        if (!cancelled) {
+          setDeployStatus("error");
+          setDeployErrorMessage(
+            error instanceof Error && error.message.trim().length > 0
+              ? error.message.trim()
+              : "Could not load the latest database deployment status.",
+          );
+        }
+      }
+    };
+
+    timeoutId = setTimeout(pollDeploymentStatus, 500);
+
+    return () => {
+      cancelled = true;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [deployResponse?.id, deployStatus, stage]);
 
   return (
     <section className="grid w-full gap-2.5">
@@ -1204,7 +1608,12 @@ export function DatabaseProjectSetupContent() {
                 engine={engine}
                 onEngineChange={handleEngineChange}
                 deploymentMode={deploymentMode}
-                onDeploymentModeChange={setDeploymentMode}
+                onDeploymentModeChange={(value) => {
+                  if (value === "cluster") {
+                    return;
+                  }
+                  setDeploymentMode(value);
+                }}
                 onContinue={() => setStage("configure")}
               />
             ) : null}
@@ -1217,14 +1626,10 @@ export function DatabaseProjectSetupContent() {
                 onProjectNameChange={setProjectName}
                 databaseName={databaseName}
                 onDatabaseNameChange={setDatabaseName}
-                username={username}
-                onUsernameChange={setUsername}
                 version={version}
                 onVersionChange={setVersion}
                 storageSize={storageSize}
                 onStorageSizeChange={setStorageSize}
-                environment={environment}
-                onEnvironmentChange={setEnvironment}
                 onBack={() => setStage("database")}
                 onContinue={() => setStage("review")}
               />
@@ -1236,17 +1641,22 @@ export function DatabaseProjectSetupContent() {
                 deploymentMode={deploymentMode}
                 projectName={projectName}
                 databaseName={databaseName}
-                username={username}
                 version={version}
                 storageSize={storageSize}
-                environment={environment}
+                isDeploying={deployStatus === "loading"}
                 onBack={() => setStage("configure")}
-                onPrepare={() => setStage("done")}
+                onDeploy={handleDeploy}
               />
             ) : null}
 
             {stage === "done" ? (
-              <DoneStagePanel onReviewAgain={() => setStage("review")} />
+              <DeploymentStatusPanel
+                deployStatus={deployStatus}
+                deployResponse={deployResponse}
+                deployErrorMessage={deployErrorMessage}
+                onReviewAgain={handleReviewAgain}
+                onStartOver={handleStartOver}
+              />
             ) : null}
         </div>
       </article>
