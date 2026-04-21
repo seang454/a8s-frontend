@@ -37,7 +37,7 @@ export function ContactPageBackground({
         }}
       />
       <div
-        className="contact-page-orb contact-page-orb-secondary pointer-events-none absolute rounded-full blur-[16px] bottom-45"
+        className="contact-page-orb contact-page-orb-secondary pointer-events-none absolute rounded-full blur-lg bottom-45"
         aria-hidden="true"
         style={{
           right: isPhone ? -80 : isMobile ? -60 : -20,

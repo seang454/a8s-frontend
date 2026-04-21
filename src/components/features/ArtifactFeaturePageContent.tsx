@@ -36,6 +36,7 @@ import {
   borderRadius,
   getFeatureCardRadius,
   getFeatureIconRadius,
+  getFeaturePanelRadius,
 } from "@/styles/border";
 import { brandColors, withBrandOpacity } from "@/styles/colors";
 import {
@@ -45,6 +46,9 @@ import {
   getFeatureHeroTitleLetterSpacing,
   getFeatureHeroTitleLineHeight,
   getFeatureHeroTitleMinHeight,
+  getResponsiveCardTitleTypography,
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
 } from "@/styles/typography";
 import type {
   ArtifactFeatureBenefitKey,
@@ -110,17 +114,24 @@ function ArtifactScanWindow({
   title,
   generatedAt,
   isPhone,
+  viewportWidth,
 }: {
   title: string;
   generatedAt: string;
   isPhone: boolean;
+  viewportWidth: number;
 }) {
   return (
     <div
       className="artifact-scan-report-stage artifact-stage-rise"
       style={{ ["--artifact-item-delay" as string]: "210ms" }}
     >
-      <div className="artifact-scan-window rounded-6.5 flex flex-col overflow-hidden">
+      <div
+        className="artifact-scan-window rounded-6.5 flex flex-col overflow-hidden"
+        style={{
+          borderRadius: getFeaturePanelRadius(viewportWidth),
+        }}
+      >
         <div
           className="artifact-scan-window-head flex items-center justify-between gap-3"
           style={{
@@ -232,14 +243,14 @@ function ArtifactScanWindow({
 function ArtifactSectionHeader({
   title,
   description,
-  isPhone,
+  viewportWidth,
   maxWidth = 760,
   descriptionMaxWidth = 700,
   delay = "90ms",
 }: {
   title: ReactNode;
   description: string;
-  isPhone: boolean;
+  viewportWidth: number;
   maxWidth?: number;
   descriptionMaxWidth?: number;
   delay?: string;
@@ -257,7 +268,7 @@ function ArtifactSectionHeader({
       <h2
         className="artifact-section-header-title"
         style={{
-          fontSize: isPhone ? 30 : 40,
+          ...getSectionTitleTypography(viewportWidth),
         }}
       >
         {title}
@@ -265,6 +276,7 @@ function ArtifactSectionHeader({
       <p
         className="artifact-section-header-description"
         style={{
+          ...getSectionSubtitleTypography(viewportWidth),
           maxWidth: descriptionMaxWidth,
         }}
       >
@@ -517,7 +529,7 @@ export function ArtifactFeaturePageContent() {
         <ArtifactSectionHeader
           title={<LocalizedText text={artifactFeature.registry.title} />}
           description={artifactFeature.registry.description}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={720}
           descriptionMaxWidth={660}
         />
@@ -552,18 +564,23 @@ export function ArtifactFeaturePageContent() {
                 <h3
                   className="m-0 text-content type-card-title"
                   style={{
-                    fontSize: 21,
-                    lineHeight: 1.14,
-                    letterSpacing: "-0.04em",
+                    ...getResponsiveCardTitleTypography(viewportWidth, {
+                      fontSize: {
+                        desktop: 21,
+                      },
+                      lineHeight: {
+                        default: 1.14,
+                      },
+                      letterSpacing: "-0.04em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
                 <p
-                  className="text-muted type-body"
+                  className="text-muted type-card-description"
                   style={{
                     margin: "12px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.64,
                   }}
                 >
@@ -597,7 +614,7 @@ export function ArtifactFeaturePageContent() {
             </>
           }
           description={artifactFeature.scans.subtitle}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={660}
           descriptionMaxWidth={620}
         />
@@ -650,6 +667,7 @@ export function ArtifactFeaturePageContent() {
             generatedAt={artifactFeature.scans.generatedAt}
             isPhone={isPhone}
             title={artifactFeature.scans.windowTitle}
+            viewportWidth={viewportWidth}
           />
         </div>
       </section>
@@ -667,7 +685,7 @@ export function ArtifactFeaturePageContent() {
         <ArtifactSectionHeader
           title={<LocalizedText text={artifactFeature.versioning.title} />}
           description={artifactFeature.versioning.description}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={760}
           descriptionMaxWidth={700}
         />
@@ -677,6 +695,7 @@ export function ArtifactFeaturePageContent() {
             className="artifact-version-browser artifact-stage-rise"
             style={{
               ["--artifact-item-delay" as string]: "140ms",
+              borderRadius: getFeaturePanelRadius(viewportWidth),
             }}
           >
             <div className="artifact-version-browser-head">
@@ -716,9 +735,15 @@ export function ArtifactFeaturePageContent() {
             className="artifact-version-side artifact-stage-rise"
             style={{
               ["--artifact-item-delay" as string]: "200ms",
+              borderRadius: getFeatureCardRadius(viewportWidth),
             }}
           >
-            <div className="artifact-version-side-icon">
+            <div
+              className="artifact-version-side-icon"
+              style={{
+                borderRadius: getFeatureIconRadius(viewportWidth),
+              }}
+            >
               <Archive size={22} strokeWidth={2.05} />
             </div>
             <h3 className="artifact-version-side-title">
@@ -760,7 +785,7 @@ export function ArtifactFeaturePageContent() {
         <ArtifactSectionHeader
           title={<LocalizedText text={artifactFeature.deployment.title} />}
           description={artifactFeature.deployment.description}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={760}
           descriptionMaxWidth={720}
         />
@@ -805,10 +830,16 @@ export function ArtifactFeaturePageContent() {
                     style={{
                       ["--artifact-item-delay" as string]: `${200 + index * 50}ms`,
                       ["--artifact-card-accent" as string]: item.accent,
+                      borderRadius: getFeatureCardRadius(viewportWidth),
                     }}
                     data-artifact-deploy-card={item.key}
                   >
-                    <div className="artifact-deploy-icon">
+                    <div
+                      className="artifact-deploy-icon"
+                      style={{
+                        borderRadius: getFeatureIconRadius(viewportWidth),
+                      }}
+                    >
                       <Icon size={22} strokeWidth={2.05} />
                     </div>
                     <h3 className="artifact-deploy-title">
@@ -846,6 +877,7 @@ export function ArtifactFeaturePageContent() {
               className="artifact-control-version-panel artifact-stage-rise"
               style={{
                 ["--artifact-item-delay" as string]: "230ms",
+                borderRadius: getFeaturePanelRadius(viewportWidth),
               }}
             >
               <div className="artifact-control-panel-head">
@@ -931,10 +963,16 @@ export function ArtifactFeaturePageContent() {
               className="artifact-control-registry-panel artifact-stage-rise"
               style={{
                 ["--artifact-item-delay" as string]: "260ms",
+                borderRadius: getFeaturePanelRadius(viewportWidth),
               }}
             >
               <div className="artifact-control-registry-head">
-                <div className="artifact-control-registry-icon">
+                <div
+                  className="artifact-control-registry-icon"
+                  style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
+                  }}
+                >
                   <Globe size={22} strokeWidth={2.05} />
                 </div>
                 <div>
@@ -1057,7 +1095,7 @@ export function ArtifactFeaturePageContent() {
         <ArtifactSectionHeader
           title={<LocalizedText text={artifactFeature.integrations.title} />}
           description={artifactFeature.integrations.description}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={780}
           descriptionMaxWidth={740}
         />
@@ -1074,10 +1112,16 @@ export function ArtifactFeaturePageContent() {
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 70}ms`,
                   ["--artifact-card-accent" as string]: item.accent,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                 }}
                 data-artifact-integrations-panel={item.key}
               >
-                <div className="artifact-integrations-panel-icon">
+                <div
+                  className="artifact-integrations-panel-icon"
+                  style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
+                  }}
+                >
                   <Icon size={22} strokeWidth={2.05} />
                 </div>
                 <h3 className="artifact-integrations-panel-title">
@@ -1163,7 +1207,7 @@ export function ArtifactFeaturePageContent() {
         <ArtifactSectionHeader
           title={<LocalizedText text={artifactFeature.rbac.title} />}
           description={artifactFeature.rbac.description}
-          isPhone={isPhone}
+          viewportWidth={viewportWidth}
           maxWidth={720}
           descriptionMaxWidth={660}
         />
@@ -1181,6 +1225,7 @@ export function ArtifactFeaturePageContent() {
                 style={{
                   ["--artifact-item-delay" as string]: `${140 + index * 60}ms`,
                   ["--artifact-card-accent" as string]: accent,
+                  borderRadius: getFeatureCardRadius(viewportWidth),
                   padding: isPhone ? "22px 20px" : "26px 24px",
                 }}
                 data-artifact-rbac-panel={key}
@@ -1188,6 +1233,7 @@ export function ArtifactFeaturePageContent() {
                 <div
                   className="w-13 h-13 rounded-4.5 inline-flex items-center justify-center mb-4.5"
                   style={{
+                    borderRadius: getFeatureIconRadius(viewportWidth),
                     border: `1px solid ${accent}34`,
                     background: `${accent}14`,
                     color: accent,
@@ -1198,18 +1244,23 @@ export function ArtifactFeaturePageContent() {
                 <h3
                   className="m-0 text-content type-card-title"
                   style={{
-                    fontSize: 22,
-                    lineHeight: 1.14,
-                    letterSpacing: "-0.04em",
+                    ...getResponsiveCardTitleTypography(viewportWidth, {
+                      fontSize: {
+                        desktop: 22,
+                      },
+                      lineHeight: {
+                        default: 1.14,
+                      },
+                      letterSpacing: "-0.04em",
+                    }),
                   }}
                 >
                   <LocalizedText text={copy.title} />
                 </h3>
                 <p
-                  className="text-muted type-body"
+                  className="text-muted type-card-description"
                   style={{
                     margin: "12px 0 0",
-                    fontSize: 15,
                     lineHeight: 1.64,
                   }}
                 >
@@ -1248,6 +1299,7 @@ export function ArtifactFeaturePageContent() {
           className="artifact-rbac-table artifact-stage-rise rounded-7"
           style={{
             ["--artifact-item-delay" as string]: "240ms",
+            borderRadius: getFeaturePanelRadius(viewportWidth),
             padding: isPhone ? "20px 16px" : "22px 20px",
           }}
         >
@@ -1255,18 +1307,23 @@ export function ArtifactFeaturePageContent() {
             <h3
               className="m-0 text-content type-card-title"
               style={{
-                fontSize: 21,
-                lineHeight: 1.14,
-                letterSpacing: "-0.04em",
+                ...getResponsiveCardTitleTypography(viewportWidth, {
+                  fontSize: {
+                    desktop: 21,
+                  },
+                  lineHeight: {
+                    default: 1.14,
+                  },
+                  letterSpacing: "-0.04em",
+                }),
               }}
             >
               <LocalizedText text={artifactFeature.rbac.matrix.title} />
             </h3>
             <p
-              className="text-muted type-body"
+              className="text-muted type-card-description"
               style={{
                 margin: "10px 0 0",
-                fontSize: 14.5,
                 lineHeight: 1.6,
               }}
             >

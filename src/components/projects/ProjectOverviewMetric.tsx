@@ -1,4 +1,4 @@
-
+import { getResponsiveTitleTypography } from "@/styles/typography";
 
 export function ProjectOverviewMetric({
   label,
@@ -7,6 +7,17 @@ export function ProjectOverviewMetric({
   label: string;
   value: string;
 }) {
+  const metricTitleTypography = getResponsiveTitleTypography(960, {
+    fontSize: {
+      mobile: 18,
+      desktop: 18,
+    },
+    lineHeight: {
+      default: 1.18,
+    },
+    letterSpacing: "-0.02em",
+  });
+
   return (
     <div className="grid gap-2"
     >
@@ -20,7 +31,7 @@ export function ProjectOverviewMetric({
       <span className="type-title"
         style={{
           color: "var(--dashboard-text)",
-          fontSize: 18,
+          ...metricTitleTypography,
         }}
       >
         {value}

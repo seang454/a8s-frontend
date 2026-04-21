@@ -181,7 +181,7 @@ export function MicroserviceRepositoryBrowser({
                     ? "Showing the first matches first. Load more if you need the rest."
                     : canLoadMoreRepositories
                       ? "Load the next batch only when you need it, so this screen stays fast."
-                      : "You’ve reached the end of the repository list for this provider."}
+                      : "You've reached the end of the repository list for this provider."}
               </span>
             </div>
 
@@ -242,7 +242,7 @@ export function MicroserviceRepositoryBrowser({
                 {activeState.status === "connecting"
                   ? `Connecting ${getRepositoryProviderLabel(provider)} for this workspace.`
                   : activeState.message
-                    || `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                    || `Connect ${getRepositoryProviderLabel(provider)} first, then we'll load repositories here automatically.`}
               </span>
             </div>
           </div>
@@ -276,7 +276,7 @@ export function MicroserviceRepositoryBrowser({
           </strong>
           <span className="text-[14px] leading-6 text-[#a54336]">
             {activeState.message
-              || `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
+              || `We couldn't load ${getRepositoryProviderLabel(provider)} repositories right now.`}
           </span>
         </div>
       ) : null}

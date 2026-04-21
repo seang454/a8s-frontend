@@ -66,10 +66,10 @@ const nextConfig: NextConfig = {
         has: [
           {
             type: "host",
-            value: "www.a8s.cambostack.app",
+            value: "www.autonomous-istad.com",
           },
         ],
-        destination: "https://a8s.cambostack.app/:path*",
+        destination: "https://autonomous-istad.com/:path*",
         permanent: true,
         basePath: false,
       },

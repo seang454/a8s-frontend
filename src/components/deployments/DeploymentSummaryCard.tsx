@@ -4,6 +4,7 @@ import { getPublicAssetUrl } from "@/lib/assets";
 import { DeploymentActionButton } from "@/components/deployments/DeploymentActionButton";
 import { DeploymentDetailStrip } from "@/components/deployments/DeploymentDetailStrip";
 import type { FlattenedDeployment } from "@/data/deployments/deployment-data";
+import { getResponsiveTitleTypography } from "@/styles/typography";
 
 export function DeploymentSummaryCard({
   deployment,
@@ -24,6 +25,17 @@ export function DeploymentSummaryCard({
   projectHref: string;
   rollbackHref: string;
 }) {
+  const summaryTitleTypography = getResponsiveTitleTypography(960, {
+    fontSize: {
+      mobile: 22,
+      desktop: 22,
+    },
+    lineHeight: {
+      default: 1.12,
+    },
+    letterSpacing: "-0.03em",
+  });
+
   return (
     <article className="grid gap-4 p-4.5 rounded-4.5"
       style={{
@@ -53,7 +65,7 @@ export function DeploymentSummaryCard({
           <strong className="type-title"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 22,
+              ...summaryTitleTypography,
             }}
           >
             Deployment
@@ -126,7 +138,7 @@ export function DeploymentSummaryCard({
             background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
           }}
         >
-          <div className="relative aspect-[16_/_9] overflow-hidden rounded-3"
+          <div className="relative aspect-video overflow-hidden rounded-3"
             style={{
               border: "1px solid color-mix(in srgb, var(--dashboard-border) 85%, white 15%)",
               background:

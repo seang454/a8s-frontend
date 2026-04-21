@@ -1,7 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import type { DeploymentProject, ProjectDeployment } from "@/data/deployments/deployment-data";
 import { ProjectVersionRow } from "@/components/projects/ProjectVersionRow";
+import type {
+  DeploymentProject,
+  ProjectDeployment,
+} from "@/data/deployments/deployment-data";
 
 function SummaryChip({
   label,

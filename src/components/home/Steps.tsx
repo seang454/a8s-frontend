@@ -15,6 +15,7 @@ import {
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
+import { getSectionTitleTypography } from "@/styles/typography";
 
 export function Steps() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -31,7 +32,7 @@ export function Steps() {
       : "80px 80px 176px";
 
   return (
-    <section className="relative overflow-hidden"
+    <section className="home-section-frame relative overflow-hidden"
       ref={sectionRef}
       style={{
         padding: sectionPadding,
@@ -59,6 +60,7 @@ export function Steps() {
       </p>
       <h2 className="text-content type-title text-center relative z-1"
         style={{
+          ...getSectionTitleTypography(viewportWidth),
           margin: isMobile ? "0 auto 36px" : "0 auto 60px",
           maxWidth: isTablet ? "100%" : 560,
           opacity: inView ? 1 : 0,
@@ -66,9 +68,17 @@ export function Steps() {
           transition: "opacity 0.6s, transform 0.6s",
         }}
       >
-        <LocalizedText text={messages.stepsSection.lead} />{" "}
+        <span
+          style={{
+            display: "block",
+          }}
+        >
+          <LocalizedText text={messages.stepsSection.lead} />
+        </span>
         <span className="bg-brand-gradient"
           style={{
+            display: "block",
+            marginTop: isMobile ? 4 : 6,
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
           }}
@@ -189,10 +199,9 @@ export function Steps() {
                 >
                   <LocalizedText text={step.title} />
                 </h3>
-                <p className="text-soft type-body-sm m-0"
+                <p className="text-soft type-card-description m-0"
                   style={{
                     lineHeight: 1.75,
-                    fontSize: isMobile ? 13 : undefined,
                   }}
                 >
                   <LocalizedText text={step.desc} />

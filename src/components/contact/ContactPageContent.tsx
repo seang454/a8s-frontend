@@ -436,7 +436,6 @@ export function ContactPageContent() {
           isPhone={isPhone}
           isMobile={isMobile}
           isTablet={isTablet}
-          useSingleColumnForm={useSingleColumnForm}
         />
 
         <ContactFormSection

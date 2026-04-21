@@ -3,6 +3,10 @@ import type { FormEvent, RefObject } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { borderRadius } from "@/styles/border";
 import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import {
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
+} from "@/styles/typography";
 import type { ContactPageFormCopy } from "@/types/contact";
 import { ContactMascotMark } from "./ContactVisuals";
 import type {
@@ -105,20 +109,24 @@ export function ContactFormSection({
               useSingleColumnForm ? "text-center" : "text-left"
             }`}
             style={{
-              fontSize: isPhone ? 26 : isMobile ? 30 : 34,
-              lineHeight: isPhone ? 1.14 : 1.08,
+              ...getSectionTitleTypography(
+                isPhone ? 479 : isMobile ? 767 : 1024,
+                "compact",
+              ),
             }}
           >
             <LocalizedText text={form.title} />
           </h2>
 
           <p
-            className={`m-0 max-w-85 text-muted type-body ${
+            className={`m-0 max-w-85 text-muted type-subtitle ${
               useSingleColumnForm ? "text-center" : "text-left"
             }`}
             style={{
-              fontSize: isPhone ? 14 : 15,
-              lineHeight: 1.68,
+              ...getSectionSubtitleTypography(
+                isPhone ? 479 : isMobile ? 767 : 1024,
+                "compact",
+              ),
             }}
           >
             <LocalizedText text={form.description} />
@@ -151,7 +159,7 @@ export function ContactFormSection({
                   <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                     <LocalizedText text={title} />
                   </span>
-                  <span className="text-sm leading-[1.45] text-content type-body-strong [overflow-wrap:anywhere]">
+                  <span className="text-sm leading-[1.45] text-content type-body-strong wrap-anywhere">
                     <LocalizedText text={value} />
                   </span>
                 </span>

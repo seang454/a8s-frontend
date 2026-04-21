@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { DatabaseProjectSetupContent } from "@/components/projects/DatabaseProjectSetupContent";
 import { MonolithProjectSetupContent } from "@/components/projects/MonolithProjectSetupContent";
 import { MicroserviceRepositorySelectionPageContent } from "@/components/projects/MicroserviceRepositorySelectionPageContent";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
@@ -118,6 +119,9 @@ export function NewProjectSetupPageContent({
   }
   if (architecture === "microservice") {
     return <MicroserviceRepositorySelectionPageContent />;
+  }
+  if (architecture === "database") {
+    return <DatabaseProjectSetupContent />;
   }
 
   const isReady = projectName.trim().length > 0;

@@ -3,7 +3,6 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import {
-  ArrowRight,
   Boxes,
   CheckCircle2,
   Database,
@@ -18,7 +17,6 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
-  TerminalSquare,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
@@ -47,6 +45,7 @@ import {
   createGlassBorder,
   createGlassShadow,
   createGlassSurface,
+  mixWithTransparent,
   themeColors,
   withBrandOpacity,
   withThemeOpacity,
@@ -57,6 +56,10 @@ import {
   getFeatureHeroDescriptionTypography,
   getFeatureHeroTitleFontSize,
   getFeatureHeroTitleLineHeight,
+  getResponsiveCardTitleTypography,
+  getResponsiveTitleTypography,
+  getSectionSubtitleTypography,
+  getSectionTitleTypography,
 } from "@/styles/typography";
 import type {
   DeploymentFeatureCapabilityKey,
@@ -292,11 +295,31 @@ export function DeploymentFeaturePageContent() {
   const isTablet = viewportWidth < 1120;
   const isStackedLayout = viewportWidth < 980;
   const isCompactDesktop = viewportWidth < 1320;
+  const previewShellInset = isMobile ? 0 : isCompactDesktop ? 18 : 0;
+  const previewKubernetesTop = isTablet ? -8 : isCompactDesktop ? -12 : -18;
+  const previewKubernetesRight = isTablet ? 4 : isCompactDesktop ? 2 : -18;
+  const previewLeftDockLeft = isTablet ? 6 : isCompactDesktop ? 2 : -16;
+  const previewRightDockRight = isTablet ? 8 : isCompactDesktop ? 6 : -18;
+  const previewBottomDockBottom = isTablet ? -18 : isCompactDesktop ? -26 : -36;
   const sectionGapSm = isPhone ? 56 : isMobile ? 68 : isTablet ? 84 : 96;
   const sectionGapMd = isPhone ? 64 : isMobile ? 78 : isTablet ? 98 : 116;
   const sectionGapLg = isPhone ? 72 : isMobile ? 90 : isTablet ? 112 : 132;
+  const sectionTitleTypography = getSectionTitleTypography(viewportWidth);
+  const sectionSubtitleTypography = getSectionSubtitleTypography(viewportWidth);
   const softGlassShadow = (lightOpacity: number, darkOpacity: number) =>
     createGlassShadow(isLightTheme ? lightOpacity : darkOpacity);
+  const nestedPanelRadius = isPhone ? borderRadius.lg : borderRadius.xl;
+  const nestedRowRadius = isPhone ? borderRadius.md : borderRadius.lg;
+  const nestedPanelBorder = `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`;
+  const getInsetCardSurface = (
+    accent: string,
+    lightAccentOpacity = 0.08,
+    darkAccentOpacity = 0.1,
+    darkSurfaceOpacity = 0.44,
+  ) =>
+    isLightTheme
+      ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.975)} 0%, ${mixWithTransparent(accent, lightAccentOpacity)} 100%)`
+      : `linear-gradient(180deg, rgb(12 12 12 / ${darkSurfaceOpacity}) 0%, ${mixWithTransparent(accent, darkAccentOpacity)} 100%)`;
 
   useEffect(() => {
     if (!logsInView) {
@@ -487,7 +510,11 @@ export function DeploymentFeaturePageContent() {
             className="deployment-preview-shell relative"
             style={{
               marginTop: isPhone ? 26 : 34,
-              padding: isPhone ? "0" : "6px 0 0",
+              padding: isPhone
+                ? "0"
+                : isCompactDesktop
+                  ? `6px ${previewShellInset}px 0`
+                  : "6px 0 0",
             }}
           >
             {!isMobile ? (
@@ -495,8 +522,11 @@ export function DeploymentFeaturePageContent() {
                 className="deployment-preview-floating-dock deployment-preview-floating-badge-wrap deployment-preview-floating-badge-top-right absolute z-4"
                 aria-hidden="true"
                 style={{
-                  top: isTablet ? -8 : -10,
-                  right: isTablet ? 8 : 14,
+                  top: previewKubernetesTop,
+                  right: previewKubernetesRight,
+                  left: "auto",
+                  insetInlineStart: "auto",
+                  insetInlineEnd: previewKubernetesRight,
                 }}
               >
                 <div className="deployment-preview-floating-badge">
@@ -511,7 +541,7 @@ export function DeploymentFeaturePageContent() {
               <div
                 className="absolute z-4"
                 style={{
-                  left: isTablet ? -18 : isCompactDesktop ? -36 : -74,
+                  left: isTablet ? -18 : isCompactDesktop ? -16 : -74,
                   top: "50%",
                   transform: "translateY(-50%)",
                 }}
@@ -629,8 +659,11 @@ export function DeploymentFeaturePageContent() {
                 className="deployment-preview-floating-dock deployment-preview-floating-dock-left absolute z-4"
                 aria-hidden="true"
                 style={{
-                  left: isTablet ? -10 : 8,
-                  bottom: isTablet ? -24 : -28,
+                  left: previewLeftDockLeft,
+                  bottom: previewBottomDockBottom,
+                  right: "auto",
+                  insetInlineStart: previewLeftDockLeft,
+                  insetInlineEnd: "auto",
                 }}
               >
                 <DeploymentDockIcon>
@@ -647,8 +680,11 @@ export function DeploymentFeaturePageContent() {
                 className="deployment-preview-floating-dock deployment-preview-floating-dock-right absolute z-4"
                 aria-hidden="true"
                 style={{
-                  right: isTablet ? 10 : 28,
-                  bottom: isTablet ? -22 : -26,
+                  right: previewRightDockRight,
+                  bottom: previewBottomDockBottom,
+                  left: "auto",
+                  insetInlineStart: "auto",
+                  insetInlineEnd: previewRightDockRight,
                 }}
               >
                 <DeploymentDockIcon>
@@ -738,10 +774,8 @@ export function DeploymentFeaturePageContent() {
             <h2
               className="text-content type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "18px 0 0",
-                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.02em",
               }}
             >
               <LocalizedText text={deploymentFeature.steps.titleLineOne} />
@@ -749,10 +783,8 @@ export function DeploymentFeaturePageContent() {
             <h3
               className="type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "4px 0 0",
-                fontSize: isPhone ? 28 : isTablet ? 34 : 40,
-                lineHeight: isPhone ? 1.08 : 1.04,
-                letterSpacing: "-0.02em",
               }}
             >
               <span className="deployment-title-accent bg-brand-gradient">
@@ -760,10 +792,10 @@ export function DeploymentFeaturePageContent() {
               </span>
             </h3>
             <p
-              className="max-w-130 text-muted type-body"
+              className="max-w-130 text-muted type-subtitle"
               style={{
+                ...sectionSubtitleTypography,
                 margin: "14px auto 0",
-                lineHeight: 1.72,
               }}
             >
               <LocalizedText text={deploymentFeature.steps.description} />
@@ -847,14 +879,21 @@ export function DeploymentFeaturePageContent() {
                       <h4
                         className="m-0 text-content type-card-title"
                         style={{
-                          fontSize: 18,
-                          minHeight: isPhone ? undefined : 40,
+                          ...getResponsiveCardTitleTypography(viewportWidth, {
+                            fontSize: {
+                              desktop: 18,
+                            },
+                            lineHeight: {
+                              default: 1.25,
+                            },
+                          }),
+                          minHeight: isPhone ? undefined : 52,
                         }}
                       >
                         <LocalizedText text={copy.title} />
                       </h4>
                       <p
-                        className="text-muted type-body-sm"
+                        className="text-muted type-card-description"
                         style={{
                           // margin: "10px 0 0",
                           lineHeight: 1.68,
@@ -912,20 +951,18 @@ export function DeploymentFeaturePageContent() {
             <h2
               className="text-content type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "18px 0 0",
-                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.02em",
               }}
             >
               <LocalizedText text={deploymentFeature.types.title} />
             </h2>
 
             <p
-              className="max-w-175 text-muted type-body"
+              className="max-w-175 text-muted type-subtitle"
               style={{
+                ...sectionSubtitleTypography,
                 margin: "14px auto 0",
-                lineHeight: 1.74,
               }}
             >
               <LocalizedText text={deploymentFeature.types.description} />
@@ -991,10 +1028,9 @@ export function DeploymentFeaturePageContent() {
                       style={{
                         gridTemplateColumns: "42px minmax(0, 1fr)",
                         padding: "10px 12px",
+                        borderRadius: nestedRowRadius,
                         border: `1px solid ${item.accent}26`,
-                        background: isLightTheme
-                          ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
-                          : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
+                        background: getInsetCardSurface(item.accent, 0.05, 0.08, 0.38),
                       }}
                     >
                       <div
@@ -1054,6 +1090,8 @@ export function DeploymentFeaturePageContent() {
                     key={item.key}
                     className="deployment-type-card relative"
                     style={{
+                      display: "grid",
+                      gap: isPhone ? 18 : 20,
                       padding: isPhone
                         ? "22px 18px"
                         : isTablet
@@ -1070,13 +1108,7 @@ export function DeploymentFeaturePageContent() {
                       minHeight: isPhone ? undefined : 404,
                     }}
                   >
-                    <div
-                      className="grid"
-                      style={{
-                        gap: isPhone ? 18 : 20,
-                      }}
-                    >
-                      <div className="deployment-type-card-head flex flex-wrap items-start justify-between gap-4">
+                    <div className="deployment-type-card-head flex flex-wrap items-start justify-between gap-4">
                         <div
                           className="flex items-start gap-3.5 min-w-0"
                           style={{
@@ -1088,6 +1120,7 @@ export function DeploymentFeaturePageContent() {
                             style={{
                               width: isPhone ? 56 : 62,
                               height: isPhone ? 56 : 62,
+                              borderRadius: getFeatureIconRadius(viewportWidth),
                               placeItems: "center",
                               background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
                               border: `1px solid ${item.accent}36`,
@@ -1116,8 +1149,16 @@ export function DeploymentFeaturePageContent() {
                             <h3
                               className="m-0 text-content type-title weight-black"
                               style={{
-                                fontSize: isPhone ? 24 : 30,
-                                lineHeight: 1.08,
+                                ...getResponsiveTitleTypography(viewportWidth, {
+                                  fontSize: {
+                                    phone: 24,
+                                    desktop: 30,
+                                  },
+                                  lineHeight: {
+                                    default: 1.08,
+                                  },
+                                  letterSpacing: "-0.03em",
+                                }),
                                 textWrap: "balance",
                               }}
                             >
@@ -1151,7 +1192,7 @@ export function DeploymentFeaturePageContent() {
                       </div>
 
                       <p
-                        className="m-0 text-muted type-body max-w-195"
+                        className="m-0 text-muted type-card-description max-w-195"
                         style={{
                           lineHeight: 1.76,
                         }}
@@ -1181,10 +1222,9 @@ export function DeploymentFeaturePageContent() {
                             style={{
                               minHeight: isPhone ? 124 : 138,
                               padding: "16px 16px",
-                              border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-                              background: isLightTheme
-                                ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.97)} 0%, ${item.accent}10 100%)`
-                                : `linear-gradient(180deg, rgb(12 12 12 / .56) 0%, ${item.accent}12 100%)`,
+                              borderRadius: nestedPanelRadius,
+                              border: nestedPanelBorder,
+                              background: getInsetCardSurface(item.accent, 0.06, 0.08, 0.4),
                             }}
                           >
                             <span
@@ -1240,10 +1280,9 @@ export function DeploymentFeaturePageContent() {
                               className="deployment-type-highlight flex items-start gap-2.5 min-h-12 rounded-4.5"
                               style={{
                                 padding: "13px 14px",
-                                border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-                                background: isLightTheme
-                                  ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
-                                  : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}14 100%)`,
+                                borderRadius: nestedRowRadius,
+                                border: nestedPanelBorder,
+                                background: getInsetCardSurface(item.accent, 0.05, 0.08, 0.42),
                               }}
                             >
                               <span
@@ -1267,7 +1306,6 @@ export function DeploymentFeaturePageContent() {
                           ))}
                         </div>
                       </div>
-                    </div>
                   </article>
                 );
               })}
@@ -1316,20 +1354,18 @@ export function DeploymentFeaturePageContent() {
             <h2
               className="text-content type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "18px 0 0",
-                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.02em",
               }}
             >
               <LocalizedText text={deploymentFeature.capabilities.title} />
             </h2>
 
             <p
-              className="max-w-170 text-muted type-body"
+              className="max-w-170 text-muted type-subtitle"
               style={{
+                ...sectionSubtitleTypography,
                 margin: "14px auto 0",
-                lineHeight: 1.74,
               }}
             >
               <LocalizedText
@@ -1359,6 +1395,7 @@ export function DeploymentFeaturePageContent() {
                   key={item.key}
                   className="deployment-capability-card relative overflow-hidden"
                   style={{
+                    height: "100%",
                     padding: isPhone ? "18px 16px" : "20px 18px",
                     borderRadius: getFeatureCardRadius(viewportWidth),
                     border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
@@ -1377,7 +1414,13 @@ export function DeploymentFeaturePageContent() {
                       background: `radial-gradient(circle at 14% 0%, ${item.accent}20 0%, transparent 28%), radial-gradient(circle at 100% 100%, ${item.accent}14 0%, transparent 24%)`,
                     }}
                   />
-                  <div className="relative z-1 grid gap-3.5">
+                  <div
+                    className="relative z-1 grid gap-3.5"
+                    style={{
+                      height: "100%",
+                      gridTemplateRows: "auto minmax(0, 1fr) auto",
+                    }}
+                  >
                     <div
                       className="w-13.5 h-13.5 grid"
                       style={{
@@ -1392,17 +1435,29 @@ export function DeploymentFeaturePageContent() {
                       <Icon size={24} />
                     </div>
 
-                    <div>
+                    <div
+                      style={{
+                        alignContent: "start",
+                      }}
+                    >
                       <h3
                         className="m-0 text-content type-card-title"
                         style={{
-                          fontSize: 20,
+                          ...getResponsiveCardTitleTypography(viewportWidth, {
+                            fontSize: {
+                              desktop: 20,
+                            },
+                            lineHeight: {
+                              default: 1.2,
+                            },
+                            letterSpacing: "-0.03em",
+                          }),
                         }}
                       >
                         <LocalizedText text={copy.title} />
                       </h3>
                       <p
-                        className="text-muted type-body-sm"
+                        className="text-muted type-card-description"
                         style={{
                           margin: "10px 0 0",
                           lineHeight: 1.7,
@@ -1412,17 +1467,21 @@ export function DeploymentFeaturePageContent() {
                       </p>
                     </div>
 
-                    <div className="grid gap-2.5">
+                    <div
+                      className="grid gap-2.5"
+                      style={{
+                        alignContent: "end",
+                      }}
+                    >
                       {copy.points.map((point) => (
                         <div
                           key={`${item.key}-${point}`}
                           className="deployment-capability-point flex items-start gap-2.5 min-h-10.5 rounded-4.5"
                           style={{
                             padding: "12px 14px",
-                            border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-                            background: isLightTheme
-                              ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
-                              : `linear-gradient(180deg, rgb(12 12 12 / .52) 0%, ${item.accent}14 100%)`,
+                            borderRadius: nestedRowRadius,
+                            border: nestedPanelBorder,
+                            background: getInsetCardSurface(item.accent, 0.05, 0.08, 0.42),
                           }}
                         >
                           <CheckCircle2
@@ -1492,20 +1551,18 @@ export function DeploymentFeaturePageContent() {
             <h2
               className="text-content type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "18px 0 0",
-                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.02em",
               }}
             >
               <LocalizedText text={deploymentFeature.flow.title} />
             </h2>
 
             <p
-              className="max-w-175 text-muted type-body"
+              className="max-w-175 text-muted type-subtitle"
               style={{
+                ...sectionSubtitleTypography,
                 margin: "14px auto 0",
-                lineHeight: 1.74,
               }}
             >
               <LocalizedText text={deploymentFeature.flow.description} />
@@ -1527,94 +1584,119 @@ export function DeploymentFeaturePageContent() {
             {deploymentFeatureFlowStageMeta.map((item, index) => {
               const Icon = flowStageIconMap[item.key];
               const copy = deploymentFeature.flow.stages[item.key];
+              const showWireConnector =
+                !isPhone &&
+                !isTablet &&
+                index < deploymentFeatureFlowStageMeta.length - 1;
 
               return (
                 <div
                   key={item.key}
-                  className="deployment-flow-stage-card relative overflow-hidden"
+                  className="deployment-flow-stage-item relative"
                   style={{
-                    padding: isPhone ? "18px 16px" : "18px 16px 20px",
-                    borderRadius: getFeatureCardRadius(viewportWidth),
-                    border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
-                    background: createGlassSurface({
-                      strongOpacity: isLightTheme ? 0.96 : 0.24,
-                      surfaceOpacity: isLightTheme ? 0.9 : 0.16,
-                      accentOpacity: 0.08,
-                    }),
-                    boxShadow: softGlassShadow(0.05, 0.09),
+                    height: "100%",
                   }}
                 >
                   <div
-                    className="absolute inset-0 pointer-events-none"
-                    aria-hidden="true"
+                    className="deployment-flow-stage-card relative overflow-hidden"
                     style={{
-                      background: `radial-gradient(circle at 14% 0%, ${item.accent}18 0%, transparent 28%)`,
+                      height: "100%",
+                      minHeight: isPhone ? undefined : isTablet ? 188 : 204,
+                      display: "grid",
+                      padding: isPhone ? "18px 16px" : "18px 16px 20px",
+                      borderRadius: getFeatureCardRadius(viewportWidth),
+                      border: createGlassBorder(isLightTheme ? 0.12 : 0.18),
+                      background: createGlassSurface({
+                        strongOpacity: isLightTheme ? 0.96 : 0.24,
+                        surfaceOpacity: isLightTheme ? 0.9 : 0.16,
+                        accentOpacity: 0.08,
+                      }),
+                      boxShadow: softGlassShadow(0.05, 0.09),
                     }}
-                  />
-                  <div className="relative z-1 grid gap-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div
-                        className="w-12 h-12 grid"
-                        style={{
-                          borderRadius: getFeatureIconRadius(viewportWidth),
-                          placeItems: "center",
-                          background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
-                          border: `1px solid ${item.accent}36`,
-                          color: item.accent,
-                        }}
-                      >
-                        <Icon size={22} />
+                  >
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      aria-hidden="true"
+                      style={{
+                        background: `radial-gradient(circle at 14% 0%, ${item.accent}18 0%, transparent 28%)`,
+                      }}
+                    />
+                    <div className="relative z-1 grid gap-3.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div
+                          className="w-12 h-12 grid"
+                          style={{
+                            borderRadius: getFeatureIconRadius(viewportWidth),
+                            placeItems: "center",
+                            background: `linear-gradient(145deg, ${item.accent}20 0%, ${withThemeOpacity("surface", 0.92)} 100%)`,
+                            border: `1px solid ${item.accent}36`,
+                            color: item.accent,
+                          }}
+                        >
+                          <Icon size={22} />
+                        </div>
+                        <span
+                          className="type-caption weight-black"
+                          style={{
+                            color: item.accent,
+                          }}
+                        >
+                          {item.stepNumber}
+                        </span>
                       </div>
-                      <span
-                        className="type-caption weight-black"
-                        style={{
-                          color: item.accent,
-                        }}
-                      >
-                        {item.stepNumber}
-                      </span>
-                    </div>
 
-                    <div>
-                      <h3
-                        className="m-0 text-content type-card-title"
-                        style={{
-                          fontSize: 18,
-                        }}
-                      >
-                        <LocalizedText text={copy.title} />
-                      </h3>
-                      <p
-                        className="text-muted type-body-sm"
-                        style={{
-                          margin: "10px 0 0",
-                          lineHeight: 1.68,
-                        }}
-                      >
-                        <LocalizedText text={copy.description} />
-                      </p>
+                      <div>
+                        <h3
+                          className="m-0 text-content type-card-title"
+                          style={{
+                            ...getResponsiveCardTitleTypography(viewportWidth, {
+                              fontSize: {
+                                desktop: 18,
+                              },
+                              lineHeight: {
+                                default: 1.25,
+                              },
+                            }),
+                          }}
+                        >
+                          <LocalizedText text={copy.title} />
+                        </h3>
+                        <p
+                          className="text-muted type-card-description"
+                          style={{
+                            margin: "10px 0 0",
+                            lineHeight: 1.68,
+                          }}
+                        >
+                          <LocalizedText text={copy.description} />
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {!isPhone &&
-                  index < deploymentFeatureFlowStageMeta.length - 1 ? (
+                  {showWireConnector ? (
                     <div
-                      className="deployment-flow-stage-arrow absolute top-7 z-2 w-6 h-6 rounded-full text-primary"
+                      className="deployment-flow-stage-connector absolute"
                       aria-hidden="true"
                       style={{
-                        right: -12,
-                        display: isTablet && index % 2 === 1 ? "none" : "grid",
-                        placeItems: "center",
-                        background: createGlassSurface({
-                          strongOpacity: isLightTheme ? 0.92 : 0.2,
-                          surfaceOpacity: isLightTheme ? 0.94 : 0.14,
-                          accentOpacity: 0.06,
-                        }),
-                        border: `1px solid ${withBrandOpacity("primary", 0.12)}`,
-                        boxShadow: softGlassShadow(0.03, 0.08),
+                        color: item.accent,
                       }}
                     >
-                      <ArrowRight size={14} />
+                      <svg
+                        viewBox="0 0 56 24"
+                        fill="none"
+                        preserveAspectRatio="none"
+                      >
+                        <circle cx="6" cy="12" fill="currentColor" opacity="0.34" r="2.4" />
+                        <path
+                          d="M6 12C15 12 15 6 24 6H32C41 6 41 12 50 12"
+                          opacity="0.72"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeWidth="1.9"
+                        />
+                        <circle cx="50" cy="12" fill="currentColor" opacity="0.62" r="2.2" />
+                      </svg>
                     </div>
                   ) : null}
                 </div>
@@ -1692,10 +1774,9 @@ export function DeploymentFeaturePageContent() {
                       className="deployment-flow-highlight flex items-center gap-2.5 min-h-11 rounded-4.5"
                       style={{
                         padding: "12px 14px",
-                        border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-                        background: isLightTheme
-                          ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withBrandOpacity("primary", 0.08)} 100%)`
-                          : `linear-gradient(180deg, rgb(12 12 12 / .52) 0%, ${withBrandOpacity("primary", 0.14)} 100%)`,
+                        borderRadius: nestedRowRadius,
+                        border: nestedPanelBorder,
+                        background: getInsetCardSurface(brandColors.primary, 0.05, 0.08, 0.42),
                       }}
                     >
                       <CheckCircle2
@@ -1738,8 +1819,16 @@ export function DeploymentFeaturePageContent() {
                   <h3
                     className="m-0 text-content type-title weight-black"
                     style={{
-                      fontSize: isPhone ? 24 : 28,
-                      lineHeight: 1.08,
+                      ...getResponsiveTitleTypography(viewportWidth, {
+                        fontSize: {
+                          phone: 24,
+                          desktop: 28,
+                        },
+                        lineHeight: {
+                          default: 1.08,
+                        },
+                        letterSpacing: "-0.04em",
+                      }),
                     }}
                   >
                     <LocalizedText
@@ -1747,7 +1836,7 @@ export function DeploymentFeaturePageContent() {
                     />
                   </h3>
                   <p
-                    className="text-muted type-body-sm"
+                    className="text-muted type-card-description"
                     style={{
                       margin: "12px 0 0",
                       lineHeight: 1.72,
@@ -1759,23 +1848,26 @@ export function DeploymentFeaturePageContent() {
                   </p>
                 </div>
 
-                <div className="grid gap-3">
-                  {deploymentFeatureEnvironmentMeta.map((item) => {
+                <div className="grid">
+                  {deploymentFeatureEnvironmentMeta.map((item, index) => {
                     const copy = deploymentFeature.flow.environments[item.key];
 
                     return (
                       <div
                         key={item.key}
-                        className="deployment-environment-row grid gap-3 rounded-4.5"
+                        className="deployment-environment-row grid gap-3"
                         style={{
                           gridTemplateColumns: isPhone
                             ? "1fr"
                             : "minmax(86px, 100px) minmax(0, 1fr)",
-                          padding: "14px 14px",
-                          border: `1px solid ${item.accent}22`,
-                          background: isLightTheme
-                            ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${item.accent}10 100%)`
-                            : `linear-gradient(180deg, rgb(12 12 12 / .54) 0%, ${item.accent}12 100%)`,
+                          alignItems: "start",
+                          gap: isPhone ? 8 : 12,
+                          paddingTop: index === 0 ? 0 : isPhone ? 14 : 16,
+                          marginTop: index === 0 ? 0 : isPhone ? 14 : 16,
+                          borderTop:
+                            index === 0
+                              ? "none"
+                              : `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
                         }}
                       >
                         <div
@@ -1798,7 +1890,7 @@ export function DeploymentFeaturePageContent() {
                           <LocalizedText text={copy.title} />
                         </div>
                         <p
-                          className="m-0 text-muted type-body-sm"
+                          className="m-0 text-muted type-card-description"
                           style={{
                             lineHeight: 1.66,
                           }}
@@ -1855,19 +1947,17 @@ export function DeploymentFeaturePageContent() {
             <h2
               className="text-content type-title weight-black"
               style={{
+                ...sectionTitleTypography,
                 margin: "18px 0 0",
-                fontSize: isPhone ? 30 : isTablet ? 38 : 44,
-                lineHeight: isPhone ? 1.08 : 1.02,
-                letterSpacing: "-0.02em",
               }}
             >
               <LocalizedText text={deploymentFeature.logs.title} />
             </h2>
             <p
-              className="max-w-130 text-muted type-body"
+              className="max-w-130 text-muted type-subtitle"
               style={{
+                ...sectionSubtitleTypography,
                 margin: "12px auto 0",
-                lineHeight: 1.72,
               }}
             >
               <LocalizedText text={deploymentFeature.logs.description} />
@@ -1942,29 +2032,19 @@ export function DeploymentFeaturePageContent() {
                   </div>
                 </div>
 
-                <div
-                  className="mt-3.5 inline-flex items-center gap-2 min-h-7.5 type-caption weight-bold"
-                  style={{
-                    padding: "0 12px",
-                    borderRadius: borderRadius.pill,
-                    background: `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / .06) 100%)`,
-                    color: "rgba(255,255,255,0.92)",
-                  }}
-                >
-                  <TerminalSquare size={14} color={brandColors.primary} />
-                  <LocalizedText text={deploymentFeature.logs.promptLabel} />
-                </div>
-
                 <pre
                   className="overflow-y-auto overflow-x-auto"
                   ref={logStreamRef}
                   style={{
-                    margin: "16px 0 0",
+                    margin: "14px 0 0",
                     padding: isPhone ? "14px 14px 16px" : "16px 16px 18px",
-                    borderRadius: borderRadius.xl,
-                    border: "1px solid rgb(255 255 255 / .06)",
-                    background:
-                      "linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .02) 100%)",
+                    borderRadius: nestedPanelRadius,
+                    border: nestedPanelBorder,
+                    background: createGlassSurface({
+                      strongOpacity: isLightTheme ? 0.2 : 0.08,
+                      surfaceOpacity: isLightTheme ? 0.08 : 0.04,
+                      accentOpacity: 0.03,
+                    }),
                     height: isPhone ? 236 : 288,
                     color: "rgba(255,255,255,0.72)",
                     fontFamily: "var(--font-geist-mono), monospace",

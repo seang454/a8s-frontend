@@ -14,6 +14,7 @@ import type { ProjectDeployment } from "@/data/deployments/deployment-types";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { ProjectOverviewMetric } from "@/components/projects/ProjectOverviewMetric";
 import { ProjectToolbarButton } from "@/components/projects/ProjectToolbarButton";
+import { getResponsiveTitleTypography } from "@/styles/typography";
 
 export function ProjectOverviewDeploymentCard({
   project,
@@ -27,6 +28,16 @@ export function ProjectOverviewDeploymentCard({
   repoUrl: string;
 }) {
   const status = getStatusPalette(productionDeployment.status);
+  const domainTitleTypography = getResponsiveTitleTypography(960, {
+    fontSize: {
+      mobile: 22,
+      desktop: 22,
+    },
+    lineHeight: {
+      default: 1.12,
+    },
+    letterSpacing: "-0.03em",
+  });
 
   return (
     <article className="grid gap-0 rounded-5 overflow-hidden"
@@ -109,7 +120,7 @@ export function ProjectOverviewDeploymentCard({
             <strong className="type-title"
               style={{
                 color: "var(--dashboard-text)",
-                fontSize: 22,
+                ...domainTitleTypography,
               }}
             >
               {project.domain}

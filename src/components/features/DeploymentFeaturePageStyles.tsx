@@ -222,13 +222,6 @@ export function DeploymentFeaturePageStyles() {
         z-index: 1;
       }
 
-      .deployment-feature-section-shell::before,
-      .deployment-feature-section-shell::after {
-        content: "";
-        position: absolute;
-        pointer-events: none;
-        z-index: 0;
-      }
 
       .deployment-feature-section-preview::before {
         left: 4%;
@@ -376,8 +369,7 @@ export function DeploymentFeaturePageStyles() {
       .deployment-type-detail-card,
       .deployment-types-index-row,
       .deployment-capability-point,
-      .deployment-flow-highlight,
-      .deployment-environment-row {
+      .deployment-flow-highlight {
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         transition:
@@ -424,8 +416,7 @@ export function DeploymentFeaturePageStyles() {
       .deployment-type-card:hover .deployment-type-detail-card,
       .deployment-type-card:hover .deployment-type-highlight,
       .deployment-capability-card:hover .deployment-capability-point,
-      .deployment-flow-summary-card:hover .deployment-flow-highlight,
-      .deployment-flow-environment-card:hover .deployment-environment-row {
+      .deployment-flow-summary-card:hover .deployment-flow-highlight {
         transform: translate3d(0, -1px, 0);
         box-shadow:
           0 8px 14px rgb(var(--app-shadow-rgb) / .05),
@@ -438,6 +429,27 @@ export function DeploymentFeaturePageStyles() {
 
       .deployment-flow-stage-rail::before {
         display: none;
+      }
+
+      .deployment-flow-stage-item {
+        overflow: visible;
+      }
+
+      .deployment-flow-stage-connector {
+        top: 26px;
+        right: -36px;
+        width: 56px;
+        height: 24px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .deployment-flow-stage-connector svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        filter: drop-shadow(0 2px 6px rgb(var(--app-shadow-rgb) / .08));
       }
 
       .deployment-hero-cta::before {
@@ -469,28 +481,15 @@ export function DeploymentFeaturePageStyles() {
         isolation: isolate;
       }
 
-      .deployment-preview-shell::before,
-      .deployment-types-aside-panel::before,
-      .deployment-types-mascot-card::before,
-      .deployment-type-card::before,
-      .deployment-capability-card::before,
-      .deployment-flow-stage-card::before,
-      .deployment-flow-summary-card::before,
-      .deployment-flow-environment-card::before,
-      .deployment-step-card::before,
-      .deployment-log-window::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 0;
-      }
-
       .deployment-preview-shell::before {
         background:
           radial-gradient(circle at 12% 18%, rgb(var(--brand-primary-rgb) / .16) 0%, transparent 24%),
           radial-gradient(circle at 88% 12%, rgb(var(--brand-secondary-rgb) / .12) 0%, transparent 22%);
         opacity: .9;
+      }
+
+      .deployment-preview-shell {
+        overflow: visible;
       }
 
       .deployment-types-aside-panel::before {
@@ -517,20 +516,6 @@ export function DeploymentFeaturePageStyles() {
           transform .24s cubic-bezier(.16, 1, .3, 1),
           box-shadow .24s cubic-bezier(.16, 1, .3, 1),
           border-color .24s ease;
-      }
-
-      .deployment-preview-board::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        border-radius: inherit;
-        background:
-          linear-gradient(180deg, rgb(255 255 255 / .07) 0%, transparent 15%, transparent 76%, rgb(255 255 255 / .025) 100%),
-          radial-gradient(circle at 8% 0%, rgb(var(--brand-primary-rgb) / .1) 0%, transparent 28%),
-          radial-gradient(circle at 92% 100%, rgb(var(--brand-secondary-rgb) / .08) 0%, transparent 26%);
-        opacity: .88;
-        z-index: 0;
       }
 
       .deployment-preview-board:hover {
@@ -584,7 +569,6 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-floating-dock {
-        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 10px;
@@ -615,17 +599,16 @@ export function DeploymentFeaturePageStyles() {
         box-shadow: none;
       }
 
-      .deployment-preview-floating-dock::before {
-        content: "";
+      .deployment-preview-floating-badge-top-right {
         position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        background:
-          linear-gradient(180deg, rgb(255 255 255 / .16) 0%, transparent 34%);
-        pointer-events: none;
+        left: auto;
+        right: 0;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
       }
 
       .deployment-preview-floating-dock-icon {
+        overflow: hidden;
         transition:
           transform .28s cubic-bezier(.16, 1, .3, 1),
           box-shadow .28s ease,
@@ -636,13 +619,30 @@ export function DeploymentFeaturePageStyles() {
       .deployment-preview-floating-dock-icon img {
         position: relative;
         z-index: 1;
+        width: min(24px, 62%);
+        height: min(24px, 62%);
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      .deployment-preview-floating-dock-icon .deployment-preview-kubernetes-mark svg {
+        width: min(27px, 70%);
+        height: min(27px, 70%);
       }
 
       .deployment-preview-floating-dock-left {
+        position: absolute;
+        right: auto;
+        inset-inline-end: auto;
         animation: deployment-preview-float-soft 7.8s ease-in-out infinite;
       }
 
       .deployment-preview-floating-dock-right {
+        position: absolute;
+        left: auto;
+        right: 0;
+        inset-inline-start: auto;
+        inset-inline-end: 0;
         animation: deployment-preview-float-soft-reverse 8.4s ease-in-out infinite;
       }
 
@@ -689,39 +689,15 @@ export function DeploymentFeaturePageStyles() {
       }
 
       .deployment-preview-mobile-dock {
+        position: relative;
         min-height: auto;
         padding: 8px 10px;
         gap: 8px;
       }
 
-      .deployment-preview-board::after {
-        content: "";
-        position: absolute;
-        inset: 1px;
-        pointer-events: none;
-        border-radius: inherit;
-        background:
-          radial-gradient(circle at 72% 22%, rgb(var(--brand-primary-rgb) / .14) 0%, transparent 22%),
-          linear-gradient(180deg, rgb(255 255 255 / .06) 0%, transparent 16%);
-        opacity: .7;
-        z-index: 0;
-      }
-
       .deployment-dark-panel {
         position: relative;
         overflow: hidden;
-      }
-
-      .deployment-dark-panel::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background:
-          linear-gradient(180deg, rgb(255 255 255 / .04) 0%, transparent 18%),
-          radial-gradient(circle at 82% 20%, rgb(var(--brand-primary-rgb) / .18) 0%, transparent 24%);
-        opacity: .68;
-        pointer-events: none;
-        z-index: 0;
       }
 
       .deployment-status-dot {

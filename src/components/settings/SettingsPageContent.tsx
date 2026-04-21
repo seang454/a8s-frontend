@@ -20,6 +20,7 @@ import {
   SunMedium,
   Trash2,
 } from "lucide-react";
+import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
 import { useTheme } from "@/hooks/useTheme";
 import type { AppLocale } from "@/types/i18n";
@@ -788,14 +789,14 @@ function LocaleCard({
             color: "var(--dashboard-text)",
           }}
         >
-          {title}
+          <LocalizedText text={title} />
         </span>
         <span className="type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
           }}
         >
-          {subtitle}
+          <LocalizedText text={subtitle} />
         </span>
       </div>
       <span className="grid gap-2 justify-items-center"
@@ -1147,9 +1148,9 @@ export function SettingsPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                Current language:
-                {" "}
-                {locale === "EN" ? "English" : "Khmer"}
+                <LocalizedText
+                  text={`Current language: ${locale === "EN" ? "English" : "Khmer"}`}
+                />
               </p>
               <p className="type-body-sm m-0"
                 style={{
