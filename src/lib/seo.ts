@@ -7,7 +7,7 @@ const SITE_NAME = `${CORE_BRAND_NAME} ${PRODUCT_NAME}`;
 const SITE_ORIGIN =
   process.env.NEXT_PUBLIC_SITE_URL?.trim()
   || process.env.SITE_URL?.trim()
-  || "https://a8s.cambostack.app";
+  || "https://autonomous-istad.com";
 const SITE_URL = new URL(SITE_ORIGIN);
 const DEFAULT_TITLE = `${PRODUCT_NAME} by ${BRAND_NAME}`;
 const DEFAULT_DESCRIPTION =

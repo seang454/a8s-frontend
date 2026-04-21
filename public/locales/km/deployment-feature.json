@@ -33,7 +33,7 @@
     "environmentLabel": "បរិស្ថាន (Environment)",
     "environmentValue": "Production",
     "domainLabel": "Domain",
-    "domainValue": "a8s.cambostack.app",
+    "domainValue": "autonomous-istad.com",
     "pipelineLabel": "Pipeline",
     "pipelineValue": "main · auto deploy",
     "checklistTitle": "បញ្ជីត្រួតពិនិត្យការ Release",
