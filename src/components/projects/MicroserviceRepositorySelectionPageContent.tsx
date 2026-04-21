@@ -67,6 +67,7 @@ export function MicroserviceRepositorySelectionPageContent() {
   const [isLoadingMoreRepositories, setIsLoadingMoreRepositories] = useState(false);
   const [activeState, setActiveState] = useState<ActiveProviderState>(emptyProviderState);
   const [importMode, setImportMode] = useState<CanvasImportMode>("mono-repo");
+  const [pendingImportRepositoryKey, setPendingImportRepositoryKey] = useState<string | null>(null);
   const [selectedRepositories, setSelectedRepositories] = useState<
     CanvasSelectedRepository[]
   >([]);
@@ -117,6 +118,10 @@ export function MicroserviceRepositorySelectionPageContent() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [providerMenuOpen]);
+
+  useEffect(() => {
+    router.prefetch("/project/new/import");
+  }, [router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -369,6 +374,7 @@ export function MicroserviceRepositorySelectionPageContent() {
       return;
     }
 
+    setPendingImportRepositoryKey(null);
     setProvider(nextProvider);
     setSearchValue("");
     setVisibleLimit(initialRepositoryLimit);
@@ -385,10 +391,22 @@ export function MicroserviceRepositorySelectionPageContent() {
 
     if (importMode === "mono-repo") {
       const nextSelections = exists ? [] : [nextRepository];
-      applySelectionPlan("mono-repo", nextSelections);
+      if (!exists) {
+        setPendingImportRepositoryKey(key);
+        persistRepositoryPlan("mono-repo", nextSelections);
+        setImportMode("mono-repo");
+        setSelectedRepositories(nextSelections);
+        window.setTimeout(() => {
+          router.push("/project/new/import");
+        }, 180);
+      } else {
+        setPendingImportRepositoryKey(null);
+        applySelectionPlan("mono-repo", nextSelections);
+      }
       return;
     }
 
+    setPendingImportRepositoryKey(null);
     const nextSelections = exists
       ? selectedRepositories.filter((entry) => repositoryKey(entry) !== key)
       : [...selectedRepositories, nextRepository];
@@ -547,6 +565,15 @@ export function MicroserviceRepositorySelectionPageContent() {
             onToggleProviderMenu={() => setProviderMenuOpen((current) => !current)}
           />
 
+          <MicroserviceRepositorySelectionSummary
+            canContinue={canContinue}
+            importMode={importMode}
+            selectedRepositories={selectedRepositories}
+            onClearSelection={handleClearSelection}
+            onContinue={handleContinue}
+            onRemoveRepository={handleRemoveRepository}
+          />
+
           <MicroserviceRepositoryBrowser
             activeState={activeState}
             canLoadMoreRepositories={canLoadMoreRepositories}
@@ -554,6 +581,7 @@ export function MicroserviceRepositorySelectionPageContent() {
             importMode={importMode}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
             loadMoreSummary={loadMoreSummary}
+            pendingImportRepositoryKey={pendingImportRepositoryKey}
             provider={provider}
             selectedRepositoryKeys={selectedRepositoryKeys}
             onConnectProvider={handleConnectProvider}
@@ -564,15 +592,6 @@ export function MicroserviceRepositorySelectionPageContent() {
               });
             }}
             onRepositoryAction={handleRepositoryAction}
-          />
-
-          <MicroserviceRepositorySelectionSummary
-            canContinue={canContinue}
-            importMode={importMode}
-            selectedRepositories={selectedRepositories}
-            onClearSelection={handleClearSelection}
-            onContinue={handleContinue}
-            onRemoveRepository={handleRemoveRepository}
           />
         </div>
       </article>

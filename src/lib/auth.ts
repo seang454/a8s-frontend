@@ -329,7 +329,9 @@ async function decryptStoredAccountToken(
       context,
     );
   } catch {
-    return "";
+    const fallbackToken = encryptedToken.trim();
+    const looksLikeJwt = fallbackToken.split(".").length === 3;
+    return looksLikeJwt ? fallbackToken : "";
   }
 }
 
@@ -474,7 +476,49 @@ export async function resolveFreshOAuthAccessToken(
   );
   const fallbackTokenStillValid =
     Boolean(fallbackAccessToken)
+    && (providerId !== "keycloak" || !isJwtExpired(fallbackAccessToken))
     && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+
+  if (
+    providerId === "keycloak"
+    && fallbackAccount?.refreshToken
+    && !fallbackTokenStillValid
+  ) {
+    const refreshResponse = await auth.api.refreshToken({
+      body: fallbackAccount.accountId
+        ? {
+          providerId,
+          accountId: fallbackAccount.accountId,
+          userId: resolvedUserId ?? undefined,
+        }
+        : resolvedUserId
+          ? {
+            providerId,
+            userId: resolvedUserId,
+          }
+          : {
+            providerId,
+          },
+      headers,
+      asResponse: true,
+    });
+    const refreshPayload = await parseGitProviderPayload(refreshResponse);
+    const refreshedAccessToken =
+      refreshPayload
+      && typeof refreshPayload === "object"
+      && "accessToken" in refreshPayload
+      && typeof refreshPayload.accessToken === "string"
+        ? refreshPayload.accessToken.trim()
+        : "";
+
+    if (refreshedAccessToken) {
+      return {
+        accessToken: refreshedAccessToken,
+        payload: refreshPayload as BetterAuthTokenResponse | string | null,
+        status: refreshResponse.status,
+      };
+    }
+  }
 
   if (
     providerId === "keycloak"
@@ -531,7 +575,12 @@ export async function resolveFreshOAuthAccessToken(
           ),
           accessTokenExpiresAt: refreshedAccessTokenExpiresAt,
           refreshTokenExpiresAt: refreshedRefreshTokenExpiresAt,
-          idToken: refreshPayload?.id_token?.trim() || fallbackAccount.idToken || undefined,
+          idToken: refreshPayload?.id_token?.trim()
+            ? await setTokenUtil(
+              refreshPayload.id_token.trim(),
+              authContext as unknown as Parameters<typeof setTokenUtil>[1],
+            )
+            : fallbackAccount.idToken || undefined,
           scope: refreshPayload?.scope?.trim() || fallbackAccount.scope || undefined,
         });
 

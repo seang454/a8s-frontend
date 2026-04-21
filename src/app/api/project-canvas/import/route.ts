@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import {
+  getAuth,
+  resolveFreshKeycloakBearerToken,
+  resolveFreshOAuthAccessToken,
+} from "@/lib/auth";
+import { getGitProviderLabel } from "@/lib/git-provider-sync";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasImportResponse } from "@/types/project-canvas";
 
 type ImportPayload = {
+  provider?: "github" | "gitlab";
   repoUrl?: string;
   branch?: string;
+  accessToken?: string;
   githubToken?: string;
 };
 
@@ -52,6 +59,26 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
+function inferRepositoryProvider(
+  payload: ImportPayload | null,
+): "github" | "gitlab" | null {
+  const explicitProvider = payload?.provider?.trim().toLowerCase();
+  if (explicitProvider === "github" || explicitProvider === "gitlab") {
+    return explicitProvider;
+  }
+
+  const repoUrl = payload?.repoUrl?.trim().toLowerCase() || "";
+  if (repoUrl.includes("gitlab.com")) {
+    return "gitlab";
+  }
+
+  if (repoUrl.includes("github.com")) {
+    return "github";
+  }
+
+  return null;
+}
+
 export async function POST(request: Request) {
   const trustedRequestError = requireTrustedMutationRequest(request);
   if (trustedRequestError) {
@@ -62,7 +89,26 @@ export async function POST(request: Request) {
   if (!payload?.repoUrl?.trim()) {
     return NextResponse.json(
       {
-        message: "A GitHub repository URL is required before scanning.",
+        message: "A repository URL is required before scanning.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const provider = inferRepositoryProvider(payload);
+  if (!provider) {
+    return NextResponse.json(
+      {
+        message: "We could not determine the repository provider for this scan request.",
+      },
+      { status: 400 },
+    );
+  }
+
+  if (provider !== "github") {
+    return NextResponse.json(
+      {
+        message: `${getGitProviderLabel(provider)} repository scanning is not supported yet. The backend detector currently supports GitHub repositories only.`,
       },
       { status: 400 },
     );
@@ -82,12 +128,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+  const keycloakBearerToken = await resolveFreshKeycloakBearerToken(
     request.headers,
-    "keycloak",
     session.user.id,
   );
-  if (!keycloakTokenResult.accessToken) {
+  if (!keycloakBearerToken) {
     return NextResponse.json(
       {
         code: "KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode,
@@ -97,12 +142,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const manualGithubToken = payload.githubToken?.trim() || "";
+  const manualGithubToken = payload.accessToken?.trim() || payload.githubToken?.trim() || "";
   const githubTokenResult = manualGithubToken
     ? { accessToken: manualGithubToken }
     : await resolveFreshOAuthAccessToken(
       request.headers,
-      "github",
+      provider,
       session.user.id,
     );
 
@@ -111,7 +156,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         Accept: "application/json",
-        Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
+        Authorization: `Bearer ${keycloakBearerToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -126,10 +171,6 @@ export async function POST(request: Request) {
     if (!backendResponse.ok) {
       return NextResponse.json(
         {
-          code:
-            backendResponse.status === 401
-              ? ("KEYCLOAK_TOKEN_REQUIRED" satisfies ImportErrorCode)
-              : undefined,
           message: extractErrorMessage(
             backendPayload,
             "The backend could not scan this repository.",
