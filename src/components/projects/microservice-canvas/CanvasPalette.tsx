@@ -103,7 +103,7 @@ export function CanvasPalette({
                 event.dataTransfer.effectAllowed = "move";
               }}
               onClick={() => onAddService(service)}
-              className={`flex min-h-[88px] w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[20px] border px-3.5 py-3 text-left transition-colors ${
+              className={`flex min-h-22 w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[20px] border px-3.5 py-3 text-left transition-colors ${
                 added
                   ? "border-[color-mix(in_srgb,var(--dashboard-accent)_34%,var(--dashboard-border)_66%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_74%,var(--dashboard-panel)_26%)_0%,var(--dashboard-panel)_100%)]"
                   : "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)]"

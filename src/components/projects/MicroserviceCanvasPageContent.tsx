@@ -949,7 +949,7 @@ export function MicroserviceCanvasPageContent() {
   }
 
   return (
-    <section className="grid h-[calc(100dvh-5.5rem)] min-h-[40rem] w-full min-w-0 max-w-full grid-rows-[auto_minmax(0,1fr)] gap-6 overflow-hidden">
+    <section className="grid h-[calc(100dvh-5.5rem)] min-h-160 w-full min-w-0 max-w-full grid-rows-[auto_minmax(0,1fr)] gap-6 overflow-hidden">
       <CanvasWorkspaceHeader
         onAddServices={() => setIsAddServicesOpen(true)}
         canDeploy={canDeploy}
@@ -966,7 +966,7 @@ export function MicroserviceCanvasPageContent() {
         }`}
       >
         {isDesktop && showDesktopPalette ? (
-          <div className="hidden h-full min-h-0 w-[18.75rem] min-w-[18.75rem] max-w-[18.75rem] overflow-hidden xl:block">
+          <div className="hidden h-full min-h-0 w-75 min-w-75 max-w-75 overflow-hidden xl:block">
             <CanvasPalette
               className="h-full w-full min-w-0 max-w-full"
               collapsed={false}
