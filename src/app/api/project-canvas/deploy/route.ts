@@ -2,12 +2,9 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { callBackendProfileGet } from "@/lib/profile-api";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasDeployPayload } from "@/types/project-canvas";
-
-type BackendProfilePayload = {
-  userId?: string | null;
-};
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -47,27 +44,18 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-async function resolveBackendUserId(keycloakAccessToken: string) {
-  try {
-    const response = await fetch(`${getBackendApiBaseUrl()}/api/v1/profile/me`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${keycloakAccessToken}`,
-      },
-      cache: "no-store",
-    });
-
-    const payload = (await parsePayload(response)) as BackendProfilePayload | null;
-    const userId =
-      payload?.userId && typeof payload.userId === "string"
-        ? payload.userId.trim()
-        : "";
-
-    return response.ok && userId ? userId : null;
-  } catch {
-    return null;
+function extractBackendUserId(payload: unknown) {
+  if (
+    payload
+    && typeof payload === "object"
+    && "userId" in payload
+    && typeof payload.userId === "string"
+    && payload.userId.trim().length > 0
+  ) {
+    return payload.userId.trim();
   }
+
+  return null;
 }
 
 async function resolveKeycloakUserId(sessionUserId: string) {
@@ -152,16 +140,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const backendUserId = await resolveBackendUserId(
-    keycloakTokenResult.accessToken,
-  );
-  if (!backendUserId) {
+  let backendUserId: string | null = null;
+  try {
+    const backendProfileResult = await callBackendProfileGet(keycloakTokenResult.accessToken);
+    const resolvedBackendUserId = extractBackendUserId(backendProfileResult.payload);
+
+    if (!backendProfileResult.response.ok || !resolvedBackendUserId) {
+      return NextResponse.json(
+        {
+          message: !backendProfileResult.response.ok
+            ? backendProfileResult.message
+            : "Could not resolve the backend user profile before deploying.",
+        },
+        { status: backendProfileResult.response.status },
+      );
+    }
+
+    backendUserId = resolvedBackendUserId;
+  } catch {
     return NextResponse.json(
       {
-        message:
-          "Could not resolve the backend user profile for this session. Refresh your session and try deploying again.",
+        message: "Could not reach the backend profile endpoint before deploying.",
       },
-      { status: 401 },
+      { status: 502 },
     );
   }
 
