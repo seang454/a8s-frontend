@@ -30,9 +30,24 @@ function readConfiguredBackendOrigin() {
   return null;
 }
 
+function resolveBackendWebSocketOrigin(backendOrigin: string | null) {
+  if (!backendOrigin) {
+    return null;
+  }
+
+  try {
+    const url = new URL(backendOrigin);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function buildContentSecurityPolicy() {
   const isDevelopment = process.env.NODE_ENV !== "production";
   const backendOrigin = readConfiguredBackendOrigin();
+  const backendWebSocketOrigin = resolveBackendWebSocketOrigin(backendOrigin);
 
   const scriptSrc = uniqueSources([
     "'self'",
@@ -48,6 +63,7 @@ export function buildContentSecurityPolicy() {
   const connectSrc = uniqueSources([
     "'self'",
     backendOrigin,
+    backendWebSocketOrigin,
     isDevelopment ? "ws:" : null,
     isDevelopment ? "wss:" : null,
   ]);

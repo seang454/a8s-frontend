@@ -387,7 +387,7 @@ type MonolithDeployResponse = {
   autoDeployEnabled?: boolean;
   deployUrl?: string;
   queueUrl?: string;
-  queueItemId?: string;
+  queueItemId?: string | number;
   jenkinsJobName?: string;
   webhook?: {
     url?: string;
@@ -395,6 +395,73 @@ type MonolithDeployResponse = {
     secret?: string;
   };
 };
+
+type JenkinsStreamMessage = {
+  type?: "open" | "queued" | "log" | "heartbeat" | "done" | "error";
+  job?: string;
+  build?: number;
+  queueItemId?: number;
+  offset?: number;
+  chunk?: string;
+  timestamp?: string;
+  message?: string;
+  detail?: string;
+};
+
+type JenkinsWsTokenResponse = {
+  token?: string;
+  wsBaseUrl?: string;
+  message?: string;
+};
+
+const defaultStreamStatus = "No active deployment stream.";
+
+function parsePositiveInteger(value: unknown) {
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number.parseInt(value.trim(), 10);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+
+  return null;
+}
+
+function resolveJenkinsJobName(jobName: string | null | undefined) {
+  return jobName?.trim() || "deploy-pipeline";
+}
+
+function buildJenkinsQueueWsUrl(
+  wsBaseUrl: string,
+  jobName: string,
+  queueItemId: number,
+  token: string,
+) {
+  const endpoint = new URL("/ws/jenkins/logs", wsBaseUrl);
+  endpoint.searchParams.set("job", jobName);
+  endpoint.searchParams.set("queueItem", String(queueItemId));
+  endpoint.searchParams.set("token", token);
+  return endpoint.toString();
+}
+
+function buildJenkinsSseUrl(jobName: string, buildNumber: number) {
+  const endpoint = new URL("/api/jenkins/logs", window.location.origin);
+  endpoint.searchParams.set("job", jobName);
+  endpoint.searchParams.set("build", String(buildNumber));
+  return endpoint.toString();
+}
+
+function parseStreamMessage(payload: string) {
+  try {
+    return JSON.parse(payload) as JenkinsStreamMessage;
+  } catch {
+    return null;
+  }
+}
 
 function suggestProjectName(repository: RepositoryListItem) {
   return (buildSelectionLabel(repository).split("/").at(-1) || repository.name)
@@ -438,6 +505,13 @@ function MonolithProjectSetupContent() {
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [deployMessage, setDeployMessage] = useState<string | null>(null);
   const [deployResponse, setDeployResponse] = useState<MonolithDeployResponse | null>(null);
+  const [isStreamingLogs, setIsStreamingLogs] = useState(false);
+  const [streamStatus, setStreamStatus] = useState(defaultStreamStatus);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [streamOutput, setStreamOutput] = useState("");
+  const [currentQueueItem, setCurrentQueueItem] = useState<number | null>(null);
+  const [currentBuildNumber, setCurrentBuildNumber] = useState<number | null>(null);
+  const [currentStreamJobName, setCurrentStreamJobName] = useState<string | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue.trim());
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const providerStatesRef = useRef(providerStates);
@@ -445,6 +519,11 @@ function MonolithProjectSetupContent() {
   const hasRecoveredAutoConnectAttemptRef = useRef(false);
   const skipNextSelectedRefreshRef = useRef(hasResolvedInitialProvider);
   const skipNextSearchPaginationRefreshRef = useRef(false);
+  const wsStreamRef = useRef<WebSocket | null>(null);
+  const sseStreamRef = useRef<EventSource | null>(null);
+  const streamLogContainerRef = useRef<HTMLPreElement | null>(null);
+  const streamDoneRef = useRef(false);
+  const sseFallbackStartedRef = useRef(false);
 
   useEffect(() => {
     providerStatesRef.current = providerStates;
@@ -461,6 +540,168 @@ function MonolithProjectSetupContent() {
       }),
     );
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!streamLogContainerRef.current) {
+      return;
+    }
+    streamLogContainerRef.current.scrollTop = streamLogContainerRef.current.scrollHeight;
+  }, [streamOutput]);
+
+  useEffect(() => () => {
+    if (wsStreamRef.current) {
+      wsStreamRef.current.close(1000, "Page cleanup");
+      wsStreamRef.current = null;
+    }
+    if (sseStreamRef.current) {
+      sseStreamRef.current.close();
+      sseStreamRef.current = null;
+    }
+  }, []);
+
+  function closeActiveLogStreams() {
+    if (wsStreamRef.current) {
+      wsStreamRef.current.close(1000, "Replacing stream");
+      wsStreamRef.current = null;
+    }
+    if (sseStreamRef.current) {
+      sseStreamRef.current.close();
+      sseStreamRef.current = null;
+    }
+  }
+
+  function resetStreamState(status = defaultStreamStatus) {
+    streamDoneRef.current = false;
+    sseFallbackStartedRef.current = false;
+    setIsStreamingLogs(false);
+    setStreamStatus(status);
+    setStreamError(null);
+    setStreamOutput("");
+    setCurrentQueueItem(null);
+    setCurrentBuildNumber(null);
+    setCurrentStreamJobName(null);
+  }
+
+  async function resolveJenkinsWsToken() {
+    const response = await fetch("/api/jenkins/ws-token", {
+      method: "GET",
+      cache: "no-store",
+    });
+    const payload = (await response.json().catch(() => null)) as JenkinsWsTokenResponse | null;
+
+    if (!response.ok) {
+      throw new Error(
+        extractErrorMessage(
+          payload,
+          "Could not authorize Jenkins log stream. Please sign in again.",
+        ),
+      );
+    }
+
+    const token = payload?.token?.trim();
+    const wsBaseUrl = payload?.wsBaseUrl?.trim();
+    if (!token || !wsBaseUrl) {
+      throw new Error("Jenkins stream credentials are missing.");
+    }
+
+    return {
+      token,
+      wsBaseUrl,
+    };
+  }
+
+  function startSseFallbackStream(jobName: string, buildNumber: number) {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    if (sseStreamRef.current) {
+      return;
+    }
+
+    const eventSource = new EventSource(buildJenkinsSseUrl(jobName, buildNumber));
+    sseStreamRef.current = eventSource;
+    setIsStreamingLogs(true);
+    setStreamError(null);
+    setStreamStatus(
+      `WebSocket disconnected. Continuing via SSE for Jenkins build #${buildNumber}...`,
+    );
+
+    eventSource.addEventListener("open", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      if (typeof message?.build === "number") {
+        setCurrentBuildNumber(message.build);
+      }
+      if (typeof message?.job === "string" && message.job.trim()) {
+        setCurrentStreamJobName(message.job.trim());
+      }
+    });
+
+    eventSource.addEventListener("log", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      if (message?.chunk) {
+        setStreamOutput((currentValue) => currentValue + message.chunk);
+      }
+    });
+
+    eventSource.addEventListener("queued", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      if (typeof message?.queueItemId === "number") {
+        setCurrentQueueItem(message.queueItemId);
+      }
+      if (message?.message) {
+        setStreamStatus(message.message);
+      }
+    });
+
+    eventSource.addEventListener("done", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      if (typeof message?.build === "number") {
+        setCurrentBuildNumber(message.build);
+      }
+      streamDoneRef.current = true;
+      setIsStreamingLogs(false);
+      setStreamError(null);
+      setStreamStatus("Build completed.");
+      if (sseStreamRef.current === eventSource) {
+        eventSource.close();
+        sseStreamRef.current = null;
+      }
+    });
+
+    eventSource.addEventListener("error", () => {
+      if (streamDoneRef.current) {
+        if (sseStreamRef.current === eventSource) {
+          eventSource.close();
+          sseStreamRef.current = null;
+        }
+        return;
+      }
+
+      setIsStreamingLogs(false);
+      setStreamStatus("Stream failed.");
+      setStreamError("SSE stream failed. Please run deployment again.");
+      if (sseStreamRef.current === eventSource) {
+        eventSource.close();
+        sseStreamRef.current = null;
+      }
+    });
+  }
+
+  function stopLogStreaming() {
+    streamDoneRef.current = true;
+    closeActiveLogStreams();
+    setIsStreamingLogs(false);
+    setStreamStatus("Stream stopped.");
+  }
 
   const selectedRepositoryLabel = selectedRepository
     ? buildSelectionLabel(selectedRepository)
@@ -1039,6 +1280,139 @@ function MonolithProjectSetupContent() {
     }
   }
 
+  async function startQueueLogStreaming(jobName: string, queueItemId: number) {
+    const normalizedJobName = resolveJenkinsJobName(jobName);
+    closeActiveLogStreams();
+    streamDoneRef.current = false;
+    sseFallbackStartedRef.current = false;
+    setIsStreamingLogs(true);
+    setStreamStatus(`Deployment queued (#${queueItemId}). Waiting for Jenkins build...`);
+    setStreamError(null);
+    setStreamOutput("");
+    setCurrentQueueItem(queueItemId);
+    setCurrentBuildNumber(null);
+    setCurrentStreamJobName(normalizedJobName);
+
+    let streamToken: string;
+    let wsBaseUrl: string;
+    try {
+      const streamAuth = await resolveJenkinsWsToken();
+      streamToken = streamAuth.token;
+      wsBaseUrl = streamAuth.wsBaseUrl;
+    } catch (error) {
+      setIsStreamingLogs(false);
+      setStreamStatus("Stream failed.");
+      setStreamError(
+        error instanceof Error
+          ? error.message
+          : "Could not resolve Jenkins stream credentials.",
+      );
+      return;
+    }
+
+    const socket = new WebSocket(
+      buildJenkinsQueueWsUrl(wsBaseUrl, normalizedJobName, queueItemId, streamToken),
+    );
+    wsStreamRef.current = socket;
+    let activeBuildNumber: number | null = null;
+
+    socket.onmessage = (event: MessageEvent<string>) => {
+      const message = parseStreamMessage(event.data);
+
+      if (!message) {
+        setStreamOutput((currentValue) => currentValue + event.data);
+        return;
+      }
+
+      switch (message.type) {
+        case "queued":
+          if (typeof message.queueItemId === "number") {
+            setCurrentQueueItem(message.queueItemId);
+          }
+          setStreamStatus(message.message || "Still waiting in Jenkins queue...");
+          return;
+        case "open":
+          if (typeof message.build === "number") {
+            activeBuildNumber = message.build;
+            setCurrentBuildNumber(message.build);
+            setStreamStatus(`Streaming Jenkins build #${message.build}...`);
+          } else {
+            setStreamStatus("Streaming Jenkins logs...");
+          }
+          return;
+        case "log":
+          if (message.chunk) {
+            setStreamOutput((currentValue) => currentValue + message.chunk);
+          }
+          return;
+        case "heartbeat":
+          setStreamStatus((currentValue) =>
+            currentValue.startsWith("Streaming Jenkins build")
+              ? currentValue
+              : "Streaming Jenkins logs...",
+          );
+          return;
+        case "done":
+          streamDoneRef.current = true;
+          setIsStreamingLogs(false);
+          setStreamError(null);
+          setStreamStatus("Build completed.");
+          if (wsStreamRef.current === socket) {
+            wsStreamRef.current = null;
+          }
+          socket.close(1000, "Log stream completed");
+          return;
+        case "error":
+          streamDoneRef.current = true;
+          setIsStreamingLogs(false);
+          setStreamStatus("Stream failed.");
+          setStreamError(message.detail || message.message || "WebSocket stream failed.");
+          if (wsStreamRef.current === socket) {
+            wsStreamRef.current = null;
+          }
+          socket.close(1011, "Log stream failed");
+          return;
+        default:
+          return;
+      }
+    };
+
+    socket.onerror = () => {
+      if (streamDoneRef.current) {
+        return;
+      }
+
+      if (activeBuildNumber && !sseFallbackStartedRef.current) {
+        sseFallbackStartedRef.current = true;
+        startSseFallbackStream(normalizedJobName, activeBuildNumber);
+        return;
+      }
+
+      setIsStreamingLogs(false);
+      setStreamStatus("Stream failed.");
+      setStreamError("WebSocket stream failed before Jenkins build number was resolved.");
+    };
+
+    socket.onclose = () => {
+      if (wsStreamRef.current === socket) {
+        wsStreamRef.current = null;
+      }
+
+      if (streamDoneRef.current || sseStreamRef.current) {
+        return;
+      }
+
+      if (activeBuildNumber && !sseFallbackStartedRef.current) {
+        sseFallbackStartedRef.current = true;
+        startSseFallbackStream(normalizedJobName, activeBuildNumber);
+        return;
+      }
+
+      setIsStreamingLogs(false);
+      setStreamStatus("Stream closed.");
+    };
+  }
+
   async function handleDeployMonolithic() {
     if (!selectedRepository) {
       setDeployStatus("error");
@@ -1072,6 +1446,7 @@ function MonolithProjectSetupContent() {
     setDeployStatus("loading");
     setDeployMessage(null);
     setDeployResponse(null);
+    resetStreamState("Starting deployment...");
 
     try {
       const response = await fetch("/api/projects/monolithic", {
@@ -1108,13 +1483,23 @@ function MonolithProjectSetupContent() {
       }
 
       const normalizedResponse = payload as MonolithDeployResponse;
+      const queueItemId = parsePositiveInteger(normalizedResponse.queueItemId);
+      const jenkinsJobName = resolveJenkinsJobName(normalizedResponse.jenkinsJobName);
       setDeployStatus("success");
       setDeployMessage(`Deployment queued for ${normalizedResponse.name || fallbackName}.`);
       setDeployResponse(normalizedResponse);
+
+      if (queueItemId) {
+        void startQueueLogStreaming(jenkinsJobName, queueItemId);
+      } else {
+        setStreamStatus("Deployment started, but queue item ID was not returned.");
+        setStreamError("Live logs could not start because the queue item ID is missing.");
+      }
     } catch {
       setDeployStatus("error");
       setDeployMessage("The deployment request could not reach the backend.");
       setDeployResponse(null);
+      resetStreamState();
     }
   }
 
@@ -1123,6 +1508,8 @@ function MonolithProjectSetupContent() {
       return;
     }
 
+    closeActiveLogStreams();
+    resetStreamState();
     persistPreferredProvider(nextProvider);
     dispatch(setRepoImportPendingAction("provider"));
     dispatch(setRepoImportProvider(nextProvider));
@@ -1142,6 +1529,8 @@ function MonolithProjectSetupContent() {
     setDeployStatus("idle");
     setDeployMessage(null);
     setDeployResponse(null);
+    closeActiveLogStreams();
+    resetStreamState();
 
     if (!projectName.trim()) {
       dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
@@ -1153,6 +1542,13 @@ function MonolithProjectSetupContent() {
     && deployStatus !== "loading"
     && !isInitialLoading
     && activeState.status !== "loading";
+  const shouldShowStreamPanel =
+    isStreamingLogs ||
+    Boolean(streamOutput) ||
+    Boolean(streamError) ||
+    currentQueueItem !== null ||
+    currentBuildNumber !== null ||
+    streamStatus !== defaultStreamStatus;
 
   return (
     <section className="grid gap-2.5 w-full">
@@ -2138,6 +2534,138 @@ function MonolithProjectSetupContent() {
                     </span>
                   </div>
                 ))}
+              </div>
+            ) : null}
+
+            {shouldShowStreamPanel ? (
+              <div className="grid gap-2.5"
+                style={{
+                  paddingTop: 10,
+                  borderTop: "1px solid var(--dashboard-border-soft)",
+                }}
+              >
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="grid gap-1">
+                    <strong className="type-body-strong"
+                      style={{
+                        color: "var(--dashboard-text)",
+                        fontSize: 15,
+                      }}
+                    >
+                      Live Jenkins Logs
+                    </strong>
+                    <span className="type-body-sm"
+                      style={{
+                        color: "var(--dashboard-muted)",
+                      }}
+                    >
+                      {streamStatus}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {currentStreamJobName ? (
+                      <span className="type-caption"
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-muted-strong)",
+                        }}
+                      >
+                        Job: {currentStreamJobName}
+                      </span>
+                    ) : null}
+                    {currentQueueItem ? (
+                      <span className="type-caption"
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-muted-strong)",
+                        }}
+                      >
+                        Queue: {currentQueueItem}
+                      </span>
+                    ) : null}
+                    {currentBuildNumber ? (
+                      <span className="type-caption"
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-muted-strong)",
+                        }}
+                      >
+                        Build: {currentBuildNumber}
+                      </span>
+                    ) : null}
+
+                    <button
+                      className="inline-flex min-h-8 items-center justify-center type-caption"
+                      type="button"
+                      onClick={stopLogStreaming}
+                      disabled={!isStreamingLogs}
+                      style={{
+                        padding: "0 10px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        cursor:
+                          !isStreamingLogs
+                            ? "not-allowed"
+                            : "pointer",
+                        opacity:
+                          !isStreamingLogs
+                            ? 0.6
+                            : 1,
+                      }}
+                    >
+                      Stop
+                    </button>
+                  </div>
+                </div>
+
+                {streamError ? (
+                  <div className="grid gap-1"
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
+                      background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
+                    }}
+                  >
+                    <span className="type-body-sm"
+                      style={{
+                        color: "var(--dashboard-text)",
+                      }}
+                    >
+                      {streamError}
+                    </span>
+                  </div>
+                ) : null}
+
+                <pre
+                  className="m-0 min-h-36 max-h-72 overflow-auto type-caption"
+                  ref={streamLogContainerRef}
+                  style={{
+                    padding: "12px 12px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "color-mix(in srgb, var(--dashboard-panel) 86%, #040404 14%)",
+                    color: "var(--dashboard-text)",
+                    whiteSpace: "pre-wrap",
+                    wordBreak: "break-word",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {streamOutput || "Waiting for Jenkins log output..."}
+                </pre>
               </div>
             ) : null}
           </div>
