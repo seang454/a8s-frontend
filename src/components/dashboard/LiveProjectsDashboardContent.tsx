@@ -18,7 +18,7 @@ import { typography } from "@/styles/typography";
 function EmptyProjectsState() {
   return (
     <div
-      className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+      className="grid gap-3 rounded-xl border border-(--dashboard-border)"
       style={{
         padding: "20px",
         background:
@@ -159,7 +159,7 @@ export function LiveProjectsDashboardContent() {
 
       {error ? (
         <div
-          className="rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="rounded-xl border border-(--dashboard-border)"
           style={{
             padding: "18px",
             background:

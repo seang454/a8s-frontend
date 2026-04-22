@@ -17,7 +17,7 @@ import { typography } from "@/styles/typography";
 function EmptyDeploymentsState() {
   return (
     <div
-      className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+      className="grid gap-3 rounded-xl border border-(--dashboard-border)"
       style={{
         padding: "20px",
         background:
@@ -228,7 +228,7 @@ export function LiveDatabaseDeploymentsPageContent() {
 
       {error ? (
         <div
-          className="rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="rounded-xl border border-(--dashboard-border)"
           style={{
             padding: "18px",
             background:
