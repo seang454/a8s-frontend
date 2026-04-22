@@ -19,6 +19,18 @@ function buildKeycloakOnboardingProxyUrl(keycloakUserId: string) {
   return new URL(pathname, appBaseUrl).toString();
 }
 
+function buildWorkspaceBootstrapProxyUrl() {
+  const pathname = "/api/workspaces/bootstrap";
+
+  if (typeof window !== "undefined") {
+    return pathname;
+  }
+
+  const appBaseUrl = process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+
+  return new URL(pathname, appBaseUrl).toString();
+}
+
 export function extractKeycloakOnboardingErrorMessage(
   payload: unknown,
   fallback: string,
@@ -83,6 +95,36 @@ export async function callBackendKeycloakOnboarding(
         : "Failed to load backend onboarding status.",
     ),
   };
+}
+
+export async function callBackendWorkspaceBootstrap(
+  method: BackendKeycloakOnboardingMethod,
+): Promise<BackendKeycloakOnboardingResult> {
+  const response = await fetch(buildWorkspaceBootstrapProxyUrl(), {
+    method,
+    headers: {
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  const payload = await parseKeycloakOnboardingPayload(response);
+
+  return {
+    response,
+    payload,
+    message: extractKeycloakOnboardingErrorMessage(
+      payload,
+      method === "POST"
+        ? "Failed to trigger backend workspace bootstrap."
+        : "Failed to load backend workspace bootstrap status.",
+    ),
+  };
+}
+
+export async function callBackendSessionOnboarding(
+  method: BackendKeycloakOnboardingMethod,
+): Promise<BackendKeycloakOnboardingResult> {
+  return callBackendWorkspaceBootstrap(method);
 }
 
 export type { BackendKeycloakOnboardingMethod, BackendKeycloakOnboardingResult };

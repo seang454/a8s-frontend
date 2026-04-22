@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { callBackendKeycloakOnboarding } from "@/lib/keycloak-onboarding-sync";
+import { callBackendWorkspaceBootstrap } from "@/lib/keycloak-onboarding-sync";
 
 type DashboardOnboardingConsoleLoggerProps = {
   keycloakUserId: string | null;
@@ -17,6 +17,8 @@ export function DashboardOnboardingConsoleLogger({
     const prefix = "[A8S onboarding]";
     const resolvedKeycloakUserId = keycloakUserId ?? "";
     const shouldRunOnboardingProbe = pathname === "/dashboard";
+    const maxAttempts = 6;
+    const retryDelayMs = 2500;
 
     if (!shouldRunOnboardingProbe) {
       return;
@@ -28,21 +30,33 @@ export function DashboardOnboardingConsoleLogger({
     }
 
     let cancelled = false;
+    let attempt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     function isTransientOnboardingIssue(message: string, status?: number) {
       if (status && [502, 503, 504].includes(status)) {
         return true;
       }
 
-      return /failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server|failed to fetch|failed to load backend onboarding status|could not reach the backend onboarding endpoint|load failed|networkerror/i.test(message);
+      return /failed to ensure kubernetes workspace infrastructure|failed to connect to the kubernetes api server|failed to fetch|failed to load backend onboarding status|failed to load backend workspace bootstrap status|could not reach the backend onboarding endpoint|could not reach the backend workspace bootstrap endpoint|a keycloak access token is required before workspace bootstrap|load failed|networkerror/i.test(message);
+    }
+
+    function scheduleRetry() {
+      if (cancelled || attempt >= maxAttempts) {
+        return;
+      }
+
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        void refreshOnboarding();
+      }, retryDelayMs);
     }
 
     async function refreshOnboarding() {
+      attempt += 1;
+
       try {
-        const onboardingResult = await callBackendKeycloakOnboarding(
-          resolvedKeycloakUserId,
-          "GET",
-        );
+        const onboardingResult = await callBackendWorkspaceBootstrap("POST");
         const payload = onboardingResult.payload;
         const onboarded =
           payload
@@ -79,6 +93,7 @@ export function DashboardOnboardingConsoleLogger({
 
         if (isTransientOnboardingIssue(onboardingResult.message, onboardingResult.response.status)) {
           console.warn(`${prefix} waiting: ${onboardingResult.message}`);
+          scheduleRetry();
           return;
         }
 
@@ -95,6 +110,7 @@ export function DashboardOnboardingConsoleLogger({
 
         if (isTransientOnboardingIssue(errorMessage)) {
           console.warn(`${prefix} waiting: ${errorMessage}`);
+          scheduleRetry();
           return;
         }
 
@@ -106,6 +122,9 @@ export function DashboardOnboardingConsoleLogger({
 
     return () => {
       cancelled = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+      }
     };
   }, [keycloakUserId, pathname]);
 

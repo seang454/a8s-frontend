@@ -1,6 +1,5 @@
-import { ProjectsDashboardContent } from "@/components/dashboard/ProjectsDashboardContent";
-import { deploymentProjects } from "@/data/deployments/deployment-data";
+import { LiveProjectsDashboardContent } from "@/components/dashboard/LiveProjectsDashboardContent";
 
 export default function DashboardPage() {
-  return <ProjectsDashboardContent projects={deploymentProjects} />;
+  return <LiveProjectsDashboardContent />;
 }
