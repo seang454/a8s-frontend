@@ -895,7 +895,7 @@ export function DeploymentFeaturePageContent() {
                       <p
                         className="text-muted type-card-description"
                         style={{
-                          margin: "10px 0 0",
+                          // margin: "10px 0 0",
                           lineHeight: 1.68,
                         }}
                       >

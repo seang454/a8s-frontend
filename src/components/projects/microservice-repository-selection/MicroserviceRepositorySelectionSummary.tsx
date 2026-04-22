@@ -25,7 +25,7 @@ export function MicroserviceRepositorySelectionSummary({
   onContinue,
   onRemoveRepository,
 }: Props) {
-  const primaryRepository = selectedRepositories[0] ?? null;
+  // const primaryRepository = selectedRepositories[0] ?? null;
 
   return (
     <div className="grid gap-4 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-4">
@@ -90,7 +90,7 @@ export function MicroserviceRepositorySelectionSummary({
         </div>
       )}
 
-      {primaryRepository ? (
+      {/* {primaryRepository ? (
         <div className="rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-3 text-[13px] leading-6 text-(--dashboard-muted)">
           Lead repository:{" "}
           <span className="font-semibold text-(--dashboard-text)">
@@ -98,7 +98,7 @@ export function MicroserviceRepositorySelectionSummary({
           </span>
           . Its default branch will seed the workspace draft, while each detected service still keeps its own repository and branch metadata.
         </div>
-      ) : null}
+      ) : null} */}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border) pt-2.5">
         <div className="grid gap-1">
