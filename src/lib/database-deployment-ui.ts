@@ -13,6 +13,7 @@ export type DatabaseDeploymentRecord = {
   environment: string | null;
   status: string;
   statusMessage: string | null;
+  statusLog: string | null;
   serviceName: string | null;
   serviceHost: string | null;
   servicePort: number | null;
@@ -34,6 +35,10 @@ export type DatabaseProjectSummary = {
   deploymentCount: number;
   latestDeployment: DatabaseDeploymentRecord;
 };
+
+export function toProjectSlug(projectName: string) {
+  return projectName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
 
 export function formatDeploymentTimestamp(value: string) {
   const date = new Date(value);
@@ -123,7 +128,7 @@ export function groupDeploymentsByProject(
       const latestDeployment = sorted[0];
 
       return {
-        id: latestDeployment.projectName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        id: toProjectSlug(latestDeployment.projectName),
         projectName: latestDeployment.projectName,
         engine: latestDeployment.engine,
         namespace: latestDeployment.namespace,

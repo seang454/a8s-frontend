@@ -216,9 +216,10 @@ export function LiveProjectsDashboardContent() {
               const status = getDatabaseDeploymentStatusPalette(project.latestDeployment.status);
 
               return (
-                <article
+                <Link
                   key={project.id}
-                  className="grid gap-3"
+                  href={`/project/${project.id}`}
+                  className="grid gap-3 no-underline"
                   style={{
                     borderRadius: borderRadius.lg,
                     padding: "13px 14px",
@@ -330,7 +331,7 @@ export function LiveProjectsDashboardContent() {
                       </span>
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             })}
           </div>
