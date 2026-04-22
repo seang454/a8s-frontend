@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DashboardOnboardingConsoleLogger } from "@/components/dashboard/DashboardOnboardingConsoleLogger";
+import { KeycloakSessionKeepalive } from "@/components/dashboard/KeycloakSessionKeepalive";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { findFreshestProviderAccountId } from "@/lib/auth";
 import { requireSession } from "@/lib/auth-session";
@@ -25,6 +26,7 @@ export default async function DashboardLayout({
         image: session.user.image,
       }}
     >
+      <KeycloakSessionKeepalive />
       <DashboardOnboardingConsoleLogger
         keycloakUserId={keycloakUserId}
       />

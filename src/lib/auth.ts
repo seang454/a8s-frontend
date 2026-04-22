@@ -636,42 +636,7 @@ export async function resolveFreshKeycloakBearerToken(
   if (keycloakTokenResult.accessToken) {
     return keycloakTokenResult.accessToken;
   }
-
-  const auth = getAuth();
-  let resolvedUserId = userId ?? null;
-
-  if (!resolvedUserId) {
-    const session = await auth.api.getSession({
-      headers,
-    });
-
-    resolvedUserId = session?.user?.id ?? null;
-  }
-
-  if (!resolvedUserId) {
-    return null;
-  }
-
-  const fallbackAccount = await findFreshestProviderAccount(
-    resolvedUserId,
-    "keycloak",
-  );
-
-  if (!fallbackAccount?.idToken) {
-    return null;
-  }
-
-  const authContext = await auth.$context;
-  const decryptedIdToken = await decryptStoredAccountToken(
-    fallbackAccount.idToken,
-    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
-  );
-
-  if (!decryptedIdToken || isJwtExpired(decryptedIdToken)) {
-    return null;
-  }
-
-  return decryptedIdToken;
+  return null;
 }
 
 async function resolveBetterAuthAccessToken(
