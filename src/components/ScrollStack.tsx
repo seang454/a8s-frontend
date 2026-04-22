@@ -68,6 +68,7 @@ export default function ScrollStack({
   const endOffsetRef = useRef(0);
   const lastTransformsRef = useRef(new Map<number, TransformSnapshot>());
   const isUpdatingRef = useRef(false);
+  const isPageVisibleRef = useRef(true);
 
   const calculateProgress = useCallback(
     (scrollTop: number, start: number, end: number) => {
@@ -291,13 +292,55 @@ export default function ScrollStack({
 
     lenis.on("scroll", handleScroll);
 
-    const raf = (time: number) => {
-      lenis.raf(time);
+    const startAnimationLoop = () => {
+      if (animationFrameRef.current) {
+        return;
+      }
+
+      const raf = (time: number) => {
+        if (!isPageVisibleRef.current) {
+          animationFrameRef.current = null;
+          return;
+        }
+
+        lenis.raf(time);
+        animationFrameRef.current = requestAnimationFrame(raf);
+      };
+
       animationFrameRef.current = requestAnimationFrame(raf);
     };
 
-    animationFrameRef.current = requestAnimationFrame(raf);
+    const stopAnimationLoop = () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      isPageVisibleRef.current = document.visibilityState === "visible";
+
+      if (isPageVisibleRef.current) {
+        lenis.start();
+        refreshOffsets();
+        transformCache.clear();
+        updateCardTransforms();
+        startAnimationLoop();
+        return;
+      }
+
+      lenis.stop();
+      stopAnimationLoop();
+    };
+
     lenisRef.current = lenis;
+    isPageVisibleRef.current = document.visibilityState === "visible";
+
+    if (isPageVisibleRef.current) {
+      startAnimationLoop();
+    } else {
+      lenis.stop();
+    }
 
     const handleResize = () => {
       refreshOffsets();
@@ -321,18 +364,18 @@ export default function ScrollStack({
     if (useWindowScroll) {
       window.addEventListener("resize", handleResize);
     }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     updateCardTransforms();
 
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      stopAnimationLoop();
 
       if (useWindowScroll) {
         window.removeEventListener("resize", handleResize);
       }
 
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       resizeObserver?.disconnect();
       lenis.destroy();
       lenisRef.current = null;

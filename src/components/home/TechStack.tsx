@@ -887,7 +887,7 @@ function TechnologyMarqueeSection({
           boxShadow: isLightTheme
             ? "inset 0 1px 0 rgb(255 255 255 / .32), inset 0 -1px 0 rgb(255 255 255 / .18)"
             : "inset 0 1px 0 rgb(255 255 255 / .045), inset 0 -1px 0 rgb(255 255 255 / .03)",
-          backdropFilter: "blur(18px)",
+          backdropFilter: "blur(8px)",
         }}
       >
         <div className="relative z-1">
@@ -1584,10 +1584,10 @@ function ServicesMarqueeSection({
                   background: serviceCardBackground,
                   boxShadow: serviceCardShadow,
                   backdropFilter: isLightTheme
-                    ? "blur(10px) saturate(1.02)"
+                    ? "blur(6px) saturate(1.02)"
                     : undefined,
                   WebkitBackdropFilter: isLightTheme
-                    ? "blur(10px) saturate(1.02)"
+                    ? "blur(6px) saturate(1.02)"
                     : undefined,
                   padding: isPhone
                     ? "18px 18px 20px"
@@ -1930,15 +1930,21 @@ function TechStack({
   useEffect(() => {
     const boardElement = poweredBoardRef.current;
     const coreElement = poweredCoreRef.current;
+    const useLiveResizeObserver = process.env.NODE_ENV !== "development";
 
     if (!boardElement || !coreElement) {
       return;
     }
 
     let frameId = 0;
+    let isPageVisible = document.visibilityState === "visible";
 
     const measurePoweredCircuit = () => {
       frameId = 0;
+
+      if (!isPageVisible) {
+        return;
+      }
 
       const board = poweredBoardRef.current;
       const core = poweredCoreRef.current;
@@ -1974,6 +1980,10 @@ function TechStack({
     };
 
     const scheduleMeasure = () => {
+      if (!isPageVisible) {
+        return;
+      }
+
       if (frameId) {
         window.cancelAnimationFrame(frameId);
       }
@@ -1981,27 +1991,45 @@ function TechStack({
       frameId = window.requestAnimationFrame(measurePoweredCircuit);
     };
 
-    const resizeObserver = new ResizeObserver(() => {
-      scheduleMeasure();
-    });
+    const handleVisibilityChange = () => {
+      isPageVisible = document.visibilityState === "visible";
 
-    resizeObserver.observe(boardElement);
-    resizeObserver.observe(coreElement);
+      if (!isPageVisible) {
+        if (frameId) {
+          window.cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+        return;
+      }
+
+      scheduleMeasure();
+    };
+
+    const resizeObserver = useLiveResizeObserver
+      ? new ResizeObserver(() => {
+        scheduleMeasure();
+      })
+      : null;
+
+    resizeObserver?.observe(boardElement);
+    resizeObserver?.observe(coreElement);
     poweredCardRefs.current.forEach((card) => {
       if (card) {
-        resizeObserver.observe(card);
+        resizeObserver?.observe(card);
       }
     });
 
     scheduleMeasure();
     window.addEventListener("resize", scheduleMeasure);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       if (frameId) {
         window.cancelAnimationFrame(frameId);
       }
       window.removeEventListener("resize", scheduleMeasure);
-      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      resizeObserver?.disconnect();
     };
   }, [isMobile, isPhone, viewportWidth]);
 
@@ -2233,8 +2261,8 @@ function TechStack({
           pointer-events: none;
           z-index: 2;
           opacity: .96;
-          backdrop-filter: blur(24px) saturate(.92);
-          -webkit-backdrop-filter: blur(24px) saturate(.92);
+          backdrop-filter: blur(10px) saturate(.92);
+          -webkit-backdrop-filter: blur(10px) saturate(.92);
         }
 
         .home-tech-services-marquee::before {

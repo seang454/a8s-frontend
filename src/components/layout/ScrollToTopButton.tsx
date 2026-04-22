@@ -69,8 +69,8 @@ export function ScrollToTopButton() {
         boxShadow: isInteracting
           ? `0 24px 48px ${withThemeOpacity("shadow", 0.2)}, 0 0 0 1px ${withThemeOpacity("surfaceStrong", 0.14)} inset, 0 0 34px ${withBrandOpacity("primary", 0.18)}`
           : `0 18px 36px ${withThemeOpacity("shadow", 0.14)}, 0 0 0 1px ${withThemeOpacity("surfaceStrong", 0.12)} inset`,
-        backdropFilter: "blur(22px) saturate(1.22)",
-        WebkitBackdropFilter: "blur(22px) saturate(1.22)",
+        backdropFilter: "blur(10px) saturate(1.14)",
+        WebkitBackdropFilter: "blur(10px) saturate(1.14)",
         opacity: isVisible ? 1 : 0,
         pointerEvents: isVisible ? "auto" : "none",
         transform: isVisible

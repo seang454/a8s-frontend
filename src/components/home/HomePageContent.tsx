@@ -7,12 +7,9 @@ import { HomeStyles } from "./HomeStyles";
 import { SectionDivider } from "./SectionDivider";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useHomeGuide } from "@/hooks/useHomeGuide";
+import { isHomeMascotEnabled } from "@/lib/home-runtime";
 import { themeColors, withBrandOpacity } from "@/styles/colors";
 
-const CursorGlow = dynamic(
-  () => import("./CursorGlow").then((mod) => mod.CursorGlow),
-  { ssr: false },
-);
 const Particles = dynamic(
   () => import("./Particles").then((mod) => mod.Particles),
   { ssr: false },
@@ -31,6 +28,7 @@ const Steps = dynamic(
 );
 
 export function HomePageContent() {
+  const homeMascotEnabled = isHomeMascotEnabled;
   const { messages } = useHomeI18n();
   const guideSectionMessages = messages.guideMessages;
   const {
@@ -42,7 +40,7 @@ export function HomePageContent() {
     setStepsAnchorRef,
     setTechStackAnchorRef,
     stageRef,
-  } = useHomeGuide();
+  } = useHomeGuide(homeMascotEnabled);
 
   return (
     <main className="min-h-screen text-content relative overflow-x-hidden isolate"
@@ -65,25 +63,26 @@ export function HomePageContent() {
             "linear-gradient(180deg, rgb(255 255 255 / 0.018) 0%, transparent 12%, transparent 88%, rgb(255 255 255 / 0.014) 100%)",
         }}
       />
-      <CursorGlow />
       <Particles />
       <div
         ref={stageRef}
         className="home-guide-stage relative z-1"
       >
-        <div className="home-guide-float">
-          <div ref={guideTrackRef} className="home-guide-float-track">
-            <GuideMascot
-              autoMessageKey={activeGuideSection}
-              autoShowMessage
-              autoHideMs={3200}
-              greetingText={guideSectionMessages[activeGuideSection]}
-            />
+        {homeMascotEnabled ? (
+          <div className="home-guide-float">
+            <div ref={guideTrackRef} className="home-guide-float-track">
+              <GuideMascot
+                autoMessageKey={activeGuideSection}
+                autoShowMessage
+                autoHideMs={3200}
+                greetingText={guideSectionMessages[activeGuideSection]}
+              />
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="home-guide-content">
-          <Hero />
+          <Hero showMascot={homeMascotEnabled} />
           <SectionDivider color={withBrandOpacity("primary", 0.35)} />
 
           <div className="home-guide-anchor-wrap home-guide-anchor-left home-guide-anchor-tech-stack">

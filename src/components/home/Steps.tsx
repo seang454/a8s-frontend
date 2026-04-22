@@ -138,7 +138,7 @@ export function Steps() {
               border: activeStep === index
                 ? `1px solid ${withBrandOpacity("primary", 0.5)}`
                 : createGlassBorder(0.08),
-              backdropFilter: activeStep === index ? "blur(18px)" : "blur(0px)",
+              backdropFilter: activeStep === index ? "blur(8px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
                   ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`

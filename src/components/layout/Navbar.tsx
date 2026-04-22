@@ -233,14 +233,14 @@ export function Navbar() {
       : "80%";
   const navGlassBlur = isLightTheme
     ? scrolled
-      ? "blur(42px) saturate(165%)"
-      : "blur(38px) saturate(160%)"
+      ? "blur(16px) saturate(145%)"
+      : "blur(14px) saturate(140%)"
     : scrolled
-      ? "blur(48px) saturate(180%) brightness(0.58)"
-      : "blur(44px) saturate(175%) brightness(0.64)";
+      ? "blur(18px) saturate(155%) brightness(0.58)"
+      : "blur(16px) saturate(150%) brightness(0.64)";
   const dropdownGlassBlur = isLightTheme
-    ? "blur(38px) saturate(160%)"
-    : "blur(42px) saturate(175%) brightness(0.64)";
+    ? "blur(14px) saturate(140%)"
+    : "blur(16px) saturate(150%) brightness(0.64)";
   const navHoverBackgroundStrong = isLightTheme
     ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.15)} 100%)`
     : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;

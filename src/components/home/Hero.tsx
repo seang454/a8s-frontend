@@ -17,7 +17,12 @@ import {
 } from "@/styles/colors";
 import { typography } from "@/styles/typography";
 
-export function Hero() {
+type HeroProps = {
+  showMascot?: boolean;
+};
+
+export function Hero({ showMascot = true }: HeroProps) {
+  const lightweightDevMode = process.env.NODE_ENV === "development";
   const [activeCard, setActiveCard] = useState(0);
   const [mounted, setMounted] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
@@ -63,13 +68,47 @@ export function Hero() {
   }, []);
 
   useEffect(() => {
-    const intervalId = window.setInterval(
-      () => setActiveCard((previous) => (previous + 1) % heroCards.length),
-      3200,
-    );
+    if (!heroInView) {
+      return;
+    }
 
-    return () => window.clearInterval(intervalId);
-  }, [heroCards.length]);
+    const intervalMs = lightweightDevMode ? 5200 : 3200;
+    let intervalId: number | null = null;
+
+    const startRotation = () => {
+      if (document.visibilityState !== "visible" || intervalId !== null) {
+        return;
+      }
+
+      intervalId = window.setInterval(() => {
+        setActiveCard((previous) => (previous + 1) % heroCards.length);
+      }, intervalMs);
+    };
+
+    const stopRotation = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        startRotation();
+        return;
+      }
+
+      stopRotation();
+    };
+
+    startRotation();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      stopRotation();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [heroCards.length, heroInView, lightweightDevMode]);
 
   return (
     <section className="home-section-frame flex relative overflow-hidden"
@@ -169,22 +208,26 @@ export function Hero() {
         </h1>
 
         <div className="hero-intro-row">
-          <div
-            className="guide-mascot-anchor"
-            data-guide-anchor="hero"
-            aria-hidden="true"
-          />
+          {showMascot ? (
+            <>
+              <div
+                className="guide-mascot-anchor"
+                data-guide-anchor="hero"
+                aria-hidden="true"
+              />
 
-          <div
-            className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} guide-mascot-inline-mobile`}
-            style={{
-              ["--home-reveal-delay" as string]: "520ms",
-            }}
-          >
-            <GuideMascot
-              greetingText={messages.hero.mascotGreeting}
-            />
-          </div>
+              <div
+                className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} guide-mascot-inline-mobile`}
+                style={{
+                  ["--home-reveal-delay" as string]: "520ms",
+                }}
+              >
+                <GuideMascot
+                  greetingText={messages.hero.mascotGreeting}
+                />
+              </div>
+            </>
+          ) : null}
 
           <div
             className={`${heroVisible ? "home-page-reveal is-visible" : "home-page-reveal"} hero-intro-copy`}

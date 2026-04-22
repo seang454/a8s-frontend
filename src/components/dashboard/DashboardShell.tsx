@@ -1192,7 +1192,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
                           : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
                       boxShadow: `0 6px 14px ${palette.shadow}`,
-                      backdropFilter: "blur(18px)",
+                      backdropFilter: "blur(8px)",
                     }}
                   >
                     <div

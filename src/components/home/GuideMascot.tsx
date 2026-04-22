@@ -247,9 +247,15 @@ export function GuideMascot({
     let lastClientX = window.innerWidth / 2;
     let lastClientY = window.innerHeight / 2;
     let lastScrollY = window.scrollY;
+    let isPageVisible = document.visibilityState === "visible";
 
     const applyMotion = () => {
       frameId = 0;
+
+      if (!isPageVisible) {
+        return;
+      }
+
       updateAvatarMotion(shellRef.current, lastClientX, lastClientY);
       updateEyePosition(leftEyeRef.current, lastClientX, lastClientY);
       updateEyePosition(rightEyeRef.current, lastClientX, lastClientY);
@@ -257,7 +263,7 @@ export function GuideMascot({
     };
 
     const scheduleMotion = () => {
-      if (frameId) {
+      if (frameId || !isPageVisible) {
         return;
       }
 
@@ -309,12 +315,24 @@ export function GuideMascot({
       resetEyePosition(rightEyeRef.current);
     };
 
+    const handleVisibilityChange = () => {
+      isPageVisible = document.visibilityState === "visible";
+
+      if (isPageVisible) {
+        scheduleMotion();
+        return;
+      }
+
+      resetMotion();
+    };
+
     scheduleMotion();
 
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("resize", handleViewportChange);
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("blur", resetMotion);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       if (frameId) {
@@ -325,6 +343,7 @@ export function GuideMascot({
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("blur", resetMotion);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 

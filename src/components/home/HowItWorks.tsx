@@ -12,6 +12,7 @@ import { brandColors, createGlassBorder, createGlassShadow, createGlassSurface, 
 import { getSectionTitleTypography } from "@/styles/typography";
 
 export function HowItWorks() {
+  const lightweightDevMode = process.env.NODE_ENV === "development";
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, 0.2);
   const [frame, setFrame] = useState(0);
@@ -32,12 +33,43 @@ export function HowItWorks() {
       return;
     }
 
-    const intervalId = window.setInterval(() => {
-      setFrame((currentFrame) => (currentFrame + 1) % phaseOrder.length);
-    }, 3200);
+    const intervalMs = lightweightDevMode ? 5200 : 3200;
+    let intervalId: number | null = null;
 
-    return () => window.clearInterval(intervalId);
-  }, [inView]);
+    const startFrameLoop = () => {
+      if (document.visibilityState !== "visible" || intervalId !== null) {
+        return;
+      }
+
+      intervalId = window.setInterval(() => {
+        setFrame((currentFrame) => (currentFrame + 1) % phaseOrder.length);
+      }, intervalMs);
+    };
+
+    const stopFrameLoop = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        startFrameLoop();
+        return;
+      }
+
+      stopFrameLoop();
+    };
+
+    startFrameLoop();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      stopFrameLoop();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [inView, lightweightDevMode]);
 
   const activePhase = phaseOrder[frame];
 
