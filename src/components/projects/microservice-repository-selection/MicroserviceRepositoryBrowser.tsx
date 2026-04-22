@@ -26,6 +26,7 @@ type Props = {
   isLoadingMoreRepositories: boolean;
   listClassName?: string;
   loadMoreSummary: string;
+  pendingImportRepositoryKey?: string | null;
   provider: ProviderKey;
   selectedRepositoryKeys: Set<string>;
   onConnectProvider: () => void;
@@ -41,6 +42,7 @@ export function MicroserviceRepositoryBrowser({
   isLoadingMoreRepositories,
   listClassName,
   loadMoreSummary,
+  pendingImportRepositoryKey,
   provider,
   selectedRepositoryKeys,
   onConnectProvider,
@@ -76,6 +78,7 @@ export function MicroserviceRepositoryBrowser({
               const repositorySelection = toCanvasSelectedRepository(repository);
               const key = repositoryKey(repositorySelection);
               const isSelected = selectedRepositoryKeys.has(key);
+              const isPendingImport = pendingImportRepositoryKey === key;
               const repositoryLabel = buildSelectionLabel(repository);
               const repositoryUrl =
                 repository.htmlUrl
@@ -135,22 +138,31 @@ export function MicroserviceRepositoryBrowser({
                   <button
                     type="button"
                     onClick={() => onRepositoryAction(repository)}
+                    disabled={isPendingImport}
                     className="inline-flex min-h-8 items-center justify-center gap-2 rounded-[18px] px-3.5 text-[12px] font-bold shadow-[0_6px_14px_rgb(255_106_24/0.14)]"
                     style={{
                       color: isSelected ? "var(--dashboard-text)" : "#fff7ed",
                       backgroundImage: isSelected
                         ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, white 22%), color-mix(in srgb, var(--dashboard-panel) 92%, white 8%))"
                         : "linear-gradient(135deg, var(--primary), var(--secondary))",
+                      cursor: isPendingImport ? "wait" : "pointer",
+                      opacity: isPendingImport ? 0.9 : 1,
                     }}
                   >
-                    {isSelected ? <Check size={14} strokeWidth={2.4} /> : null}
-                    {importMode === "mono-repo"
-                      ? isSelected
-                        ? "Imported"
-                        : "Import"
-                      : isSelected
-                        ? "Added"
-                        : "Add"}
+                    {isPendingImport ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : isSelected ? (
+                      <Check size={14} strokeWidth={2.4} />
+                    ) : null}
+                    {isPendingImport
+                      ? "Opening scan..."
+                      : importMode === "mono-repo"
+                        ? isSelected
+                          ? "Imported"
+                          : "Import"
+                        : isSelected
+                          ? "Added"
+                          : "Add"}
                   </button>
                 </div>
               );

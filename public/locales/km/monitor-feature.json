@@ -2,7 +2,7 @@
   "hero": {
     "titleLineOne": "មើលឃើញគ្រប់យ៉ាង",
     "titleLineTwo": "គ្មានចំណុច",
-    "titleAccent": "ងងឹតទៀត",
+    "titleAccent": "លាក់បាំង",
     "description": "មើល metrics សំខាន់ៗ, live log streams, alert pressure និង service health នៅកន្លែងតែមួយ ដើម្បីឱ្យក្រុមអាចស្គាល់ហានិភ័យបានលឿន និងគ្រប់គ្រង production បានស្ងប់ជាងមុន។",
     "primaryCta": "ចាប់ផ្តើម",
     "secondaryCta": "មើល Docs"
@@ -119,7 +119,7 @@
   },
   "logs": {
     "eyebrow": "Live stream",
-    "title": "គ្រប់ log line មកភ្លាមៗ",
+    "title": "បង្ហាញគ្រប់ log line មកភ្លាមៗ",
     "description": "ប្រើ stream ពីគ្រប់ service, គ្រប់ region និងគ្រប់ environment ដើម្បីតាមដានឥរិយាបថ production នៅពេល release មកដល់។",
     "infoTitle": "ហេតុអ្វីក្រុមតែងបើកវា",
     "points": [
