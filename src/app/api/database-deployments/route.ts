@@ -9,6 +9,8 @@ type DatabaseDeploymentPayload = {
   engine?: string;
   deploymentMode?: string;
   databaseName?: string;
+  username?: string;
+  password?: string;
   version?: string;
   storageSize?: string;
   storageClassName?: string;
@@ -57,21 +59,21 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   if (
     payload &&
     typeof payload === "object" &&
-    "message" in payload &&
-    typeof payload.message === "string" &&
-    payload.message.trim().length > 0
-  ) {
-    return payload.message.trim();
-  }
-
-  if (
-    payload &&
-    typeof payload === "object" &&
     "details" in payload &&
     typeof payload.details === "string" &&
     payload.details.trim().length > 0
   ) {
     return payload.details.trim();
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "message" in payload &&
+    typeof payload.message === "string" &&
+    payload.message.trim().length > 0
+  ) {
+    return payload.message.trim();
   }
 
   if (
