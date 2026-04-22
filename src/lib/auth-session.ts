@@ -35,7 +35,7 @@ async function resolveAccountLifecycleFromHeaders(
   requestHeaders: Headers,
   userId?: string | null,
 ) {
-  let keycloakAccessToken = "";
+  let keycloakAccessToken: string | null = null;
 
   try {
     keycloakAccessToken = await resolveFreshKeycloakBearerToken(

@@ -6,42 +6,50 @@ import { brandColors } from "@/styles/colors";
 
 function Particles() {
   const [visibleCount, setVisibleCount] = useState<number>(homeParticles.length);
+  const lightweightDevMode = process.env.NODE_ENV === "development";
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
 
     const updateVisibleCount = () => {
+      if (document.visibilityState !== "visible") {
+        setVisibleCount(0);
+        return;
+      }
+
       if (motionQuery.matches || coarsePointerQuery.matches) {
         setVisibleCount(0);
         return;
       }
 
       if (window.innerWidth < 640) {
-        setVisibleCount(7);
+        setVisibleCount(lightweightDevMode ? 3 : 7);
         return;
       }
 
       if (window.innerWidth < 1024) {
-        setVisibleCount(11);
+        setVisibleCount(lightweightDevMode ? 5 : 11);
         return;
       }
 
-      setVisibleCount(homeParticles.length);
+      setVisibleCount(lightweightDevMode ? 7 : homeParticles.length);
     };
 
     updateVisibleCount();
 
     window.addEventListener("resize", updateVisibleCount, { passive: true });
+    document.addEventListener("visibilitychange", updateVisibleCount);
     motionQuery.addEventListener("change", updateVisibleCount);
     coarsePointerQuery.addEventListener("change", updateVisibleCount);
 
     return () => {
       window.removeEventListener("resize", updateVisibleCount);
+      document.removeEventListener("visibilitychange", updateVisibleCount);
       motionQuery.removeEventListener("change", updateVisibleCount);
       coarsePointerQuery.removeEventListener("change", updateVisibleCount);
     };
-  }, []);
+  }, [lightweightDevMode]);
 
   const visibleParticles = useMemo(
     () => homeParticles.slice(0, visibleCount),

@@ -2056,8 +2056,32 @@ export function DatabaseProjectSetupContent() {
 
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let requestInFlight = false;
+
+    const clearPendingPoll = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const scheduleNextPoll = (delayMs: number) => {
+      clearPendingPoll();
+      timeoutId = setTimeout(pollDeploymentStatus, delayMs);
+    };
 
     const pollDeploymentStatus = async () => {
+      if (cancelled || requestInFlight) {
+        return;
+      }
+
+      if (document.visibilityState !== "visible") {
+        scheduleNextPoll(5000);
+        return;
+      }
+
+      requestInFlight = true;
+
       try {
         const response = await fetch(
           `/api/database-deployments/${encodeURIComponent(deployResponse.id)}`,
@@ -2107,7 +2131,7 @@ export function DatabaseProjectSetupContent() {
           return;
         }
 
-        timeoutId = setTimeout(pollDeploymentStatus, 1500);
+        scheduleNextPoll(2000);
       } catch (error) {
         if (!cancelled) {
           setDeployStatus("error");
@@ -2117,16 +2141,30 @@ export function DatabaseProjectSetupContent() {
               : "Could not load the latest database deployment status.",
           );
         }
+      } finally {
+        requestInFlight = false;
       }
     };
 
-    timeoutId = setTimeout(pollDeploymentStatus, 500);
+    const handleVisibilityChange = () => {
+      if (
+        cancelled ||
+        document.visibilityState !== "visible" ||
+        requestInFlight
+      ) {
+        return;
+      }
+
+      void pollDeploymentStatus();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    scheduleNextPoll(700);
 
     return () => {
       cancelled = true;
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
+      clearPendingPoll();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [deployResponse?.id, deployStatus, stage]);
 

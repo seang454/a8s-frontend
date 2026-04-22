@@ -519,7 +519,7 @@ function MonolithProjectSetupContent() {
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #101010 18%) 100%)",
     boxShadow:
       "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
-    backdropFilter: "blur(18px)",
+    backdropFilter: "blur(8px)",
     display: "grid",
     gap: 8,
     zIndex: 20,
