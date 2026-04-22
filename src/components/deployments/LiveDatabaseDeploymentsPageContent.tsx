@@ -3,16 +3,27 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Database, LoaderCircle, Server, ShieldCheck, Trash2 } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
   groupDeploymentsByProject,
   normalizeDatabaseEngineLabel,
-  type DatabaseDeploymentRecord,
 } from "@/lib/database-deployment-ui";
+import {
+  selectDatabaseDeployments,
+  selectDatabaseDeploymentsError,
+  selectDatabaseDeploymentsLoading,
+} from "@/store/selectors/database-deployments-selectors";
+import {
+  deleteDatabaseDeployment,
+  loadDatabaseDeployments,
+} from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
 function EmptyDeploymentsState() {
   return (
@@ -64,56 +75,16 @@ function EmptyDeploymentsState() {
 }
 
 export function LiveDatabaseDeploymentsPageContent() {
-  const [deployments, setDeployments] = useState<DatabaseDeploymentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const deployments = useAppSelector(selectDatabaseDeployments);
+  const loading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const loadError = useAppSelector(selectDatabaseDeploymentsError);
   const [deletingDeploymentId, setDeletingDeploymentId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDeployments() {
-      try {
-        const response = await fetch("/api/database-deployments", {
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as
-          | DatabaseDeploymentRecord[]
-          | { message?: string }
-          | null;
-
-        if (!response.ok) {
-          throw new Error(
-            payload && !Array.isArray(payload) && typeof payload.message === "string"
-              ? payload.message
-              : "Could not load database deployments.",
-          );
-        }
-
-        if (!cancelled) {
-          setDeployments(Array.isArray(payload) ? payload : []);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && loadError.message.trim().length > 0
-              ? loadError.message.trim()
-              : "Could not load database deployments.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDeployments();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void dispatch(loadDatabaseDeployments());
+  }, [dispatch]);
 
   const handleDeleteDeployment = async (deployment: DatabaseDeploymentRecord) => {
     const confirmed = window.confirm(
@@ -124,39 +95,17 @@ export function LiveDatabaseDeploymentsPageContent() {
     }
 
     setDeletingDeploymentId(deployment.id);
-    setError(null);
+    setActionError(null);
 
-    try {
-      const response = await fetch(
-        `/api/database-deployments/${encodeURIComponent(deployment.id)}`,
-        {
-          method: "DELETE",
-        },
-      );
-      const payload = (await response.json().catch(() => null)) as
-        | { message?: string }
-        | null;
+    const deleteResult = await dispatch(deleteDatabaseDeployment(deployment.id));
 
-      if (!response.ok) {
-        throw new Error(
-          payload && typeof payload.message === "string" && payload.message.trim().length > 0
-            ? payload.message.trim()
-            : "Could not remove the database deployment.",
-        );
-      }
-
-      setDeployments((current) =>
-        current.filter((currentDeployment) => currentDeployment.id !== deployment.id),
+    if (!deleteResult.ok) {
+      setActionError(
+        deleteResult.message || "Could not remove the database deployment.",
       );
-    } catch (deleteError) {
-      setError(
-        deleteError instanceof Error && deleteError.message.trim().length > 0
-          ? deleteError.message.trim()
-          : "Could not remove the database deployment.",
-      );
-    } finally {
-      setDeletingDeploymentId(null);
     }
+
+    setDeletingDeploymentId(null);
   };
 
   const projectCount = useMemo(
@@ -226,7 +175,7 @@ export function LiveDatabaseDeploymentsPageContent() {
         </div>
       ) : null}
 
-      {error ? (
+      {loadError || actionError ? (
         <div
           className="rounded-[var(--radius-xl)] border border-(--dashboard-border)"
           style={{
@@ -237,13 +186,17 @@ export function LiveDatabaseDeploymentsPageContent() {
           }}
         >
           <strong style={{ display: "block", marginBottom: 6 }}>Could not load deployments</strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{error}</span>
+          <span style={{ color: "var(--dashboard-muted)" }}>
+            {actionError || loadError}
+          </span>
         </div>
       ) : null}
 
-      {!loading && !error && sortedDeployments.length === 0 ? <EmptyDeploymentsState /> : null}
+      {!loading && !loadError && !actionError && sortedDeployments.length === 0 ? (
+        <EmptyDeploymentsState />
+      ) : null}
 
-      {!loading && !error && sortedDeployments.length > 0 ? (
+      {!loading && !loadError && sortedDeployments.length > 0 ? (
         <div className="grid gap-3">
           {sortedDeployments.map((deployment) => {
             const status = getDatabaseDeploymentStatusPalette(deployment.status);

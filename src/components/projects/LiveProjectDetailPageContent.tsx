@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, Database, FolderKanban, LoaderCircle, Server, ShieldCheck } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
@@ -10,8 +12,13 @@ import {
   groupDeploymentsByProject,
   normalizeDatabaseEngineLabel,
   toProjectSlug,
-  type DatabaseDeploymentRecord,
 } from "@/lib/database-deployment-ui";
+import {
+  selectDatabaseDeployments,
+  selectDatabaseDeploymentsError,
+  selectDatabaseDeploymentsLoading,
+} from "@/store/selectors/database-deployments-selectors";
+import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -22,55 +29,14 @@ type LiveProjectDetailPageContentProps = {
 export function LiveProjectDetailPageContent({
   projectId,
 }: LiveProjectDetailPageContentProps) {
-  const [deployments, setDeployments] = useState<DatabaseDeploymentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const deployments = useAppSelector(selectDatabaseDeployments);
+  const loading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const error = useAppSelector(selectDatabaseDeploymentsError);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDeployments() {
-      try {
-        const response = await fetch("/api/database-deployments", {
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as
-          | DatabaseDeploymentRecord[]
-          | { message?: string }
-          | null;
-
-        if (!response.ok) {
-          throw new Error(
-            payload && !Array.isArray(payload) && typeof payload.message === "string"
-              ? payload.message
-              : "Could not load project deployments.",
-          );
-        }
-
-        if (!cancelled) {
-          setDeployments(Array.isArray(payload) ? payload : []);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && loadError.message.trim().length > 0
-              ? loadError.message.trim()
-              : "Could not load project deployments.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDeployments();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void dispatch(loadDatabaseDeployments());
+  }, [dispatch]);
 
   const project = useMemo(
     () => groupDeploymentsByProject(deployments).find((item) => item.id === projectId),

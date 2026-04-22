@@ -17,12 +17,25 @@ import {
   LoaderCircle,
   Sparkles,
 } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { toProjectSlug } from "@/lib/database-deployment-ui";
+import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
+import {
+  collectDatabaseDeploymentProjectSlugs,
+  createNewDatabaseDeployment,
+  loadDatabaseDeployment,
+  loadDatabaseDeployments,
+} from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography, typography } from "@/styles/typography";
+import type {
+  DatabaseDeployStatus,
+  DatabaseDeploymentMode,
+  DatabaseDeploymentRecord,
+  DatabaseEngineId,
+} from "@/types/database-deployment";
 
-type DatabaseEngineId = "mongodb" | "postgresql" | "mysql";
-type DatabaseDeploymentMode = "single-instance" | "cluster";
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
 
 type DatabaseEngineOption = {
@@ -42,36 +55,6 @@ type DatabaseDeploymentOption = {
   helper: string;
   icon: typeof HardDrive;
   available?: boolean;
-};
-
-type DatabaseDeployStatus = "idle" | "loading" | "success" | "error";
-
-type DatabaseDeploymentResponse = {
-  id: string;
-  releaseName: string;
-  namespace: string;
-  engine: string;
-  deploymentMode: string;
-  projectName: string;
-  databaseName: string;
-  username: string;
-  version: string;
-  storageSize: string;
-  storageClassName: string | null;
-  environment: string | null;
-  status: string;
-  statusMessage: string | null;
-  statusLog: string | null;
-  serviceName: string | null;
-  serviceHost: string | null;
-  servicePort: number | null;
-  authSecretName: string | null;
-  tlsSecretName: string | null;
-  tlsEnabled: boolean;
-  requireSsl: boolean;
-  networkPolicyEnabled: boolean;
-  createdAt: string;
-  updatedAt: string;
 };
 
 function buildSuggestedUsername(projectName: string) {
@@ -1405,11 +1388,11 @@ function ReviewStagePanel({
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
     deploymentModeOptions[1];
 
-  const summaryItems = [
+  const configurationItems = [
     ["Engine", selectedEngine.label],
-    ["Deployment mode", selectedMode.label],
-    ["Project name", projectName],
-    ["Database name", databaseName],
+    ["Mode", selectedMode.label],
+    ["Project", projectName],
+    ["Database", databaseName],
     ["Username", databaseUsername],
     ["Password", "•".repeat(Math.max(12, databasePassword.length || 12))],
     ["Version", version],
@@ -1417,8 +1400,8 @@ function ReviewStagePanel({
   ];
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-1.5">
+    <div className="grid gap-4">
+      <div className="grid gap-1">
         <h2
           style={{
             ...typography.subtitle,
@@ -1431,48 +1414,35 @@ function ReviewStagePanel({
         >
           Review your setup
         </h2>
-        <p
-          style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          Double-check the database engine, topology, and starter configuration before this deployment version is created.
-        </p>
       </div>
 
-      <div
-        className="grid gap-4"
+      <section
+        className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
         style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+          padding: "18px",
+          background:
+            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 16%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
-        <div
-          className="grid gap-4 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
-          style={{
-            padding: "18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 42%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-          }}
-        >
-          <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <EngineBadge engine={selectedEngine} size="large" />
-            <div className="grid gap-1">
+            <div className="grid gap-0.5">
               <span
                 style={{
                   ...typography.bodyStrong,
                   color: "var(--dashboard-text)",
-                  fontSize: 18,
+                  fontSize: 24,
+                  lineHeight: 1,
                 }}
               >
                 {projectName}
               </span>
               <span
                 style={{
-                  ...typography.bodySm,
+                  ...typography.body,
                   color: "var(--dashboard-muted-strong)",
+                  fontSize: 15,
                 }}
               >
                 {databaseName}
@@ -1480,40 +1450,54 @@ function ReviewStagePanel({
             </div>
           </div>
 
-          <p
-            style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            {selectedEngine.description}
-          </p>
+          <div className="flex flex-wrap gap-2">
+            {[selectedEngine.label, selectedMode.label].map((item) => (
+              <span
+                key={item}
+                className="inline-flex min-h-8 items-center justify-center"
+                style={{
+                  padding: "0 11px",
+                  borderRadius: borderRadius.pill,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 88%, transparent)",
+                  color: "var(--dashboard-text)",
+                  ...typography.caption,
+                }}
+              >
+                {item}
+              </span>
+            ))}
+          </div>
         </div>
+      </section>
 
-        <div
-          className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
-          style={{
-            padding: "18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-          }}
-        >
-          {summaryItems.map(([label, value]) => (
+      <section
+        className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+        style={{
+          padding: "18px",
+          background:
+            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {configurationItems.map(([label, value]) => (
             <div
               key={label}
-              className="flex items-center justify-between gap-4"
+              className="grid gap-1 rounded-[var(--radius-lg)] border border-(--dashboard-border)"
               style={{
-                paddingBottom: 12,
-                borderBottom: "1px solid var(--dashboard-border-soft)",
+                padding: "13px 14px",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent) 100%)",
               }}
             >
               <span style={fieldLabelStyle}>{label}</span>
               <span
                 style={{
-                  ...typography.bodySm,
+                  ...typography.bodyStrong,
                   color: "var(--dashboard-text)",
-                  textAlign: "right",
+                  fontSize: 15,
+                  overflowWrap: "anywhere",
                 }}
               >
                 {value}
@@ -1521,35 +1505,7 @@ function ReviewStagePanel({
             </div>
           ))}
         </div>
-      </div>
-
-      <div
-        className="grid gap-2 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
-          style={{
-            padding: "16px 18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-          }}
-      >
-        <span
-          style={{
-            ...typography.bodyStrong,
-            color: "var(--dashboard-text)",
-            fontSize: 18,
-          }}
-        >
-          Ready to deploy
-        </span>
-        <p
-          style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          This will create a new deployment version for the project, generate a unique Helm release name, and deploy it into your workspace namespace.
-        </p>
-      </div>
+      </section>
 
       {duplicateProjectName ? (
         <div
@@ -1667,7 +1623,7 @@ function DeploymentStatusPanel({
   onReviewAgain,
 }: {
   deployStatus: DatabaseDeployStatus;
-  deployResponse: DatabaseDeploymentResponse | null;
+  deployResponse: DatabaseDeploymentRecord | null;
   deployErrorMessage: string | null;
   onReviewAgain: () => void;
 }) {
@@ -1838,7 +1794,9 @@ function DeploymentStatusPanel({
 }
 
 export function DatabaseProjectSetupContent() {
+  const dispatch = useAppDispatch();
   const router = useRouter();
+  const existingProjectSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
   const [stage, setStage] = useState<DatabaseSetupStage>("database");
   const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
   const [deploymentMode, setDeploymentMode] =
@@ -1852,9 +1810,8 @@ export function DatabaseProjectSetupContent() {
   const [storageSize, setStorageSize] = useState("");
   const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
   const [deployResponse, setDeployResponse] =
-    useState<DatabaseDeploymentResponse | null>(null);
+    useState<DatabaseDeploymentRecord | null>(null);
   const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
-  const [existingProjectSlugs, setExistingProjectSlugs] = useState<string[]>([]);
   const [isCheckingProjectNames, setIsCheckingProjectNames] = useState(false);
 
   const normalizedProjectSlug = toProjectSlug(projectName.trim());
@@ -1885,48 +1842,18 @@ export function DatabaseProjectSetupContent() {
     }
   }, [projectName, usernameTouched]);
 
-  const loadExistingProjectSlugs = async () => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-    try {
-      const response = await fetch("/api/database-deployments", {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | DatabaseDeploymentResponse[]
-        | { message?: string }
-        | null;
-
-      if (!response.ok || !Array.isArray(payload)) {
-        return null;
-      }
-
-      return Array.from(
-        new Set(
-          payload
-            .map((deployment) => toProjectSlug(deployment.projectName))
-            .filter((slug) => slug.length > 0),
-        ),
-      );
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  };
-
   const handleDeploy = async () => {
     let duplicateNameDetected = duplicateProjectName;
 
     if (!duplicateNameDetected) {
       setIsCheckingProjectNames(true);
-      const latestProjectSlugs = await loadExistingProjectSlugs();
+      const latestDeploymentsResult = await dispatch(loadDatabaseDeployments(true));
       setIsCheckingProjectNames(false);
 
-      if (latestProjectSlugs) {
-        setExistingProjectSlugs(latestProjectSlugs);
+      if (latestDeploymentsResult.ok) {
+        const latestProjectSlugs = collectDatabaseDeploymentProjectSlugs(
+          latestDeploymentsResult.data,
+        );
         duplicateNameDetected =
           normalizedProjectSlug.length > 0 &&
           latestProjectSlugs.includes(normalizedProjectSlug);
@@ -1951,12 +1878,8 @@ export function DatabaseProjectSetupContent() {
       const normalizedStorageSize =
         storageSize.trim().length > 0 ? `${storageSize.trim()}Gi` : "";
 
-      const response = await fetch("/api/database-deployments", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const createResult = await dispatch(
+        createNewDatabaseDeployment({
           projectName: projectName.trim(),
           engine,
           deploymentMode,
@@ -1966,38 +1889,28 @@ export function DatabaseProjectSetupContent() {
           version,
           storageSize: normalizedStorageSize,
         }),
-      });
+      );
 
-      const payload = (await response.json().catch(() => null)) as
-        | DatabaseDeploymentResponse
-        | { message?: string }
-        | null;
-
-      if (
-        !response.ok ||
-        !payload ||
-        !("id" in payload) ||
-        typeof payload.id !== "string"
-      ) {
+      if (!createResult.ok || !createResult.data) {
         setDeployStatus("error");
         setDeployErrorMessage(
-          payload && "message" in payload && typeof payload.message === "string"
-            ? payload.message
-            : "The database deployment could not be completed.",
+          createResult.message || "The database deployment could not be completed.",
         );
         return;
       }
 
-      setDeployResponse(payload);
-      if (payload.status === "FAILED") {
+      setDeployResponse(createResult.data);
+      if (createResult.data.status === "FAILED") {
         setDeployStatus("error");
         setDeployErrorMessage(
-          payload.statusMessage || "The database deployment failed.",
+          createResult.data.statusMessage || "The database deployment failed.",
         );
         return;
       }
 
-      setDeployStatus(payload.status === "DEPLOYED" ? "success" : "loading");
+      setDeployStatus(
+        createResult.data.status === "DEPLOYED" ? "success" : "loading",
+      );
     } catch {
       setDeployStatus("error");
       setDeployErrorMessage(
@@ -2016,34 +1929,8 @@ export function DatabaseProjectSetupContent() {
     stage === "database" ? 2 : stage === "configure" ? 3 : 4;
 
   useEffect(() => {
-    let cancelled = false;
-
-    const loadExistingProjects = async () => {
-      if (!cancelled) {
-        setIsCheckingProjectNames(true);
-      }
-
-      try {
-        const nextSlugs = await loadExistingProjectSlugs();
-        if (!cancelled && nextSlugs) {
-          setExistingProjectSlugs(nextSlugs);
-        }
-        if (!cancelled && !nextSlugs) {
-          setExistingProjectSlugs([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsCheckingProjectNames(false);
-        }
-      }
-    };
-
-    loadExistingProjects();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void dispatch(loadDatabaseDeployments());
+  }, [dispatch]);
 
   useEffect(() => {
     if (
@@ -2083,29 +1970,18 @@ export function DatabaseProjectSetupContent() {
       requestInFlight = true;
 
       try {
-        const response = await fetch(
-          `/api/database-deployments/${encodeURIComponent(deployResponse.id)}`,
-          {
-            cache: "no-store",
-          },
+        const deploymentResult = await dispatch(
+          loadDatabaseDeployment(deployResponse.id, {
+            force: true,
+          }),
         );
-        const payload = (await response.json().catch(() => null)) as
-          | DatabaseDeploymentResponse
-          | { message?: string }
-          | null;
 
-        if (
-          !response.ok ||
-          !payload ||
-          !("id" in payload) ||
-          typeof payload.id !== "string"
-        ) {
+        if (!deploymentResult.ok || !deploymentResult.data) {
           if (!cancelled) {
             setDeployStatus("error");
             setDeployErrorMessage(
-              payload && "message" in payload && typeof payload.message === "string"
-                ? payload.message
-                : "Could not load the latest database deployment status.",
+              deploymentResult.message ||
+                "Could not load the latest database deployment status.",
             );
           }
           return;
@@ -2115,18 +1991,18 @@ export function DatabaseProjectSetupContent() {
           return;
         }
 
-        setDeployResponse(payload);
+        setDeployResponse(deploymentResult.data);
 
-        if (payload.status === "DEPLOYED") {
+        if (deploymentResult.data.status === "DEPLOYED") {
           setDeployStatus("success");
           setDeployErrorMessage(null);
           return;
         }
 
-        if (payload.status === "FAILED") {
+        if (deploymentResult.data.status === "FAILED") {
           setDeployStatus("error");
           setDeployErrorMessage(
-            payload.statusMessage || "The database deployment failed.",
+            deploymentResult.data.statusMessage || "The database deployment failed.",
           );
           return;
         }

@@ -13,50 +13,23 @@ import {
   Server,
   ShieldCheck,
 } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { toProjectSlug } from "@/lib/database-deployment-ui";
+import {
+  selectDatabaseDeploymentById,
+  selectDatabaseDeploymentCredentials,
+  selectDatabaseDeploymentCredentialsError,
+  selectDatabaseDeploymentCredentialsLoading,
+  selectDatabaseDeploymentDetailError,
+  selectDatabaseDeploymentDetailLoading,
+} from "@/store/selectors/database-deployments-selectors";
+import {
+  loadDatabaseDeployment,
+  loadDatabaseDeploymentCredentials,
+} from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
-
-type DatabaseDeploymentResponse = {
-  id: string;
-  releaseName: string;
-  namespace: string;
-  engine: string;
-  deploymentMode: string;
-  projectName: string;
-  databaseName: string;
-  username: string;
-  version: string;
-  storageSize: string;
-  storageClassName: string | null;
-  environment: string | null;
-  status: string;
-  statusMessage: string | null;
-  statusLog: string | null;
-  serviceName: string | null;
-  serviceHost: string | null;
-  servicePort: number | null;
-  authSecretName: string | null;
-  tlsSecretName: string | null;
-  tlsEnabled: boolean;
-  requireSsl: boolean;
-  networkPolicyEnabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-type DatabaseDeploymentCredentialsResponse = {
-  releaseName: string;
-  namespace: string;
-  engine: string;
-  databaseName: string;
-  username: string;
-  password: string;
-  serviceName: string | null;
-  serviceHost: string | null;
-  servicePort: number | null;
-  authSecretName: string | null;
-};
 
 function resolveDatabaseLogoSrc(engine: string | null | undefined) {
   const normalized = (engine || "").trim().toLowerCase();
@@ -176,99 +149,49 @@ export function DatabaseDeploymentSuccessPageContent({
 }: {
   deploymentId: string | null;
 }) {
-  const [deployment, setDeployment] = useState<DatabaseDeploymentResponse | null>(null);
-  const [credentials, setCredentials] =
-    useState<DatabaseDeploymentCredentialsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [credentialsError, setCredentialsError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const deployment = useAppSelector((state) =>
+    deploymentId ? selectDatabaseDeploymentById(state, deploymentId) : null,
+  );
+  const deploymentLoading = useAppSelector((state) =>
+    deploymentId ? selectDatabaseDeploymentDetailLoading(state, deploymentId) : false,
+  );
+  const deploymentError = useAppSelector((state) =>
+    deploymentId ? selectDatabaseDeploymentDetailError(state, deploymentId) : null,
+  );
+  const credentials = useAppSelector((state) =>
+    deploymentId ? selectDatabaseDeploymentCredentials(state, deploymentId) : null,
+  );
+  const credentialsLoading = useAppSelector((state) =>
+    deploymentId
+      ? selectDatabaseDeploymentCredentialsLoading(state, deploymentId)
+      : false,
+  );
+  const credentialsError = useAppSelector((state) =>
+    deploymentId ? selectDatabaseDeploymentCredentialsError(state, deploymentId) : null,
+  );
+  const [missingIdError, setMissingIdError] = useState<string | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     if (!deploymentId) {
-      setError("Missing deployment id for the success page.");
-      setLoading(false);
+      setMissingIdError("Missing deployment id for the success page.");
       return;
     }
 
-    const safeDeploymentId = deploymentId;
+    setMissingIdError(null);
+    void dispatch(loadDatabaseDeployment(deploymentId));
+    void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
+  }, [deploymentId, dispatch]);
 
-    let cancelled = false;
-
-    async function loadSuccessData() {
-      try {
-        const [deploymentResponse, credentialsResponse] = await Promise.all([
-          fetch(`/api/database-deployments/${encodeURIComponent(safeDeploymentId)}`, {
-            cache: "no-store",
-          }),
-          fetch(`/api/database-deployments/${encodeURIComponent(safeDeploymentId)}/credentials`, {
-            cache: "no-store",
-          }),
-        ]);
-
-        const deploymentPayload = (await deploymentResponse.json().catch(() => null)) as
-          | DatabaseDeploymentResponse
-          | { message?: string }
-          | null;
-        const credentialsPayload = (await credentialsResponse.json().catch(() => null)) as
-          | DatabaseDeploymentCredentialsResponse
-          | { message?: string }
-          | null;
-
-        if (!deploymentResponse.ok || !deploymentPayload || !("id" in deploymentPayload)) {
-          throw new Error(
-            deploymentPayload &&
-              "message" in deploymentPayload &&
-              typeof deploymentPayload.message === "string"
-              ? deploymentPayload.message
-              : "Could not load deployment details.",
-          );
-        }
-
-        if (!cancelled) {
-          setDeployment(deploymentPayload);
-          setError(null);
-        }
-
-        if (
-          credentialsResponse.ok &&
-          credentialsPayload &&
-          "username" in credentialsPayload
-        ) {
-          if (!cancelled) {
-            setCredentials(credentialsPayload);
-            setCredentialsError(null);
-          }
-        } else if (!cancelled) {
-          setCredentialsError(
-            credentialsPayload &&
-              "message" in credentialsPayload &&
-              typeof credentialsPayload.message === "string"
-              ? credentialsPayload.message
-              : "Could not load deployment credentials.",
-          );
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && loadError.message.trim().length > 0
-              ? loadError.message.trim()
-              : "Could not load deployment details.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadSuccessData();
-    return () => {
-      cancelled = true;
-    };
-  }, [deploymentId]);
+  const loading =
+    Boolean(deploymentId) &&
+    (deploymentLoading ||
+      credentialsLoading ||
+      (!deployment && !deploymentError) ||
+      (!credentials && !credentialsError));
+  const error = missingIdError || deploymentError;
 
   const projectHref = deployment
     ? `/project/${toProjectSlug(deployment.projectName)}`

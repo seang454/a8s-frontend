@@ -1,40 +1,7 @@
-export type DatabaseDeploymentRecord = {
-  id: string;
-  releaseName: string;
-  namespace: string;
-  engine: string;
-  deploymentMode: string;
-  projectName: string;
-  databaseName: string;
-  username: string;
-  version: string;
-  storageSize: string;
-  storageClassName: string | null;
-  environment: string | null;
-  status: string;
-  statusMessage: string | null;
-  statusLog: string | null;
-  serviceName: string | null;
-  serviceHost: string | null;
-  servicePort: number | null;
-  authSecretName: string | null;
-  tlsSecretName: string | null;
-  tlsEnabled: boolean;
-  requireSsl: boolean;
-  networkPolicyEnabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type DatabaseProjectSummary = {
-  id: string;
-  projectName: string;
-  engine: string;
-  namespace: string;
-  databaseName: string;
-  deploymentCount: number;
-  latestDeployment: DatabaseDeploymentRecord;
-};
+import type {
+  DatabaseDeploymentRecord,
+  DatabaseProjectSummary,
+} from "@/types/database-deployment";
 
 export function toProjectSlug(projectName: string) {
   return projectName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -152,3 +119,5 @@ export function normalizeDatabaseEngineLabel(engine: string) {
       return engine;
   }
 }
+
+export type { DatabaseDeploymentRecord, DatabaseProjectSummary };
