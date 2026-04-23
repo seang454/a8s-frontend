@@ -317,15 +317,13 @@ export function LiveProjectDetailPageContent({
 
   useEffect(() => {
     if (!isLikelyMonolithProjectId) {
-      setMonolithDetail(null);
-      setMonolithError(null);
-      setMonolithLoading(false);
       return;
     }
 
     let cancelled = false;
 
     async function loadMonolithDetail() {
+      setMonolithDetail(null);
       setMonolithLoading(true);
       setMonolithError(null);
 
@@ -391,10 +389,13 @@ export function LiveProjectDetailPageContent({
     void dispatch(loadDatabaseDeploymentCredentials(latestDeploymentId));
   }, [dispatch, latestDeploymentId]);
 
-  const monolithProject = monolithDetail?.project ?? null;
+  const activeMonolithDetail = isLikelyMonolithProjectId ? monolithDetail : null;
+  const activeMonolithLoading = isLikelyMonolithProjectId ? monolithLoading : false;
+  const activeMonolithError = isLikelyMonolithProjectId ? monolithError : null;
+  const monolithProject = activeMonolithDetail?.project ?? null;
   const latestRelease =
-    monolithDetail?.releases.find((release) => release.id === monolithProject?.currentReleaseId) ||
-    monolithDetail?.releases[0] ||
+    activeMonolithDetail?.releases.find((release) => release.id === monolithProject?.currentReleaseId) ||
+    activeMonolithDetail?.releases[0] ||
     null;
   const monolithStatus = monolithProject
     ? getLiveMonolithProjectStatusPalette(monolithProject.status)
@@ -441,9 +442,9 @@ export function LiveProjectDetailPageContent({
     latestDeploymentId != null &&
     revealedPasswordDeploymentId === latestDeploymentId;
   const isLoadingProject = isLikelyMonolithProjectId
-    ? monolithLoading
+    ? activeMonolithLoading
     : databaseListLoading;
-  const activeError = actionError || (isLikelyMonolithProjectId ? monolithError : databaseListError);
+  const activeError = actionError || (isLikelyMonolithProjectId ? activeMonolithError : databaseListError);
   const activeProjectName =
     databaseProject?.projectName || monolithProject?.name || "Project";
   const monolithDeployUrl = monolithProject?.deployUrl || latestRelease?.url || null;
@@ -1150,9 +1151,9 @@ export function LiveProjectDetailPageContent({
                 </h3>
               </div>
 
-              {monolithDetail?.releases.length ? (
+              {activeMonolithDetail?.releases.length ? (
                 <div className="grid gap-2.5">
-                  {monolithDetail.releases.map((release) => (
+                  {activeMonolithDetail.releases.map((release) => (
                     <ReleaseRow key={release.id} release={release} />
                   ))}
                 </div>
