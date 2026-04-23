@@ -18,9 +18,10 @@ export function ProjectActionMenu({
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = open && !removing;
 
   useEffect(() => {
-    if (!open) {
+    if (!isOpen) {
       return;
     }
 
@@ -43,13 +44,7 @@ export function ProjectActionMenu({
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [open]);
-
-  useEffect(() => {
-    if (removing) {
-      setOpen(false);
-    }
-  }, [removing]);
+  }, [isOpen]);
 
   return (
     <div
@@ -62,7 +57,7 @@ export function ProjectActionMenu({
       <button
         type="button"
         aria-label={ariaLabel}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         onClick={() => setOpen((current) => !current)}
         className="inline-flex items-center justify-center"
         style={{
@@ -70,7 +65,7 @@ export function ProjectActionMenu({
           height: 36,
           borderRadius: borderRadius.lg,
           border: "1px solid var(--dashboard-border)",
-          background: open
+          background: isOpen
             ? "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)"
             : "var(--dashboard-panel)",
           color: "var(--dashboard-text)",
@@ -82,7 +77,7 @@ export function ProjectActionMenu({
         {removing ? <LoaderCircle size={16} className="animate-spin" /> : <MoreHorizontal size={16} />}
       </button>
 
-      {open ? (
+      {isOpen ? (
         <div
           className="grid"
           style={{

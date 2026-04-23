@@ -167,17 +167,14 @@ export function DatabaseDeploymentSuccessPageContent({
   const credentialsError = useAppSelector((state) =>
     deploymentId ? selectDatabaseDeploymentCredentialsError(state, deploymentId) : null,
   );
-  const [missingIdError, setMissingIdError] = useState<string | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     if (!deploymentId) {
-      setMissingIdError("Missing deployment id for the success page.");
       return;
     }
 
-    setMissingIdError(null);
     void dispatch(loadDatabaseDeployment(deploymentId));
     void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
   }, [deploymentId, dispatch]);
@@ -188,7 +185,9 @@ export function DatabaseDeploymentSuccessPageContent({
       credentialsLoading ||
       (!deployment && !deploymentError) ||
       (!credentials && !credentialsError));
-  const error = missingIdError || deploymentError;
+  const error = !deploymentId
+    ? "Missing deployment id for the success page."
+    : deploymentError;
 
   const projectHref = deployment
     ? `/project/${toProjectSlug(deployment.projectName)}`
