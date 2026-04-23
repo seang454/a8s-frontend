@@ -15,6 +15,10 @@ export function NewProjectPageContent() {
   const [architecture, setArchitecture] =
     useState<ArchitectureId>("microservice");
   const router = useRouter();
+  const nextStepHref =
+    architecture === "monolith"
+      ? "/project/new/import?architecture=monolith"
+      : `/project/new/setup?architecture=${architecture}`;
 
   const selectedArchitecture = useMemo(
     () =>
@@ -24,8 +28,8 @@ export function NewProjectPageContent() {
   );
 
   useEffect(() => {
-    router.prefetch(`/project/new/setup?architecture=${architecture}`);
-  }, [architecture, router]);
+    router.prefetch(nextStepHref);
+  }, [nextStepHref, router]);
 
   return (
     <section className="grid gap-7 w-full">
@@ -236,9 +240,9 @@ export function NewProjectPageContent() {
         <button
           className="min-h-11.5 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
           type="button"
-          onClick={() => {
-            router.push(`/project/new/setup?architecture=${architecture}`);
-          }}
+                onClick={() => {
+                  router.push(nextStepHref);
+                }}
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,

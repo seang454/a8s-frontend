@@ -12,7 +12,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { DatabaseProjectSetupContent } from "@/components/projects/DatabaseProjectSetupContent";
-import { MonolithProjectSetupContent } from "@/components/projects/MonolithProjectSetupContent";
+import { MonolithProjectConfigPageContent } from "@/components/projects/MonolithProjectConfigPageContent";
 import { MicroserviceRepositorySelectionPageContent } from "@/components/projects/MicroserviceRepositorySelectionPageContent";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
 import {
@@ -115,7 +115,7 @@ export function NewProjectSetupPageContent({
   );
 
   if (architecture === "monolith") {
-    return <MonolithProjectSetupContent />;
+    return <MonolithProjectConfigPageContent />;
   }
   if (architecture === "microservice") {
     return <MicroserviceRepositorySelectionPageContent />;

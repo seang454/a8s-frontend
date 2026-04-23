@@ -1,0 +1,43 @@
+type MonolithDeploymentWebhook = {
+  events: string | null;
+  secret: string | null;
+  url: string | null;
+};
+
+type MonolithDeployResponse = {
+  autoDeployEnabled: boolean;
+  deployUrl: string | null;
+  jenkinsJobName: string | null;
+  name: string;
+  projectId: string;
+  queueItemId: number | null;
+  queueUrl: string | null;
+  repoProvider: string | null;
+  status: string;
+  webhook: MonolithDeploymentWebhook | null;
+};
+
+type JenkinsStreamMessage = {
+  build?: number;
+  chunk?: string;
+  detail?: string;
+  job?: string;
+  message?: string;
+  offset?: number;
+  queueItemId?: number;
+  timestamp?: string;
+  type?: "open" | "queued" | "log" | "heartbeat" | "done" | "error";
+};
+
+type JenkinsWsTokenResponse = {
+  message?: string;
+  token?: string;
+  wsBaseUrl?: string;
+};
+
+export type {
+  JenkinsStreamMessage,
+  JenkinsWsTokenResponse,
+  MonolithDeployResponse,
+  MonolithDeploymentWebhook,
+};

@@ -1,0 +1,144 @@
+import type {
+  JenkinsStreamMessage,
+  MonolithDeployResponse,
+} from "@/types/monolith-deployment";
+import type { RepositoryListItem } from "@/store/slices/repo-import-slice";
+
+function parsePositiveInteger(value: unknown) {
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number.parseInt(value.trim(), 10);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+
+  return null;
+}
+
+function resolveJenkinsJobName(jobName: string | null | undefined) {
+  return jobName?.trim() || "deploy-pipeline";
+}
+
+function buildJenkinsQueueWsUrl(
+  wsBaseUrl: string,
+  jobName: string,
+  queueItemId: number,
+  token: string,
+) {
+  const endpoint = new URL("/ws/jenkins/logs", wsBaseUrl);
+  endpoint.searchParams.set("job", jobName);
+  endpoint.searchParams.set("queueItem", String(queueItemId));
+  endpoint.searchParams.set("token", token);
+  return endpoint.toString();
+}
+
+function buildJenkinsSseUrl(jobName: string, buildNumber: number) {
+  const endpoint = new URL("/api/jenkins/logs", window.location.origin);
+  endpoint.searchParams.set("job", jobName);
+  endpoint.searchParams.set("build", String(buildNumber));
+  return endpoint.toString();
+}
+
+function parseStreamMessage(payload: string) {
+  try {
+    return JSON.parse(payload) as JenkinsStreamMessage;
+  } catch {
+    return null;
+  }
+}
+
+function parseAppPort(value: string) {
+  const parsed = Number.parseInt(value.trim(), 10);
+
+  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 65_535) {
+    return null;
+  }
+
+  return parsed;
+}
+
+function suggestProjectName(repository: RepositoryListItem) {
+  return ((repository.fullName || repository.name).split("/").at(-1) || repository.name)
+    .replace(/\.git$/i, "")
+    .trim();
+}
+
+function normalizeMonolithDeployResponse(payload: unknown) {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const rawResponse = payload as Record<string, unknown>;
+  const projectId =
+    typeof rawResponse.projectId === "string" && rawResponse.projectId.trim().length > 0
+      ? rawResponse.projectId.trim()
+      : null;
+  const name =
+    typeof rawResponse.name === "string" && rawResponse.name.trim().length > 0
+      ? rawResponse.name.trim()
+      : null;
+  const status =
+    typeof rawResponse.status === "string" && rawResponse.status.trim().length > 0
+      ? rawResponse.status.trim()
+      : null;
+
+  if (!projectId || !name || !status) {
+    return null;
+  }
+
+  const rawWebhook =
+    rawResponse.webhook && typeof rawResponse.webhook === "object"
+      ? (rawResponse.webhook as Record<string, unknown>)
+      : null;
+  const webhook = rawWebhook
+    ? {
+        events:
+          typeof rawWebhook.events === "string" ? rawWebhook.events.trim() : null,
+        secret:
+          typeof rawWebhook.secret === "string" ? rawWebhook.secret.trim() : null,
+        url: typeof rawWebhook.url === "string" ? rawWebhook.url.trim() : null,
+      }
+    : null;
+
+  const normalizedResponse: MonolithDeployResponse = {
+    autoDeployEnabled: Boolean(rawResponse.autoDeployEnabled),
+    deployUrl:
+      typeof rawResponse.deployUrl === "string" && rawResponse.deployUrl.trim().length > 0
+        ? rawResponse.deployUrl.trim()
+        : null,
+    jenkinsJobName:
+      typeof rawResponse.jenkinsJobName === "string"
+        ? rawResponse.jenkinsJobName.trim() || null
+        : null,
+    name,
+    projectId,
+    queueItemId: parsePositiveInteger(rawResponse.queueItemId),
+    queueUrl:
+      typeof rawResponse.queueUrl === "string" && rawResponse.queueUrl.trim().length > 0
+        ? rawResponse.queueUrl.trim()
+        : null,
+    repoProvider:
+      typeof rawResponse.repoProvider === "string"
+        ? rawResponse.repoProvider.trim() || null
+        : null,
+    status,
+    webhook,
+  };
+
+  return normalizedResponse;
+}
+
+export {
+  buildJenkinsQueueWsUrl,
+  buildJenkinsSseUrl,
+  normalizeMonolithDeployResponse,
+  parseAppPort,
+  parsePositiveInteger,
+  parseStreamMessage,
+  resolveJenkinsJobName,
+  suggestProjectName,
+};

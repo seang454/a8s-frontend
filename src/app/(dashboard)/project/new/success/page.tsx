@@ -1,11 +1,29 @@
 import { DatabaseDeploymentSuccessPageContent } from "@/components/projects/DatabaseDeploymentSuccessPageContent";
+import { MonolithDeploymentSuccessPageContent } from "@/components/projects/MonolithDeploymentSuccessPageContent";
 
 export default async function DatabaseDeploymentSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ deploymentId?: string }>;
+  searchParams: Promise<{
+    architecture?: string;
+    deploymentId?: string;
+    projectId?: string;
+    projectName?: string;
+    repository?: string;
+  }>;
 }) {
-  const { deploymentId } = await searchParams;
+  const { architecture, deploymentId, projectId, projectName, repository } =
+    await searchParams;
+
+  if (architecture === "monolith") {
+    return (
+      <MonolithDeploymentSuccessPageContent
+        projectId={typeof projectId === "string" ? projectId : null}
+        projectName={typeof projectName === "string" ? projectName : null}
+        repositoryName={typeof repository === "string" ? repository : null}
+      />
+    );
+  }
 
   return (
     <DatabaseDeploymentSuccessPageContent
