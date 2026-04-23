@@ -1,18 +1,32 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Database, LoaderCircle, Server, ShieldCheck, Trash2 } from "lucide-react";
+import { Database, LoaderCircle } from "lucide-react";
+import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
   groupDeploymentsByProject,
   normalizeDatabaseEngineLabel,
-  type DatabaseDeploymentRecord,
+  resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
+import {
+  selectDatabaseDeployments,
+  selectDatabaseDeploymentsError,
+  selectDatabaseDeploymentsLoading,
+} from "@/store/selectors/database-deployments-selectors";
+import {
+  deleteDatabaseDeployment,
+  loadDatabaseDeployments,
+} from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
 function EmptyDeploymentsState() {
   return (
@@ -64,99 +78,37 @@ function EmptyDeploymentsState() {
 }
 
 export function LiveDatabaseDeploymentsPageContent() {
-  const [deployments, setDeployments] = useState<DatabaseDeploymentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const deployments = useAppSelector(selectDatabaseDeployments);
+  const loading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const loadError = useAppSelector(selectDatabaseDeploymentsError);
   const [deletingDeploymentId, setDeletingDeploymentId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDeployments() {
-      try {
-        const response = await fetch("/api/database-deployments", {
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as
-          | DatabaseDeploymentRecord[]
-          | { message?: string }
-          | null;
-
-        if (!response.ok) {
-          throw new Error(
-            payload && !Array.isArray(payload) && typeof payload.message === "string"
-              ? payload.message
-              : "Could not load database deployments.",
-          );
-        }
-
-        if (!cancelled) {
-          setDeployments(Array.isArray(payload) ? payload : []);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && loadError.message.trim().length > 0
-              ? loadError.message.trim()
-              : "Could not load database deployments.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDeployments();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void dispatch(loadDatabaseDeployments());
+  }, [dispatch]);
 
   const handleDeleteDeployment = async (deployment: DatabaseDeploymentRecord) => {
     const confirmed = window.confirm(
-      `Remove database deployment "${deployment.projectName}" (${deployment.releaseName})?\n\nThis will uninstall the Helm release and delete its database PVCs.`,
+      `Remove deployment "${deployment.projectName}"? This will uninstall the release and delete its database PVCs.`,
     );
     if (!confirmed) {
       return;
     }
 
     setDeletingDeploymentId(deployment.id);
-    setError(null);
+    setActionError(null);
 
-    try {
-      const response = await fetch(
-        `/api/database-deployments/${encodeURIComponent(deployment.id)}`,
-        {
-          method: "DELETE",
-        },
-      );
-      const payload = (await response.json().catch(() => null)) as
-        | { message?: string }
-        | null;
+    const deleteResult = await dispatch(deleteDatabaseDeployment(deployment.id));
 
-      if (!response.ok) {
-        throw new Error(
-          payload && typeof payload.message === "string" && payload.message.trim().length > 0
-            ? payload.message.trim()
-            : "Could not remove the database deployment.",
-        );
-      }
-
-      setDeployments((current) =>
-        current.filter((currentDeployment) => currentDeployment.id !== deployment.id),
+    if (!deleteResult.ok) {
+      setActionError(
+        deleteResult.message || "Could not remove the database deployment.",
       );
-    } catch (deleteError) {
-      setError(
-        deleteError instanceof Error && deleteError.message.trim().length > 0
-          ? deleteError.message.trim()
-          : "Could not remove the database deployment.",
-      );
-    } finally {
-      setDeletingDeploymentId(null);
     }
+
+    setDeletingDeploymentId(null);
   };
 
   const projectCount = useMemo(
@@ -226,7 +178,7 @@ export function LiveDatabaseDeploymentsPageContent() {
         </div>
       ) : null}
 
-      {error ? (
+      {loadError || actionError ? (
         <div
           className="rounded-xl border border-(--dashboard-border)"
           style={{
@@ -237,136 +189,165 @@ export function LiveDatabaseDeploymentsPageContent() {
           }}
         >
           <strong style={{ display: "block", marginBottom: 6 }}>Could not load deployments</strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{error}</span>
+          <span style={{ color: "var(--dashboard-muted)" }}>
+            {actionError || loadError}
+          </span>
         </div>
       ) : null}
 
-      {!loading && !error && sortedDeployments.length === 0 ? <EmptyDeploymentsState /> : null}
+      {!loading && !loadError && !actionError && sortedDeployments.length === 0 ? (
+        <EmptyDeploymentsState />
+      ) : null}
 
-      {!loading && !error && sortedDeployments.length > 0 ? (
+      {!loading && !loadError && sortedDeployments.length > 0 ? (
         <div className="grid gap-3">
           {sortedDeployments.map((deployment) => {
             const status = getDatabaseDeploymentStatusPalette(deployment.status);
+            const engineLogoSrc = resolveDatabaseEngineLogoSrc(deployment.engine);
+            const engineLabel = normalizeDatabaseEngineLabel(deployment.engine);
+            const serviceLabel =
+              deployment.serviceHost && deployment.servicePort
+                ? `${deployment.serviceHost}:${deployment.servicePort}`
+                : "Service not ready yet";
+            const storageLabel = deployment.storageClassName
+              ? `${deployment.storageSize} · ${deployment.storageClassName}`
+              : deployment.storageSize;
 
             return (
               <article
                 key={deployment.id}
-                className="grid gap-3"
+                className="relative grid gap-2.5"
                 style={{
-                  borderRadius: borderRadius.lg,
-                  padding: "14px 16px",
+                  borderRadius: borderRadius.xl,
+                  padding: "12px 14px",
                   border: "1px solid var(--dashboard-border)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
                   boxShadow:
-                    "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+                    "0 3px 10px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
                 }}
               >
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="grid gap-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)", fontSize: 16 }}>
-                        {deployment.projectName}
-                      </h3>
+                <div
+                  className="grid gap-2.5"
+                  style={{
+                    paddingRight: 46,
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 min-w-0">
                       <span
                         className="inline-flex items-center justify-center"
                         style={{
-                          minHeight: 28,
-                          padding: "0 10px",
-                          borderRadius: borderRadius.pill,
-                          border: `1px solid ${status.border}`,
-                          background: status.background,
-                          color: status.text,
-                          ...typography.caption,
+                          width: 34,
+                          height: 34,
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+                          flexShrink: 0,
                         }}
                       >
-                        {status.label}
+                        {engineLogoSrc ? (
+                          <Image
+                            src={engineLogoSrc}
+                            alt={`${engineLabel} logo`}
+                            width={18}
+                            height={18}
+                            style={{ width: 18, height: 18, objectFit: "contain" }}
+                          />
+                        ) : (
+                          <Database size={16} color="var(--dashboard-muted)" />
+                        )}
                       </span>
+
+                      <div className="grid gap-1 min-w-0">
+                        <h3
+                          style={{
+                            ...typography.bodyStrong,
+                            margin: 0,
+                            color: "var(--dashboard-text)",
+                            fontSize: 16,
+                            whiteSpace: "nowrap",
+                            textOverflow: "ellipsis",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {deployment.projectName}
+                        </h3>
+                        <span
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-muted)",
+                            fontSize: 12.5,
+                          }}
+                        >
+                          {engineLabel} · {deployment.databaseName}
+                        </span>
+                      </div>
                     </div>
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                      {normalizeDatabaseEngineLabel(deployment.engine)} · {deployment.databaseName} · {deployment.releaseName}
+
+                    <span
+                      className="inline-flex items-center justify-center"
+                      style={{
+                        minHeight: 28,
+                        padding: "0 10px",
+                        borderRadius: borderRadius.pill,
+                        border: `1px solid ${status.border}`,
+                        background: status.background,
+                        color: status.text,
+                        ...typography.caption,
+                        flexShrink: 0,
+                        fontSize: 11,
+                      }}
+                    >
+                      {status.label}
                     </span>
                   </div>
 
-                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    {formatDeploymentTimestamp(deployment.createdAt)} · {formatDeploymentAge(deployment.updatedAt)}
-                  </span>
+                  <div
+                    className="flex items-center gap-3 flex-wrap"
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-muted)",
+                      fontSize: 12.5,
+                    }}
+                  >
+                    <span>
+                      {deployment.deploymentMode} · Version {deployment.version}
+                    </span>
+                    <span style={{ marginLeft: "auto", textAlign: "right" }}>
+                      {formatDeploymentTimestamp(deployment.createdAt)} · {formatDeploymentAge(deployment.updatedAt)}
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-3 flex-wrap"
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-muted)",
+                      fontSize: 12.5,
+                    }}
+                  >
+                    <span>{serviceLabel}</span>
+                    <span style={{ marginLeft: "auto", textAlign: "right" }}>
+                      {storageLabel}
+                    </span>
+                  </div>
                 </div>
 
                 <div
-                  className="grid gap-3"
                   style={{
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    position: "absolute",
+                    top: 12,
+                    right: 14,
                   }}
                 >
-                  <div className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>Namespace</span>
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>{deployment.namespace}</span>
-                  </div>
-                  <div className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>Service</span>
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                      {deployment.serviceHost ? `${deployment.serviceHost}:${deployment.servicePort}` : "Not ready yet"}
-                    </span>
-                  </div>
-                  <div className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>Storage</span>
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                      {deployment.storageSize}
-                      {deployment.storageClassName ? ` · ${deployment.storageClassName}` : " · default storage class"}
-                    </span>
-                  </div>
-                  <div className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>Security</span>
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                      {deployment.tlsEnabled ? "TLS enabled" : "TLS disabled"} · {deployment.networkPolicyEnabled ? "NetworkPolicy on" : "NetworkPolicy off"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap" style={{ color: "var(--dashboard-muted)" }}>
-                  <Server size={14} />
-                  <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                    {deployment.statusMessage || "Waiting for the next deployment update."}
-                  </span>
-                  <ShieldCheck size={14} style={{ marginLeft: 8 }} />
-                  <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                    Auth secret {deployment.authSecretName || "pending"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-end">
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteDeployment(deployment)}
-                    disabled={deletingDeploymentId === deployment.id}
-                    className="inline-flex min-h-10 items-center justify-center gap-2"
-                    style={{
-                      padding: "0 14px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid color-mix(in srgb, #ef4444 30%, var(--dashboard-border) 70%)",
-                      background:
-                        deletingDeploymentId === deployment.id
-                          ? "color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%)"
-                          : "transparent",
-                      color:
-                        deletingDeploymentId === deployment.id
-                          ? "#fca5a5"
-                          : "#f87171",
-                      cursor:
-                        deletingDeploymentId === deployment.id
-                          ? "progress"
-                          : "pointer",
-                      ...typography.button,
-                    }}
-                  >
-                    {deletingDeploymentId === deployment.id ? (
-                      <LoaderCircle size={15} className="animate-spin" />
-                    ) : (
-                      <Trash2 size={15} />
-                    )}
-                    {deletingDeploymentId === deployment.id ? "Removing..." : "Remove deployment"}
-                  </button>
+                  <ProjectActionMenu
+                    ariaLabel={`Deployment actions for ${deployment.projectName}`}
+                    actionLabel="Remove deployment"
+                    removing={deletingDeploymentId === deployment.id}
+                    onRemove={() => void handleDeleteDeployment(deployment)}
+                  />
                 </div>
               </article>
             );

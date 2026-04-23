@@ -1,40 +1,9 @@
-export type DatabaseDeploymentRecord = {
-  id: string;
-  releaseName: string;
-  namespace: string;
-  engine: string;
-  deploymentMode: string;
-  projectName: string;
-  databaseName: string;
-  username: string;
-  version: string;
-  storageSize: string;
-  storageClassName: string | null;
-  environment: string | null;
-  status: string;
-  statusMessage: string | null;
-  statusLog: string | null;
-  serviceName: string | null;
-  serviceHost: string | null;
-  servicePort: number | null;
-  authSecretName: string | null;
-  tlsSecretName: string | null;
-  tlsEnabled: boolean;
-  requireSsl: boolean;
-  networkPolicyEnabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type DatabaseProjectSummary = {
-  id: string;
-  projectName: string;
-  engine: string;
-  namespace: string;
-  databaseName: string;
-  deploymentCount: number;
-  latestDeployment: DatabaseDeploymentRecord;
-};
+import type {
+  DatabaseDeploymentSizeProfile,
+  DatabaseDeploymentRecord,
+  DatabaseEngineId,
+  DatabaseProjectSummary,
+} from "@/types/database-deployment";
 
 export function toProjectSlug(projectName: string) {
   return projectName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -144,11 +113,146 @@ export function groupDeploymentsByProject(
 
 export function normalizeDatabaseEngineLabel(engine: string) {
   switch (engine.toLowerCase()) {
+    case "mongodb":
+      return "MongoDB";
     case "postgresql":
       return "PostgreSQL";
     case "mysql":
       return "MySQL";
+    case "redis":
+      return "Redis";
+    case "cassandra":
+      return "Cassandra";
+    case "oracle":
+      return "Oracle Database";
+    case "sqlserver":
+      return "Microsoft SQL Server";
     default:
       return engine;
   }
 }
+
+export function normalizeDatabaseEngineId(
+  engine: DatabaseEngineId | string | null | undefined,
+): DatabaseEngineId {
+  switch ((engine || "").trim().toLowerCase()) {
+    case "mongo":
+    case "mongodb":
+      return "mongodb";
+    case "postgres":
+    case "postgresql":
+      return "postgresql";
+    case "mysql":
+      return "mysql";
+    case "redis":
+      return "redis";
+    case "cassandra":
+      return "cassandra";
+    case "oracle":
+    case "oracle-database":
+    case "oracledatabase":
+      return "oracle";
+    case "sqlserver":
+    case "sql-server":
+    case "mssql":
+    case "microsoft-sql-server":
+      return "sqlserver";
+    default:
+      return "postgresql";
+  }
+}
+
+export function getDatabaseDeploymentSizeLabel(
+  sizeProfile: DatabaseDeploymentSizeProfile,
+) {
+  switch (sizeProfile) {
+    case "small":
+      return "Small";
+    case "medium":
+      return "Medium";
+    case "large":
+      return "Large";
+  }
+}
+
+export function getDatabaseDeploymentPresetStorage(
+  engine: DatabaseEngineId | string,
+  sizeProfile: DatabaseDeploymentSizeProfile,
+) {
+  const normalizedEngine = normalizeDatabaseEngineId(engine);
+
+  switch (normalizedEngine) {
+    case "cassandra":
+      return sizeProfile === "small"
+        ? "2Gi"
+        : sizeProfile === "medium"
+          ? "5Gi"
+          : "10Gi";
+    case "oracle":
+      return sizeProfile === "small"
+        ? "5Gi"
+        : sizeProfile === "medium"
+          ? "8Gi"
+          : "10Gi";
+    case "sqlserver":
+      return sizeProfile === "small"
+        ? "2Gi"
+        : sizeProfile === "medium"
+          ? "5Gi"
+          : "10Gi";
+    case "redis":
+      return sizeProfile === "small"
+        ? "1Gi"
+        : sizeProfile === "medium"
+          ? "2Gi"
+          : "5Gi";
+    default:
+      return sizeProfile === "small"
+        ? "1Gi"
+        : sizeProfile === "medium"
+          ? "5Gi"
+          : "10Gi";
+  }
+}
+
+export function getDatabaseDeploymentSizeDescription(
+  engine: DatabaseEngineId | string,
+  sizeProfile: DatabaseDeploymentSizeProfile,
+) {
+  const storage = getDatabaseDeploymentPresetStorage(engine, sizeProfile);
+
+  switch (sizeProfile) {
+    case "small":
+      return `${storage} starter footprint`;
+    case "medium":
+      return `${storage} balanced capacity`;
+    case "large":
+      return `${storage} higher-capacity setup`;
+  }
+}
+
+export function resolveDatabaseEngineLogoSrc(engine: string | null | undefined) {
+  switch ((engine || "").trim().toLowerCase()) {
+    case "mongodb":
+      return "/project/MongoDB.svg";
+    case "postgres":
+    case "postgresql":
+      return "/project/postgresql.svg";
+    case "mysql":
+      return "/project/mysql.svg";
+    case "redis":
+      return "/project/redis.svg";
+    case "cassandra":
+      return "/project/Apache%20Cassandra.svg";
+    case "oracle":
+      return "/project/Oracle.svg";
+    case "sqlserver":
+    case "sql-server":
+    case "mssql":
+      return "/project/sql-server.svg";
+    default:
+      return null;
+  }
+}
+
+export type { DatabaseDeploymentRecord, DatabaseProjectSummary };

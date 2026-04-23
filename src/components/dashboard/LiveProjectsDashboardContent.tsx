@@ -1,17 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Database, FolderKanban, LoaderCircle, Server, ShieldCheck } from "lucide-react";
+import { Database, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
+import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
   groupDeploymentsByProject,
   normalizeDatabaseEngineLabel,
-  type DatabaseDeploymentRecord,
+  resolveDatabaseEngineLogoSrc,
+  toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import {
+  selectDatabaseDeployments,
+  selectDatabaseDeploymentsError,
+  selectDatabaseDeploymentsLoading,
+} from "@/store/selectors/database-deployments-selectors";
+import {
+  deleteDatabaseProjectDeployments,
+  loadDatabaseDeployments,
+} from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -50,57 +64,50 @@ function EmptyProjectsState() {
 }
 
 export function LiveProjectsDashboardContent() {
-  const [deployments, setDeployments] = useState<DatabaseDeploymentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
+  const deployments = useAppSelector(selectDatabaseDeployments);
+  const loading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const error = useAppSelector(selectDatabaseDeploymentsError);
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDeployments() {
-      try {
-        const response = await fetch("/api/database-deployments", {
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as
-          | DatabaseDeploymentRecord[]
-          | { message?: string }
-          | null;
-
-        if (!response.ok) {
-          throw new Error(
-            payload && !Array.isArray(payload) && typeof payload.message === "string"
-              ? payload.message
-              : "Could not load database deployments.",
-          );
-        }
-
-        if (!cancelled) {
-          setDeployments(Array.isArray(payload) ? payload : []);
-          setError(null);
-        }
-      } catch (loadError) {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error && loadError.message.trim().length > 0
-              ? loadError.message.trim()
-              : "Could not load database deployments.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDeployments();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void dispatch(loadDatabaseDeployments());
+  }, [dispatch]);
 
   const projects = useMemo(() => groupDeploymentsByProject(deployments), [deployments]);
+
+  const handleDeleteProject = async (
+    projectId: string,
+    projectName: string,
+    deploymentCount: number,
+  ) => {
+    const projectDeploymentIds = deployments
+      .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
+      .map((deployment) => deployment.id);
+
+    const confirmed = window.confirm(
+      `Remove project "${projectName}"? This will remove ${deploymentCount} deployment${
+        deploymentCount === 1 ? "" : "s"
+      } for this project.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingProjectId(projectId);
+    setActionError(null);
+
+    const deleteResult = await dispatch(
+      deleteDatabaseProjectDeployments(projectDeploymentIds),
+    );
+
+    if (!deleteResult.ok) {
+      setActionError(deleteResult.message || "Could not remove the project.");
+    }
+
+    setDeletingProjectId(null);
+  };
 
   return (
     <section className="grid gap-5 w-full">
@@ -157,7 +164,7 @@ export function LiveProjectsDashboardContent() {
         </div>
       ) : null}
 
-      {error ? (
+      {error || actionError ? (
         <div
           className="rounded-xl border border-(--dashboard-border)"
           style={{
@@ -168,11 +175,11 @@ export function LiveProjectsDashboardContent() {
           }}
         >
           <strong style={{ display: "block", marginBottom: 6 }}>Could not load projects</strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{error}</span>
+          <span style={{ color: "var(--dashboard-muted)" }}>{actionError || error}</span>
         </div>
       ) : null}
 
-      {!loading && !error && projects.length === 0 ? <EmptyProjectsState /> : null}
+      {!loading && !error && !actionError && projects.length === 0 ? <EmptyProjectsState /> : null}
 
       {!loading && !error && projects.length > 0 ? (
         <section className="grid gap-3.5">
@@ -214,124 +221,136 @@ export function LiveProjectsDashboardContent() {
           <div className="grid gap-3">
             {projects.map((project) => {
               const status = getDatabaseDeploymentStatusPalette(project.latestDeployment.status);
-
+              const engineLogoSrc = resolveDatabaseEngineLogoSrc(project.engine);
+              const engineLabel = normalizeDatabaseEngineLabel(project.engine);
               return (
-                <Link
+                <article
                   key={project.id}
-                  href={`/project/${project.id}`}
-                  className="grid gap-3 no-underline"
+                  className="relative"
                   style={{
-                    borderRadius: borderRadius.lg,
-                    padding: "13px 14px",
+                    borderRadius: borderRadius.xl,
+                    padding: "12px 14px",
                     border: "1px solid var(--dashboard-border)",
                     background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
                     boxShadow:
-                      "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+                      "0 3px 10px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
                   }}
                 >
-                  <div
-                    className="grid gap-3 items-center"
+                  <Link
+                    href={`/project/${project.id}`}
+                    className="grid gap-2.5 no-underline min-w-0"
                     style={{
-                      gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                      paddingRight: 46,
                     }}
                   >
-                    <div className="grid gap-2 min-w-0">
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <h2
-                          className="type-body-strong m-0 overflow-hidden"
-                          style={{
-                            color: "var(--dashboard-text)",
-                            fontSize: 16,
-                            whiteSpace: "nowrap",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {project.projectName}
-                        </h2>
-
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3 min-w-0">
                         <span
-                          className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+                          className="inline-flex items-center justify-center"
                           style={{
-                            padding: "0 12px",
-                            border: `1px solid ${status.border}`,
-                            background: status.background,
-                            color: status.text,
-                            lineHeight: 1,
-                            flexShrink: 0,
-                            fontSize: 11,
-                          }}
-                        >
-                          {status.label}
-                        </span>
-                      </div>
-
-                      <span
-                        className="inline-flex items-center gap-2 min-w-0 type-body-sm"
-                        style={{ color: "var(--dashboard-text)", fontSize: 13 }}
-                      >
-                        <Database size={15} color="var(--dashboard-muted)" />
-                        {normalizeDatabaseEngineLabel(project.engine)} · {project.databaseName}
-                      </span>
-                    </div>
-
-                    <div className="grid gap-2 min-w-0">
-                      <span
-                        className="inline-flex items-center gap-2 min-w-0 type-body-sm"
-                        style={{ color: "var(--dashboard-text)", fontSize: 13 }}
-                      >
-                        <Server size={15} color="var(--dashboard-muted)" />
-                        <span className="min-w-0 overflow-hidden" style={{ whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                          {project.latestDeployment.serviceHost || project.namespace}
-                        </span>
-                      </span>
-
-                      <span className="inline-flex items-center gap-2 type-caption" style={{ color: "var(--dashboard-muted)", fontSize: 11 }}>
-                        Latest deploy {formatDeploymentTimestamp(project.latestDeployment.createdAt)}
-                      </span>
-                    </div>
-
-                    <div className="grid gap-2 min-w-0">
-                      <span
-                        className="inline-flex items-center gap-2 min-w-0 type-body-sm"
-                        style={{ color: "var(--dashboard-text)", fontSize: 13 }}
-                      >
-                        <ShieldCheck size={15} color="var(--dashboard-muted)" />
-                        Namespace {project.namespace}
-                      </span>
-
-                      <span
-                        className="type-body-sm"
-                        style={{ color: "var(--dashboard-muted)", fontSize: 13 }}
-                      >
-                        {project.latestDeployment.storageSize} · {project.latestDeployment.tlsEnabled ? "TLS on" : "TLS off"}
-                      </span>
-                    </div>
-
-                    <div className="grid justify-items-end gap-1.5 min-w-33">
-                      <div className="flex items-center gap-2 flex-wrap justify-end">
-                        <span
-                          className="inline-flex items-center justify-center gap-1.75 min-h-6.5 rounded-full type-caption"
-                          style={{
-                            padding: "0 10px",
+                            width: 34,
+                            height: 34,
+                            borderRadius: borderRadius.lg,
                             border: "1px solid var(--dashboard-border)",
-                            background: "var(--dashboard-panel)",
-                            color: "var(--dashboard-text)",
-                            lineHeight: 1,
-                            fontSize: 11,
+                            background:
+                              "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+                            flexShrink: 0,
                           }}
                         >
-                          <FolderKanban size={13} />
-                          {project.deploymentCount}
+                          {engineLogoSrc ? (
+                            <Image
+                              src={engineLogoSrc}
+                              alt={`${engineLabel} logo`}
+                              width={18}
+                              height={18}
+                              style={{ width: 18, height: 18, objectFit: "contain" }}
+                            />
+                          ) : (
+                            <Database size={16} color="var(--dashboard-muted)" />
+                          )}
                         </span>
+
+                        <div className="grid gap-1 min-w-0">
+                          <h2
+                            className="type-body-strong m-0 overflow-hidden"
+                            style={{
+                              color: "var(--dashboard-text)",
+                              fontSize: 16,
+                              whiteSpace: "nowrap",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {project.projectName}
+                          </h2>
+                          <span
+                            className="inline-flex items-center gap-2 min-w-0 type-body-sm"
+                            style={{ color: "var(--dashboard-muted)", fontSize: 12.5 }}
+                          >
+                            {engineLabel} · {project.databaseName}
+                          </span>
+                        </div>
                       </div>
 
-                      <span className="type-caption" style={{ color: "var(--dashboard-muted)" }}>
-                        Updated {formatDeploymentAge(project.latestDeployment.updatedAt)}
+                      <span
+                        className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+                        style={{
+                          padding: "0 12px",
+                          border: `1px solid ${status.border}`,
+                          background: status.background,
+                          color: status.text,
+                          lineHeight: 1,
+                          flexShrink: 0,
+                          fontSize: 11,
+                        }}
+                      >
+                        {status.label}
                       </span>
                     </div>
+
+                    <div
+                      className="flex items-center gap-3 flex-wrap"
+                      style={{
+                        ...typography.bodySm,
+                        color: "var(--dashboard-muted)",
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <span>
+                        {project.latestDeployment.deploymentMode} · Version {project.latestDeployment.version}
+                      </span>
+                      <span
+                        style={{
+                          marginLeft: "auto",
+                          textAlign: "right",
+                        }}
+                      >
+                        Latest deploy {formatDeploymentTimestamp(project.latestDeployment.createdAt)} · Updated{" "}
+                        {formatDeploymentAge(project.latestDeployment.updatedAt)}
+                      </span>
+                    </div>
+                  </Link>
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 12,
+                      right: 14,
+                    }}
+                  >
+                    <ProjectActionMenu
+                      ariaLabel={`Project actions for ${project.projectName}`}
+                      removing={deletingProjectId === project.id}
+                      onRemove={() =>
+                        handleDeleteProject(
+                          project.id,
+                          project.projectName,
+                          project.deploymentCount,
+                        )
+                      }
+                    />
                   </div>
-                </Link>
+                </article>
               );
             })}
           </div>

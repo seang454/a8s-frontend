@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import {
   architectureOptions,
   type ArchitectureId,
@@ -71,22 +71,6 @@ export function NewProjectPageContent() {
             </h1>
           </div>
 
-          <span
-            className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
-            style={{
-              padding: "0 12px",
-              borderRadius: borderRadius.lg,
-              border:
-                "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-              background: "var(--dashboard-accent-soft)",
-              color: "var(--dashboard-accent)",
-              width: "fit-content",
-              lineHeight: 1,
-            }}
-          >
-            <Sparkles size={14} />
-            Step 1 of 2
-          </span>
         </div>
 
         <p
