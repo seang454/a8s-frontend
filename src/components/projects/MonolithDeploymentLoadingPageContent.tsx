@@ -563,6 +563,7 @@ export function MonolithDeploymentLoadingPageContent() {
     dispatch,
     monolithAppPort,
     projectName,
+    resolvedProjectName,
     repositoryLabel,
     repositoryUrl,
     router,

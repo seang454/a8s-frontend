@@ -878,10 +878,6 @@ function ConfigureStagePanel({
     !duplicateProjectName;
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
-  const selectedSizeSummary =
-    selectedSizeOption
-      ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
-      : "";
 
   useEffect(() => {
     if (!versionMenuOpen) {
