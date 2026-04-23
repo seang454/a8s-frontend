@@ -445,6 +445,56 @@ export function deleteDatabaseDeployment(deploymentId: string) {
   };
 }
 
+export function deleteDatabaseProjectDeployments(deploymentIds: string[]) {
+  return async (
+    dispatch: AppDispatch,
+  ): Promise<DatabaseDeploymentsThunkResult<{ removedCount: number }>> => {
+    if (deploymentIds.length === 0) {
+      return {
+        ok: true,
+        data: {
+          removedCount: 0,
+        },
+        message: null,
+      };
+    }
+
+    let removedCount = 0;
+    let lastErrorMessage: string | null = null;
+
+    for (const deploymentId of deploymentIds) {
+      const result = await dispatch(deleteDatabaseDeployment(deploymentId));
+
+      if (result.ok) {
+        removedCount += 1;
+        continue;
+      }
+
+      lastErrorMessage = result.message || "Could not remove the project.";
+    }
+
+    if (removedCount !== deploymentIds.length) {
+      return {
+        ok: false,
+        message:
+          removedCount > 0
+            ? `Removed ${removedCount} deployment${
+                removedCount === 1 ? "" : "s"
+              }, but the project could not be fully removed.`
+            : lastErrorMessage || "Could not remove the project.",
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        removedCount,
+      },
+      message: null,
+    };
+  };
+}
+
 export function collectDatabaseDeploymentProjectSlugs(
   deployments: DatabaseDeploymentRecord[],
 ) {

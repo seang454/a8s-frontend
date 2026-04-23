@@ -12,6 +12,7 @@ type DatabaseDeploymentPayload = {
   username?: string;
   password?: string;
   version?: string;
+  sizeProfile?: string;
   storageSize?: string;
   storageClassName?: string;
   environment?: string;
@@ -41,7 +42,8 @@ function isValidDeploymentPayload(value: unknown): value is DatabaseDeploymentPa
     hasNonEmptyString(payload.deploymentMode) &&
     hasNonEmptyString(payload.databaseName) &&
     hasNonEmptyString(payload.version) &&
-    hasNonEmptyString(payload.storageSize)
+    (hasNonEmptyString(payload.sizeProfile) ||
+      hasNonEmptyString(payload.storageSize))
   );
 }
 

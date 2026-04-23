@@ -1,6 +1,14 @@
-type DatabaseEngineId = "mongodb" | "postgresql" | "mysql";
+type DatabaseEngineId =
+  | "mongodb"
+  | "postgresql"
+  | "mysql"
+  | "redis"
+  | "cassandra"
+  | "oracle"
+  | "sqlserver";
 
 type DatabaseDeploymentMode = "single-instance" | "cluster";
+type DatabaseDeploymentSizeProfile = "small" | "medium" | "large";
 
 type DatabaseDeployStatus = "idle" | "loading" | "success" | "error";
 
@@ -50,7 +58,7 @@ type CreateDatabaseDeploymentInput = {
   username: string;
   password: string;
   version: string;
-  storageSize: string;
+  sizeProfile: DatabaseDeploymentSizeProfile;
 };
 
 type DatabaseDeploymentCredentialsRecord = {
@@ -69,6 +77,7 @@ type DatabaseDeploymentCredentialsRecord = {
 export type {
   DatabaseEngineId,
   DatabaseDeploymentMode,
+  DatabaseDeploymentSizeProfile,
   DatabaseDeployStatus,
   DatabaseDeploymentRecord,
   DatabaseProjectSummary,

@@ -19,7 +19,13 @@ import {
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { toProjectSlug } from "@/lib/database-deployment-ui";
+import {
+  getDatabaseDeploymentPresetStorage,
+  getDatabaseDeploymentSizeDescription,
+  getDatabaseDeploymentSizeLabel,
+  resolveDatabaseEngineLogoSrc,
+  toProjectSlug,
+} from "@/lib/database-deployment-ui";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import {
   collectDatabaseDeploymentProjectSlugs,
@@ -34,9 +40,11 @@ import type {
   DatabaseDeploymentMode,
   DatabaseDeploymentRecord,
   DatabaseEngineId,
+  DatabaseDeploymentSizeProfile,
 } from "@/types/database-deployment";
 
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
+type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
 
 type DatabaseEngineOption = {
   id: DatabaseEngineId;
@@ -56,6 +64,12 @@ type DatabaseDeploymentOption = {
   icon: typeof HardDrive;
   available?: boolean;
 };
+
+const deploymentSizeOptions: DatabaseDeploymentSizeProfile[] = [
+  "small",
+  "medium",
+  "large",
+];
 
 function buildSuggestedUsername(projectName: string) {
   const normalized = projectName
@@ -87,8 +101,7 @@ const databaseEngineOptions: DatabaseEngineOption[] = [
     shortLabel: "MG",
     accent: "#22c55e",
     description: "Document storage with flexible schema support.",
-    versions: ["7.0", "6.0"],
-    available: false,
+    versions: ["8.0", "7.0"],
   },
   {
     id: "postgresql",
@@ -105,6 +118,38 @@ const databaseEngineOptions: DatabaseEngineOption[] = [
     accent: "#f59e0b",
     description: "Familiar relational option for app-ready deployments.",
     versions: ["8.0", "8.4"],
+  },
+  {
+    id: "redis",
+    label: "Redis",
+    shortLabel: "RD",
+    accent: "#ef4444",
+    description: "In-memory data structure store for cache and queue workloads.",
+    versions: ["8.0", "7.2"],
+  },
+  {
+    id: "cassandra",
+    label: "Cassandra",
+    shortLabel: "CS",
+    accent: "#06b6d4",
+    description: "Wide-column engine for resilient, horizontally scaled datasets.",
+    versions: ["5.0", "4.1"],
+  },
+  {
+    id: "oracle",
+    label: "Oracle Database",
+    shortLabel: "OR",
+    accent: "#f97316",
+    description: "Oracle Free for development and application integration testing.",
+    versions: ["23-slim-faststart", "23-slim"],
+  },
+  {
+    id: "sqlserver",
+    label: "Microsoft SQL Server",
+    shortLabel: "MS",
+    accent: "#38bdf8",
+    description: "SQL Server on Linux for application and BI-oriented workloads.",
+    versions: ["2022-latest", "2019-latest"],
   },
 ];
 
@@ -154,17 +199,6 @@ const fieldLabelStyle: CSSProperties = {
   textTransform: "uppercase",
   letterSpacing: "0.08em",
 };
-
-function resolveDatabaseLogoSrc(engine: DatabaseEngineId) {
-  switch (engine) {
-    case "postgresql":
-      return "/project/postgresql.svg";
-    case "mysql":
-      return "/project/mysql.svg";
-    default:
-      return null;
-  }
-}
 
 function StepRail({ currentStep }: { currentStep: number }) {
   return (
@@ -262,7 +296,7 @@ function EngineBadge({
   size?: "regular" | "large";
 }) {
   const dimension = size === "large" ? 44 : 38;
-  const logoSrc = resolveDatabaseLogoSrc(engine.id);
+  const logoSrc = resolveDatabaseEngineLogoSrc(engine.id);
 
   return (
     <span
@@ -427,154 +461,6 @@ function DatabaseSelectionCard({
   );
 }
 
-function DatabaseEngineCard({
-  option,
-  selected,
-  onSelect,
-}: {
-  option: DatabaseEngineOption;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const disabled = option.available === false;
-  const logoSrc = resolveDatabaseLogoSrc(option.id);
-
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      disabled={disabled}
-      className="grid gap-3 text-left"
-      style={{
-        width: "100%",
-        padding: "16px",
-        borderRadius: borderRadius.xl,
-        border: `1px solid ${
-          selected
-            ? "color-mix(in srgb, var(--dashboard-accent) 38%, var(--dashboard-border) 62%)"
-            : "var(--dashboard-border)"
-        }`,
-        background: selected
-          ? "color-mix(in srgb, var(--dashboard-accent-soft) 62%, var(--dashboard-panel) 38%)"
-          : "var(--dashboard-panel)",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.56 : 1,
-        transition: "border-color 160ms ease, background-color 160ms ease",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: borderRadius.lg,
-              border: `1px solid color-mix(in srgb, ${option.accent} 34%, var(--dashboard-border) 66%)`,
-              background: `color-mix(in srgb, ${option.accent} 14%, var(--dashboard-panel) 86%)`,
-              flexShrink: 0,
-              overflow: "hidden",
-            }}
-          >
-            {logoSrc ? (
-              <Image
-                src={logoSrc}
-                alt=""
-                width={24}
-                height={24}
-                style={{ width: 24, height: 24, objectFit: "contain" }}
-              />
-            ) : (
-              <span
-                style={{
-                  ...typography.caption,
-                  fontWeight: 800,
-                  color: option.accent,
-                  letterSpacing: "0.06em",
-                }}
-              >
-                {option.shortLabel}
-              </span>
-            )}
-          </span>
-
-          <div className="grid gap-1">
-            <span
-              style={{
-                ...typography.bodyStrong,
-                color: "var(--dashboard-text)",
-                fontSize: 17,
-              }}
-            >
-              {option.label}
-            </span>
-            <span
-              style={{
-                ...typography.bodySm,
-                color: "var(--dashboard-muted-strong)",
-              }}
-            >
-              {option.description}
-            </span>
-          </div>
-        </div>
-
-        {selected ? (
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: borderRadius.circle,
-              background: "var(--dashboard-accent)",
-              color: "#fff7ed",
-              flexShrink: 0,
-            }}
-          >
-            <Check size={13} />
-          </span>
-        ) : disabled ? (
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              minHeight: 22,
-              padding: "0 8px",
-              borderRadius: borderRadius.pill,
-              border: "1px solid var(--dashboard-border)",
-              color: "var(--dashboard-muted)",
-              background: "var(--dashboard-panel-soft)",
-              flexShrink: 0,
-              ...typography.caption,
-            }}
-          >
-            Soon
-          </span>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {option.versions.map((entry) => (
-          <span
-            key={entry}
-            className="inline-flex items-center justify-center"
-            style={{
-              minHeight: 24,
-              padding: "0 10px",
-              borderRadius: borderRadius.pill,
-              border: "1px solid var(--dashboard-border)",
-              background: "color-mix(in srgb, var(--dashboard-panel-soft) 72%, transparent)",
-              color: "var(--dashboard-muted)",
-              ...typography.caption,
-            }}
-          >
-            {entry}
-          </span>
-        ))}
-      </div>
-    </button>
-  );
-}
-
 function DatabaseStagePanel({
   engine,
   onEngineChange,
@@ -727,9 +613,14 @@ function DatabaseStagePanel({
                   borderColor: "var(--dashboard-border)",
                   background: "var(--dashboard-panel)",
                   boxShadow: "0 14px 28px var(--dashboard-shadow)",
+                  maxHeight: 262,
+                  overflowY: "auto",
+                  scrollbarGutter: "stable",
                 }}
               >
-                {databaseEngineOptions.map((option) => {
+                {databaseEngineOptions
+                  .filter((option) => option.id !== engine)
+                  .map((option) => {
                   const active = option.id === engine;
                   const hovered = hoveredEngineOption === option.id;
 
@@ -936,8 +827,8 @@ function ConfigureStagePanel({
   onDatabasePasswordChange,
   version,
   onVersionChange,
-  storageSize,
-  onStorageSizeChange,
+  sizeProfile,
+  onSizeProfileChange,
   onBack,
   onContinue,
 }: {
@@ -956,8 +847,8 @@ function ConfigureStagePanel({
   onDatabasePasswordChange: (value: string) => void;
   version: string;
   onVersionChange: (value: string) => void;
-  storageSize: string;
-  onStorageSizeChange: (value: string) => void;
+  sizeProfile: DatabaseDeploymentSizeSelection;
+  onSizeProfileChange: (value: DatabaseDeploymentSizeProfile) => void;
   onBack: () => void;
   onContinue: () => void;
 }) {
@@ -972,6 +863,10 @@ function ConfigureStagePanel({
   const [hoveredVersionOption, setHoveredVersionOption] =
     useState<string | null>(null);
   const versionMenuRef = useRef<HTMLDivElement | null>(null);
+  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
+  const [hoveredSizeOption, setHoveredSizeOption] =
+    useState<DatabaseDeploymentSizeProfile | null>(null);
+  const sizeMenuRef = useRef<HTMLDivElement | null>(null);
 
   const canContinue =
     projectName.trim().length > 0 &&
@@ -979,8 +874,14 @@ function ConfigureStagePanel({
     databaseUsername.trim().length > 0 &&
     databasePassword.trim().length > 0 &&
     version.trim().length > 0 &&
-    storageSize.trim().length > 0 &&
+    sizeProfile.trim().length > 0 &&
     !duplicateProjectName;
+
+  const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
+  const selectedSizeSummary =
+    selectedSizeOption
+      ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
+      : "";
 
   useEffect(() => {
     if (!versionMenuOpen) {
@@ -998,6 +899,23 @@ function ConfigureStagePanel({
       document.removeEventListener("mousedown", handlePointerDown);
     };
   }, [versionMenuOpen]);
+
+  useEffect(() => {
+    if (!sizeMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!sizeMenuRef.current?.contains(event.target as Node)) {
+        setSizeMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [sizeMenuOpen]);
 
   return (
     <div className="grid gap-5">
@@ -1021,7 +939,7 @@ function ConfigureStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          Set the project name, database name, version, and storage plan for this deployment version.
+          Set the project name, database name, version, and size for this deployment version.
         </p>
       </div>
 
@@ -1287,17 +1205,155 @@ function ConfigureStagePanel({
           ) : null}
         </div>
 
-        <div>
-          <input
-            type="number"
-            min="1"
-            step="1"
-            aria-label="Storage"
-            value={storageSize}
-            onChange={(event) => onStorageSizeChange(event.target.value)}
-            placeholder="Storage"
-            style={controlSurfaceStyle}
-          />
+        <div
+          className="relative"
+          ref={sizeMenuRef}
+        >
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={sizeMenuOpen}
+            onClick={() => setSizeMenuOpen((current) => !current)}
+            className="relative flex w-full items-center justify-between gap-3 text-left"
+            style={{
+              ...controlSurfaceStyle,
+              minHeight: 50,
+              paddingLeft: 14,
+              paddingRight: 42,
+              borderRadius: borderRadius.lg,
+              border: sizeMenuOpen
+                ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                : "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              boxShadow: sizeMenuOpen
+                ? "0 0 0 3px color-mix(in srgb, var(--dashboard-accent-soft) 55%, transparent)"
+                : "none",
+            }}
+          >
+            <span
+              className="grid gap-0.5"
+              style={{
+                minWidth: 0,
+              }}
+            >
+              <span
+                style={{
+                  ...typography.bodyStrong,
+                  color: selectedSizeOption ? "var(--dashboard-text)" : "var(--dashboard-muted)",
+                  fontSize: 15,
+                }}
+              >
+                {selectedSizeOption
+                  ? getDatabaseDeploymentSizeLabel(selectedSizeOption)
+                  : "Size"}
+              </span>
+              {selectedSizeOption ? (
+                <span
+                  style={{
+                    ...typography.caption,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  {getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}
+                </span>
+              ) : null}
+            </span>
+
+            <span
+              className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
+              style={{
+                borderColor: "var(--dashboard-border)",
+                background: "var(--dashboard-panel-soft)",
+                color: "var(--dashboard-muted-strong)",
+              }}
+            >
+              <ChevronDown size={13} strokeWidth={2.25} />
+            </span>
+          </button>
+
+          {sizeMenuOpen ? (
+            <div
+              role="listbox"
+              aria-label="Size"
+              className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
+              style={{
+                borderRadius: borderRadius.lg,
+                borderColor: "var(--dashboard-border)",
+                background: "var(--dashboard-panel)",
+                boxShadow: "0 14px 28px var(--dashboard-shadow)",
+              }}
+            >
+              {deploymentSizeOptions.map((option) => {
+                const active = option === sizeProfile;
+                const hovered = hoveredSizeOption === option;
+
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onMouseEnter={() => setHoveredSizeOption(option)}
+                    onMouseLeave={() => setHoveredSizeOption(null)}
+                    onClick={() => {
+                      onSizeProfileChange(option);
+                      setSizeMenuOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left"
+                    style={{
+                      borderRadius: borderRadius.lg,
+                      borderColor: active
+                        ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                        : hovered
+                          ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
+                          : "transparent",
+                      background: active
+                        ? "var(--dashboard-accent-soft)"
+                        : hovered
+                          ? "var(--dashboard-panel-soft)"
+                          : "transparent",
+                    }}
+                  >
+                    <span className="grid gap-0.5">
+                      <span
+                        style={{
+                          ...typography.bodyStrong,
+                          color: "var(--dashboard-text)",
+                          fontSize: 14,
+                        }}
+                      >
+                        {getDatabaseDeploymentSizeLabel(option)}
+                      </span>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        {getDatabaseDeploymentSizeDescription(engine, option)}
+                      </span>
+                    </span>
+
+                    {active ? (
+                      <span
+                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
+                        style={{
+                          borderColor:
+                            "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-accent)",
+                        }}
+                      >
+                        <Check size={13} strokeWidth={2.4} />
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -1357,10 +1413,9 @@ function ReviewStagePanel({
   databaseUsername,
   databasePassword,
   version,
-  storageSize,
+  sizeProfile,
   duplicateProjectName,
   duplicateProjectHref,
-  isCheckingProjectNames,
   isDeploying,
   onBack,
   onDeploy,
@@ -1372,10 +1427,9 @@ function ReviewStagePanel({
   databaseUsername: string;
   databasePassword: string;
   version: string;
-  storageSize: string;
+  sizeProfile: DatabaseDeploymentSizeSelection;
   duplicateProjectName: boolean;
   duplicateProjectHref: string | null;
-  isCheckingProjectNames: boolean;
   isDeploying: boolean;
   onBack: () => void;
   onDeploy: () => void;
@@ -1388,6 +1442,12 @@ function ReviewStagePanel({
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
     deploymentModeOptions[1];
 
+  const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
+  const selectedSizeSummary =
+    selectedSizeOption
+      ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
+      : "";
+
   const configurationItems = [
     ["Engine", selectedEngine.label],
     ["Mode", selectedMode.label],
@@ -1396,7 +1456,7 @@ function ReviewStagePanel({
     ["Username", databaseUsername],
     ["Password", "•".repeat(Math.max(12, databasePassword.length || 12))],
     ["Version", version],
-    ["Storage", storageSize ? `${storageSize}Gi` : ""],
+    ["Size", selectedSizeSummary],
   ];
 
   return (
@@ -1632,7 +1692,13 @@ function DeploymentStatusPanel({
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
 
   return (
-    <div className="grid gap-5">
+    <div
+      className="grid w-full justify-items-center gap-5"
+      style={{
+        minHeight: isLoading ? "calc(100vh - 260px)" : undefined,
+        alignContent: isLoading ? "center" : undefined,
+      }}
+    >
       <div
         className="inline-flex items-center justify-center"
         style={{
@@ -1660,7 +1726,13 @@ function DeploymentStatusPanel({
         )}
       </div>
 
-      <div className="grid gap-1.5">
+      <div
+        className="grid gap-1.5 justify-items-center"
+        style={{
+          maxWidth: 720,
+          textAlign: "center",
+        }}
+      >
         <h2
           style={{
             ...typography.subtitle,
@@ -1694,8 +1766,9 @@ function DeploymentStatusPanel({
 
       {isLoading && deployResponse ? (
         <div
-          className="rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="w-full rounded-[var(--radius-xl)] border border-(--dashboard-border)"
           style={{
+            maxWidth: 780,
             padding: "16px 18px",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -1738,8 +1811,9 @@ function DeploymentStatusPanel({
 
       {!isLoading && !isSuccess && deployResponse && deploymentLogLines.length > 0 ? (
         <div
-          className="rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="w-full rounded-[var(--radius-xl)] border border-(--dashboard-border)"
           style={{
+            maxWidth: 780,
             padding: "16px 18px",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -1768,8 +1842,8 @@ function DeploymentStatusPanel({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-      {!isLoading && !isSuccess ? (
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {!isLoading && !isSuccess ? (
           <button
             type="button"
             onClick={onReviewAgain}
@@ -1807,7 +1881,8 @@ export function DatabaseProjectSetupContent() {
   const [databasePassword, setDatabasePassword] = useState("");
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [version, setVersion] = useState("");
-  const [storageSize, setStorageSize] = useState("");
+  const [sizeProfile, setSizeProfile] =
+    useState<DatabaseDeploymentSizeSelection>("");
   const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
   const [deployResponse, setDeployResponse] =
     useState<DatabaseDeploymentRecord | null>(null);
@@ -1875,8 +1950,12 @@ export function DatabaseProjectSetupContent() {
     setDeployErrorMessage(null);
 
     try {
-      const normalizedStorageSize =
-        storageSize.trim().length > 0 ? `${storageSize.trim()}Gi` : "";
+      const normalizedSizeProfile = sizeProfile === "" ? null : sizeProfile;
+      if (!normalizedSizeProfile) {
+        setDeployStatus("error");
+        setDeployErrorMessage("Choose a database size before deploying.");
+        return;
+      }
 
       const createResult = await dispatch(
         createNewDatabaseDeployment({
@@ -1887,7 +1966,7 @@ export function DatabaseProjectSetupContent() {
           username: databaseUsername.trim(),
           password: databasePassword,
           version,
-          storageSize: normalizedStorageSize,
+          sizeProfile: normalizedSizeProfile,
         }),
       );
 
@@ -2042,7 +2121,7 @@ export function DatabaseProjectSetupContent() {
       clearPendingPoll();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [deployResponse?.id, deployStatus, stage]);
+  }, [deployResponse?.id, deployStatus, dispatch, stage]);
 
   useEffect(() => {
     if (deployStatus !== "success" || !deployResponse?.id) {
@@ -2166,8 +2245,8 @@ export function DatabaseProjectSetupContent() {
                 onDatabasePasswordChange={setDatabasePassword}
                 version={version}
                 onVersionChange={setVersion}
-                storageSize={storageSize}
-                onStorageSizeChange={setStorageSize}
+                sizeProfile={sizeProfile}
+                onSizeProfileChange={setSizeProfile}
                 onBack={() => setStage("database")}
                 onContinue={() => setStage("review")}
               />
@@ -2182,10 +2261,9 @@ export function DatabaseProjectSetupContent() {
                 databaseUsername={databaseUsername}
                 databasePassword={databasePassword}
                 version={version}
-                storageSize={storageSize}
+                sizeProfile={sizeProfile}
                 duplicateProjectName={duplicateProjectName}
                 duplicateProjectHref={duplicateProjectHref}
-                isCheckingProjectNames={isCheckingProjectNames}
                 isDeploying={deployStatus === "loading"}
                 onBack={() => setStage("configure")}
                 onDeploy={handleDeploy}
