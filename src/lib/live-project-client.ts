@@ -301,19 +301,6 @@ function normalizeLiveMonolithProjectReleaseRecord(
   };
 }
 
-function normalizeLiveMonolithProjectList(
-  payload: unknown,
-): LiveMonolithProjectRecord[] | null {
-  if (!Array.isArray(payload)) {
-    return null;
-  }
-
-  return payload
-    .map((item) => normalizeLiveMonolithProjectRecord(item))
-    .filter((item): item is LiveMonolithProjectRecord => item !== null)
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-}
-
 function normalizeLiveProjectList(
   payload: unknown,
 ): LiveProjectListItemRecord[] | null {

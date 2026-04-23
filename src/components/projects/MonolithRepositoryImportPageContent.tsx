@@ -539,8 +539,6 @@ export function MonolithRepositoryImportPageContent() {
   const canLoadMoreRepositories =
     activeState.status === "ready" &&
     activeState.totalCount > visibleRepositoryCount;
-  const hasVisibleRepositories =
-    activeState.status === "ready" && visibleRepositoryCount > 0;
   const providerCallbackErrorMessage = useMemo(
     () =>
       buildProviderCallbackErrorMessage(
