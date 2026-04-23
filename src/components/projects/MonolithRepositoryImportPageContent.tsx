@@ -23,6 +23,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  X,
 } from "lucide-react";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import {
@@ -539,35 +540,8 @@ export function MonolithRepositoryImportPageContent() {
   const canLoadMoreRepositories =
     activeState.status === "ready" &&
     activeState.totalCount > visibleRepositoryCount;
-  const repositoryCountLabel = useMemo(() => {
-    if (activeState.status !== "ready") {
-      return null;
-    }
-
-    if (activeState.totalCount === 0) {
-      return "0 repositories";
-    }
-
-    if (canLoadMoreRepositories) {
-      return `Showing ${visibleRepositoryCount} of ${activeState.totalCount}`;
-    }
-
-    return `${activeState.totalCount} repositories`;
-  }, [
-    activeState.status,
-    activeState.totalCount,
-    canLoadMoreRepositories,
-    visibleRepositoryCount,
-  ]);
   const hasVisibleRepositories =
     activeState.status === "ready" && visibleRepositoryCount > 0;
-  const loadMoreSummary = hasVisibleRepositories
-    ? deferredSearchValue.length > 0
-      ? `Showing ${visibleRepositoryCount} of ${activeState.totalCount} matching repositories`
-      : canLoadMoreRepositories
-        ? `Showing ${visibleRepositoryCount} of ${activeState.totalCount} repositories`
-        : `Showing all ${activeState.totalCount} repositories`
-    : null;
   const providerCallbackErrorMessage = useMemo(
     () =>
       buildProviderCallbackErrorMessage(
@@ -1037,18 +1011,22 @@ export function MonolithRepositoryImportPageContent() {
     }
   }
 
+  function handleClearSelectedRepository() {
+    dispatch(setRepoImportSelectedRepository(null));
+    dispatch(setProjectSetupRepository(""));
+    dispatch(setProjectSetupMonolithBranch(""));
+    dispatch(resetProjectSetupMonolithDeployment());
+  }
+
   return (
     <section
-      className="grid w-full justify-items-center"
+      className="grid w-full"
       style={{
         paddingBottom: 12,
       }}
     >
       <article
         className="grid gap-5 w-full"
-        style={{
-          maxWidth: 1080,
-        }}
       >
         <div
           className="grid gap-4 pb-3"
@@ -1358,13 +1336,13 @@ export function MonolithRepositoryImportPageContent() {
                 {isInitialLoading
                   ? "Checking your active Git connection."
                   : isLoadingMoreRepositories
-                    ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
+                      ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
                     : isSearchingAllRepositories
                       ? `Searching across all ${getRepositoryProviderLabel(provider)} repositories...`
                       : isRefreshingProvider && activeRepositories.length > 0
                         ? "Showing cached results while refreshing the current provider."
                         : activeState.status === "ready"
-                          ? repositoryCountLabel || "Repository list ready."
+                          ? `Pick one ${getRepositoryProviderLabel(provider)} repository to continue.`
                           : activeState.status === "auto-connect"
                             ? `Connecting ${getRepositoryProviderLabel(provider)} automatically.`
                             : activeState.message ||
@@ -1374,9 +1352,9 @@ export function MonolithRepositoryImportPageContent() {
 
             {selectedRepository ? (
               <span
-                className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
+                className="min-h-8.5 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
                 style={{
-                  padding: "0 12px",
+                  padding: "0 8px 0 12px",
                   borderRadius: borderRadius.lg,
                   border:
                     "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
@@ -1387,6 +1365,23 @@ export function MonolithRepositoryImportPageContent() {
               >
                 <Check size={12} />
                 {buildSelectionLabel(selectedRepository)} selected
+                <button
+                  type="button"
+                  aria-label="Clear selected repository"
+                  onClick={handleClearSelectedRepository}
+                  className="inline-flex items-center justify-center"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    border: "none",
+                    background: "transparent",
+                    color: "inherit",
+                    cursor: "pointer",
+                    borderRadius: borderRadius.circle,
+                  }}
+                >
+                  <X size={12} />
+                </button>
               </span>
             ) : null}
           </div>
@@ -1551,7 +1546,14 @@ export function MonolithRepositoryImportPageContent() {
                         <button
                           className="min-h-7.5 inline-flex items-center justify-center gap-2 cursor-pointer type-button"
                           type="button"
-                          onClick={() => handleSelectRepository(repository)}
+                          onClick={() => {
+                            if (isSelected) {
+                              handleClearSelectedRepository();
+                              return;
+                            }
+
+                            handleSelectRepository(repository);
+                          }}
                           style={{
                             padding: "0 12px",
                             borderRadius: borderRadius.lg,
@@ -1564,83 +1566,13 @@ export function MonolithRepositoryImportPageContent() {
                             fontSize: 12,
                           }}
                         >
-                          {isSelected ? "Imported" : "Import"}
+                          {isSelected ? "Cancel" : "Select"}
                         </button>
                       </div>
                     );
                   })}
                 </div>
 
-                <div
-                  className="flex items-center justify-between gap-3 flex-wrap"
-                  style={{
-                    padding: "10px 0 2px",
-                    borderTop: "1px solid var(--dashboard-border)",
-                  }}
-                >
-                  <div className="grid gap-1">
-                    <span
-                      className="type-body-sm weight-semibold"
-                      style={{
-                        color: "var(--dashboard-text)",
-                      }}
-                    >
-                      {loadMoreSummary}
-                    </span>
-                    <span
-                      className="type-caption"
-                      style={{
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      {isLoadingMoreRepositories
-                        ? "Pulling the next batch now. The list will expand as soon as it finishes."
-                        : deferredSearchValue.length > 0
-                          ? "Showing the first matches first. Load more if you need the rest."
-                          : canLoadMoreRepositories
-                            ? "Load the next batch only when you need it, so this screen stays fast."
-                            : "You’ve reached the end of the repository list for this provider."}
-                    </span>
-                  </div>
-
-                  {canLoadMoreRepositories ? (
-                    <button
-                      className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
-                      type="button"
-                      onClick={() => {
-                        if (deferredSearchValue.length > 0) {
-                          skipNextSearchPaginationRefreshRef.current = true;
-                        } else {
-                          dispatch(setRepoImportPendingAction("more"));
-                        }
-                        startTransition(() => {
-                          dispatch(
-                            incrementRepoImportVisibleLimit(
-                              repositoryLimitStep,
-                            ),
-                          );
-                        });
-                      }}
-                      disabled={isLoadingMoreRepositories}
-                      style={{
-                        padding: "0 16px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        cursor: isLoadingMoreRepositories ? "wait" : "pointer",
-                        opacity: isLoadingMoreRepositories ? 0.84 : 1,
-                      }}
-                    >
-                      {isLoadingMoreRepositories ? (
-                        <LoaderCircle size={15} className="animate-spin" />
-                      ) : null}
-                      {isLoadingMoreRepositories
-                        ? "Loading more..."
-                        : `Load ${repositoryLimitStep} more`}
-                    </button>
-                  ) : null}
-                </div>
               </>
             ) : null}
 
@@ -1815,36 +1747,49 @@ export function MonolithRepositoryImportPageContent() {
           </div>
 
           <div
-            className="flex items-center justify-between gap-4 flex-wrap"
+            className="flex items-center justify-end gap-3 flex-wrap"
             style={{
               paddingTop: 8,
               borderTop: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            <div className="grid gap-1">
-              <span
-                className="type-caption"
+            {canLoadMoreRepositories ? (
+              <button
+                className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+                type="button"
+                onClick={() => {
+                  if (deferredSearchValue.length > 0) {
+                    skipNextSearchPaginationRefreshRef.current = true;
+                  } else {
+                    dispatch(setRepoImportPendingAction("more"));
+                  }
+                  startTransition(() => {
+                    dispatch(
+                      incrementRepoImportVisibleLimit(
+                        repositoryLimitStep,
+                      ),
+                    );
+                  });
+                }}
+                disabled={isLoadingMoreRepositories}
                 style={{
-                  color: "var(--dashboard-muted)",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
+                  padding: "0 16px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-text)",
+                  cursor: isLoadingMoreRepositories ? "wait" : "pointer",
+                  opacity: isLoadingMoreRepositories ? 0.84 : 1,
                 }}
               >
-                Selected repository
-              </span>
-              <span
-                className="type-body-sm"
-                style={{
-                  color: selectedRepository
-                    ? "var(--dashboard-text)"
-                    : "var(--dashboard-muted)",
-                }}
-              >
-                {selectedRepository
-                  ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})`
-                  : "Choose one repository to continue to the deploy form."}
-              </span>
-            </div>
+                {isLoadingMoreRepositories ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : null}
+                {isLoadingMoreRepositories
+                  ? "Loading more..."
+                  : `Load ${repositoryLimitStep} more`}
+              </button>
+            ) : null}
 
             <button
               type="button"

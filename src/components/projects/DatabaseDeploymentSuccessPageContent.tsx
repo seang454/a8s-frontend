@@ -461,7 +461,7 @@ export function DatabaseDeploymentSuccessPageContent({
             />
 
             <ReadonlyField
-              label="Host"
+              label="Hostname"
               value={credentials?.serviceHost || deployment.serviceHost || "Pending"}
               fullWidth
               onCopy={() =>

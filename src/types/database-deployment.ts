@@ -35,6 +35,7 @@ type DatabaseDeploymentRecord = {
   tlsSecretName: string | null;
   tlsEnabled: boolean;
   requireSsl: boolean;
+  connectionTlsEnabled: boolean;
   networkPolicyEnabled: boolean;
   createdAt: string;
   updatedAt: string;
@@ -71,6 +72,7 @@ type DatabaseDeploymentCredentialsRecord = {
   serviceName: string | null;
   serviceHost: string | null;
   servicePort: number | null;
+  connectionTlsEnabled: boolean;
   authSecretName: string | null;
 };
 

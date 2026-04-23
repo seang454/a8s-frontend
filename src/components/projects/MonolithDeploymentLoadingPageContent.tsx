@@ -585,8 +585,6 @@ export function MonolithDeploymentLoadingPageContent() {
     <section
       className="grid w-full"
       style={{
-        maxWidth: 920,
-        margin: "0 auto",
         minHeight: "calc(100vh - 150px)",
         alignContent: "center",
       }}

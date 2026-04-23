@@ -518,7 +518,7 @@ export function LiveProjectDetailPageContent({
                   label="Security"
                   value={
                     latestDeployment
-                      ? `${latestDeployment.tlsEnabled ? "TLS on" : "TLS off"} · ${
+                      ? `${latestDeployment.connectionTlsEnabled ? "TLS on" : "TLS off"} · ${
                           latestDeployment.networkPolicyEnabled
                             ? "NetworkPolicy on"
                             : "NetworkPolicy off"
@@ -598,7 +598,7 @@ export function LiveProjectDetailPageContent({
                 }}
               >
                 <ConnectionMetric
-                  label="Host"
+                  label="Hostname"
                   value={latestDeployment?.serviceHost || "Not ready yet"}
                   icon={<Server size={14} />}
                 />

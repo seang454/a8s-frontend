@@ -71,6 +71,291 @@ const deploymentSizeOptions: DatabaseDeploymentSizeProfile[] = [
   "large",
 ];
 
+type EngineFieldProfile = {
+  databaseLabel: string;
+  databasePlaceholder: string;
+  databaseHelper: string;
+  usernameLabel: string;
+  usernamePlaceholder: string;
+  usernameHelper: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  passwordHelper: string;
+};
+
+type ConfigureFieldErrors = Partial<
+  Record<
+    | "projectName"
+    | "databaseName"
+    | "databaseUsername"
+    | "databasePassword"
+    | "version"
+    | "sizeProfile",
+    string
+  >
+>;
+
+const configureErrorBorderColor =
+  "color-mix(in srgb, #f87171 14%, var(--dashboard-border) 86%)";
+const configureErrorTextColor =
+  "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
+
+const engineFieldProfiles: Record<DatabaseEngineId, EngineFieldProfile> = {
+  mongodb: {
+    databaseLabel: "Database name",
+    databasePlaceholder: "appdb",
+    databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
+    usernameLabel: "App username",
+    usernamePlaceholder: "app_user",
+    usernameHelper: "Used for the application database user.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Used for the generated application user.",
+  },
+  postgresql: {
+    databaseLabel: "Database name",
+    databasePlaceholder: "appdb",
+    databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
+    usernameLabel: "Username",
+    usernamePlaceholder: "app_user",
+    usernameHelper: "PostgreSQL role for your application connection.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Used for the PostgreSQL role.",
+  },
+  mysql: {
+    databaseLabel: "Database name",
+    databasePlaceholder: "appdb",
+    databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
+    usernameLabel: "Username",
+    usernamePlaceholder: "app_user",
+    usernameHelper: "MySQL user created for this database.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Used for the MySQL application user.",
+  },
+  redis: {
+    databaseLabel: "Database index",
+    databasePlaceholder: "0",
+    databaseHelper: "Redis logical database number from 0 to 15.",
+    usernameLabel: "ACL username",
+    usernamePlaceholder: "default",
+    usernameHelper: "Use `default` or a custom ACL username.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Used for Redis ACL authentication.",
+  },
+  cassandra: {
+    databaseLabel: "Keyspace name",
+    databasePlaceholder: "app_keyspace",
+    databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
+    usernameLabel: "Role name",
+    usernamePlaceholder: "app_user",
+    usernameHelper: "Cassandra role created for your app.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Used for the Cassandra login role.",
+  },
+  oracle: {
+    databaseLabel: "Database name",
+    databasePlaceholder: "APPDB",
+    databaseHelper: "Oracle names are stored uppercase and must start with a letter.",
+    usernameLabel: "App user",
+    usernamePlaceholder: "APPUSER",
+    usernameHelper: "Oracle user/schema name. Stored uppercase automatically.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper: "Use a strong password for the Oracle app user.",
+  },
+  sqlserver: {
+    databaseLabel: "Database name",
+    databasePlaceholder: "AppDb",
+    databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
+    usernameLabel: "Login name",
+    usernamePlaceholder: "app_user",
+    usernameHelper: "SQL Server login and database user.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Password",
+    passwordHelper:
+      "At least 8 characters and 3 of 4 groups: uppercase, lowercase, digits, symbols.",
+  },
+};
+
+function isLetterIdentifier(value: string) {
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(value);
+}
+
+function isRedisAclUsername(value: string) {
+  return value === "default" || isLetterIdentifier(value);
+}
+
+function isSqlServerCompatiblePassword(value: string) {
+  if (value.trim().length < 8) {
+    return false;
+  }
+
+  let groups = 0;
+  if (/[A-Z]/.test(value)) {
+    groups += 1;
+  }
+  if (/[a-z]/.test(value)) {
+    groups += 1;
+  }
+  if (/[0-9]/.test(value)) {
+    groups += 1;
+  }
+  if (/[^A-Za-z0-9]/.test(value)) {
+    groups += 1;
+  }
+
+  return groups >= 3;
+}
+
+function validateConfigureFields({
+  engine,
+  projectName,
+  databaseName,
+  databaseUsername,
+  databasePassword,
+  version,
+  sizeProfile,
+}: {
+  engine: DatabaseEngineId;
+  projectName: string;
+  databaseName: string;
+  databaseUsername: string;
+  databasePassword: string;
+  version: string;
+  sizeProfile: DatabaseDeploymentSizeSelection;
+}): ConfigureFieldErrors {
+  const errors: ConfigureFieldErrors = {};
+  const trimmedProjectName = projectName.trim();
+  const trimmedDatabaseName = databaseName.trim();
+  const trimmedUsername = databaseUsername.trim();
+
+  if (trimmedProjectName.length === 0) {
+    errors.projectName = "Project name is required.";
+  }
+
+  if (trimmedDatabaseName.length === 0) {
+    errors.databaseName = "This field is required.";
+  }
+
+  if (trimmedUsername.length === 0) {
+    errors.databaseUsername = "This field is required.";
+  }
+
+  if (databasePassword.trim().length === 0) {
+    errors.databasePassword = "Password is required.";
+  }
+
+  if (version.trim().length === 0) {
+    errors.version = "Choose a version.";
+  }
+
+  if (sizeProfile.trim().length === 0) {
+    errors.sizeProfile = "Choose a size.";
+  }
+
+  if (errors.databaseName || errors.databaseUsername || errors.databasePassword) {
+    return errors;
+  }
+
+  switch (engine) {
+    case "postgresql":
+    case "mysql":
+    case "mongodb": {
+      if (!isLetterIdentifier(trimmedDatabaseName)) {
+        errors.databaseName =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedDatabaseName.length > 63) {
+        errors.databaseName = "Keep this under 63 characters.";
+      }
+
+      if (!isLetterIdentifier(trimmedUsername)) {
+        errors.databaseUsername =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedUsername.length > 32) {
+        errors.databaseUsername = "Keep this under 32 characters.";
+      }
+      break;
+    }
+    case "cassandra": {
+      if (!isLetterIdentifier(trimmedDatabaseName)) {
+        errors.databaseName =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedDatabaseName.length > 32) {
+        errors.databaseName = "Keep this under 32 characters.";
+      }
+
+      if (!isLetterIdentifier(trimmedUsername)) {
+        errors.databaseUsername =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedUsername.length > 32) {
+        errors.databaseUsername = "Keep this under 32 characters.";
+      }
+      break;
+    }
+    case "oracle": {
+      if (!isLetterIdentifier(trimmedDatabaseName)) {
+        errors.databaseName =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedDatabaseName.length > 30) {
+        errors.databaseName = "Keep this under 30 characters.";
+      }
+
+      if (!isLetterIdentifier(trimmedUsername)) {
+        errors.databaseUsername =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedUsername.length > 30) {
+        errors.databaseUsername = "Keep this under 30 characters.";
+      }
+      break;
+    }
+    case "sqlserver": {
+      if (!isLetterIdentifier(trimmedDatabaseName)) {
+        errors.databaseName =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedDatabaseName.length > 64) {
+        errors.databaseName = "Keep this under 64 characters.";
+      }
+
+      if (!isLetterIdentifier(trimmedUsername)) {
+        errors.databaseUsername =
+          "Use letters, numbers, and underscores only, starting with a letter.";
+      } else if (trimmedUsername.length > 32) {
+        errors.databaseUsername = "Keep this under 32 characters.";
+      }
+
+      if (!isSqlServerCompatiblePassword(databasePassword)) {
+        errors.databasePassword =
+          "Needs 8+ characters and 3 of 4 groups: uppercase, lowercase, digits, symbols.";
+      }
+      break;
+    }
+    case "redis": {
+      if (!/^\d+$/.test(trimmedDatabaseName)) {
+        errors.databaseName = "Use a Redis logical database number like 0.";
+      } else {
+        const databaseIndex = Number.parseInt(trimmedDatabaseName, 10);
+        if (Number.isNaN(databaseIndex) || databaseIndex < 0 || databaseIndex > 15) {
+          errors.databaseName = "Redis database index must be between 0 and 15.";
+        }
+      }
+
+      if (!isRedisAclUsername(trimmedUsername)) {
+        errors.databaseUsername =
+          "Use `default` or a name with letters, numbers, and underscores.";
+      } else if (trimmedUsername.length > 32) {
+        errors.databaseUsername = "Keep this under 32 characters.";
+      }
+      break;
+    }
+  }
+
+  return errors;
+}
+
 function buildSuggestedUsername(projectName: string) {
   const normalized = projectName
     .trim()
@@ -92,6 +377,147 @@ function parseDeploymentLogLines(statusLog: string | null | undefined) {
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter((line) => line.length > 0);
+}
+
+type DeploymentLogTone = "info" | "success" | "warning" | "error" | "neutral";
+
+function getDeploymentLogTone(line: string): DeploymentLogTone {
+  const normalized = line.toLowerCase();
+
+  if (
+    normalized.includes("failed")
+    || normalized.includes("error")
+    || normalized.includes("timed out")
+    || normalized.includes("crashloopbackoff")
+    || normalized.includes("oomkilled")
+    || normalized.includes("forbidden")
+  ) {
+    return "error";
+  }
+
+  if (
+    normalized.includes("success")
+    || normalized.includes("ready")
+    || normalized.includes("completed")
+    || normalized.includes("finished")
+    || normalized.includes("opening success page")
+  ) {
+    return "success";
+  }
+
+  if (
+    normalized.includes("waiting")
+    || normalized.includes("pending")
+    || normalized.includes("initializing")
+    || normalized.includes("containercreating")
+    || normalized.includes("provisioning")
+    || normalized.includes("bound")
+  ) {
+    return "warning";
+  }
+
+  if (
+    normalized.includes("preparing")
+    || normalized.includes("validating")
+    || normalized.includes("starting")
+    || normalized.includes("submitted")
+    || normalized.includes("accepted")
+    || normalized.includes("deploying")
+    || normalized.includes("streaming")
+  ) {
+    return "info";
+  }
+
+  return "neutral";
+}
+
+function getDeploymentLogColors(tone: DeploymentLogTone) {
+  switch (tone) {
+    case "error":
+      return {
+        rail: "#ef4444",
+        chip: "rgba(239, 68, 68, 0.16)",
+        text: "#fecaca",
+        timestamp: "#fca5a5",
+      };
+    case "success":
+      return {
+        rail: "#22c55e",
+        chip: "rgba(34, 197, 94, 0.16)",
+        text: "#bbf7d0",
+        timestamp: "#86efac",
+      };
+    case "warning":
+      return {
+        rail: "#f59e0b",
+        chip: "rgba(245, 158, 11, 0.16)",
+        text: "#fde68a",
+        timestamp: "#fcd34d",
+      };
+    case "info":
+      return {
+        rail: "#38bdf8",
+        chip: "rgba(56, 189, 248, 0.16)",
+        text: "#bae6fd",
+        timestamp: "#7dd3fc",
+      };
+    default:
+      return {
+        rail: "rgba(148, 163, 184, 0.4)",
+        chip: "rgba(148, 163, 184, 0.1)",
+        text: "#e2e8f0",
+        timestamp: "#94a3b8",
+      };
+  }
+}
+
+function renderDeploymentLogLine(line: string, index: number, isLatest: boolean) {
+  const tone = getDeploymentLogTone(line);
+  const colors = getDeploymentLogColors(tone);
+  const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
+  const timestamp = timestampMatch?.[1] ?? null;
+  const message = timestampMatch?.[2] ?? line;
+
+  return (
+    <div
+      key={`${index}-${line}`}
+      className={isLatest ? "animate-pulse" : undefined}
+      style={{
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 8,
+        padding: "4px 2px",
+        borderRadius: borderRadius.sm,
+        background: "transparent",
+      }}
+    >
+      {timestamp ? (
+        <span
+          style={{
+            flexShrink: 0,
+            padding: "2px 7px",
+            borderRadius: borderRadius.circle,
+            background: colors.chip,
+            color: colors.timestamp,
+            fontSize: 11,
+            lineHeight: 1.5,
+            letterSpacing: "0.03em",
+            border: `1px solid ${colors.rail}`,
+          }}
+        >
+          {timestamp}
+        </span>
+      ) : null}
+      <span
+        style={{
+          minWidth: 0,
+          color: isLatest ? "#f8fafc" : "#e2e8f0",
+        }}
+      >
+        {message}
+      </span>
+    </div>
+  );
 }
 
 const databaseEngineOptions: DatabaseEngineOption[] = [
@@ -855,6 +1281,7 @@ function ConfigureStagePanel({
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
+  const fieldProfile = engineFieldProfiles[engine];
 
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
@@ -867,14 +1294,20 @@ function ConfigureStagePanel({
   const [hoveredSizeOption, setHoveredSizeOption] =
     useState<DatabaseDeploymentSizeProfile | null>(null);
   const sizeMenuRef = useRef<HTMLDivElement | null>(null);
+  const [showValidation, setShowValidation] = useState(false);
+  const fieldErrors = validateConfigureFields({
+    engine,
+    projectName,
+    databaseName,
+    databaseUsername,
+    databasePassword,
+    version,
+    sizeProfile,
+  });
+  const visibleFieldErrors = showValidation ? fieldErrors : {};
 
   const canContinue =
-    projectName.trim().length > 0 &&
-    databaseName.trim().length > 0 &&
-    databaseUsername.trim().length > 0 &&
-    databasePassword.trim().length > 0 &&
-    version.trim().length > 0 &&
-    sizeProfile.trim().length > 0 &&
+    Object.keys(fieldErrors).length === 0 &&
     !duplicateProjectName;
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
@@ -913,6 +1346,13 @@ function ConfigureStagePanel({
     };
   }, [sizeMenuOpen]);
 
+  const handleContinueClick = () => {
+    setShowValidation(true);
+    if (canContinue) {
+      onContinue();
+    }
+  };
+
   return (
     <div className="grid gap-5">
       <div className="grid gap-1.5">
@@ -935,7 +1375,7 @@ function ConfigureStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          Set the project name, database name, version, and size for this deployment version.
+          Fields adapt automatically to {selectedEngine.label}.
         </p>
       </div>
 
@@ -988,6 +1428,7 @@ function ConfigureStagePanel({
         }}
       >
         <div className="grid gap-2">
+          <span style={fieldLabelStyle}>Project name</span>
           <input
             type="text"
             aria-label="Project name"
@@ -996,9 +1437,23 @@ function ConfigureStagePanel({
             placeholder="Project name"
             style={{
               ...controlSurfaceStyle,
-              borderColor: duplicateProjectName ? "#ef4444" : undefined,
+              borderColor:
+                duplicateProjectName || visibleFieldErrors.projectName
+                  ? configureErrorBorderColor
+                  : "var(--dashboard-border)",
             }}
           />
+
+          {visibleFieldErrors.projectName ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.projectName}
+            </span>
+          ) : null}
 
           {isCheckingProjectNames ? (
             <span
@@ -1046,43 +1501,93 @@ function ConfigureStagePanel({
           ) : null}
         </div>
 
-        <div>
+        <div className="grid gap-2">
+          <span style={fieldLabelStyle}>{fieldProfile.databaseLabel}</span>
           <input
             type="text"
-            aria-label="Database name"
+            aria-label={fieldProfile.databaseLabel}
             value={databaseName}
             onChange={(event) => onDatabaseNameChange(event.target.value)}
-            placeholder="Database name"
-            style={controlSurfaceStyle}
+            placeholder={fieldProfile.databasePlaceholder}
+            style={{
+              ...controlSurfaceStyle,
+              borderColor: visibleFieldErrors.databaseName
+                ? configureErrorBorderColor
+                : "var(--dashboard-border)",
+            }}
           />
+          {visibleFieldErrors.databaseName ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.databaseName}
+            </span>
+          ) : null}
         </div>
 
-        <div>
+        <div className="grid gap-2">
+          <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
           <input
             type="text"
-            aria-label="Username"
+            aria-label={fieldProfile.usernameLabel}
             value={databaseUsername}
             onChange={(event) => onDatabaseUsernameChange(event.target.value)}
-            placeholder="Username"
-            style={controlSurfaceStyle}
+            placeholder={fieldProfile.usernamePlaceholder}
+            style={{
+              ...controlSurfaceStyle,
+              borderColor: visibleFieldErrors.databaseUsername
+                ? configureErrorBorderColor
+                : "var(--dashboard-border)",
+            }}
           />
+          {visibleFieldErrors.databaseUsername ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.databaseUsername}
+            </span>
+          ) : null}
         </div>
 
-        <div>
+        <div className="grid gap-2">
+          <span style={fieldLabelStyle}>{fieldProfile.passwordLabel}</span>
           <input
             type="password"
-            aria-label="Password"
+            aria-label={fieldProfile.passwordLabel}
             value={databasePassword}
             onChange={(event) => onDatabasePasswordChange(event.target.value)}
-            placeholder="Password"
-            style={controlSurfaceStyle}
+            placeholder={fieldProfile.passwordPlaceholder}
+            style={{
+              ...controlSurfaceStyle,
+              borderColor: visibleFieldErrors.databasePassword
+                ? configureErrorBorderColor
+                : "var(--dashboard-border)",
+            }}
           />
+          {visibleFieldErrors.databasePassword ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.databasePassword}
+            </span>
+          ) : null}
         </div>
 
         <div
           className="relative"
           ref={versionMenuRef}
         >
+          <div className="grid gap-2">
+          <span style={fieldLabelStyle}>Version</span>
           <button
             type="button"
             aria-haspopup="listbox"
@@ -1097,10 +1602,10 @@ function ConfigureStagePanel({
               borderRadius: borderRadius.lg,
               border: versionMenuOpen
                 ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                : "1px solid var(--dashboard-border)",
+                : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
               background: "var(--dashboard-panel)",
               boxShadow: versionMenuOpen
-                ? "0 0 0 3px color-mix(in srgb, var(--dashboard-accent-soft) 55%, transparent)"
+                ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
                 : "none",
             }}
           >
@@ -1199,12 +1704,25 @@ function ConfigureStagePanel({
               })}
             </div>
           ) : null}
+          {visibleFieldErrors.version ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.version}
+            </span>
+          ) : null}
+          </div>
         </div>
 
         <div
           className="relative"
           ref={sizeMenuRef}
         >
+          <div className="grid gap-2">
+          <span style={fieldLabelStyle}>Size</span>
           <button
             type="button"
             aria-haspopup="listbox"
@@ -1219,10 +1737,10 @@ function ConfigureStagePanel({
               borderRadius: borderRadius.lg,
               border: sizeMenuOpen
                 ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                : "1px solid var(--dashboard-border)",
+                : `1px solid ${visibleFieldErrors.sizeProfile ? configureErrorBorderColor : "var(--dashboard-border)"}`,
               background: "var(--dashboard-panel)",
               boxShadow: sizeMenuOpen
-                ? "0 0 0 3px color-mix(in srgb, var(--dashboard-accent-soft) 55%, transparent)"
+                ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
                 : "none",
             }}
           >
@@ -1350,6 +1868,17 @@ function ConfigureStagePanel({
               })}
             </div>
           ) : null}
+          {visibleFieldErrors.sizeProfile ? (
+            <span
+              style={{
+                ...typography.caption,
+                color: configureErrorTextColor,
+              }}
+            >
+              {visibleFieldErrors.sizeProfile}
+            </span>
+          ) : null}
+          </div>
         </div>
       </div>
 
@@ -1375,16 +1904,13 @@ function ConfigureStagePanel({
 
         <button
           type="button"
-          onClick={onContinue}
-          disabled={!canContinue}
+          onClick={handleContinueClick}
           className="inline-flex min-h-12 items-center justify-center gap-2 border-0"
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage: canContinue
-              ? "linear-gradient(135deg, var(--primary), var(--secondary))"
-              : "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))",
+            backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
             boxShadow: canContinue
               ? "0 12px 24px rgb(255 106 24 / 0.18)"
               : "none",
@@ -1433,6 +1959,7 @@ function ReviewStagePanel({
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
+  const fieldProfile = engineFieldProfiles[engine];
 
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
@@ -1448,9 +1975,9 @@ function ReviewStagePanel({
     ["Engine", selectedEngine.label],
     ["Mode", selectedMode.label],
     ["Project", projectName],
-    ["Database", databaseName],
-    ["Username", databaseUsername],
-    ["Password", "•".repeat(Math.max(12, databasePassword.length || 12))],
+    [fieldProfile.databaseLabel, databaseName],
+    [fieldProfile.usernameLabel, databaseUsername],
+    [fieldProfile.passwordLabel, "•".repeat(Math.max(12, databasePassword.length || 12))],
     ["Version", version],
     ["Size", selectedSizeSummary],
   ];
@@ -1792,12 +2319,11 @@ function DeploymentStatusPanel({
             >
               {deploymentLogLines.length > 0
                 ? deploymentLogLines.map((line, index) => (
-                    <div
-                      key={`${index}-${line}`}
-                      className={index === deploymentLogLines.length - 1 ? "animate-pulse" : undefined}
-                    >
-                      {line}
-                    </div>
+                    renderDeploymentLogLine(
+                      line,
+                      index,
+                      index === deploymentLogLines.length - 1,
+                    )
                   ))
                 : deployResponse.statusMessage || "Waiting for the first deployment log line..."}
             </div>
@@ -1831,9 +2357,9 @@ function DeploymentStatusPanel({
               wordBreak: "break-word",
             }}
           >
-            {deploymentLogLines.map((line, index) => (
-              <div key={`${index}-${line}`}>{line}</div>
-            ))}
+            {deploymentLogLines.map((line, index) =>
+              renderDeploymentLogLine(line, index, false),
+            )}
           </div>
         </div>
       ) : null}
@@ -1903,15 +2429,39 @@ export function DatabaseProjectSetupContent() {
     if (!nextEngine.versions.includes(version)) {
       setVersion("");
     }
-  };
 
-  useEffect(() => {
-    if (!usernameTouched) {
+    if (value === "redis") {
+      if (databaseName.trim().length === 0) {
+        setDatabaseName("0");
+      }
+      if (!usernameTouched || databaseUsername.trim().length === 0) {
+        setDatabaseUsername("default");
+      }
+      return;
+    }
+
+    if (engine === "redis" && databaseName.trim() === "0") {
+      setDatabaseName("");
+    }
+
+    if (!usernameTouched && databaseUsername.trim() === "default") {
       setDatabaseUsername(
         projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
       );
     }
-  }, [projectName, usernameTouched]);
+  };
+
+  useEffect(() => {
+    if (!usernameTouched) {
+      if (engine === "redis") {
+        setDatabaseUsername("default");
+        return;
+      }
+      setDatabaseUsername(
+        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
+      );
+    }
+  }, [engine, projectName, usernameTouched]);
 
   const handleDeploy = async () => {
     let duplicateNameDetected = duplicateProjectName;
