@@ -22,7 +22,6 @@ import {
   LoaderCircle,
   Search,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
@@ -1034,78 +1033,49 @@ export function MonolithRepositoryImportPageContent() {
             borderBottom: "1px solid var(--dashboard-border-soft)",
           }}
         >
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3">
-              <Link
-                className="w-9 h-9 inline-flex items-center justify-center no-underline"
-                href="/project/new"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                  color: "var(--dashboard-muted-strong)",
-                  flexShrink: 0,
-                }}
-              >
-                <ArrowLeft size={16} />
-              </Link>
-              <div className="grid gap-1">
-                <h1
-                  className="type-title m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    ...getResponsiveTitleTypography(1280, {
-                      fontSize: {
-                        desktop: "clamp(28px, 4vw, 40px)",
-                      },
-                      lineHeight: {
-                        default: 1.05,
-                      },
-                      letterSpacing: "-0.04em",
-                    }),
-                  }}
-                >
-                  Import Repository
-                </h1>
-                <p
-                  className="type-body-sm m-0"
-                  style={{
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  Pick one repo to start this monolithic project.
-                </p>
-              </div>
-            </div>
-
-            <span
-              className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
+          <div className="flex items-center gap-3">
+            <Link
+              className="w-9 h-9 inline-flex items-center justify-center no-underline"
+              href="/project/new"
               style={{
-                padding: "0 12px",
                 borderRadius: borderRadius.lg,
-                border:
-                  "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
-                width: "fit-content",
-                lineHeight: 1,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+                color: "var(--dashboard-muted-strong)",
+                flexShrink: 0,
               }}
             >
-              <Sparkles size={14} />
-              Monolithic setup
-            </span>
+              <ArrowLeft size={16} />
+            </Link>
+            <div className="grid gap-1">
+              <h1
+                className="type-title m-0"
+                style={{
+                  color: "var(--dashboard-text)",
+                  ...getResponsiveTitleTypography(1280, {
+                    fontSize: {
+                      desktop: "clamp(28px, 4vw, 40px)",
+                    },
+                    lineHeight: {
+                      default: 1.05,
+                    },
+                    letterSpacing: "-0.04em",
+                  }),
+                }}
+              >
+                Import Repository
+              </h1>
+              <p
+                className="type-body-sm m-0"
+                style={{
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                Pick one repository, then continue straight to the deploy form.
+              </p>
+            </div>
           </div>
-
-          <p
-            className="type-body-sm m-0"
-            style={{
-              color: "var(--dashboard-muted)",
-              maxWidth: 640,
-            }}
-          >
-            Choose one repository first, then continue to the deploy form on the next screen.
-          </p>
         </div>
 
         <div

@@ -592,6 +592,8 @@ export function MonolithDeploymentLoadingPageContent() {
       <article
         className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
         style={{
+          width: "min(100%, 860px)",
+          margin: "0 auto",
           padding: "24px",
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
@@ -772,13 +774,14 @@ export function MonolithDeploymentLoadingPageContent() {
               minHeight: 260,
               maxHeight: 360,
               padding: "14px 14px",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 86%, #040404 14%)",
-              color: "var(--dashboard-text)",
+              background: "#0f172a",
+              color: "#e2e8f0",
               whiteSpace: "pre-wrap",
               wordBreak: "break-word",
-              ...typography.caption,
-              lineHeight: 1.38,
+              fontFamily:
+                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+              fontSize: 12,
+              lineHeight: 1.6,
             }}
           >
             {deployment.streamOutput || "Waiting for Jenkins log output..."}

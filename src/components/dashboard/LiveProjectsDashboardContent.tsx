@@ -3,31 +3,74 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Database, FolderKanban, LoaderCircle } from "lucide-react";
+import { Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
-  groupDeploymentsByProject,
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
-  toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import {
-  selectDatabaseDeployments,
-  selectDatabaseDeploymentsError,
-  selectDatabaseDeploymentsLoading,
-} from "@/store/selectors/database-deployments-selectors";
+  fetchLiveProjects,
+  getLiveMonolithProjectStatusPalette,
+} from "@/lib/live-project-client";
 import {
   deleteDatabaseProjectDeployments,
-  loadDatabaseDeployments,
 } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { LiveProjectListItemRecord } from "@/types/live-project";
+
+type LiveWorkspaceProjectListItem = LiveProjectListItemRecord & {
+  href: string;
+  title: string;
+  subtitle: string;
+  meta: string;
+  timestamp: string;
+  sortTimestamp: string;
+  statusPalette: {
+    label: string;
+    text: string;
+    border: string;
+    background: string;
+  };
+  engineLogoSrc: string | null;
+};
+
+function formatRepoProviderLabel(value: string | null | undefined) {
+  switch ((value || "").trim().toLowerCase()) {
+    case "github":
+      return "GitHub";
+    case "gitlab":
+      return "GitLab";
+    default:
+      return "Repository";
+  }
+}
+
+function buildMonolithMeta(
+  project: Pick<LiveProjectListItemRecord, "branch" | "appPort" | "framework">,
+) {
+  const segments = [];
+
+  if (project.branch) {
+    segments.push(`Branch ${project.branch}`);
+  }
+
+  if (project.appPort) {
+    segments.push(`Port ${project.appPort}`);
+  }
+
+  if (project.framework) {
+    segments.push(project.framework);
+  }
+
+  return segments.length > 0 ? segments.join(" · ") : "Monolith app";
+}
 
 function EmptyProjectsState() {
   return (
@@ -56,7 +99,7 @@ function EmptyProjectsState() {
           No projects yet
         </h3>
         <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-          Deploy your first single database and it will appear here automatically.
+          Your live database deployments and monolith apps will appear here as soon as the first release is created.
         </p>
       </div>
     </div>
@@ -65,27 +108,114 @@ function EmptyProjectsState() {
 
 export function LiveProjectsDashboardContent() {
   const dispatch = useAppDispatch();
-  const deployments = useAppSelector(selectDatabaseDeployments);
-  const loading = useAppSelector(selectDatabaseDeploymentsLoading);
-  const error = useAppSelector(selectDatabaseDeploymentsError);
+  const [projects, setProjects] = useState<LiveProjectListItemRecord[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
-  }, [dispatch]);
+    let cancelled = false;
 
-  const projects = useMemo(() => groupDeploymentsByProject(deployments), [deployments]);
+    async function loadLiveProjects() {
+      setLoadingProjects(true);
+      setLoadError(null);
+      console.info("[projects-page] requesting combined live project list");
+
+      const result = await fetchLiveProjects();
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        console.error("[projects-page] live project load failed", {
+          status: result.status,
+          message: result.message,
+        });
+        setProjects([]);
+        setLoadError(result.message || "Could not load live projects.");
+        setLoadingProjects(false);
+        return;
+      }
+
+      console.info("[projects-page] live project list loaded", {
+        count: result.data.length,
+        databaseProjects: result.data.filter((project) => project.kind === "database").length,
+        monolithProjects: result.data.filter((project) => project.kind === "monolith").length,
+        items: result.data,
+      });
+
+      if (result.data.length === 0) {
+        console.warn("[projects-page] live project route returned an empty list");
+      }
+
+      setProjects(result.data);
+      setLoadError(null);
+      setLoadingProjects(false);
+    }
+
+    void loadLiveProjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const projectCards = useMemo<LiveWorkspaceProjectListItem[]>(() =>
+    projects.map((project) => {
+      if (project.kind === "database") {
+        return {
+          ...project,
+          href: `/project/${project.id}`,
+          title: project.name,
+          subtitle: `${normalizeDatabaseEngineLabel(project.engine || "database")} · ${project.databaseName || "Database"}`,
+          meta: `${project.deploymentMode || "single-instance"} · Version ${project.version || "-"}`,
+          timestamp: `Latest deploy ${formatDeploymentTimestamp(project.createdAt)} · Updated ${formatDeploymentAge(project.updatedAt)}`,
+          sortTimestamp: project.updatedAt,
+          statusPalette: getDatabaseDeploymentStatusPalette(project.status),
+          engineLogoSrc: resolveDatabaseEngineLogoSrc(project.engine),
+        };
+      }
+
+      return {
+        ...project,
+        href: `/project/${project.id}`,
+        title: project.name,
+        subtitle:
+          project.repoFullName ||
+          project.repoUrl ||
+          `${formatRepoProviderLabel(project.repoProvider)} repository`,
+        meta: buildMonolithMeta(project),
+        timestamp: `Updated ${formatDeploymentTimestamp(project.updatedAt)} · ${formatDeploymentAge(project.updatedAt)}`,
+        sortTimestamp: project.updatedAt,
+        statusPalette: getLiveMonolithProjectStatusPalette(project.status),
+        engineLogoSrc: null,
+      };
+    }),
+  [projects]);
+
+  const totalDatabaseDeployments = useMemo(
+    () =>
+      projects.reduce(
+        (count, project) =>
+          count + (project.kind === "database" ? Math.max(1, project.deploymentCount) : 0),
+        0,
+      ),
+    [projects],
+  );
+
+  const totalMonolithApps = useMemo(
+    () => projects.filter((project) => project.kind === "monolith").length,
+    [projects],
+  );
 
   const handleDeleteProject = async (
     projectId: string,
     projectName: string,
     deploymentCount: number,
+    deploymentIds: string[],
   ) => {
-    const projectDeploymentIds = deployments
-      .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
-      .map((deployment) => deployment.id);
-
     const confirmed = window.confirm(
       `Remove project "${projectName}"? This will remove ${deploymentCount} deployment${
         deploymentCount === 1 ? "" : "s"
@@ -99,15 +229,21 @@ export function LiveProjectsDashboardContent() {
     setActionError(null);
 
     const deleteResult = await dispatch(
-      deleteDatabaseProjectDeployments(projectDeploymentIds),
+      deleteDatabaseProjectDeployments(deploymentIds),
     );
 
     if (!deleteResult.ok) {
       setActionError(deleteResult.message || "Could not remove the project.");
+    } else {
+      setProjects((currentProjects) =>
+        currentProjects.filter((project) => project.id !== projectId),
+      );
     }
 
     setDeletingProjectId(null);
   };
+
+  const projectError = actionError || loadError;
 
   return (
     <section className="grid gap-5 w-full">
@@ -128,13 +264,14 @@ export function LiveProjectsDashboardContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Real database deployments in your workspace show up here as soon as the first release is created.
+            Real database deployments and monolith apps in your workspace show up here as soon as the first release is created.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap justify-end">
-          <DashboardMetricChip label="projects" value={String(projects.length)} />
-          <DashboardMetricChip label="deployments" value={String(deployments.length)} />
+          <DashboardMetricChip label="projects" value={String(projectCards.length)} />
+          <DashboardMetricChip label="db deployments" value={String(totalDatabaseDeployments)} />
+          <DashboardMetricChip label="monolith apps" value={String(totalMonolithApps)} />
           <Link
             className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
@@ -154,17 +291,17 @@ export function LiveProjectsDashboardContent() {
         </div>
       </div>
 
-      {loading ? (
+      {loadingProjects ? (
         <div
           className="inline-flex items-center gap-2"
           style={{ color: "var(--dashboard-muted)" }}
         >
           <LoaderCircle size={16} className="animate-spin" />
-          Loading real deployment projects...
+          Loading live projects...
         </div>
       ) : null}
 
-      {error || actionError ? (
+      {projectError ? (
         <div
           className="rounded-xl border border-(--dashboard-border)"
           style={{
@@ -175,13 +312,13 @@ export function LiveProjectsDashboardContent() {
           }}
         >
           <strong style={{ display: "block", marginBottom: 6 }}>Could not load projects</strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{actionError || error}</span>
+          <span style={{ color: "var(--dashboard-muted)" }}>{projectError}</span>
         </div>
       ) : null}
 
-      {!loading && !error && !actionError && projects.length === 0 ? <EmptyProjectsState /> : null}
+      {!loadingProjects && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
-      {!loading && !error && projects.length > 0 ? (
+      {!loadingProjects && !projectError && projectCards.length > 0 ? (
         <section className="grid gap-3.5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="grid gap-1.25">
@@ -200,7 +337,7 @@ export function LiveProjectsDashboardContent() {
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Grouped from your real database deployments.
+                Combined from your live database deployments and monolith releases.
               </span>
             </div>
 
@@ -213,19 +350,16 @@ export function LiveProjectsDashboardContent() {
                 color: "var(--dashboard-text)",
                 lineHeight: 1,
               }}
-            >
-              {projects.length} listed
-            </span>
-          </div>
+              >
+                {projectCards.length} listed
+              </span>
+            </div>
 
           <div className="grid gap-3">
-            {projects.map((project) => {
-              const status = getDatabaseDeploymentStatusPalette(project.latestDeployment.status);
-              const engineLogoSrc = resolveDatabaseEngineLogoSrc(project.engine);
-              const engineLabel = normalizeDatabaseEngineLabel(project.engine);
+            {projectCards.map((project) => {
               return (
                 <article
-                  key={project.id}
+                  key={`${project.kind}:${project.id}`}
                   className="relative"
                   style={{
                     borderRadius: borderRadius.xl,
@@ -238,10 +372,10 @@ export function LiveProjectsDashboardContent() {
                   }}
                 >
                   <Link
-                    href={`/project/${project.id}`}
+                    href={project.href}
                     className="grid gap-2.5 no-underline min-w-0"
                     style={{
-                      paddingRight: 46,
+                      paddingRight: project.deletable ? 46 : 0,
                     }}
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -258,16 +392,20 @@ export function LiveProjectsDashboardContent() {
                             flexShrink: 0,
                           }}
                         >
-                          {engineLogoSrc ? (
-                            <Image
-                              src={engineLogoSrc}
-                              alt={`${engineLabel} logo`}
-                              width={18}
-                              height={18}
-                              style={{ width: 18, height: 18, objectFit: "contain" }}
-                            />
+                          {project.kind === "database" ? (
+                            project.engineLogoSrc ? (
+                              <Image
+                                src={project.engineLogoSrc}
+                                alt={`${project.title} logo`}
+                                width={18}
+                                height={18}
+                                style={{ width: 18, height: 18, objectFit: "contain" }}
+                              />
+                            ) : (
+                              <Database size={16} color="var(--dashboard-muted)" />
+                            )
                           ) : (
-                            <Database size={16} color="var(--dashboard-muted)" />
+                            <FolderGit2 size={16} color="var(--dashboard-muted)" />
                           )}
                         </span>
 
@@ -281,13 +419,13 @@ export function LiveProjectsDashboardContent() {
                               textOverflow: "ellipsis",
                             }}
                           >
-                            {project.projectName}
+                            {project.title}
                           </h2>
                           <span
                             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
                             style={{ color: "var(--dashboard-muted)", fontSize: 12.5 }}
                           >
-                            {engineLabel} · {project.databaseName}
+                            {project.subtitle}
                           </span>
                         </div>
                       </div>
@@ -296,15 +434,15 @@ export function LiveProjectsDashboardContent() {
                         className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
                         style={{
                           padding: "0 12px",
-                          border: `1px solid ${status.border}`,
-                          background: status.background,
-                          color: status.text,
+                          border: `1px solid ${project.statusPalette.border}`,
+                          background: project.statusPalette.background,
+                          color: project.statusPalette.text,
                           lineHeight: 1,
                           flexShrink: 0,
                           fontSize: 11,
                         }}
                       >
-                        {status.label}
+                        {project.statusPalette.label}
                       </span>
                     </div>
 
@@ -316,40 +454,40 @@ export function LiveProjectsDashboardContent() {
                         fontSize: 12.5,
                       }}
                     >
-                      <span>
-                        {project.latestDeployment.deploymentMode} · Version {project.latestDeployment.version}
-                      </span>
+                      <span>{project.meta}</span>
                       <span
                         style={{
                           marginLeft: "auto",
                           textAlign: "right",
                         }}
                       >
-                        Latest deploy {formatDeploymentTimestamp(project.latestDeployment.createdAt)} · Updated{" "}
-                        {formatDeploymentAge(project.latestDeployment.updatedAt)}
+                        {project.timestamp}
                       </span>
                     </div>
                   </Link>
 
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 12,
-                      right: 14,
-                    }}
-                  >
-                    <ProjectActionMenu
-                      ariaLabel={`Project actions for ${project.projectName}`}
-                      removing={deletingProjectId === project.id}
-                      onRemove={() =>
-                        handleDeleteProject(
-                          project.id,
-                          project.projectName,
-                          project.deploymentCount,
-                        )
-                      }
-                    />
-                  </div>
+                  {project.deletable && project.kind === "database" ? (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 12,
+                        right: 14,
+                      }}
+                    >
+                      <ProjectActionMenu
+                        ariaLabel={`Project actions for ${project.name}`}
+                        removing={deletingProjectId === project.id}
+                        onRemove={() =>
+                          handleDeleteProject(
+                            project.id,
+                            project.name,
+                            project.deploymentCount,
+                            project.databaseDeploymentIds,
+                          )
+                        }
+                      />
+                    </div>
+                  ) : null}
                 </article>
               );
             })}

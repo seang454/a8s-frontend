@@ -166,25 +166,30 @@ export function MonolithProjectConfigPageContent() {
               flexShrink: 0,
             }}
           >
-            <ArrowLeft size={16} />
-          </Link>
-          <h1
-            className="type-title m-0"
-            style={{
-              color: "var(--dashboard-text)",
-              ...getResponsiveTitleTypography(1280, {
-                fontSize: {
-                  desktop: "clamp(28px, 4vw, 40px)",
-                },
-                lineHeight: {
-                  default: 1.05,
-                },
-                letterSpacing: "-0.04em",
-              }),
-            }}
-          >
-            Deploy Monolith
-          </h1>
+              <ArrowLeft size={16} />
+            </Link>
+          <div className="grid gap-1">
+            <h1
+              className="type-title m-0"
+              style={{
+                color: "var(--dashboard-text)",
+                ...getResponsiveTitleTypography(1280, {
+                  fontSize: {
+                    desktop: "clamp(28px, 4vw, 40px)",
+                  },
+                  lineHeight: {
+                    default: 1.05,
+                  },
+                  letterSpacing: "-0.04em",
+                }),
+              }}
+            >
+              Deploy Monolith
+            </h1>
+            <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)" }}>
+              Review the imported repository, set the name, and confirm the app port.
+            </p>
+          </div>
         </div>
 
         <div

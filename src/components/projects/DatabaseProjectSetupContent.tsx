@@ -379,101 +379,7 @@ function parseDeploymentLogLines(statusLog: string | null | undefined) {
     .filter((line) => line.length > 0);
 }
 
-type DeploymentLogTone = "info" | "success" | "warning" | "error" | "neutral";
-
-function getDeploymentLogTone(line: string): DeploymentLogTone {
-  const normalized = line.toLowerCase();
-
-  if (
-    normalized.includes("failed")
-    || normalized.includes("error")
-    || normalized.includes("timed out")
-    || normalized.includes("crashloopbackoff")
-    || normalized.includes("oomkilled")
-    || normalized.includes("forbidden")
-  ) {
-    return "error";
-  }
-
-  if (
-    normalized.includes("success")
-    || normalized.includes("ready")
-    || normalized.includes("completed")
-    || normalized.includes("finished")
-    || normalized.includes("opening success page")
-  ) {
-    return "success";
-  }
-
-  if (
-    normalized.includes("waiting")
-    || normalized.includes("pending")
-    || normalized.includes("initializing")
-    || normalized.includes("containercreating")
-    || normalized.includes("provisioning")
-    || normalized.includes("bound")
-  ) {
-    return "warning";
-  }
-
-  if (
-    normalized.includes("preparing")
-    || normalized.includes("validating")
-    || normalized.includes("starting")
-    || normalized.includes("submitted")
-    || normalized.includes("accepted")
-    || normalized.includes("deploying")
-    || normalized.includes("streaming")
-  ) {
-    return "info";
-  }
-
-  return "neutral";
-}
-
-function getDeploymentLogColors(tone: DeploymentLogTone) {
-  switch (tone) {
-    case "error":
-      return {
-        rail: "#ef4444",
-        chip: "rgba(239, 68, 68, 0.16)",
-        text: "#fecaca",
-        timestamp: "#fca5a5",
-      };
-    case "success":
-      return {
-        rail: "#22c55e",
-        chip: "rgba(34, 197, 94, 0.16)",
-        text: "#bbf7d0",
-        timestamp: "#86efac",
-      };
-    case "warning":
-      return {
-        rail: "#f59e0b",
-        chip: "rgba(245, 158, 11, 0.16)",
-        text: "#fde68a",
-        timestamp: "#fcd34d",
-      };
-    case "info":
-      return {
-        rail: "#38bdf8",
-        chip: "rgba(56, 189, 248, 0.16)",
-        text: "#bae6fd",
-        timestamp: "#7dd3fc",
-      };
-    default:
-      return {
-        rail: "rgba(148, 163, 184, 0.4)",
-        chip: "rgba(148, 163, 184, 0.1)",
-        text: "#e2e8f0",
-        timestamp: "#94a3b8",
-      };
-  }
-}
-
 function renderDeploymentLogLine(line: string, index: number, isLatest: boolean) {
-  const tone = getDeploymentLogTone(line);
-  const colors = getDeploymentLogColors(tone);
   const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
   const timestamp = timestampMatch?.[1] ?? null;
   const message = timestampMatch?.[2] ?? line;
@@ -495,14 +401,11 @@ function renderDeploymentLogLine(line: string, index: number, isLatest: boolean)
         <span
           style={{
             flexShrink: 0,
-            padding: "2px 7px",
-            borderRadius: borderRadius.circle,
-            background: colors.chip,
-            color: colors.timestamp,
+            color: "#f8fafc",
             fontSize: 11,
             lineHeight: 1.5,
             letterSpacing: "0.03em",
-            border: `1px solid ${colors.rail}`,
+            opacity: 0.9,
           }}
         >
           {timestamp}
