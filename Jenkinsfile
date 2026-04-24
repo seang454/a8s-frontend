@@ -7,20 +7,6 @@ pipeline {
         CONTAINER_NAME = "a8s-frontend-container"
         PORT = "3000"
     }
-
-    stages {
-        stage('Install Dependencies') {
-            steps {
-                sh 'npm install'
-            }
-        }
-
-        stage('Build Next.js') {
-            steps {
-                sh 'npm run build'
-            }
-        }
-
         stage('Build & Push Docker Image') {
             steps {
                 withCredentials([
