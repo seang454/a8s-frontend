@@ -38,9 +38,14 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker build -t $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG .
+                    docker buildx create --use --name jenkins-builder || true
 
-                    docker push $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG
+                    docker buildx build \
+                    --push \
+                    --tag $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG \
+                    --cache-from type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache \
+                    --cache-to type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache,mode=max \
+                    .
                     '''
                 }
             }
