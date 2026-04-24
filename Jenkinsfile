@@ -3,8 +3,8 @@ pipeline {
 
     environment {
         APP_NAME = "nextjs-app"
-        DOCKER_IMAGE = "a8s-fronted:latest"
-        CONTAINER_NAME = "a8s-fronted-container"
+        DOCKER_IMAGE = "a8s-frontend:latest"
+        CONTAINER_NAME = "a8s-frontend-container"
         PORT = "3000"
     }
 
