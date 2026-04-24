@@ -76,6 +76,14 @@ pipeline {
                     cd helm_repo
 
                     yq -i ".replicaCount=$REPLICAS" values.yaml
+                    
+                    yq -i ".service.port=3000" values.yaml
+
+                    yq -i ".livenessProbe.httpGet.path=\\"/\\"" values.yaml
+                    yq -i ".livenessProbe.httpGet.port=3000" values.yaml
+                    yq -i ".readinessProbe.httpGet.path=\\"/\\"" values.yaml
+                    yq -i ".readinessProbe.httpGet.port=3000" values.yaml
+
                     yq -i '.ingress.enabled=true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer"="letsencrypt-prod"' values.yaml
                     yq -i '.ingress.className="nginx"' values.yaml
