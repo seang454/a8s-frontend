@@ -89,6 +89,7 @@ pipeline {
                     yq -i ".readinessProbe.httpGet.path=\\"/\\"" values.yaml
                     yq -i ".readinessProbe.httpGet.port=3000" values.yaml
 
+                    yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
                     yq -i '.ingress.enabled=true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer"="letsencrypt-prod"' values.yaml
                     yq -i '.ingress.className="nginx"' values.yaml
