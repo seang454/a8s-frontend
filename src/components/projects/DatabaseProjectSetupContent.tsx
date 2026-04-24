@@ -100,6 +100,28 @@ const configureErrorBorderColor =
 const configureErrorTextColor =
   "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
 
+function ValidationMessage({
+  message,
+}: {
+  message?: string | null;
+}) {
+  return (
+    <span
+      aria-live={message ? "polite" : undefined}
+      style={{
+        ...typography.caption,
+        minHeight: 16,
+        fontSize: 12,
+        lineHeight: 1.25,
+        color: message ? configureErrorTextColor : "transparent",
+        visibility: message ? "visible" : "hidden",
+      }}
+    >
+      {message || "."}
+    </span>
+  );
+}
+
 const engineFieldProfiles: Record<DatabaseEngineId, EngineFieldProfile> = {
   mongodb: {
     databaseLabel: "Database name",
@@ -234,27 +256,27 @@ function validateConfigureFields({
   const trimmedUsername = databaseUsername.trim();
 
   if (trimmedProjectName.length === 0) {
-    errors.projectName = "Project name is required.";
+    errors.projectName = "Project name required.";
   }
 
   if (trimmedDatabaseName.length === 0) {
-    errors.databaseName = "This field is required.";
+    errors.databaseName = "Required.";
   }
 
   if (trimmedUsername.length === 0) {
-    errors.databaseUsername = "This field is required.";
+    errors.databaseUsername = "Required.";
   }
 
   if (databasePassword.trim().length === 0) {
-    errors.databasePassword = "Password is required.";
+    errors.databasePassword = "Password required.";
   }
 
   if (version.trim().length === 0) {
-    errors.version = "Choose a version.";
+    errors.version = "Pick a version.";
   }
 
   if (sizeProfile.trim().length === 0) {
-    errors.sizeProfile = "Choose a size.";
+    errors.sizeProfile = "Pick a size.";
   }
 
   if (errors.databaseName || errors.databaseUsername || errors.databasePassword) {
@@ -266,88 +288,78 @@ function validateConfigureFields({
     case "mysql":
     case "mongodb": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 63) {
-        errors.databaseName = "Keep this under 63 characters.";
+        errors.databaseName = "Max 63 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
-        errors.databaseUsername = "Keep this under 32 characters.";
+        errors.databaseUsername = "Max 32 characters.";
       }
       break;
     }
     case "cassandra": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 32) {
-        errors.databaseName = "Keep this under 32 characters.";
+        errors.databaseName = "Max 32 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
-        errors.databaseUsername = "Keep this under 32 characters.";
+        errors.databaseUsername = "Max 32 characters.";
       }
       break;
     }
     case "oracle": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 30) {
-        errors.databaseName = "Keep this under 30 characters.";
+        errors.databaseName = "Max 30 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 30) {
-        errors.databaseUsername = "Keep this under 30 characters.";
+        errors.databaseUsername = "Max 30 characters.";
       }
       break;
     }
     case "sqlserver": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 64) {
-        errors.databaseName = "Keep this under 64 characters.";
+        errors.databaseName = "Max 64 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername =
-          "Use letters, numbers, and underscores only, starting with a letter.";
+        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
-        errors.databaseUsername = "Keep this under 32 characters.";
+        errors.databaseUsername = "Max 32 characters.";
       }
 
       if (!isSqlServerCompatiblePassword(databasePassword)) {
-        errors.databasePassword =
-          "Needs 8+ characters and 3 of 4 groups: uppercase, lowercase, digits, symbols.";
+        errors.databasePassword = "Use 8+ chars with 3 of: upper, lower, number, symbol.";
       }
       break;
     }
     case "redis": {
       if (!/^\d+$/.test(trimmedDatabaseName)) {
-        errors.databaseName = "Use a Redis logical database number like 0.";
+        errors.databaseName = "Use a number from 0 to 15.";
       } else {
         const databaseIndex = Number.parseInt(trimmedDatabaseName, 10);
         if (Number.isNaN(databaseIndex) || databaseIndex < 0 || databaseIndex > 15) {
-          errors.databaseName = "Redis database index must be between 0 and 15.";
+          errors.databaseName = "Use a number from 0 to 15.";
         }
       }
 
       if (!isRedisAclUsername(trimmedUsername)) {
-        errors.databaseUsername =
-          "Use `default` or a name with letters, numbers, and underscores.";
+        errors.databaseUsername = "Use `default` or letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
-        errors.databaseUsername = "Keep this under 32 characters.";
+        errors.databaseUsername = "Max 32 characters.";
       }
       break;
     }
@@ -470,7 +482,7 @@ const databaseEngineOptions: DatabaseEngineOption[] = [
     shortLabel: "OR",
     accent: "#f97316",
     description: "Oracle Free for development and application integration testing.",
-    versions: ["23-slim-faststart", "23-slim"],
+    versions: ["23.26.0-slim", "23-slim", "23", "23-full"],
   },
   {
     id: "sqlserver",
@@ -1347,16 +1359,7 @@ function ConfigureStagePanel({
             }}
           />
 
-          {visibleFieldErrors.projectName ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.projectName}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.projectName} />
 
           {isCheckingProjectNames ? (
             <span
@@ -1419,16 +1422,7 @@ function ConfigureStagePanel({
                 : "var(--dashboard-border)",
             }}
           />
-          {visibleFieldErrors.databaseName ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.databaseName}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.databaseName} />
         </div>
 
         <div className="grid gap-2">
@@ -1446,16 +1440,7 @@ function ConfigureStagePanel({
                 : "var(--dashboard-border)",
             }}
           />
-          {visibleFieldErrors.databaseUsername ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.databaseUsername}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.databaseUsername} />
         </div>
 
         <div className="grid gap-2">
@@ -1473,16 +1458,7 @@ function ConfigureStagePanel({
                 : "var(--dashboard-border)",
             }}
           />
-          {visibleFieldErrors.databasePassword ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.databasePassword}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.databasePassword} />
         </div>
 
         <div
@@ -1607,16 +1583,7 @@ function ConfigureStagePanel({
               })}
             </div>
           ) : null}
-          {visibleFieldErrors.version ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.version}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.version} />
           </div>
         </div>
 
@@ -1771,16 +1738,7 @@ function ConfigureStagePanel({
               })}
             </div>
           ) : null}
-          {visibleFieldErrors.sizeProfile ? (
-            <span
-              style={{
-                ...typography.caption,
-                color: configureErrorTextColor,
-              }}
-            >
-              {visibleFieldErrors.sizeProfile}
-            </span>
-          ) : null}
+          <ValidationMessage message={visibleFieldErrors.sizeProfile} />
           </div>
         </div>
       </div>

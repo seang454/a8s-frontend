@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import {
   buildJenkinsQueueWsUrl,
   buildJenkinsSseUrl,
@@ -42,6 +43,12 @@ import type {
   JenkinsWsTokenResponse,
   MonolithDeployResponse,
 } from "@/types/monolith-deployment";
+
+const monolithFlowSteps = [
+  { number: 1, label: "Import" },
+  { number: 2, label: "Configure" },
+  { number: 3, label: "Deploy" },
+];
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (
@@ -583,12 +590,19 @@ export function MonolithDeploymentLoadingPageContent() {
 
   return (
     <section
-      className="grid w-full"
+      className="grid w-full gap-6"
       style={{
         minHeight: "calc(100vh - 150px)",
-        alignContent: "center",
       }}
     >
+      <SetupFlowHeader
+        backHref="/project/new/setup?architecture=monolith"
+        title="Deploy Monolith"
+        description="The repository is locked in. We’re submitting the deployment and streaming the live Jenkins output."
+        currentStep={3}
+        steps={monolithFlowSteps}
+      />
+
       <article
         className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
         style={{

@@ -19,6 +19,7 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
   selectDatabaseDeploymentById,
   selectDatabaseDeploymentCredentials,
@@ -42,6 +43,7 @@ function ReadonlyField({
   secret = false,
   revealSecret = false,
   fullWidth = false,
+  monospace = false,
   onToggleSecret,
   onCopy,
   copyState,
@@ -51,6 +53,7 @@ function ReadonlyField({
   secret?: boolean;
   revealSecret?: boolean;
   fullWidth?: boolean;
+  monospace?: boolean;
   onToggleSecret?: () => void;
   onCopy?: () => void;
   copyState?: CopyState;
@@ -96,7 +99,11 @@ function ReadonlyField({
             background: "transparent",
             color: "var(--dashboard-text)",
             ...typography.bodyStrong,
-            fontSize: 15,
+            fontSize: monospace ? 13 : 15,
+            lineHeight: monospace ? 1.6 : undefined,
+            fontFamily: monospace
+              ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
+              : undefined,
           }}
         />
         {secret && onToggleSecret ? (
@@ -192,8 +199,20 @@ export function DatabaseDeploymentSuccessPageContent({
   const projectHref = deployment
     ? `/project/${toProjectSlug(deployment.projectName)}`
     : "/dashboard";
-
   const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine);
+  const connectionProfile = deployment
+    ? buildDatabaseConnectionProfile({
+        engine: credentials?.engine || deployment.engine,
+        databaseName: credentials?.databaseName || deployment.databaseName,
+        username: credentials?.username || deployment.username,
+        serviceHost: credentials?.serviceHost || deployment.serviceHost,
+        servicePort: credentials?.servicePort || deployment.servicePort,
+        connectionTlsEnabled:
+          credentials?.connectionTlsEnabled ?? deployment.connectionTlsEnabled,
+        connectionServiceName:
+          credentials?.connectionServiceName || deployment.connectionServiceName,
+      })
+    : null;
   const handleCopy = async (field: string, value: string | null | undefined) => {
     if (!value) {
       return;
@@ -423,15 +442,6 @@ export function DatabaseDeploymentSuccessPageContent({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <ReadonlyField
-              label="Database name"
-              value={credentials?.databaseName || deployment.databaseName}
-              onCopy={() =>
-                handleCopy("database", credentials?.databaseName || deployment.databaseName)
-              }
-              copyState={copiedField === "database" ? "copied" : "idle"}
-            />
-
-            <ReadonlyField
               label="Username"
               value={credentials?.username || deployment.username}
               onCopy={() => handleCopy("username", credentials?.username || deployment.username)}
@@ -450,15 +460,41 @@ export function DatabaseDeploymentSuccessPageContent({
 
             <ReadonlyField
               label="Port"
-              value={String(credentials?.servicePort || deployment.servicePort || "")}
+              value={
+                credentials?.servicePort != null
+                  ? String(credentials.servicePort)
+                  : deployment.servicePort != null
+                    ? String(deployment.servicePort)
+                    : "Pending"
+              }
               onCopy={() =>
                 handleCopy(
                   "port",
-                  String(credentials?.servicePort || deployment.servicePort || ""),
+                  credentials?.servicePort != null
+                    ? String(credentials.servicePort)
+                    : deployment.servicePort != null
+                      ? String(deployment.servicePort)
+                      : null,
                 )
               }
               copyState={copiedField === "port" ? "copied" : "idle"}
             />
+
+            {connectionProfile?.primaryField ? (
+              <ReadonlyField
+                label={connectionProfile.primaryField.label}
+                value={connectionProfile.primaryField.value}
+                onCopy={() =>
+                  handleCopy(
+                    connectionProfile.primaryField?.id || "primary",
+                    connectionProfile.primaryField?.value,
+                  )
+                }
+                copyState={
+                  copiedField === connectionProfile.primaryField.id ? "copied" : "idle"
+                }
+              />
+            ) : null}
 
             <ReadonlyField
               label="Hostname"
@@ -469,6 +505,34 @@ export function DatabaseDeploymentSuccessPageContent({
               }
               copyState={copiedField === "host" ? "copied" : "idle"}
             />
+
+            {connectionProfile?.secondaryFields.map((field) => (
+              <ReadonlyField
+                key={field.id}
+                label={field.label}
+                value={field.value}
+                onCopy={() => handleCopy(field.id, field.value)}
+                copyState={copiedField === field.id ? "copied" : "idle"}
+              />
+            ))}
+
+            {connectionProfile?.connectionField ? (
+              <ReadonlyField
+                label={connectionProfile.connectionField.label}
+                value={connectionProfile.connectionField.value}
+                fullWidth
+                monospace
+                onCopy={() =>
+                  handleCopy(
+                    connectionProfile.connectionField?.id || "connection",
+                    connectionProfile.connectionField?.value,
+                  )
+                }
+                copyState={
+                  copiedField === connectionProfile.connectionField.id ? "copied" : "idle"
+                }
+              />
+            ) : null}
           </div>
 
           {credentialsError ? (

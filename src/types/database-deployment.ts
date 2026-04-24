@@ -29,6 +29,7 @@ type DatabaseDeploymentRecord = {
   statusMessage: string | null;
   statusLog: string | null;
   serviceName: string | null;
+  connectionServiceName: string | null;
   serviceHost: string | null;
   servicePort: number | null;
   authSecretName: string | null;
@@ -70,6 +71,7 @@ type DatabaseDeploymentCredentialsRecord = {
   username: string;
   password: string;
   serviceName: string | null;
+  connectionServiceName: string | null;
   serviceHost: string | null;
   servicePort: number | null;
   connectionTlsEnabled: boolean;
