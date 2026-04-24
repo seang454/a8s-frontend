@@ -1,11 +1,31 @@
 pipeline {
     agent { label 'master' }
 
+    triggers {
+        githubPush()
+    }
+
     environment {
-        DOCKER_IMAGE = "a8s-frontend:latest"
+        DOCKER_IMAGE_NAME = "a8s-frontend"
+        REPLICAS = "3"
+        DOMAIN = "autonomous-istad.com"
+        HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
     }
 
     stages {
+        stage('Set Commit SHA') {
+            steps {
+                script {
+                    env.TAG = sh(
+                        script: "git rev-parse --short=8 HEAD",
+                        returnStdout: true
+                    ).trim()
+                }
+
+                sh 'echo "TAG = $TAG"'
+            }
+        }
+
         stage('Build & Push Docker Image') {
             steps {
                 withCredentials([
@@ -18,11 +38,87 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker build -t $DOCKER_USER/$DOCKER_IMAGE .
-                    docker push $DOCKER_USER/$DOCKER_IMAGE
+                    docker build -t $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG .
+
+                    docker push $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG
                     '''
                 }
             }
+        }
+
+        stage('Checkout Helm Repo') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'a8s-frontend-chart-credential',
+                        usernameVariable: 'GIT_USER',
+                        passwordVariable: 'GIT_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                    rm -rf helm_repo
+                    git clone https://$GIT_USER:$GIT_TOKEN@github.com/chengdevith/a8s-frontend-chart.git helm_repo
+                    '''
+                }
+            }
+        }
+
+        stage('Update Helm Chart') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'DOCKERHUB-CREDENTIAL',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                    cd helm_repo
+
+                    yq -i ".replicaCount=$REPLICAS" values.yaml
+                    yq -i '.ingress.enabled=true' values.yaml
+                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer"="letsencrypt-prod"' values.yaml
+                    yq -i '.ingress.className="nginx"' values.yaml
+                    yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
+                    yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
+                    yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
+                    yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
+                    yq -i ".image.tag=\\"$TAG\\"" values.yaml
+                    '''
+                }
+            }
+        }
+
+        stage('Commit & Push Helm Changes') {
+            steps {
+                sh '''
+                cd helm_repo
+
+                git config user.email "chengdevith5@gmail.com"
+                git config user.name "chengdevith"
+
+                git add .
+                git commit -m "update helm to use image $TAG" || echo "No changes to commit"
+                git push
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+            docker logout || true
+            rm -rf helm_repo
+            '''
+        }
+
+        success {
+            echo "CI/CD completed successfully"
+        }
+
+        failure {
+            echo "CI/CD failed"
         }
     }
 }
