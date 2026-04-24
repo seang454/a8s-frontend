@@ -336,6 +336,13 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
   return copy.default;
 }
 
+function formatProjectRouteLabel(projectId: string) {
+  return decodeURIComponent(projectId)
+    .trim()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname() ?? "";
   const dispatch = useAppDispatch();
@@ -482,6 +489,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
   const isMobile = viewportWidth > 0 && viewportWidth < 860;
   const isTablet = viewportWidth > 0 && viewportWidth < 1180;
+  const isProjectCreationFlow =
+    pathname === "/project/new" || pathname.startsWith("/project/new/");
   const projectMatch = pathname.match(/^\/project\/([^/]+)(?:\/([^/]+))?/);
   const currentProjectId = projectMatch?.[1]
     ? decodeURIComponent(projectMatch[1])
@@ -489,9 +498,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProject = currentProjectId
     ? getProjectById(currentProjectId)
     : undefined;
-  const isProjectScoped = Boolean(currentProject);
-  const isProjectCreationFlow =
-    pathname === "/project/new" || pathname.startsWith("/project/new/");
+  const currentProjectContext =
+    currentProjectId && !isProjectCreationFlow
+      ? {
+          id: currentProjectId,
+          name: currentProject?.name ?? formatProjectRouteLabel(currentProjectId),
+        }
+      : null;
+  const isProjectScoped = Boolean(currentProjectContext);
   const pageMeta = getDashboardPageMeta(pathname, sidebarCopy.pages);
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const useCompactAccountMenu = isCompactSidebar;
@@ -517,8 +531,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
   const navigationGroups =
-    isProjectScoped && currentProject
-      ? getProjectNavigation(currentProject.id, sidebarCopy.navigation)
+    isProjectScoped && currentProjectContext
+      ? getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
       : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
@@ -832,11 +846,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             </button>
           </div>
 
-          {isProjectScoped && currentProject ? (
+          {isProjectScoped && currentProjectContext ? (
             <div
               className="grid gap-2 rounded-4.5"
               style={{
                 padding: showSidebarLabels ? "10px 12px" : "10px 0",
+                borderRadius: borderRadius.xl,
                 border: `1px solid ${palette.borderSoft}`,
                 background:
                   theme === "dark"
@@ -879,7 +894,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         fontSize: 14,
                       }}
                     >
-                      <LocalizedText text={currentProject.name} />
+                      <LocalizedText text={currentProjectContext.name} />
                     </span>
                     <span
                       className="type-body-sm"
@@ -1192,7 +1207,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                           ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, #101010 22%) 100%)"
                           : "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #ffffff 18%) 100%)",
                       boxShadow: `0 6px 14px ${palette.shadow}`,
-                      backdropFilter: "blur(18px)",
+                      backdropFilter: "blur(8px)",
                     }}
                   >
                     <div

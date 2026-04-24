@@ -40,7 +40,7 @@ export function HeroCard({
         opacity,
         transform: `translateX(${translateX}px) translateY(${translateY}px) scale(${scale})`,
         transformOrigin: "top center",
-        backdropFilter: "blur(22px)",
+        backdropFilter: "blur(10px)",
         boxShadow: isActive
           ? `0 16px 40px ${withThemeOpacity("shadow", 0.24)}, 0 0 0 1px ${withBrandOpacity("primary", 0.1)}, inset 0 1px 0 ${withThemeOpacity("text", 0.05)}`
           : createGlassShadow(0.1),

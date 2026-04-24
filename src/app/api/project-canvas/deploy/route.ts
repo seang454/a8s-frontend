@@ -1,10 +1,16 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
-import { callBackendProfileGet } from "@/lib/profile-api";
+import {
+  getAuth,
+  resolveFreshKeycloakBearerToken,
+} from "@/lib/auth";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasDeployPayload } from "@/types/project-canvas";
+
+type BackendProfilePayload = {
+  userId?: string | null;
+};
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -44,18 +50,27 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-function extractBackendUserId(payload: unknown) {
-  if (
-    payload
-    && typeof payload === "object"
-    && "userId" in payload
-    && typeof payload.userId === "string"
-    && payload.userId.trim().length > 0
-  ) {
-    return payload.userId.trim();
-  }
+async function resolveBackendUserId(keycloakAccessToken: string) {
+  try {
+    const response = await fetch(`${getBackendApiBaseUrl()}/api/v1/profile/me`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${keycloakAccessToken}`,
+      },
+      cache: "no-store",
+    });
 
-  return null;
+    const payload = (await parsePayload(response)) as BackendProfilePayload | null;
+    const userId =
+      payload?.userId && typeof payload.userId === "string"
+        ? payload.userId.trim()
+        : "";
+
+    return response.ok && userId ? userId : null;
+  } catch {
+    return null;
+  }
 }
 
 async function resolveKeycloakUserId(sessionUserId: string) {
@@ -126,12 +141,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+  const keycloakBearerToken = await resolveFreshKeycloakBearerToken(
     requestHeaders,
-    "keycloak",
     session.user.id,
   );
-  if (!keycloakTokenResult.accessToken) {
+  if (!keycloakBearerToken) {
     return NextResponse.json(
       {
         message: "A Keycloak access token is required before deploying.",
@@ -140,29 +154,16 @@ export async function POST(request: Request) {
     );
   }
 
-  let backendUserId: string | null = null;
-  try {
-    const backendProfileResult = await callBackendProfileGet(keycloakTokenResult.accessToken);
-    const resolvedBackendUserId = extractBackendUserId(backendProfileResult.payload);
-
-    if (!backendProfileResult.response.ok || !resolvedBackendUserId) {
-      return NextResponse.json(
-        {
-          message: !backendProfileResult.response.ok
-            ? backendProfileResult.message
-            : "Could not resolve the backend user profile before deploying.",
-        },
-        { status: backendProfileResult.response.status },
-      );
-    }
-
-    backendUserId = resolvedBackendUserId;
-  } catch {
+  const backendUserId = await resolveBackendUserId(
+    keycloakBearerToken,
+  );
+  if (!backendUserId) {
     return NextResponse.json(
       {
-        message: "Could not reach the backend profile endpoint before deploying.",
+        message:
+          "Could not resolve the backend user profile for this session. Refresh your session and try deploying again.",
       },
-      { status: 502 },
+      { status: 401 },
     );
   }
 
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
         method: "POST",
         headers: {
           Accept: "application/json",
-          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
+          Authorization: `Bearer ${keycloakBearerToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(normalizedPayload),

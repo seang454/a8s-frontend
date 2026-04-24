@@ -8,6 +8,7 @@ import { nextCookies } from "better-auth/next-js";
 import { validateAuthorizationCode } from "better-auth/oauth2";
 import { genericOAuth, keycloak, oAuthProxy } from "better-auth/plugins";
 import { getAuthEnv } from "@/lib/auth-env";
+import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import {
   callBackendBrokeredGitProviderAccount,
   callBackendLinkedGitProviders,
@@ -21,7 +22,7 @@ import {
   parseGitProviderPayload,
   type SupportedGitProvider,
 } from "@/lib/git-provider-sync";
-import { callBackendKeycloakOnboarding } from "@/lib/keycloak-onboarding-sync";
+import { extractKeycloakOnboardingErrorMessage } from "@/lib/keycloak-onboarding-sync";
 
 type AuthHookContext = {
   headers?: Headers;
@@ -31,8 +32,18 @@ type BetterAuthTokenResponse = {
   accessToken?: string;
 };
 
+type ResolvedOAuthAccessTokenResult = {
+  accessToken: string | null;
+  payload: BetterAuthTokenResponse | KeycloakRefreshTokenResponse | string | null;
+  status: number;
+};
+
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
+const inFlightOAuthRefreshes = new Map<
+  string,
+  Promise<ResolvedOAuthAccessTokenResult>
+>();
 
 type AccountRecord = {
   id?: string | null;
@@ -255,6 +266,26 @@ function isJwtExpired(token: string, clockSkewSeconds = 15) {
   return expiresAtMs <= Date.now() + clockSkewSeconds * 1000;
 }
 
+function isStoredAccessTokenStillValid(
+  providerId: string,
+  accessToken: string,
+  expiresAt: Date | null,
+) {
+  if (!accessToken) {
+    return false;
+  }
+
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    return false;
+  }
+
+  if (providerId === "keycloak" && isJwtExpired(accessToken)) {
+    return false;
+  }
+
+  return true;
+}
+
 function resolveBrokeredProviderFromKeycloakToken(token: string) {
   const payload = parseJwtPayload(token);
   if (!payload) {
@@ -329,8 +360,53 @@ async function decryptStoredAccountToken(
       context,
     );
   } catch {
-    return "";
+    const fallbackToken = encryptedToken.trim();
+    const looksLikeJwt = fallbackToken.split(".").length === 3;
+    return looksLikeJwt ? fallbackToken : "";
   }
+}
+
+function createOAuthRefreshKey(
+  providerId: string,
+  userId: string | null | undefined,
+  account: Pick<AccountRecord, "id" | "accountId"> | null | undefined,
+) {
+  return [
+    providerId,
+    userId?.trim() || "anonymous",
+    account?.id?.trim() || account?.accountId?.trim() || "unknown-account",
+  ].join(":");
+}
+
+async function runSingleFlightOAuthRefresh(
+  key: string,
+  refresh: () => Promise<ResolvedOAuthAccessTokenResult>,
+) {
+  const existingRefresh = inFlightOAuthRefreshes.get(key);
+
+  if (existingRefresh) {
+    return existingRefresh;
+  }
+
+  const refreshPromise = refresh().finally(() => {
+    inFlightOAuthRefreshes.delete(key);
+  });
+
+  inFlightOAuthRefreshes.set(key, refreshPromise);
+  return refreshPromise;
+}
+
+function logKeycloakRefreshFailure(
+  label: string,
+  payload: KeycloakRefreshTokenResponse | null,
+  status: number,
+) {
+  const errorCode = payload?.error?.trim() || "unknown_error";
+  const errorDescription = payload?.error_description?.trim() || "No details provided.";
+
+  console.warn(
+    `[A8S auth] ${label} failed (${status}): ${errorCode} - ${errorDescription}`,
+  );
 }
 
 export async function resolveBrokeredProviderFromSession(
@@ -391,7 +467,7 @@ export async function resolveFreshOAuthAccessToken(
   headers: Headers,
   providerId: string,
   userId?: string | null,
-) {
+): Promise<ResolvedOAuthAccessTokenResult> {
   const auth = getAuth();
   let resolvedUserId = userId ?? null;
 
@@ -473,23 +549,82 @@ export async function resolveFreshOAuthAccessToken(
     fallbackAccount?.accessTokenExpiresAt ?? null,
   );
   const fallbackTokenStillValid =
-    Boolean(fallbackAccessToken)
-    && (!fallbackAccessTokenExpiresAt || fallbackAccessTokenExpiresAt.getTime() > Date.now());
+    isStoredAccessTokenStillValid(
+      providerId,
+      fallbackAccessToken,
+      fallbackAccessTokenExpiresAt,
+    );
 
   if (
     providerId === "keycloak"
-    && fallbackAccount?.id
-    && fallbackAccount.refreshToken
+    && fallbackAccount?.refreshToken
     && !fallbackTokenStillValid
   ) {
-    const decryptedRefreshToken = await decryptOAuthToken(
-      fallbackAccount.refreshToken,
-      authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+    const refreshKey = createOAuthRefreshKey(
+      providerId,
+      resolvedUserId,
+      fallbackAccount,
     );
 
-    if (decryptedRefreshToken) {
+    return runSingleFlightOAuthRefresh(refreshKey, async () => {
+      const refreshResponse = await auth.api.refreshToken({
+        body: fallbackAccount.accountId
+          ? {
+            providerId,
+            accountId: fallbackAccount.accountId,
+            userId: resolvedUserId ?? undefined,
+          }
+          : resolvedUserId
+            ? {
+              providerId,
+              userId: resolvedUserId,
+            }
+            : {
+              providerId,
+            },
+        headers,
+        asResponse: true,
+      });
+      const refreshPayload = await parseGitProviderPayload(refreshResponse);
+      const refreshedAccessToken =
+        refreshPayload
+        && typeof refreshPayload === "object"
+        && "accessToken" in refreshPayload
+        && typeof refreshPayload.accessToken === "string"
+          ? refreshPayload.accessToken.trim()
+          : "";
+
+      if (refreshResponse.ok && refreshedAccessToken) {
+        return {
+          accessToken: refreshedAccessToken,
+          payload: refreshPayload as BetterAuthTokenResponse | string | null,
+          status: refreshResponse.status,
+        };
+      }
+
+      if (!fallbackAccount.id) {
+        return {
+          accessToken: null,
+          payload: refreshPayload as BetterAuthTokenResponse | string | null,
+          status: refreshResponse.status,
+        };
+      }
+
+      const decryptedRefreshToken = await decryptOAuthToken(
+        fallbackAccount.refreshToken!,
+        authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+      );
+
+      if (!decryptedRefreshToken) {
+        return {
+          accessToken: null,
+          payload: refreshPayload as BetterAuthTokenResponse | string | null,
+          status: refreshResponse.status,
+        };
+      }
+
       const authEnv = getAuthEnv();
-      const refreshResponse = await fetch(
+      const keycloakRefreshResponse = await fetch(
         `${authEnv.keycloakIssuer}/protocol/openid-connect/token`,
         {
           method: "POST",
@@ -506,23 +641,23 @@ export async function resolveFreshOAuthAccessToken(
           cache: "no-store",
         },
       );
-      const refreshPayload = (await refreshResponse.json().catch(() => null)) as KeycloakRefreshTokenResponse | null;
-      const refreshedAccessToken = refreshPayload?.access_token?.trim() || "";
+      const keycloakRefreshPayload = (await keycloakRefreshResponse.json().catch(() => null)) as KeycloakRefreshTokenResponse | null;
+      const directRefreshedAccessToken = keycloakRefreshPayload?.access_token?.trim() || "";
 
-      if (refreshResponse.ok && refreshedAccessToken) {
-        const refreshedRefreshToken = refreshPayload?.refresh_token?.trim() || decryptedRefreshToken;
+      if (keycloakRefreshResponse.ok && directRefreshedAccessToken) {
+        const refreshedRefreshToken = keycloakRefreshPayload?.refresh_token?.trim() || decryptedRefreshToken;
         const refreshedAccessTokenExpiresAt =
-          typeof refreshPayload?.expires_in === "number" && Number.isFinite(refreshPayload.expires_in)
-            ? new Date(Date.now() + refreshPayload.expires_in * 1000)
+          typeof keycloakRefreshPayload?.expires_in === "number" && Number.isFinite(keycloakRefreshPayload.expires_in)
+            ? new Date(Date.now() + keycloakRefreshPayload.expires_in * 1000)
             : undefined;
         const refreshedRefreshTokenExpiresAt =
-          typeof refreshPayload?.refresh_expires_in === "number" && Number.isFinite(refreshPayload.refresh_expires_in)
-            ? new Date(Date.now() + refreshPayload.refresh_expires_in * 1000)
+          typeof keycloakRefreshPayload?.refresh_expires_in === "number" && Number.isFinite(keycloakRefreshPayload.refresh_expires_in)
+            ? new Date(Date.now() + keycloakRefreshPayload.refresh_expires_in * 1000)
             : undefined;
 
         await authContext.internalAdapter.updateAccount(fallbackAccount.id, {
           accessToken: await setTokenUtil(
-            refreshedAccessToken,
+            directRefreshedAccessToken,
             authContext as unknown as Parameters<typeof setTokenUtil>[1],
           ),
           refreshToken: await setTokenUtil(
@@ -531,17 +666,39 @@ export async function resolveFreshOAuthAccessToken(
           ),
           accessTokenExpiresAt: refreshedAccessTokenExpiresAt,
           refreshTokenExpiresAt: refreshedRefreshTokenExpiresAt,
-          idToken: refreshPayload?.id_token?.trim() || fallbackAccount.idToken || undefined,
-          scope: refreshPayload?.scope?.trim() || fallbackAccount.scope || undefined,
+          idToken: keycloakRefreshPayload?.id_token?.trim()
+            ? await setTokenUtil(
+              keycloakRefreshPayload.id_token.trim(),
+              authContext as unknown as Parameters<typeof setTokenUtil>[1],
+            )
+            : fallbackAccount.idToken || undefined,
+          scope: keycloakRefreshPayload?.scope?.trim() || fallbackAccount.scope || undefined,
         });
 
         return {
-          accessToken: refreshedAccessToken,
-          payload: refreshPayload,
-          status: refreshResponse.status,
+          accessToken: directRefreshedAccessToken,
+          payload: keycloakRefreshPayload,
+          status: keycloakRefreshResponse.status,
         };
       }
-    }
+
+      logKeycloakRefreshFailure(
+        "Better Auth token refresh",
+        null,
+        refreshResponse.status,
+      );
+      logKeycloakRefreshFailure(
+        "Direct Keycloak refresh",
+        keycloakRefreshPayload,
+        keycloakRefreshResponse.status,
+      );
+
+      return {
+        accessToken: null,
+        payload: keycloakRefreshPayload,
+        status: keycloakRefreshResponse.status,
+      };
+    });
   }
 
   return {
@@ -564,42 +721,7 @@ export async function resolveFreshKeycloakBearerToken(
   if (keycloakTokenResult.accessToken) {
     return keycloakTokenResult.accessToken;
   }
-
-  const auth = getAuth();
-  let resolvedUserId = userId ?? null;
-
-  if (!resolvedUserId) {
-    const session = await auth.api.getSession({
-      headers,
-    });
-
-    resolvedUserId = session?.user?.id ?? null;
-  }
-
-  if (!resolvedUserId) {
-    return null;
-  }
-
-  const fallbackAccount = await findFreshestProviderAccount(
-    resolvedUserId,
-    "keycloak",
-  );
-
-  if (!fallbackAccount?.idToken) {
-    return null;
-  }
-
-  const authContext = await auth.$context;
-  const decryptedIdToken = await decryptStoredAccountToken(
-    fallbackAccount.idToken,
-    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
-  );
-
-  if (!decryptedIdToken || isJwtExpired(decryptedIdToken)) {
-    return null;
-  }
-
-  return decryptedIdToken;
+  return null;
 }
 
 async function resolveBetterAuthAccessToken(
@@ -829,31 +951,54 @@ async function syncGitProviderAccountToBackend(
 
 async function syncKeycloakAccountOnboarding(
   account: AccountRecord,
+  context: AuthHookContext | null,
   method: "GET" | "POST",
 ) {
   if (!isKeycloakAccountProvider(account.providerId)) {
     return;
   }
 
-  const keycloakUserId = account.accountId?.trim();
-  if (!keycloakUserId) {
+  if (!(context?.headers instanceof Headers) || !account.userId) {
     return;
   }
 
   try {
-    const onboardingResult = await callBackendKeycloakOnboarding(
-      keycloakUserId,
-      method,
+    const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
+      context.headers,
+      account.userId,
     );
 
-    if (!onboardingResult.response.ok) {
+    if (!keycloakAccessToken) {
+      return;
+    }
+
+    const onboardingResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/workspaces/bootstrap`,
+      {
+        method,
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+    const payload = await onboardingResponse.json().catch(() => null);
+    const message = extractKeycloakOnboardingErrorMessage(
+      payload,
+      method === "POST"
+        ? "Failed to trigger backend workspace bootstrap."
+        : "Failed to load backend workspace bootstrap status.",
+    );
+
+    if (!onboardingResponse.ok) {
       console.warn(
-        `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}': ${onboardingResult.message}`,
+        `Failed to ${method === "POST" ? "trigger" : "refresh"} backend workspace bootstrap for user '${account.userId}': ${message}`,
       );
     }
   } catch (error) {
     console.warn(
-      `Failed to ${method === "POST" ? "trigger" : "refresh"} backend onboarding for Keycloak user '${keycloakUserId}'.`,
+      `Failed to ${method === "POST" ? "trigger" : "refresh"} backend workspace bootstrap for user '${account.userId}'.`,
       error,
     );
   }
@@ -979,6 +1124,7 @@ function scheduleAccountBackendSync(
     if (isKeycloakAccountProvider(account.providerId)) {
       void syncKeycloakAccountOnboarding(
         account,
+        context,
         mode === "create" ? "POST" : "GET",
       );
       void syncBrokeredKeycloakProviderAccount(account, context);

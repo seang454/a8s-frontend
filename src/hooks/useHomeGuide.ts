@@ -23,7 +23,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-export function useHomeGuide() {
+export function useHomeGuide(enabled = true) {
   const guideTrackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const sectionAnchorRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -57,7 +57,20 @@ export function useHomeGuide() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      guideHasMeasuredRef.current = false;
+      guideCurrentRef.current = { x: 0, y: 0 };
+      guideTargetRef.current = { x: 0, y: 0 };
+      guideSectionRef.current = "hero";
+      stageWidthRef.current = 0;
+      lastViewportProbeRef.current = 0;
+      setActiveGuideSection("hero");
+      return;
+    }
+
     let frameId = 0;
+    let heroAnchor: HTMLElement | null = null;
+    let isPageVisible = document.visibilityState === "visible";
 
     const renderGuide = (point: { x: number; y: number }) => {
       const track = guideTrackRef.current;
@@ -76,6 +89,11 @@ export function useHomeGuide() {
     };
 
     const animateGuide = () => {
+      if (!isPageVisible) {
+        guideAnimationRef.current = null;
+        return;
+      }
+
       const currentPoint = guideCurrentRef.current;
       const targetPoint = guideTargetRef.current;
       const deltaX = targetPoint.x - currentPoint.x;
@@ -108,13 +126,17 @@ export function useHomeGuide() {
     const updateGuidePosition = () => {
       frameId = 0;
 
+      if (!isPageVisible) {
+        return;
+      }
+
       const stage = stageRef.current;
 
       if (!stage || window.innerWidth <= 1100) {
         return;
       }
 
-      const heroAnchor = document.querySelector<HTMLElement>(
+      heroAnchor ??= document.querySelector<HTMLElement>(
         '[data-guide-anchor="hero"]',
       );
 
@@ -243,17 +265,37 @@ export function useHomeGuide() {
     };
 
     const scheduleUpdate = () => {
-      if (frameId) {
+      if (frameId || !isPageVisible) {
         return;
       }
 
       frameId = window.requestAnimationFrame(updateGuidePosition);
     };
 
+    const handleVisibilityChange = () => {
+      isPageVisible = document.visibilityState === "visible";
+
+      if (!isPageVisible) {
+        if (frameId) {
+          window.cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+
+        if (guideAnimationRef.current !== null) {
+          window.cancelAnimationFrame(guideAnimationRef.current);
+          guideAnimationRef.current = null;
+        }
+        return;
+      }
+
+      scheduleUpdate();
+    };
+
     scheduleUpdate();
 
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       if (frameId) {
@@ -266,8 +308,9 @@ export function useHomeGuide() {
 
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [enabled]);
 
   return {
     activeGuideSection,

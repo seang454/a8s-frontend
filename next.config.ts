@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const isDevelopment = process.env.NODE_ENV === "development";
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -15,8 +17,8 @@ const imageCacheHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
-  reactStrictMode: true,
+  reactCompiler: !isDevelopment,
+  reactStrictMode: !isDevelopment,
   poweredByHeader: false,
   output: "standalone",
   compress: true,
@@ -66,10 +68,10 @@ const nextConfig: NextConfig = {
         has: [
           {
             type: "host",
-            value: "www.a8s.cambostack.app",
+            value: "www.autonomous-istad.com",
           },
         ],
-        destination: "https://a8s.cambostack.app/:path*",
+        destination: "https://autonomous-istad.com/:path*",
         permanent: true,
         basePath: false,
       },

@@ -166,9 +166,11 @@ Important note:
 Production example:
 
 ```env
-BETTER_AUTH_URL=https://a8s.cambostack.app
+BETTER_AUTH_URL=https://autonomous-istad.com
 BETTER_AUTH_SECRET=replace-with-a-long-random-secret
-BETTER_AUTH_TRUSTED_ORIGINS=https://a8s.cambostack.app
+BETTER_AUTH_TRUSTED_ORIGINS=https://autonomous-istad.com
+BACKEND_API_BASE_URL=https://api.autonomous-istad.com
+NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.autonomous-istad.com
 ```
 
 For non-destructive secret rotation, add `BETTER_AUTH_SECRETS` with the newest
@@ -184,7 +186,7 @@ Preview proxy example:
 ```env
 BETTER_AUTH_URL=https://preview.example.com
 BETTER_AUTH_SECRET=replace-with-the-same-secret-used-by-production
-BETTER_AUTH_PROXY_PRODUCTION_URL=https://a8s.cambostack.app
+BETTER_AUTH_PROXY_PRODUCTION_URL=https://autonomous-istad.com
 BETTER_AUTH_TRUSTED_ORIGINS=https://preview.example.com
 ```
 

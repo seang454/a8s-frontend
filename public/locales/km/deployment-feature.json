@@ -33,7 +33,7 @@
     "environmentLabel": "បរិស្ថាន (Environment)",
     "environmentValue": "Production",
     "domainLabel": "Domain",
-    "domainValue": "a8s.cambostack.app",
+    "domainValue": "autonomous-istad.com",
     "pipelineLabel": "Pipeline",
     "pipelineValue": "main · auto deploy",
     "checklistTitle": "បញ្ជីត្រួតពិនិត្យការ Release",
@@ -62,7 +62,7 @@
     "items": {
       "monolith": {
         "title": "Monolithic Deployment",
-        "description": "កម្មវិធីតែមួយ, Docker image តែមួយ និង Kubernetes Deployment តែមួយ សម្រាប់ផ្លូវ release ដែលរហ័ស និងច្បាស់លាស់បំផុត។",
+        "description": "កម្មវិធីតែមួយ, Docker image តែមួយ និង Kubernetes Deployment តែមួយ សម្រាប់ការ release ដែលរហ័ស និងច្បាស់លាស់បំផុត។",
         "highlights": [
           "Docker image តែ ១",
           "Kubernetes Deployment តែ ១",
@@ -70,7 +70,7 @@
         ],
         "details": {
           "runtime": "image តែមួយ, Deployment តែមួយ និង Service តែមួយ ធ្វើឱ្យ runtime មានភាពសាមញ្ញ និងងាយស្រួលគ្រប់គ្រង។",
-          "release": "pipeline ធ្វើការ build តែម្តង, ship តែម្តង និងជំរុញ artifact តែមួយកាត់តាម environment នីមួយៗ។",
+          "release": "pipeline ធ្វើការ build តែម្តង, ship តែម្តង និងជំរុញ artifact តែមួយទៅតាម environment នីមួយៗ។",
           "bestFor": "ឧបករណ៍ក្នុងស្ថាប័ន, MVPs, កម្មវិធី back-office និងផលិតផលដែលត្រូវការល្បឿនដោយមិនចាំបាច់មាន platform ស្មុគស្មាញ។",
           "operations": "កាត់បន្ថយភាពស្មុគស្មាញនៃប្រតិបត្តិការ, ងាយស្រួលតាមដាន, ងាយស្រួលធ្វើ rollback និងកាត់បន្ថយការបែកខ្ញែកនៃ config។"
         }
@@ -79,9 +79,9 @@
         "title": "Microservices Deployment",
         "description": "ដាក់ឱ្យដំណើរការសេវាកម្មនីមួយៗដោយឯករាជ្យ ជាមួយ image, Deployment និង Service ដាច់ដោយឡែកពីគ្នានៅលើ platform។",
         "highlights": [
-          "បំបែក image ទៅតាមសេវាកម្មនីមួយៗ",
+          "បំបែក images ទៅតាមសេវាកម្មនីមួយៗ",
           "ការដាក់ឱ្យដំណើរការ និងពង្រីកវិសាលភាពដោយឯករាជ្យ",
-          "ភាពម្ចាស់ការច្បាស់លាស់សម្រាប់ប្រព័ន្ធដែលរីកធំ"
+          "ភាពម្ចាស់ការច្បាស់លាស់សម្រាប់ប្រព័ន្ធដែលធំ"
         ],
         "details": {
           "runtime": "សេវាកម្មនីមួយៗរក្សា image, Deployment, Service និងច្បាប់នៃការពង្រីកវិសាលភាព (scaling) ផ្ទាល់ខ្លួននៅក្នុង cluster។",
@@ -92,15 +92,15 @@
       },
       "databaseSingle": {
         "title": "Single Database Deployment",
-        "description": "ដំណើរការ database តែមួយសម្រាប់បរិស្ថានការងារសាមញ្ញ ដែលត្រូវការការរៀបចំរហ័ស និងការគ្រប់គ្រងទិន្នន័យត្រង់ៗ។",
+        "description": "ដំណើរការ database តែមួយសម្រាប់ការងារសាមញ្ញ ដែលត្រូវការការរៀបចំរហ័ស និងការគ្រប់គ្រងទិន្នន័យ។",
         "highlights": [
           "Instance តែមួយសម្រាប់ dev ឬ staging",
           "ការរៀបចំ stateful សាមញ្ញជាមួយ PVC",
-          "ចាក់បញ្ចូលព័ត៌មានសម្ងាត់ (credentials) ដោយសុវត្ថិភាពនៅពេល runtime"
+          "បញ្ចូលព័ត៌មានសម្ងាត់ (credentials) ដោយសុវត្ថិភាពនៅពេល runtime"
         ],
         "details": {
           "runtime": "database instance តែមួយដំណើរការជា stateful workload សាមញ្ញ ជាមួយទំហំផ្ទុកអចិន្ត្រៃយ៍ និងប្រតិបត្តិការតិចតួច។",
-          "release": "ដាក់ឱ្យដំណើរការវានៅក្បែរកម្មវិធីក្នុង pipeline តែមួយ នៅពេលអ្នកត្រូវការរៀបចំបរិស្ថានការងាររហ័សដោយមិនបាច់មាន cluster ធំដុំ។",
+          "release": "ដាក់ឱ្យដំណើរការវានៅកម្មវិធីក្នុង pipeline តែមួយ នៅពេលអ្នកត្រូវការរៀបចំបរិស្ថានការងាររហ័សដោយមិនបាច់មាន cluster ធំ។",
           "bestFor": "ការអភិវឌ្ឍ (dev), staging, ការបង្ហាញ (demos), ប្រព័ន្ធក្នុងស្ថាប័ន និងផលិតផលដែលមិនទាន់ត្រូវការ replicas ឬ failover។",
           "operations": "កាត់បន្ថយភាពស្មុគស្មាញ, ងាយស្រួលរៀបចំផែនការ backup, ងាយស្រួលរកមូលហេតុបញ្ហា និងប្រើប្រាស់ infrastructure តិចតួចសម្រាប់ការគ្រប់គ្រងប្រចាំថ្ងៃ។"
         }
@@ -116,7 +116,7 @@
         "details": {
           "runtime": " replicas ច្រើនដំណើរការជាទម្រង់ clustered ដែលមានការការពារ ជាមួយទំហំផ្ទុកអចិន្ត្រៃយ៍ ប្រព័ន្ធបណ្តាញដែលមានស្ថិរភាព និងការចាត់ចែង failover។",
           "release": "ដាក់ឱ្យដំណើរការ database clusters ជាផ្នែកមួយនៃ platform flow ខណៈពេលដែលរក្សាទម្រង់ (topology), ព័ត៌មានសម្ងាត់ និងការពិនិត្យសុខភាពឱ្យស្របគ្នា។",
-          "bestFor": "បរិស្ថាន Production, កម្មវិធីសំខាន់ៗ, សេវាកម្មទិន្នន័យរួមលើ platform និង workload ដែលត្រូវការភាពរឹងមាំខ្ពស់បំផុត។",
+          "bestFor": "Production environments, កម្មវិធីសំខាន់ៗ, សេវាកម្មទិន្នន័យរួមលើ platform និង workload ដែលត្រូវការភាពរឹងមាំខ្ពស់បំផុត។",
           "operations": "ស្ថិរភាពកាន់តែប្រសើរ, សុវត្ថិភាពក្នុងការថែទាំប្រព័ន្ធ, ការពង្រីកវិសាលភាពដោយប្រើ replica និងជម្រើសសង្គ្រោះទិន្នន័យកាន់តែរឹងមាំសម្រាប់សេវាកម្ម stateful។"
         }
       }
@@ -129,7 +129,7 @@
     "items": {
       "oneClick": {
         "title": "ដាក់ឱ្យដំណើរការដោយចុចតែម្តង",
-        "description": "ជ្រើសរើសបរិស្ថានគោលដៅ ហើយទុកឱ្យ A8S build, push និង deploy ក្នុងលំហូរដ៏រហ័សតែមួយ។",
+        "description": "ជ្រើសរើស environment គោលដៅ ហើយទុកឱ្យ A8S build, push និង deploy ក្នុងលំហូរដ៏រហ័សតែមួយ។",
         "points": [
           "Build -> Push -> Deploy",
           "ជ្រើសរើស dev / staging / prod",
@@ -185,7 +185,7 @@
   },
   "flow": {
     "eyebrow": "លំហូរ GitOps",
-    "title": "Git នៅតែជាប្រភពនៃការពិត ចាប់ពីការ Push រហូតដល់ Production",
+    "title": "Git នៅតែជា source of truth ចាប់ពីការ Push រហូតដល់ Production",
     "description": "Helm, ArgoCD, environment និងការពិនិត្យសុខភាពប្រព័ន្ធត្រូវបានរៀបចំឱ្យស្របគ្នា ដើម្បីឱ្យរាល់ការ release អាចព្យាករណ៍បាន។",
     "stages": {
       "push": {
@@ -229,7 +229,7 @@
       },
       "prod": {
         "title": "Prod",
-        "description": "Runtime ដែលមានស្ថិរភាព, ផ្លូវ HTTPS, ការពិនិត្យសុខភាព, HPA និងការ release ដែលត្រៀមលក្ខណៈសម្រាប់ rollback។"
+        "description": "Runtime ដែលមានស្ថិរភាព, HTTPS, ការពិនិត្យសុខភាព, HPA និងការ release ដែលត្រៀមលក្ខណៈសម្រាប់ rollback។"
       }
     }
   },

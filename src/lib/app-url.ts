@@ -36,6 +36,10 @@ function getAllowedHosts() {
   ]);
 }
 
+function isLocalDevelopmentHost(host: string) {
+  return host === "localhost:3000" || host === "127.0.0.1:3000";
+}
+
 export function resolveAppBaseUrl(request?: Request) {
   const fallbackUrl = getConfiguredAppBaseUrl();
 
@@ -51,6 +55,15 @@ export function resolveAppBaseUrl(request?: Request) {
 
   if (!host || !allowedHosts.has(host)) {
     return fallbackUrl;
+  }
+
+  if (isLocalDevelopmentHost(host)) {
+    try {
+      const requestUrl = new URL(request.url);
+      return new URL(`${requestUrl.protocol}//${host}`);
+    } catch {
+      return new URL(`http://${host}`);
+    }
   }
 
   const protocol = normalizeProtocol(
