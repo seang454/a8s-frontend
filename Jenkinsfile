@@ -1,5 +1,5 @@
 pipeline {
-    agent any
+    agent { label 'Built-In Node' }
 
     environment {
         DOCKER_IMAGE = "a8s-frontend:latest"
