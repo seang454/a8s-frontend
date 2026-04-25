@@ -84,10 +84,19 @@ pipeline {
                     
                     yq -i ".service.port=3000" values.yaml
 
-                    yq -i ".livenessProbe.httpGet.path=\\"/\\"" values.yaml
+                    yq -i ".livenessProbe.httpGet.path=\"/\"" values.yaml
                     yq -i ".livenessProbe.httpGet.port=3000" values.yaml
-                    yq -i ".readinessProbe.httpGet.path=\\"/\\"" values.yaml
+                    yq -i ".livenessProbe.initialDelaySeconds=30" values.yaml
+                    yq -i ".livenessProbe.periodSeconds=10" values.yaml
+                    yq -i ".livenessProbe.timeoutSeconds=5" values.yaml
+                    yq -i ".livenessProbe.failureThreshold=5" values.yaml
+
+                    yq -i ".readinessProbe.httpGet.path=\"/\"" values.yaml
                     yq -i ".readinessProbe.httpGet.port=3000" values.yaml
+                    yq -i ".readinessProbe.initialDelaySeconds=15" values.yaml
+                    yq -i ".readinessProbe.periodSeconds=10" values.yaml
+                    yq -i ".readinessProbe.timeoutSeconds=5" values.yaml
+                    yq -i ".readinessProbe.failureThreshold=5" values.yaml
 
                     yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
                     yq -i '.ingress.enabled=true' values.yaml
