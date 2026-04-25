@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -72,6 +72,24 @@ function buildMonolithMeta(
   return segments.length > 0 ? segments.join(" · ") : "Monolith app";
 }
 
+function buildMicroserviceMeta(
+  project: Pick<LiveProjectListItemRecord, "branch" | "framework">,
+) {
+  const segments = [];
+
+  if (project.branch) {
+    segments.push(`Branch ${project.branch}`);
+  }
+
+  if (project.framework) {
+    segments.push(project.framework);
+  }
+
+  segments.push("Microservices workspace");
+
+  return segments.join(" · ");
+}
+
 function EmptyProjectsState() {
   return (
     <div
@@ -99,7 +117,7 @@ function EmptyProjectsState() {
           No projects yet
         </h3>
         <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-          Your live database deployments and monolith apps will appear here as soon as the first release is created.
+          Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
         </p>
       </div>
     </div>
@@ -143,6 +161,7 @@ export function LiveProjectsDashboardContent() {
         count: result.data.length,
         databaseProjects: result.data.filter((project) => project.kind === "database").length,
         monolithProjects: result.data.filter((project) => project.kind === "monolith").length,
+        microserviceProjects: result.data.filter((project) => project.kind === "microservices").length,
         items: result.data,
       });
 
@@ -178,6 +197,23 @@ export function LiveProjectsDashboardContent() {
         };
       }
 
+      if (project.kind === "microservices") {
+        return {
+          ...project,
+          href: `/project/${project.id}`,
+          title: project.name,
+          subtitle:
+            project.repoFullName ||
+            project.repoUrl ||
+            "Workspace repositories",
+          meta: buildMicroserviceMeta(project),
+          timestamp: `Updated ${formatDeploymentTimestamp(project.updatedAt)} · ${formatDeploymentAge(project.updatedAt)}`,
+          sortTimestamp: project.updatedAt,
+          statusPalette: getLiveMonolithProjectStatusPalette(project.status),
+          engineLogoSrc: null,
+        };
+      }
+
       return {
         ...project,
         href: `/project/${project.id}`,
@@ -207,6 +243,11 @@ export function LiveProjectsDashboardContent() {
 
   const totalMonolithApps = useMemo(
     () => projects.filter((project) => project.kind === "monolith").length,
+    [projects],
+  );
+
+  const totalMicroserviceProjects = useMemo(
+    () => projects.filter((project) => project.kind === "microservices").length,
     [projects],
   );
 
@@ -264,7 +305,7 @@ export function LiveProjectsDashboardContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Real database deployments and monolith apps in your workspace show up here as soon as the first release is created.
+            Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created.
           </p>
         </div>
 
@@ -272,6 +313,7 @@ export function LiveProjectsDashboardContent() {
           <DashboardMetricChip label="projects" value={String(projectCards.length)} />
           <DashboardMetricChip label="db deployments" value={String(totalDatabaseDeployments)} />
           <DashboardMetricChip label="monolith apps" value={String(totalMonolithApps)} />
+          <DashboardMetricChip label="microservices" value={String(totalMicroserviceProjects)} />
           <Link
             className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
@@ -337,7 +379,7 @@ export function LiveProjectsDashboardContent() {
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Combined from your live database deployments and monolith releases.
+                Combined from your live database deployments and application workspaces.
               </span>
             </div>
 
@@ -404,6 +446,8 @@ export function LiveProjectsDashboardContent() {
                             ) : (
                               <Database size={16} color="var(--dashboard-muted)" />
                             )
+                          ) : project.kind === "microservices" ? (
+                            <Boxes size={16} color="var(--dashboard-muted)" />
                           ) : (
                             <FolderGit2 size={16} color="var(--dashboard-muted)" />
                           )}
