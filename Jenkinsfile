@@ -38,7 +38,9 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker buildx create --use --name jenkins-builder || true
+                    docker buildx inspect jenkins-builder || docker buildx create --name jenkins-builder
+                    docker buildx use jenkins-builder
+                    docker buildx inspect --bootstrap
 
                     docker buildx build \
                     --push \
@@ -114,16 +116,27 @@ pipeline {
 
         stage('Commit & Push Helm Changes') {
             steps {
-                sh '''
-                cd helm_repo
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'a8s-frontend-chart-credential',
+                        usernameVariable: 'GIT_USER',
+                        passwordVariable: 'GIT_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                    set -ex
 
-                git config user.email "chengdevith5@gmail.com"
-                git config user.name "chengdevith"
+                    cd helm_repo
 
-                git add .
-                git commit -m "update helm to use image $TAG" || echo "No changes to commit"
-                git push
-                '''
+                    git config user.email "chengdevith5@gmail.com"
+                    git config user.name "chengdevith"
+
+                    git add .
+                    git commit -m "update helm to use image $TAG" || echo "No changes to commit"
+
+                    git push https://$GIT_USER:$GIT_TOKEN@github.com/chengdevith/a8s-frontend-chart.git HEAD:main
+                    '''
+                }
             }
         }
     }
