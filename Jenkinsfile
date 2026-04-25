@@ -38,9 +38,7 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker buildx inspect jenkins-builder || docker buildx create --name jenkins-builder
-                    docker buildx use jenkins-builder
-                    docker buildx inspect --bootstrap
+                    docker buildx create --use --name jenkins-builder || true
 
                     docker buildx build \
                     --push \
@@ -86,14 +84,14 @@ pipeline {
                     
                     yq -i ".service.port=3000" values.yaml
 
-                    yq -i ".livenessProbe.httpGet.path=\"/\"" values.yaml
+                    yq -i '.livenessProbe.httpGet.path = "/"' values.yaml
                     yq -i ".livenessProbe.httpGet.port=3000" values.yaml
                     yq -i ".livenessProbe.initialDelaySeconds=30" values.yaml
                     yq -i ".livenessProbe.periodSeconds=10" values.yaml
                     yq -i ".livenessProbe.timeoutSeconds=5" values.yaml
                     yq -i ".livenessProbe.failureThreshold=5" values.yaml
 
-                    yq -i ".readinessProbe.httpGet.path=\"/\"" values.yaml
+                    yq -i '.readinessProbe.httpGet.path = "/"' values.yaml
                     yq -i ".readinessProbe.httpGet.port=3000" values.yaml
                     yq -i ".readinessProbe.initialDelaySeconds=15" values.yaml
                     yq -i ".readinessProbe.periodSeconds=10" values.yaml
@@ -116,27 +114,16 @@ pipeline {
 
         stage('Commit & Push Helm Changes') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'a8s-frontend-chart-credential',
-                        usernameVariable: 'GIT_USER',
-                        passwordVariable: 'GIT_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                    set -ex
+                sh '''
+                cd helm_repo
 
-                    cd helm_repo
+                git config user.email "chengdevith5@gmail.com"
+                git config user.name "chengdevith"
 
-                    git config user.email "chengdevith5@gmail.com"
-                    git config user.name "chengdevith"
-
-                    git add .
-                    git commit -m "update helm to use image $TAG" || echo "No changes to commit"
-
-                    git push https://$GIT_USER:$GIT_TOKEN@github.com/chengdevith/a8s-frontend-chart.git HEAD:main
-                    '''
-                }
+                git add .
+                git commit -m "update helm to use image $TAG" || echo "No changes to commit"
+                git push
+                '''
             }
         }
     }
