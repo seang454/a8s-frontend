@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Database,
+  Boxes,
   Eye,
   EyeOff,
   FolderGit2,
@@ -31,7 +32,7 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import {
-  fetchLiveMonolithProjectDetail,
+  fetchLiveApplicationProjectDetail,
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
 import {
@@ -50,6 +51,7 @@ import {
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
+  LiveApplicationProjectDetailRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithProjectReleaseRecord,
 } from "@/types/live-project";
@@ -58,7 +60,7 @@ type LiveProjectDetailPageContentProps = {
   projectId: string;
 };
 
-const monolithProjectIdPattern =
+const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function formatRepoProviderLabel(value: string | null | undefined) {
@@ -288,6 +290,35 @@ function ReleaseRow({
   );
 }
 
+function MicroserviceStatusChip({
+  ready,
+  label,
+}: {
+  ready: boolean;
+  label: string;
+}) {
+  return (
+    <span
+      className="inline-flex items-center justify-center"
+      style={{
+        minHeight: 28,
+        padding: "0 10px",
+        borderRadius: borderRadius.pill,
+        border: ready
+          ? "1px solid color-mix(in srgb, #45d0bd 26%, var(--dashboard-border) 74%)"
+          : "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+        background: ready
+          ? "color-mix(in srgb, #45d0bd 10%, transparent)"
+          : "var(--dashboard-accent-soft)",
+        color: ready ? "#45d0bd" : "var(--dashboard-accent)",
+        ...typography.caption,
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
 export function LiveProjectDetailPageContent({
   projectId,
 }: LiveProjectDetailPageContentProps) {
@@ -296,10 +327,10 @@ export function LiveProjectDetailPageContent({
   const deployments = useAppSelector(selectDatabaseDeployments);
   const databaseListLoading = useAppSelector(selectDatabaseDeploymentsLoading);
   const databaseListError = useAppSelector(selectDatabaseDeploymentsError);
-  const [monolithDetail, setMonolithDetail] =
-    useState<LiveMonolithProjectDetailRecord | null>(null);
-  const [monolithLoading, setMonolithLoading] = useState(false);
-  const [monolithError, setMonolithError] = useState<string | null>(null);
+  const [applicationDetail, setApplicationDetail] =
+    useState<LiveApplicationProjectDetailRecord | null>(null);
+  const [applicationLoading, setApplicationLoading] = useState(false);
+  const [applicationError, setApplicationError] = useState<string | null>(null);
   const [revealedPasswordDeploymentId, setRevealedPasswordDeploymentId] =
     useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
@@ -313,44 +344,44 @@ export function LiveProjectDetailPageContent({
     () => groupDeploymentsByProject(deployments).find((item) => item.id === projectId),
     [deployments, projectId],
   );
-  const isLikelyMonolithProjectId = monolithProjectIdPattern.test(projectId);
+  const isLikelyApplicationProjectId = applicationProjectIdPattern.test(projectId);
 
   useEffect(() => {
-    if (!isLikelyMonolithProjectId) {
+    if (!isLikelyApplicationProjectId) {
       return;
     }
 
     let cancelled = false;
 
-    async function loadMonolithDetail() {
-      setMonolithDetail(null);
-      setMonolithLoading(true);
-      setMonolithError(null);
+    async function loadApplicationDetail() {
+      setApplicationDetail(null);
+      setApplicationLoading(true);
+      setApplicationError(null);
 
-      const result = await fetchLiveMonolithProjectDetail(projectId);
+      const result = await fetchLiveApplicationProjectDetail(projectId);
 
       if (cancelled) {
         return;
       }
 
       if (!result.ok || !result.data) {
-        setMonolithDetail(null);
-        setMonolithError(result.message || "Could not load the monolith project.");
-        setMonolithLoading(false);
+        setApplicationDetail(null);
+        setApplicationError(result.message || "Could not load the project.");
+        setApplicationLoading(false);
         return;
       }
 
-      setMonolithDetail(result.data);
-      setMonolithError(null);
-      setMonolithLoading(false);
+      setApplicationDetail(result.data);
+      setApplicationError(null);
+      setApplicationLoading(false);
     }
 
-    void loadMonolithDetail();
+    void loadApplicationDetail();
 
     return () => {
       cancelled = true;
     };
-  }, [isLikelyMonolithProjectId, projectId]);
+  }, [isLikelyApplicationProjectId, projectId]);
 
   const projectDeploymentIds = useMemo(
     () =>
@@ -389,10 +420,22 @@ export function LiveProjectDetailPageContent({
     void dispatch(loadDatabaseDeploymentCredentials(latestDeploymentId));
   }, [dispatch, latestDeploymentId]);
 
-  const activeMonolithDetail = isLikelyMonolithProjectId ? monolithDetail : null;
-  const activeMonolithLoading = isLikelyMonolithProjectId ? monolithLoading : false;
-  const activeMonolithError = isLikelyMonolithProjectId ? monolithError : null;
-  const monolithProject = activeMonolithDetail?.project ?? null;
+  const activeApplicationDetail = isLikelyApplicationProjectId ? applicationDetail : null;
+  const activeApplicationLoading = isLikelyApplicationProjectId ? applicationLoading : false;
+  const activeApplicationError = isLikelyApplicationProjectId ? applicationError : null;
+  const monolithProject =
+    activeApplicationDetail?.kind === "monolith" ? activeApplicationDetail.project : null;
+  const activeMonolithDetail =
+    activeApplicationDetail?.kind === "monolith"
+      ? ({
+          project: activeApplicationDetail.project,
+          releases: activeApplicationDetail.releases,
+        } satisfies LiveMonolithProjectDetailRecord)
+      : null;
+  const microserviceProject =
+    activeApplicationDetail?.kind === "microservices"
+      ? activeApplicationDetail.project
+      : null;
   const latestRelease =
     activeMonolithDetail?.releases.find((release) => release.id === monolithProject?.currentReleaseId) ||
     activeMonolithDetail?.releases[0] ||
@@ -441,12 +484,12 @@ export function LiveProjectDetailPageContent({
   const revealPassword =
     latestDeploymentId != null &&
     revealedPasswordDeploymentId === latestDeploymentId;
-  const isLoadingProject = isLikelyMonolithProjectId
-    ? activeMonolithLoading
+  const isLoadingProject = isLikelyApplicationProjectId
+    ? activeApplicationLoading
     : databaseListLoading;
-  const activeError = actionError || (isLikelyMonolithProjectId ? activeMonolithError : databaseListError);
+  const activeError = actionError || (isLikelyApplicationProjectId ? activeApplicationError : databaseListError);
   const activeProjectName =
-    databaseProject?.projectName || monolithProject?.name || "Project";
+    databaseProject?.projectName || monolithProject?.name || microserviceProject?.name || "Project";
   const monolithDeployUrl = monolithProject?.deployUrl || latestRelease?.url || null;
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
@@ -478,6 +521,15 @@ export function LiveProjectDetailPageContent({
         />
       ) : null}
 
+      {!isLoadingProject && !activeError && microserviceProject ? (
+        <ProjectDetailHeader
+          projectId={microserviceProject.id}
+          projectName={microserviceProject.name}
+          showActionButton={false}
+          showBreadcrumbChevron={false}
+        />
+      ) : null}
+
       {isLoadingProject ? (
         <div className="inline-flex items-center gap-2" style={{ color: "var(--dashboard-muted)" }}>
           <LoaderCircle size={16} className="animate-spin" />
@@ -500,7 +552,7 @@ export function LiveProjectDetailPageContent({
         </div>
       ) : null}
 
-      {!isLoadingProject && !activeError && !databaseProject && !monolithProject ? (
+      {!isLoadingProject && !activeError && !databaseProject && !monolithProject && !microserviceProject ? (
         <div
           className="grid gap-3 rounded-xl border border-(--dashboard-border)"
           style={{
@@ -526,7 +578,7 @@ export function LiveProjectDetailPageContent({
               Project not found
             </h3>
             <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-              {activeProjectName} does not have a live database deployment or monolith release yet.
+              {activeProjectName} does not have a live database deployment or application detail yet.
             </p>
           </div>
         </div>
@@ -1166,6 +1218,323 @@ export function LiveProjectDetailPageContent({
                   }}
                 >
                   No releases yet. The next Jenkins run will appear here automatically.
+                </p>
+              )}
+            </article>
+          </div>
+        </>
+      ) : null}
+
+      {!isLoadingProject && !activeError && microserviceProject ? (
+        <>
+          <article
+            className="grid gap-0 overflow-hidden"
+            style={{
+              borderRadius: borderRadius.xl,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow: "0 18px 34px var(--dashboard-shadow)",
+            }}
+          >
+            <div
+              className="flex items-center justify-between gap-3 flex-wrap"
+              style={{
+                padding: "14px 18px",
+                borderBottom: "1px solid var(--dashboard-border)",
+              }}
+            >
+              <h2
+                className="type-body-strong m-0"
+                style={{
+                  color: "var(--dashboard-text)",
+                  fontSize: 16,
+                }}
+              >
+                Microservices Workspace
+              </h2>
+            </div>
+
+            <div
+              className="grid gap-4 p-4.5"
+              style={{
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                borderBottom: "1px solid var(--dashboard-border)",
+              }}
+            >
+              <div className="grid gap-3 content-start">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span
+                    className="inline-flex items-center justify-center"
+                    style={{
+                      width: 58,
+                      height: 58,
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                      color: "var(--dashboard-accent)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Boxes size={26} />
+                  </span>
+
+                  <div className="grid gap-1">
+                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
+                      Current workspace
+                    </span>
+                    <strong
+                      className="type-title"
+                      style={{
+                        color: "var(--dashboard-text)",
+                        fontSize: 22,
+                        lineHeight: 1.12,
+                        letterSpacing: "-0.03em",
+                      }}
+                    >
+                      {microserviceProject.name}
+                    </strong>
+                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
+                      {microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Namespace pending"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <MicroserviceStatusChip
+                    ready={Boolean(microserviceProject.readiness?.ready)}
+                    label={microserviceProject.readiness?.ready ? "Ready" : "Reconciling"}
+                  />
+                  <span
+                    className="inline-flex items-center justify-center"
+                    style={{
+                      minHeight: 28,
+                      padding: "0 10px",
+                      borderRadius: borderRadius.pill,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      ...typography.caption,
+                    }}
+                  >
+                    {microserviceProject.services.length} services
+                  </span>
+                  {microserviceProject.branch ? (
+                    <span
+                      className="inline-flex items-center justify-center"
+                      style={{
+                        minHeight: 28,
+                        padding: "0 10px",
+                        borderRadius: borderRadius.pill,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        ...typography.caption,
+                      }}
+                    >
+                      {microserviceProject.branch}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div
+                className="grid gap-3.5"
+                style={{
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                }}
+              >
+                <DetailMetric
+                  label="Namespace"
+                  value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"}
+                  icon={<Server size={14} />}
+                />
+                <DetailMetric
+                  label="Ready Services"
+                  value={`${microserviceProject.readiness?.readyServices || 0}/${microserviceProject.readiness?.expectedServices || microserviceProject.services.length}`}
+                  icon={<Rocket size={14} />}
+                />
+                <DetailMetric
+                  label="Auto Deploy"
+                  value={microserviceProject.autoDeployEnabled ? "Enabled" : "Manual only"}
+                  icon={<ShieldCheck size={14} />}
+                />
+                <DetailMetric
+                  label="Updated"
+                  value={`${formatDeploymentTimestamp(microserviceProject.updatedAt)} · ${formatDeploymentAge(microserviceProject.updatedAt)}`}
+                  icon={<FolderKanban size={14} />}
+                />
+              </div>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 flex-wrap"
+              style={{
+                padding: "14px 18px",
+              }}
+            >
+              <p className="type-body m-0" style={{ color: "var(--dashboard-muted)" }}>
+                {microserviceProject.readiness?.message || "The workspace is waiting for cluster readiness data."}
+              </p>
+            </div>
+          </article>
+
+          <div
+            className="grid gap-3.5"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+              alignItems: "stretch",
+            }}
+          >
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                height: "100%",
+                alignContent: "start",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3
+                  className="type-body-strong m-0"
+                  style={{
+                    color: "var(--dashboard-text)",
+                    fontSize: 16,
+                  }}
+                >
+                  Workspace Profile
+                </h3>
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                }}
+              >
+                <ConnectionMetric
+                  label="Deploy URL"
+                  value={microserviceProject.deployUrl || "Pending"}
+                  icon={<Globe size={14} />}
+                  fullWidth
+                  monospace
+                />
+                <ConnectionMetric
+                  label="Architecture"
+                  value="Microservices"
+                  icon={<Boxes size={14} />}
+                />
+                <ConnectionMetric
+                  label="Branch"
+                  value={microserviceProject.branch || "Pending"}
+                  icon={<GitBranch size={14} />}
+                />
+                <ConnectionMetric
+                  label="Repo Provider"
+                  value={formatRepoProviderLabel(microserviceProject.repoProvider)}
+                  icon={<FolderGit2 size={14} />}
+                />
+                <ConnectionMetric
+                  label="Kubernetes"
+                  value={microserviceProject.readiness?.kubernetesReachable ? "Connected" : "Unavailable"}
+                  icon={<ShieldCheck size={14} />}
+                />
+              </div>
+            </article>
+
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                height: "100%",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+                alignContent: "start",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3
+                  className="type-body-strong m-0"
+                  style={{
+                    color: "var(--dashboard-text)",
+                    fontSize: 16,
+                  }}
+                >
+                  Services
+                </h3>
+              </div>
+
+              {microserviceProject.services.length ? (
+                <div className="grid gap-2.5">
+                  {microserviceProject.services.map((service) => {
+                    const readiness =
+                      microserviceProject.readiness?.services.find((item) => item.name === service.name) || null;
+
+                    return (
+                      <div
+                        key={service.id}
+                        className="grid gap-2 rounded-4"
+                        style={{
+                          padding: "13px 14px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+                        }}
+                      >
+                        <div className="flex items-start justify-between gap-3 flex-wrap">
+                          <div className="grid gap-1">
+                            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                              {service.name}
+                            </strong>
+                            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+                              {service.repoFullName || service.repoUrl || "Repository pending"}
+                            </span>
+                          </div>
+                          <MicroserviceStatusChip
+                            ready={Boolean(readiness?.ready)}
+                            label={readiness?.ready ? "Ready" : "Waiting"}
+                          />
+                        </div>
+
+                        <div
+                          className="flex items-center justify-between gap-3 flex-wrap"
+                          style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+                        >
+                          <span>
+                            {service.serviceType || "internal"}
+                            {service.appPort ? ` · Port ${service.appPort}` : ""}
+                            {service.framework ? ` · ${service.framework}` : ""}
+                          </span>
+                          <span>
+                            {service.dependsOn.length > 0
+                              ? `Depends on ${service.dependsOn.join(", ")}`
+                              : "No dependencies"}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p
+                  style={{
+                    ...typography.bodySm,
+                    margin: 0,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  No services were recorded for this workspace yet.
                 </p>
               )}
             </article>

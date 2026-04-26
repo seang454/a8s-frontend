@@ -1,553 +1,553 @@
-name: Frontend Deploy to VM
-
-on:
-  push:
-    branches:
-      - '**'
-
-env:
-  APP_TITLE: Frontend
-  DOMAIN: autonomous-istad.com
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: 🏗️ Build & Push Image
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: GitHub Secrets
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Validate build secrets
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
-          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and push image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  test:
-    name: 🧪 Lint & Unit Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: [build]
-    if: always()
-    environment: GitHub Secrets
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run lint
-        run: npm run lint
-
-      - name: Run unit tests
-        run: npm run test
-
-  deploy:
-    name: 🚀 Deploy to VM
-    if: github.ref == 'refs/heads/main' && needs.test.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: [build, test]
-    environment:
-      name: GitHub Secrets
-      url: https://${{ env.DOMAIN }}
-    outputs:
-      has_env_warning: ${{ steps.validate_deploy_secrets.outputs.has_env_warning }}
-      env_warning_message: ${{ steps.validate_deploy_secrets.outputs.env_warning_message }}
-
-    steps:
-      - name: Validate deploy secrets
-        id: validate_deploy_secrets
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
-        run: |
-          set -euo pipefail
-          test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
-          test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
-          test -n "$VM_HOST" || { echo "Missing VM_HOST secret"; exit 1; }
-          test -n "$VM_USER" || { echo "Missing VM_USER secret"; exit 1; }
-          test -n "$VM_SSH_KEY" || { echo "Missing VM_SSH_KEY secret"; exit 1; }
-          test -n "$ENV_PRODUCTION" || { echo "Missing ENV_PRODUCTION secret"; exit 1; }
-
-          missing_env_notes=""
-
-          if ! printf '%s\n' "$ENV_PRODUCTION" | grep -Eq '^BACKEND_API_BASE_URL=.+'; then
-            missing_env_notes="Missing BACKEND_API_BASE_URL in ENV_PRODUCTION"
-          fi
-
-          if printf '%s\n' "$ENV_PRODUCTION" | grep -q 'REPLACE_WITH_PROD_BACKEND_ORIGIN'; then
-            if [ -n "$missing_env_notes" ]; then
-              missing_env_notes="${missing_env_notes}; ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
-            else
-              missing_env_notes="ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
-            fi
-          fi
-
-          if [ -n "$missing_env_notes" ]; then
-            echo "::warning::$missing_env_notes"
-            echo "has_env_warning=true" >> "$GITHUB_OUTPUT"
-            echo "env_warning_message=$missing_env_notes" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_env_warning=false" >> "$GITHUB_OUTPUT"
-            echo "env_warning_message=" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy to VM via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        env:
-          IMAGE_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
-          DOMAIN_NAME: ${{ env.DOMAIN }}
-          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
-        with:
-          host: ${{ secrets.VM_HOST }}
-          username: ${{ secrets.VM_USER }}
-          key: ${{ secrets.VM_SSH_KEY }}
-          timeout: 300s
-          command_timeout: 10m
-          script_stop: true
-          envs: IMAGE_TAG,DOMAIN_NAME,ENV_PRODUCTION
-          script: |
-            set -euo pipefail
-
-            write_http_bootstrap_config() {
-              printf '%s\n' \
-              "server {" \
-              "    listen 80;" \
-              "    server_name ${DOMAIN_NAME};" \
-              "" \
-              "    location /.well-known/acme-challenge/ {" \
-              "        root /var/www/certbot;" \
-              "    }" \
-              "" \
-              "    location / {" \
-              "        proxy_pass http://127.0.0.1:3000;" \
-              "        proxy_http_version 1.1;" \
-              "        proxy_set_header Upgrade \$http_upgrade;" \
-              "        proxy_set_header Connection \"upgrade\";" \
-              "        proxy_set_header Host \$host;" \
-              "        proxy_set_header X-Forwarded-Host \$host;" \
-              "        proxy_set_header X-Forwarded-Port \$server_port;" \
-              "        proxy_set_header X-Real-IP \$remote_addr;" \
-              "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
-              "        proxy_set_header X-Forwarded-Proto \$scheme;" \
-              "        proxy_cache_bypass \$http_upgrade;" \
-              "    }" \
-              "" \
-              "    location /health {" \
-              "        proxy_pass http://127.0.0.1:3000/health;" \
-              "        access_log off;" \
-              "    }" \
-              "}" | sudo tee "${nginx_conf_path}" > /dev/null
-            }
-
-            write_https_config() {
-              printf '%s\n' \
-              "server {" \
-              "    listen 80;" \
-              "    server_name ${DOMAIN_NAME};" \
-              "    return 301 https://\$host\$request_uri;" \
-              "}" \
-              "" \
-              "server {" \
-              "    listen 443 ssl;" \
-              "    server_name ${DOMAIN_NAME};" \
-              "" \
-              "    ssl_certificate /etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem;" \
-              "    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem;" \
-              "    ssl_protocols TLSv1.2 TLSv1.3;" \
-              "    ssl_session_timeout 1d;" \
-              "    ssl_session_cache shared:SSL:10m;" \
-              "    ssl_session_tickets off;" \
-              "    ssl_prefer_server_ciphers off;" \
-              "" \
-              "    location /.well-known/acme-challenge/ {" \
-              "        root /var/www/certbot;" \
-              "    }" \
-              "" \
-              "    location / {" \
-              "        proxy_pass http://127.0.0.1:3000;" \
-              "        proxy_http_version 1.1;" \
-              "        proxy_set_header Upgrade \$http_upgrade;" \
-              "        proxy_set_header Connection \"upgrade\";" \
-              "        proxy_set_header Host \$host;" \
-              "        proxy_set_header X-Forwarded-Host \$host;" \
-              "        proxy_set_header X-Forwarded-Port \$server_port;" \
-              "        proxy_set_header X-Real-IP \$remote_addr;" \
-              "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
-              "        proxy_set_header X-Forwarded-Proto https;" \
-              "        proxy_cache_bypass \$http_upgrade;" \
-              "    }" \
-              "" \
-              "    location /health {" \
-              "        proxy_pass http://127.0.0.1:3000/health;" \
-              "        access_log off;" \
-              "    }" \
-              "}" | sudo tee "${nginx_conf_path}" > /dev/null
-            }
-
-            verify_domain_certificate() {
-              curl -fsS --retry 6 --retry-delay 2 --max-time 15 \
-                --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
-                "https://${DOMAIN_NAME}/health" >/dev/null
-            }
-
-            print_http_proxy_debug() {
-              echo "=== HTTP proxy verification failed ===" >&2
-              echo "--- docker ps ---" >&2
-              docker ps --filter "name=autonomous-frontend" >&2 || true
-              echo "--- docker logs ---" >&2
-              docker logs autonomous-frontend --tail 200 >&2 || true
-              echo "--- curl http://127.0.0.1:3000/health ---" >&2
-              curl -i -sS --max-time 10 "http://127.0.0.1:3000/health" >&2 || true
-              echo "--- curl http://${DOMAIN_NAME}/health ---" >&2
-              curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
-            }
-
-            verify_acme_webroot() {
-              local probe_path="/.well-known/acme-challenge/codex-acme-probe"
-              local probe_url="http://${DOMAIN_NAME}${probe_path}"
-              printf 'ok' | sudo tee /var/www/certbot/.well-known/acme-challenge/codex-acme-probe > /dev/null
-
-              if ! curl -fsS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" | grep -Fxq "ok"; then
-                echo "=== ACME webroot local verification failed; continuing to certbot ===" >&2
-                echo "--- local ACME probe via loopback ---" >&2
-                curl -i -sS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" >&2 || true
-                echo "--- public ACME probe ---" >&2
-                curl -i -sS --max-time 15 "${probe_url}" >&2 || true
-              fi
-
-              sudo rm -f /var/www/certbot/.well-known/acme-challenge/codex-acme-probe
-            }
-
-            request_certificate() {
-              echo "=== Requesting certificate for ${DOMAIN_NAME} ==="
-              set +e
-              sudo certbot certonly \
-                --webroot \
-                -w /var/www/certbot \
-                --cert-name "${DOMAIN_NAME}" \
-                -d "${DOMAIN_NAME}" \
-                --non-interactive \
-                --agree-tos \
-                -m admin@cambostack.app \
-                --force-renewal
-              local certbot_status=$?
-              set -e
-
-              if [ "${certbot_status}" -ne 0 ]; then
-                echo "=== Certbot failed for ${DOMAIN_NAME} ===" >&2
-                echo "--- certbot certificates ---" >&2
-                sudo certbot certificates >&2 || true
-                echo "--- letsencrypt log tail ---" >&2
-                sudo tail -n 200 /var/log/letsencrypt/letsencrypt.log >&2 || true
-                echo "--- public HTTP health from VM ---" >&2
-                curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
-                exit "${certbot_status}"
-              fi
-            }
-
-            cleanup_conflicting_nginx_configs() {
-              local candidate
-              local candidate_list
-              candidate_list="/tmp/nginx-conflicts-${DOMAIN_NAME}.txt"
-
-              {
-                sudo grep -rl "proxy_pass http://127.0.0.1:3000;" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
-                sudo grep -rl "server_name ${DOMAIN_NAME};" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
-              } | sort -u > "${candidate_list}"
-
-              while IFS= read -r candidate; do
-                [ -n "${candidate}" ] || continue
-
-                if [ "${candidate}" = "${nginx_conf_path}" ]; then
-                  continue
-                fi
-
-                echo "Removing conflicting nginx config: ${candidate}"
-                sudo rm -f "${candidate}"
-              done < "${candidate_list}"
-
-              rm -f "${candidate_list}"
-            }
-
-            echo "=== Installing dependencies ==="
-            if ! command -v nginx >/dev/null 2>&1; then
-              sudo apt-get update
-              sudo apt-get install -y nginx certbot python3-certbot-nginx
-            fi
-
-            echo "=== Docker login ==="
-            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-
-            echo "=== Pulling image ==="
-            docker pull "${IMAGE_TAG}"
-            printf '%s\n' "${ENV_PRODUCTION}" > /tmp/autonomous-frontend.env
-
-            echo "=== Preparing auth volume ==="
-            docker volume create autonomous-frontend-auth >/dev/null
-            docker run --rm \
-              -v autonomous-frontend-auth:/app/.local \
-              alpine sh -lc 'mkdir -p /app/.local && chmod -R 0777 /app/.local'
-
-            echo "=== Deploying container ==="
-            docker stop autonomous-frontend 2>/dev/null || true
-            docker rm autonomous-frontend 2>/dev/null || true
-
-            docker run -d \
-              --name autonomous-frontend \
-              --restart unless-stopped \
-              -p 127.0.0.1:3000:3000 \
-              -v autonomous-frontend-auth:/app/.local \
-              --env-file /tmp/autonomous-frontend.env \
-              "${IMAGE_TAG}"
-
-            echo "=== Container status ==="
-            docker ps --filter "name=autonomous-frontend"
-            sleep 5
-            docker logs autonomous-frontend --tail 100 || true
-            nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
-            cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
-            cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
-            echo "=== Preparing ACME webroot ==="
-            sudo mkdir -p /var/www/certbot/.well-known/acme-challenge
-            sudo chown -R "$(whoami)":"$(whoami)" /var/www/certbot
-
-            echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
-            sudo rm -f /etc/nginx/sites-enabled/default
-            cleanup_conflicting_nginx_configs
-
-            echo "=== Writing HTTP bootstrap nginx config ==="
-            write_http_bootstrap_config
-
-            echo "=== Testing nginx ==="
-            sudo nginx -t
-
-            echo "=== Reloading nginx ==="
-            sudo systemctl reload nginx
-
-            echo "=== Verifying HTTP proxy ==="
-            if ! curl -fsS --max-time 15 "http://${DOMAIN_NAME}/health" >/dev/null; then
-              print_http_proxy_debug
-              exit 1
-            fi
-
-            echo "=== Verifying ACME webroot ==="
-            verify_acme_webroot
-
-            echo "=== SSL certificate ==="
-            request_certificate
-
-            echo "=== Verifying certificate file ==="
-            sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
-            sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
-
-            echo "=== Writing HTTPS nginx config ==="
-            write_https_config
-
-            echo "=== Testing HTTPS through nginx ==="
-            sudo nginx -t
-            sudo systemctl reload nginx
-            echo "=== Loaded nginx config for target domain ==="
-            sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
-            echo "=== Served HTTPS certificate ==="
-            echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
-              | openssl x509 -noout -subject -issuer -ext subjectAltName || true
-            if ! verify_domain_certificate; then
-              echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap." >&2
-              exit 1
-            fi
-
-            echo "=== Cleanup old images ==="
-            docker image prune -af --filter "until=72h"
-
-  notify:
-    name: 📣 Telegram Notification
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs: [build, test, deploy]
-    if: always()
-    environment: GitHub Secrets
-
-    steps:
-      - name: Check Telegram configuration
-        id: telegram_config
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          if [ -n "${TELEGRAM_BOT_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Warn when Telegram secrets are missing
-        if: steps.telegram_config.outputs.enabled != 'true'
-        run: |
-          echo "::warning::Telegram notifications are disabled for this repo because TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing."
-          {
-            echo "## Telegram notifications skipped"
-            echo
-            echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository/environment."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # ── MAIN BRANCH ALERTS ──────────────────────────────────────────
-      - name: Notify build failure (main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.build.result == 'failure'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ❌ *Build failed!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      - name: Notify test failure (main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.test.result == 'failure'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ❌ *Tests failed!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      - name: Notify deploy success (main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ✅ *Deploy succeeded!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
-            🌐 *URL:* https://${{ env.DOMAIN }}
-
-      - name: Notify deploy failure (main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.deploy.result == 'failure'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ❌ *Deploy failed!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
-            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-      # ── OTHER BRANCH ALERTS ─────────────────────────────────────────
-      - name: Notify test success (non-main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref != 'refs/heads/main' && needs.test.result == 'success'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ✅ *Tests passed!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            🚫 *Deploy:* skipped (only `main` deploys)
-
-      - name: Notify test failure (non-main)
-        if: steps.telegram_config.outputs.enabled == 'true' && github.ref != 'refs/heads/main' && needs.test.result == 'failure'
-        uses: cbrgm/telegram-github-action@v1
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-          parse-mode: markdown
-          message: |
-            ❌ *Tests failed!*
-
-            🧩 *Service:* `${{ env.APP_TITLE }}`
-            📦 *Repo:* `${{ github.repository }}`
-            🌿 *Branch:* `${{ github.ref_name }}`
-            🔖 *Commit:* `${{ github.sha }}`
-            💬 *Message:* ${{ github.event.head_commit.message }}
-            👤 *By:* ${{ github.actor }}
-            🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+# name: Frontend Deploy to VM
+
+# on:
+#   push:
+#     branches:
+#       - '**'
+
+# env:
+#   APP_TITLE: Frontend
+#   DOMAIN: autonomous-istad.com
+#   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+# permissions:
+#   contents: read
+
+# jobs:
+#   build:
+#     name: 🏗️ Build & Push Image
+#     if: github.ref == 'refs/heads/main'
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 30
+#     environment: GitHub Secrets
+
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v6
+
+#       - name: Validate build secrets
+#         env:
+#           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+#           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+#         run: |
+#           test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
+#           test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
+
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v4
+
+#       - name: Login to Docker Hub
+#         uses: docker/login-action@v4
+#         with:
+#           username: ${{ secrets.DOCKERHUB_USERNAME }}
+#           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+#       - name: Build and push image
+#         uses: docker/build-push-action@v7
+#         with:
+#           context: .
+#           push: true
+#           tags: |
+#             ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
+#             ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:latest
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
+
+#   test:
+#     name: 🧪 Lint & Unit Tests
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 20
+#     needs: [build]
+#     if: always()
+#     environment: GitHub Secrets
+
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v6
+
+#       - name: Set up Node.js
+#         uses: actions/setup-node@v6
+#         with:
+#           node-version: 20
+#           cache: npm
+
+#       - name: Install dependencies
+#         run: npm ci
+
+#       - name: Run lint
+#         run: npm run lint
+
+#       - name: Run unit tests
+#         run: npm run test
+
+#   deploy:
+#     name: 🚀 Deploy to VM
+#     if: github.ref == 'refs/heads/main' && needs.test.result == 'success'
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 15
+#     needs: [build, test]
+#     environment:
+#       name: GitHub Secrets
+#       url: https://${{ env.DOMAIN }}
+#     outputs:
+#       has_env_warning: ${{ steps.validate_deploy_secrets.outputs.has_env_warning }}
+#       env_warning_message: ${{ steps.validate_deploy_secrets.outputs.env_warning_message }}
+
+#     steps:
+#       - name: Validate deploy secrets
+#         id: validate_deploy_secrets
+#         env:
+#           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+#           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+#           VM_HOST: ${{ secrets.VM_HOST }}
+#           VM_USER: ${{ secrets.VM_USER }}
+#           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+#           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+#         run: |
+#           set -euo pipefail
+#           test -n "$DOCKERHUB_USERNAME" || { echo "Missing DOCKERHUB_USERNAME secret"; exit 1; }
+#           test -n "$DOCKERHUB_TOKEN" || { echo "Missing DOCKERHUB_TOKEN secret"; exit 1; }
+#           test -n "$VM_HOST" || { echo "Missing VM_HOST secret"; exit 1; }
+#           test -n "$VM_USER" || { echo "Missing VM_USER secret"; exit 1; }
+#           test -n "$VM_SSH_KEY" || { echo "Missing VM_SSH_KEY secret"; exit 1; }
+#           test -n "$ENV_PRODUCTION" || { echo "Missing ENV_PRODUCTION secret"; exit 1; }
+
+#           missing_env_notes=""
+
+#           if ! printf '%s\n' "$ENV_PRODUCTION" | grep -Eq '^BACKEND_API_BASE_URL=.+'; then
+#             missing_env_notes="Missing BACKEND_API_BASE_URL in ENV_PRODUCTION"
+#           fi
+
+#           if printf '%s\n' "$ENV_PRODUCTION" | grep -q 'REPLACE_WITH_PROD_BACKEND_ORIGIN'; then
+#             if [ -n "$missing_env_notes" ]; then
+#               missing_env_notes="${missing_env_notes}; ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
+#             else
+#               missing_env_notes="ENV_PRODUCTION still contains REPLACE_WITH_PROD_BACKEND_ORIGIN"
+#             fi
+#           fi
+
+#           if [ -n "$missing_env_notes" ]; then
+#             echo "::warning::$missing_env_notes"
+#             echo "has_env_warning=true" >> "$GITHUB_OUTPUT"
+#             echo "env_warning_message=$missing_env_notes" >> "$GITHUB_OUTPUT"
+#           else
+#             echo "has_env_warning=false" >> "$GITHUB_OUTPUT"
+#             echo "env_warning_message=" >> "$GITHUB_OUTPUT"
+#           fi
+
+#       - name: Deploy to VM via SSH
+#         uses: appleboy/ssh-action@v1.0.3
+#         env:
+#           IMAGE_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/autonomous-frontend:${{ github.sha }}
+#           DOMAIN_NAME: ${{ env.DOMAIN }}
+#           ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
+#         with:
+#           host: ${{ secrets.VM_HOST }}
+#           username: ${{ secrets.VM_USER }}
+#           key: ${{ secrets.VM_SSH_KEY }}
+#           timeout: 300s
+#           command_timeout: 10m
+#           script_stop: true
+#           envs: IMAGE_TAG,DOMAIN_NAME,ENV_PRODUCTION
+#           script: |
+#             set -euo pipefail
+
+#             write_http_bootstrap_config() {
+#               printf '%s\n' \
+#               "server {" \
+#               "    listen 80;" \
+#               "    server_name ${DOMAIN_NAME};" \
+#               "" \
+#               "    location /.well-known/acme-challenge/ {" \
+#               "        root /var/www/certbot;" \
+#               "    }" \
+#               "" \
+#               "    location / {" \
+#               "        proxy_pass http://127.0.0.1:3000;" \
+#               "        proxy_http_version 1.1;" \
+#               "        proxy_set_header Upgrade \$http_upgrade;" \
+#               "        proxy_set_header Connection \"upgrade\";" \
+#               "        proxy_set_header Host \$host;" \
+#               "        proxy_set_header X-Forwarded-Host \$host;" \
+#               "        proxy_set_header X-Forwarded-Port \$server_port;" \
+#               "        proxy_set_header X-Real-IP \$remote_addr;" \
+#               "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+#               "        proxy_set_header X-Forwarded-Proto \$scheme;" \
+#               "        proxy_cache_bypass \$http_upgrade;" \
+#               "    }" \
+#               "" \
+#               "    location /health {" \
+#               "        proxy_pass http://127.0.0.1:3000/health;" \
+#               "        access_log off;" \
+#               "    }" \
+#               "}" | sudo tee "${nginx_conf_path}" > /dev/null
+#             }
+
+#             write_https_config() {
+#               printf '%s\n' \
+#               "server {" \
+#               "    listen 80;" \
+#               "    server_name ${DOMAIN_NAME};" \
+#               "    return 301 https://\$host\$request_uri;" \
+#               "}" \
+#               "" \
+#               "server {" \
+#               "    listen 443 ssl;" \
+#               "    server_name ${DOMAIN_NAME};" \
+#               "" \
+#               "    ssl_certificate /etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem;" \
+#               "    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem;" \
+#               "    ssl_protocols TLSv1.2 TLSv1.3;" \
+#               "    ssl_session_timeout 1d;" \
+#               "    ssl_session_cache shared:SSL:10m;" \
+#               "    ssl_session_tickets off;" \
+#               "    ssl_prefer_server_ciphers off;" \
+#               "" \
+#               "    location /.well-known/acme-challenge/ {" \
+#               "        root /var/www/certbot;" \
+#               "    }" \
+#               "" \
+#               "    location / {" \
+#               "        proxy_pass http://127.0.0.1:3000;" \
+#               "        proxy_http_version 1.1;" \
+#               "        proxy_set_header Upgrade \$http_upgrade;" \
+#               "        proxy_set_header Connection \"upgrade\";" \
+#               "        proxy_set_header Host \$host;" \
+#               "        proxy_set_header X-Forwarded-Host \$host;" \
+#               "        proxy_set_header X-Forwarded-Port \$server_port;" \
+#               "        proxy_set_header X-Real-IP \$remote_addr;" \
+#               "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+#               "        proxy_set_header X-Forwarded-Proto https;" \
+#               "        proxy_cache_bypass \$http_upgrade;" \
+#               "    }" \
+#               "" \
+#               "    location /health {" \
+#               "        proxy_pass http://127.0.0.1:3000/health;" \
+#               "        access_log off;" \
+#               "    }" \
+#               "}" | sudo tee "${nginx_conf_path}" > /dev/null
+#             }
+
+#             verify_domain_certificate() {
+#               curl -fsS --retry 6 --retry-delay 2 --max-time 15 \
+#                 --resolve "${DOMAIN_NAME}:443:127.0.0.1" \
+#                 "https://${DOMAIN_NAME}/health" >/dev/null
+#             }
+
+#             print_http_proxy_debug() {
+#               echo "=== HTTP proxy verification failed ===" >&2
+#               echo "--- docker ps ---" >&2
+#               docker ps --filter "name=autonomous-frontend" >&2 || true
+#               echo "--- docker logs ---" >&2
+#               docker logs autonomous-frontend --tail 200 >&2 || true
+#               echo "--- curl http://127.0.0.1:3000/health ---" >&2
+#               curl -i -sS --max-time 10 "http://127.0.0.1:3000/health" >&2 || true
+#               echo "--- curl http://${DOMAIN_NAME}/health ---" >&2
+#               curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
+#             }
+
+#             verify_acme_webroot() {
+#               local probe_path="/.well-known/acme-challenge/codex-acme-probe"
+#               local probe_url="http://${DOMAIN_NAME}${probe_path}"
+#               printf 'ok' | sudo tee /var/www/certbot/.well-known/acme-challenge/codex-acme-probe > /dev/null
+
+#               if ! curl -fsS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" | grep -Fxq "ok"; then
+#                 echo "=== ACME webroot local verification failed; continuing to certbot ===" >&2
+#                 echo "--- local ACME probe via loopback ---" >&2
+#                 curl -i -sS --max-time 15 --resolve "${DOMAIN_NAME}:80:127.0.0.1" "${probe_url}" >&2 || true
+#                 echo "--- public ACME probe ---" >&2
+#                 curl -i -sS --max-time 15 "${probe_url}" >&2 || true
+#               fi
+
+#               sudo rm -f /var/www/certbot/.well-known/acme-challenge/codex-acme-probe
+#             }
+
+#             request_certificate() {
+#               echo "=== Requesting certificate for ${DOMAIN_NAME} ==="
+#               set +e
+#               sudo certbot certonly \
+#                 --webroot \
+#                 -w /var/www/certbot \
+#                 --cert-name "${DOMAIN_NAME}" \
+#                 -d "${DOMAIN_NAME}" \
+#                 --non-interactive \
+#                 --agree-tos \
+#                 -m admin@cambostack.app \
+#                 --force-renewal
+#               local certbot_status=$?
+#               set -e
+
+#               if [ "${certbot_status}" -ne 0 ]; then
+#                 echo "=== Certbot failed for ${DOMAIN_NAME} ===" >&2
+#                 echo "--- certbot certificates ---" >&2
+#                 sudo certbot certificates >&2 || true
+#                 echo "--- letsencrypt log tail ---" >&2
+#                 sudo tail -n 200 /var/log/letsencrypt/letsencrypt.log >&2 || true
+#                 echo "--- public HTTP health from VM ---" >&2
+#                 curl -i -sS --max-time 15 "http://${DOMAIN_NAME}/health" >&2 || true
+#                 exit "${certbot_status}"
+#               fi
+#             }
+
+#             cleanup_conflicting_nginx_configs() {
+#               local candidate
+#               local candidate_list
+#               candidate_list="/tmp/nginx-conflicts-${DOMAIN_NAME}.txt"
+
+#               {
+#                 sudo grep -rl "proxy_pass http://127.0.0.1:3000;" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
+#                 sudo grep -rl "server_name ${DOMAIN_NAME};" /etc/nginx/conf.d /etc/nginx/sites-enabled /etc/nginx/sites-available 2>/dev/null || true
+#               } | sort -u > "${candidate_list}"
+
+#               while IFS= read -r candidate; do
+#                 [ -n "${candidate}" ] || continue
+
+#                 if [ "${candidate}" = "${nginx_conf_path}" ]; then
+#                   continue
+#                 fi
+
+#                 echo "Removing conflicting nginx config: ${candidate}"
+#                 sudo rm -f "${candidate}"
+#               done < "${candidate_list}"
+
+#               rm -f "${candidate_list}"
+#             }
+
+#             echo "=== Installing dependencies ==="
+#             if ! command -v nginx >/dev/null 2>&1; then
+#               sudo apt-get update
+#               sudo apt-get install -y nginx certbot python3-certbot-nginx
+#             fi
+
+#             echo "=== Docker login ==="
+#             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+#             echo "=== Pulling image ==="
+#             docker pull "${IMAGE_TAG}"
+#             printf '%s\n' "${ENV_PRODUCTION}" > /tmp/autonomous-frontend.env
+
+#             echo "=== Preparing auth volume ==="
+#             docker volume create autonomous-frontend-auth >/dev/null
+#             docker run --rm \
+#               -v autonomous-frontend-auth:/app/.local \
+#               alpine sh -lc 'mkdir -p /app/.local && chmod -R 0777 /app/.local'
+
+#             echo "=== Deploying container ==="
+#             docker stop autonomous-frontend 2>/dev/null || true
+#             docker rm autonomous-frontend 2>/dev/null || true
+
+#             docker run -d \
+#               --name autonomous-frontend \
+#               --restart unless-stopped \
+#               -p 127.0.0.1:3000:3000 \
+#               -v autonomous-frontend-auth:/app/.local \
+#               --env-file /tmp/autonomous-frontend.env \
+#               "${IMAGE_TAG}"
+
+#             echo "=== Container status ==="
+#             docker ps --filter "name=autonomous-frontend"
+#             sleep 5
+#             docker logs autonomous-frontend --tail 100 || true
+#             nginx_conf_path="/etc/nginx/conf.d/${DOMAIN_NAME}.conf"
+#             cert_fullchain="/etc/letsencrypt/live/${DOMAIN_NAME}/fullchain.pem"
+#             cert_privkey="/etc/letsencrypt/live/${DOMAIN_NAME}/privkey.pem"
+#             echo "=== Preparing ACME webroot ==="
+#             sudo mkdir -p /var/www/certbot/.well-known/acme-challenge
+#             sudo chown -R "$(whoami)":"$(whoami)" /var/www/certbot
+
+#             echo "=== Applying nginx + SSL for ${DOMAIN_NAME} ==="
+#             sudo rm -f /etc/nginx/sites-enabled/default
+#             cleanup_conflicting_nginx_configs
+
+#             echo "=== Writing HTTP bootstrap nginx config ==="
+#             write_http_bootstrap_config
+
+#             echo "=== Testing nginx ==="
+#             sudo nginx -t
+
+#             echo "=== Reloading nginx ==="
+#             sudo systemctl reload nginx
+
+#             echo "=== Verifying HTTP proxy ==="
+#             if ! curl -fsS --max-time 15 "http://${DOMAIN_NAME}/health" >/dev/null; then
+#               print_http_proxy_debug
+#               exit 1
+#             fi
+
+#             echo "=== Verifying ACME webroot ==="
+#             verify_acme_webroot
+
+#             echo "=== SSL certificate ==="
+#             request_certificate
+
+#             echo "=== Verifying certificate file ==="
+#             sudo openssl x509 -in "${cert_fullchain}" -noout -subject -issuer -ext subjectAltName
+#             sudo openssl x509 -in "${cert_fullchain}" -noout -ext subjectAltName | grep -Fq "DNS:${DOMAIN_NAME}"
+
+#             echo "=== Writing HTTPS nginx config ==="
+#             write_https_config
+
+#             echo "=== Testing HTTPS through nginx ==="
+#             sudo nginx -t
+#             sudo systemctl reload nginx
+#             echo "=== Loaded nginx config for target domain ==="
+#             sudo nginx -T 2>/dev/null | grep -nE "${DOMAIN_NAME}|listen 443|server_name" || true
+#             echo "=== Served HTTPS certificate ==="
+#             echo | openssl s_client -connect 127.0.0.1:443 -servername "${DOMAIN_NAME}" 2>/dev/null \
+#               | openssl x509 -noout -subject -issuer -ext subjectAltName || true
+#             if ! verify_domain_certificate; then
+#               echo "Nginx is still not serving ${DOMAIN_NAME} after bootstrap." >&2
+#               exit 1
+#             fi
+
+#             echo "=== Cleanup old images ==="
+#             docker image prune -af --filter "until=72h"
+
+#   notify:
+#     name: 📣 Telegram Notification
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 5
+#     needs: [build, test, deploy]
+#     if: always()
+#     environment: GitHub Secrets
+
+#     steps:
+#       - name: Check Telegram configuration
+#         id: telegram_config
+#         env:
+#           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+#         run: |
+#           if [ -n "${TELEGRAM_BOT_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
+#             echo "enabled=true" >> "$GITHUB_OUTPUT"
+#           else
+#             echo "enabled=false" >> "$GITHUB_OUTPUT"
+#           fi
+
+#       - name: Warn when Telegram secrets are missing
+#         if: steps.telegram_config.outputs.enabled != 'true'
+#         run: |
+#           echo "::warning::Telegram notifications are disabled for this repo because TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing."
+#           {
+#             echo "## Telegram notifications skipped"
+#             echo
+#             echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository/environment."
+#           } >> "$GITHUB_STEP_SUMMARY"
+
+#       # ── MAIN BRANCH ALERTS ──────────────────────────────────────────
+#       - name: Notify build failure (main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.build.result == 'failure'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ❌ *Build failed!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+#       - name: Notify test failure (main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.test.result == 'failure'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ❌ *Tests failed!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+#       - name: Notify deploy success (main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ✅ *Deploy succeeded!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
+#             🌐 *URL:* https://${{ env.DOMAIN }}
+
+#       - name: Notify deploy failure (main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref == 'refs/heads/main' && needs.deploy.result == 'failure'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ❌ *Deploy failed!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             ${{ needs.deploy.outputs.has_env_warning == 'true' && format('⚠️ *Env warning:* `{0}`', needs.deploy.outputs.env_warning_message) || '' }}
+#             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+#       # ── OTHER BRANCH ALERTS ─────────────────────────────────────────
+#       - name: Notify test success (non-main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref != 'refs/heads/main' && needs.test.result == 'success'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ✅ *Tests passed!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             🚫 *Deploy:* skipped (only `main` deploys)
+
+#       - name: Notify test failure (non-main)
+#         if: steps.telegram_config.outputs.enabled == 'true' && github.ref != 'refs/heads/main' && needs.test.result == 'failure'
+#         uses: cbrgm/telegram-github-action@v1
+#         with:
+#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
+#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+#           parse-mode: markdown
+#           message: |
+#             ❌ *Tests failed!*
+
+#             🧩 *Service:* `${{ env.APP_TITLE }}`
+#             📦 *Repo:* `${{ github.repository }}`
+#             🌿 *Branch:* `${{ github.ref_name }}`
+#             🔖 *Commit:* `${{ github.sha }}`
+#             💬 *Message:* ${{ github.event.head_commit.message }}
+#             👤 *By:* ${{ github.actor }}
+#             🔍 *Check logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

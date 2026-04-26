@@ -1,6 +1,11 @@
 "use client";
 
 import type {
+  LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectReadinessRecord,
+  LiveMicroserviceProjectReadinessServiceRecord,
+  LiveMicroserviceProjectRecord,
+  LiveMicroserviceProjectServiceRecord,
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithProjectRecord,
@@ -81,6 +86,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isMonolithArchitectureType(value: unknown) {
   const normalizedValue = readTrimmedString(value)?.toLowerCase();
   return normalizedValue === "monolith" || normalizedValue === "monolithic";
+}
+
+function isMicroserviceArchitectureType(value: unknown) {
+  const normalizedValue = readTrimmedString(value)?.toLowerCase();
+  return normalizedValue === "microservice" || normalizedValue === "microservices";
 }
 
 function shouldTreatPayloadAsMonolith(payload: Record<string, unknown>) {
@@ -220,7 +230,7 @@ function normalizeLiveProjectListItem(
   const updatedAt = readTimestampString(payload.updatedAt);
 
   if (
-    (kind !== "database" && kind !== "monolith")
+    (kind !== "database" && kind !== "monolith" && kind !== "microservices")
     || !id
     || !name
     || !status
@@ -256,6 +266,127 @@ function normalizeLiveProjectListItem(
     currentReleaseId: readTrimmedString(payload.currentReleaseId),
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
     deletable: readBoolean(payload.deletable),
+  };
+}
+
+function normalizeLiveMicroserviceProjectServiceRecord(
+  payload: unknown,
+): LiveMicroserviceProjectServiceRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const id = readRequiredString(payload.id);
+  const name = readRequiredString(payload.name);
+  if (!id || !name) {
+    return null;
+  }
+
+  return {
+    id,
+    name,
+    repoFullName: readTrimmedString(payload.repoFullName),
+    repoUrl: readTrimmedString(payload.repoUrl),
+    repoProvider: readTrimmedString(payload.repoProvider),
+    branch: readTrimmedString(payload.branch),
+    appPort: readInteger(payload.appPort),
+    serviceType: readTrimmedString(payload.serviceType),
+    framework: readTrimmedString(payload.framework),
+    dependsOn: normalizeStringArray(payload.dependsOn),
+  };
+}
+
+function normalizeLiveMicroserviceProjectReadinessServiceRecord(
+  payload: unknown,
+): LiveMicroserviceProjectReadinessServiceRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const name = readRequiredString(payload.name);
+  if (!name) {
+    return null;
+  }
+
+  return {
+    name,
+    serviceType: readTrimmedString(payload.serviceType),
+    appPort: readInteger(payload.appPort),
+    deploymentPresent: readBoolean(payload.deploymentPresent),
+    deploymentReady: readBoolean(payload.deploymentReady),
+    desiredReplicas: readInteger(payload.desiredReplicas) ?? 0,
+    availableReplicas: readInteger(payload.availableReplicas) ?? 0,
+    servicePresent: readBoolean(payload.servicePresent),
+    ready: readBoolean(payload.ready),
+  };
+}
+
+function normalizeLiveMicroserviceProjectReadinessRecord(
+  payload: unknown,
+): LiveMicroserviceProjectReadinessRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    namespace: readTrimmedString(payload.namespace),
+    projectStatus: readTrimmedString(payload.projectStatus),
+    ready: readBoolean(payload.ready),
+    kubernetesReachable: readBoolean(payload.kubernetesReachable),
+    message: readTrimmedString(payload.message),
+    expectedServices: readInteger(payload.expectedServices) ?? 0,
+    readyServices: readInteger(payload.readyServices) ?? 0,
+    presentServices: readInteger(payload.presentServices) ?? 0,
+    services: Array.isArray(payload.services)
+      ? payload.services
+          .map((item) => normalizeLiveMicroserviceProjectReadinessServiceRecord(item))
+          .filter((item): item is LiveMicroserviceProjectReadinessServiceRecord => item !== null)
+      : [],
+  };
+}
+
+function normalizeLiveMicroserviceProjectRecord(
+  payload: unknown,
+): LiveMicroserviceProjectRecord | null {
+  if (!isRecord(payload) || !isMicroserviceArchitectureType(payload.architectureType)) {
+    return null;
+  }
+
+  const id = readRequiredString(payload.id);
+  const name = readRequiredString(payload.name);
+  const status = readRequiredString(payload.status);
+  const createdAt = readTimestampString(payload.createdAt);
+  const updatedAt = readTimestampString(payload.updatedAt);
+
+  if (!id || !name || !status || !createdAt || !updatedAt) {
+    return null;
+  }
+
+  return {
+    id,
+    name,
+    architectureType: readTrimmedString(payload.architectureType) || "microservices",
+    status,
+    deployUrl: readTrimmedString(payload.deployUrl),
+    autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
+    repoProvider: readTrimmedString(payload.repoProvider),
+    branch: readTrimmedString(payload.branch),
+    workspaceId: readTrimmedString(payload.workspaceId),
+    workspaceNamespace: readTrimmedString(payload.workspaceNamespace),
+    createdAt,
+    updatedAt,
+    services: Array.isArray(payload.services)
+      ? payload.services
+          .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
+          .filter((item): item is LiveMicroserviceProjectServiceRecord => item !== null)
+      : [],
+    readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
   };
 }
 
@@ -362,6 +493,50 @@ export async function fetchLiveMonolithProjectDetail(projectId: string) {
     response,
     "Could not load the monolith project detail.",
     normalizeLiveMonolithProjectDetail,
+  );
+}
+
+function normalizeLiveApplicationProjectDetail(
+  payload: unknown,
+): LiveApplicationProjectDetailRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const kind = readTrimmedString(payload.kind)?.toLowerCase();
+  if (kind === "microservices") {
+    const project = normalizeLiveMicroserviceProjectRecord(payload.project);
+    if (!project) {
+      return null;
+    }
+    return {
+      kind: "microservices",
+      project,
+    };
+  }
+
+  const monolith = normalizeLiveMonolithProjectDetail(payload);
+  if (!monolith) {
+    return null;
+  }
+
+  return {
+    kind: "monolith",
+    project: monolith.project,
+    releases: monolith.releases,
+  };
+}
+
+export async function fetchLiveApplicationProjectDetail(projectId: string) {
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not load the project detail.",
+    normalizeLiveApplicationProjectDetail,
   );
 }
 

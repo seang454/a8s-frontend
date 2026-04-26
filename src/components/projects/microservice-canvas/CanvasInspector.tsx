@@ -150,6 +150,7 @@ type CanvasInspectorProps = {
   onAddEnv: () => void;
   onAddEnvTemplate: (template: EnvTemplate) => void;
   onDeleteSelectedEdge: () => void;
+  onSelectedEdgeKindChange: (value: string) => void;
   onEnvChange: (envId: string, field: "name" | "value", value: string) => void;
   onInspectorFieldChange: (
     field: keyof Pick<
@@ -172,6 +173,7 @@ export function CanvasInspector({
   onAddEnv,
   onAddEnvTemplate,
   onDeleteSelectedEdge,
+  onSelectedEdgeKindChange,
   onEnvChange,
   onInspectorFieldChange,
   onPortChange,
@@ -367,7 +369,10 @@ export function CanvasInspector({
 
                   <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
-                      Dependency
+                      Relationship
+                    </span>
+                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                      {edge.data?.kind?.trim() || "depends_on"}
                     </span>
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
                       {selectedNode.data.name} should start after {targetNode?.data.name || edge.target} is available.
@@ -407,12 +412,17 @@ export function CanvasInspector({
               </div>
 
               <div className="grid gap-1">
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
-                  Depends On
-                </span>
-                <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
-                  {selectedEdgeSourceName} should wait for {selectedEdgeTargetName} before it starts or connects.
-                </span>
+                <Field
+                  label="Relationship Name"
+                  helper="Use names like EUREKA_URL or CONFIG_SERVER_URL. The final in-cluster URL is generated automatically from the target service and workspace namespace. Keep depends_on for start-order only."
+                >
+                  <input
+                    value={selectedEdge.data?.kind || "depends_on"}
+                    onChange={(event) => onSelectedEdgeKindChange(event.target.value)}
+                    placeholder="EUREKA_URL"
+                    className={inputClassName}
+                  />
+                </Field>
               </div>
             </div>
           </div>

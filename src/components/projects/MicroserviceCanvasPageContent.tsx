@@ -2,6 +2,7 @@
 
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   addEdge,
@@ -73,6 +74,7 @@ import type {
   ServiceCanvasNodeData,
 } from "@/types/project-canvas";
 import "@xyflow/react/dist/style.css";
+import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
 
 const dragTransferType = "application/a8s-canvas-service";
 
@@ -203,8 +205,13 @@ function buildDeployPayload({
               return null;
             }
 
+            const relationshipName = edge.data?.kind?.trim() || "depends_on";
+            if (relationshipName.toLowerCase() === "depends_on") {
+              return null;
+            }
+
             return {
-              name: edge.data?.kind?.trim() || "depends_on",
+              name: relationshipName,
               value: targetNode.data.name,
             };
           })
@@ -219,6 +226,7 @@ function buildDeployPayload({
 
 export function MicroserviceCanvasPageContent() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const viewportWidth = useViewportWidth();
   const storedProjectName = useAppSelector(selectProjectCanvasProjectName);
@@ -244,7 +252,6 @@ export function MicroserviceCanvasPageContent() {
   const [isAddServicesOpen, setIsAddServicesOpen] = useState(false);
   const [isCanvasDropActive, setIsCanvasDropActive] = useState(false);
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [deployResponse, setDeployResponse] = useState<CanvasDeployResponse | null>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
   const [nodes, setNodes] = useState<CanvasFlowNode[]>([]);
   const [edges, setEdges] = useState<CanvasFlowEdge[]>([]);
@@ -669,6 +676,28 @@ export function MicroserviceCanvasPageContent() {
     setSelectedEdgeId(null);
   };
 
+  const handleSelectedEdgeKindChange = (value: string) => {
+    const normalizedValue = value.trim();
+    if (!selectedEdge) {
+      return;
+    }
+
+    setEdges((currentEdges) =>
+      currentEdges.map((edge) =>
+        edge.id === selectedEdge.id
+          ? {
+              ...edge,
+              label: normalizedValue || "depends_on",
+              data: {
+                ...edge.data,
+                kind: normalizedValue || "depends_on",
+              },
+            }
+          : edge,
+      ),
+    );
+  };
+
   const handleDeleteSelected = () => {
     if (selectedNode) {
       handleDeleteSelectedNode();
@@ -737,8 +766,28 @@ export function MicroserviceCanvasPageContent() {
       return;
     }
 
+    const repositoryByServiceKey = new Map(
+      resolvedRepositories.map((repository) => [
+        `${repository.fullName.trim().toLowerCase()}::${repository.htmlUrl.trim().toLowerCase()}`,
+        repository,
+      ]),
+    );
+    const privateRepoServicesMissingCredentials = nodes.filter((node) => {
+      const repoFullName = node.data.repoFullName.trim().toLowerCase();
+      const repoUrl = node.data.repoUrl.trim().toLowerCase();
+      const repository = repositoryByServiceKey.get(`${repoFullName}::${repoUrl}`);
+      return Boolean(repository?.privateRepo) && node.data.repoCredentialsId.trim().length === 0;
+    });
+
+    if (privateRepoServicesMissingCredentials.length > 0) {
+      setDeployStatus("error");
+      toast.error(
+        `Set Repo Credentials ID before deploy for private repo service${privateRepoServicesMissingCredentials.length > 1 ? "s" : ""}: ${privateRepoServicesMissingCredentials.map((node) => node.data.name).join(", ")}.`,
+      );
+      return;
+    }
+
     setDeployStatus("loading");
-    setDeployResponse(null);
     deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
 
     try {
@@ -776,12 +825,42 @@ export function MicroserviceCanvasPageContent() {
         return;
       }
 
+      const queueItemId = parsePositiveInteger(payload.queueItemId);
+      if (!queueItemId) {
+        setDeployStatus("error");
+        toast.error("Deployment started, but the Jenkins queue item is missing.", {
+          id: deployToastIdRef.current ?? undefined,
+        });
+        deployToastIdRef.current = null;
+        return;
+      }
+
       setDeployStatus("success");
-      setDeployResponse(payload);
-      toast.success(`Deployment queued for ${payload.name}.`, {
+      toast.success(`Deployment queued for ${payload.name}. Opening live logs...`, {
         id: deployToastIdRef.current ?? undefined,
       });
       deployToastIdRef.current = null;
+
+      const nextUrl = new URL("/project/new/deploy", window.location.origin);
+      nextUrl.searchParams.set("architecture", "microservices");
+      nextUrl.searchParams.set("projectId", payload.projectId);
+      nextUrl.searchParams.set("projectName", payload.name);
+      nextUrl.searchParams.set("queueItemId", String(queueItemId));
+      nextUrl.searchParams.set(
+        "jenkinsJobName",
+        resolveJenkinsJobName(payload.jenkinsJobName),
+      );
+      if (resolvedRepositories.length > 0) {
+        const repositoryLabel =
+          resolvedRepositories.length === 1
+            ? resolvedRepositories[0]?.fullName || resolvedRepositories[0]?.name || ""
+            : `${resolvedRepositories.length} repositories`;
+        if (repositoryLabel.trim()) {
+          nextUrl.searchParams.set("repository", repositoryLabel.trim());
+        }
+      }
+
+      router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
     } catch {
       setDeployStatus("error");
       toast.error("The deployment request could not reach the backend.", {
@@ -1019,6 +1098,7 @@ export function MicroserviceCanvasPageContent() {
                 onAddEnv={handleAddEnv}
                 onAddEnvTemplate={handleAddEnvTemplate}
                 onDeleteSelectedEdge={handleDeleteSelectedEdge}
+                onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
                 onEnvChange={handleEnvChange}
                 onInspectorFieldChange={handleInspectorFieldChange}
                 onPortChange={handlePortChange}
@@ -1120,30 +1200,6 @@ export function MicroserviceCanvasPageContent() {
             </ReactFlow>
           </div>
 
-          {deployResponse ? (
-            <div className="absolute bottom-20 left-3 z-20 grid w-[min(24rem,calc(100%-24px))] gap-3 rounded-5.5 border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] backdrop-blur">
-              <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
-                Deployment Response
-              </span>
-
-              {[
-                ["Project", deployResponse.name],
-                ["Project ID", deployResponse.projectId],
-                ["Queue", deployResponse.queueItemId],
-                ["Deploy URL", deployResponse.deployUrl],
-              ].map(([label, value]) => (
-                <div key={label} className="grid gap-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-(--dashboard-muted)">
-                    {label}
-                  </span>
-                  <span className="wrap-break-word text-[14px] leading-6 text-(--dashboard-text)">
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
           {deployStatus === "loading" ? (
             <div className="absolute inset-0 z-30 grid place-items-center bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_28%,transparent)] backdrop-blur-[2px]">
               <div className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] px-5 text-[15px] font-bold text-(--dashboard-text) shadow-[0_18px_32px_var(--dashboard-shadow)]">
@@ -1205,6 +1261,7 @@ export function MicroserviceCanvasPageContent() {
               onAddEnv={handleAddEnv}
               onAddEnvTemplate={handleAddEnvTemplate}
               onDeleteSelectedEdge={handleDeleteSelectedEdge}
+              onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
               onEnvChange={handleEnvChange}
               onInspectorFieldChange={handleInspectorFieldChange}
               onPortChange={handlePortChange}

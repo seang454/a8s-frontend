@@ -1,4 +1,5 @@
 import { DatabaseDeploymentSuccessPageContent } from "@/components/projects/DatabaseDeploymentSuccessPageContent";
+import { MicroserviceDeploymentSuccessPageContent } from "@/components/projects/microservice-deployment";
 import { MonolithDeploymentSuccessPageContent } from "@/components/projects/MonolithDeploymentSuccessPageContent";
 
 export default async function DatabaseDeploymentSuccessPage({
@@ -18,6 +19,16 @@ export default async function DatabaseDeploymentSuccessPage({
   if (architecture === "monolith") {
     return (
       <MonolithDeploymentSuccessPageContent
+        projectId={typeof projectId === "string" ? projectId : null}
+        projectName={typeof projectName === "string" ? projectName : null}
+        repositoryName={typeof repository === "string" ? repository : null}
+      />
+    );
+  }
+
+  if (architecture === "microservices") {
+    return (
+      <MicroserviceDeploymentSuccessPageContent
         projectId={typeof projectId === "string" ? projectId : null}
         projectName={typeof projectName === "string" ? projectName : null}
         repositoryName={typeof repository === "string" ? repository : null}

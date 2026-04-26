@@ -22,31 +22,15 @@ export async function GET(
 
     const { keycloakAccessToken } = backendUserSession.data;
     const projectUrl = `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}`;
-    const releasesUrl = `${projectUrl}/releases`;
-
-    const [projectResponse, releasesResponse] = await Promise.all([
-      fetch(projectUrl, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${keycloakAccessToken}`,
-        },
-        cache: "no-store",
-      }),
-      fetch(releasesUrl, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${keycloakAccessToken}`,
-        },
-        cache: "no-store",
-      }),
-    ]);
-
-    const [projectPayload, releasesPayload] = await Promise.all([
-      parseBackendPayload(projectResponse),
-      parseBackendPayload(releasesResponse),
-    ]);
+    const projectResponse = await fetch(projectUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${keycloakAccessToken}`,
+      },
+      cache: "no-store",
+    });
+    const projectPayload = await parseBackendPayload(projectResponse);
 
     if (!projectResponse.ok) {
       return NextResponse.json(
@@ -59,6 +43,60 @@ export async function GET(
         { status: projectResponse.status },
       );
     }
+
+    const architectureType =
+      projectPayload &&
+      typeof projectPayload === "object" &&
+      "architectureType" in projectPayload &&
+      typeof projectPayload.architectureType === "string"
+        ? projectPayload.architectureType.trim().toLowerCase()
+        : "";
+
+    if (architectureType === "microservice" || architectureType === "microservices") {
+      const microserviceDetailUrl = `${getBackendApiBaseUrl()}/api/v1/projects/microservices/${encodeURIComponent(projectId)}`;
+      const microserviceDetailResponse = await fetch(microserviceDetailUrl, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+        },
+        cache: "no-store",
+      });
+      const microserviceDetailPayload = await parseBackendPayload(microserviceDetailResponse);
+
+      if (!microserviceDetailResponse.ok) {
+        return NextResponse.json(
+          {
+            message: extractBackendErrorMessage(
+              microserviceDetailPayload,
+              "Could not load the requested microservice project.",
+            ),
+          },
+          { status: microserviceDetailResponse.status },
+        );
+      }
+
+      return NextResponse.json(
+        {
+          kind: "microservices",
+          project: microserviceDetailPayload,
+        },
+        {
+          status: 200,
+        },
+      );
+    }
+
+    const releasesUrl = `${projectUrl}/releases`;
+    const releasesResponse = await fetch(releasesUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${keycloakAccessToken}`,
+      },
+      cache: "no-store",
+    });
+    const releasesPayload = await parseBackendPayload(releasesResponse);
 
     if (!releasesResponse.ok) {
       return NextResponse.json(
@@ -74,6 +112,7 @@ export async function GET(
 
     return NextResponse.json(
       {
+        kind: "monolith",
         project: projectPayload,
         releases: Array.isArray(releasesPayload) ? releasesPayload : [],
       },
