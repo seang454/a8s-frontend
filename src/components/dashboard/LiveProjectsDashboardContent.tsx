@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import {
   formatDeploymentAge,
@@ -39,6 +40,15 @@ type LiveWorkspaceProjectListItem = LiveProjectListItemRecord & {
     background: string;
   };
   engineLogoSrc: string | null;
+};
+
+type PendingProjectRemoval = {
+  projectId: string;
+  projectName: string;
+  deploymentCount: number;
+  deploymentIds: string[];
+  kind: "database" | "monolith" | "microservices";
+  description: string;
 };
 
 function formatRepoProviderLabel(value: string | null | undefined) {
@@ -131,6 +141,8 @@ export function LiveProjectsDashboardContent() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingProjectRemoval, setPendingProjectRemoval] =
+    useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,27 +263,74 @@ export function LiveProjectsDashboardContent() {
     [projects],
   );
 
-  const handleDeleteProject = async (
+  const handleDeleteProjectRequest = (
     projectId: string,
     projectName: string,
     deploymentCount: number,
     deploymentIds: string[],
+    kind: "database" | "monolith" | "microservices",
   ) => {
-    const confirmed = window.confirm(
-      `Remove project "${projectName}"? This will remove ${deploymentCount} deployment${
-        deploymentCount === 1 ? "" : "s"
-      } for this project.`,
-    );
-    if (!confirmed) {
+    setPendingProjectRemoval({
+      projectId,
+      projectName,
+      deploymentCount,
+      deploymentIds,
+      kind,
+      description:
+        kind === "database"
+          ? `This will remove ${deploymentCount} deployment${
+              deploymentCount === 1 ? "" : "s"
+            } for this project.`
+          : "This will hide the project from your workspace and stop showing it in the platform.",
+    });
+  };
+
+  const handleDeleteProjectConfirm = async () => {
+    if (!pendingProjectRemoval) {
       return;
     }
+
+    const { projectId, deploymentIds, kind } = pendingProjectRemoval;
 
     setDeletingProjectId(projectId);
     setActionError(null);
 
-    const deleteResult = await dispatch(
-      deleteDatabaseProjectDeployments(deploymentIds),
-    );
+    if (kind === "microservices") {
+      try {
+        const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          const contentType = response.headers.get("content-type") || "";
+          const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : await response.text().catch(() => null);
+          const message =
+            payload &&
+            typeof payload === "object" &&
+            "message" in payload &&
+            typeof payload.message === "string" &&
+            payload.message.trim().length > 0
+              ? payload.message.trim()
+              : typeof payload === "string" && payload.trim().length > 0
+                ? payload.trim()
+                : "Could not remove the project.";
+          setActionError(message);
+        } else {
+          setProjects((currentProjects) =>
+            currentProjects.filter((project) => project.id !== projectId),
+          );
+          setPendingProjectRemoval(null);
+        }
+      } catch {
+        setActionError("Could not remove the project.");
+      }
+
+      setDeletingProjectId(null);
+      return;
+    }
+
+    const deleteResult = await dispatch(deleteDatabaseProjectDeployments(deploymentIds));
 
     if (!deleteResult.ok) {
       setActionError(deleteResult.message || "Could not remove the project.");
@@ -279,6 +338,7 @@ export function LiveProjectsDashboardContent() {
       setProjects((currentProjects) =>
         currentProjects.filter((project) => project.id !== projectId),
       );
+      setPendingProjectRemoval(null);
     }
 
     setDeletingProjectId(null);
@@ -510,7 +570,7 @@ export function LiveProjectsDashboardContent() {
                     </div>
                   </Link>
 
-                  {project.deletable && project.kind === "database" ? (
+                  {project.deletable && (project.kind === "database" || project.kind === "microservices") ? (
                     <div
                       style={{
                         position: "absolute",
@@ -522,11 +582,12 @@ export function LiveProjectsDashboardContent() {
                         ariaLabel={`Project actions for ${project.name}`}
                         removing={deletingProjectId === project.id}
                         onRemove={() =>
-                          handleDeleteProject(
+                          handleDeleteProjectRequest(
                             project.id,
                             project.name,
                             project.deploymentCount,
                             project.databaseDeploymentIds,
+                            project.kind,
                           )
                         }
                       />
@@ -538,6 +599,19 @@ export function LiveProjectsDashboardContent() {
           </div>
         </section>
       ) : null}
+
+      <ProjectRemovalConfirmModal
+        open={pendingProjectRemoval != null}
+        projectName={pendingProjectRemoval?.projectName || "Project"}
+        description={pendingProjectRemoval?.description || ""}
+        loading={deletingProjectId != null}
+        onCancel={() => {
+          if (deletingProjectId == null) {
+            setPendingProjectRemoval(null);
+          }
+        }}
+        onConfirm={handleDeleteProjectConfirm}
+      />
     </section>
   );
 }

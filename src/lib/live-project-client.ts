@@ -2,6 +2,7 @@
 
 import type {
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveMicroserviceProjectRecord,
@@ -292,7 +293,29 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     appPort: readInteger(payload.appPort),
     serviceType: readTrimmedString(payload.serviceType),
     framework: readTrimmedString(payload.framework),
+    exposePublic: readBoolean(payload.exposePublic),
+    primaryPublic: readBoolean(payload.primaryPublic),
     dependsOn: normalizeStringArray(payload.dependsOn),
+  };
+}
+
+function normalizeLiveMicroserviceProjectPublicUrlRecord(
+  payload: unknown,
+): LiveMicroserviceProjectPublicUrlRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!serviceName) {
+    return null;
+  }
+
+  return {
+    serviceName,
+    serviceType: readTrimmedString(payload.serviceType),
+    url: readTrimmedString(payload.url),
+    primary: readBoolean(payload.primary),
   };
 }
 
@@ -381,6 +404,11 @@ function normalizeLiveMicroserviceProjectRecord(
     workspaceNamespace: readTrimmedString(payload.workspaceNamespace),
     createdAt,
     updatedAt,
+    publicUrls: Array.isArray(payload.publicUrls)
+      ? payload.publicUrls
+          .map((item) => normalizeLiveMicroserviceProjectPublicUrlRecord(item))
+          .filter((item): item is LiveMicroserviceProjectPublicUrlRecord => item !== null)
+      : [],
     services: Array.isArray(payload.services)
       ? payload.services
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))

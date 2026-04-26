@@ -89,6 +89,8 @@ function normalizeDeployPayload(
       appPort: service.appPort,
       serviceType: service.serviceType.trim() || "internal",
       framework: service.framework.trim(),
+      exposePublic: Boolean(service.exposePublic),
+      primaryPublic: Boolean(service.exposePublic) && Boolean(service.primaryPublic),
       repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
       env: service.env
         .filter((entry) => entry.name.trim().length > 0)

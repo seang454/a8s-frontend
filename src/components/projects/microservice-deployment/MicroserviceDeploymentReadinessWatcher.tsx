@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 
 type MicroserviceDeploymentReadinessWatcherProps = {
+  enabled: boolean;
+  buildCompletedForQueue: boolean;
   phase: "queued" | "streaming" | "success" | "error";
   projectId: string | null;
   projectName: string | null;
@@ -19,6 +21,8 @@ type MicroserviceDeploymentReadinessWatcherProps = {
 };
 
 export function MicroserviceDeploymentReadinessWatcher({
+  enabled,
+  buildCompletedForQueue,
   phase,
   projectId,
   projectName,
@@ -29,7 +33,7 @@ export function MicroserviceDeploymentReadinessWatcher({
   onReadinessTimeout,
 }: MicroserviceDeploymentReadinessWatcherProps) {
   useEffect(() => {
-    if (!projectId || !projectName) {
+    if (!enabled || !projectId || !projectName) {
       return;
     }
 
@@ -46,6 +50,7 @@ export function MicroserviceDeploymentReadinessWatcher({
       }
 
       if (
+        buildCompletedForQueue &&
         result.ok &&
         result.data?.kind === "microservices" &&
         result.data.project.readiness?.ready
@@ -67,6 +72,8 @@ export function MicroserviceDeploymentReadinessWatcher({
       cancelled = true;
     };
   }, [
+    buildCompletedForQueue,
+    enabled,
     onInitialCheckSettled,
     onProjectReady,
     projectId,

@@ -129,3 +129,93 @@ export async function GET(
     );
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ projectId: string }> },
+) {
+  try {
+    const { projectId } = await params;
+    const requestHeaders = await headers();
+    const backendUserSession = await resolveBackendUserSession(requestHeaders);
+
+    if (!backendUserSession.ok) {
+      return backendUserSession.response;
+    }
+
+    const { keycloakAccessToken } = backendUserSession.data;
+    const projectUrl = `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}`;
+    const projectResponse = await fetch(projectUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${keycloakAccessToken}`,
+      },
+      cache: "no-store",
+    });
+    const projectPayload = await parseBackendPayload(projectResponse);
+
+    if (!projectResponse.ok) {
+      return NextResponse.json(
+        {
+          message: extractBackendErrorMessage(
+            projectPayload,
+            "Could not load the requested project before removing it.",
+          ),
+        },
+        { status: projectResponse.status },
+      );
+    }
+
+    const architectureType =
+      projectPayload &&
+      typeof projectPayload === "object" &&
+      "architectureType" in projectPayload &&
+      typeof projectPayload.architectureType === "string"
+        ? projectPayload.architectureType.trim().toLowerCase()
+        : "";
+
+    if (architectureType === "microservice" || architectureType === "microservices") {
+      const deleteResponse = await fetch(
+        `${getBackendApiBaseUrl()}/api/v1/projects/microservices/${encodeURIComponent(projectId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${keycloakAccessToken}`,
+          },
+          cache: "no-store",
+        },
+      );
+      const deletePayload = await parseBackendPayload(deleteResponse);
+
+      if (!deleteResponse.ok) {
+        return NextResponse.json(
+          {
+            message: extractBackendErrorMessage(
+              deletePayload,
+              "Could not remove the requested microservice project.",
+            ),
+          },
+          { status: deleteResponse.status },
+        );
+      }
+
+      return new NextResponse(null, { status: 204 });
+    }
+
+    return NextResponse.json(
+      {
+        message: "Remove project is only available for microservice projects right now.",
+      },
+      { status: 400 },
+    );
+  } catch {
+    return NextResponse.json(
+      {
+        message: "Could not resolve the project removal route right now.",
+      },
+      { status: 502 },
+    );
+  }
+}

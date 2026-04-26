@@ -83,7 +83,16 @@ type LiveMicroserviceProjectServiceRecord = {
   appPort: number | null;
   serviceType: string | null;
   framework: string | null;
+  exposePublic: boolean;
+  primaryPublic: boolean;
   dependsOn: string[];
+};
+
+type LiveMicroserviceProjectPublicUrlRecord = {
+  serviceName: string;
+  serviceType: string | null;
+  url: string | null;
+  primary: boolean;
 };
 
 type LiveMicroserviceProjectReadinessServiceRecord = {
@@ -124,6 +133,7 @@ type LiveMicroserviceProjectRecord = {
   workspaceNamespace: string | null;
   createdAt: string;
   updatedAt: string;
+  publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
   services: LiveMicroserviceProjectServiceRecord[];
   readiness: LiveMicroserviceProjectReadinessRecord | null;
 };
@@ -141,6 +151,7 @@ type LiveApplicationProjectDetailRecord =
 
 export type {
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveMicroserviceProjectRecord,

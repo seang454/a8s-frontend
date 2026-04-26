@@ -86,7 +86,7 @@ function Field({
       </span>
       {children}
       <span
-        className={`min-h-5 text-[12px] leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
+        className={`min-h-10 text-[12px] leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
         aria-hidden={helper ? undefined : true}
       >
         {helper || " "}

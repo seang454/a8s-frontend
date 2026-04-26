@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -59,6 +60,19 @@ import type {
 type LiveProjectDetailPageContentProps = {
   projectId: string;
 };
+
+type PendingProjectRemoval =
+  | {
+      kind: "database";
+      projectName: string;
+      description: string;
+    }
+  | {
+      kind: "microservices";
+      projectId: string;
+      projectName: string;
+      description: string;
+    };
 
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -335,6 +349,8 @@ export function LiveProjectDetailPageContent({
     useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingProjectRemoval, setPendingProjectRemoval] =
+    useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
@@ -444,22 +460,75 @@ export function LiveProjectDetailPageContent({
     ? getLiveMonolithProjectStatusPalette(monolithProject.status)
     : null;
 
-  const handleDeleteProject = async () => {
-    if (!databaseProject) {
+  const handleDeleteProjectRequest = () => {
+    if (databaseProject) {
+      setPendingProjectRemoval({
+        kind: "database",
+        projectName: databaseProject.projectName,
+        description: `This will remove ${databaseProject.deploymentCount} deployment${
+          databaseProject.deploymentCount === 1 ? "" : "s"
+        } for this project.`,
+      });
       return;
     }
 
-    const confirmed = window.confirm(
-      `Remove project "${databaseProject.projectName}"? This will remove ${databaseProject.deploymentCount} deployment${
-        databaseProject.deploymentCount === 1 ? "" : "s"
-      } for this project.`,
-    );
-    if (!confirmed) {
+    if (microserviceProject) {
+      setPendingProjectRemoval({
+        kind: "microservices",
+        projectId: microserviceProject.id,
+        projectName: microserviceProject.name,
+        description:
+          "This will hide the project from your workspace and stop showing it in the platform.",
+      });
+    }
+  };
+
+  const handleDeleteProjectConfirm = async () => {
+    if (!pendingProjectRemoval) {
       return;
     }
 
     setDeletingProject(true);
     setActionError(null);
+
+    if (pendingProjectRemoval.kind === "microservices") {
+      try {
+        const response = await fetch(
+          `/api/projects/live/${encodeURIComponent(pendingProjectRemoval.projectId)}`,
+          {
+            method: "DELETE",
+          },
+        );
+
+        if (!response.ok) {
+          const contentType = response.headers.get("content-type") || "";
+          const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : await response.text().catch(() => null);
+          const message =
+            payload &&
+            typeof payload === "object" &&
+            "message" in payload &&
+            typeof payload.message === "string" &&
+            payload.message.trim().length > 0
+              ? payload.message.trim()
+              : typeof payload === "string" && payload.trim().length > 0
+                ? payload.trim()
+                : "Could not remove the project.";
+          setActionError(message);
+          setDeletingProject(false);
+          return;
+        }
+
+        setPendingProjectRemoval(null);
+        router.push("/dashboard");
+        return;
+      } catch {
+        setActionError("Could not remove the project.");
+        setDeletingProject(false);
+        return;
+      }
+    }
 
     const deleteResult = await dispatch(
       deleteDatabaseProjectDeployments(projectDeploymentIds),
@@ -471,6 +540,7 @@ export function LiveProjectDetailPageContent({
       return;
     }
 
+    setPendingProjectRemoval(null);
     router.push("/dashboard");
   };
 
@@ -506,7 +576,7 @@ export function LiveProjectDetailPageContent({
             <ProjectActionMenu
               ariaLabel={`Project actions for ${databaseProject.projectName}`}
               removing={deletingProject}
-              onRemove={handleDeleteProject}
+              onRemove={handleDeleteProjectRequest}
             />
           }
         />
@@ -527,6 +597,13 @@ export function LiveProjectDetailPageContent({
           projectName={microserviceProject.name}
           showActionButton={false}
           showBreadcrumbChevron={false}
+          actionContent={
+            <ProjectActionMenu
+              ariaLabel={`Project actions for ${microserviceProject.name}`}
+              removing={deletingProject}
+              onRemove={handleDeleteProjectRequest}
+            />
+          }
         />
       ) : null}
 
@@ -1428,6 +1505,11 @@ export function LiveProjectDetailPageContent({
                   monospace
                 />
                 <ConnectionMetric
+                  label="Public Endpoints"
+                  value={String(microserviceProject.publicUrls.length)}
+                  icon={<Globe size={14} />}
+                />
+                <ConnectionMetric
                   label="Architecture"
                   value="Microservices"
                   icon={<Boxes size={14} />}
@@ -1449,6 +1531,66 @@ export function LiveProjectDetailPageContent({
                 />
               </div>
             </article>
+
+            {microserviceProject.publicUrls.length ? (
+              <article
+                className="grid gap-3.5 p-4.5"
+                style={{
+                  height: "100%",
+                  borderRadius: borderRadius.xl,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                  boxShadow: "0 16px 32px var(--dashboard-shadow)",
+                  alignContent: "start",
+                }}
+              >
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <h3
+                    className="type-body-strong m-0"
+                    style={{
+                      color: "var(--dashboard-text)",
+                      fontSize: 16,
+                    }}
+                  >
+                    Public Endpoints
+                  </h3>
+                </div>
+
+                <div className="grid gap-2.5">
+                  {microserviceProject.publicUrls.map((entry) => (
+                    <div
+                      key={`${entry.serviceName}:${entry.url || "pending"}`}
+                      className="grid gap-1.5 rounded-4"
+                      style={{
+                        padding: "13px 14px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                          {entry.serviceName}
+                        </strong>
+                        {entry.primary ? (
+                          <span style={{ ...typography.bodySm, color: "var(--dashboard-accent)" }}>
+                            Primary
+                          </span>
+                        ) : null}
+                      </div>
+                      <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+                        {entry.serviceType || "public"}
+                      </span>
+                      <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+                        {entry.url || "Pending"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ) : null}
 
             <article
               className="grid gap-3.5 p-4.5"
@@ -1515,6 +1657,8 @@ export function LiveProjectDetailPageContent({
                             {service.serviceType || "internal"}
                             {service.appPort ? ` · Port ${service.appPort}` : ""}
                             {service.framework ? ` · ${service.framework}` : ""}
+                            {service.exposePublic ? " · Public" : " · Internal only"}
+                            {service.primaryPublic ? " · Primary URL" : ""}
                           </span>
                           <span>
                             {service.dependsOn.length > 0
@@ -1541,6 +1685,19 @@ export function LiveProjectDetailPageContent({
           </div>
         </>
       ) : null}
+
+      <ProjectRemovalConfirmModal
+        open={pendingProjectRemoval != null}
+        projectName={pendingProjectRemoval?.projectName || "Project"}
+        description={pendingProjectRemoval?.description || ""}
+        loading={deletingProject}
+        onCancel={() => {
+          if (!deletingProject) {
+            setPendingProjectRemoval(null);
+          }
+        }}
+        onConfirm={handleDeleteProjectConfirm}
+      />
     </section>
   );
 }
