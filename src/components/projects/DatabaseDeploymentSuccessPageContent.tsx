@@ -553,24 +553,46 @@ export function DatabaseDeploymentSuccessPageContent({
             </div>
           ) : null}
 
-          <div className="flex justify-end pt-1">
-            <Link
-              href={projectHref}
-              className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
-              style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                color: "#fff7ed",
-                backgroundImage:
-                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
-                ...typography.button,
-                fontWeight: 700,
-              }}
-            >
-              <FolderKanban size={16} />
-              Back to Project
-            </Link>
+            <div className="flex justify-end pt-1">
+            <div className="flex justify-end gap-2 flex-wrap">
+              {deploymentId ? (
+                <Link
+                  href={`/database-deployments/${deploymentId}/console`}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+                  style={{
+                    padding: "0 18px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    color: "var(--dashboard-text)",
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                    ...typography.button,
+                    fontWeight: 700,
+                  }}
+                >
+                  <Server size={16} />
+                  Open Console
+                </Link>
+              ) : null}
+
+              <Link
+                href={projectHref}
+                className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+                style={{
+                  padding: "0 18px",
+                  borderRadius: borderRadius.lg,
+                  color: "#fff7ed",
+                  backgroundImage:
+                    "linear-gradient(135deg, var(--primary), var(--secondary))",
+                  boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
+                  ...typography.button,
+                  fontWeight: 700,
+                }}
+              >
+                <FolderKanban size={16} />
+                Back to Project
+              </Link>
+            </div>
           </div>
         </article>
       ) : null}

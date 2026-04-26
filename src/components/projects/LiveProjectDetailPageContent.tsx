@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Database,
@@ -810,6 +811,24 @@ export function LiveProjectDetailPageContent({
                 >
                   Connection Profile
                 </h3>
+                {latestDeploymentId ? (
+                  <Link
+                    href={`/database-deployments/${latestDeploymentId}/console`}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                      color: "var(--dashboard-text)",
+                      ...typography.caption,
+                    }}
+                  >
+                    <Server size={14} />
+                    Open Console
+                  </Link>
+                ) : null}
               </div>
 
               <div
