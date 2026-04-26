@@ -73,6 +73,45 @@ async function resolveBackendUserId(keycloakAccessToken: string) {
   }
 }
 
+function normalizeDeployPayload(
+  payload: CanvasDeployPayload,
+  backendUserId: string,
+): CanvasDeployPayload {
+  return {
+    userId: backendUserId,
+    projectName: payload.projectName.trim(),
+    branch: payload.branch.trim() || "main",
+    services: payload.services.map((service) => ({
+      name: service.name.trim(),
+      repoUrl: service.repoUrl.trim(),
+      repoFullName: service.repoFullName.trim(),
+      branch: service.branch.trim() || payload.branch.trim() || "main",
+      appPort: service.appPort,
+      serviceType: service.serviceType.trim() || "internal",
+      framework: service.framework.trim(),
+      repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
+      env: service.env
+        .filter((entry) => entry.name.trim().length > 0)
+        .map((entry) => ({
+          name: entry.name.trim(),
+          value: entry.value,
+        })),
+      relationships: service.relationships
+        .filter(
+          (entry) =>
+            entry.name.trim().length > 0 && entry.value.trim().length > 0,
+        )
+        .map((entry) => ({
+          name: entry.name.trim(),
+          value: entry.value.trim(),
+        })),
+      dependsOn: service.dependsOn
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0),
+    })),
+  };
+}
+
 async function resolveKeycloakUserId(sessionUserId: string) {
   try {
     const auth = getAuth();
@@ -167,10 +206,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const normalizedPayload: CanvasDeployPayload = {
-    ...payload,
-    userId: backendUserId,
-  };
+  const normalizedPayload = normalizeDeployPayload(payload, backendUserId);
 
   try {
     const sendDeployRequest = () =>

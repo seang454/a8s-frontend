@@ -126,6 +126,15 @@ export function saveProjectCanvasLayoutStorage(value: StoredProjectCanvasLayout)
   window.localStorage.setItem(canvasLayoutStorageKey, JSON.stringify(value));
 }
 
+export function clearProjectCanvasStorage() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.removeItem(canvasDraftStorageKey);
+  window.localStorage.removeItem(canvasLayoutStorageKey);
+}
+
 export {
   emptyDraft as emptyProjectCanvasDraftStorage,
   emptyLayout as emptyProjectCanvasLayoutStorage,

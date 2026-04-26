@@ -6,7 +6,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     name: "shopping-pinkpink",
     repo: "eric/shopping-pinkpink",
     repoProvider: "github",
-    domain: "shopping-pinkpink.autonomous.cloud",
+    domain: "shopping-pinkpink.autonomous-istad.com",
     author: "Por Keat",
     previewImage: "/feature/deployment-detail.png",
     deployments: [
@@ -22,7 +22,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
         duration: "31s",
         trigger: "Git push",
         isCurrent: true,
-        url: "https://shopping-pinkpink.autonomous.cloud",
+        url: "https://shopping-pinkpink.autonomous-istad.com",
       },
       {
         id: "BuvvSPD4X",
@@ -35,7 +35,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
         createdAtIso: "2026-04-05T20:54:00+07:00",
         duration: "Building",
         trigger: "Pull request",
-        url: "https://campaign-red-ribbon-shopping-pinkpink.autonomous.cloud",
+        url: "https://campaign-red-ribbon-shopping-pinkpink.autonomous-istad.com",
       },
       {
         id: "DpNfG6fVK",
@@ -56,7 +56,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     name: "a8s-frontend-deploy",
     repo: "eric/a8s-frontend",
     repoProvider: "github",
-    domain: "a8s-frontend.autonomous.cloud",
+    domain: "a8s-frontend.autonomous-istad.com",
     author: "Por Keat",
     previewImage: "/feature/deployment-detail.png",
     deployments: [
@@ -72,7 +72,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
         duration: "32s",
         trigger: "Git push",
         isCurrent: true,
-        url: "https://a8s-frontend.autonomous.cloud",
+        url: "https://a8s-frontend.autonomous-istad.com",
       },
       {
         id: "7faRk3q8N",
@@ -105,7 +105,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     name: "fluent-flow-api",
     repo: "eric/fluent-flow-api",
     repoProvider: "gitlab",
-    domain: "api.fluent-flow.autonomous.cloud",
+    domain: "api.fluent-flow.autonomous-istad.com",
     author: "Por Keat",
     previewImage: "/feature/deployment-detail.png",
     deployments: [
@@ -132,7 +132,7 @@ export const mockDeploymentProjects: DeploymentProject[] = [
         createdAtIso: "2026-04-04T12:30:00+07:00",
         duration: "32s",
         trigger: "Pull request",
-        url: "https://fix-webhook-auth-fluent-flow-api.autonomous.cloud",
+        url: "https://fix-webhook-auth-fluent-flow-api.autonomous-istad.com",
       },
       {
         id: "n7Lc9BT3t",

@@ -1,0 +1,139 @@
+"use client";
+
+import { useEffect } from "react";
+import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
+
+type MicroserviceDeploymentReadinessWatcherProps = {
+  phase: "queued" | "streaming" | "success" | "error";
+  projectId: string | null;
+  projectName: string | null;
+  repositoryLabel: string | null;
+  onInitialCheckSettled: () => void;
+  onProjectReady: (
+    projectId: string,
+    projectName: string,
+    repositoryLabel: string | null,
+  ) => void;
+  onReadinessPending: (message: string) => void;
+  onReadinessTimeout: () => void;
+};
+
+export function MicroserviceDeploymentReadinessWatcher({
+  phase,
+  projectId,
+  projectName,
+  repositoryLabel,
+  onInitialCheckSettled,
+  onProjectReady,
+  onReadinessPending,
+  onReadinessTimeout,
+}: MicroserviceDeploymentReadinessWatcherProps) {
+  useEffect(() => {
+    if (!projectId || !projectName) {
+      return;
+    }
+
+    const currentProjectId = projectId;
+    const currentProjectName = projectName;
+    let cancelled = false;
+    const currentRepositoryLabel = repositoryLabel?.trim() || null;
+
+    async function checkReadyProjectOnLoad() {
+      const result = await fetchLiveApplicationProjectDetail(currentProjectId);
+
+      if (cancelled) {
+        return;
+      }
+
+      if (
+        result.ok &&
+        result.data?.kind === "microservices" &&
+        result.data.project.readiness?.ready
+      ) {
+        onProjectReady(
+          currentProjectId,
+          currentProjectName,
+          currentRepositoryLabel,
+        );
+        return;
+      }
+
+      onInitialCheckSettled();
+    }
+
+    void checkReadyProjectOnLoad();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    onInitialCheckSettled,
+    onProjectReady,
+    projectId,
+    projectName,
+    repositoryLabel,
+  ]);
+
+  useEffect(() => {
+    if (phase !== "success" || !projectId || !projectName) {
+      return;
+    }
+
+    const currentProjectId = projectId;
+    const currentProjectName = projectName;
+    let cancelled = false;
+    let attempts = 0;
+    const maxAttempts = 100;
+    const currentRepositoryLabel = repositoryLabel?.trim() || null;
+
+    async function pollReadiness() {
+      while (!cancelled && attempts < maxAttempts) {
+        attempts += 1;
+        const result = await fetchLiveApplicationProjectDetail(currentProjectId);
+
+        if (cancelled) {
+          return;
+        }
+
+        if (result.ok && result.data?.kind === "microservices") {
+          const readiness = result.data.project.readiness;
+          if (readiness?.ready) {
+            onProjectReady(
+              currentProjectId,
+              currentProjectName,
+              currentRepositoryLabel,
+            );
+            return;
+          }
+
+          onReadinessPending(
+            readiness?.message ||
+              "Build finished. Waiting for workspace services to become ready.",
+          );
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 3000));
+      }
+
+      if (!cancelled) {
+        onReadinessTimeout();
+      }
+    }
+
+    void pollReadiness();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    onProjectReady,
+    onReadinessPending,
+    onReadinessTimeout,
+    phase,
+    projectId,
+    projectName,
+    repositoryLabel,
+  ]);
+
+  return null;
+}

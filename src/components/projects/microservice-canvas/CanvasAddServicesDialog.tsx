@@ -232,6 +232,7 @@ export function CanvasAddServicesDialog({
     ? new Set([repositoryKey(selectedRepository)])
     : new Set<string>();
   const visibleRepositoryCount = activeState.repositories.length;
+  const selectedRepositoryIsPrivate = selectedRepository?.privateRepo ?? false;
   const canLoadMoreRepositories =
     activeState.status === "ready"
     && activeState.totalCount > visibleRepositoryCount;
@@ -514,13 +515,17 @@ export function CanvasAddServicesDialog({
 
             <Field
               label="Access Token"
-              helper="Optional for private repos or rate-limited scans."
+              helper={
+                selectedRepositoryIsPrivate
+                  ? "Optional fallback for scanning a private repo when no GitHub integration token is available. Deployment still uses repo credentials, not this token."
+                  : "Optional fallback for scan rate limits. Public repo deploys do not need this token."
+              }
             >
               <input
                 type="password"
                 value={githubToken}
                 onChange={(event) => setGithubToken(event.target.value)}
-                placeholder="Personal access token"
+                placeholder="GitHub personal access token (scan fallback)"
                 className={inputClassName}
               />
             </Field>
