@@ -124,9 +124,11 @@ function dedupeImportedServices(services: CanvasImportedService[]) {
     latestByKey.set(key, service);
   }
 
-  return keyOrder
+  return normalizeImportedServicesForCanvas(
+    keyOrder
     .map((key) => latestByKey.get(key))
-    .filter((service): service is CanvasImportedService => Boolean(service));
+    .filter((service): service is CanvasImportedService => Boolean(service)),
+  );
 }
 
 function dedupeSelectedRepositories(repositories: CanvasSelectedRepository[]) {
@@ -177,6 +179,82 @@ function getServiceTypePriority(serviceType: string) {
     return 1;
   }
   return 2;
+}
+
+function normalizeImportedServicesForCanvas(services: CanvasImportedService[]) {
+  const normalizedServices = services.map((service) => {
+    const normalizedServiceType = service.serviceType.trim().toLowerCase();
+    const defaultPublic =
+      normalizedServiceType === "gateway" || normalizedServiceType === "frontend";
+    const exposePublic = defaultPublic || Boolean(service.exposePublic);
+
+    return {
+      ...service,
+      exposePublic,
+      primaryPublic: exposePublic && Boolean(service.primaryPublic),
+    };
+  });
+
+  const existingPrimaryIndex = normalizedServices.findIndex(
+    (service) => service.exposePublic && service.primaryPublic,
+  );
+
+  if (existingPrimaryIndex >= 0) {
+    return normalizedServices.map((service, index) => ({
+      ...service,
+      primaryPublic: index === existingPrimaryIndex ? service.exposePublic : false,
+    }));
+  }
+
+  const fallbackPrimaryService = normalizedServices
+    .filter((service) => service.exposePublic)
+    .sort((left, right) =>
+      getServiceTypePriority(left.serviceType) -
+      getServiceTypePriority(right.serviceType),
+    )[0];
+
+  if (!fallbackPrimaryService) {
+    return normalizedServices;
+  }
+
+  return normalizedServices.map((service) => ({
+    ...service,
+    primaryPublic:
+      service.id === fallbackPrimaryService.id && Boolean(service.exposePublic),
+  }));
+}
+
+function normalizeRestoredCanvasNodes(
+  nodes: CanvasFlowNode[],
+  services: CanvasImportedService[],
+) {
+  const serviceByNodeId = new Map(
+    services.map((service) => [getCanvasNodeId(service), service]),
+  );
+
+  return normalizeNodesForDeploy(
+    nodes.map((node) => {
+      const normalizedService = serviceByNodeId.get(node.id);
+      if (!normalizedService) {
+        return node;
+      }
+
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          exposePublic: normalizedService.exposePublic,
+          primaryPublic: normalizedService.primaryPublic,
+          serviceType: normalizedService.serviceType,
+          summary: createSummary({
+            framework: node.data.framework,
+            path: node.data.path,
+            serviceType: normalizedService.serviceType,
+          }),
+        },
+      };
+    }),
+  );
 }
 
 function normalizeNodesForDeploy(nodes: CanvasFlowNode[]) {
@@ -361,15 +439,21 @@ export function MicroserviceCanvasPageContent() {
 
     hasInitializedCanvasRef.current = true;
     const nextDraft = loadProjectCanvasDraftStorage();
-    const nextServices = storedServices.length > 0 ? storedServices : nextDraft.services;
+    const nextServices = dedupeImportedServices(
+      storedServices.length > 0 ? storedServices : nextDraft.services,
+    );
     const nextLayout = filterCanvasLayoutByServices(
       normalizeStoredCanvasLayout(loadProjectCanvasLayoutStorage()),
       nextServices,
     );
+    const nextNodes = normalizeRestoredCanvasNodes(nextLayout.nodes, nextServices);
 
     startTransition(() => {
-      setPersistedCanvasDraft(nextDraft);
-      setNodes(nextLayout.nodes);
+      setPersistedCanvasDraft({
+        ...nextDraft,
+        services: nextServices,
+      });
+      setNodes(nextNodes);
       setEdges(nextLayout.edges);
       setHydrated(true);
     });
@@ -723,41 +807,6 @@ export function MicroserviceCanvasPageContent() {
       }),
     );
   };
-
-  useEffect(() => {
-    const selectedNodeData = selectedNode?.data;
-    if (!selectedNodeData) {
-      return;
-    }
-
-    if (
-      selectedNodeData.serviceType.trim().toLowerCase() !== "gateway"
-      || selectedNodeData.primaryPublic
-    ) {
-      return;
-    }
-
-    setNodes((currentNodes) =>
-      currentNodes.map((node) =>
-        node.id === selectedNode.id
-          ? {
-              ...node,
-              data: {
-                ...node.data,
-                exposePublic: true,
-                primaryPublic: true,
-              },
-            }
-          : {
-              ...node,
-              data: {
-                ...node.data,
-                primaryPublic: false,
-              },
-            },
-      ),
-    );
-  }, [selectedNode]);
 
   const handlePortChange = (value: string) => {
     const parsedValue = Number.parseInt(value, 10);
