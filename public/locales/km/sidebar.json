@@ -39,6 +39,7 @@
     "projectItems": {
       "overview": "Overview",
       "deployments": "Deployments",
+      "console": "Console",
       "logs": "Logs",
       "analytics": "Analytics",
       "domains": "Domains",

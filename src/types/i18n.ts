@@ -123,6 +123,7 @@ type SidebarCopy = {
     projectItems: {
       overview: string;
       deployments: string;
+      console: string;
       logs: string;
       analytics: string;
       domains: string;

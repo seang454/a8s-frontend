@@ -26,6 +26,7 @@ import {
   MoonStar,
   MoreHorizontal,
   Search,
+  Server,
   Settings,
   Shield,
   SunMedium,
@@ -197,6 +198,13 @@ function getProjectNavigation(
           label: copy.projectItems.deployments,
           icon: FolderKanban,
           href: `/project/${projectId}/deployments`,
+          match: "prefix",
+        },
+        {
+          key: "console",
+          label: copy.projectItems.console,
+          icon: Server,
+          href: `/project/${projectId}/console`,
           match: "prefix",
         },
         {

@@ -1295,7 +1295,7 @@ function ConfigureStagePanel({
       </div>
 
       <div
-        className="grid gap-4 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+        className="grid gap-4 rounded-xl border border-(--dashboard-border)"
         style={{
           padding: "16px 18px",
           background:
@@ -1374,7 +1374,7 @@ function ConfigureStagePanel({
 
           {duplicateProjectName ? (
             <div
-              className="grid gap-1 rounded-[var(--radius-lg)] border"
+              className="grid gap-1 rounded-lg border"
               style={{
                 padding: "10px 12px",
                 borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
@@ -1861,7 +1861,7 @@ function ReviewStagePanel({
       </div>
 
       <section
-        className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+        className="grid gap-3 rounded-xl border border-(--dashboard-border)"
         style={{
           padding: "18px",
           background:
@@ -1917,7 +1917,7 @@ function ReviewStagePanel({
       </section>
 
       <section
-        className="grid gap-3 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+        className="grid gap-3 rounded-xl border border-(--dashboard-border)"
         style={{
           padding: "18px",
           background:
@@ -1928,7 +1928,7 @@ function ReviewStagePanel({
           {configurationItems.map(([label, value]) => (
             <div
               key={label}
-              className="grid gap-1 rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+              className="grid gap-1 rounded-lg border border-(--dashboard-border)"
               style={{
                 padding: "13px 14px",
                 background:
@@ -1953,7 +1953,7 @@ function ReviewStagePanel({
 
       {duplicateProjectName ? (
         <div
-          className="grid gap-2 rounded-[var(--radius-xl)] border"
+          className="grid gap-2 rounded-xl border"
           style={{
             padding: "16px 18px",
             borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
@@ -2150,7 +2150,7 @@ function DeploymentStatusPanel({
 
       {isLoading && deployResponse ? (
         <div
-          className="w-full rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="w-full rounded-xl border border-(--dashboard-border)"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
@@ -2159,7 +2159,7 @@ function DeploymentStatusPanel({
           }}
         >
           <div
-            className="rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+            className="rounded-lg border border-(--dashboard-border)"
             style={{
               padding: "12px 14px",
               background: "#0f172a",
@@ -2194,7 +2194,7 @@ function DeploymentStatusPanel({
 
       {!isLoading && !isSuccess && deployResponse && deploymentLogLines.length > 0 ? (
         <div
-          className="w-full rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="w-full rounded-xl border border-(--dashboard-border)"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
