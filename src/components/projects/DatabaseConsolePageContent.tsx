@@ -807,8 +807,9 @@ export function DatabaseConsolePageContent({
   const [resultsPaneHeight, setResultsPaneHeight] = useState(300);
   const [isExplorerVisible, setIsExplorerVisible] = useState(true);
   const [isResultsPaneVisible, setIsResultsPaneVisible] = useState(false);
-  const [isProjectTreeExpanded, setIsProjectTreeExpanded] = useState(true);
-  const [isDatabaseTreeExpanded, setIsDatabaseTreeExpanded] = useState(true);
+  const [expandedDeploymentIds, setExpandedDeploymentIds] = useState<
+    Record<string, boolean>
+  >({});
   const [expandedNamespaceIds, setExpandedNamespaceIds] = useState<Record<string, boolean>>({});
   const [isResizingResultsPane, setIsResizingResultsPane] = useState(false);
   const workspacePaneRef = useRef<HTMLDivElement | null>(null);
@@ -1233,6 +1234,17 @@ export function DatabaseConsolePageContent({
     }));
   }, [activeNamespace]);
 
+  useEffect(() => {
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    setExpandedDeploymentIds((current) => ({
+      ...current,
+      [activeDeploymentId]: true,
+    }));
+  }, [activeDeploymentId]);
+
   const fetchObjectPreview = async (
     namespaceId: string | null,
     objectId: string,
@@ -1428,6 +1440,10 @@ export function DatabaseConsolePageContent({
     setCreateMenu(null);
     setCreateMenuSection(null);
     setIsDeploymentMenuOpen(false);
+    setExpandedDeploymentIds((current) => ({
+      ...current,
+      [nextDeploymentId]: true,
+    }));
     setActiveDeploymentId(nextDeploymentId);
     window.history.replaceState(
       null,
@@ -2019,339 +2035,382 @@ export function DatabaseConsolePageContent({
               overflowY: "auto",
             }}
           >
-            <button
-              type="button"
-              onClick={() => setIsProjectTreeExpanded((current) => !current)}
-              className="flex items-center gap-2 border-0 text-left"
-              style={{
-                minHeight: 34,
-                padding: "0 10px",
-                borderRadius: 10,
-                background: "transparent",
-                color: CONSOLE_COLORS.text,
-                cursor: "pointer",
-                ...typography.bodyStrong,
-                transition: "background 160ms ease, color 160ms ease",
-              }}
-            >
-              <ChevronDown
-                size={14}
-                style={{
-                  color: CONSOLE_COLORS.muted,
-                  transform: isProjectTreeExpanded ? "rotate(0deg)" : "rotate(-90deg)",
-                  transition: "transform 180ms ease",
-                }}
-              />
-              {engineLogoSrc ? (
-                <Image
-                  src={engineLogoSrc}
-                  alt={`${engineLabel} logo`}
-                  width={15}
-                  height={15}
-                  style={{ width: 15, height: 15, objectFit: "contain" }}
-                />
-              ) : (
-                <Database size={15} style={{ color: CONSOLE_COLORS.accent }} />
-              )}
-              <span style={{ flex: 1, minWidth: 0 }}>{deployment.projectName}</span>
-              <span
-                style={{
-                  padding: "0 7px",
-                  borderRadius: 999,
-                  background: CONSOLE_COLORS.panelSoft,
-                  color: CONSOLE_COLORS.muted,
-                  ...typography.caption,
-                }}
-              >
-                {namespaces?.items.length || 0}
-              </span>
-            </button>
+            {deploymentOptions.map((deploymentItem) => {
+              const itemActive = deploymentItem.id === activeDeploymentId;
+              const itemExpanded =
+                expandedDeploymentIds[deploymentItem.id] ?? itemActive;
+              const itemLogo = resolveDatabaseEngineLogoSrc(deploymentItem.engine);
+              const itemReady = Boolean(
+                deploymentItem.serviceHost && deploymentItem.servicePort,
+              );
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateRows: isProjectTreeExpanded ? "1fr" : "0fr",
-                  transition: "grid-template-rows 160ms ease, opacity 160ms ease",
-                  opacity: isProjectTreeExpanded ? 1 : 0,
-                }}
-              >
-            <div className="grid gap-1" style={{ paddingLeft: 12, overflow: "hidden" }}>
-              <button
-                type="button"
-                onClick={() => setIsDatabaseTreeExpanded((current) => !current)}
-                className="flex items-center gap-2 border-0 text-left"
-                style={{
-                  minHeight: 34,
-                  padding: "0 10px",
-                  borderRadius: 10,
-                  background: activeNamespace ? CONSOLE_COLORS.accentSoft : "transparent",
-                  color: CONSOLE_COLORS.text,
-                  cursor: "pointer",
-                  ...typography.bodyStrong,
-                  transition: "background 160ms ease, color 160ms ease",
-                }}
-              >
-                <ChevronDown
-                  size={14}
-                  style={{
-                    color: CONSOLE_COLORS.muted,
-                    transform: isDatabaseTreeExpanded ? "rotate(0deg)" : "rotate(-90deg)",
-                    transition: "transform 180ms ease",
-                  }}
-                />
-                <Database size={14} style={{ color: CONSOLE_COLORS.accent }} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  {credentials.databaseName || deployment.databaseName}
-                </span>
-                <span
-                  style={{
-                    padding: "0 7px",
-                    borderRadius: 999,
-                    background: CONSOLE_COLORS.panelSoft,
-                    color: CONSOLE_COLORS.muted,
-                    ...typography.caption,
-                  }}
-                >
-                  {activeNamespace && objects?.items.length ? `${objects.items.length}` : `${namespaces?.items.length || 0}`}
-                </span>
-              </button>
+              return (
+                <div key={`explorer-deployment-${deploymentItem.id}`} className="grid gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (itemActive) {
+                        setExpandedDeploymentIds((current) => ({
+                          ...current,
+                          [deploymentItem.id]: !itemExpanded,
+                        }));
+                        return;
+                      }
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateRows: isDatabaseTreeExpanded ? "1fr" : "0fr",
-                  transition: "grid-template-rows 160ms ease, opacity 160ms ease",
-                  opacity: isDatabaseTreeExpanded ? 1 : 0,
-                }}
-              >
-              <div className="grid gap-1" style={{ paddingLeft: 12, overflow: "hidden" }}>
-                {(namespaces?.items || []).map((namespaceItem) => {
-                  const namespaceActive = namespaceItem.id === activeNamespace;
-                  const namespaceExpanded =
-                    namespaceActive && (expandedNamespaceIds[namespaceItem.id] ?? namespaceActive);
-                  return (
-                    <div key={namespaceItem.id} className="grid gap-1">
-                      <button
-                        type="button"
-                        onClick={() => toggleNamespace(namespaceItem.id, namespaceActive)}
-                        className="flex items-center gap-2 border-0 text-left"
+                      handleSelectDeploymentSource(deploymentItem.id);
+                    }}
+                    className="flex items-center gap-2 border-0 text-left"
+                    style={{
+                      minHeight: 40,
+                      padding: "0 10px",
+                      borderRadius: 10,
+                      background: itemActive
+                        ? CONSOLE_COLORS.accentSoft
+                        : "transparent",
+                      color: CONSOLE_COLORS.text,
+                      cursor: itemReady ? "pointer" : "not-allowed",
+                      opacity: itemReady || itemActive ? 1 : 0.58,
+                      ...typography.bodyStrong,
+                      transition: "background 160ms ease, color 160ms ease",
+                    }}
+                    title={`${deploymentItem.projectName} · ${deploymentItem.databaseName}`}
+                  >
+                    <ChevronDown
+                      size={14}
+                      style={{
+                        color: CONSOLE_COLORS.muted,
+                        transform: itemExpanded
+                          ? "rotate(0deg)"
+                          : "rotate(-90deg)",
+                        transition: "transform 180ms ease",
+                      }}
+                    />
+                    {itemLogo ? (
+                      <Image
+                        src={itemLogo}
+                        alt={`${normalizeDatabaseEngineLabel(deploymentItem.engine)} logo`}
+                        width={15}
+                        height={15}
+                        style={{ width: 15, height: 15, objectFit: "contain" }}
+                      />
+                    ) : (
+                      <Database size={15} style={{ color: CONSOLE_COLORS.accent }} />
+                    )}
+                    <div className="grid gap-0.5" style={{ minWidth: 0, flex: 1 }}>
+                      <span
                         style={{
-                          minHeight: 34,
-                          padding: "0 10px",
-                          borderRadius: 10,
-                          background: namespaceActive ? CONSOLE_COLORS.accentSoft : "transparent",
-                          color: CONSOLE_COLORS.text,
-                          cursor: "pointer",
-                          ...typography.bodySm,
-                          transition: "background 160ms ease, color 160ms ease",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
                         }}
                       >
-                        <ChevronDown
-                          size={14}
-                          style={{
-                            color: namespaceActive ? CONSOLE_COLORS.accent : CONSOLE_COLORS.muted,
-                            transform: namespaceExpanded ? "rotate(0deg)" : "rotate(-90deg)",
-                            transition: "transform 180ms ease",
-                          }}
-                        />
-                        <Folder size={14} style={{ color: CONSOLE_COLORS.muted }} />
-                        <span style={{ flex: 1, minWidth: 0 }}>{namespaceItem.label}</span>
-                      </button>
-
-                      <div
+                        {deploymentItem.databaseName}
+                      </span>
+                      <span
                         style={{
-                          display: "grid",
-                          gridTemplateRows: namespaceExpanded ? "1fr" : "0fr",
-                          transition: "grid-template-rows 160ms ease, opacity 160ms ease",
-                          opacity: namespaceExpanded ? 1 : 0,
+                          ...typography.caption,
+                          color: CONSOLE_COLORS.muted,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
                         }}
                       >
-                        <div className="grid gap-1" style={{ paddingLeft: 14, overflow: "hidden" }}>
-                          {(objects?.items || []).map((objectItem) => {
-                            const objectActive = objectItem.id === activeObject;
-                            const objectExpanded = Boolean(expandedObjectIds[objectItem.id]);
-                            const objectColumns =
-                              objectColumnCache[objectItem.id] ||
-                              (dataPreview?.objectName === objectItem.id ? dataPreview.columns : []);
-                            const objectColumnsLoading =
-                              objectExpanded &&
-                              objectActive &&
-                              dataLoading &&
-                              objectColumns.length === 0;
-                            return (
-                              <div key={objectItem.id} className="grid gap-1">
-                                <div
-                                  onContextMenu={(event) => {
-                                    event.preventDefault();
-                                    openObjectActionsMenu({
-                                      objectId: objectItem.id,
-                                      objectLabel: objectItem.label,
-                                      objectType: objectItem.type,
-                                      namespaceId: objectItem.namespace,
-                                      x: event.clientX,
-                                      y: event.clientY,
-                                    });
-                                  }}
-                                  className="flex items-center gap-1"
-                                  style={{
-                                    minHeight: 32,
-                                    padding: "0 6px 0 2px",
-                                    borderRadius: 10,
-                                  }}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleObjectExpanded(objectItem.id)}
-                                    className="inline-flex h-7 w-7 items-center justify-center border-0"
-                                    style={{
-                                      borderRadius: 8,
-                                      background: "transparent",
-                                      color: CONSOLE_COLORS.muted,
-                                      cursor: "pointer",
-                                      flexShrink: 0,
-                                    }}
-                                    aria-label={
-                                      objectExpanded
-                                        ? `Collapse ${objectItem.label}`
-                                        : `Expand ${objectItem.label}`
-                                    }
-                                    title={
-                                      objectExpanded
-                                        ? `Collapse ${objectItem.label}`
-                                        : `Expand ${objectItem.label}`
-                                    }
-                                  >
-                                    <ChevronRight
-                                      size={13}
-                                      style={{
-                                        transform: objectExpanded ? "rotate(90deg)" : "rotate(0deg)",
-                                        transition: "transform 140ms ease",
-                                      }}
-                                    />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleFocusObject(objectItem.id)}
-                                    className="flex min-h-8 flex-1 items-center gap-2 border-0 text-left"
-                                    style={{
-                                      padding: "0 8px",
-                                      borderRadius: 9,
-                                      background: "transparent",
-                                      color: CONSOLE_COLORS.text,
-                                      cursor: "pointer",
-                                      ...typography.bodySm,
-                                      transition: "background 140ms ease, color 140ms ease",
-                                    }}
-                                  >
-                                    <FolderTree size={13} style={{ color: CONSOLE_COLORS.muted }} />
-                                    <span style={{ flex: 1, minWidth: 0 }}>{objectItem.label}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      const rect = event.currentTarget.getBoundingClientRect();
-                                      openObjectActionsMenu({
-                                        objectId: objectItem.id,
-                                        objectLabel: objectItem.label,
-                                        objectType: objectItem.type,
-                                        namespaceId: objectItem.namespace,
-                                        x: rect.right - 164,
-                                        y: rect.bottom + 6,
-                                      });
-                                    }}
-                                    className="inline-flex h-7 w-7 items-center justify-center border-0"
-                                    style={{
-                                      borderRadius: 8,
-                                      background: "transparent",
-                                      color: CONSOLE_COLORS.muted,
-                                      cursor: "pointer",
-                                      flexShrink: 0,
-                                    }}
-                                    aria-label={`Actions for ${objectItem.label}`}
-                                    title={`Actions for ${objectItem.label}`}
-                                  >
-                                    <MoreVertical size={13} />
-                                  </button>
-                                </div>
+                        {deploymentItem.projectName}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        padding: "0 7px",
+                        borderRadius: 999,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.muted,
+                        ...typography.caption,
+                      }}
+                    >
+                      {itemActive
+                        ? activeNamespace && objects?.items.length
+                          ? `${objects.items.length}`
+                          : `${namespaces?.items.length || 0}`
+                        : ""}
+                    </span>
+                  </button>
 
-                                <div
-                                  style={{
-                                    display: "grid",
-                                    gridTemplateRows: objectExpanded ? "1fr" : "0fr",
-                                    transition: "grid-template-rows 140ms ease, opacity 140ms ease",
-                                    opacity: objectExpanded ? 1 : 0,
-                                  }}
-                                >
-                                  <div
-                                    className="grid gap-1"
-                                    style={{ paddingLeft: 18, overflow: "hidden" }}
-                                  >
-                                    {objectColumnsLoading ? (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateRows: itemExpanded && itemActive ? "1fr" : "0fr",
+                      transition: "grid-template-rows 160ms ease, opacity 160ms ease",
+                      opacity: itemExpanded && itemActive ? 1 : 0,
+                    }}
+                  >
+                    <div className="grid gap-1" style={{ paddingLeft: 14, overflow: "hidden" }}>
+                      {(namespaces?.items || []).map((namespaceItem) => {
+                        const namespaceActive = namespaceItem.id === activeNamespace;
+                        const namespaceExpanded =
+                          namespaceActive &&
+                          (expandedNamespaceIds[namespaceItem.id] ?? namespaceActive);
+                        return (
+                          <div key={`${deploymentItem.id}-${namespaceItem.id}`} className="grid gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleNamespace(namespaceItem.id, namespaceActive)}
+                              className="flex items-center gap-2 border-0 text-left"
+                              style={{
+                                minHeight: 34,
+                                padding: "0 10px",
+                                borderRadius: 10,
+                                background: namespaceActive
+                                  ? CONSOLE_COLORS.accentSoft
+                                  : "transparent",
+                                color: CONSOLE_COLORS.text,
+                                cursor: "pointer",
+                                ...typography.bodySm,
+                                transition: "background 160ms ease, color 160ms ease",
+                              }}
+                            >
+                              <ChevronDown
+                                size={14}
+                                style={{
+                                  color: namespaceActive
+                                    ? CONSOLE_COLORS.accent
+                                    : CONSOLE_COLORS.muted,
+                                  transform: namespaceExpanded
+                                    ? "rotate(0deg)"
+                                    : "rotate(-90deg)",
+                                  transition: "transform 180ms ease",
+                                }}
+                              />
+                              <Folder size={14} style={{ color: CONSOLE_COLORS.muted }} />
+                              <span style={{ flex: 1, minWidth: 0 }}>
+                                {namespaceItem.label}
+                              </span>
+                            </button>
+
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateRows: namespaceExpanded ? "1fr" : "0fr",
+                                transition:
+                                  "grid-template-rows 160ms ease, opacity 160ms ease",
+                                opacity: namespaceExpanded ? 1 : 0,
+                              }}
+                            >
+                              <div
+                                className="grid gap-1"
+                                style={{ paddingLeft: 14, overflow: "hidden" }}
+                              >
+                                {(objects?.items || []).map((objectItem) => {
+                                  const objectActive = objectItem.id === activeObject;
+                                  const objectExpanded = Boolean(
+                                    expandedObjectIds[objectItem.id],
+                                  );
+                                  const objectColumns =
+                                    objectColumnCache[objectItem.id] ||
+                                    (dataPreview?.objectName === objectItem.id
+                                      ? dataPreview.columns
+                                      : []);
+                                  const objectColumnsLoading =
+                                    objectExpanded &&
+                                    objectActive &&
+                                    dataLoading &&
+                                    objectColumns.length === 0;
+                                  return (
+                                    <div
+                                      key={`${deploymentItem.id}-${objectItem.id}`}
+                                      className="grid gap-1"
+                                    >
                                       <div
-                                        className="inline-flex items-center gap-2"
+                                        onContextMenu={(event) => {
+                                          event.preventDefault();
+                                          openObjectActionsMenu({
+                                            objectId: objectItem.id,
+                                            objectLabel: objectItem.label,
+                                            objectType: objectItem.type,
+                                            namespaceId: objectItem.namespace,
+                                            x: event.clientX,
+                                            y: event.clientY,
+                                          });
+                                        }}
+                                        className="flex items-center gap-1"
                                         style={{
-                                          minHeight: 28,
-                                          padding: "0 10px",
-                                          color: CONSOLE_COLORS.muted,
-                                          ...typography.caption,
+                                          minHeight: 32,
+                                          padding: "0 6px 0 2px",
+                                          borderRadius: 10,
                                         }}
                                       >
-                                        <LoaderCircle size={12} className="animate-spin" />
-                                        Loading columns…
-                                      </div>
-                                    ) : null}
-                                    {(objectExpanded ? objectColumns : []).map((column) => (
-                                      <div
-                                        key={`${objectItem.id}-${column.id}`}
-                                        className="flex items-center gap-2"
-                                        style={{
-                                          minHeight: 28,
-                                          padding: "0 10px",
-                                          borderRadius: 8,
-                                          color: CONSOLE_COLORS.muted,
-                                          ...typography.caption,
-                                          textTransform: "none",
-                                        }}
-                                      >
-                                        <span
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleToggleObjectExpanded(objectItem.id)
+                                          }
+                                          className="inline-flex h-7 w-7 items-center justify-center border-0"
                                           style={{
-                                            width: 6,
-                                            height: 6,
-                                            borderRadius: 999,
-                                            background: CONSOLE_COLORS.border,
+                                            borderRadius: 8,
+                                            background: "transparent",
+                                            color: CONSOLE_COLORS.muted,
+                                            cursor: "pointer",
                                             flexShrink: 0,
                                           }}
-                                        />
-                                        <span
+                                          aria-label={
+                                            objectExpanded
+                                              ? `Collapse ${objectItem.label}`
+                                              : `Expand ${objectItem.label}`
+                                          }
+                                          title={
+                                            objectExpanded
+                                              ? `Collapse ${objectItem.label}`
+                                              : `Expand ${objectItem.label}`
+                                          }
+                                        >
+                                          <ChevronRight
+                                            size={13}
+                                            style={{
+                                              transform: objectExpanded
+                                                ? "rotate(90deg)"
+                                                : "rotate(0deg)",
+                                              transition: "transform 140ms ease",
+                                            }}
+                                          />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleFocusObject(objectItem.id)}
+                                          className="flex min-h-8 flex-1 items-center gap-2 border-0 text-left"
                                           style={{
-                                            flex: 1,
-                                            minWidth: 0,
+                                            padding: "0 8px",
+                                            borderRadius: 9,
+                                            background: "transparent",
                                             color: CONSOLE_COLORS.text,
+                                            cursor: "pointer",
                                             ...typography.bodySm,
+                                            transition:
+                                              "background 140ms ease, color 140ms ease",
                                           }}
                                         >
-                                          {column.label}
-                                        </span>
-                                        <span style={{ color: CONSOLE_COLORS.muted }}>
-                                          {column.type}
-                                        </span>
+                                          <FolderTree
+                                            size={13}
+                                            style={{ color: CONSOLE_COLORS.muted }}
+                                          />
+                                          <span style={{ flex: 1, minWidth: 0 }}>
+                                            {objectItem.label}
+                                          </span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(event) => {
+                                            event.stopPropagation();
+                                            const rect =
+                                              event.currentTarget.getBoundingClientRect();
+                                            openObjectActionsMenu({
+                                              objectId: objectItem.id,
+                                              objectLabel: objectItem.label,
+                                              objectType: objectItem.type,
+                                              namespaceId: objectItem.namespace,
+                                              x: rect.right - 164,
+                                              y: rect.bottom + 6,
+                                            });
+                                          }}
+                                          className="inline-flex h-7 w-7 items-center justify-center border-0"
+                                          style={{
+                                            borderRadius: 8,
+                                            background: "transparent",
+                                            color: CONSOLE_COLORS.muted,
+                                            cursor: "pointer",
+                                            flexShrink: 0,
+                                          }}
+                                          aria-label={`Actions for ${objectItem.label}`}
+                                          title={`Actions for ${objectItem.label}`}
+                                        >
+                                          <MoreVertical size={13} />
+                                        </button>
                                       </div>
-                                    ))}
-                                  </div>
-                                </div>
+
+                                      <div
+                                        style={{
+                                          display: "grid",
+                                          gridTemplateRows: objectExpanded ? "1fr" : "0fr",
+                                          transition:
+                                            "grid-template-rows 140ms ease, opacity 140ms ease",
+                                          opacity: objectExpanded ? 1 : 0,
+                                        }}
+                                      >
+                                        <div
+                                          className="grid gap-1"
+                                          style={{ paddingLeft: 18, overflow: "hidden" }}
+                                        >
+                                          {objectColumnsLoading ? (
+                                            <div
+                                              className="inline-flex items-center gap-2"
+                                              style={{
+                                                minHeight: 28,
+                                                padding: "0 10px",
+                                                color: CONSOLE_COLORS.muted,
+                                                ...typography.caption,
+                                              }}
+                                            >
+                                              <LoaderCircle
+                                                size={12}
+                                                className="animate-spin"
+                                              />
+                                              Loading columns…
+                                            </div>
+                                          ) : null}
+                                          {(objectExpanded ? objectColumns : []).map(
+                                            (column) => (
+                                              <div
+                                                key={`${objectItem.id}-${column.id}`}
+                                                className="flex items-center gap-2"
+                                                style={{
+                                                  minHeight: 28,
+                                                  padding: "0 10px",
+                                                  borderRadius: 8,
+                                                  color: CONSOLE_COLORS.muted,
+                                                  ...typography.caption,
+                                                  textTransform: "none",
+                                                }}
+                                              >
+                                                <span
+                                                  style={{
+                                                    width: 6,
+                                                    height: 6,
+                                                    borderRadius: 999,
+                                                    background: CONSOLE_COLORS.border,
+                                                    flexShrink: 0,
+                                                  }}
+                                                />
+                                                <span
+                                                  style={{
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    color: CONSOLE_COLORS.text,
+                                                    ...typography.bodySm,
+                                                  }}
+                                                >
+                                                  {column.label}
+                                                </span>
+                                                <span
+                                                  style={{ color: CONSOLE_COLORS.muted }}
+                                                >
+                                                  {column.type}
+                                                </span>
+                                              </div>
+                                            ),
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-            </div>
-            </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </aside>
         ) : null}
@@ -3378,7 +3437,7 @@ export function DatabaseConsolePageContent({
                 }}
               >
                 <span>Data Source</span>
-                {deploymentOptions.length > 0 ? (
+                {MANUAL_DATA_SOURCE_ENGINES.length > 0 ? (
                   <span
                     style={{
                       padding: "0 7px",
@@ -3387,35 +3446,28 @@ export function DatabaseConsolePageContent({
                       color: CONSOLE_COLORS.text,
                     }}
                   >
-                    {deploymentOptions.length}
+                    {MANUAL_DATA_SOURCE_ENGINES.length}
                   </span>
                 ) : null}
               </div>
               <div className="grid gap-1">
-                {deploymentOptions.map((item) => {
-                  const itemLogo = resolveDatabaseEngineLogoSrc(item.engine);
-                  const itemLabel = normalizeDatabaseEngineLabel(item.engine);
-                  const itemActive = item.id === activeDeploymentId;
-                  const itemReady = Boolean(item.serviceHost && item.servicePort);
+                {MANUAL_DATA_SOURCE_ENGINES.map((engine) => {
+                  const itemLogo = resolveDatabaseEngineLogoSrc(engine);
+                  const itemLabel = normalizeDatabaseEngineLabel(engine);
 
                   return (
                     <button
-                      key={item.id}
+                      key={`manual-engine-${engine}`}
                       type="button"
-                      onClick={() =>
-                        itemReady ? handleSelectDeploymentSource(item.id) : undefined
-                      }
+                      onClick={() => handleOpenManualDataSourceModal(engine)}
                       className="flex w-full items-center gap-3 border-0 text-left"
                       style={{
                         minHeight: 44,
                         padding: "0 12px",
                         borderRadius: 12,
-                        background: itemActive
-                          ? CONSOLE_COLORS.accentSoft
-                          : "transparent",
+                        background: "transparent",
                         color: CONSOLE_COLORS.text,
-                        cursor: itemReady ? "pointer" : "not-allowed",
-                        opacity: itemReady || itemActive ? 1 : 0.58,
+                        cursor: "pointer",
                       }}
                     >
                       {itemLogo ? (
@@ -3439,7 +3491,7 @@ export function DatabaseConsolePageContent({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {item.databaseName}
+                          {itemLabel}
                         </span>
                         <span
                           style={{
@@ -3450,10 +3502,10 @@ export function DatabaseConsolePageContent({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {itemLabel} · {item.projectName}
-                          {!itemReady ? " · Pending" : ""}
+                          Add a new {itemLabel} connection
                         </span>
                       </div>
+                      <ChevronRight size={14} style={{ color: CONSOLE_COLORS.muted }} />
                     </button>
                   );
                 })}
