@@ -1,4 +1,4 @@
-import { LiveProjectDetailPageContent } from "@/components/projects/LiveProjectDetailPageContent";
+import { ProjectWorkspaceSectionPageContent } from "@/components/projects/ProjectWorkspaceSectionPageContent";
 
 export default async function ProjectDeploymentsPage({
   params,
@@ -7,5 +7,10 @@ export default async function ProjectDeploymentsPage({
 }) {
   const { projectId } = await params;
 
-  return <LiveProjectDetailPageContent projectId={projectId} />;
+  return (
+    <ProjectWorkspaceSectionPageContent
+      projectId={projectId}
+      section="deployments"
+    />
+  );
 }

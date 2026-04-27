@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, FolderGit2, GitBranch } from "lucide-react";
+import { ArrowRight, FolderGit2, GitBranch } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
@@ -19,7 +20,7 @@ import {
   setProjectSetupProjectName,
 } from "@/store/slices/project-setup-slice";
 import { borderRadius } from "@/styles/border";
-import { getResponsiveTitleTypography, typography } from "@/styles/typography";
+import { typography } from "@/styles/typography";
 
 const inputStyle = {
   minHeight: 48,
@@ -34,6 +35,12 @@ const inputStyle = {
   boxSizing: "border-box" as const,
   ...typography.bodySm,
 };
+
+const monolithFlowSteps = [
+  { number: 1, label: "Import" },
+  { number: 2, label: "Configure" },
+  { number: 3, label: "Deploy" },
+];
 
 export function MonolithProjectConfigPageContent() {
   const dispatch = useAppDispatch();
@@ -52,51 +59,13 @@ export function MonolithProjectConfigPageContent() {
     return (
       <section className="grid gap-2.5 w-full">
         <article className="grid gap-5 w-full">
-          <div
-            className="grid gap-4 pb-1.5"
-            style={{
-              borderBottom: "1px solid var(--dashboard-border-soft)",
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <Link
-                className="w-9 h-9 inline-flex items-center justify-center no-underline"
-                href="/project/new/import?architecture=monolith"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                  color: "var(--dashboard-muted-strong)",
-                  flexShrink: 0,
-                }}
-              >
-                <ArrowLeft size={16} />
-              </Link>
-              <div className="grid gap-1">
-                <h1
-                  className="type-title m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    ...getResponsiveTitleTypography(1280, {
-                      fontSize: {
-                        desktop: "clamp(28px, 4vw, 40px)",
-                      },
-                      lineHeight: {
-                        default: 1.05,
-                      },
-                      letterSpacing: "-0.04em",
-                    }),
-                  }}
-                >
-                  Deploy Monolith
-                </h1>
-                <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)" }}>
-                  Choose a repository first before configuring deployment inputs.
-                </p>
-              </div>
-            </div>
-          </div>
+          <SetupFlowHeader
+            backHref="/project/new/import?architecture=monolith"
+            title="Configure Monolith"
+            description="Choose a repository first, then come back here to confirm branch, name, and port."
+            currentStep={2}
+            steps={monolithFlowSteps}
+          />
 
           <div
             className="grid gap-3 justify-items-center text-center"
@@ -153,44 +122,13 @@ export function MonolithProjectConfigPageContent() {
   return (
     <section className="grid w-full">
       <article className="grid gap-5 w-full">
-        <div className="flex items-center gap-3">
-          <Link
-            className="w-9 h-9 inline-flex items-center justify-center no-underline"
-            href="/project/new/import?architecture=monolith"
-            style={{
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-              color: "var(--dashboard-muted-strong)",
-              flexShrink: 0,
-            }}
-          >
-              <ArrowLeft size={16} />
-            </Link>
-          <div className="grid gap-1">
-            <h1
-              className="type-title m-0"
-              style={{
-                color: "var(--dashboard-text)",
-                ...getResponsiveTitleTypography(1280, {
-                  fontSize: {
-                    desktop: "clamp(28px, 4vw, 40px)",
-                  },
-                  lineHeight: {
-                    default: 1.05,
-                  },
-                  letterSpacing: "-0.04em",
-                }),
-              }}
-            >
-              Deploy Monolith
-            </h1>
-            <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)" }}>
-              Review the imported repository, set the name, and confirm the app port.
-            </p>
-          </div>
-        </div>
+        <SetupFlowHeader
+          backHref="/project/new/import?architecture=monolith"
+          title="Configure Monolith"
+          description="Review the imported repository, set the branch and project name, then continue to deployment."
+          currentStep={2}
+          steps={monolithFlowSteps}
+        />
 
         <div
           className="grid gap-5"
@@ -389,7 +327,7 @@ export function MonolithProjectConfigPageContent() {
                 ...typography.bodyStrong,
               }}
             >
-              Deploy
+              Continue
               <ArrowRight size={16} />
             </button>
           </div>

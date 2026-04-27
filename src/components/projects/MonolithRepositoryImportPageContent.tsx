@@ -11,7 +11,6 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -76,8 +75,9 @@ import {
   setProjectSetupProjectName,
   setProjectSetupRepository,
 } from "@/store/slices/project-setup-slice";
+import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { borderRadius } from "@/styles/border";
-import { fontWeights, getResponsiveTitleTypography, typography } from "@/styles/typography";
+import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 const providers: ProviderKey[] = ["github", "gitlab"];
@@ -90,6 +90,11 @@ const inFlightProviderStateLoads = new Map<
   string,
   Promise<ProviderImportState>
 >();
+const monolithFlowSteps = [
+  { number: 1, label: "Import" },
+  { number: 2, label: "Configure" },
+  { number: 3, label: "Deploy" },
+];
 
 function buildProviderStateLoadKey(
   provider: ProviderKey,
@@ -1025,56 +1030,13 @@ export function MonolithRepositoryImportPageContent() {
       <article
         className="grid gap-5 w-full"
       >
-        <div
-          className="grid gap-4 pb-3"
-          style={{
-            borderBottom: "1px solid var(--dashboard-border-soft)",
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <Link
-              className="w-9 h-9 inline-flex items-center justify-center no-underline"
-              href="/project/new"
-              style={{
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                color: "var(--dashboard-muted-strong)",
-                flexShrink: 0,
-              }}
-            >
-              <ArrowLeft size={16} />
-            </Link>
-            <div className="grid gap-1">
-              <h1
-                className="type-title m-0"
-                style={{
-                  color: "var(--dashboard-text)",
-                  ...getResponsiveTitleTypography(1280, {
-                    fontSize: {
-                      desktop: "clamp(28px, 4vw, 40px)",
-                    },
-                    lineHeight: {
-                      default: 1.05,
-                    },
-                    letterSpacing: "-0.04em",
-                  }),
-                }}
-              >
-                Import Repository
-              </h1>
-              <p
-                className="type-body-sm m-0"
-                style={{
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                Pick one repository, then continue straight to the deploy form.
-              </p>
-            </div>
-          </div>
-        </div>
+        <SetupFlowHeader
+          backHref="/project/new"
+          title="Import Repository"
+          description="Pick one monolith repository first, then move through configure and deploy just like the database flow."
+          currentStep={1}
+          steps={monolithFlowSteps}
+        />
 
         <div
           className="grid gap-4 w-full"

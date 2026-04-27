@@ -24,6 +24,24 @@ type ClientLiveProjectResult<TData> = {
   status: number;
 };
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function createInvalidIdentifierResult<TData>(
+  message: string,
+): ClientLiveProjectResult<TData> {
+  return {
+    ok: false,
+    data: null,
+    message,
+    status: 400,
+  };
+}
+
+function isUuidString(value: string) {
+  return uuidPattern.test(value.trim());
+}
+
 function readTrimmedString(value: unknown) {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
@@ -595,6 +613,12 @@ export async function fetchLiveProjects() {
 }
 
 export async function fetchLiveMonolithProjectDetail(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
     method: "GET",
     cache: "no-store",
@@ -608,6 +632,12 @@ export async function fetchLiveMonolithProjectDetail(projectId: string) {
 }
 
 export async function fetchLiveApplicationProjectDetail(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
     method: "GET",
     cache: "no-store",
@@ -621,6 +651,12 @@ export async function fetchLiveApplicationProjectDetail(projectId: string) {
 }
 
 export async function fetchLiveMonolithWebhook(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/webhook`, {
     method: "GET",
     cache: "no-store",
@@ -637,6 +673,12 @@ export async function updateLiveMonolithAutoDeploy(
   projectId: string,
   payload: MonolithAutoDeployUpdate,
 ) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/auto-deploy`, {
     method: "PATCH",
     headers: {
@@ -657,6 +699,12 @@ export async function configureLiveMonolithWebhook(
   projectId: string,
   payload: MonolithWebhookUpdate,
 ) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/webhook`, {
     method: "POST",
     headers: {
@@ -674,6 +722,10 @@ export async function configureLiveMonolithWebhook(
 }
 
 export async function rollbackLiveMonolithRelease(projectId: string, releaseId: string) {
+  if (!isUuidString(projectId) || !isUuidString(releaseId)) {
+    return createInvalidIdentifierResult<unknown>("Project link is invalid.");
+  }
+
   const response = await fetch(
     `/api/projects/live/${encodeURIComponent(projectId)}/releases/${encodeURIComponent(releaseId)}/rollback`,
     {

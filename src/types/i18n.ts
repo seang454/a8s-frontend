@@ -123,6 +123,7 @@ type SidebarCopy = {
     projectItems: {
       overview: string;
       deployments: string;
+      console: string;
       logs: string;
       analytics: string;
       domains: string;
@@ -155,6 +156,26 @@ type SidebarCopy = {
       title: string;
       description: string;
     };
+    projectLogs: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectAnalytics: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectDomains: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectSettings: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
     profile: {
       eyebrow: string;
       title: string;
@@ -166,6 +187,31 @@ type SidebarCopy = {
       description: string;
     };
     deployments: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    logs: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    monitoring: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    guide: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    notifications: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    imageScanner: {
       eyebrow: string;
       title: string;
       description: string;
