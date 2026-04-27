@@ -1,0 +1,129 @@
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { borderRadius } from "@/styles/border";
+
+export function workspaceSurfaceStyle(): CSSProperties {
+  return {
+    borderRadius: borderRadius.xl,
+    border: "1px solid var(--dashboard-border)",
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+    boxShadow:
+      "0 8px 22px color-mix(in srgb, var(--dashboard-shadow) 12%, transparent)",
+  };
+}
+
+export function workspacePageTitleStyle(): CSSProperties {
+  return {
+    color: "var(--dashboard-text)",
+    fontSize: "clamp(22px, 3vw, 30px)",
+    lineHeight: 1.08,
+    letterSpacing: "-0.03em",
+  };
+}
+
+export function WorkspacePageHeader({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="grid gap-2">
+      <h2 className="type-title m-0" style={workspacePageTitleStyle()}>
+        {title}
+      </h2>
+      <p
+        className="type-body m-0"
+        style={{
+          color: "var(--dashboard-muted)",
+          maxWidth: 760,
+        }}
+      >
+        {description}
+      </p>
+    </div>
+  );
+}
+
+export function WorkspaceMetricCard({
+  label,
+  value,
+  tone,
+  icon: Icon,
+}: {
+  label: string;
+  value: ReactNode;
+  tone: string;
+  icon?: LucideIcon;
+}) {
+  return (
+    <div
+      className="grid gap-2"
+      style={{
+        ...workspaceSurfaceStyle(),
+        padding: "16px 18px",
+      }}
+    >
+      {Icon ? (
+        <span
+          className="inline-flex items-center justify-center"
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: borderRadius.lg,
+            background: "var(--dashboard-panel)",
+            color: tone,
+          }}
+        >
+          <Icon size={16} />
+        </span>
+      ) : null}
+      <span
+        className="type-caption uppercase"
+        style={{
+          color: "var(--dashboard-muted)",
+          letterSpacing: "0.08em",
+        }}
+      >
+        {label}
+      </span>
+      <span
+        className="type-title"
+        style={{
+          color: tone,
+          fontSize: 34,
+          lineHeight: 1,
+          letterSpacing: "-0.03em",
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function WorkspaceSurface({
+  children,
+  padding = "16px",
+  className = "grid gap-4",
+}: {
+  children: ReactNode;
+  padding?: CSSProperties["padding"];
+  className?: string;
+}) {
+  return (
+    <div
+      className={className}
+      style={{
+        ...workspaceSurfaceStyle(),
+        padding,
+      }}
+    >
+      {children}
+    </div>
+  );
+}

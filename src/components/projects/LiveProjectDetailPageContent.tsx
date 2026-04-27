@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -36,6 +37,7 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
   fetchLiveApplicationProjectDetail,
   configureLiveMonolithWebhook,
@@ -72,16 +74,15 @@ type LiveProjectDetailPageContentProps = {
   projectId: string;
 };
 
-// HEAD had applicationProjectIdPattern; feature/monolithic had monolithProjectIdPattern.
-// Both are needed — keep both.
-const applicationProjectIdPattern = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/i;
-
 type MonolithWorkspaceTabId =
   | "overview"
   | "versions"
   | "webhook"
   | "domains"
   | "settings";
+
+const applicationProjectIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const monolithProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -258,6 +259,20 @@ function ConnectionMetric({
       </div>
     </div>
   );
+}
+
+function resolveConnectionMetricIcon(
+  tone: "database" | "security" | "connection" | undefined,
+) {
+  switch (tone) {
+    case "security":
+      return <ShieldCheck size={14} />;
+    case "connection":
+      return <Globe size={14} />;
+    case "database":
+    default:
+      return <Database size={14} />;
+  }
 }
 
 function ReleaseRow({
@@ -929,6 +944,26 @@ export function LiveProjectDetailPageContent({
   const passwordValue = latestDeploymentCredentialsLoading
     ? "Loading..."
     : latestDeploymentCredentials?.password || "Unavailable";
+  const connectionProfile = latestDeployment
+    ? buildDatabaseConnectionProfile({
+        engine: latestDeploymentCredentials?.engine || latestDeployment.engine,
+        databaseName:
+          latestDeploymentCredentials?.databaseName ||
+          latestDeployment.databaseName ||
+          databaseProject?.databaseName,
+        username: latestDeploymentCredentials?.username || latestDeployment.username,
+        serviceHost:
+          latestDeploymentCredentials?.serviceHost || latestDeployment.serviceHost,
+        servicePort:
+          latestDeploymentCredentials?.servicePort || latestDeployment.servicePort,
+        connectionTlsEnabled:
+          latestDeploymentCredentials?.connectionTlsEnabled ??
+          latestDeployment.connectionTlsEnabled,
+        connectionServiceName:
+          latestDeploymentCredentials?.connectionServiceName ||
+          latestDeployment.connectionServiceName,
+      })
+    : null;
   const revealPassword =
     latestDeploymentId != null &&
     revealedPasswordDeploymentId === latestDeploymentId;
@@ -1404,6 +1439,24 @@ export function LiveProjectDetailPageContent({
                 >
                   Connection Profile
                 </h3>
+                {latestDeploymentId ? (
+                  <Link
+                    href={`/database-deployments/${latestDeploymentId}/console`}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                      color: "var(--dashboard-text)",
+                      ...typography.caption,
+                    }}
+                  >
+                    <Server size={14} />
+                    Open Console
+                  </Link>
+                ) : null}
               </div>
 
               <div
@@ -1423,20 +1476,19 @@ export function LiveProjectDetailPageContent({
                 <ConnectionMetric
                   label="Port"
                   value={
-                    latestDeployment
+                    latestDeployment?.servicePort != null
                       ? String(latestDeployment.servicePort)
                       : "Pending"
                   }
                   icon={<Server size={14} />}
                 />
-                <ConnectionMetric
-                  label="Database"
-                  value={
-                    latestDeployment?.databaseName ||
-                    databaseProject.databaseName
-                  }
-                  icon={<Database size={14} />}
-                />
+                {connectionProfile?.primaryField ? (
+                  <ConnectionMetric
+                    label={connectionProfile.primaryField.label}
+                    value={connectionProfile.primaryField.value}
+                    icon={resolveConnectionMetricIcon(connectionProfile.primaryField.tone)}
+                  />
+                ) : null}
                 <ConnectionMetric
                   label="Username"
                   value={usernameValue}
@@ -1464,6 +1516,23 @@ export function LiveProjectDetailPageContent({
                   }
                   icon={<ShieldCheck size={14} />}
                 />
+                {connectionProfile?.secondaryFields.map((field) => (
+                  <ConnectionMetric
+                    key={field.id}
+                    label={field.label}
+                    value={field.value}
+                    icon={resolveConnectionMetricIcon(field.tone)}
+                  />
+                ))}
+                {connectionProfile?.connectionField ? (
+                  <ConnectionMetric
+                    label={connectionProfile.connectionField.label}
+                    value={connectionProfile.connectionField.value}
+                    icon={resolveConnectionMetricIcon(connectionProfile.connectionField.tone)}
+                    fullWidth
+                    monospace
+                  />
+                ) : null}
               </div>
 
               {latestDeploymentCredentialsError ? (

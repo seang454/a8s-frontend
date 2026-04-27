@@ -1,0 +1,3897 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Database,
+  Eye,
+  EyeOff,
+  Folder,
+  FolderTree,
+  LoaderCircle,
+  MoreVertical,
+  Play,
+  Plus,
+  RefreshCcw,
+  Search,
+  ShieldCheck,
+  TerminalSquare,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  fetchDatabaseDeployments,
+  fetchDatabaseDeploymentById,
+  fetchDatabaseDeploymentCredentials,
+} from "@/lib/database-deployment-client";
+import {
+  fetchDatabaseConsoleData,
+  fetchDatabaseConsoleNamespaces,
+  fetchDatabaseConsoleObjects,
+  runDatabaseConsoleQuery,
+  testDatabaseConsoleConnection,
+} from "@/lib/database-console-client";
+import {
+  normalizeDatabaseEngineId,
+  normalizeDatabaseEngineLabel,
+  resolveDatabaseEngineLogoSrc,
+  toProjectSlug,
+} from "@/lib/database-deployment-ui";
+import { borderRadius } from "@/styles/border";
+import { typography } from "@/styles/typography";
+import type {
+  DatabaseConsoleColumnRecord,
+  DatabaseConsoleConnectionTestRecord,
+  DatabaseConsoleDataRecord,
+  DatabaseConsoleExplorerItemRecord,
+  DatabaseConsoleNamespacesRecord,
+  DatabaseConsoleObjectsRecord,
+  DatabaseConsoleQueryRecord,
+} from "@/types/database-console";
+import type {
+  DatabaseDeploymentCredentialsRecord,
+  DatabaseDeploymentRecord,
+} from "@/types/database-deployment";
+
+type QueryConsoleTabRecord = {
+  id: string;
+  title: string;
+  queryText: string;
+  queryResult: DatabaseConsoleQueryRecord | null;
+  queryError: string | null;
+};
+
+type ManualDataSourceEngine =
+  | "postgresql"
+  | "mysql"
+  | "sqlserver"
+  | "redis"
+  | "oracle"
+  | "cassandra"
+  | "mongodb";
+
+type ManualDataSourceRecord = {
+  id: string;
+  engine: ManualDataSourceEngine;
+  name: string;
+  host: string;
+  port: string;
+  username: string;
+  password: string;
+  databaseName: string;
+  serviceName: string;
+  tlsEnabled: boolean;
+};
+
+type ManualDataSourceFormState = {
+  name: string;
+  host: string;
+  port: string;
+  username: string;
+  password: string;
+  databaseName: string;
+  serviceName: string;
+  tlsEnabled: boolean;
+};
+
+type ManualDataSourceFieldSpec = {
+  id: keyof ManualDataSourceFormState;
+  label: string;
+  placeholder: string;
+  required?: boolean;
+  secret?: boolean;
+  type?: "text" | "number" | "password";
+};
+
+const MANUAL_DATA_SOURCE_ENGINES: ManualDataSourceEngine[] = [
+  "postgresql",
+  "mysql",
+  "sqlserver",
+  "redis",
+  "oracle",
+  "cassandra",
+  "mongodb",
+];
+
+function defaultPortForManualDataSource(engine: ManualDataSourceEngine) {
+  switch (engine) {
+    case "postgresql":
+      return "5432";
+    case "mysql":
+      return "3306";
+    case "sqlserver":
+      return "1433";
+    case "redis":
+      return "6379";
+    case "oracle":
+      return "1521";
+    case "cassandra":
+      return "9042";
+    case "mongodb":
+      return "27017";
+    default:
+      return "";
+  }
+}
+
+function createManualDataSourceFormState(
+  engine: ManualDataSourceEngine,
+): ManualDataSourceFormState {
+  const engineLabel = normalizeDatabaseEngineLabel(engine);
+
+  return {
+    name: engineLabel,
+    host: "",
+    port: defaultPortForManualDataSource(engine),
+    username: "",
+    password: "",
+    databaseName:
+      engine === "redis" ? "0" : engine === "oracle" ? "" : "appdb",
+    serviceName: engine === "oracle" ? "FREEPDB1" : "",
+    tlsEnabled: false,
+  };
+}
+
+function getManualDataSourceFieldSpecs(
+  engine: ManualDataSourceEngine,
+): ManualDataSourceFieldSpec[] {
+  const commonFields: ManualDataSourceFieldSpec[] = [
+    {
+      id: "name",
+      label: "Data source name",
+      placeholder: `${normalizeDatabaseEngineLabel(engine)} source`,
+      required: true,
+    },
+    {
+      id: "host",
+      label: "Host",
+      placeholder: "db.example.com",
+      required: true,
+    },
+    {
+      id: "port",
+      label: "Port",
+      placeholder: defaultPortForManualDataSource(engine),
+      required: true,
+      type: "number",
+    },
+  ];
+
+  switch (engine) {
+    case "postgresql":
+    case "mysql":
+    case "sqlserver":
+      return [
+        ...commonFields,
+        {
+          id: "databaseName",
+          label: "Database",
+          placeholder: "appdb",
+          required: true,
+        },
+        {
+          id: "username",
+          label: "Username",
+          placeholder: "app_user",
+          required: true,
+        },
+        {
+          id: "password",
+          label: "Password",
+          placeholder: "Enter password",
+          required: true,
+          secret: true,
+          type: "password",
+        },
+      ];
+    case "oracle":
+      return [
+        ...commonFields,
+        {
+          id: "serviceName",
+          label: "Service name",
+          placeholder: "FREEPDB1",
+          required: true,
+        },
+        {
+          id: "username",
+          label: "Username",
+          placeholder: "app_user",
+          required: true,
+        },
+        {
+          id: "password",
+          label: "Password",
+          placeholder: "Enter password",
+          required: true,
+          secret: true,
+          type: "password",
+        },
+      ];
+    case "mongodb":
+      return [
+        ...commonFields,
+        {
+          id: "databaseName",
+          label: "Database",
+          placeholder: "appdb",
+          required: true,
+        },
+        {
+          id: "username",
+          label: "Username",
+          placeholder: "app_user",
+        },
+        {
+          id: "password",
+          label: "Password",
+          placeholder: "Enter password",
+          secret: true,
+          type: "password",
+        },
+      ];
+    case "redis":
+      return [
+        ...commonFields,
+        {
+          id: "databaseName",
+          label: "Database index",
+          placeholder: "0",
+          required: true,
+          type: "number",
+        },
+        {
+          id: "username",
+          label: "ACL user",
+          placeholder: "default",
+        },
+        {
+          id: "password",
+          label: "Password",
+          placeholder: "Enter password",
+          secret: true,
+          type: "password",
+        },
+      ];
+    case "cassandra":
+      return [
+        ...commonFields,
+        {
+          id: "databaseName",
+          label: "Keyspace",
+          placeholder: "app_keyspace",
+          required: true,
+        },
+        {
+          id: "username",
+          label: "Username",
+          placeholder: "app_user",
+        },
+        {
+          id: "password",
+          label: "Password",
+          placeholder: "Enter password",
+          secret: true,
+          type: "password",
+        },
+      ];
+    default:
+      return commonFields;
+  }
+}
+
+const DEFAULT_PAGE_SIZE = 50;
+const CONSOLE_COLORS = {
+  background: "var(--app-background)",
+  panel: "var(--app-surface)",
+  panelSoft: "var(--app-surface-strong)",
+  panelRaised: "color-mix(in srgb, var(--app-surface-strong) 82%, var(--app-surface) 18%)",
+  border: "var(--app-border)",
+  borderSoft: "color-mix(in srgb, var(--app-border) 55%, transparent)",
+  text: "var(--app-text)",
+  muted: "var(--app-text-muted)",
+  accent: "var(--primary)",
+  accentSoft: "color-mix(in srgb, var(--primary) 14%, transparent)",
+  success: "#22c55e",
+  danger: "#ef4444",
+};
+
+function formatConsoleValue(value: unknown): string {
+  if (value == null) {
+    return "null";
+  }
+
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  ) {
+    return String(value);
+  }
+
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+function engineSupportsSqlRunner(engine: string | null | undefined) {
+  const normalized = normalizeDatabaseEngineId(engine);
+  return (
+    normalized === "postgresql" ||
+    normalized === "mysql" ||
+    normalized === "sqlserver" ||
+    normalized === "oracle"
+  );
+}
+
+const SQL_KEYWORDS = new Set([
+  "add",
+  "alter",
+  "and",
+  "as",
+  "asc",
+  "begin",
+  "between",
+  "boolean",
+  "by",
+  "cascade",
+  "case",
+  "constraint",
+  "create",
+  "current_timestamp",
+  "database",
+  "default",
+  "delete",
+  "desc",
+  "distinct",
+  "drop",
+  "else",
+  "end",
+  "exists",
+  "false",
+  "foreign",
+  "from",
+  "group",
+  "having",
+  "in",
+  "index",
+  "insert",
+  "int",
+  "into",
+  "is",
+  "join",
+  "key",
+  "left",
+  "like",
+  "limit",
+  "not",
+  "null",
+  "offset",
+  "on",
+  "or",
+  "order",
+  "outer",
+  "primary",
+  "references",
+  "returning",
+  "right",
+  "select",
+  "serial",
+  "set",
+  "table",
+  "text",
+  "timestamp",
+  "true",
+  "truncate",
+  "union",
+  "unique",
+  "update",
+  "user",
+  "using",
+  "values",
+  "varchar",
+  "view",
+  "when",
+  "where",
+]);
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function highlightSqlToHtml(sql: string) {
+  const chunks: string[] = [];
+  let index = 0;
+
+  const pushToken = (value: string, kind?: "keyword" | "string" | "comment" | "number" | "function") => {
+    const escaped = escapeHtml(value);
+    if (!kind) {
+      chunks.push(escaped);
+      return;
+    }
+
+    const styles: Record<typeof kind, string> = {
+      keyword: "color:#f6a54c;font-weight:700;",
+      string: "color:#8bd49c;",
+      comment: "color:#697181;font-style:italic;",
+      number: "color:#7ab8ff;",
+      function: "color:#c792ea;",
+    };
+
+    chunks.push(`<span style="${styles[kind]}">${escaped}</span>`);
+  };
+
+  while (index < sql.length) {
+    const current = sql[index];
+    const next = sql[index + 1];
+
+    if (current === "-" && next === "-") {
+      let end = index + 2;
+      while (end < sql.length && sql[end] !== "\n") {
+        end += 1;
+      }
+      pushToken(sql.slice(index, end), "comment");
+      index = end;
+      continue;
+    }
+
+    if (current === "/" && next === "*") {
+      let end = index + 2;
+      while (end < sql.length && !(sql[end] === "*" && sql[end + 1] === "/")) {
+        end += 1;
+      }
+      end = Math.min(end + 2, sql.length);
+      pushToken(sql.slice(index, end), "comment");
+      index = end;
+      continue;
+    }
+
+    if (current === "'") {
+      let end = index + 1;
+      while (end < sql.length) {
+        if (sql[end] === "'" && sql[end + 1] === "'") {
+          end += 2;
+          continue;
+        }
+        if (sql[end] === "'") {
+          end += 1;
+          break;
+        }
+        end += 1;
+      }
+      pushToken(sql.slice(index, end), "string");
+      index = end;
+      continue;
+    }
+
+    if (/\d/.test(current)) {
+      let end = index + 1;
+      while (end < sql.length && /[\d._]/.test(sql[end])) {
+        end += 1;
+      }
+      pushToken(sql.slice(index, end), "number");
+      index = end;
+      continue;
+    }
+
+    if (/[A-Za-z_]/.test(current)) {
+      let end = index + 1;
+      while (end < sql.length && /[A-Za-z0-9_$]/.test(sql[end])) {
+        end += 1;
+      }
+
+      const word = sql.slice(index, end);
+      const normalized = word.toLowerCase();
+      let nextNonWhitespaceIndex = end;
+      while (nextNonWhitespaceIndex < sql.length && /\s/.test(sql[nextNonWhitespaceIndex])) {
+        nextNonWhitespaceIndex += 1;
+      }
+
+      if (SQL_KEYWORDS.has(normalized)) {
+        pushToken(word, "keyword");
+      } else if (sql[nextNonWhitespaceIndex] === "(") {
+        pushToken(word, "function");
+      } else {
+        pushToken(word);
+      }
+
+      index = end;
+      continue;
+    }
+
+    pushToken(current);
+    index += 1;
+  }
+
+  return chunks.join("");
+}
+
+function quoteExplorerIdentifier(engine: string, identifier: string) {
+  if (engine === "mysql") {
+    return `\`${identifier.replaceAll("`", "``")}\``;
+  }
+
+  if (engine === "sqlserver") {
+    return `[${identifier.replaceAll("]", "]]")}]`;
+  }
+
+  return `"${identifier.replaceAll('"', '""')}"`;
+}
+
+function buildDropObjectStatement(
+  engine: string,
+  namespaceId: string | null,
+  objectLabel: string,
+  objectType: string,
+) {
+  if (!["postgresql", "mysql", "sqlserver", "oracle"].includes(engine)) {
+    return null;
+  }
+
+  if (!["table", "view"].includes(objectType)) {
+    return null;
+  }
+
+  const kind = objectType === "view" ? "VIEW" : "TABLE";
+  const qualifiedName = namespaceId
+    ? `${quoteExplorerIdentifier(engine, namespaceId)}.${quoteExplorerIdentifier(engine, objectLabel)}`
+    : quoteExplorerIdentifier(engine, objectLabel);
+
+  if (engine === "oracle") {
+    return `DROP ${kind} ${qualifiedName}`;
+  }
+
+  if (engine === "sqlserver") {
+    return `DROP ${kind} IF EXISTS ${qualifiedName};`;
+  }
+
+  if (engine === "postgresql" && objectType === "table") {
+    return `DROP ${kind} IF EXISTS ${qualifiedName} CASCADE;`;
+  }
+
+  return `DROP ${kind} IF EXISTS ${qualifiedName};`;
+}
+
+function ResultTable({
+  columns,
+  rows,
+  filterText,
+}: {
+  columns: DatabaseConsoleColumnRecord[];
+  rows: Array<Record<string, unknown>>;
+  filterText: string;
+}) {
+  const filteredRows = useMemo(() => {
+    const normalizedFilter = filterText.trim().toLowerCase();
+    if (!normalizedFilter) {
+      return rows;
+    }
+
+    return rows.filter((row) =>
+      columns.some((column) =>
+        formatConsoleValue(row[column.id]).toLowerCase().includes(normalizedFilter),
+      ),
+    );
+  }, [columns, filterText, rows]);
+
+  return (
+    <div
+      style={{
+        height: "100%",
+        borderRadius: borderRadius.xl,
+        border: `1px solid ${CONSOLE_COLORS.border}`,
+        overflow: "hidden",
+        background: CONSOLE_COLORS.panelSoft,
+      }}
+    >
+      <div
+        style={{
+          overflowX: "auto",
+          height: "100%",
+          maxHeight: "100%",
+          overflowY: "auto",
+        }}
+      >
+        <table
+          style={{
+            width: "100%",
+            borderCollapse: "collapse",
+            minWidth: columns.length > 0 ? Math.max(columns.length * 180, 640) : 640,
+          }}
+        >
+          <thead
+            style={{
+              position: "sticky",
+              top: 0,
+              zIndex: 1,
+              background: CONSOLE_COLORS.panelRaised,
+            }}
+          >
+            <tr>
+              {columns.map((column) => (
+                <th
+                  key={column.id}
+                  style={{
+                    padding: "12px 14px",
+                    borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
+                    textAlign: "left",
+                    color: CONSOLE_COLORS.text,
+                    ...typography.bodyStrong,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <div className="grid gap-0.5">
+                    <span>{column.label}</span>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: CONSOLE_COLORS.muted,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {column.type}
+                    </span>
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredRows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={Math.max(columns.length, 1)}
+                  style={{
+                    padding: "18px 14px",
+                    color: CONSOLE_COLORS.muted,
+                    ...typography.bodySm,
+                  }}
+                >
+                  No rows match the current filter.
+                </td>
+              </tr>
+            ) : null}
+            {filteredRows.map((row, rowIndex) => (
+              <tr
+                key={`row-${rowIndex}`}
+                style={{
+                  background:
+                    rowIndex % 2 === 0 ? CONSOLE_COLORS.panel : CONSOLE_COLORS.panelSoft,
+                }}
+              >
+                {columns.map((column) => (
+                  <td
+                    key={`${rowIndex}-${column.id}`}
+                    style={{
+                      padding: "12px 14px",
+                      borderTop: `1px solid ${CONSOLE_COLORS.borderSoft}`,
+                      verticalAlign: "top",
+                    }}
+                  >
+                    <pre
+                      style={{
+                        margin: 0,
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                        color: CONSOLE_COLORS.text,
+                        ...typography.bodySm,
+                        fontFamily:
+                          'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                        fontSize: 12.5,
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      {formatConsoleValue(row[column.id])}
+                    </pre>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function DatabaseConsolePageContent({
+  deploymentId,
+}: {
+  deploymentId: string;
+}) {
+  const [availableDeployments, setAvailableDeployments] = useState<
+    DatabaseDeploymentRecord[]
+  >([]);
+  const [activeDeploymentId, setActiveDeploymentId] = useState<string>(
+    deploymentId,
+  );
+  const [deployment, setDeployment] = useState<DatabaseDeploymentRecord | null>(null);
+  const [credentials, setCredentials] =
+    useState<DatabaseDeploymentCredentialsRecord | null>(null);
+  const [namespaces, setNamespaces] = useState<DatabaseConsoleNamespacesRecord | null>(null);
+  const [objects, setObjects] = useState<DatabaseConsoleObjectsRecord | null>(null);
+  const [dataPreview, setDataPreview] = useState<DatabaseConsoleDataRecord | null>(null);
+  const [queryTabs, setQueryTabs] = useState<QueryConsoleTabRecord[]>([
+    {
+      id: "console-1",
+      title: "console 1",
+      queryText: "",
+      queryResult: null,
+      queryError: null,
+    },
+  ]);
+  const [activeQueryTabId, setActiveQueryTabId] = useState<string | null>(
+    "console-1",
+  );
+  const [connectionTest, setConnectionTest] =
+    useState<DatabaseConsoleConnectionTestRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [namespacesLoading, setNamespacesLoading] = useState(false);
+  const [objectsLoading, setObjectsLoading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [queryLoadingTabId, setQueryLoadingTabId] = useState<string | null>(null);
+  const [testLoading, setTestLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeNamespace, setActiveNamespace] = useState<string | null>(null);
+  const [activeObject, setActiveObject] = useState<string | null>(null);
+  const [filterText, setFilterText] = useState("");
+  const [activeCursor, setActiveCursor] = useState<string | null>(null);
+  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
+  const [objectColumnCache, setObjectColumnCache] = useState<Record<string, DatabaseConsoleColumnRecord[]>>({});
+  const [objectContextMenu, setObjectContextMenu] = useState<{
+    x: number;
+    y: number;
+    objectId: string;
+    objectLabel: string;
+    objectType: string;
+    namespaceId: string | null;
+  } | null>(null);
+  const [expandedObjectIds, setExpandedObjectIds] = useState<Record<string, boolean>>({});
+  const [explorerActionsMenu, setExplorerActionsMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [createMenu, setCreateMenu] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [createMenuSection, setCreateMenuSection] = useState<"data-source" | null>(null);
+  const [manualDataSources, setManualDataSources] = useState<
+    ManualDataSourceRecord[]
+  >([]);
+  const [manualDataSourceEngine, setManualDataSourceEngine] =
+    useState<ManualDataSourceEngine | null>(null);
+  const [manualDataSourceForm, setManualDataSourceForm] =
+    useState<ManualDataSourceFormState | null>(null);
+  const [manualDataSourceError, setManualDataSourceError] = useState<
+    string | null
+  >(null);
+  const [deploymentSwitcherLoading, setDeploymentSwitcherLoading] =
+    useState(false);
+  const [isDeploymentMenuOpen, setIsDeploymentMenuOpen] = useState(false);
+  const [workspaceTab, setWorkspaceTab] = useState<"preview" | "query">("preview");
+  const [reloadToken, setReloadToken] = useState(0);
+  const [resultsPaneHeight, setResultsPaneHeight] = useState(300);
+  const [isExplorerVisible, setIsExplorerVisible] = useState(true);
+  const [isResultsPaneVisible, setIsResultsPaneVisible] = useState(false);
+  const [expandedDeploymentIds, setExpandedDeploymentIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [expandedNamespaceIds, setExpandedNamespaceIds] = useState<Record<string, boolean>>({});
+  const [isResizingResultsPane, setIsResizingResultsPane] = useState(false);
+  const workspacePaneRef = useRef<HTMLDivElement | null>(null);
+  const editorTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightedEditorRef = useRef<HTMLPreElement | null>(null);
+  const previousHasResultContentRef = useRef(false);
+  const nextQueryTabNumberRef = useRef(2);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDeploymentList() {
+      setDeploymentSwitcherLoading(true);
+      const deploymentsResult = await fetchDatabaseDeployments();
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!deploymentsResult.ok || !deploymentsResult.data) {
+        setError(deploymentsResult.message || "Could not load database deployments.");
+        setDeploymentSwitcherLoading(false);
+        return;
+      }
+
+      const nextDeployments = deploymentsResult.data;
+      setAvailableDeployments(nextDeployments);
+      setActiveDeploymentId((current) => {
+        if (current && nextDeployments.some((item) => item.id === current)) {
+          return current;
+        }
+
+        if (nextDeployments.some((item) => item.id === deploymentId)) {
+          return deploymentId;
+        }
+
+        return nextDeployments[0]?.id || deploymentId;
+      });
+      setDeploymentSwitcherLoading(false);
+    }
+
+    void loadDeploymentList();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [deploymentId, reloadToken]);
+
+  useEffect(() => {
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadActiveDeployment() {
+      setLoading(true);
+      setError(null);
+      setConnectionTest(null);
+      setNamespaces(null);
+      setObjects(null);
+      setDataPreview(null);
+      setActiveNamespace(null);
+      setActiveObject(null);
+      setActiveCursor(null);
+      setCursorHistory([]);
+      setObjectColumnCache({});
+      setExpandedObjectIds({});
+      setExpandedNamespaceIds({});
+      setQueryTabs([
+        {
+          id: "console-1",
+          title: "console 1",
+          queryText: "",
+          queryResult: null,
+          queryError: null,
+        },
+      ]);
+      setActiveQueryTabId("console-1");
+      nextQueryTabNumberRef.current = 2;
+
+      const [deploymentResult, credentialsResult, namespacesResult] =
+        await Promise.all([
+          fetchDatabaseDeploymentById(activeDeploymentId),
+          fetchDatabaseDeploymentCredentials(activeDeploymentId),
+          fetchDatabaseConsoleNamespaces(activeDeploymentId),
+        ]);
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!deploymentResult.ok || !deploymentResult.data) {
+        setError(deploymentResult.message || "Could not load deployment details.");
+        setLoading(false);
+        return;
+      }
+
+      if (!credentialsResult.ok || !credentialsResult.data) {
+        setError(credentialsResult.message || "Could not load deployment credentials.");
+        setLoading(false);
+        return;
+      }
+
+      if (!namespacesResult.ok || !namespacesResult.data) {
+        setError(namespacesResult.message || "Could not load database explorer.");
+        setLoading(false);
+        return;
+      }
+
+      const loadedDeployment = deploymentResult.data;
+      const loadedCredentials = credentialsResult.data;
+      const loadedNamespaces = namespacesResult.data;
+
+      setDeployment(loadedDeployment);
+      setCredentials(loadedCredentials);
+      setNamespaces(loadedNamespaces);
+      setActiveNamespace(loadedNamespaces.items[0]?.id || null);
+      setLoading(false);
+    }
+
+    void loadActiveDeployment();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDeploymentId, reloadToken]);
+
+  useEffect(() => {
+    if (!activeDeploymentId || !activeNamespace) {
+      setObjects(null);
+      setActiveObject(null);
+      return;
+    }
+
+    let cancelled = false;
+    const namespaceId = activeNamespace;
+
+    async function loadObjects() {
+      setObjectsLoading(true);
+      const result = await fetchDatabaseConsoleObjects(
+        activeDeploymentId,
+        namespaceId,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setError(result.message || "Could not load database objects.");
+        setObjectsLoading(false);
+        return;
+      }
+
+      const loadedObjects = result.data;
+
+      setObjects(loadedObjects);
+      setActiveObject((current) =>
+        current && loadedObjects.items.some((item) => item.id === current)
+          ? current
+          : loadedObjects.items[0]?.id || null,
+      );
+      setExpandedObjectIds((current) => {
+        const nextExpandedIds = loadedObjects.items.reduce<Record<string, boolean>>(
+          (accumulator, item) => {
+            if (current[item.id]) {
+              accumulator[item.id] = true;
+            }
+            return accumulator;
+          },
+          {},
+        );
+
+        if (
+          Object.keys(nextExpandedIds).length === 0 &&
+          loadedObjects.items[0]?.id
+        ) {
+          nextExpandedIds[loadedObjects.items[0].id] = true;
+        }
+
+        return nextExpandedIds;
+      });
+      setActiveCursor(null);
+      setCursorHistory([]);
+      setObjectsLoading(false);
+    }
+
+    void loadObjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDeploymentId, activeNamespace, reloadToken]);
+
+  useEffect(() => {
+    if (!activeDeploymentId || !activeObject) {
+      setDataPreview(null);
+      return;
+    }
+
+    let cancelled = false;
+    const namespaceId = activeNamespace;
+    const objectId = activeObject;
+
+    async function loadPreview() {
+      setDataLoading(true);
+      const result = await fetchDatabaseConsoleData(activeDeploymentId, {
+        namespace: namespaceId,
+        objectName: objectId,
+        cursor: activeCursor,
+        pageSize: DEFAULT_PAGE_SIZE,
+      });
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setError(result.message || "Could not load data preview.");
+        setDataLoading(false);
+        return;
+      }
+
+      const previewData = result.data;
+      setDataPreview(previewData);
+      setObjectColumnCache((current) => ({
+        ...current,
+        [objectId]: previewData.columns,
+      }));
+      setDataLoading(false);
+    }
+
+    void loadPreview();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeCursor,
+    activeDeploymentId,
+    activeNamespace,
+    activeObject,
+    reloadToken,
+  ]);
+
+  useEffect(() => {
+    if (!isResizingResultsPane) {
+      return;
+    }
+
+    const handleMouseMove = (event: MouseEvent) => {
+      const workspacePane = workspacePaneRef.current;
+      if (!workspacePane) {
+        return;
+      }
+
+      const rect = workspacePane.getBoundingClientRect();
+      const nextHeight = rect.bottom - event.clientY;
+      const minHeight = 180;
+      const maxHeight = Math.max(rect.height - 220, minHeight);
+
+      setResultsPaneHeight(Math.min(Math.max(nextHeight, minHeight), maxHeight));
+    };
+
+    const handleMouseUp = () => {
+      setIsResizingResultsPane(false);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "row-resize";
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+    };
+  }, [isResizingResultsPane]);
+
+  const resolvedEngine = credentials?.engine || deployment?.engine || "";
+  const deploymentOptions =
+    availableDeployments.length > 0
+      ? availableDeployments
+      : deployment
+        ? [deployment]
+        : [];
+  const activeDeploymentOption =
+    deploymentOptions.find((item) => item.id === activeDeploymentId) || deployment;
+  const engineLabel = normalizeDatabaseEngineLabel(resolvedEngine);
+  const engineLogoSrc = resolveDatabaseEngineLogoSrc(resolvedEngine);
+  const manualDataSourceFieldSpecs = manualDataSourceEngine
+    ? getManualDataSourceFieldSpecs(manualDataSourceEngine)
+    : [];
+  const manualDataSourceEngineLabel = manualDataSourceEngine
+    ? normalizeDatabaseEngineLabel(manualDataSourceEngine)
+    : "";
+  const manualDataSourceEngineLogo = manualDataSourceEngine
+    ? resolveDatabaseEngineLogoSrc(manualDataSourceEngine)
+    : null;
+  const sqlRunnerEnabled = engineSupportsSqlRunner(
+    resolvedEngine,
+  );
+  const activeQueryTab =
+    queryTabs.find((tab) => tab.id === activeQueryTabId) || queryTabs[0] || null;
+  const queryText = activeQueryTab?.queryText || "";
+  const queryResult = activeQueryTab?.queryResult || null;
+  const queryError = activeQueryTab?.queryError || null;
+  const queryLoading = Boolean(activeQueryTabId && queryLoadingTabId === activeQueryTabId);
+  const projectHref = deployment
+    ? `/project/${toProjectSlug(deployment.projectName)}`
+    : "/dashboard";
+  const editorLineCount = Math.max(queryText.split(/\r?\n/).length, 1);
+  const editorLineNumbers = Array.from({ length: editorLineCount }, (_, index) => index + 1);
+  const resultsColumns =
+    workspaceTab === "query"
+      ? queryResult?.resultSet
+        ? queryResult.columns
+        : []
+      : dataPreview?.columns || [];
+  const resultsRows =
+    workspaceTab === "query"
+      ? queryResult?.resultSet
+        ? queryResult.rows
+        : []
+      : dataPreview?.rows || [];
+  const hasResultContent =
+    workspaceTab === "query"
+      ? Boolean(queryLoading || queryResult || queryError)
+      : Boolean(dataPreview);
+  const showResultPane = hasResultContent && isResultsPaneVisible;
+  const highlightedSqlMarkup = useMemo(
+    () => highlightSqlToHtml(queryText || " "),
+    [queryText],
+  );
+  const syncEditorScroll = () => {
+    const textarea = editorTextareaRef.current;
+    const highlighted = highlightedEditorRef.current;
+    if (!textarea || !highlighted) {
+      return;
+    }
+
+    highlighted.scrollTop = textarea.scrollTop;
+    highlighted.scrollLeft = textarea.scrollLeft;
+  };
+
+  useEffect(() => {
+    if (hasResultContent && !previousHasResultContentRef.current) {
+      setIsResultsPaneVisible(true);
+    }
+
+    previousHasResultContentRef.current = hasResultContent;
+  }, [hasResultContent]);
+
+  useEffect(() => {
+    if (
+      !objectContextMenu &&
+      !explorerActionsMenu &&
+      !createMenu &&
+      !isDeploymentMenuOpen
+    ) {
+      return;
+    }
+
+    const handleClose = () => {
+      setObjectContextMenu(null);
+      setExplorerActionsMenu(null);
+      setCreateMenu(null);
+      setCreateMenuSection(null);
+      setIsDeploymentMenuOpen(false);
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setObjectContextMenu(null);
+        setExplorerActionsMenu(null);
+        setCreateMenu(null);
+        setCreateMenuSection(null);
+        setIsDeploymentMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("click", handleClose);
+    window.addEventListener("contextmenu", handleClose);
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("click", handleClose);
+      window.removeEventListener("contextmenu", handleClose);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [createMenu, explorerActionsMenu, isDeploymentMenuOpen, objectContextMenu]);
+
+  useEffect(() => {
+    if (!manualDataSourceEngine) {
+      return;
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleCloseManualDataSourceModal();
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [manualDataSourceEngine]);
+
+  useEffect(() => {
+    if (!activeNamespace) {
+      return;
+    }
+
+    setExpandedNamespaceIds((current) => ({
+      ...current,
+      [activeNamespace]: true,
+    }));
+  }, [activeNamespace]);
+
+  useEffect(() => {
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    setExpandedDeploymentIds((current) => ({
+      ...current,
+      [activeDeploymentId]: true,
+    }));
+  }, [activeDeploymentId]);
+
+  const fetchObjectPreview = async (
+    namespaceId: string | null,
+    objectId: string,
+    cursor: string | null = null,
+  ) => {
+    if (!activeDeploymentId) {
+      return {
+        ok: false,
+        data: null,
+        message: "No active deployment selected.",
+        status: 400,
+      };
+    }
+
+    setDataLoading(true);
+    const previewResult = await fetchDatabaseConsoleData(activeDeploymentId, {
+      namespace: namespaceId,
+      objectName: objectId,
+      cursor,
+      pageSize: DEFAULT_PAGE_SIZE,
+    });
+
+    if (previewResult.ok && previewResult.data) {
+      const previewData = previewResult.data;
+      setDataPreview(previewData);
+      setObjectColumnCache((current) => ({
+        ...current,
+        [objectId]: previewData.columns,
+      }));
+    }
+
+    setDataLoading(false);
+    return previewResult;
+  };
+
+  const refreshExplorerAndPreview = async () => {
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    setNamespacesLoading(true);
+    const namespacesResult = await fetchDatabaseConsoleNamespaces(
+      activeDeploymentId,
+    );
+    let nextNamespace = activeNamespace;
+
+    if (namespacesResult.ok && namespacesResult.data) {
+      const nextNamespaces = namespacesResult.data;
+      setNamespaces(nextNamespaces);
+
+      if (
+        !nextNamespace ||
+        !nextNamespaces.items.some((item) => item.id === nextNamespace)
+      ) {
+        nextNamespace = nextNamespaces.items[0]?.id || null;
+        setActiveNamespace(nextNamespace);
+      }
+    }
+
+    setNamespacesLoading(false);
+
+    if (!nextNamespace) {
+      setObjects(null);
+      setActiveObject(null);
+      setDataPreview(null);
+      return;
+    }
+
+    setObjectsLoading(true);
+    const objectsResult = await fetchDatabaseConsoleObjects(
+      activeDeploymentId,
+      nextNamespace,
+    );
+
+    if (!objectsResult.ok || !objectsResult.data) {
+      setObjectsLoading(false);
+      return;
+    }
+
+    const nextObjects = objectsResult.data;
+    setObjects(nextObjects);
+    setObjectsLoading(false);
+
+    let nextObject = activeObject;
+    if (!nextObject || !nextObjects.items.some((item) => item.id === nextObject)) {
+      nextObject = nextObjects.items[0]?.id || null;
+      setActiveObject(nextObject);
+      setActiveCursor(null);
+      setCursorHistory([]);
+    }
+
+    if (!nextObject) {
+      setDataPreview(null);
+      return;
+    }
+
+    await fetchObjectPreview(
+      nextNamespace,
+      nextObject,
+      nextObject === activeObject ? activeCursor : null,
+    );
+  };
+
+  const handleRefreshWorkspace = () => {
+    if (!activeNamespace && !activeObject) {
+      setReloadToken((current) => current + 1);
+      return;
+    }
+
+    void refreshExplorerAndPreview();
+  };
+
+  const updateQueryTab = (
+    tabId: string,
+    updater: (tab: QueryConsoleTabRecord) => QueryConsoleTabRecord,
+  ) => {
+    setQueryTabs((current) =>
+      current.map((tab) => (tab.id === tabId ? updater(tab) : tab)),
+    );
+  };
+
+  const createQueryTemplate = () => {
+    if (!activeObject) {
+      return "";
+    }
+
+    return `select * from ${
+      activeNamespace
+        ? `${quoteExplorerIdentifier(
+            normalizeDatabaseEngineId(resolvedEngine),
+            activeNamespace,
+          )}.`
+        : ""
+    }${quoteExplorerIdentifier(
+      normalizeDatabaseEngineId(resolvedEngine),
+      activeObject,
+    )}\nlimit ${DEFAULT_PAGE_SIZE};`;
+  };
+
+  const focusQueryEditor = () => {
+    window.requestAnimationFrame(() => {
+      editorTextareaRef.current?.focus();
+    });
+  };
+
+  const handleOpenNewQuery = () => {
+    if (!sqlRunnerEnabled) {
+      setWorkspaceTab("preview");
+      setIsResultsPaneVisible(Boolean(dataPreview));
+      return;
+    }
+
+    const nextTabNumber =
+      queryTabs.length === 0 ? 1 : nextQueryTabNumberRef.current;
+    nextQueryTabNumberRef.current = nextTabNumber + 1;
+    const nextTabId = `console-${nextTabNumber}`;
+
+    setQueryTabs((current) => [
+      ...current,
+      {
+        id: nextTabId,
+        title: `console ${nextTabNumber}`,
+        queryText: createQueryTemplate(),
+        queryResult: null,
+        queryError: null,
+      },
+    ]);
+    setActiveQueryTabId(nextTabId);
+    setWorkspaceTab("query");
+    setCreateMenu(null);
+    setCreateMenuSection(null);
+    focusQueryEditor();
+  };
+
+  const handleShowPreview = () => {
+    setWorkspaceTab("preview");
+    if (activeObject) {
+      setIsResultsPaneVisible(true);
+      if (!dataPreview || dataPreview.objectName !== activeObject) {
+        void fetchObjectPreview(activeNamespace, activeObject, null);
+      }
+    }
+  };
+
+  const handleSelectDeploymentSource = (nextDeploymentId: string) => {
+    if (nextDeploymentId === activeDeploymentId) {
+      setCreateMenu(null);
+      setCreateMenuSection(null);
+      setIsDeploymentMenuOpen(false);
+      return;
+    }
+
+    setCreateMenu(null);
+    setCreateMenuSection(null);
+    setIsDeploymentMenuOpen(false);
+    setExpandedDeploymentIds((current) => ({
+      ...current,
+      [nextDeploymentId]: true,
+    }));
+    setActiveDeploymentId(nextDeploymentId);
+    window.history.replaceState(
+      null,
+      "",
+      `/database-deployments/${encodeURIComponent(nextDeploymentId)}/console`,
+    );
+  };
+
+  const handleOpenManualDataSourceModal = (engine: ManualDataSourceEngine) => {
+    setCreateMenu(null);
+    setCreateMenuSection(null);
+    setManualDataSourceEngine(engine);
+    setManualDataSourceForm(createManualDataSourceFormState(engine));
+    setManualDataSourceError(null);
+  };
+
+  const handleCloseManualDataSourceModal = () => {
+    setManualDataSourceEngine(null);
+    setManualDataSourceForm(null);
+    setManualDataSourceError(null);
+  };
+
+  const handleUpdateManualDataSourceField = (
+    field: keyof ManualDataSourceFormState,
+    value: string | boolean,
+  ) => {
+    setManualDataSourceForm((current) =>
+      current
+        ? {
+            ...current,
+            [field]: value,
+          }
+        : current,
+    );
+  };
+
+  const handleSaveManualDataSource = () => {
+    if (!manualDataSourceEngine || !manualDataSourceForm) {
+      return;
+    }
+
+    const requiredFields = getManualDataSourceFieldSpecs(
+      manualDataSourceEngine,
+    ).filter((field) => field.required);
+
+    const firstMissingField = requiredFields.find((field) => {
+      const value = manualDataSourceForm[field.id];
+      return typeof value === "string" ? value.trim().length === 0 : !value;
+    });
+
+    if (firstMissingField) {
+      setManualDataSourceError(`${firstMissingField.label} is required.`);
+      return;
+    }
+
+    setManualDataSources((current) => [
+      ...current,
+      {
+        id: `manual-source-${Date.now()}`,
+        engine: manualDataSourceEngine,
+        name: manualDataSourceForm.name.trim(),
+        host: manualDataSourceForm.host.trim(),
+        port: manualDataSourceForm.port.trim(),
+        username: manualDataSourceForm.username.trim(),
+        password: manualDataSourceForm.password,
+        databaseName: manualDataSourceForm.databaseName.trim(),
+        serviceName: manualDataSourceForm.serviceName.trim(),
+        tlsEnabled: manualDataSourceForm.tlsEnabled,
+      },
+    ]);
+
+    const nextTabNumber =
+      queryTabs.length === 0 ? 1 : nextQueryTabNumberRef.current;
+    nextQueryTabNumberRef.current = nextTabNumber + 1;
+    const nextTabId = `console-${nextTabNumber}`;
+
+    setQueryTabs((current) => [
+      ...current,
+      {
+        id: nextTabId,
+        title: manualDataSourceForm.name.trim() || `console ${nextTabNumber}`,
+        queryText: "",
+        queryResult: null,
+        queryError:
+          "Custom data source saved locally. Backend connectivity for manual sources is not wired yet.",
+      },
+    ]);
+    setActiveQueryTabId(nextTabId);
+    setWorkspaceTab("query");
+    handleCloseManualDataSourceModal();
+  };
+
+  const handleCloseQueryTab = (tabId: string) => {
+    const closingIndex = queryTabs.findIndex((tab) => tab.id === tabId);
+    const remainingTabs = queryTabs.filter((tab) => tab.id !== tabId);
+    const nextActiveTab =
+      remainingTabs[Math.max(0, Math.min(closingIndex, remainingTabs.length - 1))];
+
+    setQueryTabs(remainingTabs);
+    setActiveQueryTabId(nextActiveTab?.id || null);
+    if (remainingTabs.length === 0) {
+      nextQueryTabNumberRef.current = 1;
+    }
+    setQueryLoadingTabId((current) => (current === tabId ? null : current));
+  };
+
+  const handleToggleObjectExpanded = (objectId: string) => {
+    const nextExpanded = !expandedObjectIds[objectId];
+    setExpandedObjectIds((current) => ({
+      ...current,
+      [objectId]: nextExpanded,
+    }));
+
+    if (!nextExpanded) {
+      return;
+    }
+
+    if (activeObject !== objectId) {
+      setActiveObject(objectId);
+      setActiveCursor(null);
+      setCursorHistory([]);
+      setDataPreview(null);
+      setWorkspaceTab("preview");
+      return;
+    }
+
+    if (!objectColumnCache[objectId]) {
+      void fetchObjectPreview(activeNamespace, objectId, null);
+    }
+  };
+
+  const handleFocusObject = (objectId: string) => {
+    setActiveObject(objectId);
+    setActiveCursor(null);
+    setCursorHistory([]);
+    setWorkspaceTab("preview");
+    setExpandedObjectIds((current) => ({
+      ...current,
+      [objectId]: true,
+    }));
+
+    if (activeObject === objectId) {
+      void fetchObjectPreview(activeNamespace, objectId, null);
+    }
+  };
+
+  const openObjectActionsMenu = ({
+    objectId,
+    objectLabel,
+    objectType,
+    namespaceId,
+    x,
+    y,
+  }: {
+    objectId: string;
+    objectLabel: string;
+    objectType: string;
+    namespaceId: string | null;
+    x: number;
+    y: number;
+  }) => {
+    setExplorerActionsMenu(null);
+    setObjectContextMenu({
+      objectId,
+      objectLabel,
+      objectType,
+      namespaceId,
+      x,
+      y,
+    });
+  };
+
+  const handleRefreshObject = (namespaceId: string | null, objectId: string) => {
+    setObjectContextMenu(null);
+    setExpandedObjectIds((current) => ({
+      ...current,
+      [objectId]: true,
+    }));
+    setActiveObject(objectId);
+    setActiveCursor(null);
+    setCursorHistory([]);
+    setWorkspaceTab("preview");
+    void fetchObjectPreview(namespaceId, objectId, null);
+  };
+
+  const handleDropObject = async () => {
+    if (!objectContextMenu) {
+      return;
+    }
+
+    if (!activeQueryTabId) {
+      handleOpenNewQuery();
+      return;
+    }
+
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    const statement = buildDropObjectStatement(
+      normalizeDatabaseEngineId(resolvedEngine),
+      objectContextMenu.namespaceId,
+      objectContextMenu.objectLabel,
+      objectContextMenu.objectType,
+    );
+
+    if (!statement) {
+      setObjectContextMenu(null);
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Drop ${objectContextMenu.objectType} "${objectContextMenu.objectLabel}"? This cannot be undone.`,
+    );
+
+    if (!confirmed) {
+      setObjectContextMenu(null);
+      return;
+    }
+
+    setObjectContextMenu(null);
+    setWorkspaceTab("query");
+    setQueryLoadingTabId(activeQueryTabId);
+    updateQueryTab(activeQueryTabId, (tab) => ({
+      ...tab,
+      queryText: statement,
+      queryError: null,
+      queryResult: null,
+    }));
+
+    const result = await runDatabaseConsoleQuery(activeDeploymentId, statement);
+    if (!result.ok || !result.data) {
+      updateQueryTab(activeQueryTabId, (tab) => ({
+        ...tab,
+        queryResult: null,
+        queryError: result.message || "Could not drop the object.",
+      }));
+      setQueryLoadingTabId(null);
+      return;
+    }
+
+    updateQueryTab(activeQueryTabId, (tab) => ({
+      ...tab,
+      queryResult: result.data,
+      queryError: null,
+    }));
+    setQueryLoadingTabId(null);
+    setExpandedObjectIds((current) => {
+      const nextExpandedIds = { ...current };
+      delete nextExpandedIds[objectContextMenu.objectId];
+      return nextExpandedIds;
+    });
+    void refreshExplorerAndPreview();
+  };
+
+  const toggleNamespace = (namespaceId: string, isActive: boolean) => {
+    setExpandedNamespaceIds((current) => {
+      const currentlyExpanded = current[namespaceId] ?? isActive;
+      return {
+        ...current,
+        [namespaceId]: isActive ? !currentlyExpanded : true,
+      };
+    });
+
+    setActiveNamespace(namespaceId);
+    setActiveObject(null);
+    setDataPreview(null);
+    setWorkspaceTab("preview");
+  };
+
+  const handleTestConnection = async () => {
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    setTestLoading(true);
+    const result = await testDatabaseConsoleConnection(activeDeploymentId);
+    if (!result.ok || !result.data) {
+      setConnectionTest({
+        engine: resolvedEngine,
+        success: false,
+        message: result.message || "Could not test the database connection.",
+        serverVersion: null,
+      });
+      setTestLoading(false);
+      return;
+    }
+
+    const testResult = result.data;
+    setConnectionTest(testResult);
+    setTestLoading(false);
+  };
+
+  const handleRunQuery = async () => {
+    if (!activeQueryTabId || !activeQueryTab) {
+      handleOpenNewQuery();
+      return;
+    }
+
+    if (!activeDeploymentId) {
+      return;
+    }
+
+    if (!queryText.trim()) {
+      updateQueryTab(activeQueryTabId, (tab) => ({
+        ...tab,
+        queryError: "Write a query before running it.",
+      }));
+      setWorkspaceTab("query");
+      return;
+    }
+
+    setQueryLoadingTabId(activeQueryTabId);
+    updateQueryTab(activeQueryTabId, (tab) => ({
+      ...tab,
+      queryError: null,
+      queryResult: null,
+    }));
+    setWorkspaceTab("query");
+    const result = await runDatabaseConsoleQuery(activeDeploymentId, queryText);
+    if (!result.ok || !result.data) {
+      updateQueryTab(activeQueryTabId, (tab) => ({
+        ...tab,
+        queryResult: null,
+        queryError: result.message || "Could not run the query.",
+      }));
+      setQueryLoadingTabId(null);
+      return;
+    }
+
+    updateQueryTab(activeQueryTabId, (tab) => ({
+      ...tab,
+      queryResult: result.data,
+      queryError: null,
+    }));
+    setQueryLoadingTabId(null);
+
+    if (!result.data.resultSet) {
+      void refreshExplorerAndPreview();
+    }
+  };
+
+  const handleNextPage = () => {
+    if (!dataPreview?.nextCursor) {
+      return;
+    }
+
+    setCursorHistory((current) => [...current, activeCursor]);
+    setActiveCursor(dataPreview.nextCursor);
+  };
+
+  const handlePreviousPage = () => {
+    if (cursorHistory.length === 0) {
+      return;
+    }
+
+    const previousCursor = cursorHistory[cursorHistory.length - 1] ?? null;
+    setCursorHistory((current) => current.slice(0, -1));
+    setActiveCursor(previousCursor);
+  };
+
+  const handleExpandAllObjects = () => {
+    if (!objects?.items.length) {
+      return;
+    }
+
+    setExpandedObjectIds(
+      objects.items.reduce<Record<string, boolean>>((accumulator, item) => {
+        accumulator[item.id] = true;
+        return accumulator;
+      }, {}),
+    );
+    setExplorerActionsMenu(null);
+  };
+
+  const handleCollapseAllObjects = () => {
+    setExpandedObjectIds({});
+    setExplorerActionsMenu(null);
+  };
+
+  if (loading) {
+    return (
+      <section
+        className="grid w-full place-items-center"
+        style={{
+          minHeight: "100vh",
+          background: CONSOLE_COLORS.background,
+        }}
+      >
+        <div className="grid gap-3 justify-items-center" style={{ color: CONSOLE_COLORS.muted }}>
+          <LoaderCircle size={26} className="animate-spin" />
+          <span style={typography.body}>Opening database console…</span>
+        </div>
+      </section>
+    );
+  }
+
+  if (!deployment || !credentials || error) {
+    return (
+      <section
+        className="grid gap-4"
+        style={{
+          minHeight: "100vh",
+          padding: "24px",
+          background: CONSOLE_COLORS.background,
+          alignContent: "center",
+        }}
+      >
+        <div
+          className="grid gap-2"
+          style={{
+            maxWidth: 920,
+            margin: "0 auto",
+            padding: "22px 20px",
+            borderRadius: borderRadius.xl,
+            border: `1px solid ${CONSOLE_COLORS.border}`,
+            background: "rgba(239,68,68,0.12)",
+          }}
+        >
+          <h1 style={{ ...typography.subtitle, margin: 0, color: CONSOLE_COLORS.text }}>
+            Could not open database console
+          </h1>
+          <p style={{ ...typography.bodySm, margin: 0, color: CONSOLE_COLORS.muted }}>
+            {error || "The console needs deployment and credential details before it can start."}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className="grid gap-4 w-full"
+      style={{
+        height: "100vh",
+        padding: "18px",
+        overflow: "hidden",
+        background:
+          "radial-gradient(circle at top, rgba(78,161,255,0.08), transparent 24%), #101215",
+      }}
+    >
+      <div
+        className="grid gap-4"
+        style={{
+          maxWidth: 1600,
+          width: "100%",
+          margin: "0 auto",
+          height: "calc(100vh - 36px)",
+          minHeight: 0,
+          gridTemplateRows: "minmax(0, 1fr)",
+        }}
+      >
+      <div
+        className="grid gap-4"
+        style={{
+          height: "100%",
+          minHeight: 0,
+          gridTemplateColumns: isExplorerVisible
+            ? "minmax(280px, 340px) minmax(0, 1fr)"
+            : "minmax(0, 1fr)",
+        }}
+      >
+        {isExplorerVisible ? (
+        <aside
+          className="grid content-start overflow-hidden"
+          style={{
+            minHeight: 0,
+            borderRadius: 18,
+            border: `1px solid ${CONSOLE_COLORS.border}`,
+            background: CONSOLE_COLORS.panel,
+          }}
+        >
+          <div
+            className="flex items-center justify-between gap-3"
+            style={{
+              minHeight: 54,
+              padding: "0 16px",
+              borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
+            }}
+          >
+            <span style={{ ...typography.bodyStrong, color: CONSOLE_COLORS.text, fontSize: 15 }}>
+              Database Explorer
+            </span>
+            <div className="flex items-center gap-2">
+              {namespacesLoading || objectsLoading ? (
+                <LoaderCircle size={15} className="animate-spin" style={{ color: CONSOLE_COLORS.muted }} />
+              ) : null}
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setObjectContextMenu(null);
+                  setExplorerActionsMenu((current) =>
+                    current
+                      ? null
+                      : {
+                          x: rect.right - 170,
+                          y: rect.bottom + 8,
+                        },
+                  );
+                }}
+                className="inline-flex h-8 w-8 items-center justify-center border-0"
+                style={{
+                  borderRadius: 10,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.muted,
+                  cursor: "pointer",
+                }}
+                aria-label="Explorer actions"
+                title="Explorer actions"
+              >
+                <MoreVertical size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="flex items-center gap-2 flex-wrap"
+            style={{
+              minHeight: 48,
+              padding: "8px 12px",
+              borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
+            }}
+          >
+            {[{
+              icon: <RefreshCcw size={14} />,
+              label: "Refresh",
+              onClick: handleRefreshWorkspace,
+            }, {
+              icon: <Search size={14} />,
+              label: "Preview",
+              onClick: handleShowPreview,
+            }].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="inline-flex h-8 w-8 items-center justify-center border-0"
+                style={{
+                  borderRadius: 10,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.muted,
+                  cursor: "pointer",
+                }}
+                aria-label={item.label}
+                title={item.label}
+              >
+                {item.icon}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                const rect = event.currentTarget.getBoundingClientRect();
+                setExplorerActionsMenu(null);
+                setObjectContextMenu(null);
+                setCreateMenu((current) =>
+                  current
+                    ? null
+                    : {
+                        x: rect.left,
+                        y: rect.bottom + 8,
+                      },
+                );
+                setCreateMenuSection(null);
+              }}
+              className="inline-flex h-8 w-8 items-center justify-center border-0"
+              style={{
+                borderRadius: 10,
+                background: CONSOLE_COLORS.panelSoft,
+                color: CONSOLE_COLORS.muted,
+                cursor: "pointer",
+                order: -1,
+              }}
+              aria-label="New"
+              title="New"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+
+          <div
+            className="grid gap-1"
+            style={{
+              minHeight: 0,
+              padding: "10px 8px 14px",
+              overflowY: "auto",
+            }}
+          >
+            {deploymentOptions.map((deploymentItem) => {
+              const itemActive = deploymentItem.id === activeDeploymentId;
+              const itemExpanded =
+                expandedDeploymentIds[deploymentItem.id] ?? itemActive;
+              const itemLogo = resolveDatabaseEngineLogoSrc(deploymentItem.engine);
+              const itemReady = Boolean(
+                deploymentItem.serviceHost && deploymentItem.servicePort,
+              );
+
+              return (
+                <div key={`explorer-deployment-${deploymentItem.id}`} className="grid gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (itemActive) {
+                        setExpandedDeploymentIds((current) => ({
+                          ...current,
+                          [deploymentItem.id]: !itemExpanded,
+                        }));
+                        return;
+                      }
+
+                      handleSelectDeploymentSource(deploymentItem.id);
+                    }}
+                    className="flex items-center gap-2 border-0 text-left"
+                    style={{
+                      minHeight: 40,
+                      padding: "0 10px",
+                      borderRadius: 10,
+                      background: itemActive
+                        ? CONSOLE_COLORS.accentSoft
+                        : "transparent",
+                      color: CONSOLE_COLORS.text,
+                      cursor: itemReady ? "pointer" : "not-allowed",
+                      opacity: itemReady || itemActive ? 1 : 0.58,
+                      ...typography.bodyStrong,
+                      transition: "background 160ms ease, color 160ms ease",
+                    }}
+                    title={`${deploymentItem.projectName} · ${deploymentItem.databaseName}`}
+                  >
+                    <ChevronDown
+                      size={14}
+                      style={{
+                        color: CONSOLE_COLORS.muted,
+                        transform: itemExpanded
+                          ? "rotate(0deg)"
+                          : "rotate(-90deg)",
+                        transition: "transform 180ms ease",
+                      }}
+                    />
+                    {itemLogo ? (
+                      <Image
+                        src={itemLogo}
+                        alt={`${normalizeDatabaseEngineLabel(deploymentItem.engine)} logo`}
+                        width={15}
+                        height={15}
+                        style={{ width: 15, height: 15, objectFit: "contain" }}
+                      />
+                    ) : (
+                      <Database size={15} style={{ color: CONSOLE_COLORS.accent }} />
+                    )}
+                    <div className="grid gap-0.5" style={{ minWidth: 0, flex: 1 }}>
+                      <span
+                        style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {deploymentItem.databaseName}
+                      </span>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: CONSOLE_COLORS.muted,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {deploymentItem.projectName}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        padding: "0 7px",
+                        borderRadius: 999,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.muted,
+                        ...typography.caption,
+                      }}
+                    >
+                      {itemActive
+                        ? activeNamespace && objects?.items.length
+                          ? `${objects.items.length}`
+                          : `${namespaces?.items.length || 0}`
+                        : ""}
+                    </span>
+                  </button>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateRows: itemExpanded && itemActive ? "1fr" : "0fr",
+                      transition: "grid-template-rows 160ms ease, opacity 160ms ease",
+                      opacity: itemExpanded && itemActive ? 1 : 0,
+                    }}
+                  >
+                    <div className="grid gap-1" style={{ paddingLeft: 14, overflow: "hidden" }}>
+                      {(namespaces?.items || []).map((namespaceItem) => {
+                        const namespaceActive = namespaceItem.id === activeNamespace;
+                        const namespaceExpanded =
+                          namespaceActive &&
+                          (expandedNamespaceIds[namespaceItem.id] ?? namespaceActive);
+                        return (
+                          <div key={`${deploymentItem.id}-${namespaceItem.id}`} className="grid gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleNamespace(namespaceItem.id, namespaceActive)}
+                              className="flex items-center gap-2 border-0 text-left"
+                              style={{
+                                minHeight: 34,
+                                padding: "0 10px",
+                                borderRadius: 10,
+                                background: namespaceActive
+                                  ? CONSOLE_COLORS.accentSoft
+                                  : "transparent",
+                                color: CONSOLE_COLORS.text,
+                                cursor: "pointer",
+                                ...typography.bodySm,
+                                transition: "background 160ms ease, color 160ms ease",
+                              }}
+                            >
+                              <ChevronDown
+                                size={14}
+                                style={{
+                                  color: namespaceActive
+                                    ? CONSOLE_COLORS.accent
+                                    : CONSOLE_COLORS.muted,
+                                  transform: namespaceExpanded
+                                    ? "rotate(0deg)"
+                                    : "rotate(-90deg)",
+                                  transition: "transform 180ms ease",
+                                }}
+                              />
+                              <Folder size={14} style={{ color: CONSOLE_COLORS.muted }} />
+                              <span style={{ flex: 1, minWidth: 0 }}>
+                                {namespaceItem.label}
+                              </span>
+                            </button>
+
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateRows: namespaceExpanded ? "1fr" : "0fr",
+                                transition:
+                                  "grid-template-rows 160ms ease, opacity 160ms ease",
+                                opacity: namespaceExpanded ? 1 : 0,
+                              }}
+                            >
+                              <div
+                                className="grid gap-1"
+                                style={{ paddingLeft: 14, overflow: "hidden" }}
+                              >
+                                {(objects?.items || []).map((objectItem) => {
+                                  const objectActive = objectItem.id === activeObject;
+                                  const objectExpanded = Boolean(
+                                    expandedObjectIds[objectItem.id],
+                                  );
+                                  const objectColumns =
+                                    objectColumnCache[objectItem.id] ||
+                                    (dataPreview?.objectName === objectItem.id
+                                      ? dataPreview.columns
+                                      : []);
+                                  const objectColumnsLoading =
+                                    objectExpanded &&
+                                    objectActive &&
+                                    dataLoading &&
+                                    objectColumns.length === 0;
+                                  return (
+                                    <div
+                                      key={`${deploymentItem.id}-${objectItem.id}`}
+                                      className="grid gap-1"
+                                    >
+                                      <div
+                                        onContextMenu={(event) => {
+                                          event.preventDefault();
+                                          openObjectActionsMenu({
+                                            objectId: objectItem.id,
+                                            objectLabel: objectItem.label,
+                                            objectType: objectItem.type,
+                                            namespaceId: objectItem.namespace,
+                                            x: event.clientX,
+                                            y: event.clientY,
+                                          });
+                                        }}
+                                        className="flex items-center gap-1"
+                                        style={{
+                                          minHeight: 32,
+                                          padding: "0 6px 0 2px",
+                                          borderRadius: 10,
+                                        }}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleToggleObjectExpanded(objectItem.id)
+                                          }
+                                          className="inline-flex h-7 w-7 items-center justify-center border-0"
+                                          style={{
+                                            borderRadius: 8,
+                                            background: "transparent",
+                                            color: CONSOLE_COLORS.muted,
+                                            cursor: "pointer",
+                                            flexShrink: 0,
+                                          }}
+                                          aria-label={
+                                            objectExpanded
+                                              ? `Collapse ${objectItem.label}`
+                                              : `Expand ${objectItem.label}`
+                                          }
+                                          title={
+                                            objectExpanded
+                                              ? `Collapse ${objectItem.label}`
+                                              : `Expand ${objectItem.label}`
+                                          }
+                                        >
+                                          <ChevronRight
+                                            size={13}
+                                            style={{
+                                              transform: objectExpanded
+                                                ? "rotate(90deg)"
+                                                : "rotate(0deg)",
+                                              transition: "transform 140ms ease",
+                                            }}
+                                          />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleFocusObject(objectItem.id)}
+                                          className="flex min-h-8 flex-1 items-center gap-2 border-0 text-left"
+                                          style={{
+                                            padding: "0 8px",
+                                            borderRadius: 9,
+                                            background: "transparent",
+                                            color: CONSOLE_COLORS.text,
+                                            cursor: "pointer",
+                                            ...typography.bodySm,
+                                            transition:
+                                              "background 140ms ease, color 140ms ease",
+                                          }}
+                                        >
+                                          <FolderTree
+                                            size={13}
+                                            style={{ color: CONSOLE_COLORS.muted }}
+                                          />
+                                          <span style={{ flex: 1, minWidth: 0 }}>
+                                            {objectItem.label}
+                                          </span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(event) => {
+                                            event.stopPropagation();
+                                            const rect =
+                                              event.currentTarget.getBoundingClientRect();
+                                            openObjectActionsMenu({
+                                              objectId: objectItem.id,
+                                              objectLabel: objectItem.label,
+                                              objectType: objectItem.type,
+                                              namespaceId: objectItem.namespace,
+                                              x: rect.right - 164,
+                                              y: rect.bottom + 6,
+                                            });
+                                          }}
+                                          className="inline-flex h-7 w-7 items-center justify-center border-0"
+                                          style={{
+                                            borderRadius: 8,
+                                            background: "transparent",
+                                            color: CONSOLE_COLORS.muted,
+                                            cursor: "pointer",
+                                            flexShrink: 0,
+                                          }}
+                                          aria-label={`Actions for ${objectItem.label}`}
+                                          title={`Actions for ${objectItem.label}`}
+                                        >
+                                          <MoreVertical size={13} />
+                                        </button>
+                                      </div>
+
+                                      <div
+                                        style={{
+                                          display: "grid",
+                                          gridTemplateRows: objectExpanded ? "1fr" : "0fr",
+                                          transition:
+                                            "grid-template-rows 140ms ease, opacity 140ms ease",
+                                          opacity: objectExpanded ? 1 : 0,
+                                        }}
+                                      >
+                                        <div
+                                          className="grid gap-1"
+                                          style={{ paddingLeft: 18, overflow: "hidden" }}
+                                        >
+                                          {objectColumnsLoading ? (
+                                            <div
+                                              className="inline-flex items-center gap-2"
+                                              style={{
+                                                minHeight: 28,
+                                                padding: "0 10px",
+                                                color: CONSOLE_COLORS.muted,
+                                                ...typography.caption,
+                                              }}
+                                            >
+                                              <LoaderCircle
+                                                size={12}
+                                                className="animate-spin"
+                                              />
+                                              Loading columns…
+                                            </div>
+                                          ) : null}
+                                          {(objectExpanded ? objectColumns : []).map(
+                                            (column) => (
+                                              <div
+                                                key={`${objectItem.id}-${column.id}`}
+                                                className="flex items-center gap-2"
+                                                style={{
+                                                  minHeight: 28,
+                                                  padding: "0 10px",
+                                                  borderRadius: 8,
+                                                  color: CONSOLE_COLORS.muted,
+                                                  ...typography.caption,
+                                                  textTransform: "none",
+                                                }}
+                                              >
+                                                <span
+                                                  style={{
+                                                    width: 6,
+                                                    height: 6,
+                                                    borderRadius: 999,
+                                                    background: CONSOLE_COLORS.border,
+                                                    flexShrink: 0,
+                                                  }}
+                                                />
+                                                <span
+                                                  style={{
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    color: CONSOLE_COLORS.text,
+                                                    ...typography.bodySm,
+                                                  }}
+                                                >
+                                                  {column.label}
+                                                </span>
+                                                <span
+                                                  style={{ color: CONSOLE_COLORS.muted }}
+                                                >
+                                                  {column.type}
+                                                </span>
+                                              </div>
+                                            ),
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+        ) : null}
+
+        <div
+          className="grid gap-3"
+          style={{
+            minHeight: 0,
+            gridTemplateRows: "auto auto auto minmax(0, 1fr)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between gap-2 flex-wrap"
+            style={{
+              minHeight: 54,
+              padding: "0 10px",
+              borderRadius: 18,
+              border: `1px solid ${CONSOLE_COLORS.border}`,
+              background: CONSOLE_COLORS.panel,
+            }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Link
+                href={projectHref}
+                className="inline-flex items-center justify-center no-underline"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                }}
+                aria-label="Back to project"
+              >
+                <ChevronLeft size={17} />
+              </Link>
+              <div
+                className="inline-flex items-center gap-2"
+                style={{
+                  minHeight: 34,
+                  padding: "0 12px",
+                  borderRadius: 10,
+                  border: `1px solid ${CONSOLE_COLORS.border}`,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                  ...typography.bodyStrong,
+                }}
+              >
+                {engineLogoSrc ? (
+                  <Image
+                    src={engineLogoSrc}
+                    alt={`${engineLabel} logo`}
+                    width={15}
+                    height={15}
+                    style={{ width: 15, height: 15, objectFit: "contain" }}
+                  />
+                ) : (
+                  <Database size={15} style={{ color: CONSOLE_COLORS.accent }} />
+                )}
+                console
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {connectionTest ? (
+                <span
+                  className="inline-flex items-center gap-2"
+                  style={{
+                    minHeight: 34,
+                    padding: "0 10px",
+                    borderRadius: 10,
+                    background: connectionTest.success
+                      ? "rgba(34,197,94,0.14)"
+                      : "rgba(239,68,68,0.14)",
+                    color: connectionTest.success ? CONSOLE_COLORS.success : CONSOLE_COLORS.danger,
+                    ...typography.caption,
+                  }}
+                >
+                  <ShieldCheck size={14} />
+                  {connectionTest.success ? "Connected" : "Connection failed"}
+                </span>
+              ) : null}
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setCreateMenu(null);
+                    setCreateMenuSection(null);
+                    setObjectContextMenu(null);
+                    setExplorerActionsMenu(null);
+                    setIsDeploymentMenuOpen((current) => !current);
+                  }}
+                  className="inline-flex items-center gap-2 border-0"
+                  style={{
+                    minHeight: 34,
+                    padding: "0 10px",
+                    borderRadius: 10,
+                    border: `1px solid ${CONSOLE_COLORS.border}`,
+                    background: CONSOLE_COLORS.panelSoft,
+                    color: CONSOLE_COLORS.muted,
+                    cursor: "pointer",
+                    ...typography.caption,
+                  }}
+                >
+                  {deploymentSwitcherLoading ? (
+                    <LoaderCircle size={13} className="animate-spin" />
+                  ) : null}
+                  <span
+                    style={{
+                      maxWidth: 220,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {activeDeploymentOption?.databaseName ||
+                      credentials.databaseName ||
+                      deployment.databaseName}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    style={{
+                      color: CONSOLE_COLORS.muted,
+                      transform: isDeploymentMenuOpen
+                        ? "rotate(180deg)"
+                        : "rotate(0deg)",
+                      transition: "transform 160ms ease",
+                    }}
+                  />
+                </button>
+
+                {isDeploymentMenuOpen ? (
+                  <div
+                    onClick={(event) => event.stopPropagation()}
+                    style={{
+                      position: "absolute",
+                      top: "calc(100% + 8px)",
+                      right: 0,
+                      zIndex: 40,
+                      width: 320,
+                      maxHeight: 320,
+                      overflowY: "auto",
+                      padding: 8,
+                      borderRadius: 16,
+                      border: `1px solid ${CONSOLE_COLORS.border}`,
+                      background: CONSOLE_COLORS.panel,
+                      boxShadow: "0 20px 40px rgba(0, 0, 0, 0.34)",
+                    }}
+                  >
+                    <div className="grid gap-1">
+                      {deploymentOptions.map((item) => {
+                        const itemActive = item.id === activeDeploymentId;
+                        const itemReady = Boolean(item.serviceHost && item.servicePort);
+                        const itemLogo = resolveDatabaseEngineLogoSrc(item.engine);
+
+                        return (
+                          <button
+                            key={`deployment-option-${item.id}`}
+                            type="button"
+                            onClick={() =>
+                              itemReady
+                                ? handleSelectDeploymentSource(item.id)
+                                : undefined
+                            }
+                            className="flex w-full items-center gap-3 border-0 text-left"
+                            style={{
+                              minHeight: 44,
+                              padding: "0 12px",
+                              borderRadius: 12,
+                              background: itemActive
+                                ? CONSOLE_COLORS.accentSoft
+                                : "transparent",
+                              color: itemActive
+                                ? CONSOLE_COLORS.text
+                                : CONSOLE_COLORS.muted,
+                              cursor: itemActive
+                                ? "default"
+                                : itemReady
+                                  ? "pointer"
+                                  : "not-allowed",
+                              opacity: itemReady || itemActive ? 1 : 0.58,
+                            }}
+                            title={`${item.projectName} · ${normalizeDatabaseEngineLabel(
+                              item.engine,
+                            )} · ${item.databaseName}${
+                              itemReady ? "" : " · Not ready yet"
+                            }`}
+                          >
+                            {itemLogo ? (
+                              <Image
+                                src={itemLogo}
+                                alt={`${normalizeDatabaseEngineLabel(item.engine)} logo`}
+                                width={16}
+                                height={16}
+                                style={{
+                                  width: 16,
+                                  height: 16,
+                                  objectFit: "contain",
+                                  flexShrink: 0,
+                                }}
+                              />
+                            ) : (
+                              <Database
+                                size={16}
+                                style={{
+                                  color: CONSOLE_COLORS.accent,
+                                  flexShrink: 0,
+                                }}
+                              />
+                            )}
+                            <div className="grid gap-0.5" style={{ minWidth: 0, flex: 1 }}>
+                              <span
+                                style={{
+                                  ...typography.bodySm,
+                                  color: CONSOLE_COLORS.text,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {item.databaseName}
+                              </span>
+                              <span
+                                style={{
+                                  ...typography.caption,
+                                  color: CONSOLE_COLORS.muted,
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {normalizeDatabaseEngineLabel(item.engine)}
+                                {!itemReady ? " · Not ready" : ""}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="flex items-center justify-between gap-3 flex-wrap"
+            style={{
+              minHeight: 48,
+              padding: "0 12px",
+              borderRadius: 16,
+              border: `1px solid ${CONSOLE_COLORS.border}`,
+              background: CONSOLE_COLORS.panel,
+            }}
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleTestConnection}
+                className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                style={{
+                  padding: "0 10px",
+                  borderRadius: 10,
+                  background: workspaceTab === "query" ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                  cursor: "pointer",
+                  ...typography.caption,
+                }}
+              >
+                {testLoading ? <LoaderCircle size={14} className="animate-spin" /> : <Play size={14} />}
+                Test
+              </button>
+              <button
+                type="button"
+                onClick={handleRefreshWorkspace}
+                className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                style={{
+                  padding: "0 10px",
+                  borderRadius: 10,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                  cursor: "pointer",
+                  ...typography.caption,
+                }}
+              >
+                <RefreshCcw size={14} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsExplorerVisible((current) => !current)}
+                className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                style={{
+                  padding: "0 10px",
+                  borderRadius: 10,
+                  background: isExplorerVisible ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                  cursor: "pointer",
+                  ...typography.caption,
+                }}
+              >
+                {isExplorerVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                Explorer
+              </button>
+              {sqlRunnerEnabled ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleRunQuery();
+                  }}
+                  disabled={queryLoading}
+                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 10px",
+                    borderRadius: 10,
+                    background: CONSOLE_COLORS.accent,
+                    color: "#08111d",
+                    cursor: queryLoading ? "wait" : "pointer",
+                    ...typography.caption,
+                    fontWeight: 700,
+                  }}
+                >
+                  {queryLoading ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : (
+                    <Play size={14} />
+                  )}
+                  Run
+                </button>
+              ) : null}
+              {hasResultContent ? (
+                <button
+                  type="button"
+                  onClick={() => setIsResultsPaneVisible((current) => !current)}
+                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 10px",
+                    borderRadius: 10,
+                    background: showResultPane ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
+                    color: CONSOLE_COLORS.text,
+                    cursor: "pointer",
+                    ...typography.caption,
+                  }}
+                >
+                  {showResultPane ? <EyeOff size={14} /> : <Eye size={14} />}
+                  Results
+                </button>
+              ) : null}
+              <div
+                className="inline-flex items-center gap-2"
+                style={{
+                  minHeight: 34,
+                  padding: "0 10px",
+                  borderRadius: 10,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.muted,
+                  ...typography.caption,
+                }}
+              >
+                Tx: Auto
+              </div>
+            </div>
+
+            <div
+              className="inline-flex items-center gap-2"
+              style={{
+                color: CONSOLE_COLORS.muted,
+                ...typography.caption,
+              }}
+            >
+              {activeNamespace || credentials.databaseName || deployment.databaseName}
+              {activeObject ? ` / ${activeObject}` : ""}
+            </div>
+          </div>
+
+          <div
+            ref={workspacePaneRef}
+            className="grid"
+            style={{
+              minHeight: 0,
+              gridTemplateRows: showResultPane
+                ? `minmax(220px, 1fr) 10px ${resultsPaneHeight}px`
+                : "minmax(0, 1fr)",
+            }}
+          >
+            <article
+              className="grid overflow-hidden"
+              style={{
+                minHeight: 0,
+                borderRadius: showResultPane ? "18px 18px 0 0" : 18,
+                border: `1px solid ${CONSOLE_COLORS.border}`,
+                background: CONSOLE_COLORS.panel,
+                gridTemplateRows: sqlRunnerEnabled ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)",
+              }}
+            >
+              {sqlRunnerEnabled ? (
+                <>
+                  <div
+                    className="flex items-center gap-2 overflow-x-auto"
+                    style={{
+                      minHeight: 46,
+                      padding: "0 10px",
+                      borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
+                      background: CONSOLE_COLORS.panelSoft,
+                    }}
+                  >
+                    {queryTabs.map((tab) => {
+                      const active = tab.id === activeQueryTabId;
+                      return (
+                        <div
+                          key={tab.id}
+                          className="inline-flex items-center gap-2"
+                          style={{
+                            minWidth: 0,
+                            maxWidth: 220,
+                            minHeight: 32,
+                            padding: "0 10px",
+                            borderRadius: 10,
+                            border: `1px solid ${
+                              active ? CONSOLE_COLORS.borderSoft : "transparent"
+                            }`,
+                            background: active ? CONSOLE_COLORS.panel : "transparent",
+                            color: active ? CONSOLE_COLORS.text : CONSOLE_COLORS.muted,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveQueryTabId(tab.id);
+                              setWorkspaceTab("query");
+                            }}
+                            className="flex min-h-8 flex-1 items-center border-0 text-left"
+                            style={{
+                              minWidth: 0,
+                              background: "transparent",
+                              color: "inherit",
+                              cursor: "pointer",
+                              ...typography.bodySm,
+                            }}
+                            title={tab.title}
+                          >
+                            <span
+                              style={{
+                                minWidth: 0,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {tab.title}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCloseQueryTab(tab.id)}
+                            className="inline-flex h-5 w-5 items-center justify-center border-0"
+                            style={{
+                              borderRadius: 6,
+                              background: "transparent",
+                              color: "inherit",
+                              cursor: "pointer",
+                              flexShrink: 0,
+                              opacity: queryTabs.length > 1 ? 0.9 : 0.55,
+                            }}
+                            aria-label={`Close ${tab.title}`}
+                            title={`Close ${tab.title}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setExplorerActionsMenu(null);
+                        setObjectContextMenu(null);
+                        setIsDeploymentMenuOpen(false);
+                        setCreateMenu((current) =>
+                          current
+                            ? null
+                            : {
+                                x: rect.left,
+                                y: rect.bottom + 8,
+                              },
+                        );
+                        setCreateMenuSection(null);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center border-0"
+                      style={{
+                        borderRadius: 10,
+                        background: "transparent",
+                        color: CONSOLE_COLORS.muted,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                      aria-label="New console tab"
+                      title="New console tab"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+
+                  {activeQueryTab ? (
+                    <div
+                      className="grid"
+                      style={{
+                        minHeight: 0,
+                        height: "100%",
+                        gridTemplateColumns: "56px minmax(0, 1fr)",
+                      }}
+                    >
+                      <div
+                        className="grid content-start"
+                        style={{
+                          padding: "12px 0",
+                          borderRight: `1px solid ${CONSOLE_COLORS.border}`,
+                          background: CONSOLE_COLORS.panelSoft,
+                        }}
+                      >
+                        {editorLineNumbers.map((lineNumber) => (
+                          <span
+                            key={lineNumber}
+                            style={{
+                              height: 24,
+                              padding: "0 14px 0 0",
+                              textAlign: "right",
+                              color: CONSOLE_COLORS.muted,
+                              ...typography.caption,
+                              fontFamily:
+                                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                            }}
+                          >
+                            {lineNumber}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div
+                        style={{
+                          position: "relative",
+                          minHeight: 0,
+                          height: "100%",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {!queryText ? (
+                          <div
+                            style={{
+                              position: "absolute",
+                              top: 12,
+                              left: 16,
+                              pointerEvents: "none",
+                              color: CONSOLE_COLORS.muted,
+                              fontFamily:
+                                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                              fontSize: 13,
+                              lineHeight: "24px",
+                              maxWidth: 520,
+                            }}
+                          >
+                            {`Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
+                          </div>
+                        ) : null}
+
+                        <pre
+                          ref={highlightedEditorRef}
+                          aria-hidden="true"
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            margin: 0,
+                            overflow: "hidden",
+                            padding: "12px 16px",
+                            whiteSpace: "pre-wrap",
+                            overflowWrap: "anywhere",
+                            pointerEvents: "none",
+                            background: CONSOLE_COLORS.panel,
+                            fontFamily:
+                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                            fontSize: 13,
+                            lineHeight: "24px",
+                          }}
+                          dangerouslySetInnerHTML={{ __html: highlightedSqlMarkup }}
+                        />
+
+                        <textarea
+                          ref={editorTextareaRef}
+                          value={queryText}
+                          onChange={(event) =>
+                            activeQueryTabId
+                              ? updateQueryTab(activeQueryTabId, (tab) => ({
+                                  ...tab,
+                                  queryText: event.target.value,
+                                }))
+                              : undefined
+                          }
+                          onScroll={syncEditorScroll}
+                          spellCheck={false}
+                          style={{
+                            position: "relative",
+                            zIndex: 1,
+                            minHeight: 0,
+                            width: "100%",
+                            height: "100%",
+                            resize: "none",
+                            border: "none",
+                            background: "transparent",
+                            color: "transparent",
+                            caretColor: CONSOLE_COLORS.text,
+                            padding: "12px 16px",
+                            outline: "none",
+                            fontFamily:
+                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                            fontSize: 13,
+                            lineHeight: "24px",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="grid place-items-center"
+                      style={{
+                        minHeight: 0,
+                        height: "100%",
+                        padding: "24px",
+                      }}
+                    >
+                      <div
+                        className="grid gap-3 justify-items-center text-center"
+                        style={{
+                          maxWidth: 420,
+                        }}
+                      >
+                        <div
+                          className="inline-flex items-center justify-center"
+                          style={{
+                            width: 52,
+                            height: 52,
+                            borderRadius: 16,
+                            border: `1px solid ${CONSOLE_COLORS.border}`,
+                            background: CONSOLE_COLORS.panelSoft,
+                            color: CONSOLE_COLORS.muted,
+                          }}
+                        >
+                          <TerminalSquare size={20} />
+                        </div>
+                        <div className="grid gap-1">
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              color: CONSOLE_COLORS.text,
+                            }}
+                          >
+                            No query console open
+                          </span>
+                          <span
+                            style={{
+                              ...typography.bodySm,
+                              color: CONSOLE_COLORS.muted,
+                            }}
+                          >
+                            Open a new console to write and run SQL for this database.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleOpenNewQuery}
+                          className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+                          style={{
+                            padding: "0 14px",
+                            borderRadius: 12,
+                            background: CONSOLE_COLORS.accent,
+                            color: "#08111d",
+                            cursor: "pointer",
+                            ...typography.caption,
+                            fontWeight: 700,
+                          }}
+                        >
+                          <Plus size={14} />
+                          Open new console
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div
+                  style={{
+                    padding: "18px",
+                    color: CONSOLE_COLORS.muted,
+                    ...typography.bodySm,
+                  }}
+                >
+                  The query runner is available for SQL engines. Use the explorer and preview tabs for {engineLabel}.
+                </div>
+              )}
+            </article>
+
+            {showResultPane ? (
+              <>
+                <div
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    setIsResizingResultsPane(true);
+                  }}
+                  role="separator"
+                  aria-orientation="horizontal"
+                  className="grid place-items-center"
+                  style={{ cursor: "row-resize" }}
+                >
+                  <div
+                    style={{
+                      width: 64,
+                      height: 4,
+                      borderRadius: 999,
+                      background: CONSOLE_COLORS.border,
+                    }}
+                  />
+                </div>
+
+                <article
+                  className="grid gap-4 overflow-hidden"
+                  style={{
+                    minHeight: 0,
+                    height: resultsPaneHeight,
+                    padding: "14px",
+                    borderRadius: 18,
+                    border: `1px solid ${CONSOLE_COLORS.border}`,
+                    background: CONSOLE_COLORS.panel,
+                    gridTemplateRows: "auto auto minmax(0, 1fr) auto",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {[
+                        { id: "preview", label: "Preview" },
+                        { id: "query", label: "Query Result" },
+                      ].map((tab) => {
+                        const active = workspaceTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setWorkspaceTab(tab.id as "preview" | "query")}
+                            className="inline-flex min-h-9 items-center justify-center border-0"
+                            style={{
+                              padding: "0 12px",
+                              borderRadius: 10,
+                              background: active ? CONSOLE_COLORS.panelSoft : "transparent",
+                              color: active ? CONSOLE_COLORS.text : CONSOLE_COLORS.muted,
+                              cursor: "pointer",
+                              ...typography.caption,
+                              fontWeight: active ? 700 : 500,
+                            }}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {resultsColumns.length > 0 ? (
+                      <label
+                        className="inline-flex items-center gap-2"
+                        style={{
+                          minHeight: 36,
+                          padding: "0 10px",
+                          borderRadius: 10,
+                          border: `1px solid ${CONSOLE_COLORS.border}`,
+                          background: CONSOLE_COLORS.panelSoft,
+                        }}
+                      >
+                        <Search size={14} style={{ color: CONSOLE_COLORS.muted }} />
+                        <input
+                          value={filterText}
+                          onChange={(event) => setFilterText(event.target.value)}
+                          placeholder="Filter rows"
+                          style={{
+                            border: "none",
+                            outline: "none",
+                            background: "transparent",
+                            color: CONSOLE_COLORS.text,
+                            minWidth: 140,
+                            ...typography.bodySm,
+                          }}
+                        />
+                      </label>
+                    ) : null}
+                  </div>
+
+                  {workspaceTab === "query" && queryError ? (
+                    <div
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: 12,
+                        border: `1px solid ${CONSOLE_COLORS.border}`,
+                        background: "rgba(239,68,68,0.12)",
+                        color: CONSOLE_COLORS.text,
+                        ...typography.bodySm,
+                      }}
+                    >
+                      {queryError}
+                    </div>
+                  ) : null}
+
+                  {workspaceTab === "query" && queryResult ? (
+                    <div
+                      className="flex items-center gap-2 flex-wrap"
+                      style={{
+                        minHeight: 38,
+                        padding: "0 12px",
+                        borderRadius: 12,
+                        border: `1px solid ${CONSOLE_COLORS.border}`,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.text,
+                        ...typography.bodySm,
+                      }}
+                    >
+                      <ShieldCheck size={14} />
+                      {queryResult.message || "Statement completed."}
+                    </div>
+                  ) : workspaceTab === "query" && queryLoading ? (
+                    <div
+                      className="inline-flex items-center gap-2"
+                      style={{ color: CONSOLE_COLORS.muted }}
+                    >
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Running query…
+                    </div>
+                  ) : workspaceTab === "preview" && dataLoading ? (
+                    <div
+                      className="inline-flex items-center gap-2"
+                      style={{ color: CONSOLE_COLORS.muted }}
+                    >
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Loading preview…
+                    </div>
+                  ) : null}
+
+                  <div style={{ minHeight: 0, overflow: "hidden" }}>
+                    {resultsColumns.length > 0 ? (
+                      <ResultTable
+                        columns={resultsColumns}
+                        rows={resultsRows}
+                        filterText={filterText}
+                      />
+                    ) : workspaceTab === "query" && queryResult && !queryResult.resultSet ? (
+                      <div
+                        style={{
+                          height: "100%",
+                          padding: "20px 16px",
+                          borderRadius: 12,
+                          border: `1px solid ${CONSOLE_COLORS.border}`,
+                          background: CONSOLE_COLORS.panelSoft,
+                          color: CONSOLE_COLORS.muted,
+                          ...typography.bodySm,
+                        }}
+                      >
+                        This statement completed without a result grid.
+                      </div>
+                    ) : workspaceTab === "preview" && dataPreview ? (
+                      <div
+                        style={{
+                          height: "100%",
+                          padding: "20px 16px",
+                          borderRadius: 12,
+                          border: `1px solid ${CONSOLE_COLORS.border}`,
+                          background: CONSOLE_COLORS.panelSoft,
+                          color: CONSOLE_COLORS.muted,
+                          ...typography.bodySm,
+                        }}
+                      >
+                        No preview rows are available for this object yet.
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {workspaceTab === "preview" && dataPreview ? (
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.muted }}>
+                        {dataPreview.objectName || "Object"} · {resultsRows.length} row(s)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handlePreviousPage}
+                          disabled={cursorHistory.length === 0}
+                          className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                          style={{
+                            padding: "0 10px",
+                            borderRadius: 10,
+                            background: CONSOLE_COLORS.panelSoft,
+                            color: CONSOLE_COLORS.text,
+                            cursor: cursorHistory.length === 0 ? "not-allowed" : "pointer",
+                            opacity: cursorHistory.length === 0 ? 0.55 : 1,
+                            ...typography.caption,
+                          }}
+                        >
+                          <ChevronLeft size={14} />
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextPage}
+                          disabled={!dataPreview.hasMore || !dataPreview.nextCursor}
+                          className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                          style={{
+                            padding: "0 10px",
+                            borderRadius: 10,
+                            background: CONSOLE_COLORS.panelSoft,
+                            color: CONSOLE_COLORS.text,
+                            cursor:
+                              dataPreview.hasMore && dataPreview.nextCursor
+                                ? "pointer"
+                                : "not-allowed",
+                            opacity:
+                              dataPreview.hasMore && dataPreview.nextCursor ? 1 : 0.55,
+                            ...typography.caption,
+                          }}
+                        >
+                          Next
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </article>
+              </>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      </div>
+      {createMenu ? (
+        <>
+          <div
+            style={{
+              position: "fixed",
+              top: createMenu.y,
+              left: createMenu.x,
+              zIndex: 50,
+              minWidth: 220,
+              padding: 8,
+              borderRadius: 16,
+              border: `1px solid ${CONSOLE_COLORS.border}`,
+              background: CONSOLE_COLORS.panel,
+              boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={handleOpenNewQuery}
+              className="flex w-full items-center gap-3 border-0 text-left"
+              style={{
+                minHeight: 42,
+                padding: "0 12px",
+                borderRadius: 12,
+                background: "transparent",
+                color: CONSOLE_COLORS.text,
+                cursor: "pointer",
+                ...typography.bodySm,
+              }}
+            >
+              <Play size={15} style={{ color: CONSOLE_COLORS.muted }} />
+              New Console
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCreateMenuSection((current) =>
+                  current === "data-source" ? null : "data-source",
+                )
+              }
+              onMouseEnter={() => setCreateMenuSection("data-source")}
+              className="flex w-full items-center gap-3 border-0 text-left"
+              style={{
+                minHeight: 42,
+                padding: "0 12px",
+                borderRadius: 12,
+                background:
+                  createMenuSection === "data-source"
+                    ? CONSOLE_COLORS.accentSoft
+                    : "transparent",
+                color: CONSOLE_COLORS.text,
+                cursor: "pointer",
+                ...typography.bodySm,
+              }}
+            >
+              <Database size={15} style={{ color: CONSOLE_COLORS.muted }} />
+              <span style={{ flex: 1, minWidth: 0 }}>Data Source</span>
+              <ChevronRight size={14} style={{ color: CONSOLE_COLORS.muted }} />
+            </button>
+          </div>
+          {createMenuSection === "data-source" ? (
+            <div
+              style={{
+                position: "fixed",
+                top: createMenu.y,
+                left: createMenu.x + 232,
+                zIndex: 51,
+                minWidth: 260,
+                maxHeight: 340,
+                overflowY: "auto",
+                padding: 8,
+                borderRadius: 16,
+                border: `1px solid ${CONSOLE_COLORS.border}`,
+                background: CONSOLE_COLORS.panel,
+                boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+              }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div
+                className="flex items-center justify-between gap-2"
+                style={{
+                  padding: "4px 10px 8px",
+                  color: CONSOLE_COLORS.muted,
+                  ...typography.caption,
+                }}
+              >
+                <span>Data Source</span>
+                {MANUAL_DATA_SOURCE_ENGINES.length > 0 ? (
+                  <span
+                    style={{
+                      padding: "0 7px",
+                      borderRadius: 999,
+                      background: CONSOLE_COLORS.panelSoft,
+                      color: CONSOLE_COLORS.text,
+                    }}
+                  >
+                    {MANUAL_DATA_SOURCE_ENGINES.length}
+                  </span>
+                ) : null}
+              </div>
+              <div className="grid gap-1">
+                {MANUAL_DATA_SOURCE_ENGINES.map((engine) => {
+                  const itemLogo = resolveDatabaseEngineLogoSrc(engine);
+                  const itemLabel = normalizeDatabaseEngineLabel(engine);
+
+                  return (
+                    <button
+                      key={`manual-engine-${engine}`}
+                      type="button"
+                      onClick={() => handleOpenManualDataSourceModal(engine)}
+                      className="flex w-full items-center gap-3 border-0 text-left"
+                      style={{
+                        minHeight: 44,
+                        padding: "0 12px",
+                        borderRadius: 12,
+                        background: "transparent",
+                        color: CONSOLE_COLORS.text,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {itemLogo ? (
+                        <Image
+                          src={itemLogo}
+                          alt={`${itemLabel} logo`}
+                          width={16}
+                          height={16}
+                          style={{ width: 16, height: 16, objectFit: "contain" }}
+                        />
+                      ) : (
+                        <Database size={16} style={{ color: CONSOLE_COLORS.accent }} />
+                      )}
+                      <div className="grid gap-0.5" style={{ minWidth: 0, flex: 1 }}>
+                        <span
+                          style={{
+                            ...typography.bodySm,
+                            color: CONSOLE_COLORS.text,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {itemLabel}
+                        </span>
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: CONSOLE_COLORS.muted,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          Add a new {itemLabel} connection
+                        </span>
+                      </div>
+                      <ChevronRight size={14} style={{ color: CONSOLE_COLORS.muted }} />
+                    </button>
+                  );
+                })}
+
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {explorerActionsMenu ? (
+        <div
+          style={{
+            position: "fixed",
+            top: explorerActionsMenu.y,
+            left: explorerActionsMenu.x,
+            zIndex: 50,
+            minWidth: 180,
+            padding: 6,
+            borderRadius: 14,
+            border: `1px solid ${CONSOLE_COLORS.border}`,
+            background: CONSOLE_COLORS.panel,
+            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+          }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              handleRefreshWorkspace();
+              setExplorerActionsMenu(null);
+            }}
+            className="flex w-full items-center gap-2 border-0 text-left"
+            style={{
+              minHeight: 36,
+              padding: "0 10px",
+              borderRadius: 10,
+              background: "transparent",
+              color: CONSOLE_COLORS.text,
+              cursor: "pointer",
+              ...typography.bodySm,
+            }}
+          >
+            <RefreshCcw size={14} />
+            Refresh explorer
+          </button>
+          <button
+            type="button"
+            onClick={handleExpandAllObjects}
+            className="flex w-full items-center gap-2 border-0 text-left"
+            style={{
+              minHeight: 36,
+              padding: "0 10px",
+              borderRadius: 10,
+              background: "transparent",
+              color: CONSOLE_COLORS.text,
+              cursor: "pointer",
+              ...typography.bodySm,
+            }}
+          >
+            <ChevronDown size={14} />
+            Expand tables
+          </button>
+          <button
+            type="button"
+            onClick={handleCollapseAllObjects}
+            className="flex w-full items-center gap-2 border-0 text-left"
+            style={{
+              minHeight: 36,
+              padding: "0 10px",
+              borderRadius: 10,
+              background: "transparent",
+              color: CONSOLE_COLORS.text,
+              cursor: "pointer",
+              ...typography.bodySm,
+            }}
+          >
+            <ChevronRight size={14} />
+            Collapse tables
+          </button>
+        </div>
+      ) : null}
+      {objectContextMenu ? (
+        <div
+          style={{
+            position: "fixed",
+            top: objectContextMenu.y,
+            left: objectContextMenu.x,
+            zIndex: 50,
+            minWidth: 168,
+            padding: 6,
+            borderRadius: 14,
+            border: `1px solid ${CONSOLE_COLORS.border}`,
+            background: CONSOLE_COLORS.panel,
+            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+          }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() =>
+              handleRefreshObject(
+                objectContextMenu.namespaceId,
+                objectContextMenu.objectId,
+              )
+            }
+            className="flex w-full items-center gap-2 border-0 text-left"
+            style={{
+              minHeight: 36,
+              padding: "0 10px",
+              borderRadius: 10,
+              background: "transparent",
+              color: CONSOLE_COLORS.text,
+              cursor: "pointer",
+              ...typography.bodySm,
+            }}
+          >
+            <RefreshCcw size={14} />
+            Refresh
+          </button>
+          {buildDropObjectStatement(
+            normalizeDatabaseEngineId(resolvedEngine),
+            objectContextMenu.namespaceId,
+            objectContextMenu.objectLabel,
+            objectContextMenu.objectType,
+          ) ? (
+            <button
+              type="button"
+              onClick={() => {
+                void handleDropObject();
+              }}
+              className="flex w-full items-center gap-2 border-0 text-left"
+              style={{
+                minHeight: 36,
+                padding: "0 10px",
+                borderRadius: 10,
+                background: "transparent",
+                color: CONSOLE_COLORS.danger,
+                cursor: "pointer",
+                ...typography.bodySm,
+              }}
+            >
+              <Trash2 size={14} />
+              Drop
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {manualDataSourceEngine && manualDataSourceForm ? (
+        <div
+          className="grid place-items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="manual-data-source-dialog-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 80,
+            padding: 24,
+            background: "rgba(5, 8, 13, 0.72)",
+            backdropFilter: "blur(10px)",
+          }}
+          onClick={handleCloseManualDataSourceModal}
+        >
+          <div
+            className="grid gap-5"
+            style={{
+              width: "min(100%, 720px)",
+              maxHeight: "min(88vh, 840px)",
+              overflowY: "auto",
+              padding: 22,
+              borderRadius: 22,
+              border: `1px solid ${CONSOLE_COLORS.border}`,
+              background: CONSOLE_COLORS.panel,
+              boxShadow: "0 22px 54px rgba(0, 0, 0, 0.42)",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span
+                  className="inline-flex items-center justify-center"
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 14,
+                    border: `1px solid ${CONSOLE_COLORS.border}`,
+                    background: CONSOLE_COLORS.panelSoft,
+                    flexShrink: 0,
+                  }}
+                >
+                  {manualDataSourceEngineLogo ? (
+                    <Image
+                      src={manualDataSourceEngineLogo}
+                      alt={`${manualDataSourceEngineLabel} logo`}
+                      width={20}
+                      height={20}
+                      style={{ width: 20, height: 20, objectFit: "contain" }}
+                    />
+                  ) : (
+                    <Database size={18} style={{ color: CONSOLE_COLORS.accent }} />
+                  )}
+                </span>
+                <div className="grid gap-1">
+                  <h2
+                    id="manual-data-source-dialog-title"
+                    style={{
+                      ...typography.subtitle,
+                      margin: 0,
+                      color: CONSOLE_COLORS.text,
+                      fontSize: 26,
+                    }}
+                  >
+                    Add {manualDataSourceEngineLabel} data source
+                  </h2>
+                  <p
+                    style={{
+                      ...typography.bodySm,
+                      margin: 0,
+                      color: CONSOLE_COLORS.muted,
+                      maxWidth: 520,
+                    }}
+                  >
+                    Enter the connection values for this engine. The form changes by database type.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseManualDataSourceModal}
+                className="inline-flex h-10 w-10 items-center justify-center border-0"
+                style={{
+                  borderRadius: 12,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.muted,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+                aria-label="Close add data source dialog"
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {manualDataSourceFieldSpecs.map((field) => {
+                const value = manualDataSourceForm[field.id];
+                const isWide =
+                  field.id === "name" || field.id === "host";
+
+                return (
+                  <label
+                    key={field.id}
+                    className="grid gap-2"
+                    style={{
+                      gridColumn: isWide ? "1 / -1" : undefined,
+                    }}
+                  >
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: CONSOLE_COLORS.muted,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {field.label}
+                    </span>
+                    <input
+                      type={field.type || (field.secret ? "password" : "text")}
+                      value={typeof value === "string" ? value : ""}
+                      onChange={(event) =>
+                        handleUpdateManualDataSourceField(
+                          field.id,
+                          event.target.value,
+                        )
+                      }
+                      placeholder={field.placeholder}
+                      style={{
+                        minHeight: 48,
+                        padding: "0 14px",
+                        borderRadius: 14,
+                        border: `1px solid ${CONSOLE_COLORS.border}`,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.text,
+                        outline: "none",
+                        ...typography.bodySm,
+                      }}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+
+            <label
+              className="inline-flex items-center gap-3"
+              style={{
+                width: "fit-content",
+                minHeight: 40,
+                padding: "0 12px",
+                borderRadius: 14,
+                border: `1px solid ${CONSOLE_COLORS.border}`,
+                background: CONSOLE_COLORS.panelSoft,
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={manualDataSourceForm.tlsEnabled}
+                onChange={(event) =>
+                  handleUpdateManualDataSourceField(
+                    "tlsEnabled",
+                    event.target.checked,
+                  )
+                }
+              />
+              <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.text }}>
+                Enable TLS / SSL
+              </span>
+            </label>
+
+            {manualDataSourceError ? (
+              <div
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 14,
+                  border: `1px solid rgba(239, 68, 68, 0.24)`,
+                  background: "rgba(239, 68, 68, 0.12)",
+                  color: "#fca5a5",
+                  ...typography.bodySm,
+                }}
+              >
+                {manualDataSourceError}
+              </div>
+            ) : null}
+
+            <div
+              style={{
+                padding: "12px 14px",
+                borderRadius: 14,
+                border: `1px solid ${CONSOLE_COLORS.border}`,
+                background: CONSOLE_COLORS.panelSoft,
+                color: CONSOLE_COLORS.muted,
+                ...typography.bodySm,
+              }}
+            >
+              Manual data sources are saved in the console UI. Backend connectivity for non-deployment sources is not wired yet.
+            </div>
+
+            <div className="flex items-center justify-end gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleCloseManualDataSourceModal}
+                className="inline-flex min-h-11 items-center justify-center border-0"
+                style={{
+                  padding: "0 16px",
+                  borderRadius: 14,
+                  background: CONSOLE_COLORS.panelSoft,
+                  color: CONSOLE_COLORS.text,
+                  cursor: "pointer",
+                  ...typography.button,
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveManualDataSource}
+                className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
+                style={{
+                  padding: "0 16px",
+                  borderRadius: 14,
+                  background: CONSOLE_COLORS.accent,
+                  color: "#08111d",
+                  cursor: "pointer",
+                  ...typography.button,
+                  fontWeight: 700,
+                }}
+              >
+                <Plus size={15} />
+                Save data source
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
