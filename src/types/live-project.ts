@@ -1,5 +1,8 @@
+type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE";
+
+
 type LiveProjectListItemRecord = {
-  kind: "database" | "monolith";
+  kind: "database" | "monolith" | "microservices";
   id: string;
   name: string;
   status: string;
@@ -23,6 +26,8 @@ type LiveProjectListItemRecord = {
   deployUrl: string | null;
   currentReleaseId: string | null;
   autoDeployEnabled: boolean;
+  autoDeployTrigger: MonolithAutoDeployTrigger;
+  releaseTagPattern: string | null;
   deletable: boolean;
 };
 
@@ -41,6 +46,8 @@ type LiveMonolithProjectRecord = {
   deployUrl: string | null;
   currentReleaseId: string | null;
   autoDeployEnabled: boolean;
+  autoDeployTrigger: MonolithAutoDeployTrigger;
+  releaseTagPattern: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -73,9 +80,130 @@ type LiveMonolithProjectDetailRecord = {
   releases: LiveMonolithProjectReleaseRecord[];
 };
 
+type LiveMicroserviceProjectServiceRecord = {
+  id: string;
+  name: string;
+  repoFullName: string | null;
+  repoUrl: string | null;
+  repoProvider: string | null;
+  branch: string | null;
+  appPort: number | null;
+  serviceType: string | null;
+  framework: string | null;
+  exposePublic: boolean;
+  primaryPublic: boolean;
+  dependsOn: string[];
+};
+
+type LiveMicroserviceProjectPublicUrlRecord = {
+  serviceName: string;
+  serviceType: string | null;
+  url: string | null;
+  primary: boolean;
+};
+
+type LiveMicroserviceProjectReadinessServiceRecord = {
+  name: string;
+  serviceType: string | null;
+  appPort: number | null;
+  deploymentPresent: boolean;
+  deploymentReady: boolean;
+  desiredReplicas: number;
+  availableReplicas: number;
+  servicePresent: boolean;
+  ready: boolean;
+};
+
+type LiveMicroserviceProjectReadinessRecord = {
+  projectId: string;
+  namespace: string | null;
+  projectStatus: string | null;
+  ready: boolean;
+  kubernetesReachable: boolean;
+  message: string | null;
+  expectedServices: number;
+  readyServices: number;
+  presentServices: number;
+  services: LiveMicroserviceProjectReadinessServiceRecord[];
+};
+
+type LiveMicroserviceProjectRecord = {
+  id: string;
+  name: string;
+  architectureType: string;
+  status: string;
+  deployUrl: string | null;
+  autoDeployEnabled: boolean;
+  repoProvider: string | null;
+  branch: string | null;
+  workspaceId: string | null;
+  workspaceNamespace: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
+  services: LiveMicroserviceProjectServiceRecord[];
+  readiness: LiveMicroserviceProjectReadinessRecord | null;
+};
+
+type LiveApplicationProjectDetailRecord =
+  | {
+      kind: "monolith";
+      project: LiveMonolithProjectRecord;
+      releases: LiveMonolithProjectReleaseRecord[];
+    }
+  | {
+      kind: "microservices";
+      project: LiveMicroserviceProjectRecord;
+    };
+
+type LiveMonolithWebhookRecord = {
+  projectId: string;
+  repoProvider: string | null;
+  repoFullName: string | null;
+  branch: string | null;
+  name: string | null;
+  autoDeployEnabled: boolean;
+  autoDeployTrigger: MonolithAutoDeployTrigger;
+  releaseTagPattern: string | null;
+  webhookConfigured: boolean;
+  webhookProviderId: string | null;
+  webhookAutoCreated: boolean;
+  syncedProvider: boolean;
+  webhook: {
+    events: string | null;
+    secret: string | null;
+    url: string | null;
+  } | null;
+};
+
+type MonolithAutoDeployUpdate = {
+  enabled: boolean;
+  branch?: string;
+  autoDeployTrigger?: MonolithAutoDeployTrigger;
+  releaseTagPattern?: string;
+};
+
+type MonolithWebhookUpdate = {
+  name: string;
+  branch?: string;
+  autoDeployEnabled?: boolean;
+  autoDeployTrigger?: MonolithAutoDeployTrigger;
+  releaseTagPattern?: string;
+};
+
 export type {
+  MonolithAutoDeployTrigger,
+  MonolithAutoDeployUpdate,
+  MonolithWebhookUpdate,
   LiveProjectListItemRecord,
+  LiveMicroserviceProjectPublicUrlRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
+  LiveMonolithWebhookRecord,
+  LiveMicroserviceProjectRecord,
+  LiveMicroserviceProjectServiceRecord,
+  LiveMicroserviceProjectReadinessRecord,
+  LiveMicroserviceProjectReadinessServiceRecord,
+  LiveApplicationProjectDetailRecord,
 };

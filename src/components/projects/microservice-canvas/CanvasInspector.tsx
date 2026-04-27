@@ -1,7 +1,16 @@
 "use client";
 
-import { ArrowDown, GitBranchPlus, Plus, Trash2, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowDown, Check, GitBranchPlus, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { CanvasInlineSelect } from "@/components/projects/microservice-canvas/CanvasInlineSelect";
+import {
+  getRelationshipDescription,
+  getRelationshipLabel,
+  getRelationshipOption,
+  getRelationshipOptions,
+  isKnownRelationshipKind,
+  normalizeRelationshipKind,
+} from "@/lib/microservice-relationships";
 import type {
   CanvasEnvVar,
   CanvasFlowEdge,
@@ -39,6 +48,33 @@ function Field({
 
 const inputClassName =
   "min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
+
+function ToggleCheckbox({
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (nextValue: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-all ${
+        checked
+          ? "border-(--dashboard-accent) bg-(--dashboard-accent) text-white shadow-[0_0_0_1px_color-mix(in_srgb,var(--dashboard-accent)_30%,transparent)]"
+          : "border-(--dashboard-border) bg-(--dashboard-panel) text-transparent hover:border-[color-mix(in_srgb,var(--dashboard-accent)_36%,var(--dashboard-border)_64%)]"
+      } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+    >
+      <Check size={12} strokeWidth={3.2} />
+    </button>
+  );
+}
 
 function resolveServiceConfig(service: ServiceCanvasNodeData) {
   const serviceType = service.serviceType.trim().toLowerCase();
@@ -149,7 +185,9 @@ type CanvasInspectorProps = {
   onClose?: () => void;
   onAddEnv: () => void;
   onAddEnvTemplate: (template: EnvTemplate) => void;
+  onExposureChange: (field: "exposePublic" | "primaryPublic", value: boolean) => void;
   onDeleteSelectedEdge: () => void;
+  onSelectedEdgeKindChange: (value: string) => void;
   onEnvChange: (envId: string, field: "name" | "value", value: string) => void;
   onInspectorFieldChange: (
     field: keyof Pick<
@@ -171,7 +209,9 @@ export function CanvasInspector({
   onClose,
   onAddEnv,
   onAddEnvTemplate,
+  onExposureChange,
   onDeleteSelectedEdge,
+  onSelectedEdgeKindChange,
   onEnvChange,
   onInspectorFieldChange,
   onPortChange,
@@ -193,6 +233,28 @@ export function CanvasInspector({
     nodes.find((node) => node.id === selectedEdge?.target)?.data.name ||
     selectedEdge?.target ||
     "";
+  const [edgeRelationshipMode, setEdgeRelationshipMode] = useState<"preset" | "custom">("preset");
+  const [customRelationshipName, setCustomRelationshipName] = useState("");
+  const [serviceTypePickerOpen, setServiceTypePickerOpen] = useState(false);
+  const [relationshipTypePickerOpen, setRelationshipTypePickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedEdge) {
+      setEdgeRelationshipMode("preset");
+      setCustomRelationshipName("");
+      return;
+    }
+
+    const rawKind = selectedEdge.data?.kind || "depends_on";
+    if (isKnownRelationshipKind(rawKind)) {
+      setEdgeRelationshipMode("preset");
+      setCustomRelationshipName("");
+      return;
+    }
+
+    setEdgeRelationshipMode("custom");
+    setCustomRelationshipName(rawKind);
+  }, [selectedEdge]);
 
   return (
     <aside
@@ -241,17 +303,39 @@ export function CanvasInspector({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Service Type">
-              <select
+              <CanvasInlineSelect
                 value={selectedNode.data.serviceType}
-                onChange={(event) => onInspectorFieldChange("serviceType", event.target.value)}
-                className={inputClassName}
-              >
-                {["gateway", "frontend", "auth", "internal", "database"].map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+                open={serviceTypePickerOpen}
+                setOpen={setServiceTypePickerOpen}
+                onChange={(nextValue) => onInspectorFieldChange("serviceType", nextValue)}
+                options={[
+                  {
+                    value: "gateway",
+                    label: "Gateway",
+                    description: "Routes external traffic to internal services.",
+                  },
+                  {
+                    value: "frontend",
+                    label: "Frontend",
+                    description: "Browser-facing UI such as Next.js or React apps.",
+                  },
+                  {
+                    value: "auth",
+                    label: "Auth",
+                    description: "Authentication or identity service.",
+                  },
+                  {
+                    value: "internal",
+                    label: "Internal",
+                    description: "Private backend service inside the cluster.",
+                  },
+                  {
+                    value: "database",
+                    label: "Database",
+                    description: "Stateful data service such as Postgres.",
+                  },
+                ]}
+              />
             </Field>
 
             <Field label={serviceConfig?.portLabel || "Service Port"}>
@@ -262,6 +346,43 @@ export function CanvasInspector({
                 className={inputClassName}
               />
             </Field>
+          </div>
+
+          <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
+            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+              Public Access
+            </span>
+
+            <label className="flex items-start justify-between gap-3 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-3">
+              <div className="grid gap-1">
+                <span className="text-[14px] font-semibold text-(--dashboard-text)">
+                  Expose this service publicly
+                </span>
+                <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+                  Creates a public endpoint instead of keeping the service internal-only.
+                </span>
+              </div>
+              <ToggleCheckbox
+                checked={selectedNode.data.exposePublic}
+                onChange={(nextValue) => onExposureChange("exposePublic", nextValue)}
+              />
+            </label>
+
+            <label className="flex items-start justify-between gap-3 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-3">
+              <div className="grid gap-1">
+                <span className="text-[14px] font-semibold text-(--dashboard-text)">
+                  Use as primary project URL
+                </span>
+                <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+                  This becomes the default deploy URL shown for the whole project.
+                </span>
+              </div>
+              <ToggleCheckbox
+                checked={selectedNode.data.primaryPublic}
+                disabled={!selectedNode.data.exposePublic}
+                onChange={(nextValue) => onExposureChange("primaryPublic", nextValue)}
+              />
+            </label>
           </div>
 
           {serviceConfig ? (
@@ -367,10 +488,13 @@ export function CanvasInspector({
 
                   <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
-                      Dependency
+                      Relationship
+                    </span>
+                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                      {getRelationshipLabel(edge.data?.kind)}
                     </span>
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
-                      {selectedNode.data.name} should start after {targetNode?.data.name || edge.target} is available.
+                      {getRelationshipDescription(edge.data?.kind)}
                     </span>
                   </div>
                 </div>
@@ -390,7 +514,7 @@ export function CanvasInspector({
                   Service Dependency
                 </span>
                 <span className="text-[14px] font-semibold text-(--dashboard-text)">
-                  Start-order relationship
+                  Service-to-service relationship
                 </span>
               </div>
             </div>
@@ -407,12 +531,71 @@ export function CanvasInspector({
               </div>
 
               <div className="grid gap-1">
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
-                  Depends On
-                </span>
-                <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
-                  {selectedEdgeSourceName} should wait for {selectedEdgeTargetName} before it starts or connects.
-                </span>
+                <Field
+                  label="Relationship Type"
+                  helper="Choose what this service needs from the target. The platform generates the final runtime URL automatically."
+                >
+                  <CanvasInlineSelect
+                    value={
+                      edgeRelationshipMode === "custom"
+                        ? "custom"
+                        : normalizeRelationshipKind(selectedEdge.data?.kind || "depends_on")
+                    }
+                    open={relationshipTypePickerOpen}
+                    setOpen={setRelationshipTypePickerOpen}
+                    onChange={(nextValue) => {
+                      if (nextValue === "custom") {
+                        setEdgeRelationshipMode("custom");
+                        return;
+                      }
+
+                      setEdgeRelationshipMode("preset");
+                      onSelectedEdgeKindChange(nextValue);
+                    }}
+                    options={[
+                      ...getRelationshipOptions().map((option) => ({
+                        value: option.value,
+                        label: option.label,
+                        description: option.description,
+                      })),
+                      {
+                        value: "custom",
+                        label: "Custom env var",
+                        description: "Use your own environment variable name as an escape hatch.",
+                      },
+                    ]}
+                  />
+                </Field>
+
+                {edgeRelationshipMode === "preset" ? (
+                  <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
+                      Generated Setting
+                    </span>
+                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                      {getRelationshipOption(selectedEdge.data?.kind || "depends_on")?.envName || "No env var generated"}
+                    </span>
+                    <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
+                      {getRelationshipDescription(selectedEdge.data?.kind || "depends_on")}
+                    </span>
+                  </div>
+                ) : (
+                  <Field
+                    label="Custom Env Var Name"
+                    helper="Use this only when the built-in relationship types do not fit. The target service and in-cluster URL are still generated automatically."
+                  >
+                    <input
+                      value={customRelationshipName}
+                      onChange={(event) => {
+                        const nextValue = event.target.value;
+                        setCustomRelationshipName(nextValue);
+                        onSelectedEdgeKindChange(nextValue);
+                      }}
+                      placeholder="CUSTOM_SERVICE_URL"
+                      className={inputClassName}
+                    />
+                  </Field>
+                )}
               </div>
             </div>
           </div>

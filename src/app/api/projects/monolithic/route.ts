@@ -7,8 +7,11 @@ import { callBackendProfileGet } from "@/lib/profile-api";
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
   appPort?: number;
+  autoDeployEnabled?: boolean;
+  autoDeployTrigger?: string;
   branch?: string;
   projectName?: string;
+  releaseTagPattern?: string;
   repoFullName?: string;
   repoUrl?: string;
 };
@@ -177,6 +180,11 @@ export async function POST(request: Request) {
     branch: normalizeOptionalText(payload.branch),
     appPort: normalizedAppPort,
     architectureType: normalizeOptionalText(payload.architectureType) || "monolithic",
+    autoDeployEnabled: typeof payload.autoDeployEnabled === "boolean"
+      ? payload.autoDeployEnabled
+      : undefined,
+    autoDeployTrigger: normalizeOptionalText(payload.autoDeployTrigger),
+    releaseTagPattern: normalizeOptionalText(payload.releaseTagPattern),
   };
 
   try {

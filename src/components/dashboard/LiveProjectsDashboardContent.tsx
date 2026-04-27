@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import {
   formatDeploymentAge,
@@ -41,6 +42,15 @@ type LiveWorkspaceProjectListItem = LiveProjectListItemRecord & {
   engineLogoSrc: string | null;
 };
 
+type PendingProjectRemoval = {
+  projectId: string;
+  projectName: string;
+  deploymentCount: number;
+  deploymentIds: string[];
+  kind: "database" | "monolith" | "microservices";
+  description: string;
+};
+
 function formatRepoProviderLabel(value: string | null | undefined) {
   switch ((value || "").trim().toLowerCase()) {
     case "github":
@@ -72,6 +82,24 @@ function buildMonolithMeta(
   return segments.length > 0 ? segments.join(" · ") : "Monolith app";
 }
 
+function buildMicroserviceMeta(
+  project: Pick<LiveProjectListItemRecord, "branch" | "framework">,
+) {
+  const segments = [];
+
+  if (project.branch) {
+    segments.push(`Branch ${project.branch}`);
+  }
+
+  if (project.framework) {
+    segments.push(project.framework);
+  }
+
+  segments.push("Microservices workspace");
+
+  return segments.join(" · ");
+}
+
 function EmptyProjectsState() {
   return (
     <div
@@ -99,7 +127,7 @@ function EmptyProjectsState() {
           No projects yet
         </h3>
         <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-          Your live database deployments and monolith apps will appear here as soon as the first release is created.
+          Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
         </p>
       </div>
     </div>
@@ -113,6 +141,8 @@ export function LiveProjectsDashboardContent() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingProjectRemoval, setPendingProjectRemoval] =
+    useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,6 +173,7 @@ export function LiveProjectsDashboardContent() {
         count: result.data.length,
         databaseProjects: result.data.filter((project) => project.kind === "database").length,
         monolithProjects: result.data.filter((project) => project.kind === "monolith").length,
+        microserviceProjects: result.data.filter((project) => project.kind === "microservices").length,
         items: result.data,
       });
 
@@ -178,6 +209,23 @@ export function LiveProjectsDashboardContent() {
         };
       }
 
+      if (project.kind === "microservices") {
+        return {
+          ...project,
+          href: `/project/${project.id}`,
+          title: project.name,
+          subtitle:
+            project.repoFullName ||
+            project.repoUrl ||
+            "Workspace repositories",
+          meta: buildMicroserviceMeta(project),
+          timestamp: `Updated ${formatDeploymentTimestamp(project.updatedAt)} · ${formatDeploymentAge(project.updatedAt)}`,
+          sortTimestamp: project.updatedAt,
+          statusPalette: getLiveMonolithProjectStatusPalette(project.status),
+          engineLogoSrc: null,
+        };
+      }
+
       return {
         ...project,
         href: `/project/${project.id}`,
@@ -210,27 +258,79 @@ export function LiveProjectsDashboardContent() {
     [projects],
   );
 
-  const handleDeleteProject = async (
+  const totalMicroserviceProjects = useMemo(
+    () => projects.filter((project) => project.kind === "microservices").length,
+    [projects],
+  );
+
+  const handleDeleteProjectRequest = (
     projectId: string,
     projectName: string,
     deploymentCount: number,
     deploymentIds: string[],
+    kind: "database" | "monolith" | "microservices",
   ) => {
-    const confirmed = window.confirm(
-      `Remove project "${projectName}"? This will remove ${deploymentCount} deployment${
-        deploymentCount === 1 ? "" : "s"
-      } for this project.`,
-    );
-    if (!confirmed) {
+    setPendingProjectRemoval({
+      projectId,
+      projectName,
+      deploymentCount,
+      deploymentIds,
+      kind,
+      description:
+        kind === "database"
+          ? `This will remove ${deploymentCount} deployment${
+              deploymentCount === 1 ? "" : "s"
+            } for this project.`
+          : "This will hide the project from your workspace and stop showing it in the platform.",
+    });
+  };
+
+  const handleDeleteProjectConfirm = async () => {
+    if (!pendingProjectRemoval) {
       return;
     }
+
+    const { projectId, deploymentIds, kind } = pendingProjectRemoval;
 
     setDeletingProjectId(projectId);
     setActionError(null);
 
-    const deleteResult = await dispatch(
-      deleteDatabaseProjectDeployments(deploymentIds),
-    );
+    if (kind === "microservices") {
+      try {
+        const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          const contentType = response.headers.get("content-type") || "";
+          const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : await response.text().catch(() => null);
+          const message =
+            payload &&
+            typeof payload === "object" &&
+            "message" in payload &&
+            typeof payload.message === "string" &&
+            payload.message.trim().length > 0
+              ? payload.message.trim()
+              : typeof payload === "string" && payload.trim().length > 0
+                ? payload.trim()
+                : "Could not remove the project.";
+          setActionError(message);
+        } else {
+          setProjects((currentProjects) =>
+            currentProjects.filter((project) => project.id !== projectId),
+          );
+          setPendingProjectRemoval(null);
+        }
+      } catch {
+        setActionError("Could not remove the project.");
+      }
+
+      setDeletingProjectId(null);
+      return;
+    }
+
+    const deleteResult = await dispatch(deleteDatabaseProjectDeployments(deploymentIds));
 
     if (!deleteResult.ok) {
       setActionError(deleteResult.message || "Could not remove the project.");
@@ -238,6 +338,7 @@ export function LiveProjectsDashboardContent() {
       setProjects((currentProjects) =>
         currentProjects.filter((project) => project.id !== projectId),
       );
+      setPendingProjectRemoval(null);
     }
 
     setDeletingProjectId(null);
@@ -264,7 +365,7 @@ export function LiveProjectsDashboardContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Real database deployments and monolith apps in your workspace show up here as soon as the first release is created.
+            Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created.
           </p>
         </div>
 
@@ -272,6 +373,7 @@ export function LiveProjectsDashboardContent() {
           <DashboardMetricChip label="projects" value={String(projectCards.length)} />
           <DashboardMetricChip label="db deployments" value={String(totalDatabaseDeployments)} />
           <DashboardMetricChip label="monolith apps" value={String(totalMonolithApps)} />
+          <DashboardMetricChip label="microservices" value={String(totalMicroserviceProjects)} />
           <Link
             className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
@@ -337,7 +439,7 @@ export function LiveProjectsDashboardContent() {
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Combined from your live database deployments and monolith releases.
+                Combined from your live database deployments and application workspaces.
               </span>
             </div>
 
@@ -404,6 +506,8 @@ export function LiveProjectsDashboardContent() {
                             ) : (
                               <Database size={16} color="var(--dashboard-muted)" />
                             )
+                          ) : project.kind === "microservices" ? (
+                            <Boxes size={16} color="var(--dashboard-muted)" />
                           ) : (
                             <FolderGit2 size={16} color="var(--dashboard-muted)" />
                           )}
@@ -466,7 +570,7 @@ export function LiveProjectsDashboardContent() {
                     </div>
                   </Link>
 
-                  {project.deletable && project.kind === "database" ? (
+                  {project.deletable && (project.kind === "database" || project.kind === "microservices") ? (
                     <div
                       style={{
                         position: "absolute",
@@ -478,11 +582,12 @@ export function LiveProjectsDashboardContent() {
                         ariaLabel={`Project actions for ${project.name}`}
                         removing={deletingProjectId === project.id}
                         onRemove={() =>
-                          handleDeleteProject(
+                          handleDeleteProjectRequest(
                             project.id,
                             project.name,
                             project.deploymentCount,
                             project.databaseDeploymentIds,
+                            project.kind,
                           )
                         }
                       />
@@ -494,6 +599,19 @@ export function LiveProjectsDashboardContent() {
           </div>
         </section>
       ) : null}
+
+      <ProjectRemovalConfirmModal
+        open={pendingProjectRemoval != null}
+        projectName={pendingProjectRemoval?.projectName || "Project"}
+        description={pendingProjectRemoval?.description || ""}
+        loading={deletingProjectId != null}
+        onCancel={() => {
+          if (deletingProjectId == null) {
+            setPendingProjectRemoval(null);
+          }
+        }}
+        onConfirm={handleDeleteProjectConfirm}
+      />
     </section>
   );
 }
