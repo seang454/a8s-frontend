@@ -16,6 +16,7 @@ import {
   resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
 import {
+  deleteLiveApplicationProject,
   fetchLiveProjects,
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
@@ -281,7 +282,9 @@ export function LiveProjectsDashboardContent() {
           ? `This will remove ${deploymentCount} deployment${
               deploymentCount === 1 ? "" : "s"
             } for this project.`
-          : "This will hide the project from your workspace and stop showing it in the platform.",
+          : kind === "monolith"
+            ? "This will remove the monolith project from your workspace and clear its live platform domain records."
+            : "This will hide the project from your workspace and stop showing it in the platform.",
     });
   };
 
@@ -295,27 +298,11 @@ export function LiveProjectsDashboardContent() {
     setDeletingProjectId(projectId);
     setActionError(null);
 
-    if (kind === "microservices") {
+    if (kind === "microservices" || kind === "monolith") {
       try {
-        const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
-          method: "DELETE",
-        });
-        if (!response.ok) {
-          const contentType = response.headers.get("content-type") || "";
-          const payload = contentType.includes("application/json")
-            ? await response.json().catch(() => null)
-            : await response.text().catch(() => null);
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string" &&
-            payload.message.trim().length > 0
-              ? payload.message.trim()
-              : typeof payload === "string" && payload.trim().length > 0
-                ? payload.trim()
-                : "Could not remove the project.";
-          setActionError(message);
+        const deleteResult = await deleteLiveApplicationProject(projectId);
+        if (!deleteResult.ok) {
+          setActionError(deleteResult.message || "Could not remove the project.");
         } else {
           setProjects((currentProjects) =>
             currentProjects.filter((project) => project.id !== projectId),
@@ -570,7 +557,7 @@ export function LiveProjectsDashboardContent() {
                     </div>
                   </Link>
 
-                  {project.deletable && (project.kind === "database" || project.kind === "microservices") ? (
+                  {project.deletable ? (
                     <div
                       style={{
                         position: "absolute",

@@ -650,6 +650,22 @@ export async function fetchLiveApplicationProjectDetail(projectId: string) {
   );
 }
 
+export async function deleteLiveApplicationProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<null>("Project link is invalid.");
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
+    method: "DELETE",
+  });
+
+  return createClientResult<null>(
+    response,
+    "Could not remove the project.",
+    () => null,
+  );
+}
+
 export async function fetchLiveMonolithWebhook(projectId: string) {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
