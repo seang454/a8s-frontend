@@ -51,16 +51,6 @@ function parseStreamMessage(payload: string) {
   }
 }
 
-function parseAppPort(value: string) {
-  const parsed = Number.parseInt(value.trim(), 10);
-
-  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 65_535) {
-    return null;
-  }
-
-  return parsed;
-}
-
 function suggestProjectName(repository: RepositoryListItem) {
   return ((repository.fullName || repository.name).split("/").at(-1) || repository.name)
     .replace(/\.git$/i, "")
@@ -136,7 +126,6 @@ export {
   buildJenkinsQueueWsUrl,
   buildJenkinsSseUrl,
   normalizeMonolithDeployResponse,
-  parseAppPort,
   parsePositiveInteger,
   parseStreamMessage,
   resolveJenkinsJobName,
