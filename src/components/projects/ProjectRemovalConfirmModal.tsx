@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect } from "react";
+import { AlertTriangle, LoaderCircle } from "lucide-react";
+import { borderRadius } from "@/styles/border";
+import { typography } from "@/styles/typography";
+
+type ProjectRemovalConfirmModalProps = {
+  open: boolean;
+  projectName: string;
+  description: string;
+  loading?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+};
+
+export function ProjectRemovalConfirmModal({
+  open,
+  projectName,
+  description,
+  loading = false,
+  onCancel,
+  onConfirm,
+}: ProjectRemovalConfirmModalProps) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !loading) {
+        onCancel();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [loading, onCancel, open]);
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-60 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="project-removal-title"
+      onClick={() => {
+        if (!loading) {
+          onCancel();
+        }
+      }}
+      style={{
+        background: "color-mix(in srgb, #0f0a05 72%, transparent)",
+        backdropFilter: "blur(8px)",
+      }}
+    >
+      <div
+        className="grid gap-4 w-full"
+        onClick={(event) => event.stopPropagation()}
+        style={{
+          width: "min(100%, 460px)",
+          padding: "22px",
+          borderRadius: borderRadius.xl,
+          border: "1px solid color-mix(in srgb, #ef4444 18%, var(--dashboard-border) 82%)",
+          background:
+            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
+          boxShadow: "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className="inline-flex items-center justify-center shrink-0"
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: borderRadius.lg,
+              background: "color-mix(in srgb, #ef4444 14%, var(--dashboard-panel) 86%)",
+              color: "#f87171",
+            }}
+          >
+            <AlertTriangle size={20} />
+          </span>
+
+          <div className="grid gap-1.5 min-w-0">
+            <h2
+              id="project-removal-title"
+              style={{
+                ...typography.bodyStrong,
+                margin: 0,
+                color: "var(--dashboard-text)",
+                fontSize: 18,
+              }}
+            >
+              Remove project
+            </h2>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {description}
+            </p>
+          </div>
+        </div>
+
+        <div
+          style={{
+            ...typography.bodySm,
+            padding: "12px 14px",
+            borderRadius: borderRadius.lg,
+            border: "1px solid var(--dashboard-border)",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+            color: "var(--dashboard-text)",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {projectName}
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="inline-flex items-center justify-center"
+            style={{
+              minHeight: 42,
+              padding: "0 14px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              color: "var(--dashboard-text)",
+              cursor: loading ? "not-allowed" : "pointer",
+              opacity: loading ? 0.65 : 1,
+              ...typography.bodySm,
+            }}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2"
+            style={{
+              minHeight: 42,
+              padding: "0 16px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
+              background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
+              color: "#fff",
+              cursor: loading ? "not-allowed" : "pointer",
+              opacity: loading ? 0.8 : 1,
+              ...typography.bodySm,
+            }}
+          >
+            {loading ? <LoaderCircle size={16} className="animate-spin" /> : null}
+            {loading ? "Removing..." : "Remove project"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,11 +1,31 @@
 pipeline {
     agent { label 'master' }
 
+    triggers {
+        githubPush()
+    }
+
     environment {
-        DOCKER_IMAGE = "a8s-frontend:latest"
+        DOCKER_IMAGE_NAME = "a8s-frontend"
+        REPLICAS = "5"
+        DOMAIN = "autonomous-istad.com"
+        HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
     }
 
     stages {
+        stage('Set Commit SHA') {
+            steps {
+                script {
+                    env.TAG = sh(
+                        script: "git rev-parse --short=8 HEAD",
+                        returnStdout: true
+                    ).trim()
+                }
+
+                sh 'echo "TAG = $TAG"'
+            }
+        }
+
         stage('Build & Push Docker Image') {
             steps {
                 withCredentials([
@@ -18,11 +38,126 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker build -t $DOCKER_USER/$DOCKER_IMAGE .
-                    docker push $DOCKER_USER/$DOCKER_IMAGE
+                    docker buildx create --use --name jenkins-builder || true
+
+                    docker buildx build \
+                    --push \
+                    --tag $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG \
+                    --cache-from type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache \
+                    --cache-to type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache,mode=max \
+                    .
                     '''
                 }
             }
+        }
+
+        stage('Checkout Helm Repo') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'a8s-frontend-chart-credential',
+                        usernameVariable: 'GIT_USER',
+                        passwordVariable: 'GIT_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                    rm -rf helm_repo
+                    git clone https://$GIT_USER:$GIT_TOKEN@github.com/chengdevith/a8s-frontend-chart.git helm_repo
+                    '''
+                }
+            }
+        }
+
+        stage('Update Helm Chart') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'DOCKERHUB-CREDENTIAL',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                    cd helm_repo
+
+                    export PROXY_BUFFERING="on"
+                    export PROXY_BUFFERS_NUMBER="16"
+                    export PROXY_BUFFER_SIZE="16k"
+                    export PROXY_BODY_SIZE="50m"
+                    export PROXY_READ_TIMEOUT="300"
+                    export PROXY_CONNECT_TIMEOUT="300"
+
+                    yq -i ".replicaCount=$REPLICAS" values.yaml
+                    
+                    yq -i ".service.port=3000" values.yaml
+
+                    yq -i '.livenessProbe.httpGet.path = "/"' values.yaml
+                    yq -i ".livenessProbe.httpGet.port=3000" values.yaml
+                    yq -i ".livenessProbe.initialDelaySeconds=30" values.yaml
+                    yq -i ".livenessProbe.periodSeconds=10" values.yaml
+                    yq -i ".livenessProbe.timeoutSeconds=5" values.yaml
+                    yq -i ".livenessProbe.failureThreshold=5" values.yaml
+
+                    yq -i '.readinessProbe.httpGet.path = "/"' values.yaml
+                    yq -i ".readinessProbe.httpGet.port=3000" values.yaml
+                    yq -i ".readinessProbe.initialDelaySeconds=15" values.yaml
+                    yq -i ".readinessProbe.periodSeconds=10" values.yaml
+                    yq -i ".readinessProbe.timeoutSeconds=5" values.yaml
+                    yq -i ".readinessProbe.failureThreshold=5" values.yaml
+
+                    yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
+
+                    yq -i '.ingress.enabled=true' values.yaml
+                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
+                    yq -i '.ingress.className = "nginx"' values.yaml
+                    yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
+                    yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
+
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffering" = strenv(PROXY_BUFFERING)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffers-number" = strenv(PROXY_BUFFERS_NUMBER)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffer-size" = strenv(PROXY_BUFFER_SIZE)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-body-size" = strenv(PROXY_BODY_SIZE)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-read-timeout" = strenv(PROXY_READ_TIMEOUT)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-connect-timeout" = strenv(PROXY_CONNECT_TIMEOUT)' values.yaml
+
+                    yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
+                    yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
+                    yq -i ".image.tag=\\"$TAG\\"" values.yaml
+                    '''
+                }
+            }
+        }
+
+        stage('Commit & Push Helm Changes') {
+            steps {
+                sh '''
+                cd helm_repo
+
+                git config user.email "chengdevith5@gmail.com"
+                git config user.name "chengdevith"
+
+                git add .
+                git commit -m "update helm to use image $TAG" || echo "No changes to commit"
+                git push
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+            docker logout || true
+            rm -rf helm_repo
+            '''
+        }
+
+        success {
+            echo "CI/CD completed successfully"
+        }
+
+        failure {
+            echo "CI/CD failed"
         }
     }
 }

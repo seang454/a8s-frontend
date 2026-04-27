@@ -25,6 +25,8 @@ export type CanvasImportedService = {
   serviceType: string;
   framework: string;
   appPort: number;
+  exposePublic: boolean;
+  primaryPublic: boolean;
   repoCredentialsId: string;
   env: CanvasEnvVar[];
   relationships: CanvasRelationship[];
@@ -72,6 +74,8 @@ export type CanvasDeployServicePayload = {
   appPort: number;
   serviceType: string;
   framework: string;
+  exposePublic: boolean;
+  primaryPublic: boolean;
   repoCredentialsId?: string;
   env: Array<{
     name: string;
@@ -106,6 +110,12 @@ export type CanvasDeployResponse = {
     events: string;
     secret: string;
   };
+  publicUrls: Array<{
+    serviceName: string;
+    serviceType: string;
+    url: string;
+    primary: boolean;
+  }>;
   services: Array<{
     id: string;
     name: string;
@@ -114,6 +124,8 @@ export type CanvasDeployResponse = {
     appPort: number;
     serviceType: string;
     framework: string;
+    exposePublic: boolean;
+    primaryPublic: boolean;
     dependsOn: string[];
   }>;
 };

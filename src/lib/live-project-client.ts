@@ -2,6 +2,7 @@
 
 import type {
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveMicroserviceProjectRecord,
@@ -10,6 +11,10 @@ import type {
   LiveMonolithProjectDetailRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
+  LiveMonolithWebhookRecord,
+  MonolithAutoDeployTrigger,
+  MonolithAutoDeployUpdate,
+  MonolithWebhookUpdate,
 } from "@/types/live-project";
 
 type ClientLiveProjectResult<TData> = {
@@ -64,6 +69,13 @@ function readRequiredString(value: unknown) {
 
 function readBoolean(value: unknown) {
   return typeof value === "boolean" ? value : false;
+}
+
+function readAutoDeployTrigger(value: unknown): MonolithAutoDeployTrigger {
+  const normalizedValue = readTrimmedString(value)?.toUpperCase().replaceAll("-", "_");
+  return normalizedValue === "RELEASE" || normalizedValue === "TAG_PUSH" || normalizedValue === "TAG"
+    ? "RELEASE"
+    : "BRANCH";
 }
 
 function readInteger(value: unknown) {
@@ -210,6 +222,8 @@ function normalizeLiveMonolithProjectRecord(
     deployUrl: readTrimmedString(payload.deployUrl),
     currentReleaseId: readTrimmedString(payload.currentReleaseId),
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
+    autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
+    releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
     createdAt,
     updatedAt,
   };
@@ -265,6 +279,8 @@ function normalizeLiveProjectListItem(
     deployUrl: readTrimmedString(payload.deployUrl),
     currentReleaseId: readTrimmedString(payload.currentReleaseId),
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
+    autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
+    releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
     deletable: readBoolean(payload.deletable),
   };
 }
@@ -292,7 +308,29 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     appPort: readInteger(payload.appPort),
     serviceType: readTrimmedString(payload.serviceType),
     framework: readTrimmedString(payload.framework),
+    exposePublic: readBoolean(payload.exposePublic),
+    primaryPublic: readBoolean(payload.primaryPublic),
     dependsOn: normalizeStringArray(payload.dependsOn),
+  };
+}
+
+function normalizeLiveMicroserviceProjectPublicUrlRecord(
+  payload: unknown,
+): LiveMicroserviceProjectPublicUrlRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!serviceName) {
+    return null;
+  }
+
+  return {
+    serviceName,
+    serviceType: readTrimmedString(payload.serviceType),
+    url: readTrimmedString(payload.url),
+    primary: readBoolean(payload.primary),
   };
 }
 
@@ -381,12 +419,54 @@ function normalizeLiveMicroserviceProjectRecord(
     workspaceNamespace: readTrimmedString(payload.workspaceNamespace),
     createdAt,
     updatedAt,
+    publicUrls: Array.isArray(payload.publicUrls)
+      ? payload.publicUrls
+          .map((item) => normalizeLiveMicroserviceProjectPublicUrlRecord(item))
+          .filter((item): item is LiveMicroserviceProjectPublicUrlRecord => item !== null)
+      : [],
     services: Array.isArray(payload.services)
       ? payload.services
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
           .filter((item): item is LiveMicroserviceProjectServiceRecord => item !== null)
       : [],
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
+  };
+}
+
+function normalizeLiveMonolithWebhookRecord(
+  payload: unknown,
+): LiveMonolithWebhookRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  const rawWebhook = isRecord(payload.webhook) ? payload.webhook : null;
+
+  return {
+    projectId,
+    repoProvider: readTrimmedString(payload.repoProvider),
+    repoFullName: readTrimmedString(payload.repoFullName),
+    branch: readTrimmedString(payload.branch),
+    name: readTrimmedString(payload.name),
+    autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
+    autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
+    releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
+    webhookConfigured: readBoolean(payload.webhookConfigured),
+    webhookProviderId: readTrimmedString(payload.webhookProviderId),
+    webhookAutoCreated: readBoolean(payload.webhookAutoCreated),
+    syncedProvider: readBoolean(payload.syncedProvider),
+    webhook: rawWebhook
+      ? {
+          events: readTrimmedString(rawWebhook.events),
+          secret: readTrimmedString(rawWebhook.secret),
+          url: readTrimmedString(rawWebhook.url),
+        }
+      : null,
   };
 }
 
@@ -470,32 +550,6 @@ function normalizeLiveMonolithProjectDetail(
   };
 }
 
-export async function fetchLiveProjects() {
-  const response = await fetch("/api/projects/live", {
-    method: "GET",
-    cache: "no-store",
-  });
-
-  return createClientResult<LiveProjectListItemRecord[]>(
-    response,
-    "Could not load live projects.",
-    normalizeLiveProjectList,
-  );
-}
-
-export async function fetchLiveMonolithProjectDetail(projectId: string) {
-  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
-    method: "GET",
-    cache: "no-store",
-  });
-
-  return createClientResult<LiveMonolithProjectDetailRecord>(
-    response,
-    "Could not load the monolith project detail.",
-    normalizeLiveMonolithProjectDetail,
-  );
-}
-
 function normalizeLiveApplicationProjectDetail(
   payload: unknown,
 ): LiveApplicationProjectDetailRecord | null {
@@ -527,6 +581,32 @@ function normalizeLiveApplicationProjectDetail(
   };
 }
 
+export async function fetchLiveProjects() {
+  const response = await fetch("/api/projects/live", {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveProjectListItemRecord[]>(
+    response,
+    "Could not load live projects.",
+    normalizeLiveProjectList,
+  );
+}
+
+export async function fetchLiveMonolithProjectDetail(projectId: string) {
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithProjectDetailRecord>(
+    response,
+    "Could not load the monolith project detail.",
+    normalizeLiveMonolithProjectDetail,
+  );
+}
+
 export async function fetchLiveApplicationProjectDetail(projectId: string) {
   const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}`, {
     method: "GET",
@@ -537,6 +617,75 @@ export async function fetchLiveApplicationProjectDetail(projectId: string) {
     response,
     "Could not load the project detail.",
     normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function fetchLiveMonolithWebhook(projectId: string) {
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/webhook`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not load the monolith webhook settings.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function updateLiveMonolithAutoDeploy(
+  projectId: string,
+  payload: MonolithAutoDeployUpdate,
+) {
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/auto-deploy`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not update auto deploy settings.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function configureLiveMonolithWebhook(
+  projectId: string,
+  payload: MonolithWebhookUpdate,
+) {
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/webhook`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not configure the monolith webhook.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function rollbackLiveMonolithRelease(projectId: string, releaseId: string) {
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/releases/${encodeURIComponent(releaseId)}/rollback`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<unknown>(
+    response,
+    "Could not trigger rollback for this release.",
+    (payload) => payload,
   );
 }
 
