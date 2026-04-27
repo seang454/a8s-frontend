@@ -7,7 +7,7 @@ pipeline {
 
     environment {
         DOCKER_IMAGE_NAME = "a8s-frontend"
-        REPLICAS = "5"
+        REPLICAS = "3"
         DOMAIN = "autonomous-istad.com"
         HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
     }
