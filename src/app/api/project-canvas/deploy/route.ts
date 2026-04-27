@@ -1,10 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import {
-  getAuth,
-  resolveFreshKeycloakBearerToken,
-} from "@/lib/auth";
+import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasDeployPayload } from "@/types/project-canvas";
 
@@ -24,21 +21,21 @@ async function parsePayload(response: Response) {
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (
-    payload
-    && typeof payload === "object"
-    && "message" in payload
-    && typeof payload.message === "string"
-    && payload.message.trim().length > 0
+    payload &&
+    typeof payload === "object" &&
+    "message" in payload &&
+    typeof payload.message === "string" &&
+    payload.message.trim().length > 0
   ) {
     return payload.message.trim();
   }
 
   if (
-    payload
-    && typeof payload === "object"
-    && "error" in payload
-    && typeof payload.error === "string"
-    && payload.error.trim().length > 0
+    payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    typeof payload.error === "string" &&
+    payload.error.trim().length > 0
   ) {
     return payload.error.trim();
   }
@@ -52,16 +49,21 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 async function resolveBackendUserId(keycloakAccessToken: string) {
   try {
-    const response = await fetch(`${getBackendApiBaseUrl()}/api/v1/profile/me`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${keycloakAccessToken}`,
+    const response = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/profile/me`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+        },
+        cache: "no-store",
       },
-      cache: "no-store",
-    });
+    );
 
-    const payload = (await parsePayload(response)) as BackendProfilePayload | null;
+    const payload = (await parsePayload(
+      response,
+    )) as BackendProfilePayload | null;
     const userId =
       payload?.userId && typeof payload.userId === "string"
         ? payload.userId.trim()
@@ -116,7 +118,8 @@ async function resolveKeycloakUserId(sessionUserId: string) {
   try {
     const auth = getAuth();
     const authContext = await auth.$context;
-    const accounts = await authContext.internalAdapter.findAccounts(sessionUserId);
+    const accounts =
+      await authContext.internalAdapter.findAccounts(sessionUserId);
     const keycloakAccount = accounts.find(
       (account) =>
         account.providerId === "keycloak" &&
@@ -155,7 +158,9 @@ export async function POST(request: Request) {
     return trustedRequestError;
   }
 
-  const payload = (await request.json().catch(() => null)) as CanvasDeployPayload | null;
+  const payload = (await request
+    .json()
+    .catch(() => null)) as CanvasDeployPayload | null;
 
   if (!payload) {
     return NextResponse.json(
@@ -193,9 +198,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const backendUserId = await resolveBackendUserId(
-    keycloakBearerToken,
-  );
+  const backendUserId = await resolveBackendUserId(keycloakBearerToken);
   if (!backendUserId) {
     return NextResponse.json(
       {

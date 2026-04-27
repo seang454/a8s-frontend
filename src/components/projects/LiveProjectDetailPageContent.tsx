@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  Check,
   Database,
   Boxes,
   Eye,
@@ -14,8 +15,11 @@ import {
   Globe,
   HardDrive,
   LoaderCircle,
+  RotateCcw,
   Rocket,
+  Save,
   Server,
+  Settings2,
   ShieldCheck,
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
@@ -33,7 +37,12 @@ import {
 } from "@/lib/database-deployment-ui";
 import {
   fetchLiveApplicationProjectDetail,
+  configureLiveMonolithWebhook,
+  fetchLiveMonolithProjectDetail,
+  fetchLiveMonolithWebhook,
   getLiveMonolithProjectStatusPalette,
+  rollbackLiveMonolithRelease,
+  updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
 import {
   selectDatabaseDeploymentCredentials,
@@ -54,13 +63,26 @@ import type {
   LiveApplicationProjectDetailRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithProjectReleaseRecord,
+  LiveMonolithWebhookRecord,
+  MonolithAutoDeployTrigger,
 } from "@/types/live-project";
 
 type LiveProjectDetailPageContentProps = {
   projectId: string;
 };
 
-const applicationProjectIdPattern =
+// HEAD had applicationProjectIdPattern; feature/monolithic had monolithProjectIdPattern.
+// Both are needed — keep both.
+const applicationProjectIdPattern = /^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/i;
+
+type MonolithWorkspaceTabId =
+  | "overview"
+  | "versions"
+  | "webhook"
+  | "domains"
+  | "settings";
+
+const monolithProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function formatRepoProviderLabel(value: string | null | undefined) {
@@ -74,19 +96,22 @@ function formatRepoProviderLabel(value: string | null | undefined) {
   }
 }
 
+function formatAutoDeployTriggerLabel(
+  value: MonolithAutoDeployTrigger | null | undefined,
+) {
+  return value === "RELEASE" ? "Release" : "Branch";
+}
+
 function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   if (release.versionTag) {
     return release.versionTag;
   }
-
   if (release.versionName) {
     return release.versionName;
   }
-
   if (typeof release.versionNumber === "number") {
     return `Release ${release.versionNumber}`;
   }
-
   return release.appName;
 }
 
@@ -160,7 +185,9 @@ function ConnectionMetric({
   onToggleSecret?: () => void;
 }) {
   const displayedValue =
-    secret && !revealSecret ? "•".repeat(Math.max(12, value.length || 12)) : value;
+    secret && !revealSecret
+      ? "•".repeat(Math.max(12, value.length || 12))
+      : value;
 
   return (
     <div
@@ -221,10 +248,23 @@ function ConnectionMetric({
 
 function ReleaseRow({
   release,
+  currentReleaseId,
+  rollbackReleaseId,
+  onRollback,
 }: {
   release: LiveMonolithProjectReleaseRecord;
+  currentReleaseId: string | null | undefined;
+  rollbackReleaseId: string | null;
+  onRollback: (release: LiveMonolithProjectReleaseRecord) => void;
 }) {
   const status = getLiveMonolithProjectStatusPalette(release.status);
+  const isCurrentRelease = currentReleaseId === release.id;
+  const canRollback =
+    !isCurrentRelease &&
+    Boolean(release.versionTag) &&
+    Boolean(release.framework) &&
+    release.status.toUpperCase() === "DEPLOYED";
+  const rollbackBusy = rollbackReleaseId === release.id;
   const secondaryLine = [
     release.branch ? `Branch ${release.branch}` : null,
     release.framework || null,
@@ -246,11 +286,15 @@ function ReleaseRow({
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="grid gap-1">
-          <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+          <strong
+            style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}
+          >
             {resolveReleaseLabel(release)}
           </strong>
           {secondaryLine ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               {secondaryLine}
             </span>
           ) : null}
@@ -281,9 +325,45 @@ function ReleaseRow({
           {release.appPort ? `Port ${release.appPort}` : "Port pending"}
           {release.buildNumber ? ` · Build #${release.buildNumber}` : ""}
         </span>
-        <span>
-          {formatDeploymentTimestamp(release.deployedAt || release.createdAt)} ·{" "}
-          {formatDeploymentAge(release.deployedAt || release.createdAt)}
+        <span className="inline-flex items-center gap-2 flex-wrap">
+          <span>
+            {formatDeploymentTimestamp(release.deployedAt || release.createdAt)}{" "}
+            · {formatDeploymentAge(release.deployedAt || release.createdAt)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onRollback(release)}
+            disabled={!canRollback || rollbackBusy}
+            className="inline-flex min-h-8 items-center justify-center gap-2 border-0"
+            style={{
+              padding: "0 10px",
+              borderRadius: borderRadius.lg,
+              background: canRollback
+                ? "var(--dashboard-accent-soft)"
+                : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+              color: canRollback
+                ? "var(--dashboard-accent)"
+                : "var(--dashboard-muted)",
+              cursor: canRollback && !rollbackBusy ? "pointer" : "not-allowed",
+              opacity: rollbackBusy ? 0.72 : 1,
+              ...typography.caption,
+            }}
+            aria-label={`Rollback to ${resolveReleaseLabel(release)}`}
+            title={
+              isCurrentRelease
+                ? "Current release"
+                : canRollback
+                  ? "Rollback"
+                  : "Rollback unavailable"
+            }
+          >
+            {rollbackBusy ? (
+              <LoaderCircle size={14} className="animate-spin" />
+            ) : (
+              <RotateCcw size={14} />
+            )}
+            Rollback
+          </button>
         </span>
       </div>
     </div>
@@ -327,10 +407,44 @@ export function LiveProjectDetailPageContent({
   const deployments = useAppSelector(selectDatabaseDeployments);
   const databaseListLoading = useAppSelector(selectDatabaseDeploymentsLoading);
   const databaseListError = useAppSelector(selectDatabaseDeploymentsError);
+
+  // ── HEAD state ─────────────────────────────────────────────────────────────
   const [applicationDetail, setApplicationDetail] =
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
+
+  // ── feature/monolithic state ───────────────────────────────────────────────
+  const [monolithDetail, setMonolithDetail] =
+    useState<LiveMonolithProjectDetailRecord | null>(null);
+  const [monolithLoading, setMonolithLoading] = useState(false);
+  const [monolithError, setMonolithError] = useState<string | null>(null);
+  const [monolithRefreshNonce, setMonolithRefreshNonce] = useState(0);
+  const [webhookSettings, setWebhookSettings] =
+    useState<LiveMonolithWebhookRecord | null>(null);
+  const [webhookLoading, setWebhookLoading] = useState(false);
+  const [webhookError, setWebhookError] = useState<string | null>(null);
+  const [webhookSecretRevealed, setWebhookSecretRevealed] = useState(false);
+  const [autoDeployEnabled, setAutoDeployEnabled] = useState<boolean | null>(
+    null,
+  );
+  const [autoDeployTrigger, setAutoDeployTrigger] =
+    useState<MonolithAutoDeployTrigger | null>(null);
+  const [autoDeployBranch, setAutoDeployBranch] = useState<string | null>(null);
+  const [releaseTagPattern, setReleaseTagPattern] = useState<string | null>(
+    null,
+  );
+  const [webhookName, setWebhookName] = useState<string | null>(null);
+  const [savingAutoDeploy, setSavingAutoDeploy] = useState(false);
+  const [configuringWebhook, setConfiguringWebhook] = useState(false);
+  const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(
+    null,
+  );
+  const [operationMessage, setOperationMessage] = useState<string | null>(null);
+  const [monolithWorkspaceTab, setMonolithWorkspaceTab] =
+    useState<MonolithWorkspaceTabId>("overview");
+
+  // ── shared state ───────────────────────────────────────────────────────────
   const [revealedPasswordDeploymentId, setRevealedPasswordDeploymentId] =
     useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
@@ -341,11 +455,18 @@ export function LiveProjectDetailPageContent({
   }, [dispatch]);
 
   const databaseProject = useMemo(
-    () => groupDeploymentsByProject(deployments).find((item) => item.id === projectId),
+    () =>
+      groupDeploymentsByProject(deployments).find(
+        (item) => item.id === projectId,
+      ),
     [deployments, projectId],
   );
-  const isLikelyApplicationProjectId = applicationProjectIdPattern.test(projectId);
 
+  const isLikelyApplicationProjectId =
+    applicationProjectIdPattern.test(projectId);
+  const isLikelyMonolithProjectId = monolithProjectIdPattern.test(projectId);
+
+  // ── Load application project detail (HEAD) ─────────────────────────────────
   useEffect(() => {
     if (!isLikelyApplicationProjectId) {
       return;
@@ -374,6 +495,19 @@ export function LiveProjectDetailPageContent({
       setApplicationDetail(result.data);
       setApplicationError(null);
       setApplicationLoading(false);
+      setAutoDeployEnabled(result.data.project.autoDeployEnabled);
+
+      if (result.data.kind === "monolith") {
+        setAutoDeployTrigger(result.data.project.autoDeployTrigger);
+        setAutoDeployBranch(result.data.project.branch || "main");
+        setReleaseTagPattern(result.data.project.releaseTagPattern || "");
+        setWebhookName(`${result.data.project.name}-webhook`);
+      } else {
+        setAutoDeployTrigger(null);
+        setAutoDeployBranch(result.data.project.branch || "main");
+        setReleaseTagPattern("");
+        setWebhookName(`${result.data.project.name}-webhook`);
+      }
     }
 
     void loadApplicationDetail();
@@ -383,14 +517,62 @@ export function LiveProjectDetailPageContent({
     };
   }, [isLikelyApplicationProjectId, projectId]);
 
+  // ── Load monolith project detail (feature/monolithic) ──────────────────────
+  useEffect(() => {
+    if (!isLikelyMonolithProjectId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadMonolithDetail() {
+      setMonolithDetail(null);
+      setMonolithLoading(true);
+      setMonolithError(null);
+
+      const result = await fetchLiveMonolithProjectDetail(projectId);
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setMonolithDetail(null);
+        setMonolithError(result.message || "Could not load the project.");
+        setMonolithLoading(false);
+        return;
+      }
+
+      setMonolithDetail(result.data);
+      setAutoDeployEnabled(result.data.project.autoDeployEnabled);
+      setAutoDeployTrigger(result.data.project.autoDeployTrigger);
+      setAutoDeployBranch(result.data.project.branch || "main");
+      setReleaseTagPattern(result.data.project.releaseTagPattern || "");
+      setWebhookName(`${result.data.project.name}-webhook`);
+      setMonolithError(null);
+      setMonolithLoading(false);
+    }
+
+    void loadMonolithDetail();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLikelyMonolithProjectId, monolithRefreshNonce, projectId]);
+
   const projectDeploymentIds = useMemo(
     () =>
       deployments
-        .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
+        .filter(
+          (deployment) => toProjectSlug(deployment.projectName) === projectId,
+        )
         .map((deployment) => deployment.id),
     [deployments, projectId],
   );
-  const projectEngineLogoSrc = resolveDatabaseEngineLogoSrc(databaseProject?.engine);
+
+  const projectEngineLogoSrc = resolveDatabaseEngineLogoSrc(
+    databaseProject?.engine,
+  );
   const latestDeployment = databaseProject?.latestDeployment ?? null;
   const latestDeploymentId = latestDeployment?.id ?? null;
   const latestDeploymentCredentials = useAppSelector((state) =>
@@ -416,34 +598,106 @@ export function LiveProjectDetailPageContent({
     if (!latestDeploymentId) {
       return;
     }
-
     void dispatch(loadDatabaseDeploymentCredentials(latestDeploymentId));
   }, [dispatch, latestDeploymentId]);
 
-  const activeApplicationDetail = isLikelyApplicationProjectId ? applicationDetail : null;
-  const activeApplicationLoading = isLikelyApplicationProjectId ? applicationLoading : false;
-  const activeApplicationError = isLikelyApplicationProjectId ? applicationError : null;
+  // ── Derived project shapes ─────────────────────────────────────────────────
+  const activeApplicationDetail = isLikelyApplicationProjectId
+    ? applicationDetail
+    : null;
+  const activeApplicationLoading = isLikelyApplicationProjectId
+    ? applicationLoading
+    : false;
+  const activeApplicationError = isLikelyApplicationProjectId
+    ? applicationError
+    : null;
+
+  // monolithProject: prefer monolith kind from application detail, fall back to direct monolith detail
   const monolithProject =
-    activeApplicationDetail?.kind === "monolith" ? activeApplicationDetail.project : null;
-  const activeMonolithDetail =
+    (activeApplicationDetail?.kind === "monolith"
+      ? activeApplicationDetail.project
+      : null) ??
+    monolithDetail?.project ??
+    null;
+
+  // activeMonolithDetail: constructed from application detail when kind=monolith, else direct monolith detail
+  const activeMonolithDetail: LiveMonolithProjectDetailRecord | null =
     activeApplicationDetail?.kind === "monolith"
-      ? ({
+      ? {
           project: activeApplicationDetail.project,
           releases: activeApplicationDetail.releases,
-        } satisfies LiveMonolithProjectDetailRecord)
-      : null;
+        }
+      : (monolithDetail ?? null);
+
   const microserviceProject =
     activeApplicationDetail?.kind === "microservices"
       ? activeApplicationDetail.project
       : null;
+
   const latestRelease =
-    activeMonolithDetail?.releases.find((release) => release.id === monolithProject?.currentReleaseId) ||
+    activeMonolithDetail?.releases.find(
+      (release) => release.id === monolithProject?.currentReleaseId,
+    ) ||
     activeMonolithDetail?.releases[0] ||
     null;
+
   const monolithStatus = monolithProject
     ? getLiveMonolithProjectStatusPalette(monolithProject.status)
     : null;
 
+  // ── Webhook settings loader ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!monolithProject?.id) {
+      return;
+    }
+
+    let cancelled = false;
+    const monolithProjectId = monolithProject.id;
+    const monolithProjectBranch = monolithProject.branch;
+    const monolithProjectName = monolithProject.name;
+
+    async function loadWebhookSettings() {
+      setWebhookLoading(true);
+      setWebhookError(null);
+
+      const result = await fetchLiveMonolithWebhook(monolithProjectId);
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setWebhookSettings(null);
+        setWebhookError(result.message || "Could not load webhook settings.");
+        setWebhookLoading(false);
+        return;
+      }
+
+      setWebhookSettings(result.data);
+      setAutoDeployEnabled(result.data.autoDeployEnabled);
+      setAutoDeployTrigger(result.data.autoDeployTrigger);
+      setAutoDeployBranch(
+        result.data.branch || monolithProjectBranch || "main",
+      );
+      setReleaseTagPattern(result.data.releaseTagPattern || "");
+      setWebhookName(result.data.name || `${monolithProjectName}-webhook`);
+      setWebhookError(null);
+      setWebhookLoading(false);
+    }
+
+    void loadWebhookSettings();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    monolithProject?.branch,
+    monolithProject?.id,
+    monolithProject?.name,
+    monolithRefreshNonce,
+  ]);
+
+  // ── Handlers ──────────────────────────────────────────────────────────────
   const handleDeleteProject = async () => {
     if (!databaseProject) {
       return;
@@ -474,6 +728,130 @@ export function LiveProjectDetailPageContent({
     router.push("/dashboard");
   };
 
+  const updateMonolithAutomationState = (
+    settings: LiveMonolithWebhookRecord,
+  ) => {
+    setWebhookSettings(settings);
+    setAutoDeployEnabled(settings.autoDeployEnabled);
+    setAutoDeployTrigger(settings.autoDeployTrigger);
+    setAutoDeployBranch(settings.branch || "main");
+    setReleaseTagPattern(settings.releaseTagPattern || "");
+    setWebhookName(
+      settings.name ||
+        (monolithProject ? `${monolithProject.name}-webhook` : ""),
+    );
+    setMonolithDetail((current) => {
+      if (!current) {
+        return current;
+      }
+      return {
+        ...current,
+        project: {
+          ...current.project,
+          autoDeployEnabled: settings.autoDeployEnabled,
+          autoDeployTrigger: settings.autoDeployTrigger,
+          releaseTagPattern: settings.releaseTagPattern,
+          branch: settings.branch || current.project.branch,
+        },
+      };
+    });
+  };
+
+  const handleSaveAutoDeploy = async () => {
+    if (!monolithProject) {
+      return;
+    }
+
+    setSavingAutoDeploy(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await updateLiveMonolithAutoDeploy(monolithProject.id, {
+      enabled: effectiveAutoDeployEnabled,
+      branch: effectiveAutoDeployBranch.trim(),
+      autoDeployTrigger: effectiveAutoDeployTrigger,
+      releaseTagPattern: effectiveReleaseTagPattern.trim(),
+    });
+
+    if (!result.ok || !result.data) {
+      setActionError(
+        result.message || "Could not update auto deploy settings.",
+      );
+      setSavingAutoDeploy(false);
+      return;
+    }
+
+    updateMonolithAutomationState(result.data);
+    setOperationMessage("Auto deploy settings saved.");
+    setSavingAutoDeploy(false);
+  };
+
+  const handleConfigureWebhook = async () => {
+    if (!monolithProject) {
+      return;
+    }
+
+    setConfiguringWebhook(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await configureLiveMonolithWebhook(monolithProject.id, {
+      name: effectiveWebhookName.trim() || `${monolithProject.name}-webhook`,
+      branch: effectiveAutoDeployBranch.trim(),
+      autoDeployEnabled: effectiveAutoDeployEnabled,
+      autoDeployTrigger: effectiveAutoDeployTrigger,
+      releaseTagPattern: effectiveReleaseTagPattern.trim(),
+    });
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not configure the webhook.");
+      setConfiguringWebhook(false);
+      return;
+    }
+
+    updateMonolithAutomationState(result.data);
+    setWebhookSecretRevealed(true);
+    setOperationMessage("Webhook configuration saved.");
+    setConfiguringWebhook(false);
+  };
+
+  const handleRollbackRelease = async (
+    release: LiveMonolithProjectReleaseRecord,
+  ) => {
+    if (!monolithProject) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Rollback ${monolithProject.name} to ${resolveReleaseLabel(release)}?`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setRollbackReleaseId(release.id);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await rollbackLiveMonolithRelease(
+      monolithProject.id,
+      release.id,
+    );
+
+    if (!result.ok) {
+      setActionError(
+        result.message || "Could not trigger rollback for this release.",
+      );
+      setRollbackReleaseId(null);
+      return;
+    }
+
+    setOperationMessage(`Rollback to ${resolveReleaseLabel(release)} started.`);
+    setRollbackReleaseId(null);
+    setMonolithRefreshNonce((current) => current + 1);
+  };
+
+  // ── Derived display values ─────────────────────────────────────────────────
   const usernameValue =
     latestDeploymentCredentials?.username ||
     latestDeployment?.username ||
@@ -484,16 +862,95 @@ export function LiveProjectDetailPageContent({
   const revealPassword =
     latestDeploymentId != null &&
     revealedPasswordDeploymentId === latestDeploymentId;
+
+  // isLoadingProject: pick the right loading flag for the detected project type
   const isLoadingProject = isLikelyApplicationProjectId
     ? activeApplicationLoading
-    : databaseListLoading;
-  const activeError = actionError || (isLikelyApplicationProjectId ? activeApplicationError : databaseListError);
+    : isLikelyMonolithProjectId
+      ? monolithLoading
+      : databaseListLoading;
+
+  // activeError: actionError takes priority, then the load error for the matched type.
+  // Resolves the duplicate/conflicting declarations from both branches.
+  const activeError =
+    actionError ||
+    (isLikelyApplicationProjectId
+      ? activeApplicationError
+      : isLikelyMonolithProjectId
+        ? monolithError
+        : databaseListError);
+
   const activeProjectName =
-    databaseProject?.projectName || monolithProject?.name || microserviceProject?.name || "Project";
-  const monolithDeployUrl = monolithProject?.deployUrl || latestRelease?.url || null;
+    databaseProject?.projectName ||
+    monolithProject?.name ||
+    microserviceProject?.name ||
+    "Project";
+  const monolithDeployUrl =
+    monolithProject?.deployUrl || latestRelease?.url || null;
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
+  const effectiveAutoDeployEnabled =
+    autoDeployEnabled ??
+    webhookSettings?.autoDeployEnabled ??
+    monolithProject?.autoDeployEnabled ??
+    false;
+  const effectiveAutoDeployTrigger =
+    autoDeployTrigger ??
+    webhookSettings?.autoDeployTrigger ??
+    monolithProject?.autoDeployTrigger ??
+    "BRANCH";
+  const effectiveAutoDeployBranch =
+    autoDeployBranch ??
+    webhookSettings?.branch ??
+    monolithProject?.branch ??
+    "main";
+  const effectiveReleaseTagPattern =
+    releaseTagPattern ??
+    webhookSettings?.releaseTagPattern ??
+    monolithProject?.releaseTagPattern ??
+    "";
+  const effectiveWebhookName =
+    webhookName ??
+    webhookSettings?.name ??
+    (monolithProject ? `${monolithProject.name}-webhook` : "");
+  const webhookUrl = webhookSettings?.webhook?.url || "Not configured";
+  const webhookSecret = webhookLoading
+    ? "Loading..."
+    : webhookSettings?.webhook?.secret || "Unavailable";
+  const webhookEvents =
+    webhookSettings?.webhook?.events ||
+    (effectiveAutoDeployTrigger === "RELEASE"
+      ? monolithProject?.repoProvider === "gitlab"
+        ? "release, tag_push"
+        : "release"
+      : "push");
 
+  const monolithWorkspaceTabs: Array<{
+    id: MonolithWorkspaceTabId;
+    label: string;
+    icon: ReactNode;
+    meta?: string;
+  }> = [
+    { id: "overview", label: "Overview", icon: <FolderGit2 size={15} /> },
+    {
+      id: "versions",
+      label: "Versions",
+      icon: <FolderKanban size={15} />,
+      meta: activeMonolithDetail?.releases.length
+        ? String(activeMonolithDetail.releases.length)
+        : undefined,
+    },
+    {
+      id: "webhook",
+      label: "Webhook",
+      icon: <ShieldCheck size={15} />,
+      meta: effectiveAutoDeployEnabled ? "On" : "Off",
+    },
+    { id: "domains", label: "Domains", icon: <Globe size={15} /> },
+    { id: "settings", label: "Settings", icon: <Settings2 size={15} /> },
+  ];
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <section className="grid gap-3.5 w-full">
       {!isLoadingProject && !activeError && databaseProject ? (
@@ -531,7 +988,10 @@ export function LiveProjectDetailPageContent({
       ) : null}
 
       {isLoadingProject ? (
-        <div className="inline-flex items-center gap-2" style={{ color: "var(--dashboard-muted)" }}>
+        <div
+          className="inline-flex items-center gap-2"
+          style={{ color: "var(--dashboard-muted)" }}
+        >
           <LoaderCircle size={16} className="animate-spin" />
           Loading project details...
         </div>
@@ -547,12 +1007,39 @@ export function LiveProjectDetailPageContent({
             color: "var(--dashboard-text)",
           }}
         >
-          <strong style={{ display: "block", marginBottom: 6 }}>Could not load project</strong>
+          <strong style={{ display: "block", marginBottom: 6 }}>
+            Could not load project
+          </strong>
           <span style={{ color: "var(--dashboard-muted)" }}>{activeError}</span>
         </div>
       ) : null}
 
-      {!isLoadingProject && !activeError && !databaseProject && !monolithProject && !microserviceProject ? (
+      {!activeError && operationMessage ? (
+        <div
+          className="rounded-xl border border-(--dashboard-border)"
+          style={{
+            padding: "14px 16px",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, #45d0bd 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
+            color: "var(--dashboard-text)",
+          }}
+        >
+          <span
+            className="inline-flex items-center gap-2"
+            style={typography.bodySm}
+          >
+            <Check size={15} />
+            {operationMessage}
+          </span>
+        </div>
+      ) : null}
+
+      {/* "Project not found" — merged condition from both branches */}
+      {!isLoadingProject &&
+      !activeError &&
+      !databaseProject &&
+      !monolithProject &&
+      !microserviceProject ? (
         <div
           className="grid gap-3 rounded-xl border border-(--dashboard-border)"
           style={{
@@ -574,11 +1061,24 @@ export function LiveProjectDetailPageContent({
             <FolderKanban size={20} />
           </span>
           <div className="grid gap-1.5">
-            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
+            <h3
+              style={{
+                ...typography.bodyStrong,
+                margin: 0,
+                color: "var(--dashboard-text)",
+              }}
+            >
               Project not found
             </h3>
-            <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-              {activeProjectName} does not have a live database deployment or application detail yet.
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {activeProjectName} does not have a live database deployment or
+              application detail yet.
             </p>
           </div>
         </div>
@@ -605,10 +1105,7 @@ export function LiveProjectDetailPageContent({
             >
               <h2
                 className="type-body-strong m-0"
-                style={{
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                }}
+                style={{ color: "var(--dashboard-text)", fontSize: 16 }}
               >
                 Database Project
               </h2>
@@ -663,7 +1160,10 @@ export function LiveProjectDetailPageContent({
                     </span>
                   )}
                   <div className="grid gap-1">
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
                       Current database
                     </span>
                     <strong
@@ -677,8 +1177,12 @@ export function LiveProjectDetailPageContent({
                     >
                       {databaseProject.projectName}
                     </strong>
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
-                      {normalizeDatabaseEngineLabel(databaseProject.engine)} · {databaseProject.databaseName}
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      {normalizeDatabaseEngineLabel(databaseProject.engine)} ·{" "}
+                      {databaseProject.databaseName}
                     </span>
                   </div>
                 </div>
@@ -736,9 +1240,7 @@ export function LiveProjectDetailPageContent({
 
               <div
                 className="grid gap-3.5"
-                style={{
-                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                }}
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
               >
                 <DetailMetric
                   label="Engine"
@@ -787,11 +1289,12 @@ export function LiveProjectDetailPageContent({
 
             <div
               className="flex items-center justify-between gap-3 flex-wrap"
-              style={{
-                padding: "14px 18px",
-              }}
+              style={{ padding: "14px 18px" }}
             >
-              <p className="type-body m-0" style={{ color: "var(--dashboard-muted)" }}>
+              <p
+                className="type-body m-0"
+                style={{ color: "var(--dashboard-muted)" }}
+              >
                 Use the connection profile to connect from your database client.
               </p>
             </div>
@@ -820,10 +1323,7 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   Connection Profile
                 </h3>
@@ -845,12 +1345,19 @@ export function LiveProjectDetailPageContent({
                 />
                 <ConnectionMetric
                   label="Port"
-                  value={latestDeployment ? String(latestDeployment.servicePort) : "Pending"}
+                  value={
+                    latestDeployment
+                      ? String(latestDeployment.servicePort)
+                      : "Pending"
+                  }
                   icon={<Server size={14} />}
                 />
                 <ConnectionMetric
                   label="Database"
-                  value={latestDeployment?.databaseName || databaseProject.databaseName}
+                  value={
+                    latestDeployment?.databaseName ||
+                    databaseProject.databaseName
+                  }
                   icon={<Database size={14} />}
                 />
                 <ConnectionMetric
@@ -861,7 +1368,10 @@ export function LiveProjectDetailPageContent({
                 <ConnectionMetric
                   label="Password"
                   value={passwordValue}
-                  secret={passwordValue !== "Unavailable" && passwordValue !== "Loading..."}
+                  secret={
+                    passwordValue !== "Unavailable" &&
+                    passwordValue !== "Loading..."
+                  }
                   revealSecret={revealPassword}
                   onToggleSecret={
                     passwordValue !== "Unavailable" &&
@@ -869,7 +1379,9 @@ export function LiveProjectDetailPageContent({
                     latestDeploymentId
                       ? () =>
                           setRevealedPasswordDeploymentId((current) =>
-                            current === latestDeploymentId ? null : latestDeploymentId,
+                            current === latestDeploymentId
+                              ? null
+                              : latestDeploymentId,
                           )
                       : undefined
                   }
@@ -905,10 +1417,7 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   Backup History
                 </h3>
@@ -949,10 +1458,7 @@ export function LiveProjectDetailPageContent({
             >
               <h2
                 className="type-body-strong m-0"
-                style={{
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                }}
+                style={{ color: "var(--dashboard-text)", fontSize: 16 }}
               >
                 Monolith Project
               </h2>
@@ -985,7 +1491,10 @@ export function LiveProjectDetailPageContent({
                   </span>
 
                   <div className="grid gap-1">
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
                       Current application
                     </span>
                     <strong
@@ -999,8 +1508,13 @@ export function LiveProjectDetailPageContent({
                     >
                       {monolithProject.name}
                     </strong>
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
-                      {monolithProject.repoFullName || monolithProject.repoUrl || "Repository pending"}
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      {monolithProject.repoFullName ||
+                        monolithProject.repoUrl ||
+                        "Repository pending"}
                     </span>
                   </div>
                 </div>
@@ -1061,9 +1575,7 @@ export function LiveProjectDetailPageContent({
 
               <div
                 className="grid gap-3.5"
-                style={{
-                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                }}
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
               >
                 <DetailMetric
                   label="Source Control"
@@ -1077,7 +1589,11 @@ export function LiveProjectDetailPageContent({
                 />
                 <DetailMetric
                   label="App Port"
-                  value={monolithProject.appPort ? String(monolithProject.appPort) : "Pending"}
+                  value={
+                    monolithProject.appPort
+                      ? String(monolithProject.appPort)
+                      : "Pending"
+                  }
                   icon={<Server size={14} />}
                 />
                 <DetailMetric
@@ -1090,27 +1606,95 @@ export function LiveProjectDetailPageContent({
 
             <div
               className="flex items-center justify-between gap-3 flex-wrap"
-              style={{
-                padding: "14px 18px",
-              }}
+              style={{ padding: "14px 18px" }}
             >
-              <p className="type-body m-0" style={{ color: "var(--dashboard-muted)" }}>
-                Review the repository profile and recent releases for this monolith deployment.
+              <p
+                className="type-body m-0"
+                style={{ color: "var(--dashboard-muted)" }}
+              >
+                {latestRelease
+                  ? `Current release ${resolveReleaseLabel(latestRelease)}`
+                  : "No current release yet"}
               </p>
             </div>
           </article>
 
           <div
+            className="flex items-center gap-2 overflow-x-auto"
+            role="tablist"
+            aria-label="Monolith deployment sections"
+            style={{
+              padding: 4,
+              borderRadius: borderRadius.xl,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, white 6%) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow: "0 12px 24px var(--dashboard-shadow)",
+            }}
+          >
+            {monolithWorkspaceTabs.map((tab) => {
+              const isActive = monolithWorkspaceTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setMonolithWorkspaceTab(tab.id)}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 14px",
+                    minWidth: 112,
+                    borderRadius: borderRadius.lg,
+                    background: isActive
+                      ? "var(--dashboard-accent-soft)"
+                      : "transparent",
+                    color: isActive
+                      ? "var(--dashboard-accent)"
+                      : "var(--dashboard-muted)",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                    ...typography.caption,
+                  }}
+                >
+                  {tab.icon}
+                  {tab.label}
+                  {tab.meta ? (
+                    <span
+                      className="inline-flex items-center justify-center"
+                      style={{
+                        minWidth: 22,
+                        height: 22,
+                        padding: "0 7px",
+                        borderRadius: borderRadius.pill,
+                        background: isActive
+                          ? "color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
+                          : "color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent)",
+                        color: isActive
+                          ? "var(--dashboard-accent)"
+                          : "var(--dashboard-muted)",
+                      }}
+                    >
+                      {tab.meta}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
             className="grid gap-3.5"
             style={{
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+              gridTemplateColumns: "minmax(0, 1fr)",
               alignItems: "stretch",
             }}
           >
+            {/* Overview tab */}
             <article
               className="grid gap-3.5 p-4.5"
               style={{
+                display: monolithWorkspaceTab === "overview" ? "grid" : "none",
                 height: "100%",
                 alignContent: "start",
                 borderRadius: borderRadius.xl,
@@ -1123,10 +1707,7 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   Deployment Profile
                 </h3>
@@ -1163,12 +1744,20 @@ export function LiveProjectDetailPageContent({
                 />
                 <ConnectionMetric
                   label="Auto Deploy"
-                  value={monolithProject.autoDeployEnabled ? "Enabled" : "Manual only"}
+                  value={
+                    monolithProject.autoDeployEnabled
+                      ? `${formatAutoDeployTriggerLabel(monolithProject.autoDeployTrigger)} enabled`
+                      : "Manual only"
+                  }
                   icon={<ShieldCheck size={14} />}
                 />
                 <ConnectionMetric
                   label="Current Release"
-                  value={latestRelease ? resolveReleaseLabel(latestRelease) : "Pending"}
+                  value={
+                    latestRelease
+                      ? resolveReleaseLabel(latestRelease)
+                      : "Pending"
+                  }
                   icon={<FolderKanban size={14} />}
                 />
                 <ConnectionMetric
@@ -1179,9 +1768,275 @@ export function LiveProjectDetailPageContent({
               </div>
             </article>
 
+            {/* Webhook tab */}
             <article
               className="grid gap-3.5 p-4.5"
               style={{
+                display: monolithWorkspaceTab === "webhook" ? "grid" : "none",
+                height: "100%",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+                alignContent: "start",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3
+                  className="type-body-strong m-0 inline-flex items-center gap-2"
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+                >
+                  <Settings2 size={16} />
+                  Webhook & Automation
+                </h3>
+
+                <button
+                  type="button"
+                  onClick={handleSaveAutoDeploy}
+                  disabled={savingAutoDeploy || configuringWebhook}
+                  className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 12px",
+                    borderRadius: borderRadius.lg,
+                    background: "var(--dashboard-accent-soft)",
+                    color: "var(--dashboard-accent)",
+                    cursor:
+                      savingAutoDeploy || configuringWebhook
+                        ? "wait"
+                        : "pointer",
+                    ...typography.caption,
+                  }}
+                >
+                  {savingAutoDeploy ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : (
+                    <Save size={14} />
+                  )}
+                  Save
+                </button>
+              </div>
+
+              <div className="grid gap-3">
+                <label
+                  className="inline-flex items-center gap-2"
+                  style={{
+                    ...typography.bodySm,
+                    color: "var(--dashboard-text)",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={effectiveAutoDeployEnabled}
+                    onChange={(event) =>
+                      setAutoDeployEnabled(event.target.checked)
+                    }
+                    style={{
+                      width: 16,
+                      height: 16,
+                      accentColor: "var(--dashboard-accent)",
+                    }}
+                  />
+                  Auto deploy
+                </label>
+
+                <div
+                  className="grid gap-2"
+                  style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+                >
+                  {(["BRANCH", "RELEASE"] as const).map((trigger) => {
+                    const isActive = effectiveAutoDeployTrigger === trigger;
+                    return (
+                      <button
+                        key={trigger}
+                        type="button"
+                        onClick={() => setAutoDeployTrigger(trigger)}
+                        className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: isActive
+                            ? "var(--dashboard-accent-soft)"
+                            : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                          color: isActive
+                            ? "var(--dashboard-accent)"
+                            : "var(--dashboard-muted)",
+                          cursor: "pointer",
+                          ...typography.caption,
+                        }}
+                      >
+                        {trigger === "BRANCH" ? (
+                          <GitBranch size={14} />
+                        ) : (
+                          <Rocket size={14} />
+                        )}
+                        {formatAutoDeployTriggerLabel(trigger)}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Branch
+                  </span>
+                  <input
+                    type="text"
+                    value={effectiveAutoDeployBranch}
+                    onChange={(event) =>
+                      setAutoDeployBranch(event.target.value)
+                    }
+                    style={{
+                      minHeight: 38,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Release Tag Pattern
+                  </span>
+                  <input
+                    type="text"
+                    value={effectiveReleaseTagPattern}
+                    onChange={(event) =>
+                      setReleaseTagPattern(event.target.value)
+                    }
+                    placeholder="v*"
+                    style={{
+                      minHeight: 38,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Webhook Name
+                  </span>
+                  <input
+                    type="text"
+                    value={effectiveWebhookName}
+                    onChange={(event) => setWebhookName(event.target.value)}
+                    style={{
+                      minHeight: 38,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                }}
+              >
+                <ConnectionMetric
+                  label="Webhook URL"
+                  value={webhookUrl}
+                  icon={<Globe size={14} />}
+                  fullWidth
+                  monospace
+                />
+                <ConnectionMetric
+                  label="Events"
+                  value={webhookEvents}
+                  icon={<Rocket size={14} />}
+                />
+                <ConnectionMetric
+                  label="Secret"
+                  value={webhookSecret}
+                  secret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                  }
+                  revealSecret={webhookSecretRevealed}
+                  onToggleSecret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                      ? () => setWebhookSecretRevealed((current) => !current)
+                      : undefined
+                  }
+                  icon={<ShieldCheck size={14} />}
+                />
+              </div>
+
+              {webhookError ? (
+                <p
+                  style={{
+                    ...typography.bodySm,
+                    margin: 0,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  {webhookError}
+                </p>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={handleConfigureWebhook}
+                disabled={configuringWebhook || savingAutoDeploy}
+                className="inline-flex min-h-9.5 items-center justify-center gap-2 border-0"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  background: "var(--dashboard-accent)",
+                  color: "var(--dashboard-on-accent, #08111f)",
+                  cursor:
+                    configuringWebhook || savingAutoDeploy ? "wait" : "pointer",
+                  ...typography.bodySm,
+                  fontWeight: 700,
+                }}
+              >
+                {configuringWebhook ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : (
+                  <Settings2 size={15} />
+                )}
+                Configure Webhook
+              </button>
+            </article>
+
+            {/* Versions tab */}
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                display: monolithWorkspaceTab === "versions" ? "grid" : "none",
                 height: "100%",
                 borderRadius: borderRadius.xl,
                 border: "1px solid var(--dashboard-border)",
@@ -1194,19 +2049,22 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
-                  Recent Releases
+                  Versions
                 </h3>
               </div>
 
               {activeMonolithDetail?.releases.length ? (
                 <div className="grid gap-2.5">
                   {activeMonolithDetail.releases.map((release) => (
-                    <ReleaseRow key={release.id} release={release} />
+                    <ReleaseRow
+                      key={release.id}
+                      release={release}
+                      currentReleaseId={monolithProject.currentReleaseId}
+                      rollbackReleaseId={rollbackReleaseId}
+                      onRollback={handleRollbackRelease}
+                    />
                   ))}
                 </div>
               ) : (
@@ -1217,9 +2075,157 @@ export function LiveProjectDetailPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  No releases yet. The next Jenkins run will appear here automatically.
+                  No releases yet. The next Jenkins run will appear here
+                  automatically.
                 </p>
               )}
+            </article>
+
+            {/* Domains tab */}
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                display: monolithWorkspaceTab === "domains" ? "grid" : "none",
+                height: "100%",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+                alignContent: "start",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3
+                  className="type-body-strong m-0 inline-flex items-center gap-2"
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+                >
+                  <Globe size={16} />
+                  Domains
+                </h3>
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                }}
+              >
+                <ConnectionMetric
+                  label="Deploy URL"
+                  value={monolithDeployUrl || "Pending"}
+                  icon={<Globe size={14} />}
+                  fullWidth
+                  monospace
+                />
+                <ConnectionMetric
+                  label="Custom Domain"
+                  value={monolithProject.customDomain || "Not set"}
+                  icon={<Globe size={14} />}
+                />
+                <ConnectionMetric
+                  label="Application Port"
+                  value={
+                    monolithProject.appPort
+                      ? String(monolithProject.appPort)
+                      : "Pending"
+                  }
+                  icon={<Server size={14} />}
+                />
+                <ConnectionMetric
+                  label="Status"
+                  value={monolithStatus?.label || "Pending"}
+                  icon={<Rocket size={14} />}
+                />
+                <ConnectionMetric
+                  label="Current Release"
+                  value={
+                    latestRelease
+                      ? resolveReleaseLabel(latestRelease)
+                      : "Pending"
+                  }
+                  icon={<FolderKanban size={14} />}
+                />
+              </div>
+            </article>
+
+            {/* Settings tab */}
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                display: monolithWorkspaceTab === "settings" ? "grid" : "none",
+                height: "100%",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+                alignContent: "start",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h3
+                  className="type-body-strong m-0 inline-flex items-center gap-2"
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+                >
+                  <Settings2 size={16} />
+                  Settings
+                </h3>
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                }}
+              >
+                <ConnectionMetric
+                  label="Project ID"
+                  value={monolithProject.id}
+                  icon={<FolderKanban size={14} />}
+                  fullWidth
+                  monospace
+                />
+                <ConnectionMetric
+                  label="Repository"
+                  value={
+                    monolithProject.repoFullName ||
+                    monolithProject.repoUrl ||
+                    "Not connected yet"
+                  }
+                  icon={<FolderGit2 size={14} />}
+                  fullWidth
+                />
+                <ConnectionMetric
+                  label="Source Control"
+                  value={formatRepoProviderLabel(monolithProject.repoProvider)}
+                  icon={<FolderGit2 size={14} />}
+                />
+                <ConnectionMetric
+                  label="Default Branch"
+                  value={effectiveAutoDeployBranch || "main"}
+                  icon={<GitBranch size={14} />}
+                />
+                <ConnectionMetric
+                  label="Auto Deploy Trigger"
+                  value={formatAutoDeployTriggerLabel(
+                    effectiveAutoDeployTrigger,
+                  )}
+                  icon={<ShieldCheck size={14} />}
+                />
+                <ConnectionMetric
+                  label="Release Tag Pattern"
+                  value={effectiveReleaseTagPattern || "Not set"}
+                  icon={<Rocket size={14} />}
+                />
+                <ConnectionMetric
+                  label="Updated"
+                  value={`${formatDeploymentTimestamp(monolithProject.updatedAt)} · ${formatDeploymentAge(monolithProject.updatedAt)}`}
+                  icon={<Rocket size={14} />}
+                />
+              </div>
             </article>
           </div>
         </>
@@ -1246,10 +2252,7 @@ export function LiveProjectDetailPageContent({
             >
               <h2
                 className="type-body-strong m-0"
-                style={{
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                }}
+                style={{ color: "var(--dashboard-text)", fontSize: 16 }}
               >
                 Microservices Workspace
               </h2>
@@ -1282,7 +2285,10 @@ export function LiveProjectDetailPageContent({
                   </span>
 
                   <div className="grid gap-1">
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
                       Current workspace
                     </span>
                     <strong
@@ -1296,8 +2302,13 @@ export function LiveProjectDetailPageContent({
                     >
                       {microserviceProject.name}
                     </strong>
-                    <span className="type-body" style={{ color: "var(--dashboard-muted)" }}>
-                      {microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Namespace pending"}
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      {microserviceProject.readiness?.namespace ||
+                        microserviceProject.workspaceNamespace ||
+                        "Namespace pending"}
                     </span>
                   </div>
                 </div>
@@ -1305,7 +2316,11 @@ export function LiveProjectDetailPageContent({
                 <div className="flex items-center gap-2 flex-wrap">
                   <MicroserviceStatusChip
                     ready={Boolean(microserviceProject.readiness?.ready)}
-                    label={microserviceProject.readiness?.ready ? "Ready" : "Reconciling"}
+                    label={
+                      microserviceProject.readiness?.ready
+                        ? "Ready"
+                        : "Reconciling"
+                    }
                   />
                   <span
                     className="inline-flex items-center justify-center"
@@ -1342,23 +2357,32 @@ export function LiveProjectDetailPageContent({
 
               <div
                 className="grid gap-3.5"
-                style={{
-                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                }}
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
               >
                 <DetailMetric
                   label="Namespace"
-                  value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"}
+                  value={
+                    microserviceProject.readiness?.namespace ||
+                    microserviceProject.workspaceNamespace ||
+                    "Pending"
+                  }
                   icon={<Server size={14} />}
                 />
                 <DetailMetric
                   label="Ready Services"
-                  value={`${microserviceProject.readiness?.readyServices || 0}/${microserviceProject.readiness?.expectedServices || microserviceProject.services.length}`}
+                  value={`${microserviceProject.readiness?.readyServices || 0}/${
+                    microserviceProject.readiness?.expectedServices ||
+                    microserviceProject.services.length
+                  }`}
                   icon={<Rocket size={14} />}
                 />
                 <DetailMetric
                   label="Auto Deploy"
-                  value={microserviceProject.autoDeployEnabled ? "Enabled" : "Manual only"}
+                  value={
+                    microserviceProject.autoDeployEnabled
+                      ? "Enabled"
+                      : "Manual only"
+                  }
                   icon={<ShieldCheck size={14} />}
                 />
                 <DetailMetric
@@ -1371,12 +2395,14 @@ export function LiveProjectDetailPageContent({
 
             <div
               className="flex items-center justify-between gap-3 flex-wrap"
-              style={{
-                padding: "14px 18px",
-              }}
+              style={{ padding: "14px 18px" }}
             >
-              <p className="type-body m-0" style={{ color: "var(--dashboard-muted)" }}>
-                {microserviceProject.readiness?.message || "The workspace is waiting for cluster readiness data."}
+              <p
+                className="type-body m-0"
+                style={{ color: "var(--dashboard-muted)" }}
+              >
+                {microserviceProject.readiness?.message ||
+                  "The workspace is waiting for cluster readiness data."}
               </p>
             </div>
           </article>
@@ -1404,10 +2430,7 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   Workspace Profile
                 </h3>
@@ -1439,12 +2462,18 @@ export function LiveProjectDetailPageContent({
                 />
                 <ConnectionMetric
                   label="Repo Provider"
-                  value={formatRepoProviderLabel(microserviceProject.repoProvider)}
+                  value={formatRepoProviderLabel(
+                    microserviceProject.repoProvider,
+                  )}
                   icon={<FolderGit2 size={14} />}
                 />
                 <ConnectionMetric
                   label="Kubernetes"
-                  value={microserviceProject.readiness?.kubernetesReachable ? "Connected" : "Unavailable"}
+                  value={
+                    microserviceProject.readiness?.kubernetesReachable
+                      ? "Connected"
+                      : "Unavailable"
+                  }
                   icon={<ShieldCheck size={14} />}
                 />
               </div>
@@ -1465,10 +2494,7 @@ export function LiveProjectDetailPageContent({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h3
                   className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                  }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   Services
                 </h3>
@@ -1478,7 +2504,9 @@ export function LiveProjectDetailPageContent({
                 <div className="grid gap-2.5">
                   {microserviceProject.services.map((service) => {
                     const readiness =
-                      microserviceProject.readiness?.services.find((item) => item.name === service.name) || null;
+                      microserviceProject.readiness?.services.find(
+                        (item) => item.name === service.name,
+                      ) || null;
 
                     return (
                       <div
@@ -1494,11 +2522,23 @@ export function LiveProjectDetailPageContent({
                       >
                         <div className="flex items-start justify-between gap-3 flex-wrap">
                           <div className="grid gap-1">
-                            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                            <strong
+                              style={{
+                                ...typography.bodyStrong,
+                                color: "var(--dashboard-text)",
+                              }}
+                            >
                               {service.name}
                             </strong>
-                            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                              {service.repoFullName || service.repoUrl || "Repository pending"}
+                            <span
+                              style={{
+                                ...typography.bodySm,
+                                color: "var(--dashboard-muted)",
+                              }}
+                            >
+                              {service.repoFullName ||
+                                service.repoUrl ||
+                                "Repository pending"}
                             </span>
                           </div>
                           <MicroserviceStatusChip
@@ -1509,11 +2549,16 @@ export function LiveProjectDetailPageContent({
 
                         <div
                           className="flex items-center justify-between gap-3 flex-wrap"
-                          style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-muted)",
+                          }}
                         >
                           <span>
                             {service.serviceType || "internal"}
-                            {service.appPort ? ` · Port ${service.appPort}` : ""}
+                            {service.appPort
+                              ? ` · Port ${service.appPort}`
+                              : ""}
                             {service.framework ? ` · ${service.framework}` : ""}
                           </span>
                           <span>
