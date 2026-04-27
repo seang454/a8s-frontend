@@ -109,7 +109,6 @@ export function CanvasAddServicesDialog({
   const [activeState, setActiveState] = useState<ActiveProviderState>(emptyProviderState);
   const [selectedRepository, setSelectedRepository] = useState<CanvasSelectedRepository | null>(null);
   const [branch, setBranch] = useState("main");
-  const [githubToken, setGithubToken] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<ImportRouteErrorCode | null>(null);
@@ -232,7 +231,6 @@ export function CanvasAddServicesDialog({
     ? new Set([repositoryKey(selectedRepository)])
     : new Set<string>();
   const visibleRepositoryCount = activeState.repositories.length;
-  const selectedRepositoryIsPrivate = selectedRepository?.privateRepo ?? false;
   const canLoadMoreRepositories =
     activeState.status === "ready"
     && activeState.totalCount > visibleRepositoryCount;
@@ -360,7 +358,6 @@ export function CanvasAddServicesDialog({
         },
         body: JSON.stringify({
           branch,
-          githubToken,
           repoUrl: selectedRepository.htmlUrl,
         }),
       });
@@ -416,7 +413,6 @@ export function CanvasAddServicesDialog({
       onImportSuccess(payload, selectedRepository);
       setSelectedRepository(null);
       setBranch("main");
-      setGithubToken("");
       setStatus("idle");
       setMessage(null);
       setErrorCode(null);
@@ -503,29 +499,12 @@ export function CanvasAddServicesDialog({
             onRepositoryAction={handleRepositoryAction}
           />
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <Field label="Branch">
               <input
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 placeholder="main"
-                className={inputClassName}
-              />
-            </Field>
-
-            <Field
-              label="Access Token"
-              helper={
-                selectedRepositoryIsPrivate
-                  ? "Optional fallback for scanning a private repo when no GitHub integration token is available. Deployment still uses repo credentials, not this token."
-                  : "Optional fallback for scan rate limits. Public repo deploys do not need this token."
-              }
-            >
-              <input
-                type="password"
-                value={githubToken}
-                onChange={(event) => setGithubToken(event.target.value)}
-                placeholder="GitHub personal access token (scan fallback)"
                 className={inputClassName}
               />
             </Field>
