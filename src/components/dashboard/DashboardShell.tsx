@@ -117,6 +117,7 @@ function getDashboardNavigation(
           key: "image-scanner",
           label: copy.workspaceItems.imageScanner,
           icon: Shield,
+          href: "/image-scanner",
         },
       ],
     },
@@ -128,11 +129,13 @@ function getDashboardNavigation(
           key: "logs",
           label: copy.workspaceItems.logs,
           icon: FileText,
+          href: "/logs",
         },
         {
           key: "monitoring",
           label: copy.workspaceItems.monitoring,
           icon: Gauge,
+          href: "/monitoring",
         },
       ],
     },
@@ -144,6 +147,7 @@ function getDashboardNavigation(
           key: "guide",
           label: copy.workspaceItems.guide,
           icon: BookOpen,
+          href: "/guide",
         },
       ],
     },
@@ -155,6 +159,7 @@ function getDashboardNavigation(
           key: "notification",
           label: copy.workspaceItems.notification,
           icon: Bell,
+          href: "/notifications",
         },
         {
           key: "settings",
@@ -211,11 +216,15 @@ function getProjectNavigation(
           key: "logs",
           label: copy.projectItems.logs,
           icon: FileText,
+          href: `/project/${projectId}/logs`,
+          match: "prefix",
         },
         {
           key: "analytics",
           label: copy.projectItems.analytics,
           icon: BarChart3,
+          href: `/project/${projectId}/analytics`,
+          match: "prefix",
         },
       ],
     },
@@ -227,13 +236,15 @@ function getProjectNavigation(
           key: "domains",
           label: copy.projectItems.domains,
           icon: Globe2,
-          href: `/project/${projectId}#project-domains`,
+          href: `/project/${projectId}/domains`,
+          match: "prefix",
         },
         {
           key: "settings",
           label: copy.projectItems.settings,
           icon: Settings,
-          href: "/settings",
+          href: `/project/${projectId}/settings`,
+          match: "prefix",
         },
       ],
     },
@@ -325,6 +336,22 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
     return copy.projectDeployments;
   }
 
+  if (pathname.startsWith("/project/") && pathname.endsWith("/logs")) {
+    return copy.projectLogs;
+  }
+
+  if (pathname.startsWith("/project/") && pathname.endsWith("/analytics")) {
+    return copy.projectAnalytics;
+  }
+
+  if (pathname.startsWith("/project/") && pathname.endsWith("/domains")) {
+    return copy.projectDomains;
+  }
+
+  if (pathname.startsWith("/project/") && pathname.endsWith("/settings")) {
+    return copy.projectSettings;
+  }
+
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     return copy.profile;
   }
@@ -335,6 +362,26 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
 
   if (pathname === "/deployments" || pathname.startsWith("/deployments/")) {
     return copy.deployments;
+  }
+
+  if (pathname === "/logs" || pathname.startsWith("/logs/")) {
+    return copy.logs;
+  }
+
+  if (pathname === "/monitoring" || pathname.startsWith("/monitoring/")) {
+    return copy.monitoring;
+  }
+
+  if (pathname === "/guide" || pathname.startsWith("/guide/")) {
+    return copy.guide;
+  }
+
+  if (pathname === "/notifications" || pathname.startsWith("/notifications/")) {
+    return copy.notifications;
+  }
+
+  if (pathname === "/image-scanner" || pathname.startsWith("/image-scanner/")) {
+    return copy.imageScanner;
   }
 
   if (pathname === "/project" || pathname.startsWith("/project/")) {
@@ -515,6 +562,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       : null;
   const isProjectScoped = Boolean(currentProjectContext);
   const pageMeta = getDashboardPageMeta(pathname, sidebarCopy.pages);
+  const hideDashboardHeader = pathname === "/image-scanner";
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const useCompactAccountMenu = isCompactSidebar;
   const showSidebarSections = !isMobile || !sidebarCollapsed;
@@ -1656,13 +1704,19 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       <div
         className="min-w-0 min-h-0 w-full max-w-full grid box-border overflow-hidden"
         style={{
-          gridTemplateRows: isProjectCreationFlow ? "1fr" : "auto 1fr",
-          gap: isProjectCreationFlow ? 0 : isMobile ? 20 : 28,
+          gridTemplateRows:
+            isProjectCreationFlow || hideDashboardHeader ? "1fr" : "auto 1fr",
+          gap:
+            isProjectCreationFlow || hideDashboardHeader
+              ? 0
+              : isMobile
+                ? 20
+                : 28,
           padding: 0,
           transition: "grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        {!isProjectCreationFlow ? (
+        {!isProjectCreationFlow && !hideDashboardHeader ? (
           <header
             className="flex items-center justify-between"
             style={{

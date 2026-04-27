@@ -72,6 +72,26 @@
       "title": "Deployments",
       "description": "រាល់ deployment versions និងប្រវត្តិនៃការ release សម្រាប់ project នេះ។"
     },
+    "projectLogs": {
+      "eyebrow": "Project",
+      "title": "Logs",
+      "description": "ប្រវត្តិសកម្មភាព release, deployment status messages និង service readiness សម្រាប់ project នេះ។"
+    },
+    "projectAnalytics": {
+      "eyebrow": "Project",
+      "title": "Analytics",
+      "description": "មាត្រដ្ឋានសង្ខេប និងសញ្ញាការចែកចាយសម្រាប់ project បច្ចុប្បន្ន។"
+    },
+    "projectDomains": {
+      "eyebrow": "Platform",
+      "title": "Domains",
+      "description": "Public endpoints, deployment URLs និង connection targets សម្រាប់ project នេះ។"
+    },
+    "projectSettings": {
+      "eyebrow": "Platform",
+      "title": "Settings",
+      "description": "ព័ត៌មានសង្ខេបអំពី metadata, repository និង platform configuration របស់ project។"
+    },
     "profile": {
       "eyebrow": "Account",
       "title": "Profile",
@@ -86,6 +106,31 @@
       "eyebrow": "Projects",
       "title": "Deployments",
       "description": "រាល់ project នីមួយៗមានប្រវត្តិ deployment, previews និង production rollouts រៀងៗខ្លួន។"
+    },
+    "logs": {
+      "eyebrow": "Observability",
+      "title": "Logs",
+      "description": "Inspect build streams, deployment output, and recent execution traces."
+    },
+    "monitoring": {
+      "eyebrow": "Observability",
+      "title": "Monitoring",
+      "description": "Track health, rollout status, and live project readiness across the workspace."
+    },
+    "guide": {
+      "eyebrow": "Support",
+      "title": "Guide",
+      "description": "Shortcuts and practical steps for moving through A8S with less guesswork."
+    },
+    "notifications": {
+      "eyebrow": "Settings",
+      "title": "Notifications",
+      "description": "Manage alert preferences and review recent platform activity."
+    },
+    "imageScanner": {
+      "eyebrow": "Security",
+      "title": "Image Scanner",
+      "description": "Scan container images, review vulnerabilities, and stage deployment settings."
     },
     "projectOverview": {
       "eyebrow": "Project",

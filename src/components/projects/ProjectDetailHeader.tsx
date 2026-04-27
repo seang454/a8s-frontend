@@ -10,12 +10,14 @@ export function ProjectDetailHeader({
   showActionButton = true,
   showBreadcrumbChevron = true,
   actionContent,
+  sectionLabel = "Overview",
 }: {
   projectId: string;
   projectName: string;
   showActionButton?: boolean;
   showBreadcrumbChevron?: boolean;
   actionContent?: ReactNode;
+  sectionLabel?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap"
@@ -60,7 +62,7 @@ export function ProjectDetailHeader({
             fontSize: 16,
           }}
         >
-          Overview
+          {sectionLabel}
         </span>
         {actionContent ? (
           actionContent

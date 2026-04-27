@@ -72,6 +72,26 @@
       "title": "Deployments",
       "description": "All deployment versions and release history for this project."
     },
+    "projectLogs": {
+      "eyebrow": "Project",
+      "title": "Logs",
+      "description": "Recent release activity, deployment status messages, and service readiness for this project."
+    },
+    "projectAnalytics": {
+      "eyebrow": "Project",
+      "title": "Analytics",
+      "description": "High-level metrics and delivery signals for the current project."
+    },
+    "projectDomains": {
+      "eyebrow": "Platform",
+      "title": "Domains",
+      "description": "Public endpoints, deployment URLs, and connection targets for this project."
+    },
+    "projectSettings": {
+      "eyebrow": "Platform",
+      "title": "Settings",
+      "description": "Project-level metadata, repository details, and platform configuration summary."
+    },
     "profile": {
       "eyebrow": "Account",
       "title": "Profile",
@@ -86,6 +106,31 @@
       "eyebrow": "Projects",
       "title": "Deployments",
       "description": "Each project owns its deployment history, previews, and production rollouts."
+    },
+    "logs": {
+      "eyebrow": "Observability",
+      "title": "Logs",
+      "description": "Inspect build streams, deployment output, and recent execution traces."
+    },
+    "monitoring": {
+      "eyebrow": "Observability",
+      "title": "Monitoring",
+      "description": "Track health, rollout status, and live project readiness across the workspace."
+    },
+    "guide": {
+      "eyebrow": "Support",
+      "title": "Guide",
+      "description": "Shortcuts and practical steps for moving through A8S with less guesswork."
+    },
+    "notifications": {
+      "eyebrow": "Settings",
+      "title": "Notifications",
+      "description": "Manage alert preferences and review recent platform activity."
+    },
+    "imageScanner": {
+      "eyebrow": "Security",
+      "title": "Image Scanner",
+      "description": "Scan container images, review vulnerabilities, and stage deployment settings."
     },
     "projectOverview": {
       "eyebrow": "Project",

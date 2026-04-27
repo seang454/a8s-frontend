@@ -7,12 +7,25 @@ import {
   resolveBackendUserSession,
 } from "@/lib/live-project-route";
 
+const projectIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ projectId: string }> },
 ) {
   try {
     const { projectId } = await params;
+
+    if (!projectIdPattern.test(projectId.trim())) {
+      return NextResponse.json(
+        {
+          message: "Project link is invalid.",
+        },
+        { status: 400 },
+      );
+    }
+
     const requestHeaders = await headers();
     const backendUserSession = await resolveBackendUserSession(requestHeaders);
 
@@ -136,6 +149,16 @@ export async function DELETE(
 ) {
   try {
     const { projectId } = await params;
+
+    if (!projectIdPattern.test(projectId.trim())) {
+      return NextResponse.json(
+        {
+          message: "Project link is invalid.",
+        },
+        { status: 400 },
+      );
+    }
+
     const requestHeaders = await headers();
     const backendUserSession = await resolveBackendUserSession(requestHeaders);
 
