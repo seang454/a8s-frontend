@@ -80,6 +80,13 @@ pipeline {
                     sh '''
                     cd helm_repo
 
+                    export PROXY_BUFFERING="on"
+                    export PROXY_BUFFERS_NUMBER="16"
+                    export PROXY_BUFFER_SIZE="16k"
+                    export PROXY_BODY_SIZE="50m"
+                    export PROXY_READ_TIMEOUT="300"
+                    export PROXY_CONNECT_TIMEOUT="300"
+
                     yq -i ".replicaCount=$REPLICAS" values.yaml
                     
                     yq -i ".service.port=3000" values.yaml
@@ -102,16 +109,16 @@ pipeline {
 
                     yq -i '.ingress.enabled=true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
-                    yq -i '.ingress.className="nginx"' values.yaml
+                    yq -i '.ingress.className = "nginx"' values.yaml
                     yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
                     yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
-                    
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffering" = "on"' values.yaml
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffers-number" = "16"' values.yaml
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffer-size" = "16k"' values.yaml
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-body-size" = "50m"' values.yaml
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-read-timeout" = "300"' values.yaml
-                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-connect-timeout" = "300"' values.yaml
+
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffering" = strenv(PROXY_BUFFERING)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffers-number" = strenv(PROXY_BUFFERS_NUMBER)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffer-size" = strenv(PROXY_BUFFER_SIZE)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-body-size" = strenv(PROXY_BODY_SIZE)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-read-timeout" = strenv(PROXY_READ_TIMEOUT)' values.yaml
+                    yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-connect-timeout" = strenv(PROXY_CONNECT_TIMEOUT)' values.yaml
 
                     yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
                     yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
