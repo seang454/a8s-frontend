@@ -76,6 +76,17 @@ function sanitizeJenkinsStreamError(detail: string | null | undefined) {
 
 type DeploymentPhase = "queued" | "streaming" | "success" | "error";
 
+function getDeploymentCompletionStorageKey(
+  projectId: string | null,
+  queueItemId: number | null,
+) {
+  if (!projectId || queueItemId === null) {
+    return null;
+  }
+
+  return `a8s-microservice-deployment-complete:${projectId}:${queueItemId}`;
+}
+
 function splitLogLines(output: string) {
   return output.split(/\r?\n/);
 }
@@ -190,12 +201,47 @@ export function MicroserviceDeploymentLoadingPageContent({
   const [streamError, setStreamError] = useState<string | null>(null);
   const [streamOutput, setStreamOutput] = useState("");
   const [initialProjectCheckDone, setInitialProjectCheckDone] = useState(false);
+  const [deploymentCompletionChecked, setDeploymentCompletionChecked] =
+    useState(false);
+  const [buildCompletedForQueue, setBuildCompletedForQueue] = useState(false);
   const [, setCurrentBuildNumber] = useState<number | null>(null);
   const [, setCurrentQueueItem] = useState<number | null>(resolvedQueueItemId);
   const [, setCurrentStreamJobName] = useState<string | null>(resolvedJobName);
 
   const initialProjectCheckSettled =
     !projectId || !projectName || initialProjectCheckDone;
+  const deploymentCompletionStorageKey = getDeploymentCompletionStorageKey(
+    projectId,
+    resolvedQueueItemId,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    if (!deploymentCompletionStorageKey) {
+      setBuildCompletedForQueue(false);
+      setDeploymentCompletionChecked(true);
+      return;
+    }
+
+    setBuildCompletedForQueue(
+      window.sessionStorage.getItem(deploymentCompletionStorageKey) === "true",
+    );
+    setDeploymentCompletionChecked(true);
+  }, [deploymentCompletionStorageKey]);
+
+  const markBuildCompletedForQueue = useCallback(() => {
+    setBuildCompletedForQueue(true);
+
+    if (
+      typeof window !== "undefined" &&
+      deploymentCompletionStorageKey
+    ) {
+      window.sessionStorage.setItem(deploymentCompletionStorageKey, "true");
+    }
+  }, [deploymentCompletionStorageKey]);
 
   const redirectToSuccessPage = useCallback((
     currentProjectId: string,
@@ -245,6 +291,7 @@ export function MicroserviceDeploymentLoadingPageContent({
 
   useEffect(() => {
     if (
+      !deploymentCompletionChecked ||
       !initialProjectCheckSettled ||
       !hasRequiredDeploymentContext ||
       resolvedQueueItemId === null
@@ -342,6 +389,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         if (typeof message?.build === "number") {
           setCurrentBuildNumber(message.build);
         }
+        markBuildCompletedForQueue();
         streamDoneRef.current = true;
         setPhase("success");
         setMessage(
@@ -460,6 +508,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             );
             return;
           case "done":
+            markBuildCompletedForQueue();
             streamDoneRef.current = true;
             setPhase("success");
             setMessage(
@@ -536,8 +585,10 @@ export function MicroserviceDeploymentLoadingPageContent({
 
     void startQueueLogStreaming(currentJobName, currentQueueItemId);
   }, [
+    deploymentCompletionChecked,
     initialProjectCheckSettled,
     hasRequiredDeploymentContext,
+    markBuildCompletedForQueue,
     resolvedJobName,
     resolvedProjectName,
     resolvedQueueItemId,
@@ -553,6 +604,7 @@ export function MicroserviceDeploymentLoadingPageContent({
     currentRepositoryLabel: string | null,
   ) => {
     streamDoneRef.current = true;
+    markBuildCompletedForQueue();
     setPhase("success");
     setStreamError(null);
     setMessage(`Deployment finished for ${currentProjectName}. Redirecting...`);
@@ -562,7 +614,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       currentProjectName,
       currentRepositoryLabel,
     );
-  }, [redirectToSuccessPage]);
+  }, [markBuildCompletedForQueue, redirectToSuccessPage]);
 
   const handleReadinessPending = useCallback((readinessMessage: string) => {
     setStreamStatus(readinessMessage);
@@ -605,6 +657,8 @@ export function MicroserviceDeploymentLoadingPageContent({
       }}
     >
       <MicroserviceDeploymentReadinessWatcher
+        enabled={deploymentCompletionChecked}
+        buildCompletedForQueue={buildCompletedForQueue}
         phase={phase}
         projectId={projectId}
         projectName={projectName}

@@ -49,6 +49,11 @@ import {
   saveProjectCanvasLayoutStorage,
 } from "@/lib/project-canvas-storage";
 import {
+  getRelationshipLabel,
+  resolveRelationshipEnvName,
+  suggestRelationshipKind,
+} from "@/lib/microservice-relationships";
+import {
   selectProjectCanvasBranch,
   selectProjectCanvasProjectName,
   selectProjectCanvasRepoFullName,
@@ -119,9 +124,11 @@ function dedupeImportedServices(services: CanvasImportedService[]) {
     latestByKey.set(key, service);
   }
 
-  return keyOrder
+  return normalizeImportedServicesForCanvas(
+    keyOrder
     .map((key) => latestByKey.get(key))
-    .filter((service): service is CanvasImportedService => Boolean(service));
+    .filter((service): service is CanvasImportedService => Boolean(service)),
+  );
 }
 
 function dedupeSelectedRepositories(repositories: CanvasSelectedRepository[]) {
@@ -156,9 +163,153 @@ function toNode(
       ...service,
       id: getImportedServiceKey(service),
       name: service.name,
+      exposePublic: Boolean(service.exposePublic),
+      primaryPublic: Boolean(service.primaryPublic),
       summary: createSummary(service),
     },
   };
+}
+
+function getServiceTypePriority(serviceType: string) {
+  const normalizedServiceType = serviceType.trim().toLowerCase();
+  if (normalizedServiceType === "gateway") {
+    return 0;
+  }
+  if (normalizedServiceType === "frontend") {
+    return 1;
+  }
+  return 2;
+}
+
+function normalizeImportedServicesForCanvas(services: CanvasImportedService[]) {
+  const normalizedServices = services.map((service) => {
+    const normalizedServiceType = service.serviceType.trim().toLowerCase();
+    const defaultPublic =
+      normalizedServiceType === "gateway" || normalizedServiceType === "frontend";
+    const exposePublic = defaultPublic || Boolean(service.exposePublic);
+
+    return {
+      ...service,
+      exposePublic,
+      primaryPublic: exposePublic && Boolean(service.primaryPublic),
+    };
+  });
+
+  const existingPrimaryIndex = normalizedServices.findIndex(
+    (service) => service.exposePublic && service.primaryPublic,
+  );
+
+  if (existingPrimaryIndex >= 0) {
+    return normalizedServices.map((service, index) => ({
+      ...service,
+      primaryPublic: index === existingPrimaryIndex ? service.exposePublic : false,
+    }));
+  }
+
+  const fallbackPrimaryService = normalizedServices
+    .filter((service) => service.exposePublic)
+    .sort((left, right) =>
+      getServiceTypePriority(left.serviceType) -
+      getServiceTypePriority(right.serviceType),
+    )[0];
+
+  if (!fallbackPrimaryService) {
+    return normalizedServices;
+  }
+
+  return normalizedServices.map((service) => ({
+    ...service,
+    primaryPublic:
+      service.id === fallbackPrimaryService.id && Boolean(service.exposePublic),
+  }));
+}
+
+function normalizeRestoredCanvasNodes(
+  nodes: CanvasFlowNode[],
+  services: CanvasImportedService[],
+) {
+  const serviceByNodeId = new Map(
+    services.map((service) => [getCanvasNodeId(service), service]),
+  );
+
+  return normalizeNodesForDeploy(
+    nodes.map((node) => {
+      const normalizedService = serviceByNodeId.get(node.id);
+      if (!normalizedService) {
+        return node;
+      }
+
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          exposePublic: normalizedService.exposePublic,
+          primaryPublic: normalizedService.primaryPublic,
+          serviceType: normalizedService.serviceType,
+          summary: createSummary({
+            framework: node.data.framework,
+            path: node.data.path,
+            serviceType: normalizedService.serviceType,
+          }),
+        },
+      };
+    }),
+  );
+}
+
+function normalizeNodesForDeploy(nodes: CanvasFlowNode[]) {
+  const normalizedNodes = nodes.map((node) => {
+    const normalizedServiceType = node.data.serviceType.trim().toLowerCase();
+    const defaultPublic =
+      normalizedServiceType === "gateway" || normalizedServiceType === "frontend";
+    const exposePublic = defaultPublic || Boolean(node.data.exposePublic);
+
+    return {
+      ...node,
+      data: {
+        ...node.data,
+        exposePublic,
+        primaryPublic: exposePublic && Boolean(node.data.primaryPublic),
+      },
+    };
+  });
+
+  const existingPrimaryIndex = normalizedNodes.findIndex(
+    (node) => node.data.exposePublic && node.data.primaryPublic,
+  );
+
+  if (existingPrimaryIndex >= 0) {
+    return normalizedNodes.map((node, index) => ({
+      ...node,
+      data: {
+        ...node.data,
+        primaryPublic:
+          index === existingPrimaryIndex
+            ? Boolean(node.data.exposePublic)
+            : false,
+      },
+    }));
+  }
+
+  const fallbackPrimaryNode = normalizedNodes
+    .filter((node) => node.data.exposePublic)
+    .sort((left, right) =>
+      getServiceTypePriority(left.data.serviceType) -
+      getServiceTypePriority(right.data.serviceType),
+    )[0];
+
+  if (!fallbackPrimaryNode) {
+    return normalizedNodes;
+  }
+
+  return normalizedNodes.map((node) => ({
+    ...node,
+    data: {
+      ...node.data,
+      primaryPublic:
+        node.id === fallbackPrimaryNode.id && Boolean(node.data.exposePublic),
+    },
+  }));
 }
 
 function buildDeployPayload({
@@ -174,13 +325,14 @@ function buildDeployPayload({
   projectName: string;
   userId: string;
 }): CanvasDeployPayload {
-  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const normalizedNodes = normalizeNodesForDeploy(nodes);
+  const nodeById = new Map(normalizedNodes.map((node) => [node.id, node]));
 
   return {
     userId: userId.trim(),
     projectName: projectName.trim(),
     branch: branch.trim() || "main",
-    services: nodes.map((node) => {
+    services: normalizedNodes.map((node) => {
       const outgoingEdges = edges.filter((edge) => edge.source === node.id);
 
       return {
@@ -191,6 +343,8 @@ function buildDeployPayload({
         appPort: node.data.appPort,
         serviceType: node.data.serviceType.trim() || "internal",
         framework: node.data.framework.trim(),
+        exposePublic: Boolean(node.data.exposePublic),
+        primaryPublic: Boolean(node.data.exposePublic) && Boolean(node.data.primaryPublic),
         repoCredentialsId: node.data.repoCredentialsId.trim() || undefined,
         env: node.data.env
           .filter((entry) => entry.name.trim().length > 0)
@@ -206,12 +360,13 @@ function buildDeployPayload({
             }
 
             const relationshipName = edge.data?.kind?.trim() || "depends_on";
-            if (relationshipName.toLowerCase() === "depends_on") {
+            const envName = resolveRelationshipEnvName(relationshipName);
+            if (!envName) {
               return null;
             }
 
             return {
-              name: relationshipName,
+              name: envName,
               value: targetNode.data.name,
             };
           })
@@ -284,15 +439,21 @@ export function MicroserviceCanvasPageContent() {
 
     hasInitializedCanvasRef.current = true;
     const nextDraft = loadProjectCanvasDraftStorage();
-    const nextServices = storedServices.length > 0 ? storedServices : nextDraft.services;
+    const nextServices = dedupeImportedServices(
+      storedServices.length > 0 ? storedServices : nextDraft.services,
+    );
     const nextLayout = filterCanvasLayoutByServices(
       normalizeStoredCanvasLayout(loadProjectCanvasLayoutStorage()),
       nextServices,
     );
+    const nextNodes = normalizeRestoredCanvasNodes(nextLayout.nodes, nextServices);
 
     startTransition(() => {
-      setPersistedCanvasDraft(nextDraft);
-      setNodes(nextLayout.nodes);
+      setPersistedCanvasDraft({
+        ...nextDraft,
+        services: nextServices,
+      });
+      setNodes(nextNodes);
       setEdges(nextLayout.edges);
       setHydrated(true);
     });
@@ -462,12 +623,19 @@ export function MicroserviceCanvasPageContent() {
       addEdge(
         {
           ...connection,
+          ...(function () {
+            const sourceNode = nodes.find((node) => node.id === connection.source);
+            const targetNode = nodes.find((node) => node.id === connection.target);
+            const kind = suggestRelationshipKind(sourceNode?.data, targetNode?.data);
+            return {
+              label: getRelationshipLabel(kind),
+              data: {
+                kind,
+              },
+            };
+          })(),
           id: getCanvasEdgeId(connection.source, connection.target),
           type: "smoothstep",
-          label: "depends_on",
-          data: {
-            kind: "depends_on",
-          },
           animated: true,
           markerEnd: {
             type: MarkerType.ArrowClosed,
@@ -564,12 +732,17 @@ export function MicroserviceCanvasPageContent() {
   ) => {
     updateSelectedNode((node) => {
       const nextValue = value;
+      const nextServiceType = field === "serviceType" ? nextValue.trim().toLowerCase() : node.data.serviceType.trim().toLowerCase();
+      const gatewaySelected = field === "serviceType" && nextServiceType === "gateway";
+      const frontendSelected = field === "serviceType" && nextServiceType === "frontend";
 
       return {
         ...node,
         data: {
           ...node.data,
           [field]: nextValue,
+          exposePublic: gatewaySelected ? true : frontendSelected ? true : node.data.exposePublic,
+          primaryPublic: gatewaySelected ? true : node.data.primaryPublic,
           summary: createSummary({
             framework: field === "framework" ? nextValue : node.data.framework,
             path: node.data.path,
@@ -578,6 +751,61 @@ export function MicroserviceCanvasPageContent() {
         },
       };
     });
+  };
+
+  const handleExposureChange = (field: "exposePublic" | "primaryPublic", value: boolean) => {
+    if (!selectedNode) {
+      return;
+    }
+
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => {
+        if (field === "primaryPublic" && value) {
+          if (node.id === selectedNode.id) {
+            return {
+              ...node,
+              data: {
+                ...node.data,
+                exposePublic: true,
+                primaryPublic: true,
+              },
+            };
+          }
+
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              primaryPublic: false,
+            },
+          };
+        }
+
+        if (node.id !== selectedNode.id) {
+          return node;
+        }
+
+        if (field === "exposePublic") {
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              exposePublic: value,
+              primaryPublic: value ? node.data.primaryPublic : false,
+            },
+          };
+        }
+
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            primaryPublic: value,
+            exposePublic: value ? true : node.data.exposePublic,
+          },
+        };
+      }),
+    );
   };
 
   const handlePortChange = (value: string) => {
@@ -687,7 +915,7 @@ export function MicroserviceCanvasPageContent() {
         edge.id === selectedEdge.id
           ? {
               ...edge,
-              label: normalizedValue || "depends_on",
+              label: getRelationshipLabel(normalizedValue || "depends_on"),
               data: {
                 ...edge.data,
                 kind: normalizedValue || "depends_on",
@@ -1097,6 +1325,7 @@ export function MicroserviceCanvasPageContent() {
                 onClose={clearSelection}
                 onAddEnv={handleAddEnv}
                 onAddEnvTemplate={handleAddEnvTemplate}
+                onExposureChange={handleExposureChange}
                 onDeleteSelectedEdge={handleDeleteSelectedEdge}
                 onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
                 onEnvChange={handleEnvChange}
@@ -1260,6 +1489,7 @@ export function MicroserviceCanvasPageContent() {
               onClose={clearSelection}
               onAddEnv={handleAddEnv}
               onAddEnvTemplate={handleAddEnvTemplate}
+              onExposureChange={handleExposureChange}
               onDeleteSelectedEdge={handleDeleteSelectedEdge}
               onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
               onEnvChange={handleEnvChange}
