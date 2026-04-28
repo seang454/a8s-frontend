@@ -25,6 +25,11 @@ type LogEntry = {
   message: string;
 };
 
+type EntryState = {
+  templateSignature: string;
+  entries: LogEntry[];
+};
+
 function levelTone(level: LogEntry["level"]) {
   switch (level) {
     case "warn":
@@ -82,6 +87,20 @@ function buildLogTemplates({
   return [] as const;
 }
 
+function buildSeedEntries(
+  templates: ReadonlyArray<readonly [string, LogEntry["level"], string]>,
+) {
+  return templates.slice(0, Math.min(templates.length, 4)).map(
+    ([source, level, message], index) => ({
+      id: `seed-${index}`,
+      timestamp: new Date(Date.now() - (4 - index) * 15000).toLocaleTimeString(),
+      source,
+      level,
+      message,
+    }),
+  );
+}
+
 export function ProjectLogsSection({
   databaseDeployments,
   monolithDetail,
@@ -100,25 +119,30 @@ export function ProjectLogsSection({
       }),
     [databaseDeployments, monolithDetail, microserviceProject],
   );
-  const [entries, setEntries] = useState<LogEntry[]>([]);
+  const templateSignature = useMemo(
+    () =>
+      templates
+        .map(([source, level, message]) => `${source}\u001f${level}\u001f${message}`)
+        .join("\u001e"),
+    [templates],
+  );
+  const seedEntries = useMemo(() => buildSeedEntries(templates), [templates]);
+  const [entryState, setEntryState] = useState<EntryState>(() => ({
+    templateSignature,
+    entries: seedEntries,
+  }));
   const [streaming, setStreaming] = useState(true);
   const [filter, setFilter] = useState("");
   const counterRef = useRef(0);
   const logViewportRef = useRef<HTMLDivElement | null>(null);
+  const entries =
+    entryState.templateSignature === templateSignature
+      ? entryState.entries
+      : seedEntries;
 
   useEffect(() => {
-    const seedEntries = templates.slice(0, Math.min(templates.length, 4)).map(
-      ([source, level, message], index) => ({
-        id: `seed-${index}`,
-        timestamp: new Date(Date.now() - (4 - index) * 15000).toLocaleTimeString(),
-        source,
-        level,
-        message,
-      }),
-    );
-    setEntries(seedEntries);
-    counterRef.current = seedEntries.length;
-  }, [templates]);
+    counterRef.current = entries.length;
+  }, [entries.length]);
 
   useEffect(() => {
     if (!streaming || templates.length === 0) {
@@ -126,9 +150,13 @@ export function ProjectLogsSection({
     }
 
     const timer = window.setInterval(() => {
-      counterRef.current += 1;
-      const template = templates[counterRef.current % templates.length];
-      setEntries((current) => {
+      setEntryState((currentState) => {
+        const currentEntries =
+          currentState.templateSignature === templateSignature
+            ? currentState.entries
+            : seedEntries;
+        counterRef.current += 1;
+        const template = templates[counterRef.current % templates.length];
         const nextEntry: LogEntry = {
           id: `live-${counterRef.current}`,
           timestamp: new Date().toLocaleTimeString(),
@@ -136,12 +164,15 @@ export function ProjectLogsSection({
           level: template[1],
           message: template[2],
         };
-        return [...current.slice(-29), nextEntry];
+        return {
+          templateSignature,
+          entries: [...currentEntries.slice(-29), nextEntry],
+        };
       });
     }, 1800);
 
     return () => window.clearInterval(timer);
-  }, [streaming, templates]);
+  }, [seedEntries, streaming, templateSignature, templates]);
 
   useEffect(() => {
     const element = logViewportRef.current;
@@ -203,7 +234,12 @@ export function ProjectLogsSection({
               </button>
               <button
                 type="button"
-                onClick={() => setEntries([])}
+                onClick={() =>
+                  setEntryState({
+                    templateSignature,
+                    entries: [],
+                  })
+                }
                 style={actionButtonStyle()}
               >
                 <RotateCcw size={14} />

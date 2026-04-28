@@ -74,6 +74,43 @@ function sanitizeJenkinsStreamError(detail: string | null | undefined) {
   return trimmed;
 }
 
+function normalizeJenkinsBuildResult(result: string | null | undefined) {
+  const normalized = result?.trim().toUpperCase() || "";
+  return normalized || "UNKNOWN";
+}
+
+function detectJenkinsBuildFailure(chunk: string | null | undefined) {
+  const content = chunk?.trim();
+  if (!content) {
+    return null;
+  }
+
+  const finishedMatch = content.match(
+    /Finished:\s*(FAILURE|ABORTED|UNSTABLE|NOT_BUILT)/i,
+  );
+  if (finishedMatch) {
+    return `Jenkins finished with ${finishedMatch[1].toUpperCase()}.`;
+  }
+
+  if (/NoSuchMethodError/i.test(content)) {
+    return "Jenkins pipeline failed with a NoSuchMethodError.";
+  }
+
+  if (/Pipeline error/i.test(content)) {
+    return "Jenkins reported a pipeline error.";
+  }
+
+  if (/script returned exit code\s+\d+/i.test(content)) {
+    return "Jenkins pipeline exited with a non-zero status.";
+  }
+
+  if (/BUILD FAILURE/i.test(content)) {
+    return "Jenkins reported a build failure.";
+  }
+
+  return null;
+}
+
 type DeploymentPhase = "queued" | "streaming" | "success" | "error";
 
 function getDeploymentCompletionStorageKey(
@@ -130,9 +167,9 @@ function renderLogLine(line: string, index: number) {
       : kind === "warn"
         ? "#fcd34d"
         : kind === "success"
-          ? "#86efac"
+          ? "#16fa69"
           : kind === "stage"
-            ? "#93c5fd"
+            ? "#4697f2"
             : "var(--dashboard-text)";
 
   return (
@@ -174,6 +211,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   const sseStreamRef = useRef<EventSource | null>(null);
   const streamLogContainerRef = useRef<HTMLDivElement | null>(null);
   const streamDoneRef = useRef(false);
+  const streamFailureHintRef = useRef<string | null>(null);
   const sseFallbackStartedRef = useRef(false);
   const startedRef = useRef(false);
   const redirectTimeoutRef = useRef<number | null>(null);
@@ -188,6 +226,10 @@ export function MicroserviceDeploymentLoadingPageContent({
   );
   const missingContextMessage =
     "Project id, project name, or deployment queue item is missing.";
+  const deploymentCompletionStorageKey = getDeploymentCompletionStorageKey(
+    projectId,
+    resolvedQueueItemId,
+  );
 
   const [phase, setPhase] = useState<DeploymentPhase>("queued");
   const [message, setMessage] = useState(
@@ -201,36 +243,22 @@ export function MicroserviceDeploymentLoadingPageContent({
   const [streamError, setStreamError] = useState<string | null>(null);
   const [streamOutput, setStreamOutput] = useState("");
   const [initialProjectCheckDone, setInitialProjectCheckDone] = useState(false);
-  const [deploymentCompletionChecked, setDeploymentCompletionChecked] =
-    useState(false);
-  const [buildCompletedForQueue, setBuildCompletedForQueue] = useState(false);
+  const [buildCompletedForQueue, setBuildCompletedForQueue] = useState(() => {
+    if (typeof window === "undefined" || !deploymentCompletionStorageKey) {
+      return false;
+    }
+
+    return (
+      window.sessionStorage.getItem(deploymentCompletionStorageKey) === "true"
+    );
+  });
   const [, setCurrentBuildNumber] = useState<number | null>(null);
   const [, setCurrentQueueItem] = useState<number | null>(resolvedQueueItemId);
   const [, setCurrentStreamJobName] = useState<string | null>(resolvedJobName);
 
   const initialProjectCheckSettled =
     !projectId || !projectName || initialProjectCheckDone;
-  const deploymentCompletionStorageKey = getDeploymentCompletionStorageKey(
-    projectId,
-    resolvedQueueItemId,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    if (!deploymentCompletionStorageKey) {
-      setBuildCompletedForQueue(false);
-      setDeploymentCompletionChecked(true);
-      return;
-    }
-
-    setBuildCompletedForQueue(
-      window.sessionStorage.getItem(deploymentCompletionStorageKey) === "true",
-    );
-    setDeploymentCompletionChecked(true);
-  }, [deploymentCompletionStorageKey]);
+  const deploymentCompletionChecked = typeof window !== "undefined";
 
   const markBuildCompletedForQueue = useCallback(() => {
     setBuildCompletedForQueue(true);
@@ -242,6 +270,54 @@ export function MicroserviceDeploymentLoadingPageContent({
       window.sessionStorage.setItem(deploymentCompletionStorageKey, "true");
     }
   }, [deploymentCompletionStorageKey]);
+
+  const notePotentialBuildFailure = useCallback(
+    (chunk: string | null | undefined) => {
+      const hint = detectJenkinsBuildFailure(chunk);
+      if (hint && !streamFailureHintRef.current) {
+        streamFailureHintRef.current = hint;
+      }
+    },
+    [],
+  );
+
+  const handleBuildStreamDone = useCallback(
+    (streamMessage: JenkinsStreamMessage | null) => {
+      if (typeof streamMessage?.build === "number") {
+        setCurrentBuildNumber(streamMessage.build);
+      }
+
+      streamDoneRef.current = true;
+      const buildResult = normalizeJenkinsBuildResult(streamMessage?.result);
+      const failureHint = streamFailureHintRef.current;
+      const buildFailed =
+        buildResult !== "SUCCESS" &&
+        (buildResult !== "UNKNOWN" || Boolean(failureHint));
+
+      if (buildFailed) {
+        setPhase("error");
+        setMessage(`Build failed for ${resolvedProjectName}.`);
+        setStreamError(
+          sanitizeJenkinsStreamError(
+            failureHint || `Jenkins finished with ${buildResult}.`,
+          ),
+        );
+        setStreamStatus("Build failed.");
+        return;
+      }
+
+      markBuildCompletedForQueue();
+      setPhase("success");
+      setMessage(
+        `Build finished for ${resolvedProjectName}. Waiting for services to become ready...`,
+      );
+      setStreamError(null);
+      setStreamStatus(
+        "Build finished. Waiting for deployed services to become ready.",
+      );
+    },
+    [markBuildCompletedForQueue, resolvedProjectName],
+  );
 
   const redirectToSuccessPage = useCallback((
     currentProjectId: string,
@@ -366,6 +442,7 @@ export function MicroserviceDeploymentLoadingPageContent({
           (event as MessageEvent<string>).data || "",
         );
         if (message?.chunk) {
+          notePotentialBuildFailure(message.chunk);
           setStreamOutput((current) => current + message.chunk);
         }
       });
@@ -386,19 +463,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
-        if (typeof message?.build === "number") {
-          setCurrentBuildNumber(message.build);
-        }
-        markBuildCompletedForQueue();
-        streamDoneRef.current = true;
-        setPhase("success");
-        setMessage(
-          `Build finished for ${resolvedProjectName}. Waiting for services to become ready...`,
-        );
-        setStreamError(null);
-        setStreamStatus(
-          "Build finished. Waiting for deployed services to become ready.",
-        );
+        handleBuildStreamDone(message);
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
           sseStreamRef.current = null;
@@ -432,6 +497,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       setPhase("queued");
       setStreamError(null);
       setStreamOutput("");
+      streamFailureHintRef.current = null;
       setStreamStatus(
         `Deployment queued (#${queueId}). Waiting for the build to start...`,
       );
@@ -466,6 +532,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         ) as JenkinsStreamMessage | null;
 
         if (!message) {
+          notePotentialBuildFailure(event.data);
           setStreamOutput((current) => current + event.data);
           return;
         }
@@ -496,6 +563,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             return;
           case "log":
             if (message.chunk) {
+              notePotentialBuildFailure(message.chunk);
               setStreamOutput((current) => current + message.chunk);
             }
             return;
@@ -508,16 +576,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             );
             return;
           case "done":
-            markBuildCompletedForQueue();
-            streamDoneRef.current = true;
-            setPhase("success");
-            setMessage(
-              `Build finished for ${resolvedProjectName}. Waiting for services to become ready...`,
-            );
-            setStreamError(null);
-            setStreamStatus(
-              "Build finished. Waiting for deployed services to become ready.",
-            );
+            handleBuildStreamDone(message);
             if (wsStreamRef.current === socket) {
               wsStreamRef.current = null;
             }
@@ -586,9 +645,11 @@ export function MicroserviceDeploymentLoadingPageContent({
     void startQueueLogStreaming(currentJobName, currentQueueItemId);
   }, [
     deploymentCompletionChecked,
+    handleBuildStreamDone,
     initialProjectCheckSettled,
     hasRequiredDeploymentContext,
     markBuildCompletedForQueue,
+    notePotentialBuildFailure,
     resolvedJobName,
     resolvedProjectName,
     resolvedQueueItemId,
