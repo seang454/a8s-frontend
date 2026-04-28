@@ -39,6 +39,7 @@ import {
 } from "@/lib/database-deployment-ui";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
+  deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
   configureLiveMonolithWebhook,
   fetchLiveMonolithProjectDetail,
@@ -90,6 +91,12 @@ const monolithProjectIdPattern =
 type PendingProjectRemoval =
   | {
       kind: "database";
+      projectName: string;
+      description: string;
+    }
+  | {
+      kind: "monolith";
+      projectId: string;
       projectName: string;
       description: string;
     }
@@ -749,6 +756,17 @@ export function LiveProjectDetailPageContent({
         description:
           "This will hide the project from your workspace and stop showing it in the platform.",
       });
+      return;
+    }
+
+    if (monolithProject) {
+      setPendingProjectRemoval({
+        kind: "monolith",
+        projectId: monolithProject.id,
+        projectName: monolithProject.name,
+        description:
+          "This will remove the monolith project from your workspace and clear its live platform domain records.",
+      });
     }
   };
 
@@ -760,31 +778,17 @@ export function LiveProjectDetailPageContent({
     setDeletingProject(true);
     setActionError(null);
 
-    if (pendingProjectRemoval.kind === "microservices") {
+    if (
+      pendingProjectRemoval.kind === "microservices" ||
+      pendingProjectRemoval.kind === "monolith"
+    ) {
       try {
-        const response = await fetch(
-          `/api/projects/live/${encodeURIComponent(pendingProjectRemoval.projectId)}`,
-          {
-            method: "DELETE",
-          },
+        const deleteResult = await deleteLiveApplicationProject(
+          pendingProjectRemoval.projectId,
         );
 
-        if (!response.ok) {
-          const contentType = response.headers.get("content-type") || "";
-          const payload = contentType.includes("application/json")
-            ? await response.json().catch(() => null)
-            : await response.text().catch(() => null);
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string" &&
-            payload.message.trim().length > 0
-              ? payload.message.trim()
-              : typeof payload === "string" && payload.trim().length > 0
-                ? payload.trim()
-                : "Could not remove the project.";
-          setActionError(message);
+        if (!deleteResult.ok) {
+          setActionError(deleteResult.message || "Could not remove the project.");
           setDeletingProject(false);
           return;
         }
@@ -1080,6 +1084,13 @@ export function LiveProjectDetailPageContent({
           projectName={monolithProject.name}
           showActionButton={false}
           showBreadcrumbChevron={false}
+          actionContent={
+            <ProjectActionMenu
+              ariaLabel={`Project actions for ${monolithProject.name}`}
+              removing={deletingProject}
+              onRemove={handleDeleteProjectRequest}
+            />
+          }
         />
       ) : null}
 
