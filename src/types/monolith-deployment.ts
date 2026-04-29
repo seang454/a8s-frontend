@@ -25,6 +25,7 @@ type JenkinsStreamMessage = {
   message?: string;
   offset?: number;
   queueItemId?: number;
+  result?: string;
   timestamp?: string;
   type?: "open" | "queued" | "log" | "heartbeat" | "done" | "error";
 };

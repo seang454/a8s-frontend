@@ -83,36 +83,47 @@ function normalizeDeployPayload(
     userId: backendUserId,
     projectName: payload.projectName.trim(),
     branch: payload.branch.trim() || "main",
-    services: payload.services.map((service) => ({
-      name: service.name.trim(),
-      repoUrl: service.repoUrl.trim(),
-      repoFullName: service.repoFullName.trim(),
-      branch: service.branch.trim() || payload.branch.trim() || "main",
-      appPort: service.appPort,
-      serviceType: service.serviceType.trim() || "internal",
-      framework: service.framework.trim(),
-      exposePublic: Boolean(service.exposePublic),
-      primaryPublic: Boolean(service.exposePublic) && Boolean(service.primaryPublic),
-      repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
-      env: service.env
-        .filter((entry) => entry.name.trim().length > 0)
-        .map((entry) => ({
-          name: entry.name.trim(),
-          value: entry.value,
-        })),
-      relationships: service.relationships
-        .filter(
-          (entry) =>
-            entry.name.trim().length > 0 && entry.value.trim().length > 0,
-        )
-        .map((entry) => ({
-          name: entry.name.trim(),
-          value: entry.value.trim(),
-        })),
-      dependsOn: service.dependsOn
-        .map((entry) => entry.trim())
-        .filter((entry) => entry.length > 0),
-    })),
+    services: payload.services.map((service) => {
+      const serviceType = service.serviceType.trim() || "internal";
+      const normalizedServiceType = serviceType.toLowerCase();
+      const normalizedFramework = service.framework.trim().toLowerCase();
+      const defaultPublic =
+        normalizedServiceType === "gateway" ||
+        normalizedServiceType === "frontend" ||
+        normalizedFramework === "nextjs";
+      const exposePublic = defaultPublic || Boolean(service.exposePublic);
+
+      return {
+        name: service.name.trim(),
+        repoUrl: service.repoUrl.trim(),
+        repoFullName: service.repoFullName.trim(),
+        branch: service.branch.trim() || payload.branch.trim() || "main",
+        appPort: service.appPort,
+        serviceType,
+        framework: service.framework.trim(),
+        exposePublic,
+        primaryPublic: exposePublic && Boolean(service.primaryPublic),
+        repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
+        env: service.env
+          .filter((entry) => entry.name.trim().length > 0)
+          .map((entry) => ({
+            name: entry.name.trim(),
+            value: entry.value,
+          })),
+        relationships: service.relationships
+          .filter(
+            (entry) =>
+              entry.name.trim().length > 0 && entry.value.trim().length > 0,
+          )
+          .map((entry) => ({
+            name: entry.name.trim(),
+            value: entry.value.trim(),
+          })),
+        dependsOn: service.dependsOn
+          .map((entry) => entry.trim())
+          .filter((entry) => entry.length > 0),
+      };
+    }),
   };
 }
 

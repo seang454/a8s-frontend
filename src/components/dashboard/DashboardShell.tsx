@@ -87,6 +87,9 @@ type NavigationGroup = {
   items: NavigationItem[];
 };
 
+const applicationProjectIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function getDashboardNavigation(
   copy: SidebarCopy["navigation"],
 ): NavigationGroup[] {
@@ -186,47 +189,53 @@ function getProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
 ): NavigationGroup[] {
+  const isApplicationProject = applicationProjectIdPattern.test(projectId.trim());
+  const projectItems: NavigationItem[] = [
+    {
+      key: "overview",
+      label: copy.projectItems.overview,
+      icon: LayoutDashboard,
+      href: `/project/${projectId}`,
+      match: "exact",
+    },
+    {
+      key: "deployments",
+      label: copy.projectItems.deployments,
+      icon: FolderKanban,
+      href: `/project/${projectId}/deployments`,
+      match: "prefix",
+    },
+    {
+      key: "logs",
+      label: copy.projectItems.logs,
+      icon: FileText,
+      href: `/project/${projectId}/logs`,
+      match: "prefix",
+    },
+    {
+      key: "analytics",
+      label: copy.projectItems.analytics,
+      icon: BarChart3,
+      href: `/project/${projectId}/analytics`,
+      match: "prefix",
+    },
+  ];
+
+  if (!isApplicationProject) {
+    projectItems.splice(2, 0, {
+      key: "console",
+      label: copy.projectItems.console,
+      icon: Server,
+      href: `/project/${projectId}/console`,
+      match: "prefix",
+    });
+  }
+
   return [
     {
       key: "project",
       section: copy.sections.project,
-      items: [
-        {
-          key: "overview",
-          label: copy.projectItems.overview,
-          icon: LayoutDashboard,
-          href: `/project/${projectId}`,
-          match: "exact",
-        },
-        {
-          key: "deployments",
-          label: copy.projectItems.deployments,
-          icon: FolderKanban,
-          href: `/project/${projectId}/deployments`,
-          match: "prefix",
-        },
-        {
-          key: "console",
-          label: copy.projectItems.console,
-          icon: Server,
-          href: `/project/${projectId}/console`,
-          match: "prefix",
-        },
-        {
-          key: "logs",
-          label: copy.projectItems.logs,
-          icon: FileText,
-          href: `/project/${projectId}/logs`,
-          match: "prefix",
-        },
-        {
-          key: "analytics",
-          label: copy.projectItems.analytics,
-          icon: BarChart3,
-          href: `/project/${projectId}/analytics`,
-          match: "prefix",
-        },
-      ],
+      items: projectItems,
     },
     {
       key: "platform",
