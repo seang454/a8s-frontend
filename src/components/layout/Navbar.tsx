@@ -103,6 +103,7 @@ export function Navbar({
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const {
     cacheUserId: cachedProfileUserId,
+    avatarPreviewImage,
     hasLoadedProfile,
     image: savedProfileImage,
     loadedFromCache,
@@ -310,7 +311,7 @@ export function Navbar({
     ? savedProfilePersonal.email.trim() || session?.user.email || sidebarCopy.common.signedInUser
     : session?.user.email || sidebarCopy.common.signedInUser;
   const profileImage = canUseSavedProfile
-    ? savedProfileImage || session?.user.image || null
+    ? avatarPreviewImage || savedProfileImage || session?.user.image || null
     : session?.user.image || null;
   const profileInitials = getUserInitials(profileDisplayName) || "A8";
   const profileChipBackground = isLightTheme

@@ -407,6 +407,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const {
     cacheUserId: cachedProfileUserId,
     hasLoadedProfile,
+    avatarPreviewImage,
     image: profileImage,
     loadedFromCache,
     loadingProfile,
@@ -601,7 +602,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       user.email.trim() ||
       sidebarCopy.common.signedInUser
     : user.email || sidebarCopy.common.signedInUser;
-  const dashboardUserImage = hasLoadedProfile ? profileImage : user.image;
+  const dashboardUserImage = hasLoadedProfile
+    ? avatarPreviewImage || profileImage
+    : user.image;
   const workspaceName = dashboardUserName.trim()
     ? `${dashboardUserName.trim()} ${sidebarCopy.common.workspaceSuffix}`
     : `A8S ${sidebarCopy.common.workspaceSuffix}`;

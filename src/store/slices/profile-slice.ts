@@ -21,6 +21,7 @@ type ProfileState = {
   cacheUserId: string | null;
   userId: string;
   image: string | null;
+  avatarPreviewImage: string | null;
   avatarVersion: string | null;
   createdAt: string | null;
   requiresReauth: boolean;
@@ -104,6 +105,7 @@ function createInitialProfileState(): ProfileState {
     cacheUserId: null,
     userId: snapshot.userId,
     image: snapshot.image,
+    avatarPreviewImage: null,
     avatarVersion: snapshot.avatarVersion,
     createdAt: snapshot.createdAt,
     requiresReauth: snapshot.requiresReauth,
@@ -143,6 +145,7 @@ function applyProfileSnapshot(
   );
   state.userId = snapshot.userId;
   state.image = snapshot.image;
+  state.avatarPreviewImage = null;
   state.avatarVersion = snapshot.avatarVersion;
   state.createdAt = snapshot.createdAt;
   state.requiresReauth = snapshot.requiresReauth;
@@ -235,6 +238,9 @@ const profileSlice = createSlice({
       state.hasLoadedProfile = true;
       state.loadedFromCache = false;
     },
+    setProfileAvatarPreview(state, action: PayloadAction<string | null>) {
+      state.avatarPreviewImage = action.payload;
+    },
     setProfilePersonalField(
       state,
       action: PayloadAction<{
@@ -302,22 +308,26 @@ const profileSlice = createSlice({
       action: PayloadAction<ProfileAvatarResponse>,
     ) {
       state.uploadingAvatar = false;
+      state.avatarPreviewImage = null;
       state.image = action.payload.image;
       state.avatarVersion = action.payload.avatarVersion;
     },
     profileAvatarUploadFailed(state) {
       state.uploadingAvatar = false;
+      state.avatarPreviewImage = null;
     },
     profileAvatarDeleteStarted(state) {
       state.deletingAvatar = true;
     },
     profileAvatarDeleteSucceeded(state) {
       state.deletingAvatar = false;
+      state.avatarPreviewImage = null;
       state.image = null;
       state.avatarVersion = null;
     },
     profileAvatarDeleteFailed(state) {
       state.deletingAvatar = false;
+      state.avatarPreviewImage = null;
     },
     resetProfileState() {
       return createInitialProfileState();
@@ -342,6 +352,7 @@ export const {
   profileSaveSucceeded,
   hydrateProfileFromCache,
   resetProfileState,
+  setProfileAvatarPreview,
   setProfileLocaleField,
   setProfilePersonalField,
 } = profileSlice.actions;
