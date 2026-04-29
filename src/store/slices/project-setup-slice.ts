@@ -31,7 +31,6 @@ type ProjectSetupState = {
   deployTarget: string;
   entrypoint: string;
   draftState: ProjectSetupDraftState;
-  monolithAppPort: string;
   monolithBranch: string;
   monolithDeployment: MonolithDeploymentState;
 };
@@ -60,7 +59,6 @@ const initialState: ProjectSetupState = {
   deployTarget: "Web application",
   entrypoint: "",
   draftState: "idle",
-  monolithAppPort: "3000",
   monolithBranch: "",
   monolithDeployment: createInitialMonolithDeploymentState(),
 };
@@ -82,10 +80,6 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
-      state.monolithDeployment = createInitialMonolithDeploymentState();
-    },
-    setProjectSetupMonolithAppPort(state, action: PayloadAction<string>) {
-      state.monolithAppPort = action.payload;
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     resetProjectSetupMonolithDeployment(state) {
@@ -128,7 +122,6 @@ export const {
   setProjectSetupDeployTarget,
   setProjectSetupDraftState,
   setProjectSetupEntrypoint,
-  setProjectSetupMonolithAppPort,
   setProjectSetupMonolithBranch,
   setProjectSetupProjectName,
   setProjectSetupRepository,

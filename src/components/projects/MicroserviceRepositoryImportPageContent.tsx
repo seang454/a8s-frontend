@@ -191,11 +191,9 @@ function readinessTone(ready: boolean) {
 
 async function scanRepository({
   branch,
-  githubToken,
   repoUrl,
 }: {
   branch: string;
-  githubToken: string;
   repoUrl: string;
 }) {
   const response = await fetch("/api/project-canvas/import", {
@@ -205,7 +203,6 @@ async function scanRepository({
     },
     body: JSON.stringify({
       branch,
-      githubToken,
       repoUrl,
     }),
   });
@@ -246,7 +243,6 @@ export function MicroserviceRepositoryImportPageContent() {
     canvasState.projectName || setupProjectName || "",
   );
   const [monoBranch, setMonoBranch] = useState(canvasState.branch || "main");
-  const [githubToken, setGithubToken] = useState("");
   const [scanStatus, setScanStatus] = useState<
     "idle" | "loading" | "ready" | "error"
   >(canvasState.services.length > 0 ? "ready" : "idle");
@@ -437,7 +433,6 @@ export function MicroserviceRepositoryImportPageContent() {
 
         const payload = await scanRepository({
           branch,
-          githubToken,
           repoUrl: repository.htmlUrl,
         });
 
@@ -746,19 +741,6 @@ export function MicroserviceRepositoryImportPageContent() {
             // </div>
             <></>
           )}
-
-          <Field
-            label="GitHub Token"
-            helper="Optional. Add this when repos are private or GitHub rate limits anonymous scans."
-          >
-            <input
-              type="password"
-              value={githubToken}
-              onChange={(event) => setGithubToken(event.target.value)}
-              placeholder="ghp_..."
-              className={inputClassName}
-            />
-          </Field>
 
           <div className="flex flex-col gap-3">
             <button

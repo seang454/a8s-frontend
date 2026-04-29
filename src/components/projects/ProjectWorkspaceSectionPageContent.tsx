@@ -10,7 +10,6 @@ import {
   WorkspaceLoadingState,
   WorkspaceNotFoundState,
   WorkspacePageHeader,
-  WorkspaceQuickLinks,
   sectionLabels,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import {
@@ -111,7 +110,6 @@ export function ProjectWorkspaceSectionPageContent({
 
       {!loading && !error && !notFound ? (
         <>
-          <WorkspaceQuickLinks projectId={projectId} />
           {sectionContent}
         </>
       ) : null}

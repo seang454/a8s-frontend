@@ -9,13 +9,11 @@ import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
-  selectProjectSetupMonolithAppPort,
   selectProjectSetupMonolithBranch,
   selectProjectSetupProjectName,
 } from "@/store/selectors/project-setup-selectors";
 import {
   resetProjectSetupMonolithDeployment,
-  setProjectSetupMonolithAppPort,
   setProjectSetupMonolithBranch,
   setProjectSetupProjectName,
 } from "@/store/slices/project-setup-slice";
@@ -48,7 +46,6 @@ export function MonolithProjectConfigPageContent() {
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
-  const monolithAppPort = useAppSelector(selectProjectSetupMonolithAppPort);
 
   const repositoryLabel = selectedRepository?.fullName || selectedRepository?.name || null;
   const defaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
@@ -269,32 +266,6 @@ export function MonolithProjectConfigPageContent() {
               />
             </label>
 
-            <label className="grid gap-1.5">
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                }}
-              >
-                App port
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={65535}
-                value={monolithAppPort}
-                placeholder="3000"
-                onChange={(event) => {
-                  dispatch(setProjectSetupMonolithAppPort(event.target.value));
-                }}
-                style={{
-                  ...inputStyle,
-                  minHeight: 58,
-                }}
-              />
-            </label>
           </div>
 
           <div

@@ -1,20 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  Archive,
+  LoaderCircle,
+  MoreHorizontal,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+
+type ProjectActionMenuItem = {
+  key: string;
+  label: string;
+  icon?: LucideIcon;
+  onSelect: () => void | Promise<void>;
+  disabled?: boolean;
+  tone?: "default" | "danger";
+};
 
 export function ProjectActionMenu({
   onRemove,
   removing = false,
   ariaLabel = "Project actions",
   actionLabel = "Remove project",
+  items = [],
 }: {
   onRemove: () => void | Promise<void>;
   removing?: boolean;
   ariaLabel?: string;
   actionLabel?: string;
+  items?: ProjectActionMenuItem[];
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +112,40 @@ export function ProjectActionMenu({
             zIndex: 10,
           }}
         >
+          {items.map((item) => {
+            const Icon = item.icon ?? Archive;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  void item.onSelect();
+                }}
+                className="inline-flex items-center gap-2.5"
+                style={{
+                  minHeight: 38,
+                  padding: "0 12px",
+                  borderRadius: borderRadius.lg,
+                  border: "none",
+                  background: "transparent",
+                  color:
+                    item.tone === "danger"
+                      ? "#ff8e74"
+                      : "var(--dashboard-text)",
+                  cursor: item.disabled ? "not-allowed" : "pointer",
+                  whiteSpace: "nowrap",
+                  opacity: item.disabled ? 0.55 : 1,
+                  ...typography.bodySm,
+                }}
+                disabled={item.disabled}
+              >
+                <Icon size={15} />
+                {item.label}
+              </button>
+            );
+          })}
+
           <button
             type="button"
             onClick={() => {

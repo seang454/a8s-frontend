@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Search } from "lucide-react";
+import { FileText, Pause, Play, RotateCcw, Search } from "lucide-react";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
@@ -25,6 +25,53 @@ type LogEntry = {
   message: string;
 };
 
+type EntryState = {
+  templateSignature: string;
+  entries: LogEntry[];
+};
+
+type KubernetesPodRecord = {
+  name: string;
+  phase: string;
+  podIP: string | null;
+  nodeName: string | null;
+};
+
+type KubernetesPodSummaryRecord = {
+  namespace: string;
+  total: number;
+  pods: KubernetesPodRecord[];
+};
+
+type ProjectPodTarget = {
+  podName: string;
+  sourceLabel: string;
+};
+
+type PodDiscoveryState = {
+  key: string;
+  targets: ProjectPodTarget[];
+  error: string | null;
+};
+
+type KubernetesEntryState = {
+  key: string;
+  entries: LogEntry[];
+};
+
+function isKubernetesPodSummaryRecord(
+  value: KubernetesPodSummaryRecord | { message?: string } | null,
+): value is KubernetesPodSummaryRecord {
+  return Boolean(
+    value
+      && typeof value === "object"
+      && "namespace" in value
+      && "total" in value
+      && "pods" in value
+      && Array.isArray(value.pods),
+  );
+}
+
 function levelTone(level: LogEntry["level"]) {
   switch (level) {
     case "warn":
@@ -35,6 +82,183 @@ function levelTone(level: LogEntry["level"]) {
       return "#45d0bd";
     default:
       return "var(--dashboard-muted-strong)";
+  }
+}
+
+function levelLabel(level: LogEntry["level"]) {
+  switch (level) {
+    case "warn":
+      return "Warning";
+    case "error":
+      return "Error";
+    case "success":
+      return "Success";
+    default:
+      return "Info";
+  }
+}
+
+function levelSurface(level: LogEntry["level"]) {
+  switch (level) {
+    case "warn":
+      return "color-mix(in srgb, #f3b23c 10%, var(--dashboard-panel) 90%)";
+    case "error":
+      return "color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%)";
+    case "success":
+      return "color-mix(in srgb, #45d0bd 10%, var(--dashboard-panel) 90%)";
+    default:
+      return "var(--dashboard-panel)";
+  }
+}
+
+function slugifyLogToken(value: string | null | undefined) {
+  return (value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+/g, "")
+    .replace(/-+$/g, "")
+    .replace(/-{2,}/g, "-");
+}
+
+function truncateHostLabel(value: string, maxLength: number) {
+  if (value.length <= maxLength) {
+    return value;
+  }
+
+  return value.slice(0, maxLength).replace(/-+$/g, "");
+}
+
+function buildRuntimeServiceNameCandidates(projectName: string, serviceName: string) {
+  const serviceSlug = slugifyLogToken(serviceName);
+  const projectSlug = slugifyLogToken(projectName);
+  const candidates = new Set<string>();
+
+  if (projectSlug && serviceSlug) {
+    candidates.add(truncateHostLabel(`${projectSlug}-${serviceSlug}`, 63));
+  }
+  if (serviceSlug) {
+    candidates.add(truncateHostLabel(`workspace-stack-${serviceSlug}`, 63));
+    candidates.add(serviceSlug);
+  }
+
+  return Array.from(candidates).filter(Boolean);
+}
+
+function inferLogLevel(message: string): LogEntry["level"] {
+  const normalizedMessage = message.trim().toLowerCase();
+
+  if (
+    normalizedMessage.includes(" error")
+    || normalizedMessage.startsWith("error")
+    || normalizedMessage.includes(" exception")
+    || normalizedMessage.includes(" failed")
+    || normalizedMessage.includes(" failure")
+    || normalizedMessage.includes("refused")
+    || normalizedMessage.includes("unhealthy")
+  ) {
+    return "error";
+  }
+
+  if (
+    normalizedMessage.includes(" warn")
+    || normalizedMessage.startsWith("warn")
+    || normalizedMessage.includes(" waiting")
+    || normalizedMessage.includes("retry")
+  ) {
+    return "warn";
+  }
+
+  if (
+    normalizedMessage.includes(" started")
+    || normalizedMessage.includes(" ready")
+    || normalizedMessage.includes("registered")
+    || normalizedMessage.includes("success")
+    || normalizedMessage.includes(" 200 ")
+    || normalizedMessage.includes(" up")
+  ) {
+    return "success";
+  }
+
+  return "info";
+}
+
+function matchProjectPods(
+  microserviceProject: LiveMicroserviceProjectRecord,
+  pods: KubernetesPodRecord[],
+) {
+  const matches: ProjectPodTarget[] = [];
+  const seenPodNames = new Set<string>();
+
+  for (const service of microserviceProject.services) {
+    const candidates = buildRuntimeServiceNameCandidates(
+      microserviceProject.name,
+      service.name,
+    );
+
+    const matchingPods = pods
+      .filter((pod) =>
+        candidates.some(
+          (candidate) =>
+            pod.name === candidate || pod.name.startsWith(`${candidate}-`),
+        ),
+      )
+      .sort((left, right) => left.name.localeCompare(right.name));
+
+    for (const pod of matchingPods) {
+      if (seenPodNames.has(pod.name)) {
+        continue;
+      }
+
+      seenPodNames.add(pod.name);
+      matches.push({
+        podName: pod.name,
+        sourceLabel: service.name,
+      });
+    }
+  }
+
+  return matches;
+}
+
+async function fetchNamespacePods(
+  namespace: string,
+): Promise<
+  | { ok: true; data: KubernetesPodSummaryRecord }
+  | { ok: false; message: string }
+> {
+  try {
+    const response = await fetch(
+      `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods`,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+    );
+    const payload = (await response.json().catch(() => null)) as
+      | KubernetesPodSummaryRecord
+      | { message?: string }
+      | null;
+
+    if (!response.ok || !isKubernetesPodSummaryRecord(payload)) {
+      return {
+        ok: false as const,
+        message:
+          (payload && "message" in payload && typeof payload.message === "string"
+            ? payload.message
+            : null) || "Could not load Kubernetes pods for this project.",
+      };
+    }
+
+    return {
+      ok: true as const,
+      data: payload,
+    };
+  } catch {
+    return {
+      ok: false as const,
+      message: "Could not reach the Kubernetes pod list route.",
+    };
   }
 }
 
@@ -82,6 +306,20 @@ function buildLogTemplates({
   return [] as const;
 }
 
+function buildSeedEntries(
+  templates: ReadonlyArray<readonly [string, LogEntry["level"], string]>,
+) {
+  return templates.slice(0, Math.min(templates.length, 4)).map(
+    ([source, level, message], index) => ({
+      id: `seed-${index}`,
+      timestamp: new Date(Date.now() - (4 - index) * 15000).toLocaleTimeString(),
+      source,
+      level,
+      message,
+    }),
+  );
+}
+
 export function ProjectLogsSection({
   databaseDeployments,
   monolithDetail,
@@ -100,35 +338,97 @@ export function ProjectLogsSection({
       }),
     [databaseDeployments, monolithDetail, microserviceProject],
   );
-  const [entries, setEntries] = useState<LogEntry[]>([]);
+  const templateSignature = useMemo(
+    () =>
+      templates
+        .map(([source, level, message]) => `${source}\u001f${level}\u001f${message}`)
+        .join("\u001e"),
+    [templates],
+  );
+  const seedEntries = useMemo(() => buildSeedEntries(templates), [templates]);
+  const [entryState, setEntryState] = useState<EntryState>(() => ({
+    templateSignature,
+    entries: seedEntries,
+  }));
   const [streaming, setStreaming] = useState(true);
   const [filter, setFilter] = useState("");
+  const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
   const counterRef = useRef(0);
   const logViewportRef = useRef<HTMLDivElement | null>(null);
+  const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
+  const logSequenceRef = useRef(0);
+  const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>({
+    key: "",
+    targets: [],
+    error: null,
+  });
+  const [kubernetesEntryState, setKubernetesEntryState] =
+    useState<KubernetesEntryState>({
+      key: "",
+      entries: [],
+    });
+  const entries =
+    entryState.templateSignature === templateSignature
+      ? entryState.entries
+      : seedEntries;
+  const microserviceLogKey = useMemo(() => {
+    if (!microserviceProject?.id || !microserviceProject.workspaceNamespace) {
+      return "";
+    }
+
+    return [
+      microserviceProject.id,
+      microserviceProject.workspaceNamespace,
+      microserviceProject.updatedAt,
+      microserviceProject.services.map((service) => service.name).join(","),
+    ].join("|");
+  }, [microserviceProject]);
+  const shouldUseKubernetesLogs = Boolean(
+    microserviceProject?.workspaceNamespace && microserviceProject.services.length > 0,
+  );
+  const podTargets =
+    podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.targets : [];
+  const kubernetesError =
+    podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.error : null;
+  const kubernetesLoading =
+    shouldUseKubernetesLogs && podDiscoveryState.key !== microserviceLogKey;
+  const kubernetesEntries =
+    kubernetesEntryState.key === microserviceLogKey
+      ? kubernetesEntryState.entries
+      : [];
+  const activeEntries = shouldUseKubernetesLogs ? kubernetesEntries : entries;
+  const streamSummaryLabel = shouldUseKubernetesLogs
+    ? streaming
+      ? podTargets.length > 0
+        ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
+        : "Watching for pods"
+      : "Pod stream paused"
+    : streaming
+      ? "Preview stream live"
+      : "Preview stream paused";
+  const sourceSummaryLabel = shouldUseKubernetesLogs
+    ? podTargets.length > 0
+      ? `${podTargets.length} active source${podTargets.length === 1 ? "" : "s"}`
+      : "No runtime sources yet"
+    : `${templates.length} preview template${templates.length === 1 ? "" : "s"}`;
 
   useEffect(() => {
-    const seedEntries = templates.slice(0, Math.min(templates.length, 4)).map(
-      ([source, level, message], index) => ({
-        id: `seed-${index}`,
-        timestamp: new Date(Date.now() - (4 - index) * 15000).toLocaleTimeString(),
-        source,
-        level,
-        message,
-      }),
-    );
-    setEntries(seedEntries);
-    counterRef.current = seedEntries.length;
-  }, [templates]);
+    counterRef.current = entries.length;
+  }, [entries.length]);
 
   useEffect(() => {
-    if (!streaming || templates.length === 0) {
+    if (shouldUseKubernetesLogs || !streaming || templates.length === 0) {
       return;
     }
 
     const timer = window.setInterval(() => {
-      counterRef.current += 1;
-      const template = templates[counterRef.current % templates.length];
-      setEntries((current) => {
+      setEntryState((currentState) => {
+        const currentEntries =
+          currentState.templateSignature === templateSignature
+            ? currentState.entries
+            : seedEntries;
+        counterRef.current += 1;
+        const template = templates[counterRef.current % templates.length];
         const nextEntry: LogEntry = {
           id: `live-${counterRef.current}`,
           timestamp: new Date().toLocaleTimeString(),
@@ -136,12 +436,124 @@ export function ProjectLogsSection({
           level: template[1],
           message: template[2],
         };
-        return [...current.slice(-29), nextEntry];
+        return {
+          templateSignature,
+          entries: [...currentEntries.slice(-29), nextEntry],
+        };
       });
     }, 1800);
 
     return () => window.clearInterval(timer);
-  }, [streaming, templates]);
+  }, [seedEntries, shouldUseKubernetesLogs, streaming, templateSignature, templates]);
+
+  useEffect(() => {
+    const activeProject = microserviceProject;
+    const namespace = activeProject?.workspaceNamespace?.trim() || "";
+
+    if (!shouldUseKubernetesLogs || !activeProject || !namespace) {
+      return;
+    }
+
+    const resolvedProject: LiveMicroserviceProjectRecord = activeProject;
+    const resolvedNamespace = namespace;
+
+    let cancelled = false;
+
+    async function loadPods() {
+      const result = await fetchNamespacePods(resolvedNamespace);
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok) {
+        setPodDiscoveryState({
+          key: microserviceLogKey,
+          targets: [],
+          error: result.message,
+        });
+        return;
+      }
+
+      setPodDiscoveryState({
+        key: microserviceLogKey,
+        targets: matchProjectPods(resolvedProject, result.data.pods),
+        error: null,
+      });
+    }
+
+    void loadPods();
+    const timer = window.setInterval(loadPods, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [microserviceLogKey, microserviceProject, shouldUseKubernetesLogs]);
+
+  useEffect(() => {
+    kubernetesEventSourcesRef.current.forEach((eventSource) => eventSource.close());
+    kubernetesEventSourcesRef.current = [];
+
+    if (
+      !shouldUseKubernetesLogs
+      || !streaming
+      || !microserviceProject?.workspaceNamespace
+      || podTargets.length === 0
+    ) {
+      return;
+    }
+
+    const nextSources = podTargets.map((target) => {
+      const streamUrl = new URL(
+        `/api/kubernetes/namespaces/${encodeURIComponent(
+          microserviceProject.workspaceNamespace!,
+        )}/pods/${encodeURIComponent(target.podName)}/logs`,
+        window.location.origin,
+      );
+      streamUrl.searchParams.set("tailLines", "40");
+
+      const eventSource = new EventSource(streamUrl.toString());
+      eventSource.addEventListener("log", (event) => {
+        const message =
+          typeof event.data === "string" ? event.data.trimEnd() : "";
+        if (!message) {
+          return;
+        }
+
+        setKubernetesEntryState((currentState) => {
+          const currentEntries =
+            currentState.key === microserviceLogKey ? currentState.entries : [];
+          logSequenceRef.current += 1;
+          const nextEntry: LogEntry = {
+            id: `pod-${logSequenceRef.current}`,
+            timestamp: new Date().toLocaleTimeString(),
+            source: target.sourceLabel,
+            level: inferLogLevel(message),
+            message,
+          };
+          return {
+            key: microserviceLogKey,
+            entries: [...currentEntries.slice(-199), nextEntry],
+          };
+        });
+      });
+      return eventSource;
+    });
+
+    kubernetesEventSourcesRef.current = nextSources;
+
+    return () => {
+      nextSources.forEach((eventSource) => eventSource.close());
+      kubernetesEventSourcesRef.current = [];
+    };
+  }, [
+    kubernetesStreamResetKey,
+    microserviceLogKey,
+    microserviceProject?.workspaceNamespace,
+    podTargets,
+    shouldUseKubernetesLogs,
+    streaming,
+  ]);
 
   useEffect(() => {
     const element = logViewportRef.current;
@@ -150,22 +562,37 @@ export function ProjectLogsSection({
     }
 
     element.scrollTop = element.scrollHeight;
-  }, [entries]);
+  }, [activeEntries]);
 
   const filteredEntries = useMemo(() => {
     const normalizedFilter = filter.trim().toLowerCase();
     if (!normalizedFilter) {
-      return entries;
+      return activeEntries;
     }
 
-    return entries.filter((entry) =>
+    return activeEntries.filter((entry) =>
       `${entry.source} ${entry.message} ${entry.level}`
         .toLowerCase()
         .includes(normalizedFilter),
     );
-  }, [entries, filter]);
+  }, [activeEntries, filter]);
+  const hasFilter = filter.trim().length > 0;
+  const showEmptyBufferedState =
+    !kubernetesLoading
+    && !kubernetesError
+    && (!shouldUseKubernetesLogs || podTargets.length > 0)
+    && activeEntries.length === 0;
+  const showEmptyFilteredState =
+    !kubernetesLoading
+    && !kubernetesError
+    && (!shouldUseKubernetesLogs || podTargets.length > 0)
+    && activeEntries.length > 0
+    && filteredEntries.length === 0;
+  const showRuntimePlaceholder =
+    shouldUseKubernetesLogs
+    && (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
 
-  if (templates.length === 0) {
+  if (!shouldUseKubernetesLogs && templates.length === 0) {
     return (
       <EmptySection
         title="No live logs available"
@@ -182,15 +609,35 @@ export function ProjectLogsSection({
           gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
         }}
       >
-        <WorkspaceStat label="Entries" value={entries.length} description="Lines currently buffered" />
-        <WorkspaceStat label="Stream" value={streaming ? "Live" : "Paused"} description="Mock realtime feed status" />
-        <WorkspaceStat label="Filter" value={filter.trim() ? filteredEntries.length : "All"} description="Visible matching records" />
+        <WorkspaceStat
+          label="Entries"
+          value={activeEntries.length}
+          description="Lines currently buffered"
+        />
+        <WorkspaceStat
+          label="Stream"
+          value={streaming ? "Live" : "Paused"}
+          description={
+            shouldUseKubernetesLogs
+              ? "Realtime Kubernetes pod stream status"
+              : "Preview feed status"
+          }
+        />
+        <WorkspaceStat
+          label="Filter"
+          value={filter.trim() ? filteredEntries.length : "All"}
+          description="Visible matching records"
+        />
       </div>
 
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
           title="Live request and platform log stream"
-          description="Realtime request, deployment, and health events for this project. Backend streaming is mocked until the log API is wired."
+          description={
+            shouldUseKubernetesLogs
+              ? "Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase."
+              : "Realtime request, deployment, and health events for this project. Backend streaming is still using preview log templates for this project type."
+          }
           actions={
             <div className="flex items-center gap-2 flex-wrap">
               <button
@@ -203,7 +650,20 @@ export function ProjectLogsSection({
               </button>
               <button
                 type="button"
-                onClick={() => setEntries([])}
+                onClick={() =>
+                  shouldUseKubernetesLogs
+                    ? (() => {
+                        setKubernetesEntryState({
+                          key: microserviceLogKey,
+                          entries: [],
+                        });
+                        setKubernetesStreamResetKey((current) => current + 1);
+                      })()
+                    : setEntryState({
+                        templateSignature,
+                        entries: [],
+                      })
+                }
                 style={actionButtonStyle()}
               >
                 <RotateCcw size={14} />
@@ -220,33 +680,102 @@ export function ProjectLogsSection({
             gridTemplateRows: "auto minmax(0, 1fr)",
           }}
         >
-          <div className="relative">
-            <Search
-              size={16}
-              style={{
-                position: "absolute",
-                left: 12,
-                top: "50%",
-                transform: "translateY(-50%)",
-                color: "var(--dashboard-muted)",
-              }}
-            />
-            <input
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter request, query, and platform logs..."
-              style={{
-                width: "100%",
-                minHeight: 40,
-                padding: "0 14px 0 38px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                outline: "none",
-                fontSize: 14,
-              }}
-            />
+          <div
+            className="grid gap-3"
+            style={{
+              padding: "14px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className="inline-flex items-center gap-2"
+                  style={{
+                    minHeight: 30,
+                    padding: "0 11px",
+                    borderRadius: borderRadius.pill,
+                    border: "1px solid var(--dashboard-border)",
+                    background: streaming
+                      ? "color-mix(in srgb, #45d0bd 10%, transparent)"
+                      : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                    color: streaming ? "#45d0bd" : "var(--dashboard-muted)",
+                    ...typography.caption,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "999px",
+                      background: streaming ? "#45d0bd" : "var(--dashboard-muted)",
+                      boxShadow: streaming
+                        ? "0 0 0 4px color-mix(in srgb, #45d0bd 16%, transparent)"
+                        : "none",
+                      flexShrink: 0,
+                    }}
+                  />
+                  {streamSummaryLabel}
+                </span>
+                <span
+                  className="inline-flex items-center"
+                  style={{
+                    minHeight: 30,
+                    padding: "0 11px",
+                    borderRadius: borderRadius.pill,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel)",
+                    color: "var(--dashboard-muted-strong)",
+                    ...typography.caption,
+                  }}
+                >
+                  {sourceSummaryLabel}
+                </span>
+              </div>
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {filter.trim()
+                  ? `${filteredEntries.length} matching lines`
+                  : `${activeEntries.length} buffered lines`}
+              </span>
+            </div>
+
+            <div className="relative">
+              <Search
+                size={16}
+                style={{
+                  position: "absolute",
+                  left: 12,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  color: "var(--dashboard-muted)",
+                }}
+              />
+              <input
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="Filter by service, level, or message..."
+                style={{
+                  width: "100%",
+                  minHeight: 42,
+                  padding: "0 14px 0 38px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-text)",
+                  outline: "none",
+                  fontSize: 14,
+                  boxShadow: "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
+                }}
+              />
+            </div>
           </div>
 
           <div
@@ -257,26 +786,144 @@ export function ProjectLogsSection({
               overflowY: "scroll",
               overscrollBehavior: "contain",
               scrollbarGutter: "stable",
-              padding: "8px",
+              padding: "10px",
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
-              alignContent: "start",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 0%, color-mix(in srgb, #120d09 10%, var(--dashboard-panel-soft) 90%) 100%)",
+              alignContent:
+                showRuntimePlaceholder
+                || showEmptyBufferedState
+                || showEmptyFilteredState
+                  ? "stretch"
+                  : "start",
+              boxShadow:
+                "inset 0 1px 0 color-mix(in srgb, #ffffff 16%, transparent)",
             }}
           >
+            {shouldUseKubernetesLogs && kubernetesLoading ? (
+              <div
+                className="grid gap-2 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px dashed var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                <strong style={{ color: "var(--dashboard-text)" }}>
+                  Resolving runtime pods
+                </strong>
+                <span>Looking for live Kubernetes workloads for this project.</span>
+              </div>
+            ) : null}
+            {shouldUseKubernetesLogs && !kubernetesLoading && kubernetesError ? (
+              <div
+                className="grid gap-2 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                <strong style={{ color: "var(--dashboard-text)" }}>
+                  Could not start runtime logs
+                </strong>
+                <span>{kubernetesError}</span>
+              </div>
+            ) : null}
+            {shouldUseKubernetesLogs
+            && !kubernetesLoading
+            && !kubernetesError
+            && podTargets.length === 0 ? (
+              <div
+                className="grid gap-2 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px dashed var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                <strong style={{ color: "var(--dashboard-text)" }}>
+                  Waiting for matching pods
+                </strong>
+                <span>
+                  The deployment exists, but this view has not found the service pods yet.
+                </span>
+              </div>
+            ) : null}
             {filteredEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="grid gap-1"
+                className="grid gap-2"
                 style={{
-                  minHeight: 58,
-                  padding: "10px 12px",
-                  borderRadius: borderRadius.md,
+                  minHeight: 120,
+                  padding: "12px 14px",
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
+                  background: levelSurface(entry.level),
+                  boxShadow:
+                    "0 1px 0 color-mix(in srgb, #ffffff 10%, transparent)",
+                  position: "relative",
+                  overflow: "hidden",
                 }}
               >
-                <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    insetBlock: 0,
+                    insetInlineStart: 0,
+                    width: 3,
+                    background: levelTone(entry.level),
+                  }}
+                />
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="inline-flex items-center"
+                      style={{
+                        minHeight: 24,
+                        padding: "0 8px",
+                        borderRadius: borderRadius.pill,
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-muted-strong)",
+                        ...typography.caption,
+                      }}
+                    >
+                      {entry.source}
+                    </span>
+                    <span
+                      className="inline-flex items-center"
+                      style={{
+                        minHeight: 24,
+                        padding: "0 8px",
+                        borderRadius: borderRadius.pill,
+                        border: `1px solid color-mix(in srgb, ${levelTone(entry.level)} 28%, var(--dashboard-border) 72%)`,
+                        color: levelTone(entry.level),
+                        ...typography.caption,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      {levelLabel(entry.level)}
+                    </span>
+                  </div>
                   <span
                     style={{
                       ...typography.caption,
@@ -286,19 +933,6 @@ export function ProjectLogsSection({
                   >
                     {entry.timestamp}
                   </span>
-                  <span
-                    style={{
-                      ...typography.caption,
-                      color: levelTone(entry.level),
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    {entry.level}
-                  </span>
-                  <span style={{ ...typography.caption, color: "var(--dashboard-muted-strong)" }}>
-                    {entry.source}
-                  </span>
                 </div>
                 <span
                   style={{
@@ -306,18 +940,82 @@ export function ProjectLogsSection({
                     color: "var(--dashboard-text)",
                     fontFamily:
                       'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                    whiteSpace: "pre-wrap",
+                    lineHeight: 1.6,
+                    paddingInlineStart: 2,
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                    minWidth: 0,
                   }}
                 >
                   {entry.message}
                 </span>
               </div>
             ))}
-            {filteredEntries.length === 0 ? (
+            {showEmptyBufferedState || showEmptyFilteredState ? (
               <div
-                className="grid place-items-center"
-                style={{ minHeight: 160, color: "var(--dashboard-muted)" }}
+                className="grid gap-3 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "24px 18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px dashed var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
+                  color: "var(--dashboard-muted)",
+                }}
               >
-                No logs match the current filter.
+                <div
+                  className="grid place-items-center"
+                  style={{
+                    width: 54,
+                    height: 54,
+                    borderRadius: "999px",
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel)",
+                    color: "var(--dashboard-muted-strong)",
+                    boxShadow:
+                      "inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent)",
+                  }}
+                >
+                  <FileText size={20} />
+                </div>
+                <div className="grid gap-1.5">
+                  <strong style={{ color: "var(--dashboard-text)" }}>
+                    {showEmptyBufferedState
+                      ? hasFilter
+                        ? "No matching log lines"
+                        : "No log lines yet"
+                      : "No matching log lines"}
+                  </strong>
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-muted)",
+                      maxWidth: 420,
+                    }}
+                  >
+                    {showEmptyBufferedState
+                      ? hasFilter
+                        ? "The current filter hides every buffered line. Clear the search or try a broader term."
+                        : shouldUseKubernetesLogs
+                          ? "The pod stream is connected, but no runtime lines have been buffered yet. New log output will appear here automatically."
+                          : "This stream has not buffered any preview lines yet. Resume the stream or wait for new activity."
+                      : "The current filter hides every buffered line. Clear the search or try a broader term."}
+                  </span>
+                </div>
+                {hasFilter ? (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("")}
+                    style={actionButtonStyle()}
+                  >
+                    <RotateCcw size={14} />
+                    Clear search
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>

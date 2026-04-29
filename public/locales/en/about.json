@@ -100,10 +100,10 @@
   ],
   "mentorMembers": [
     {
-      "name": "Srorng Sokcheat",
+      "name": "Kay Keo",
       "role": "Mentor",
-      "lane": "Frontend",
-      "summary": "Helps the team shape stronger decisions, clearer structure, and more confident product direction across A8S.",
+      "lane": "DevOps",
+      "summary": "Brings practical technical support that sharpens execution, delivery discipline, and platform thinking for the team.",
       "socials": [
         {
           "label": "Facebook"
@@ -117,10 +117,10 @@
       ]
     },
     {
-      "name": "Kay Keo",
+      "name": "Srorng Sokcheat",
       "role": "Mentor",
-      "lane": "DevOps",
-      "summary": "Brings practical technical support that sharpens execution, delivery discipline, and platform thinking for the team.",
+      "lane": "Frontend",
+      "summary": "Helps the team shape stronger decisions, clearer structure, and more confident product direction across A8S.",
       "socials": [
         {
           "label": "Facebook"

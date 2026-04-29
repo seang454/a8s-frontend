@@ -5,18 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   Check,
   Database,
   Boxes,
-  Eye,
-  EyeOff,
   FolderGit2,
   FolderKanban,
   GitBranch,
   Globe,
   HardDrive,
   LoaderCircle,
-  RotateCcw,
   Rocket,
   Save,
   Server,
@@ -24,7 +22,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
+import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
+import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
+import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
+import { ReleaseRow } from "@/components/projects/LiveProjectDetail/ReleaseRow";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -38,6 +42,7 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
+import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import {
   deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
@@ -137,137 +142,6 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   return release.appName;
 }
 
-function DetailMetric({
-  label,
-  value,
-  icon,
-  fullWidth = false,
-  monospace = false,
-}: {
-  label: string;
-  value: string;
-  icon?: ReactNode;
-  fullWidth?: boolean;
-  monospace?: boolean;
-}) {
-  return (
-    <div
-      className="grid gap-1.5 rounded-4"
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <span
-        className="inline-flex items-center gap-2"
-        style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-      >
-        {icon}
-        {label}
-      </span>
-      <span
-        style={{
-          ...typography.bodySm,
-          color: "var(--dashboard-text)",
-          overflowWrap: "anywhere",
-          fontFamily: monospace
-            ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
-            : undefined,
-          fontSize: monospace ? 13 : undefined,
-          lineHeight: monospace ? 1.6 : undefined,
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function ConnectionMetric({
-  label,
-  value,
-  icon,
-  secret = false,
-  revealSecret = false,
-  fullWidth = false,
-  monospace = false,
-  onToggleSecret,
-}: {
-  label: string;
-  value: string;
-  icon?: ReactNode;
-  secret?: boolean;
-  revealSecret?: boolean;
-  fullWidth?: boolean;
-  monospace?: boolean;
-  onToggleSecret?: () => void;
-}) {
-  const displayedValue =
-    secret && !revealSecret
-      ? "•".repeat(Math.max(12, value.length || 12))
-      : value;
-
-  return (
-    <div
-      className="grid gap-1.5 rounded-4"
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <span
-        className="inline-flex items-center gap-2"
-        style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-      >
-        {icon}
-        {label}
-      </span>
-      <div className="flex items-center justify-between gap-2">
-        <span
-          style={{
-            ...typography.bodySm,
-            color: "var(--dashboard-text)",
-            overflowWrap: "anywhere",
-            fontFamily:
-              !secret && monospace
-                ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
-                : undefined,
-            fontSize: !secret && monospace ? 13 : undefined,
-            lineHeight: !secret && monospace ? 1.6 : undefined,
-          }}
-        >
-          {displayedValue}
-        </span>
-        {secret && onToggleSecret ? (
-          <button
-            type="button"
-            onClick={onToggleSecret}
-            className="inline-flex h-8 w-8 items-center justify-center border-0"
-            style={{
-              borderRadius: borderRadius.lg,
-              background: "transparent",
-              color: "var(--dashboard-muted)",
-              cursor: "pointer",
-              flexShrink: 0,
-            }}
-            aria-label={revealSecret ? "Hide password" : "Show password"}
-          >
-            {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 function resolveConnectionMetricIcon(
   tone: "database" | "security" | "connection" | undefined,
 ) {
@@ -280,130 +154,6 @@ function resolveConnectionMetricIcon(
     default:
       return <Database size={14} />;
   }
-}
-
-function ReleaseRow({
-  release,
-  currentReleaseId,
-  rollbackReleaseId,
-  onRollback,
-}: {
-  release: LiveMonolithProjectReleaseRecord;
-  currentReleaseId: string | null | undefined;
-  rollbackReleaseId: string | null;
-  onRollback: (release: LiveMonolithProjectReleaseRecord) => void;
-}) {
-  const status = getLiveMonolithProjectStatusPalette(release.status);
-  const isCurrentRelease = currentReleaseId === release.id;
-  const canRollback =
-    !isCurrentRelease &&
-    Boolean(release.versionTag) &&
-    Boolean(release.framework) &&
-    release.status.toUpperCase() === "DEPLOYED";
-  const rollbackBusy = rollbackReleaseId === release.id;
-  const secondaryLine = [
-    release.branch ? `Branch ${release.branch}` : null,
-    release.framework || null,
-    release.triggerType || null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <div
-      className="grid gap-2 rounded-4"
-      style={{
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="grid gap-1">
-          <strong
-            style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}
-          >
-            {resolveReleaseLabel(release)}
-          </strong>
-          {secondaryLine ? (
-            <span
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-            >
-              {secondaryLine}
-            </span>
-          ) : null}
-        </div>
-
-        <span
-          className="inline-flex items-center justify-center"
-          style={{
-            minHeight: 28,
-            padding: "0 10px",
-            borderRadius: borderRadius.pill,
-            border: `1px solid ${status.border}`,
-            background: status.background,
-            color: status.text,
-            ...typography.caption,
-            flexShrink: 0,
-          }}
-        >
-          {status.label}
-        </span>
-      </div>
-
-      <div
-        className="flex items-center justify-between gap-3 flex-wrap"
-        style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-      >
-        <span>
-          {release.appPort ? `Port ${release.appPort}` : "Port pending"}
-          {release.buildNumber ? ` · Build #${release.buildNumber}` : ""}
-        </span>
-        <span className="inline-flex items-center gap-2 flex-wrap">
-          <span>
-            {formatDeploymentTimestamp(release.deployedAt || release.createdAt)}{" "}
-            · {formatDeploymentAge(release.deployedAt || release.createdAt)}
-          </span>
-          <button
-            type="button"
-            onClick={() => onRollback(release)}
-            disabled={!canRollback || rollbackBusy}
-            className="inline-flex min-h-8 items-center justify-center gap-2 border-0"
-            style={{
-              padding: "0 10px",
-              borderRadius: borderRadius.lg,
-              background: canRollback
-                ? "var(--dashboard-accent-soft)"
-                : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-              color: canRollback
-                ? "var(--dashboard-accent)"
-                : "var(--dashboard-muted)",
-              cursor: canRollback && !rollbackBusy ? "pointer" : "not-allowed",
-              opacity: rollbackBusy ? 0.72 : 1,
-              ...typography.caption,
-            }}
-            aria-label={`Rollback to ${resolveReleaseLabel(release)}`}
-            title={
-              isCurrentRelease
-                ? "Current release"
-                : canRollback
-                  ? "Rollback"
-                  : "Rollback unavailable"
-            }
-          >
-            {rollbackBusy ? (
-              <LoaderCircle size={14} className="animate-spin" />
-            ) : (
-              <RotateCcw size={14} />
-            )}
-            Rollback
-          </button>
-        </span>
-      </div>
-    </div>
-  );
 }
 
 function MicroserviceStatusChip({
@@ -483,13 +233,16 @@ export function LiveProjectDetailPageContent({
   // ── shared state ───────────────────────────────────────────────────────────
   const [revealedPasswordDeploymentId, setRevealedPasswordDeploymentId] =
     useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
+  const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
+    void dispatch(loadDatabaseDeployments(true));
   }, [dispatch]);
 
   const databaseProject = useMemo(
@@ -503,6 +256,22 @@ export function LiveProjectDetailPageContent({
   const isLikelyApplicationProjectId =
     applicationProjectIdPattern.test(projectId);
   const isLikelyMonolithProjectId = monolithProjectIdPattern.test(projectId);
+
+  async function handleCopy(value: string, field: string) {
+    if (!value.trim()) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => {
+        setCopiedField((current) => (current === field ? null : current));
+      }, 1800);
+    } catch {
+      setActionError("Could not copy the value.");
+    }
+  }
 
   // ── Load application project detail (HEAD) ─────────────────────────────────
   useEffect(() => {
@@ -768,6 +537,27 @@ export function LiveProjectDetailPageContent({
           "This will remove the monolith project from your workspace and clear its live platform domain records.",
       });
     }
+  };
+
+  const handleRunBackupRequest = async () => {
+    if (!latestDeploymentId) {
+      return;
+    }
+
+    setTriggeringBackup(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await triggerDatabaseDeploymentBackup(latestDeploymentId);
+
+    setTriggeringBackup(false);
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not start the backup.");
+      return;
+    }
+
+    setBackupRefreshNonce((current) => current + 1);
   };
 
   const handleDeleteProjectConfirm = async () => {
@@ -1072,6 +862,19 @@ export function LiveProjectDetailPageContent({
             <ProjectActionMenu
               ariaLabel={`Project actions for ${databaseProject.projectName}`}
               removing={deletingProject}
+              items={
+                latestDeploymentId
+                  ? [
+                      {
+                        key: "backup-now",
+                        label: "Back up now",
+                        icon: Archive,
+                        onSelect: handleRunBackupRequest,
+                        disabled: triggeringBackup,
+                      },
+                    ]
+                  : []
+              }
               onRemove={handleDeleteProjectRequest}
             />
           }
@@ -1559,37 +1362,11 @@ export function LiveProjectDetailPageContent({
               ) : null}
             </article>
 
-            <article
-              className="grid gap-3.5 p-4.5"
-              style={{
-                height: "100%",
-                borderRadius: borderRadius.xl,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                boxShadow: "0 16px 32px var(--dashboard-shadow)",
-                alignContent: "start",
-              }}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3
-                  className="type-body-strong m-0"
-                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-                >
-                  Backup History
-                </h3>
-              </div>
-
-              <p
-                style={{
-                  ...typography.bodySm,
-                  margin: 0,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                No backups yet.
-              </p>
-            </article>
+            <DatabaseBackupCard
+              deploymentId={latestDeploymentId}
+              refreshNonce={backupRefreshNonce}
+              pendingRun={triggeringBackup}
+            />
           </div>
         </>
       ) : null}
@@ -1887,12 +1664,18 @@ export function LiveProjectDetailPageContent({
                   icon={<FolderGit2 size={14} />}
                   fullWidth
                 />
-                <ConnectionMetric
+                <ProjectLinkMetric
                   label="Deploy URL"
                   value={monolithDeployUrl || "Pending"}
                   icon={<Globe size={14} />}
                   fullWidth
                   monospace
+                  onCopy={
+                    monolithDeployUrl
+                      ? () => void handleCopy(monolithDeployUrl, "monolith-deploy-url")
+                      : undefined
+                  }
+                  copied={copiedField === "monolith-deploy-url"}
                 />
                 <ConnectionMetric
                   label="Framework"
@@ -2600,12 +2383,22 @@ export function LiveProjectDetailPageContent({
                     "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
                 }}
               >
-                <ConnectionMetric
+                <ProjectLinkMetric
                   label="Deploy URL"
                   value={microserviceProject.deployUrl || "Pending"}
                   icon={<Globe size={14} />}
                   fullWidth
                   monospace
+                  onCopy={
+                    microserviceProject.deployUrl
+                      ? () =>
+                          void handleCopy(
+                            microserviceProject.deployUrl!,
+                            "microservice-deploy-url",
+                          )
+                      : undefined
+                  }
+                  copied={copiedField === "microservice-deploy-url"}
                 />
                 <ConnectionMetric
                   label="Public Endpoints"
@@ -2641,85 +2434,11 @@ export function LiveProjectDetailPageContent({
               </div>
             </article>
 
-            {microserviceProject.publicUrls.length ? (
-              <article
-                className="grid gap-3.5 p-4.5"
-                style={{
-                  height: "100%",
-                  borderRadius: borderRadius.xl,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                  boxShadow: "0 16px 32px var(--dashboard-shadow)",
-                  alignContent: "start",
-                }}
-              >
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <h3
-                    className="type-body-strong m-0"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      fontSize: 16,
-                    }}
-                  >
-                    Public Endpoints
-                  </h3>
-                </div>
-
-                <div className="grid gap-2.5">
-                  {microserviceProject.publicUrls.map((entry) => (
-                    <div
-                      key={`${entry.serviceName}:${entry.url || "pending"}`}
-                      className="grid gap-1.5 rounded-4"
-                      style={{
-                        padding: "13px 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background:
-                          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-                      }}
-                    >
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <strong
-                          style={{
-                            ...typography.bodyStrong,
-                            color: "var(--dashboard-text)",
-                          }}
-                        >
-                          {entry.serviceName}
-                        </strong>
-                        {entry.primary ? (
-                          <span
-                            style={{
-                              ...typography.bodySm,
-                              color: "var(--dashboard-accent)",
-                            }}
-                          >
-                            Primary
-                          </span>
-                        ) : null}
-                      </div>
-                      <span
-                        style={{
-                          ...typography.bodySm,
-                          color: "var(--dashboard-muted)",
-                        }}
-                      >
-                        {entry.serviceType || "public"}
-                      </span>
-                      <span
-                        style={{
-                          ...typography.bodySm,
-                          color: "var(--dashboard-text)",
-                        }}
-                      >
-                        {entry.url || "Pending"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ) : null}
+            <PublicEndpointsCard
+              entries={microserviceProject.publicUrls}
+              copiedField={copiedField}
+              onCopy={handleCopy}
+            />
 
             <article
               className="grid gap-3.5 p-4.5"
