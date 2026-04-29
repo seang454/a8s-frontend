@@ -14,7 +14,6 @@ import {
   Globe,
   HardDrive,
   LoaderCircle,
-  RotateCcw,
   Rocket,
   Save,
   Server,

@@ -1,11 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import Link from "next/link";
 import {
-  ExternalLink,
-  FolderKanban,
-  Rocket,
   Server,
 } from "lucide-react";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -225,52 +221,6 @@ export function WorkspacePageHeader({
       showBreadcrumbChevron={false}
       sectionLabel={sectionLabel}
     />
-  );
-}
-
-export function WorkspaceQuickLinks({ projectId }: { projectId: string }) {
-  const links = [
-    {
-      href: `/project/${projectId}`,
-      label: "Overview",
-      icon: FolderKanban,
-    },
-    {
-      href: `/project/${projectId}/deployments`,
-      label: "Deployments",
-      icon: Rocket,
-    },
-    {
-      href: `/project/${projectId}/console`,
-      label: "Console",
-      icon: ExternalLink,
-    },
-  ];
-
-  return (
-    <div className="flex items-center gap-2 flex-wrap">
-      {links.map((link) => {
-        const Icon = link.icon;
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="inline-flex min-h-9 items-center gap-2 no-underline"
-            style={{
-              padding: "0 11px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
-              color: "var(--dashboard-text)",
-              ...typography.caption,
-            }}
-          >
-            <Icon size={14} />
-            {link.label}
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 
