@@ -9,6 +9,7 @@ import type {
   LiveMicroserviceProjectServiceRecord,
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithDomainRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
@@ -568,6 +569,27 @@ function normalizeLiveMonolithProjectDetail(
   };
 }
 
+function normalizeLiveMonolithDomainRecord(
+  payload: unknown,
+): LiveMonolithDomainRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    workspace: readTrimmedString(payload.workspace),
+    defaultHost: readTrimmedString(payload.defaultHost),
+    customDomain: readTrimmedString(payload.customDomain),
+    url: readTrimmedString(payload.url),
+  };
+}
+
 function normalizeLiveApplicationProjectDetail(
   payload: unknown,
 ): LiveApplicationProjectDetailRecord | null {
@@ -708,6 +730,61 @@ export async function updateLiveMonolithAutoDeploy(
     response,
     "Could not update auto deploy settings.",
     normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function syncLiveMonolithProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<Record<string, unknown>>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/domain/sync`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<Record<string, unknown>>(
+    response,
+    "Could not trigger domain-only redeploy for this project.",
+    (payload) => (isRecord(payload) ? payload : null),
+  );
+}
+
+export async function updateLiveMonolithDomain(
+  projectId: string,
+  customDomain: string | null,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithDomainRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const trimmedDomain =
+    typeof customDomain === "string" && customDomain.trim().length > 0
+      ? customDomain.trim()
+      : null;
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/domain`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      customDomain: trimmedDomain,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithDomainRecord>(
+    response,
+    "Could not update the custom domain.",
+    normalizeLiveMonolithDomainRecord,
   );
 }
 

@@ -80,6 +80,14 @@ type LiveMonolithProjectDetailRecord = {
   releases: LiveMonolithProjectReleaseRecord[];
 };
 
+type LiveMonolithDomainRecord = {
+  projectId: string;
+  workspace: string | null;
+  defaultHost: string | null;
+  customDomain: string | null;
+  url: string | null;
+};
+
 type LiveMicroserviceProjectServiceRecord = {
   id: string;
   name: string;
@@ -198,6 +206,7 @@ export type {
   LiveProjectListItemRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithDomainRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,

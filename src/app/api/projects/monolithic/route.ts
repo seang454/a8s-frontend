@@ -29,6 +29,26 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   if (
     payload
     && typeof payload === "object"
+    && "detail" in payload
+    && typeof payload.detail === "string"
+    && payload.detail.trim().length > 0
+  ) {
+    return payload.detail.trim();
+  }
+
+  if (
+    payload
+    && typeof payload === "object"
+    && "title" in payload
+    && typeof payload.title === "string"
+    && payload.title.trim().length > 0
+  ) {
+    return payload.title.trim();
+  }
+
+  if (
+    payload
+    && typeof payload === "object"
     && "message" in payload
     && typeof payload.message === "string"
     && payload.message.trim().length > 0
@@ -75,6 +95,7 @@ function extractBackendUserId(payload: unknown) {
 
 export async function POST(request: Request) {
   const payload = (await request.json().catch(() => null)) as CreateMonolithicProjectPayload | null;
+  const backendApiBaseUrl = getBackendApiBaseUrl();
 
   if (!payload?.repoUrl?.trim()) {
     return NextResponse.json(
@@ -132,10 +153,14 @@ export async function POST(request: Request) {
     }
 
     backendUserId = resolvedBackendUserId;
-  } catch {
+  } catch (error) {
+    console.error("[projects/monolithic] failed to resolve backend profile before deploy", {
+      backendApiBaseUrl,
+      error,
+    });
     return NextResponse.json(
       {
-        message: "Could not reach the backend profile endpoint before deploying.",
+        message: `Could not reach backend profile endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );
@@ -156,7 +181,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const backendResponse = await fetch(`${getBackendApiBaseUrl()}/api/v1/projects`, {
+    const backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -183,10 +208,14 @@ export async function POST(request: Request) {
     return NextResponse.json(backendPayload, {
       status: backendResponse.status,
     });
-  } catch {
+  } catch (error) {
+    console.error("[projects/monolithic] failed to reach backend deployment endpoint", {
+      backendApiBaseUrl,
+      error,
+    });
     return NextResponse.json(
       {
-        message: "Could not reach the backend monolithic deployment endpoint.",
+        message: `Could not reach backend deployment endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );

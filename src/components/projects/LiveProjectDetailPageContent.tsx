@@ -46,6 +46,8 @@ import {
   fetchLiveMonolithWebhook,
   getLiveMonolithProjectStatusPalette,
   rollbackLiveMonolithRelease,
+  syncLiveMonolithProject,
+  updateLiveMonolithDomain,
   updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
 import {
@@ -66,6 +68,7 @@ import { typography } from "@/styles/typography";
 import type {
   LiveApplicationProjectDetailRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
   MonolithAutoDeployTrigger,
@@ -477,6 +480,13 @@ export function LiveProjectDetailPageContent({
     null,
   );
   const [operationMessage, setOperationMessage] = useState<string | null>(null);
+  const [domainDraftState, setDomainDraftState] = useState<{
+    projectId: string;
+    value: string;
+  } | null>(null);
+  const [savingDomain, setSavingDomain] = useState(false);
+  const [savingDomainWithRedeploy, setSavingDomainWithRedeploy] =
+    useState(false);
   const [monolithWorkspaceTab, setMonolithWorkspaceTab] =
     useState<MonolithWorkspaceTabId>("overview");
 
@@ -817,6 +827,38 @@ export function LiveProjectDetailPageContent({
     router.push("/dashboard");
   };
 
+  const applyMonolithProjectPatch = (
+    patch: Partial<LiveMonolithProjectRecord>,
+  ) => {
+    setMonolithDetail((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        project: {
+          ...current.project,
+          ...patch,
+        },
+      };
+    });
+
+    setApplicationDetail((current) => {
+      if (!current || current.kind !== "monolith") {
+        return current;
+      }
+
+      return {
+        ...current,
+        project: {
+          ...current.project,
+          ...patch,
+        },
+      };
+    });
+  };
+
   const updateMonolithAutomationState = (
     settings: LiveMonolithWebhookRecord,
   ) => {
@@ -902,6 +944,73 @@ export function LiveProjectDetailPageContent({
     setWebhookSecretRevealed(true);
     setOperationMessage("Webhook configuration saved.");
     setConfiguringWebhook(false);
+  };
+
+  const handleSaveMonolithDomain = async (redeployAfterSave = false) => {
+    if (!monolithProject) {
+      return;
+    }
+
+    setSavingDomain(true);
+    setSavingDomainWithRedeploy(redeployAfterSave);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await updateLiveMonolithDomain(
+      monolithProject.id,
+      effectiveDomainDraft,
+    );
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not update the custom domain.");
+      setSavingDomain(false);
+      setSavingDomainWithRedeploy(false);
+      return;
+    }
+
+    applyMonolithProjectPatch({
+      customDomain: result.data.customDomain,
+      deployUrl: result.data.url || monolithProject.deployUrl,
+    });
+    setDomainDraftState({
+      projectId: monolithProject.id,
+      value: result.data.customDomain || "",
+    });
+    const domainMessage =
+      result.data.customDomain
+        ? `Custom domain updated to ${result.data.customDomain}.`
+        : "Custom domain cleared. Using platform default domain.";
+
+    if (redeployAfterSave) {
+      const syncResult = await syncLiveMonolithProject(monolithProject.id);
+      if (!syncResult.ok) {
+        setActionError(
+          syncResult.message ||
+            "Domain was updated, but could not trigger a redeploy.",
+        );
+        setOperationMessage(`${domainMessage} Redeploy was not started.`);
+        setSavingDomain(false);
+        setSavingDomainWithRedeploy(false);
+        return;
+      }
+
+      const rawQueueItemId =
+        syncResult.data && "queueItemId" in syncResult.data
+          ? syncResult.data.queueItemId
+          : null;
+      const queueItemText =
+        typeof rawQueueItemId === "number" || typeof rawQueueItemId === "string"
+          ? ` Queue item #${String(rawQueueItemId)}.`
+          : "";
+      setOperationMessage(`${domainMessage} Redeploy queued.${queueItemText}`);
+      setSavingDomain(false);
+      setSavingDomainWithRedeploy(false);
+      return;
+    }
+
+    setOperationMessage(domainMessage);
+    setSavingDomain(false);
+    setSavingDomainWithRedeploy(false);
   };
 
   const handleRollbackRelease = async (
@@ -996,6 +1105,19 @@ export function LiveProjectDetailPageContent({
     "Project";
   const monolithDeployUrl =
     monolithProject?.deployUrl || latestRelease?.url || null;
+  const effectiveDomainDraft =
+    monolithProject &&
+    domainDraftState &&
+    domainDraftState.projectId === monolithProject.id
+      ? domainDraftState.value
+      : monolithProject?.customDomain || "";
+  const desiredCustomDomain =
+    effectiveDomainDraft.trim().length > 0 ? effectiveDomainDraft.trim() : null;
+  const currentCustomDomain =
+    monolithProject?.customDomain && monolithProject.customDomain.trim().length > 0
+      ? monolithProject.customDomain.trim()
+      : null;
+  const domainChanged = desiredCustomDomain !== currentCustomDomain;
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
   const effectiveAutoDeployEnabled =
@@ -1922,6 +2044,152 @@ export function LiveProjectDetailPageContent({
                   value={monolithProject.customDomain || "Not set"}
                   icon={<Globe size={14} />}
                 />
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  padding: "14px",
+                  borderRadius: borderRadius.xl,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                }}
+              >
+                <div className="grid gap-1">
+                  <strong
+                    style={{
+                      ...typography.bodyStrong,
+                      color: "var(--dashboard-text)",
+                    }}
+                  >
+                    Custom Domain
+                  </strong>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Enter a full host like `app.example.com`. Clear it to use
+                    the platform default domain.
+                  </span>
+                </div>
+
+                <input
+                  type="text"
+                  value={effectiveDomainDraft}
+                  onChange={(event) => {
+                    if (!monolithProject) {
+                      return;
+                    }
+                    setDomainDraftState({
+                      projectId: monolithProject.id,
+                      value: event.target.value,
+                    });
+                  }}
+                  placeholder="app.example.com"
+                  disabled={savingDomain}
+                  style={{
+                    minHeight: 38,
+                    padding: "0 12px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel)",
+                    color: "var(--dashboard-text)",
+                    outline: "none",
+                    ...typography.bodySm,
+                  }}
+                />
+
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(false);
+                    }}
+                    disabled={savingDomain || !domainChanged}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent-soft)",
+                      color: "var(--dashboard-accent)",
+                      cursor:
+                        savingDomain || !domainChanged ? "not-allowed" : "pointer",
+                      opacity: savingDomain || !domainChanged ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    Save domain
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(true);
+                    }}
+                    disabled={savingDomain || !domainChanged}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent)",
+                      color: "var(--dashboard-on-accent, #08111f)",
+                      cursor:
+                        savingDomain || !domainChanged ? "not-allowed" : "pointer",
+                      opacity: savingDomain || !domainChanged ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain && savingDomainWithRedeploy ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Rocket size={14} />
+                    )}
+                    Save & Redeploy
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!monolithProject) {
+                        return;
+                      }
+                      setDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: "",
+                      });
+                    }}
+                    disabled={
+                      savingDomain || effectiveDomainDraft.trim().length === 0
+                    }
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                      color: "var(--dashboard-muted)",
+                      cursor:
+                        savingDomain || effectiveDomainDraft.trim().length === 0
+                          ? "not-allowed"
+                          : "pointer",
+                      opacity:
+                        savingDomain || effectiveDomainDraft.trim().length === 0
+                          ? 0.7
+                          : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    Use default domain
+                  </button>
+                </div>
               </div>
             </article>
 
