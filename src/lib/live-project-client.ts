@@ -328,6 +328,7 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     framework: readTrimmedString(payload.framework),
     exposePublic: readBoolean(payload.exposePublic),
     primaryPublic: readBoolean(payload.primaryPublic),
+    customDomain: readTrimmedString(payload.customDomain),
     dependsOn: normalizeStringArray(payload.dependsOn),
   };
 }
@@ -349,6 +350,19 @@ function normalizeLiveMicroserviceProjectPublicUrlRecord(
     serviceType: readTrimmedString(payload.serviceType),
     url: readTrimmedString(payload.url),
     primary: readBoolean(payload.primary),
+  };
+}
+
+function normalizeLiveMicroserviceProjectDomainRecordTarget(
+  payload: unknown,
+) {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  return {
+    recordType: readTrimmedString(payload.recordType),
+    recordValue: readTrimmedString(payload.recordValue),
   };
 }
 
@@ -447,6 +461,7 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
           .filter((item): item is LiveMicroserviceProjectServiceRecord => item !== null)
       : [],
+    domainRecordTarget: normalizeLiveMicroserviceProjectDomainRecordTarget(payload.domainRecordTarget),
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
   };
 }
@@ -738,6 +753,34 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
     response,
     "Could not trigger rollback for this release.",
     (payload) => payload,
+  );
+}
+
+export async function updateLiveMicroserviceDomains(
+  projectId: string,
+  services: Array<{ serviceId: string; customDomain: string | null }>,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/domains`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      services,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not update the microservice domains.",
+    normalizeLiveApplicationProjectDetail,
   );
 }
 

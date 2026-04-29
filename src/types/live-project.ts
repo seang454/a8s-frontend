@@ -92,6 +92,7 @@ type LiveMicroserviceProjectServiceRecord = {
   framework: string | null;
   exposePublic: boolean;
   primaryPublic: boolean;
+  customDomain: string | null;
   dependsOn: string[];
 };
 
@@ -127,6 +128,11 @@ type LiveMicroserviceProjectReadinessRecord = {
   services: LiveMicroserviceProjectReadinessServiceRecord[];
 };
 
+type LiveMicroserviceProjectDomainRecordTarget = {
+  recordType: string | null;
+  recordValue: string | null;
+};
+
 type LiveMicroserviceProjectRecord = {
   id: string;
   name: string;
@@ -142,6 +148,7 @@ type LiveMicroserviceProjectRecord = {
   updatedAt: string;
   publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
   services: LiveMicroserviceProjectServiceRecord[];
+  domainRecordTarget: LiveMicroserviceProjectDomainRecordTarget | null;
   readiness: LiveMicroserviceProjectReadinessRecord | null;
 };
 
@@ -203,6 +210,7 @@ export type {
   LiveMonolithWebhookRecord,
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
+  LiveMicroserviceProjectDomainRecordTarget,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveApplicationProjectDetailRecord,

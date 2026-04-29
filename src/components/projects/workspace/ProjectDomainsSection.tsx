@@ -1,32 +1,61 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { Copy, ExternalLink, Globe, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
   LiveMonolithProjectDetailRecord,
 } from "@/types/live-project";
+import { updateLiveMicroserviceDomains } from "@/lib/live-project-client";
 import {
   EmptySection,
   WorkspaceSectionHeader,
   WorkspaceSurface,
   actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { DomainEndpointList } from "@/components/projects/workspace/ProjectDomains/DomainEndpointList";
+import { DomainSummaryMetrics } from "@/components/projects/workspace/ProjectDomains/DomainSummaryMetrics";
+import { MicroserviceDomainTable } from "@/components/projects/workspace/ProjectDomains/MicroserviceDomainTable";
+import type { DomainEndpointRecord } from "@/components/projects/workspace/ProjectDomains/DomainTypes";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
-type DomainEndpointRecord = {
-  id: string;
-  host: string;
-  target: string;
-  primary: boolean;
-  source: "database" | "monolith" | "microservice" | "custom";
-};
-
 function domainStorageKey(projectId: string) {
   return `a8s:project-domains:${projectId}`;
+}
+
+function readSavedDomains(projectId: string): DomainEndpointRecord[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    const raw = window.localStorage.getItem(domainStorageKey(projectId));
+    if (!raw) {
+      return [];
+    }
+
+    const parsed = JSON.parse(raw) as DomainEndpointRecord[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function buildMicroserviceDomainDrafts(
+  microserviceProject: LiveMicroserviceProjectRecord | null,
+): Record<string, string> {
+  if (!microserviceProject) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    microserviceProject.services
+      .filter((service) => service.exposePublic)
+      .map((service) => [service.id, service.customDomain || ""]),
+  );
 }
 
 function buildInitialDomains({
@@ -95,26 +124,6 @@ function buildInitialDomains({
   return [];
 }
 
-function normalizeWebTarget(value: string) {
-  const trimmedValue = value.trim();
-  if (!trimmedValue) {
-    return null;
-  }
-
-  if (/^https?:\/\//i.test(trimmedValue)) {
-    return trimmedValue;
-  }
-
-  if (
-    /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(trimmedValue) ||
-    /^[a-z0-9.-]+\.[a-z]{2,}\/.+$/i.test(trimmedValue)
-  ) {
-    return `https://${trimmedValue}`;
-  }
-
-  return null;
-}
-
 export function ProjectDomainsSection({
   projectId,
   databaseDeployments,
@@ -126,42 +135,78 @@ export function ProjectDomainsSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  return (
+    <ProjectDomainsSectionContent
+      key={`${projectId}:${microserviceProject?.id || "standalone"}`}
+      projectId={projectId}
+      databaseDeployments={databaseDeployments}
+      monolithDetail={monolithDetail}
+      microserviceProject={microserviceProject}
+    />
+  );
+}
+
+function ProjectDomainsSectionContent({
+  projectId,
+  databaseDeployments,
+  monolithDetail,
+  microserviceProject,
+}: {
+  projectId: string;
+  databaseDeployments: DatabaseDeploymentRecord[];
+  monolithDetail: LiveMonolithProjectDetailRecord | null;
+  microserviceProject: LiveMicroserviceProjectRecord | null;
+}) {
   const isDatabaseProject = databaseDeployments.length > 0;
+  const [microserviceProjectOverride, setMicroserviceProjectOverride] =
+    useState<LiveMicroserviceProjectRecord | null>(null);
+  const [microserviceDomainDrafts, setMicroserviceDomainDrafts] = useState<Record<string, string>>(
+    () => buildMicroserviceDomainDrafts(microserviceProject),
+  );
+  const [microserviceMutationStatus, setMicroserviceMutationStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [savedDomains, setSavedDomains] = useState<DomainEndpointRecord[]>(
+    () => (microserviceProject ? [] : readSavedDomains(projectId)),
+  );
+  const [hostInput, setHostInput] = useState("");
+  const [targetInput, setTargetInput] = useState("");
+  const [showAddDomainForm, setShowAddDomainForm] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  const activeMicroserviceProject = microserviceProjectOverride ?? microserviceProject;
   const initialDomains = useMemo(
     () =>
       buildInitialDomains({
         databaseDeployments,
         monolithDetail,
-        microserviceProject,
+        microserviceProject: activeMicroserviceProject,
       }),
-    [databaseDeployments, monolithDetail, microserviceProject],
+    [databaseDeployments, monolithDetail, activeMicroserviceProject],
   );
-  const [savedDomains, setSavedDomains] = useState<DomainEndpointRecord[]>([]);
-  const [hostInput, setHostInput] = useState("");
-  const [targetInput, setTargetInput] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(domainStorageKey(projectId));
-      if (!raw) {
-        setSavedDomains([]);
-        return;
-      }
-      const parsed = JSON.parse(raw) as DomainEndpointRecord[];
-      setSavedDomains(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setSavedDomains([]);
+    if (activeMicroserviceProject) {
+      return;
     }
-  }, [projectId]);
+
+    window.localStorage.setItem(domainStorageKey(projectId), JSON.stringify(savedDomains));
+  }, [activeMicroserviceProject, projectId, savedDomains]);
 
   useEffect(() => {
-    window.localStorage.setItem(
-      domainStorageKey(projectId),
-      JSON.stringify(savedDomains),
-    );
-  }, [projectId, savedDomains]);
+    return () => {
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
-  const domains = [...initialDomains, ...savedDomains];
+  const domains = activeMicroserviceProject ? initialDomains : [...initialDomains, ...savedDomains];
+  const exposedMicroserviceServices = useMemo(
+    () => activeMicroserviceProject?.services.filter((service) => service.exposePublic) || [],
+    [activeMicroserviceProject],
+  );
 
   function handleAddDomain() {
     const host = hostInput.trim();
@@ -182,21 +227,59 @@ export function ProjectDomainsSection({
     ]);
     setHostInput("");
     setTargetInput("");
+    setShowAddDomainForm(false);
+    toast.success("Custom domain added to the local preview list.");
   }
 
-  async function handleCopy(value: string) {
+  async function handleCopy(value: string, key: string) {
     try {
       await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopiedField(null);
+        copyTimeoutRef.current = null;
+      }, 1400);
     } catch {
-      // ignore clipboard failure
+      toast.error("Could not copy that value.");
     }
   }
 
   function handleRemoveDomain(domainId: string) {
     setSavedDomains((current) => current.filter((domain) => domain.id !== domainId));
+    toast.success("Custom domain removed from the local preview list.");
   }
 
-  if (domains.length === 0 && !databaseDeployments.length && !monolithDetail && !microserviceProject) {
+  async function handleSaveMicroserviceDomains() {
+    if (!activeMicroserviceProject || exposedMicroserviceServices.length === 0) {
+      return;
+    }
+
+    setMicroserviceMutationStatus("loading");
+
+    const result = await updateLiveMicroserviceDomains(
+      projectId,
+      exposedMicroserviceServices.map((service) => ({
+        serviceId: service.id,
+        customDomain: (microserviceDomainDrafts[service.id] || "").trim() || null,
+      })),
+    );
+
+    if (!result.ok || !result.data || result.data.kind !== "microservices") {
+      setMicroserviceMutationStatus("error");
+      toast.error(result.message || "Could not update the microservice domains.");
+      return;
+    }
+
+    setMicroserviceProjectOverride(result.data.project);
+    setMicroserviceDomainDrafts(buildMicroserviceDomainDrafts(result.data.project));
+    setMicroserviceMutationStatus("success");
+    toast.success("Custom domains saved. A fresh deployment has been queued.");
+  }
+
+  if (domains.length === 0 && !databaseDeployments.length && !monolithDetail && !activeMicroserviceProject) {
     return (
       <EmptySection
         title="No domains available"
@@ -205,225 +288,150 @@ export function ProjectDomainsSection({
     );
   }
 
+  const namespace =
+    databaseDeployments[0]?.namespace ||
+    activeMicroserviceProject?.readiness?.namespace ||
+    activeMicroserviceProject?.workspaceNamespace ||
+    "Pending";
+  const mode = isDatabaseProject ? "Database" : monolithDetail ? "Web" : "Microservices";
+  const modeHelper = isDatabaseProject
+    ? `TLS ${databaseDeployments[0]?.connectionTlsEnabled ? "required" : "optional"}`
+    : activeMicroserviceProject
+      ? "Each exposed service can have its own domain."
+      : "Browser-facing endpoints.";
+
   return (
     <WorkspaceSurface className="grid gap-4" padding="16px">
       <WorkspaceSectionHeader
-        title="Project domains and endpoints"
-        description="Review current endpoints and attach extra custom domains while backend domain management is still mocked."
+        title={activeMicroserviceProject ? "Domains" : "Project domains and endpoints"}
+        description={
+          activeMicroserviceProject
+            ? "Manage public service URLs and custom domains."
+            : "Review current endpoints and attach extra custom domains."
+        }
       />
 
-      <div
-        className="grid gap-3"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))" }}
-      >
-        <div
-          className="grid gap-1.5"
-          style={{
-            padding: "14px 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
-          }}
-        >
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Active endpoints
-          </span>
-          <strong style={{ color: "var(--dashboard-text)" }}>{domains.length}</strong>
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-            Includes platform-provided hosts and any custom domains you add here.
-          </span>
-        </div>
-        <div
-          className="grid gap-1.5"
-          style={{
-            padding: "14px 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
-          }}
-        >
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Namespace
-          </span>
-          <strong style={{ color: "var(--dashboard-text)" }}>
-            {databaseDeployments[0]?.namespace ||
-              microserviceProject?.readiness?.namespace ||
-              microserviceProject?.workspaceNamespace ||
-              "Pending"}
-          </strong>
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-            Current network space for the selected project.
-          </span>
-        </div>
-        <div
-          className="grid gap-1.5"
-          style={{
-            padding: "14px 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
-          }}
-        >
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Access mode
-          </span>
-          <strong style={{ color: "var(--dashboard-text)" }}>
-            {isDatabaseProject
-              ? "Database endpoint"
-              : monolithDetail
-                ? "Web deployment"
-                : "Service mesh"}
-          </strong>
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-            {isDatabaseProject
-              ? `TLS ${databaseDeployments[0]?.connectionTlsEnabled ? "required" : "optional"}`
-              : "Browser-friendly links and custom host bindings."}
-          </span>
-        </div>
-      </div>
+      {activeMicroserviceProject ? null : (
+        <DomainSummaryMetrics
+          endpointCount={domains.length}
+          namespace={namespace}
+          mode={mode}
+          modeHelper={modeHelper}
+        />
+      )}
 
-      <div className="grid gap-3">
-        {domains.map((domain) => {
-          const openTarget = normalizeWebTarget(domain.target) || normalizeWebTarget(domain.host);
-          const canOpenInBrowser = Boolean(openTarget);
-          const canOpenInConsole = isDatabaseProject && domain.source === "database";
+      {activeMicroserviceProject ? (
+        <MicroserviceDomainTable
+          project={activeMicroserviceProject}
+          drafts={microserviceDomainDrafts}
+          onDraftChange={(serviceId, value) =>
+            setMicroserviceDomainDrafts((current) => ({
+              ...current,
+              [serviceId]: value,
+            }))
+          }
+          onSave={() => void handleSaveMicroserviceDomains()}
+          saving={microserviceMutationStatus === "loading"}
+          copiedField={copiedField}
+          onCopy={handleCopy}
+        />
+      ) : (
+        <>
+          <DomainEndpointList
+            domains={domains}
+            projectId={projectId}
+            isDatabaseProject={isDatabaseProject}
+            copiedField={copiedField}
+            onCopy={handleCopy}
+            onRemoveDomain={handleRemoveDomain}
+          />
 
-          return (
-            <div
-              key={domain.id}
-              className="flex items-center justify-between gap-3 flex-wrap"
-              style={{
-                padding: "14px 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-              }}
-            >
-              <div className="grid gap-1 min-w-0">
-                <span
-                  className="inline-flex items-center gap-2"
-                  style={{ color: "var(--dashboard-text)", ...typography.bodyStrong }}
-                >
-                  <Globe size={15} />
-                  {domain.host}
-                  {domain.primary ? (
-                    <span style={{ ...typography.caption, color: "var(--dashboard-accent)" }}>
-                      Primary
-                    </span>
-                  ) : null}
-                </span>
-                <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-                  Target: {domain.target}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {canOpenInConsole ? (
-                  <Link
-                    href={`/project/${projectId}/console`}
-                    className="inline-flex items-center gap-2 no-underline"
-                    style={actionButtonStyle()}
-                  >
-                    <ExternalLink size={14} />
-                    Open Console
-                  </Link>
-                ) : null}
-                {canOpenInBrowser && openTarget ? (
-                  <a
-                    href={openTarget}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 no-underline"
-                    style={actionButtonStyle()}
-                  >
-                    <ExternalLink size={14} />
-                    Open
-                  </a>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(domain.target)}
-                  style={actionButtonStyle()}
-                >
-                    <Copy size={14} />
-                    Copy
-                  </button>
-                {domain.source === "custom" ? (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveDomain(domain.id)}
-                    style={actionButtonStyle()}
-                  >
-                    <Trash2 size={14} />
-                    Remove
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div
-        className="grid gap-3"
-        style={{
-          padding: "16px",
-          borderRadius: borderRadius.lg,
-          border: "1px solid var(--dashboard-border)",
-          background: "var(--dashboard-panel-soft)",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-        }}
-      >
-        <label className="grid gap-1.5">
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Domain host
-          </span>
-          <input
-            value={hostInput}
-            onChange={(event) => setHostInput(event.target.value)}
-            placeholder="app.example.com"
+          <div
+            className="grid gap-3"
             style={{
-              minHeight: 40,
-              padding: "0 12px",
+              padding: "16px",
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              outline: "none",
-              ...typography.bodySm,
+              background: "var(--dashboard-panel-soft)",
             }}
-          />
-        </label>
-        <label className="grid gap-1.5">
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Target
-          </span>
-          <input
-            value={targetInput}
-            onChange={(event) => setTargetInput(event.target.value)}
-            placeholder="https://service.autonomous-istad.com"
-            style={{
-              minHeight: 40,
-              padding: "0 12px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              outline: "none",
-              ...typography.bodySm,
-            }}
-          />
-        </label>
-        <div className="flex items-end">
-          <button
-            type="button"
-            onClick={handleAddDomain}
-            style={actionButtonStyle("accent")}
           >
-            <Plus size={14} />
-            Add domain
-          </button>
-        </div>
-      </div>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="grid gap-1">
+                <strong style={{ color: "var(--dashboard-text)", ...typography.bodyStrong }}>
+                  Custom domains
+                </strong>
+                <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
+                  Add extra domains for local preview and workspace tracking.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddDomainForm((current) => !current)}
+                style={actionButtonStyle("accent")}
+              >
+                <Plus size={14} />
+                {showAddDomainForm ? "Close" : "Add domain"}
+              </button>
+            </div>
+
+            {showAddDomainForm ? (
+              <div
+                className="grid gap-3"
+                style={{
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
+              >
+                <label className="grid gap-1.5">
+                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    Domain host
+                  </span>
+                  <input
+                    value={hostInput}
+                    onChange={(event) => setHostInput(event.target.value)}
+                    placeholder="app.example.com"
+                    style={{
+                      minHeight: 40,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+                <label className="grid gap-1.5">
+                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    Target
+                  </span>
+                  <input
+                    value={targetInput}
+                    onChange={(event) => setTargetInput(event.target.value)}
+                    placeholder="https://service.autonomous-istad.com"
+                    style={{
+                      minHeight: 40,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+                <div className="flex items-end">
+                  <button type="button" onClick={handleAddDomain} style={actionButtonStyle("accent")}>
+                    <Plus size={14} />
+                    Add
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </>
+      )}
     </WorkspaceSurface>
   );
 }
