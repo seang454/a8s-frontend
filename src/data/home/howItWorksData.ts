@@ -82,7 +82,7 @@ export function getMainNodes(copy: HowItWorksCopy["nodes"]): MainNode[] {
       title: copy.argocd,
       Icon: Rocket,
       color: brandColors.secondary,
-      imageSrc: "/how_it_work/Argo%20CD.svg",
+      imageSrc: "/how_it_work/argo-cd.svg",
       imageAlt: "Argo CD",
       imageWidth: 28,
       imageHeight: 28,

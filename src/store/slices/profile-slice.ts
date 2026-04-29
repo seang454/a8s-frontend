@@ -168,6 +168,34 @@ function createProfileSnapshotFromState(state: ProfileState): ProfileSnapshot {
   };
 }
 
+async function syncFreshProfileSnapshot(
+  dispatch: AppDispatch,
+  getState: ProfileThunkGetState,
+) {
+  const result = await fetchCurrentProfile();
+
+  if (!result.ok || !result.data) {
+    return null;
+  }
+
+  const { cacheUserId, userId } = getState().profile;
+  const resolvedCacheUserId = resolveProfileCacheUserId(
+    cacheUserId,
+    result.data.userId || userId,
+  );
+
+  dispatch(
+    profileLoadSucceeded({
+      cacheUserId: resolvedCacheUserId,
+      snapshot: result.data,
+    }),
+  );
+
+  writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
+
+  return result.data;
+}
+
 const initialState = createInitialProfileState();
 
 const profileSlice = createSlice({
@@ -396,6 +424,8 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
 
     writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
 
+    void syncFreshProfileSnapshot(dispatch, getState);
+
     return {
       ok: true,
       data: result.data,
@@ -428,6 +458,8 @@ export function uploadProfileAvatar(file: File) {
       createProfileSnapshotFromState(updatedProfile),
     );
 
+    void syncFreshProfileSnapshot(dispatch, getState);
+
     return {
       ok: true,
       data: result.data,
@@ -459,6 +491,8 @@ export function deleteProfileAvatar() {
       updatedProfile.cacheUserId,
       createProfileSnapshotFromState(updatedProfile),
     );
+
+    void syncFreshProfileSnapshot(dispatch, getState);
 
     return {
       ok: true,

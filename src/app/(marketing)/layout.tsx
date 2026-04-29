@@ -28,7 +28,7 @@ export default function MarketingLayout({
 
   return (
     <>
-      <Navbar />
+      <Navbar preferDockedStyle />
       {children}
       <Footer />
       <ScrollToTopButton />

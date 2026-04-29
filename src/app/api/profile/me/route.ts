@@ -159,6 +159,22 @@ function mapSessionUserToSnapshot(
   };
 }
 
+function applySessionAvatarFallback(
+  snapshot: ProfileSnapshot,
+  user: SessionUserShape | null | undefined,
+) {
+  const sessionImage = user?.image?.trim() || null;
+
+  if (snapshot.image || !sessionImage) {
+    return snapshot;
+  }
+
+  return {
+    ...snapshot,
+    image: sessionImage,
+  } satisfies ProfileSnapshot;
+}
+
 async function requireKeycloakBearerToken(headers: Headers) {
   return resolveFreshKeycloakBearerToken(headers);
 }
@@ -267,9 +283,12 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    mergeLinkedProviders(
-      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
-      betterAuthLinkedProviders,
+    applySessionAvatarFallback(
+      mergeLinkedProviders(
+        mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+        betterAuthLinkedProviders,
+      ),
+      session?.user as SessionUserShape | undefined,
     ),
   );
 }
@@ -279,6 +298,11 @@ export async function PATCH(request: Request) {
   if (trustedRequestError) {
     return trustedRequestError;
   }
+
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
 
   const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
@@ -317,9 +341,12 @@ export async function PATCH(request: Request) {
   ).catch(() => []);
 
   return NextResponse.json(
-    mergeLinkedProviders(
-      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
-      betterAuthLinkedProviders,
+    applySessionAvatarFallback(
+      mergeLinkedProviders(
+        mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+        betterAuthLinkedProviders,
+      ),
+      session?.user as SessionUserShape | undefined,
     ),
   );
 }
