@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RotateCcw, Save } from "lucide-react";
+import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
@@ -86,6 +87,7 @@ export function ProjectSettingsSection({
 
   const hasProjectData =
     databaseDeployments.length > 0 || Boolean(monolithDetail) || Boolean(microserviceProject);
+  const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
 
   if (!hasProjectData) {
     return (
@@ -299,6 +301,10 @@ export function ProjectSettingsSection({
           </span>
         ) : null}
       </WorkspaceSurface>
+
+      {activeDatabaseDeploymentId ? (
+        <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />
+      ) : null}
     </div>
   );
 }

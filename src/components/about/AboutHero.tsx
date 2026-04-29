@@ -477,7 +477,7 @@ export function AboutHero() {
               className="about-editorial-strip flex items-end"
               style={{
                 gap: isPhone ? 6 : isMobile ? 8 : 10,
-                justifyContent: isTablet ? "flex-start" : "center",
+                justifyContent: "center",
                 overflowX: isTablet ? "auto" : "visible",
                 paddingInline: isTablet ? (isPhone ? 4 : isMobile ? 8 : 12) : 0,
                 paddingBottom: isPhone ? 8 : 12,

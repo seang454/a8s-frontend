@@ -233,6 +233,19 @@ function isSqlServerCompatiblePassword(value: string) {
   return groups >= 3;
 }
 
+function normalizeQuotaLimitMessage(message: string | null | undefined) {
+  const source = (message || "").trim();
+  if (!source) {
+    return null;
+  }
+
+  if (/remaining namespace quota|workspace-quota|Requested limits\.cpu/i.test(source)) {
+    return "You reached your workspace resource limit. You can't deploy another database right now.";
+  }
+
+  return null;
+}
+
 function validateConfigureFields({
   engine,
   projectName,
@@ -1799,6 +1812,7 @@ function ReviewStagePanel({
   sizeProfile,
   duplicateProjectName,
   duplicateProjectHref,
+  quotaBlockedMessage,
   isDeploying,
   onBack,
   onDeploy,
@@ -1813,6 +1827,7 @@ function ReviewStagePanel({
   sizeProfile: DatabaseDeploymentSizeSelection;
   duplicateProjectName: boolean;
   duplicateProjectHref: string | null;
+  quotaBlockedMessage: string | null;
   isDeploying: boolean;
   onBack: () => void;
   onDeploy: () => void;
@@ -1842,6 +1857,7 @@ function ReviewStagePanel({
     ["Version", version],
     ["Size", selectedSizeSummary],
   ];
+  const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
   return (
     <div className="grid gap-4">
@@ -1993,6 +2009,37 @@ function ReviewStagePanel({
         </div>
       ) : null}
 
+      {quotaBlockedMessage ? (
+        <div
+          className="grid gap-2 rounded-xl border"
+          style={{
+            padding: "16px 18px",
+            borderColor:
+              "color-mix(in srgb, #f59e0b 28%, var(--dashboard-border) 72%)",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+          }}
+        >
+          <span
+            style={{
+              ...typography.bodyStrong,
+              color: "#fbbf24",
+            }}
+          >
+            Resource limit reached
+          </span>
+          <p
+            style={{
+              ...typography.bodySm,
+              margin: 0,
+              color: "var(--dashboard-muted)",
+            }}
+          >
+            {quotaBlockedMessage}
+          </p>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -2016,22 +2063,22 @@ function ReviewStagePanel({
         <button
           type="button"
           onClick={onDeploy}
-          disabled={isDeploying || duplicateProjectName}
+          disabled={isDeploying || deployBlocked}
           className="inline-flex min-h-12 items-center justify-center gap-2 border-0"
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage: isDeploying || duplicateProjectName
+            backgroundImage: isDeploying || deployBlocked
               ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))"
               :
               "linear-gradient(135deg, var(--primary), var(--secondary))",
-            boxShadow: isDeploying || duplicateProjectName
+            boxShadow: isDeploying || deployBlocked
               ? "none"
               : "0 12px 24px rgb(255 106 24 / 0.18)",
             cursor: isDeploying
               ? "wait"
-              : duplicateProjectName
+              : deployBlocked
                 ? "not-allowed"
                 : "pointer",
             ...typography.button,
@@ -2047,6 +2094,11 @@ function ReviewStagePanel({
             <>
               <AlertCircle size={16} />
               Choose another project name
+            </>
+          ) : quotaBlockedMessage ? (
+            <>
+              <AlertCircle size={16} />
+              Resource limit reached
             </>
           ) : (
             <>
@@ -2074,6 +2126,22 @@ function DeploymentStatusPanel({
   const isLoading = deployStatus === "loading";
   const isSuccess = deployStatus === "success" && deployResponse;
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
+  const quotaFailureMessage = normalizeQuotaLimitMessage(
+    deployErrorMessage ||
+      deployResponse?.statusMessage ||
+      deployResponse?.statusLog ||
+      null,
+  );
+  const userFacingFailureMessage =
+    quotaFailureMessage ||
+    deployErrorMessage ||
+    "The database deployment did not complete successfully.";
+  const showFailureLogs =
+    !isLoading &&
+    !isSuccess &&
+    deployResponse !== null &&
+    deploymentLogLines.length > 0 &&
+    !quotaFailureMessage;
 
   return (
     <div
@@ -2144,7 +2212,7 @@ function DeploymentStatusPanel({
             ? "The deployment finished successfully. Redirecting you to the dedicated success page now."
             : isLoading
               ? "The backend is rendering Helm values, applying the release, and streaming deployment progress in real time."
-              : deployErrorMessage || "The database deployment did not complete successfully."}
+              : userFacingFailureMessage}
         </p>
       </div>
 
@@ -2192,7 +2260,7 @@ function DeploymentStatusPanel({
         </div>
       ) : null}
 
-      {!isLoading && !isSuccess && deployResponse && deploymentLogLines.length > 0 ? (
+      {showFailureLogs ? (
         <div
           className="w-full rounded-xl border border-(--dashboard-border)"
           style={{
@@ -2270,6 +2338,7 @@ export function DatabaseProjectSetupContent() {
   const [deployResponse, setDeployResponse] =
     useState<DatabaseDeploymentRecord | null>(null);
   const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
+  const [quotaBlockedMessage, setQuotaBlockedMessage] = useState<string | null>(null);
   const [isCheckingProjectNames, setIsCheckingProjectNames] = useState(false);
 
   const normalizedProjectSlug = toProjectSlug(projectName.trim());
@@ -2324,6 +2393,13 @@ export function DatabaseProjectSetupContent() {
     }
   }, [engine, projectName, usernameTouched]);
 
+  const applyDeployFailureState = (failureMessage: string) => {
+    const normalizedQuotaMessage = normalizeQuotaLimitMessage(failureMessage);
+    setDeployStatus("error");
+    setDeployErrorMessage(normalizedQuotaMessage || failureMessage);
+    setQuotaBlockedMessage(normalizedQuotaMessage);
+  };
+
   const handleDeploy = async () => {
     let duplicateNameDetected = duplicateProjectName;
 
@@ -2347,6 +2423,7 @@ export function DatabaseProjectSetupContent() {
       setDeployErrorMessage(
         "This project name already exists. Open the existing project or choose a different name.",
       );
+      setQuotaBlockedMessage(null);
       setStage("done");
       return;
     }
@@ -2355,6 +2432,7 @@ export function DatabaseProjectSetupContent() {
     setDeployStatus("loading");
     setDeployResponse(null);
     setDeployErrorMessage(null);
+    setQuotaBlockedMessage(null);
 
     try {
       const normalizedSizeProfile = sizeProfile === "" ? null : sizeProfile;
@@ -2378,19 +2456,17 @@ export function DatabaseProjectSetupContent() {
       );
 
       if (!createResult.ok || !createResult.data) {
-        setDeployStatus("error");
-        setDeployErrorMessage(
-          createResult.message || "The database deployment could not be completed.",
-        );
+        const failureMessage =
+          createResult.message || "The database deployment could not be completed.";
+        applyDeployFailureState(failureMessage);
         return;
       }
 
       setDeployResponse(createResult.data);
       if (createResult.data.status === "FAILED") {
-        setDeployStatus("error");
-        setDeployErrorMessage(
-          createResult.data.statusMessage || "The database deployment failed.",
-        );
+        const failureMessage =
+          createResult.data.statusMessage || "The database deployment failed.";
+        applyDeployFailureState(failureMessage);
         return;
       }
 
@@ -2398,10 +2474,9 @@ export function DatabaseProjectSetupContent() {
         createResult.data.status === "DEPLOYED" ? "success" : "loading",
       );
     } catch {
-      setDeployStatus("error");
-      setDeployErrorMessage(
-        "The deployment request could not reach the frontend API route.",
-      );
+      const failureMessage =
+        "The deployment request could not reach the frontend API route.";
+      applyDeployFailureState(failureMessage);
     }
   };
 
@@ -2464,8 +2539,7 @@ export function DatabaseProjectSetupContent() {
 
         if (!deploymentResult.ok || !deploymentResult.data) {
           if (!cancelled) {
-            setDeployStatus("error");
-            setDeployErrorMessage(
+            applyDeployFailureState(
               deploymentResult.message ||
                 "Could not load the latest database deployment status.",
             );
@@ -2486,8 +2560,7 @@ export function DatabaseProjectSetupContent() {
         }
 
         if (deploymentResult.data.status === "FAILED") {
-          setDeployStatus("error");
-          setDeployErrorMessage(
+          applyDeployFailureState(
             deploymentResult.data.statusMessage || "The database deployment failed.",
           );
           return;
@@ -2496,8 +2569,7 @@ export function DatabaseProjectSetupContent() {
         scheduleNextPoll(2000);
       } catch (error) {
         if (!cancelled) {
-          setDeployStatus("error");
-          setDeployErrorMessage(
+          applyDeployFailureState(
             error instanceof Error && error.message.trim().length > 0
               ? error.message.trim()
               : "Could not load the latest database deployment status.",
@@ -2671,6 +2743,7 @@ export function DatabaseProjectSetupContent() {
                 sizeProfile={sizeProfile}
                 duplicateProjectName={duplicateProjectName}
                 duplicateProjectHref={duplicateProjectHref}
+                quotaBlockedMessage={quotaBlockedMessage}
                 isDeploying={deployStatus === "loading"}
                 onBack={() => setStage("configure")}
                 onDeploy={handleDeploy}

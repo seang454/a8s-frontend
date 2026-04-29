@@ -2,6 +2,9 @@
 
 import type {
   CreateDatabaseDeploymentInput,
+  DatabaseDeploymentBackupRestoreRecord,
+  DatabaseDeploymentBackupSettingsRecord,
+  DatabaseDeploymentBackupTriggerRecord,
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentRecord,
 } from "@/types/database-deployment";
@@ -23,13 +26,32 @@ async function parseClientPayload(response: Response) {
   return response.text().catch(() => null);
 }
 
+function isMeaningfulClientMessage(value: string | null | undefined) {
+  if (!value || value.trim().length < 4) {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return ![
+    "ok",
+    "out",
+    "stdout",
+    "stderr",
+    "null",
+    "none",
+    "done",
+    "fail",
+    "error",
+  ].includes(normalized);
+}
+
 function extractClientMessage(payload: unknown, fallback: string) {
   if (
     payload &&
     typeof payload === "object" &&
     "details" in payload &&
     typeof payload.details === "string" &&
-    payload.details.trim().length > 0
+    isMeaningfulClientMessage(payload.details)
   ) {
     return payload.details.trim();
   }
@@ -39,12 +61,12 @@ function extractClientMessage(payload: unknown, fallback: string) {
     typeof payload === "object" &&
     "message" in payload &&
     typeof payload.message === "string" &&
-    payload.message.trim().length > 0
+    isMeaningfulClientMessage(payload.message)
   ) {
     return payload.message.trim();
   }
 
-  if (typeof payload === "string" && payload.trim().length > 0) {
+  if (typeof payload === "string" && isMeaningfulClientMessage(payload)) {
     return payload.trim();
   }
 
@@ -145,6 +167,114 @@ export async function deleteDatabaseDeploymentById(deploymentId: string) {
     response,
     "Could not remove the database deployment.",
   );
+}
+
+export async function fetchDatabaseDeploymentBackupSettings(
+  deploymentId: string,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentBackupSettingsRecord>(
+    response,
+    "Could not load backup settings.",
+  );
+}
+
+export async function updateDatabaseDeploymentBackupSettings(
+  deploymentId: string,
+  input: {
+    enabled?: boolean;
+    destinationPath?: string | null;
+    credentialSecret?: string | null;
+    retentionPolicy?: string | null;
+    schedule?: string | null;
+  },
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentBackupSettingsRecord>(
+    response,
+    "Could not update backup settings.",
+  );
+}
+
+export async function triggerDatabaseDeploymentBackup(deploymentId: string) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/run`,
+    {
+      method: "POST",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentBackupTriggerRecord>(
+    response,
+    "Could not start the backup.",
+  );
+}
+
+export async function restoreDatabaseDeploymentBackupRun(
+  deploymentId: string,
+  runId: string,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}/restore`,
+    {
+      method: "POST",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentBackupRestoreRecord>(
+    response,
+    "Could not restore this backup.",
+  );
+}
+
+export async function deleteDatabaseDeploymentBackupRun(
+  deploymentId: string,
+  runId: string,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}`,
+    {
+      method: "DELETE",
+    },
+  );
+
+  if (response.ok) {
+    return {
+      ok: true,
+      data: null,
+      status: response.status,
+      message: null,
+    } satisfies ClientDatabaseDeploymentResult<null>;
+  }
+
+  return createClientResult<null>(
+    response,
+    "Could not remove this backup.",
+  );
+}
+
+export function buildDatabaseDeploymentBackupDownloadPath(
+  deploymentId: string,
+  runId: string,
+) {
+  return `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}/download`;
 }
 
 export type { ClientDatabaseDeploymentResult };

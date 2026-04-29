@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   Check,
   Database,
   Boxes,
@@ -24,6 +25,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -38,6 +40,7 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
+import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import {
   deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
@@ -484,12 +487,14 @@ export function LiveProjectDetailPageContent({
   const [revealedPasswordDeploymentId, setRevealedPasswordDeploymentId] =
     useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
+  const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
+    void dispatch(loadDatabaseDeployments(true));
   }, [dispatch]);
 
   const databaseProject = useMemo(
@@ -768,6 +773,27 @@ export function LiveProjectDetailPageContent({
           "This will remove the monolith project from your workspace and clear its live platform domain records.",
       });
     }
+  };
+
+  const handleRunBackupRequest = async () => {
+    if (!latestDeploymentId) {
+      return;
+    }
+
+    setTriggeringBackup(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await triggerDatabaseDeploymentBackup(latestDeploymentId);
+
+    setTriggeringBackup(false);
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not start the backup.");
+      return;
+    }
+
+    setBackupRefreshNonce((current) => current + 1);
   };
 
   const handleDeleteProjectConfirm = async () => {
@@ -1072,6 +1098,19 @@ export function LiveProjectDetailPageContent({
             <ProjectActionMenu
               ariaLabel={`Project actions for ${databaseProject.projectName}`}
               removing={deletingProject}
+              items={
+                latestDeploymentId
+                  ? [
+                      {
+                        key: "backup-now",
+                        label: "Back up now",
+                        icon: Archive,
+                        onSelect: handleRunBackupRequest,
+                        disabled: triggeringBackup,
+                      },
+                    ]
+                  : []
+              }
               onRemove={handleDeleteProjectRequest}
             />
           }
@@ -1559,37 +1598,11 @@ export function LiveProjectDetailPageContent({
               ) : null}
             </article>
 
-            <article
-              className="grid gap-3.5 p-4.5"
-              style={{
-                height: "100%",
-                borderRadius: borderRadius.xl,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                boxShadow: "0 16px 32px var(--dashboard-shadow)",
-                alignContent: "start",
-              }}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3
-                  className="type-body-strong m-0"
-                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-                >
-                  Backup History
-                </h3>
-              </div>
-
-              <p
-                style={{
-                  ...typography.bodySm,
-                  margin: 0,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                No backups yet.
-              </p>
-            </article>
+            <DatabaseBackupCard
+              deploymentId={latestDeploymentId}
+              refreshNonce={backupRefreshNonce}
+              pendingRun={triggeringBackup}
+            />
           </div>
         </>
       ) : null}
