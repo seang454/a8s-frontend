@@ -329,6 +329,7 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     exposePublic: readBoolean(payload.exposePublic),
     primaryPublic: readBoolean(payload.primaryPublic),
     customDomain: readTrimmedString(payload.customDomain),
+    platformSubdomain: readTrimmedString(payload.platformSubdomain),
     dependsOn: normalizeStringArray(payload.dependsOn),
   };
 }
@@ -461,6 +462,7 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
           .filter((item): item is LiveMicroserviceProjectServiceRecord => item !== null)
       : [],
+    platformDomain: readTrimmedString(payload.platformDomain),
     domainRecordTarget: normalizeLiveMicroserviceProjectDomainRecordTarget(payload.domainRecordTarget),
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
   };
@@ -758,7 +760,7 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
 
 export async function updateLiveMicroserviceDomains(
   projectId: string,
-  services: Array<{ serviceId: string; customDomain: string | null }>,
+  services: Array<{ serviceId: string; customDomain: string | null; platformSubdomain: string | null }>,
 ) {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(

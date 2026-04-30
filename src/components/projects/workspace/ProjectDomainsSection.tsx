@@ -22,6 +22,11 @@ import type { DomainEndpointRecord } from "@/components/projects/workspace/Proje
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
+type MicroserviceDomainDraft = {
+  customDomain: string;
+  platformSubdomain: string;
+};
+
 function domainStorageKey(projectId: string) {
   return `a8s:project-domains:${projectId}`;
 }
@@ -46,7 +51,7 @@ function readSavedDomains(projectId: string): DomainEndpointRecord[] {
 
 function buildMicroserviceDomainDrafts(
   microserviceProject: LiveMicroserviceProjectRecord | null,
-): Record<string, string> {
+): Record<string, MicroserviceDomainDraft> {
   if (!microserviceProject) {
     return {};
   }
@@ -54,7 +59,13 @@ function buildMicroserviceDomainDrafts(
   return Object.fromEntries(
     microserviceProject.services
       .filter((service) => service.exposePublic)
-      .map((service) => [service.id, service.customDomain || ""]),
+      .map((service) => [
+        service.id,
+        {
+          customDomain: service.customDomain || "",
+          platformSubdomain: service.platformSubdomain || "",
+        },
+      ]),
   );
 }
 
@@ -160,7 +171,7 @@ function ProjectDomainsSectionContent({
   const isDatabaseProject = databaseDeployments.length > 0;
   const [microserviceProjectOverride, setMicroserviceProjectOverride] =
     useState<LiveMicroserviceProjectRecord | null>(null);
-  const [microserviceDomainDrafts, setMicroserviceDomainDrafts] = useState<Record<string, string>>(
+  const [microserviceDomainDrafts, setMicroserviceDomainDrafts] = useState<Record<string, MicroserviceDomainDraft>>(
     () => buildMicroserviceDomainDrafts(microserviceProject),
   );
   const [microserviceMutationStatus, setMicroserviceMutationStatus] = useState<
@@ -263,7 +274,8 @@ function ProjectDomainsSectionContent({
       projectId,
       exposedMicroserviceServices.map((service) => ({
         serviceId: service.id,
-        customDomain: (microserviceDomainDrafts[service.id] || "").trim() || null,
+        customDomain: (microserviceDomainDrafts[service.id]?.customDomain || "").trim() || null,
+        platformSubdomain: (microserviceDomainDrafts[service.id]?.platformSubdomain || "").trim() || null,
       })),
     );
 
@@ -324,10 +336,14 @@ function ProjectDomainsSectionContent({
         <MicroserviceDomainTable
           project={activeMicroserviceProject}
           drafts={microserviceDomainDrafts}
-          onDraftChange={(serviceId, value) =>
+          onDraftChange={(serviceId, field, value) =>
             setMicroserviceDomainDrafts((current) => ({
               ...current,
-              [serviceId]: value,
+              [serviceId]: {
+                customDomain: current[serviceId]?.customDomain || "",
+                platformSubdomain: current[serviceId]?.platformSubdomain || "",
+                [field]: value,
+              },
             }))
           }
           onSave={() => void handleSaveMicroserviceDomains()}

@@ -93,6 +93,7 @@ type LiveMicroserviceProjectServiceRecord = {
   exposePublic: boolean;
   primaryPublic: boolean;
   customDomain: string | null;
+  platformSubdomain: string | null;
   dependsOn: string[];
 };
 
@@ -148,6 +149,7 @@ type LiveMicroserviceProjectRecord = {
   updatedAt: string;
   publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
   services: LiveMicroserviceProjectServiceRecord[];
+  platformDomain: string | null;
   domainRecordTarget: LiveMicroserviceProjectDomainRecordTarget | null;
   readiness: LiveMicroserviceProjectReadinessRecord | null;
 };
