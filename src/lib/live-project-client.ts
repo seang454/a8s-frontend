@@ -14,6 +14,7 @@ import type {
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
+  MicroserviceWebhookUpdate,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
@@ -744,6 +745,28 @@ export async function fetchLiveMonolithWebhook(projectId: string) {
   );
 }
 
+export async function fetchLiveMicroserviceWebhook(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/webhook?kind=microservices`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not load the microservice webhook settings.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
 export async function updateLiveMonolithAutoDeploy(
   projectId: string,
   payload: MonolithAutoDeployUpdate,
@@ -792,6 +815,35 @@ export async function configureLiveMonolithWebhook(
   return createClientResult<LiveMonolithWebhookRecord>(
     response,
     "Could not configure the monolith webhook.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function configureLiveMicroserviceWebhook(
+  projectId: string,
+  payload: MicroserviceWebhookUpdate,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/webhook?kind=microservices`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not configure the microservice webhook.",
     normalizeLiveMonolithWebhookRecord,
   );
 }

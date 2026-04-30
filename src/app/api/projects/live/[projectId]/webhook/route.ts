@@ -11,10 +11,15 @@ async function proxyWebhookRequest(
   projectId: string,
   method: "GET" | "POST",
   keycloakAccessToken: string,
+  kind: "monolith" | "microservices",
   payload?: unknown,
 ) {
+  const backendPath =
+    kind === "microservices"
+      ? `/api/v1/projects/microservices/${encodeURIComponent(projectId)}/webhook`
+      : `/api/v1/projects/${encodeURIComponent(projectId)}/webhook`;
   const backendResponse = await fetch(
-    `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/webhook`,
+    `${getBackendApiBaseUrl()}${backendPath}`,
     {
       method,
       headers: {
@@ -34,8 +39,12 @@ async function proxyWebhookRequest(
         message: extractBackendErrorMessage(
           backendPayload,
           method === "POST"
-            ? "Could not configure the monolith webhook."
-            : "Could not load the monolith webhook settings.",
+            ? kind === "microservices"
+              ? "Could not configure the microservice webhook."
+              : "Could not configure the monolith webhook."
+            : kind === "microservices"
+              ? "Could not load the microservice webhook settings."
+              : "Could not load the monolith webhook settings.",
         ),
       },
       { status: backendResponse.status },
@@ -51,6 +60,11 @@ export async function GET(
 ) {
   try {
     const { projectId } = await params;
+    const url = new URL(_request.url);
+    const kind =
+      url.searchParams.get("kind") === "microservices"
+        ? "microservices"
+        : "monolith";
     const requestHeaders = await headers();
     const backendUserSession = await resolveBackendUserSession(requestHeaders);
 
@@ -62,6 +76,7 @@ export async function GET(
       projectId,
       "GET",
       backendUserSession.data.keycloakAccessToken,
+      kind,
     );
   } catch {
     return NextResponse.json(
@@ -79,6 +94,11 @@ export async function POST(
 ) {
   try {
     const { projectId } = await params;
+    const url = new URL(request.url);
+    const kind =
+      url.searchParams.get("kind") === "microservices"
+        ? "microservices"
+        : "monolith";
     const payload = await request.json().catch(() => null);
     const requestHeaders = await headers();
     const backendUserSession = await resolveBackendUserSession(requestHeaders);
@@ -91,6 +111,7 @@ export async function POST(
       projectId,
       "POST",
       backendUserSession.data.keycloakAccessToken,
+      kind,
       payload,
     );
   } catch {

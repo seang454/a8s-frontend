@@ -120,8 +120,8 @@ export function MicroserviceRollbackModal({
             disabled={loading}
             className="inline-flex items-center justify-center border-0"
             style={{
-              width: 36,
-              height: 36,
+              width: 55,
+              height: 33,
               borderRadius: borderRadius.lg,
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-muted)",

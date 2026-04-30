@@ -216,10 +216,17 @@ type MonolithWebhookUpdate = {
   releaseTagPattern?: string;
 };
 
+type MicroserviceWebhookUpdate = {
+  name: string;
+  branch?: string;
+  autoDeployEnabled?: boolean;
+};
+
 export type {
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
+  MicroserviceWebhookUpdate,
   LiveProjectListItemRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMonolithProjectDetailRecord,

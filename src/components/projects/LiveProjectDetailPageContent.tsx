@@ -45,7 +45,9 @@ import {
 } from "@/lib/database-deployment-ui";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
+  configureLiveMicroserviceWebhook,
   fetchLiveApplicationProjectDetail,
+  fetchLiveMicroserviceWebhook,
   configureLiveMonolithWebhook,
   fetchLiveMonolithProjectDetail,
   fetchLiveMonolithWebhook,
@@ -493,22 +495,30 @@ export function LiveProjectDetailPageContent({
     ? getLiveMonolithProjectStatusPalette(monolithProject.status)
     : null;
 
+  const activeWebhookProject = monolithProject ?? microserviceProject;
+  const activeWebhookProjectId = activeWebhookProject?.id ?? null;
+  const activeWebhookProjectBranch = activeWebhookProject?.branch ?? null;
+  const activeWebhookProjectName = activeWebhookProject?.name ?? null;
+  const isMicroserviceWebhookProject = Boolean(
+    microserviceProject?.id && !monolithProject?.id,
+  );
+
   // ── Webhook settings loader ────────────────────────────────────────────────
   useEffect(() => {
-    if (!monolithProject?.id) {
+    if (!activeWebhookProjectId) {
       return;
     }
 
     let cancelled = false;
-    const monolithProjectId = monolithProject.id;
-    const monolithProjectBranch = monolithProject.branch;
-    const monolithProjectName = monolithProject.name;
+    const webhookProjectId = activeWebhookProjectId;
 
     async function loadWebhookSettings() {
       setWebhookLoading(true);
       setWebhookError(null);
 
-      const result = await fetchLiveMonolithWebhook(monolithProjectId);
+      const result = isMicroserviceWebhookProject
+        ? await fetchLiveMicroserviceWebhook(webhookProjectId)
+        : await fetchLiveMonolithWebhook(webhookProjectId);
 
       if (cancelled) {
         return;
@@ -525,10 +535,14 @@ export function LiveProjectDetailPageContent({
       setAutoDeployEnabled(result.data.autoDeployEnabled);
       setAutoDeployTrigger(result.data.autoDeployTrigger);
       setAutoDeployBranch(
-        result.data.branch || monolithProjectBranch || "main",
+        result.data.branch || activeWebhookProjectBranch || "main",
       );
-      setReleaseTagPattern(result.data.releaseTagPattern || "");
-      setWebhookName(result.data.name || `${monolithProjectName}-webhook`);
+      setReleaseTagPattern(
+        isMicroserviceWebhookProject ? "" : result.data.releaseTagPattern || "",
+      );
+      setWebhookName(
+        result.data.name || `${activeWebhookProjectName || "project"}-webhook`,
+      );
       setWebhookError(null);
       setWebhookLoading(false);
     }
@@ -539,9 +553,11 @@ export function LiveProjectDetailPageContent({
       cancelled = true;
     };
   }, [
-    monolithProject?.branch,
-    monolithProject?.id,
-    monolithProject?.name,
+    activeWebhookProjectBranch,
+    activeWebhookProjectId,
+    activeWebhookProjectName,
+    isMicroserviceWebhookProject,
+    applicationRefreshNonce,
     monolithRefreshNonce,
   ]);
 
@@ -706,14 +722,48 @@ export function LiveProjectDetailPageContent({
     });
 
     if (!result.ok || !result.data) {
-      setActionError(result.message || "Could not configure the webhook.");
+      const message = result.message || "Could not configure the webhook.";
+      setActionError(message);
+      toast.error(message);
       setConfiguringWebhook(false);
       return;
     }
 
     updateMonolithAutomationState(result.data);
     setWebhookSecretRevealed(true);
-    setOperationMessage("Webhook configuration saved.");
+    toast.success("Webhook settings saved.");
+    setConfiguringWebhook(false);
+  };
+
+  const handleConfigureMicroserviceWebhook = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    setConfiguringWebhook(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await configureLiveMicroserviceWebhook(microserviceProject.id, {
+      name:
+        effectiveWebhookName.trim() || `${microserviceProject.name}-webhook`,
+      autoDeployEnabled: effectiveAutoDeployEnabled,
+    });
+
+    if (!result.ok || !result.data) {
+      const message = result.message || "Could not configure the webhook.";
+      setActionError(message);
+      toast.error(message);
+      setConfiguringWebhook(false);
+      return;
+    }
+
+    setWebhookSettings(result.data);
+    setAutoDeployEnabled(result.data.autoDeployEnabled);
+    setAutoDeployBranch(result.data.branch || microserviceProject.branch || "main");
+    setWebhookName(result.data.name || `${microserviceProject.name}-webhook`);
+    setWebhookSecretRevealed(true);
+    toast.success("Webhook settings saved.");
     setConfiguringWebhook(false);
   };
 
@@ -877,6 +927,7 @@ export function LiveProjectDetailPageContent({
     autoDeployEnabled ??
     webhookSettings?.autoDeployEnabled ??
     monolithProject?.autoDeployEnabled ??
+    microserviceProject?.autoDeployEnabled ??
     false;
   const effectiveAutoDeployTrigger =
     autoDeployTrigger ??
@@ -887,6 +938,7 @@ export function LiveProjectDetailPageContent({
     autoDeployBranch ??
     webhookSettings?.branch ??
     monolithProject?.branch ??
+    microserviceProject?.branch ??
     "main";
   const effectiveReleaseTagPattern =
     releaseTagPattern ??
@@ -896,7 +948,11 @@ export function LiveProjectDetailPageContent({
   const effectiveWebhookName =
     webhookName ??
     webhookSettings?.name ??
-    (monolithProject ? `${monolithProject.name}-webhook` : "");
+    (monolithProject
+      ? `${monolithProject.name}-webhook`
+      : microserviceProject
+        ? `${microserviceProject.name}-webhook`
+        : "");
   const webhookUrl = webhookSettings?.webhook?.url || "Not configured";
   const webhookSecret = webhookLoading
     ? "Loading..."
@@ -2347,10 +2403,10 @@ export function LiveProjectDetailPageContent({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <MicroserviceStatusChip
-                      ready={Boolean(microserviceProject.readiness?.ready)}
-                      label={
+                <div className="flex items-center gap-2 flex-wrap">
+                  <MicroserviceStatusChip
+                    ready={Boolean(microserviceProject.readiness?.ready)}
+                    label={
                         microserviceProject.readiness?.ready
                           ? "Ready"
                           : "Reconciling"
@@ -2370,22 +2426,6 @@ export function LiveProjectDetailPageContent({
                     >
                       {microserviceProject.services.length} services
                     </span>
-                    {microserviceProject.branch ? (
-                      <span
-                        className="inline-flex items-center justify-center"
-                        style={{
-                          minHeight: 28,
-                          padding: "0 10px",
-                          borderRadius: borderRadius.pill,
-                          border: "1px solid var(--dashboard-border)",
-                          background: "var(--dashboard-panel)",
-                          color: "var(--dashboard-text)",
-                          ...typography.caption,
-                        }}
-                      >
-                        {microserviceProject.branch}
-                      </span>
-                    ) : null}
                   </div>
                 </div>
 
@@ -2587,21 +2627,16 @@ export function LiveProjectDetailPageContent({
                   icon={<Server size={14} />}
                 />
                 <DetailMetric
-                  label="Ready Services"
-                  value={`${microserviceProject.readiness?.readyServices || 0}/${
-                    microserviceProject.readiness?.expectedServices ||
-                    microserviceProject.services.length
-                  }`}
-                  icon={<Rocket size={14} />}
+                  label="Branch"
+                  value={microserviceProject.branch || "Pending"}
+                  icon={<GitBranch size={14} />}
                 />
                 <DetailMetric
-                  label="Auto Deploy"
-                  value={
-                    microserviceProject.autoDeployEnabled
-                      ? "Enabled"
-                      : "Manual only"
-                  }
-                  icon={<ShieldCheck size={14} />}
+                  label="Repo Provider"
+                  value={formatRepoProviderLabel(
+                    microserviceProject.repoProvider,
+                  )}
+                  icon={<FolderGit2 size={14} />}
                 />
                 <DetailMetric
                   label="Updated"
@@ -2645,13 +2680,151 @@ export function LiveProjectDetailPageContent({
                 boxShadow: "0 16px 32px var(--dashboard-shadow)",
               }}
             >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="grid gap-1">
                 <h3
                   className="type-body-strong m-0"
                   style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
-                  Workspace Profile
+                  Webhook
                 </h3>
+                <span
+                  className="type-caption"
+                  style={{ color: "var(--dashboard-muted)" }}
+                >
+                  Use this webhook to trigger a fresh update when your saved service branches change.
+                </span>
+              </div>
+
+              <div
+                className="grid gap-3 rounded-4"
+                style={{
+                  padding: "13px 14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      fontWeight: 700,
+                      color: "var(--dashboard-text)",
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Automatic updates
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setAutoDeployEnabled((current) => !current)}
+                    className="inline-flex items-center border-0"
+                    style={{
+                      padding: 0,
+                      background: "transparent",
+                      cursor: "pointer",
+                    }}
+                    aria-pressed={effectiveAutoDeployEnabled}
+                    aria-label={
+                      effectiveAutoDeployEnabled
+                        ? "Disable automatic updates"
+                        : "Enable automatic updates"
+                    }
+                  >
+                    <span
+                      style={{
+                        position: "relative",
+                        display: "inline-flex",
+                        width: 42,
+                        height: 24,
+                        flexShrink: 0,
+                        borderRadius: 999,
+                        border: `1px solid ${
+                          effectiveAutoDeployEnabled
+                            ? "color-mix(in srgb, var(--dashboard-accent) 42%, var(--dashboard-border) 58%)"
+                            : "var(--dashboard-border)"
+                        }`,
+                        background: effectiveAutoDeployEnabled
+                          ? "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)"
+                          : "color-mix(in srgb, var(--dashboard-panel) 90%, black 10%)",
+                        boxShadow: effectiveAutoDeployEnabled
+                          ? "0 10px 20px color-mix(in srgb, var(--secondary) 24%, transparent)"
+                          : "none",
+                        transition: "all 180ms ease",
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: 2,
+                          left: effectiveAutoDeployEnabled ? 20 : 2,
+                          width: 18,
+                          height: 18,
+                          borderRadius: 999,
+                          background: "white",
+                          boxShadow: "0 3px 8px rgba(0, 0, 0, 0.18)",
+                          transition: "left 180ms ease",
+                        }}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Webhook Name
+                  </span>
+                  <input
+                    type="text"
+                    value={effectiveWebhookName}
+                    onChange={(event) => setWebhookName(event.target.value)}
+                    style={{
+                      minHeight: 42,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleConfigureMicroserviceWebhook}
+                    disabled={configuringWebhook}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+                    style={{
+                      minWidth: 118,
+                      padding: "0 16px",
+                      borderRadius: borderRadius.lg,
+                      background:
+                        "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+                      color: "white",
+                      cursor: configuringWebhook ? "wait" : "pointer",
+                      boxShadow:
+                        "0 12px 24px color-mix(in srgb, var(--secondary) 28%, transparent)",
+                      ...typography.caption,
+                    }}
+                  >
+                    {configuringWebhook ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    Save
+                  </button>
+                </div>
               </div>
 
               <div
@@ -2661,52 +2834,45 @@ export function LiveProjectDetailPageContent({
                     "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
                 }}
               >
-                <ProjectLinkMetric
-                  label="Deploy URL"
-                  value={microserviceProject.deployUrl || "Pending"}
+                <ConnectionMetric
+                  label="Webhook URL"
+                  value={webhookUrl}
                   icon={<Globe size={14} />}
                   fullWidth
                   monospace
                   onCopy={
-                    microserviceProject.deployUrl
-                      ? () =>
-                          void handleCopy(
-                            microserviceProject.deployUrl!,
-                            "microservice-deploy-url",
-                          )
+                    webhookUrl !== "Not configured"
+                      ? () => void handleCopy(webhookUrl, "microservice-webhook-url")
                       : undefined
                   }
-                  copied={copiedField === "microservice-deploy-url"}
+                  copied={copiedField === "microservice-webhook-url"}
                 />
                 <ConnectionMetric
-                  label="Public Endpoints"
-                  value={String(microserviceProject.publicUrls.length)}
-                  icon={<Globe size={14} />}
+                  label="Events"
+                  value={webhookEvents}
+                  icon={<Rocket size={14} />}
                 />
                 <ConnectionMetric
-                  label="Architecture"
-                  value="Microservices"
-                  icon={<Boxes size={14} />}
-                />
-                <ConnectionMetric
-                  label="Branch"
-                  value={microserviceProject.branch || "Pending"}
-                  icon={<GitBranch size={14} />}
-                />
-                <ConnectionMetric
-                  label="Repo Provider"
-                  value={formatRepoProviderLabel(
-                    microserviceProject.repoProvider,
-                  )}
-                  icon={<FolderGit2 size={14} />}
-                />
-                <ConnectionMetric
-                  label="Kubernetes"
-                  value={
-                    microserviceProject.readiness?.kubernetesReachable
-                      ? "Connected"
-                      : "Unavailable"
+                  label="Secret"
+                  value={webhookSecret}
+                  secret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
                   }
+                  revealSecret={webhookSecretRevealed}
+                  onToggleSecret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                      ? () => setWebhookSecretRevealed((current) => !current)
+                      : undefined
+                  }
+                  onCopy={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                      ? () => void handleCopy(webhookSecret, "microservice-webhook-secret")
+                      : undefined
+                  }
+                  copied={copiedField === "microservice-webhook-secret"}
                   icon={<ShieldCheck size={14} />}
                 />
               </div>
@@ -2769,16 +2935,6 @@ export function LiveProjectDetailPageContent({
                             >
                               {service.name}
                             </strong>
-                            <span
-                              style={{
-                                ...typography.bodySm,
-                                color: "var(--dashboard-muted)",
-                              }}
-                            >
-                              {service.repoFullName ||
-                                service.repoUrl ||
-                                "Repository pending"}
-                            </span>
                           </div>
                           <MicroserviceStatusChip
                             ready={Boolean(readiness?.ready)}
