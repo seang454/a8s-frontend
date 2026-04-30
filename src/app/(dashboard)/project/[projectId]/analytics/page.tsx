@@ -1,4 +1,20 @@
-import { ProjectWorkspaceSectionPageContent } from "@/components/projects/ProjectWorkspaceSectionPageContent";
+import dynamic from "next/dynamic";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+
+const ProjectWorkspaceSectionPageContent = dynamic(
+  () =>
+    import("@/components/projects/ProjectWorkspaceSectionPageContent").then(
+      (mod) => mod.ProjectWorkspaceSectionPageContent,
+    ),
+  {
+    loading: () => (
+      <DashboardMascotLoadingScreen
+        title="project analytics"
+        description="Preparing the project analytics workspace."
+      />
+    ),
+  },
+);
 
 export default async function ProjectAnalyticsPage({
   params,

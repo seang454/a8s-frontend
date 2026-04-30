@@ -75,6 +75,10 @@ export async function POST(request: Request) {
       message: "Message sent.",
     });
   } catch (error) {
+    const isDebugContactFailure =
+      process.env.NODE_ENV !== "production"
+      || process.env.CONTACT_EMAIL_DEBUG?.trim().toLowerCase() === "true";
+
     if (error instanceof ContactEmailConfigurationError) {
       console.error("[contact] email delivery is not configured", error);
 
@@ -91,7 +95,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { message: "I could not send the message right now. Please try again in a moment." },
+      {
+        message: isDebugContactFailure && error instanceof Error
+          ? error.message
+          : "I could not send the message right now. Please try again in a moment.",
+      },
       { status: 502 },
     );
   }

@@ -1,4 +1,20 @@
-import { LiveProjectDetailPageContent } from "@/components/projects/LiveProjectDetailPageContent";
+import dynamic from "next/dynamic";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+
+const LiveProjectDetailPageContent = dynamic(
+  () =>
+    import("@/components/projects/LiveProjectDetailPageContent").then(
+      (mod) => mod.LiveProjectDetailPageContent,
+    ),
+  {
+    loading: () => (
+      <DashboardMascotLoadingScreen
+        title="project details"
+        description="Preparing the project detail workspace."
+      />
+    ),
+  },
+);
 
 export default async function ProjectDetailPage({
   params,

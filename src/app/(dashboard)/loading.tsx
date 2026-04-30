@@ -1,11 +1,10 @@
-import { RouteLoadingScreen } from "@/components/loading/RouteLoadingScreen";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 
 export default function DashboardLoading() {
   return (
-    <RouteLoadingScreen
+    <DashboardMascotLoadingScreen
+      title="workspace"
       description="Preparing your protected workspace."
-      status="Opening dashboard"
-      tone="dashboard"
     />
   );
 }

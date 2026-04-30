@@ -1,5 +1,7 @@
 import type { RepositoryListItem } from "@/store/slices/repo-import-slice";
 
+import type { RepoProvider } from "@/data/deployments/deployment-types";
+
 type RepositoryImportRouteStatus =
   | "ready"
   | "connect-required"
@@ -15,7 +17,14 @@ type RepositoryImportRouteResponse = {
   hasMore?: boolean;
 };
 
+type RepositoryProviderPreferenceResponse = {
+  preferredProvider: RepoProvider | null;
+  brokeredProvider: RepoProvider | null;
+  linkedProviders: RepoProvider[];
+};
+
 export type {
   RepositoryImportRouteResponse,
   RepositoryImportRouteStatus,
+  RepositoryProviderPreferenceResponse,
 };

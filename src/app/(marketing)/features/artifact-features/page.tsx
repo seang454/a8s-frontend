@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
-import { ArtifactFeaturePageContent } from "@/components/features";
+import dynamic from "next/dynamic";
+import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
+
+const ArtifactFeaturePageContent = dynamic(
+  () =>
+    import("@/components/features").then(
+      (mod) => mod.ArtifactFeaturePageContent,
+    ),
+  {
+    loading: () => <MarketingPageSkeleton variant="feature" />,
+  },
+);
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Secure, Scan, and Ship Trusted Artifacts with A8S",

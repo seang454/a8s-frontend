@@ -23,6 +23,11 @@ import {
   loadProjectCanvasDraftStorage,
   saveProjectCanvasDraftStorage,
 } from "@/lib/project-canvas-storage";
+import {
+  fetchRepositoryProviderPreference,
+  persistRepositoryProviderPreference,
+  readStoredRepositoryProviderPreference,
+} from "@/lib/repository-provider-preference";
 import { selectProjectCanvasState } from "@/store/selectors/project-canvas-selectors";
 import { setProjectSetupRepository } from "@/store/slices/project-setup-slice";
 import {
@@ -60,6 +65,8 @@ export function MicroserviceRepositorySelectionPageContent() {
   const canvasState = useAppSelector(selectProjectCanvasState);
   const [hydrated, setHydrated] = useState(false);
   const [provider, setProvider] = useState<ProviderKey>("github");
+  const [hasResolvedPreferredProvider, setHasResolvedPreferredProvider] =
+    useState(false);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -102,6 +109,40 @@ export function MicroserviceRepositorySelectionPageContent() {
   }, [canvasState.repositories]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function resolvePreferredProvider() {
+      const sessionPreference = await fetchRepositoryProviderPreference().catch(
+        () => null,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      const nextProvider =
+        sessionPreference?.preferredProvider
+        ?? readStoredRepositoryProviderPreference()
+        ?? "github";
+
+      if (sessionPreference?.preferredProvider) {
+        persistRepositoryProviderPreference(sessionPreference.preferredProvider);
+      }
+
+      startTransition(() => {
+        setProvider(nextProvider);
+        setHasResolvedPreferredProvider(true);
+      });
+    }
+
+    void resolvePreferredProvider();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!providerMenuOpen) {
       return undefined;
     }
@@ -124,6 +165,10 @@ export function MicroserviceRepositorySelectionPageContent() {
   }, [router]);
 
   useEffect(() => {
+    if (!hasResolvedPreferredProvider) {
+      return;
+    }
+
     let cancelled = false;
 
     const loadRepositories = async () => {
@@ -203,7 +248,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [deferredSearchValue, provider, visibleLimit]);
+  }, [deferredSearchValue, hasResolvedPreferredProvider, provider, visibleLimit]);
 
   const selectedRepositoryKeys = useMemo(
     () =>
@@ -374,6 +419,7 @@ export function MicroserviceRepositorySelectionPageContent() {
       return;
     }
 
+    persistRepositoryProviderPreference(nextProvider);
     setPendingImportRepositoryKey(null);
     setProvider(nextProvider);
     setSearchValue("");
@@ -414,6 +460,7 @@ export function MicroserviceRepositorySelectionPageContent() {
   };
 
   const handleConnectProvider = async () => {
+    persistRepositoryProviderPreference(provider);
     setActiveState((current) => ({
       ...current,
       message: null,

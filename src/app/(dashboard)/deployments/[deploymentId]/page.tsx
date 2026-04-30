@@ -1,11 +1,27 @@
 import { notFound } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   buildRepositoryUrl,
   deploymentRows,
   getDeploymentById,
   getProjectById,
 } from "@/data/deployments/deployment-data";
-import { DeploymentDetailPageContent } from "@/components/deployments/DeploymentDetailPageContent";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+
+const DeploymentDetailPageContent = dynamic(
+  () =>
+    import("@/components/deployments/DeploymentDetailPageContent").then(
+      (mod) => mod.DeploymentDetailPageContent,
+    ),
+  {
+    loading: () => (
+      <DashboardMascotLoadingScreen
+        title="deployment details"
+        description="Preparing the deployment detail workspace."
+      />
+    ),
+  },
+);
 
 export function generateStaticParams() {
   return deploymentRows.map((row) => ({
