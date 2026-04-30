@@ -1,220 +1,308 @@
-# Quick Guide
+<div align="center">
 
-This project uses shared tokens for color, font, typography, and homepage translation.
+<!-- Hero Section -->
+<img src="./public/logo/Logo.svg" alt="A8S Platform" width="220" />
 
-## Color
+# 🚀 A8S Frontend
 
-Main files:
-- `src/app/globals.css`
-- `src/styles/colors.ts`
+<p align="center">
+  <strong>The autonomous platform experience</strong><br/>
+  <sub>Create services · Provision databases · Operate workloads from one unified dashboard</sub>
+</p>
 
-Change brand colors in `src/app/globals.css`:
+<!-- Badges -->
+<p align="center">
+  <img src="https://img.shields.io/badge/status-production-00D9A3?style=for-the-badge&logoColor=white" alt="Production Status" />
+  <img src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+</p>
 
-```css
-:root {
-  --primary: #f97316;
-  --secondary: #dc2626;
+---
+
+</div>
+
+<br/>
+
+## ✨ What Is A8S Frontend?
+
+<table>
+<tr>
+<td width="60%">
+
+The **A8S frontend** is the main product interface of the Autonomous platform—a modern web application that transforms platform complexity into an elegant, guided experience.
+
+**Unified Experience** — One interface for your entire platform journey:
+- 🌐 Public marketing & brand presence
+- 🔐 Secure authentication & session management  
+- 📊 Internal workspace dashboard
+- ⚡ Project creation workflows
+- 🚀 Deployment & database operations
+
+</td>
+<td width="40%">
+
+```mermaid
+graph TD
+    A[A8S Frontend] --> B[Marketing]
+    A --> C[Auth]
+    A --> D[Workspace]
+    D --> E[Projects]
+    D --> F[Deployments]
+    D --> G[Databases]
+    style A fill:#ff6b1a,color:#ffffff,stroke:#d85a12,stroke-width:2px
+    style B fill:#fff4ec,color:#7a3a12,stroke:#f0c6a6
+    style C fill:#fff4ec,color:#7a3a12,stroke:#f0c6a6
+    style D fill:#4a3326,color:#ffffff,stroke:#7a5845,stroke-width:2px
+    style E fill:#ffe7d6,color:#8b3f0a,stroke:#f4bb8b
+    style F fill:#ffe7d6,color:#8b3f0a,stroke:#f4bb8b
+    style G fill:#ffe7d6,color:#8b3f0a,stroke:#f4bb8b
+```
+
+</td>
+</tr>
+</table>
+
+<br/>
+
+## 🌟 Core Features
+
+<details open>
+<summary><b>🏗️ Guided Delivery Workflows</b></summary>
+
+<br/>
+
+> _A8S starts from workload type, repository source, and deployment intent instead of forcing every team into the same setup form._
+
+<table>
+<tr>
+<td align="center" width="33%">
+📦<br/>
+<b>Monolithic</b><br/>
+<sub>Repository import, build, release, and live project management</sub>
+</td>
+<td align="center" width="33%">
+🔗<br/>
+<b>Microservice</b><br/>
+<sub>Service canvas, multi-repository composition, and deployment orchestration</sub>
+</td>
+<td align="center" width="33%">
+🗄️<br/>
+<b>Database</b><br/>
+<sub>Engine selection, deployment mode, credentials, and runtime operations</sub>
+</td>
+</tr>
+</table>
+
+Each workflow has its own guided sequence, validation, and platform-aware defaults. Repository pages are also provider-aware, so GitHub and GitLab users land in the right import flow by default.
+
+</details>
+
+<details>
+<summary><b>🖥️ Unified Workspace Operations</b></summary>
+
+<br/>
+
+```ascii
+┌─────────────────────────────────────────────────────────┐
+│  A8S WORKSPACE                                          │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│  📁 Projects       🚀 Deployments      📊 Monitoring    │
+│  📝 Logs           🔔 Notifications    ⚙️  Settings     │
+│  👤 Profile        🔐 Security         💾 Backups       │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+```
+
+A8S keeps project delivery, deployment visibility, database operations, profile management, notifications, logs, and monitoring inside one responsive dashboard shell. The same workspace UI also carries the mobile drawer, shared sidebar navigation, mascot loading states, and route-aware session handling used across the product.
+
+</details>
+
+<details>
+<summary><b>🗄️ Database Provisioning And Runtime Operations</b></summary>
+
+<br/>
+
+| Feature | Description |
+|---------|-------------|
+| 🎯 **Guided Setup** | Multi-step database provisioning with engine, version, sizing, credential, and review stages |
+| 🧩 **Engine Coverage** | MongoDB, PostgreSQL, MySQL, Redis, Cassandra, Oracle Database, and Microsoft SQL Server |
+| 🔌 **Connection Profiles** | Ready-to-use hostname, port, database, username, and password details in the workspace |
+| 💻 **Built-in Console** | Browser-accessible database console entry point from the live deployment view |
+| 💾 **Backup Lifecycle** | Manual backups, scheduled backups, history, restore, download, and cleanup actions |
+| 🗃️ **Portable Backup Formats** | SQL-style dump archives where the engine supports them, native formats where it does not |
+
+The current self-service UI actively provisions **single-instance database deployments**. At the same time, the product already includes a **cluster-oriented backend foundation** for HA-style database workflows, including dedicated `dbcluster` services, controllers, deployment records, and backup settings support.
+
+</details>
+
+<details>
+<summary><b>🔐 Identity, Session, And Provider Awareness</b></summary>
+
+<br/>
+
+```typescript
+Authentication Flow {
+  ✓ Secure login workflows
+  ✓ Session-aware redirects
+  ✓ Provider-aware repository setup
+  ✓ Profile & avatar management
+  ✓ Cross-workspace session sync
 }
 ```
 
-Use in code:
+The frontend combines Better Auth session handling with Keycloak-backed identity, session heartbeat checks, provider avatar fallback, and sign-in redirects when protected actions lose the upstream session.
 
-```tsx
-import { brandColors, brandGradients, themeColors } from "@/styles/colors";
+</details>
 
-color: brandColors.primary
-background: brandGradients.diagonal
-borderColor: themeColors.borderStrong
+<details>
+<summary><b>🎨 Product-Focused Frontend Experience</b></summary>
+
+<br/>
+
+<table>
+<tr>
+<td width="50%">
+
+**Design System**
+- 📱 Responsive layouts
+- 🎯 Consistent typography
+- 🎨 Unified color tokens
+- 🌍 Localized content support
+- ⚡ Optimized loading states
+- ✨ Polished feedback patterns
+- 🧭 Shared marketing and dashboard navigation
+- 📣 Toast-driven status feedback
+
+</td>
+<td width="50%">
+
+**Technical Foundation**
+- Next.js 16 App Router
+- React 19
+- TypeScript strict mode
+- Tailwind CSS 4
+- Redux Toolkit state flow
+- Better Auth session handling
+
+</td>
+</tr>
+</table>
+
+</details>
+
+<br/>
+
+## 🛠️ Technology Stack
+
+<div align="center">
+
+| Layer | Technology | Purpose |
+|:-----:|:-----------|:--------|
+| **Framework** | Next.js 16 | React framework with App Router |
+| **UI Library** | React 19 | Component-based architecture |
+| **Language** | TypeScript 5 | Type-safe development |
+| **Styling** | Tailwind CSS 4 | Utility-first styling system |
+| **State** | Redux Toolkit | Workspace and app state management |
+| **Auth** | Better Auth + Keycloak | Session and identity integration |
+| **Icons** | Lucide React | Consistent UI iconography |
+| **Feedback** | Sonner | Toast and status feedback |
+| **Persistence** | better-sqlite3 | Local auth/session storage support |
+
+</div>
+
+<br/>
+
+## 🔥 Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/a8s-frontend.git
+
+# Navigate to project directory
+cd a8s-frontend
+
+# Install dependencies
+npm install
+
+# Create your local environment file
+# then add the required auth and backend values manually
+
+# Run development server
+npm run dev
 ```
 
-Use in class names:
+<div align="center">
 
-```tsx
-className="text-primary bg-page border-line"
-className="bg-brand-gradient text-content"
+**🎉 Your A8S frontend is now running at** [`http://localhost:3000`](http://localhost:3000)
+
+</div>
+
+<br/>
+
+## 🖥️ System Architecture
+
+```mermaid
+graph TB
+    Browser["Browser Client"] --> Root["Root Layout (`src/app/layout.tsx`)"]
+
+    subgraph Frontend["A8S Frontend (Next.js App Router)"]
+        Root --> Providers["AppProviders
+Redux + Locale + Theme + SessionHeartbeat + Toaster"]
+
+        Providers --> Marketing["Marketing Layout
+Navbar + Footer + Public Pages"]
+        Providers --> Dashboard["Dashboard Layout
+requireSession + DashboardShell"]
+        Providers --> Api["Next API Routes"]
+
+        Marketing --> PublicPages["Home · About · Contact · Features"]
+        Dashboard --> Workspace["Dashboard Pages
+Projects · Deployments · Monitoring · Logs · Notifications · Profile · Settings"]
+        Dashboard --> ProjectFlows["Project Flows
+Monolith · Microservice · Database"]
+        Dashboard --> DbViews["Database Views
+Connection Profile · Console · Backups"]
+
+        Api --> AuthRoutes["Auth Routes
+`/api/auth/*`"]
+        Api --> ProxyRoutes["Platform Proxy Routes
+projects · deployments · profile · git integrations · jenkins · contact"]
+    end
+
+    AuthRoutes --> BetterAuth["Better Auth"]
+    BetterAuth --> AuthStore["SQLite Auth Store
+better-sqlite3"]
+    BetterAuth --> Keycloak["Keycloak"]
+
+    ProxyRoutes --> Backend["A8S Backend API"]
+    ProxyRoutes --> Contact["SMTP Contact Sender"]
+
+    classDef primary fill:#ff6b1a,color:#ffffff,stroke:#d85a12,stroke-width:2px
+    classDef shell fill:#fff4ec,color:#7a3a12,stroke:#efc4a2,stroke-width:1.5px
+    classDef dark fill:#4a3326,color:#ffffff,stroke:#7a5845,stroke-width:2px
+    classDef accent fill:#ffe7d6,color:#8b3f0a,stroke:#f4bb8b,stroke-width:1.5px
+
+    class Root,Api primary
+    class Marketing,Workspace,ProjectFlows,DbViews,PublicPages,AuthRoutes,ProxyRoutes,Providers shell
+    class Dashboard,Keycloak,Backend dark
+    class BetterAuth,AuthStore,Contact accent
 ```
 
-## Font
+<br/>
 
-Main files:
-- `src/app/layout.tsx`
-- `src/app/globals.css`
+## 💡 The Big Picture
 
-Current setup:
-- English font: `Poppins`
-- Khmer font: `Koh Santepheap`
+<blockquote>
+<p><strong>The A8S frontend is the user-facing layer of the Autonomous platform.</strong></p>
 
-The page switches font automatically by language.
+It helps teams:
 
-If you want to change font weights or language font behavior, edit:
-- `src/app/layout.tsx`
-- `src/app/globals.css`
+- ⚡ **Create services faster** — Architecture-first workflows that understand your needs
+- 🗄️ **Provision managed databases** — One-click setup with enterprise-grade reliability  
+- 🔍 **Inspect runtime status** — Real-time monitoring and observability built-in
+- 🎯 **Manage platform workflows** — All operations unified in one place
 
-## Typography
-
-Main files:
-- `src/app/globals.css`
-- `src/styles/typography.ts`
-
-Use in code:
-
-```tsx
-import { fontWeights, typography } from "@/styles/typography";
-
-<h1 style={typography.display}>Title</h1>
-<p style={typography.body}>Paragraph</p>
-<span style={{ fontWeight: fontWeights.semibold }}>Label</span>
-```
-
-Use in class names:
-
-```tsx
-className="type-display"
-className="type-title"
-className="type-body"
-className="weight-semibold"
-```
-
-Main tokens:
-- `display`
-- `title`
-- `cardTitle`
-- `bodyLg`
-- `body`
-- `bodyStrong`
-- `bodySm`
-- `caption`
-- `eyebrow`
-- `button`
-
-Weight tokens:
-- `regular`
-- `medium`
-- `semibold`
-- `bold`
-- `extrabold`
-- `black`
-
-## Translation
-
-Homepage translation files:
-- `public/locales/en/home.json`
-- `public/locales/km/home.json`
-
-If you want to change homepage text:
-1. Edit English in `public/locales/en/home.json`
-2. Edit Khmer in `public/locales/km/home.json`
-
-The homepage language switch reads from those files.
-
-For text rendering:
-- Khmer text uses Khmer font
-- English text uses Poppins
-- mixed text is handled by `src/components/LocalizedText.tsx`
-
-Use `LocalizedText` for translated JSON text:
-
-```tsx
-import { LocalizedText } from "@/components/LocalizedText";
-
-<LocalizedText text={messages.hero.badge} />
-<LocalizedText text={messages.footer.tagline} />
-<LocalizedText text={item.label} />
-```
-
-Rule:
-- use `LocalizedText` for text coming from `home.json`
-- no need to use it for icons or non-text values
-
-## Rule
-
-For consistency:
-1. Change design tokens in `src/app/globals.css`
-2. Use `@/styles/colors` for color
-3. Use `@/styles/typography` for text
-4. Edit `public/locales/en/home.json` and `public/locales/km/home.json` for homepage translation
-
-## Backend API Base URL
-
-Backend fetch helpers read the backend origin from env instead of hard-coding it in the helper:
-
-- `NEXT_PUBLIC_BACKEND_API_BASE_URL` for calls that can run in the browser
-- `BACKEND_API_BASE_URL` as an optional server-side override
-
-Example local value:
-
-```env
-NEXT_PUBLIC_BACKEND_API_BASE_URL=http://localhost:8080
-```
-
-Production deploy reads the multi-line GitHub secret `ENV_PRODUCTION`, not the
-local ignored `.env.production` file. Set `BACKEND_API_BASE_URL` in that secret
-to the Spring Boot backend origin reachable from the frontend container.
-
-## OAuth Proxy
-
-The Better Auth OAuth proxy wiring is environment-driven:
-
-- `BETTER_AUTH_URL` is the current environment URL
-- `BETTER_AUTH_PROXY_PRODUCTION_URL` is the fixed production auth domain used for preview proxy flows
-- `BETTER_AUTH_TRUSTED_ORIGINS` is a comma-separated allowlist for approved callback origins
-
-Important note:
-- in the installed Better Auth version used by this repo, the OAuth proxy does not expose a separate proxy-only secret option
-- the proxy encryption uses the main `BETTER_AUTH_SECRET`, so every environment participating in the proxy flow must share the same `BETTER_AUTH_SECRET`
-
-Production example:
-
-```env
-BETTER_AUTH_URL=https://autonomous-istad.com
-BETTER_AUTH_SECRET=replace-with-a-long-random-secret
-BETTER_AUTH_TRUSTED_ORIGINS=https://autonomous-istad.com
-BACKEND_API_BASE_URL=https://api.autonomous-istad.com
-NEXT_PUBLIC_BACKEND_API_BASE_URL=https://api.autonomous-istad.com
-```
-
-For non-destructive secret rotation, add `BETTER_AUTH_SECRETS` with the newest
-version first and keep `BETTER_AUTH_SECRET` as the legacy fallback during the
-rotation window:
-
-```env
-BETTER_AUTH_SECRETS=1:replace-with-new-current-secret,0:replace-with-previous-secret
-```
-
-Preview proxy example:
-
-```env
-BETTER_AUTH_URL=https://preview.example.com
-BETTER_AUTH_SECRET=replace-with-the-same-secret-used-by-production
-BETTER_AUTH_PROXY_PRODUCTION_URL=https://autonomous-istad.com
-BETTER_AUTH_TRUSTED_ORIGINS=https://preview.example.com
-```
-
-Do not include `http://localhost:3000` in a production auth instance's trusted
-origins. Local development should normally omit `BETTER_AUTH_PROXY_PRODUCTION_URL`
-and use the local Keycloak callback URL directly.
-
-## Contact Config
-
-Public contact details live in the normal data file:
-
-- `src/data/contactDetails.ts`
-
-The SMTP sender flow still uses env for the operational mail-domain strings:
-
-- `CONTACT_MAIL_DOMAIN` for Message-ID fallback domain
-- `CONTACT_SMTP_HELO_HOST` for the SMTP `EHLO` hostname
-
-## GitHub Repo Auth
-
-To use refreshable GitHub App user tokens for the repository picker:
-
-1. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to your GitHub App client credentials
-2. Set `GITHUB_USE_APP_USER_TOKENS=true`
-3. In the GitHub App settings, enable `Optional Features > User-to-server token expiration`
-4. Grant only the permissions you need:
-   - `Account permissions > Email addresses: Read-only`
-   - `Repository permissions > Metadata: Read-only` for repository listing
-   - `Repository permissions > Webhooks: Read & write` only if you later create GitHub webhooks through the API
-
-In this mode, Better Auth stores the GitHub refresh token in the local auth database and refreshes the user access token automatically when it expires.
+**The goal?** Turn platform complexity into a cleaner, more modern web experience that empowers teams to focus on building great products.
+</blockquote>
