@@ -85,6 +85,8 @@ type MonolithWorkspaceTabId =
   | "domains"
   | "settings";
 
+type MonolithDomainMode = "generated" | "cname";
+
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -138,6 +140,24 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
     return `Release ${release.versionNumber}`;
   }
   return release.appName;
+}
+
+function resolveDisplayHost(value: string | null | undefined) {
+  const trimmedValue = value?.trim();
+  if (!trimmedValue) {
+    return null;
+  }
+
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(trimmedValue)
+        ? trimmedValue
+        : `https://${trimmedValue}`,
+    );
+    return url.host || trimmedValue;
+  } catch {
+    return trimmedValue.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  }
 }
 
 function DetailMetric({
@@ -483,6 +503,10 @@ export function LiveProjectDetailPageContent({
   const [domainDraftState, setDomainDraftState] = useState<{
     projectId: string;
     value: string;
+  } | null>(null);
+  const [domainModeState, setDomainModeState] = useState<{
+    projectId: string;
+    value: MonolithDomainMode;
   } | null>(null);
   const [savingDomain, setSavingDomain] = useState(false);
   const [savingDomainWithRedeploy, setSavingDomainWithRedeploy] =
@@ -951,6 +975,11 @@ export function LiveProjectDetailPageContent({
       return;
     }
 
+    if (effectiveDomainMode === "cname" && !desiredCustomDomain) {
+      setActionError("Enter a domain name or choose the generated domain.");
+      return;
+    }
+
     setSavingDomain(true);
     setSavingDomainWithRedeploy(redeployAfterSave);
     setActionError(null);
@@ -958,7 +987,7 @@ export function LiveProjectDetailPageContent({
 
     const result = await updateLiveMonolithDomain(
       monolithProject.id,
-      effectiveDomainDraft,
+      desiredCustomDomain,
     );
 
     if (!result.ok || !result.data) {
@@ -971,10 +1000,16 @@ export function LiveProjectDetailPageContent({
     applyMonolithProjectPatch({
       customDomain: result.data.customDomain,
       deployUrl: result.data.url || monolithProject.deployUrl,
+      domainRecordTarget:
+        result.data.domainRecordTarget || monolithProject.domainRecordTarget,
     });
     setDomainDraftState({
       projectId: monolithProject.id,
       value: result.data.customDomain || "",
+    });
+    setDomainModeState({
+      projectId: monolithProject.id,
+      value: result.data.customDomain ? "cname" : "generated",
     });
     const domainMessage =
       result.data.customDomain
@@ -1111,13 +1146,36 @@ export function LiveProjectDetailPageContent({
     domainDraftState.projectId === monolithProject.id
       ? domainDraftState.value
       : monolithProject?.customDomain || "";
-  const desiredCustomDomain =
-    effectiveDomainDraft.trim().length > 0 ? effectiveDomainDraft.trim() : null;
   const currentCustomDomain =
     monolithProject?.customDomain && monolithProject.customDomain.trim().length > 0
       ? monolithProject.customDomain.trim()
       : null;
+  const effectiveDomainMode =
+    monolithProject &&
+    domainModeState &&
+    domainModeState.projectId === monolithProject.id
+      ? domainModeState.value
+      : currentCustomDomain
+        ? "cname"
+        : "generated";
+  const desiredCustomDomain =
+    effectiveDomainMode === "cname" && effectiveDomainDraft.trim().length > 0
+      ? effectiveDomainDraft.trim()
+      : null;
   const domainChanged = desiredCustomDomain !== currentCustomDomain;
+  const canSaveDomain =
+    !savingDomain &&
+    domainChanged &&
+    (effectiveDomainMode === "generated" || Boolean(desiredCustomDomain));
+  const domainRecordType =
+    monolithProject?.domainRecordTarget?.recordType || "CNAME";
+  const domainRecordValue =
+    monolithProject?.domainRecordTarget?.recordValue ||
+    "domains.autonomous-istad.com";
+  const generatedDomainHost =
+    effectiveDomainMode === "generated" && currentCustomDomain
+      ? "Will update after save"
+      : resolveDisplayHost(monolithDeployUrl) || "Generated after deployment";
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
   const effectiveAutoDeployEnabled =
@@ -2045,152 +2103,6 @@ export function LiveProjectDetailPageContent({
                   icon={<Globe size={14} />}
                 />
               </div>
-
-              <div
-                className="grid gap-2.5"
-                style={{
-                  padding: "14px",
-                  borderRadius: borderRadius.xl,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-                }}
-              >
-                <div className="grid gap-1">
-                  <strong
-                    style={{
-                      ...typography.bodyStrong,
-                      color: "var(--dashboard-text)",
-                    }}
-                  >
-                    Custom Domain
-                  </strong>
-                  <span
-                    style={{
-                      ...typography.caption,
-                      color: "var(--dashboard-muted)",
-                    }}
-                  >
-                    Enter a full host like `app.example.com`. Clear it to use
-                    the platform default domain.
-                  </span>
-                </div>
-
-                <input
-                  type="text"
-                  value={effectiveDomainDraft}
-                  onChange={(event) => {
-                    if (!monolithProject) {
-                      return;
-                    }
-                    setDomainDraftState({
-                      projectId: monolithProject.id,
-                      value: event.target.value,
-                    });
-                  }}
-                  placeholder="app.example.com"
-                  disabled={savingDomain}
-                  style={{
-                    minHeight: 38,
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-text)",
-                    outline: "none",
-                    ...typography.bodySm,
-                  }}
-                />
-
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleSaveMonolithDomain(false);
-                    }}
-                    disabled={savingDomain || !domainChanged}
-                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-accent-soft)",
-                      color: "var(--dashboard-accent)",
-                      cursor:
-                        savingDomain || !domainChanged ? "not-allowed" : "pointer",
-                      opacity: savingDomain || !domainChanged ? 0.7 : 1,
-                      ...typography.caption,
-                    }}
-                  >
-                    {savingDomain ? (
-                      <LoaderCircle size={14} className="animate-spin" />
-                    ) : (
-                      <Save size={14} />
-                    )}
-                    Save domain
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleSaveMonolithDomain(true);
-                    }}
-                    disabled={savingDomain || !domainChanged}
-                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-accent)",
-                      color: "var(--dashboard-on-accent, #08111f)",
-                      cursor:
-                        savingDomain || !domainChanged ? "not-allowed" : "pointer",
-                      opacity: savingDomain || !domainChanged ? 0.7 : 1,
-                      ...typography.caption,
-                    }}
-                  >
-                    {savingDomain && savingDomainWithRedeploy ? (
-                      <LoaderCircle size={14} className="animate-spin" />
-                    ) : (
-                      <Rocket size={14} />
-                    )}
-                    Save & Redeploy
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!monolithProject) {
-                        return;
-                      }
-                      setDomainDraftState({
-                        projectId: monolithProject.id,
-                        value: "",
-                      });
-                    }}
-                    disabled={
-                      savingDomain || effectiveDomainDraft.trim().length === 0
-                    }
-                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                      color: "var(--dashboard-muted)",
-                      cursor:
-                        savingDomain || effectiveDomainDraft.trim().length === 0
-                          ? "not-allowed"
-                          : "pointer",
-                      opacity:
-                        savingDomain || effectiveDomainDraft.trim().length === 0
-                          ? 0.7
-                          : 1,
-                      ...typography.caption,
-                    }}
-                  >
-                    Use default domain
-                  </button>
-                </div>
-              </div>
             </article>
 
             {/* Webhook tab */}
@@ -2572,6 +2484,341 @@ export function LiveProjectDetailPageContent({
                   }
                   icon={<FolderKanban size={14} />}
                 />
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  padding: "14px",
+                  borderRadius: borderRadius.xl,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                }}
+              >
+                <div className="grid gap-1">
+                  <strong
+                    style={{
+                      ...typography.bodyStrong,
+                      color: "var(--dashboard-text)",
+                    }}
+                  >
+                    Domain Routing
+                  </strong>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Choose the generated platform host or connect an own domain
+                    with CNAME.
+                  </span>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Domain mode"
+                  className="grid gap-2"
+                  style={{
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveDomainMode === "generated"}
+                    onClick={() => {
+                      setDomainModeState({
+                        projectId: monolithProject.id,
+                        value: "generated",
+                      });
+                      setDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: "",
+                      });
+                    }}
+                    disabled={savingDomain}
+                    className="grid gap-1 border-0 text-left"
+                    style={{
+                      padding: "12px",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        effectiveDomainMode === "generated"
+                          ? "1px solid var(--dashboard-accent)"
+                          : "1px solid var(--dashboard-border)",
+                      background:
+                        effectiveDomainMode === "generated"
+                          ? "var(--dashboard-accent-soft)"
+                          : "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      cursor: savingDomain ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    <span
+                      className="inline-flex items-center justify-between gap-2"
+                      style={{ ...typography.bodyStrong }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Globe size={15} />
+                        Generated domain
+                      </span>
+                      {effectiveDomainMode === "generated" ? (
+                        <Check size={15} />
+                      ) : null}
+                    </span>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {generatedDomainHost}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveDomainMode === "cname"}
+                    onClick={() => {
+                      setDomainModeState({
+                        projectId: monolithProject.id,
+                        value: "cname",
+                      });
+                      setDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: currentCustomDomain || effectiveDomainDraft,
+                      });
+                    }}
+                    disabled={savingDomain}
+                    className="grid gap-1 border-0 text-left"
+                    style={{
+                      padding: "12px",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        effectiveDomainMode === "cname"
+                          ? "1px solid var(--dashboard-accent)"
+                          : "1px solid var(--dashboard-border)",
+                      background:
+                        effectiveDomainMode === "cname"
+                          ? "var(--dashboard-accent-soft)"
+                          : "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      cursor: savingDomain ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    <span
+                      className="inline-flex items-center justify-between gap-2"
+                      style={{ ...typography.bodyStrong }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Globe size={15} />
+                        Own domain (CNAME)
+                      </span>
+                      {effectiveDomainMode === "cname" ? (
+                        <Check size={15} />
+                      ) : null}
+                    </span>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {desiredCustomDomain ||
+                        currentCustomDomain ||
+                        "app.example.com"}
+                    </span>
+                  </button>
+                </div>
+
+                {effectiveDomainMode === "cname" ? (
+                  <div className="grid gap-2">
+                    <label className="grid gap-1.5">
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        Domain host
+                      </span>
+                      <input
+                        type="text"
+                        value={effectiveDomainDraft}
+                        onChange={(event) => {
+                          setDomainDraftState({
+                            projectId: monolithProject.id,
+                            value: event.target.value,
+                          });
+                        }}
+                        placeholder="app.example.com"
+                        disabled={savingDomain}
+                        style={{
+                          minHeight: 38,
+                          padding: "0 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-text)",
+                          outline: "none",
+                          ...typography.bodySm,
+                        }}
+                      />
+                    </label>
+
+                    <div
+                      className="grid gap-2"
+                      style={{
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                      }}
+                    >
+                      <div
+                        className="grid gap-1"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          DNS record
+                        </span>
+                        <strong
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-text)",
+                          }}
+                        >
+                          {domainRecordType}
+                        </strong>
+                      </div>
+                      <div
+                        className="grid gap-1"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Target
+                        </span>
+                        <strong
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-text)",
+                            overflowWrap: "anywhere",
+                            fontFamily:
+                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                          }}
+                        >
+                          {domainRecordValue}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className="grid gap-1"
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                      }}
+                    >
+                      Platform host
+                    </span>
+                    <strong
+                      style={{
+                        ...typography.bodySm,
+                        color: "var(--dashboard-text)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {generatedDomainHost}
+                    </strong>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(false);
+                    }}
+                    disabled={!canSaveDomain}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent-soft)",
+                      color: "var(--dashboard-accent)",
+                      cursor: !canSaveDomain ? "not-allowed" : "pointer",
+                      opacity: !canSaveDomain ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain && !savingDomainWithRedeploy ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    Save domain
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(true);
+                    }}
+                    disabled={!canSaveDomain}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent)",
+                      color: "var(--dashboard-on-accent, #08111f)",
+                      cursor: !canSaveDomain ? "not-allowed" : "pointer",
+                      opacity: !canSaveDomain ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain && savingDomainWithRedeploy ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Rocket size={14} />
+                    )}
+                    Save & Redeploy
+                  </button>
+                </div>
               </div>
             </article>
 

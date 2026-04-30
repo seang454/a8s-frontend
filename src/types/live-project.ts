@@ -1,5 +1,9 @@
 type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE";
 
+type DomainRecordTargetRecord = {
+  recordType: string | null;
+  recordValue: string | null;
+};
 
 type LiveProjectListItemRecord = {
   kind: "database" | "monolith" | "microservices";
@@ -42,6 +46,7 @@ type LiveMonolithProjectRecord = {
   framework: string | null;
   appPort: number | null;
   customDomain: string | null;
+  domainRecordTarget: DomainRecordTargetRecord | null;
   status: string;
   deployUrl: string | null;
   currentReleaseId: string | null;
@@ -86,6 +91,7 @@ type LiveMonolithDomainRecord = {
   defaultHost: string | null;
   customDomain: string | null;
   url: string | null;
+  domainRecordTarget: DomainRecordTargetRecord | null;
 };
 
 type LiveMicroserviceProjectServiceRecord = {
@@ -149,6 +155,7 @@ type LiveMicroserviceProjectRecord = {
   createdAt: string;
   updatedAt: string;
   publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
+  domainRecordTarget: DomainRecordTargetRecord | null;
   services: LiveMicroserviceProjectServiceRecord[];
   readiness: LiveMicroserviceProjectReadinessRecord | null;
 };
@@ -184,6 +191,51 @@ type LiveMonolithWebhookRecord = {
   } | null;
 };
 
+type LiveSonarQubeQualityGateConditionRecord = {
+  metricKey: string | null;
+  comparator: string | null;
+  errorThreshold: string | null;
+  actualValue: string | null;
+  status: string | null;
+};
+
+type LiveSonarQubeMetricRecord = {
+  metric: string;
+  value: string | null;
+  bestValue: boolean | null;
+};
+
+type LiveSonarQubeProjectSummaryRecord = {
+  projectId: string;
+  projectName: string | null;
+  projectKey: string;
+  dashboardUrl: string | null;
+  configured: boolean;
+  available: boolean;
+  qualityGateStatus: string | null;
+  caycStatus: string | null;
+  ignoredConditions: boolean | null;
+  conditions: LiveSonarQubeQualityGateConditionRecord[];
+  measures: Record<string, LiveSonarQubeMetricRecord>;
+  message: string | null;
+  fetchedAt: string | null;
+};
+
+type LiveSonarQubeDashboardAccessRecord = {
+  projectId: string;
+  projectName: string | null;
+  projectKey: string;
+  dashboardUrl: string | null;
+  login: string;
+  temporaryPassword: string | null;
+  createdAccount: boolean;
+  passwordGenerated: boolean;
+  projectPrivate: boolean;
+  permissionGranted: boolean;
+  message: string | null;
+  provisionedAt: string | null;
+};
+
 type MonolithAutoDeployUpdate = {
   enabled: boolean;
   branch?: string;
@@ -200,6 +252,7 @@ type MonolithWebhookUpdate = {
 };
 
 export type {
+  DomainRecordTargetRecord,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
@@ -210,6 +263,10 @@ export type {
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
+  LiveSonarQubeMetricRecord,
+  LiveSonarQubeDashboardAccessRecord,
+  LiveSonarQubeProjectSummaryRecord,
+  LiveSonarQubeQualityGateConditionRecord,
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceProjectReadinessRecord,

@@ -202,10 +202,14 @@ const profileSlice = createSlice({
       });
       state.loadingProfile = false;
     },
-    profileLoadFailed(state) {
+    profileLoadFailed(
+      state,
+      action: PayloadAction<{ cacheUserId?: string | null } | undefined>,
+    ) {
       state.loadingProfile = false;
       state.hasLoadedProfile = true;
       state.loadedFromCache = false;
+      state.cacheUserId = action.payload?.cacheUserId?.trim() || state.cacheUserId;
     },
     setProfilePersonalField(
       state,
@@ -337,7 +341,7 @@ export function loadCurrentProfile(cacheUserId?: string | null) {
     const result = await fetchCurrentProfile();
 
     if (!result.ok || !result.data) {
-      dispatch(profileLoadFailed());
+      dispatch(profileLoadFailed({ cacheUserId }));
       return {
         ok: false,
         message: result.message,
