@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Check,
   Database,
@@ -14,6 +15,7 @@ import {
   Globe,
   HardDrive,
   LoaderCircle,
+  RotateCcw,
   Rocket,
   Save,
   Server,
@@ -23,6 +25,7 @@ import {
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
+import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
@@ -46,6 +49,7 @@ import {
   fetchLiveMonolithProjectDetail,
   fetchLiveMonolithWebhook,
   getLiveMonolithProjectStatusPalette,
+  rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
   updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
@@ -189,6 +193,7 @@ export function LiveProjectDetailPageContent({
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
+  const [applicationRefreshNonce, setApplicationRefreshNonce] = useState(0);
 
   // ── feature/monolithic state ───────────────────────────────────────────────
   const [monolithDetail, setMonolithDetail] =
@@ -216,6 +221,11 @@ export function LiveProjectDetailPageContent({
   const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(
     null,
   );
+  const [rollingBackMicroservice, setRollingBackMicroservice] = useState(false);
+  const [microserviceRollbackModalOpen, setMicroserviceRollbackModalOpen] =
+    useState(false);
+  const [selectedMicroserviceRollbackSnapshotId, setSelectedMicroserviceRollbackSnapshotId] =
+    useState<string | null>(null);
   const [operationMessage, setOperationMessage] = useState<string | null>(null);
   const [monolithWorkspaceTab, setMonolithWorkspaceTab] =
     useState<MonolithWorkspaceTabId>("overview");
@@ -310,7 +320,7 @@ export function LiveProjectDetailPageContent({
     return () => {
       cancelled = true;
     };
-  }, [isLikelyApplicationProjectId, projectId]);
+  }, [applicationRefreshNonce, isLikelyApplicationProjectId, projectId]);
 
   // ── Load monolith project detail (feature/monolithic) ──────────────────────
   useEffect(() => {
@@ -698,6 +708,42 @@ export function LiveProjectDetailPageContent({
     setOperationMessage(`Rollback to ${resolveReleaseLabel(release)} started.`);
     setRollbackReleaseId(null);
     setMonolithRefreshNonce((current) => current + 1);
+  };
+
+  const handleRollbackMicroserviceProject = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    const snapshotId = selectedMicroserviceRollbackSnapshotId;
+    if (!snapshotId) {
+      return;
+    }
+
+    setRollingBackMicroservice(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await rollbackLiveMicroserviceProject(
+      microserviceProject.id,
+      snapshotId,
+    );
+
+    if (!result.ok || !result.data || result.data.kind !== "microservices") {
+      const message =
+        result.message || "Could not trigger rollback for this microservice project.";
+      setActionError(message);
+      toast.error(message);
+      setRollingBackMicroservice(false);
+      return;
+    }
+
+    setApplicationDetail(result.data);
+    toast.success("Microservice rollback started.");
+    setMicroserviceRollbackModalOpen(false);
+    setSelectedMicroserviceRollbackSnapshotId(null);
+    setRollingBackMicroservice(false);
+    setApplicationRefreshNonce((current) => current + 1);
   };
 
   // ── Derived display values ─────────────────────────────────────────────────
@@ -2350,6 +2396,52 @@ export function LiveProjectDetailPageContent({
                 >
                   Workspace Profile
                 </h3>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstOption =
+                      microserviceProject.rollbackOptions[0]?.snapshotId || null;
+                    setSelectedMicroserviceRollbackSnapshotId(firstOption);
+                    setMicroserviceRollbackModalOpen(true);
+                  }}
+                  disabled={
+                    rollingBackMicroservice ||
+                    !microserviceProject.rollbackAvailable ||
+                    microserviceProject.status.trim().toUpperCase() === "BUILDING"
+                  }
+                  className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 12px",
+                    borderRadius: borderRadius.lg,
+                    background:
+                      rollingBackMicroservice ||
+                      !microserviceProject.rollbackAvailable ||
+                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
+                        ? "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)"
+                        : "var(--dashboard-accent-soft)",
+                    color:
+                      rollingBackMicroservice ||
+                      !microserviceProject.rollbackAvailable ||
+                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
+                        ? "var(--dashboard-muted)"
+                        : "var(--dashboard-accent)",
+                    cursor:
+                      rollingBackMicroservice ||
+                      !microserviceProject.rollbackAvailable ||
+                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
+                        ? "not-allowed"
+                        : "pointer",
+                    ...typography.caption,
+                  }}
+                  >
+                  {rollingBackMicroservice ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : (
+                    <RotateCcw size={14} />
+                  )}
+                  Rollback
+                </button>
               </div>
 
               <div
@@ -2527,6 +2619,22 @@ export function LiveProjectDetailPageContent({
           </div>
         </>
       ) : null}
+
+      <MicroserviceRollbackModal
+        open={microserviceRollbackModalOpen && Boolean(microserviceProject)}
+        projectName={microserviceProject?.name || "Microservice project"}
+        options={microserviceProject?.rollbackOptions || []}
+        selectedSnapshotId={selectedMicroserviceRollbackSnapshotId}
+        loading={rollingBackMicroservice}
+        onSelect={setSelectedMicroserviceRollbackSnapshotId}
+        onCancel={() => {
+          if (!rollingBackMicroservice) {
+            setMicroserviceRollbackModalOpen(false);
+            setSelectedMicroserviceRollbackSnapshotId(null);
+          }
+        }}
+        onConfirm={() => void handleRollbackMicroserviceProject()}
+      />
 
       <ProjectRemovalConfirmModal
         open={pendingProjectRemoval != null}

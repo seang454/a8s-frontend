@@ -2,6 +2,8 @@
 
 import type {
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectRollbackOptionRecord,
+  LiveMicroserviceProjectRollbackServiceVersionRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
@@ -422,6 +424,54 @@ function normalizeLiveMicroserviceProjectReadinessRecord(
   };
 }
 
+function normalizeLiveMicroserviceProjectRollbackServiceVersionRecord(
+  payload: unknown,
+): LiveMicroserviceProjectRollbackServiceVersionRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!serviceName) {
+    return null;
+  }
+
+  return {
+    serviceName,
+    imageTag: readTrimmedString(payload.imageTag),
+  };
+}
+
+function normalizeLiveMicroserviceProjectRollbackOptionRecord(
+  payload: unknown,
+): LiveMicroserviceProjectRollbackOptionRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const snapshotId = readRequiredString(payload.snapshotId);
+  const createdAt = readTimestampString(payload.createdAt);
+  if (!snapshotId || !createdAt) {
+    return null;
+  }
+
+  return {
+    snapshotId,
+    createdAt,
+    deployUrl: readTrimmedString(payload.deployUrl),
+    serviceVersions: Array.isArray(payload.serviceVersions)
+      ? payload.serviceVersions
+          .map((item) =>
+            normalizeLiveMicroserviceProjectRollbackServiceVersionRecord(item),
+          )
+          .filter(
+            (item): item is LiveMicroserviceProjectRollbackServiceVersionRecord =>
+              item !== null,
+          )
+      : [],
+  };
+}
+
 function normalizeLiveMicroserviceProjectRecord(
   payload: unknown,
 ): LiveMicroserviceProjectRecord | null {
@@ -465,6 +515,13 @@ function normalizeLiveMicroserviceProjectRecord(
     platformDomain: readTrimmedString(payload.platformDomain),
     domainRecordTarget: normalizeLiveMicroserviceProjectDomainRecordTarget(payload.domainRecordTarget),
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
+    rollbackAvailable: readBoolean(payload.rollbackAvailable),
+    rollbackTargetCreatedAt: readTimestampString(payload.rollbackTargetCreatedAt),
+    rollbackOptions: Array.isArray(payload.rollbackOptions)
+      ? payload.rollbackOptions
+          .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
+          .filter((item): item is LiveMicroserviceProjectRollbackOptionRecord => item !== null)
+      : [],
   };
 }
 
@@ -782,6 +839,40 @@ export async function updateLiveMicroserviceDomains(
   return createClientResult<LiveApplicationProjectDetailRecord>(
     response,
     "Could not update the microservice domains.",
+    normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function rollbackLiveMicroserviceProject(
+  projectId: string,
+  snapshotId: string,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  if (!isUuidString(snapshotId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Rollback target is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/rollback`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      snapshotId,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not trigger rollback for this microservice project.",
     normalizeLiveApplicationProjectDetail,
   );
 }

@@ -134,6 +134,18 @@ type LiveMicroserviceProjectDomainRecordTarget = {
   recordValue: string | null;
 };
 
+type LiveMicroserviceProjectRollbackServiceVersionRecord = {
+  serviceName: string;
+  imageTag: string | null;
+};
+
+type LiveMicroserviceProjectRollbackOptionRecord = {
+  snapshotId: string;
+  createdAt: string;
+  deployUrl: string | null;
+  serviceVersions: LiveMicroserviceProjectRollbackServiceVersionRecord[];
+};
+
 type LiveMicroserviceProjectRecord = {
   id: string;
   name: string;
@@ -152,6 +164,9 @@ type LiveMicroserviceProjectRecord = {
   platformDomain: string | null;
   domainRecordTarget: LiveMicroserviceProjectDomainRecordTarget | null;
   readiness: LiveMicroserviceProjectReadinessRecord | null;
+  rollbackAvailable: boolean;
+  rollbackTargetCreatedAt: string | null;
+  rollbackOptions: LiveMicroserviceProjectRollbackOptionRecord[];
 };
 
 type LiveApplicationProjectDetailRecord =
@@ -213,6 +228,8 @@ export type {
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceProjectDomainRecordTarget,
+  LiveMicroserviceProjectRollbackOptionRecord,
+  LiveMicroserviceProjectRollbackServiceVersionRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveApplicationProjectDetailRecord,
