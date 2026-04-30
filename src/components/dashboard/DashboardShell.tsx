@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -1182,12 +1183,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     accountMenuState.open && accountMenuState.pathname === pathname;
   const drawerOpen = drawerState.open && drawerState.pathname === pathname;
 
-  const closeAccountMenu = () =>
-    setAccountMenuState({
-      open: false,
-      pathname,
-    });
-  const toggleAccountMenu = () =>
+  const closeAccountMenu = useCallback(
+    () =>
+      setAccountMenuState({
+        open: false,
+        pathname,
+      }),
+    [pathname],
+  );
+  const toggleAccountMenu = useCallback(
+    () =>
     setAccountMenuState((current) => {
       const isCurrentlyOpen =
         current.open && current.pathname === pathname;
@@ -1196,17 +1201,25 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         open: !isCurrentlyOpen,
         pathname,
       };
-    });
-  const closeDrawer = () =>
-    setDrawerState({
-      open: false,
-      pathname,
-    });
-  const openDrawer = () =>
-    setDrawerState({
-      open: true,
-      pathname,
-    });
+    }),
+    [pathname],
+  );
+  const closeDrawer = useCallback(
+    () =>
+      setDrawerState({
+        open: false,
+        pathname,
+      }),
+    [pathname],
+  );
+  const openDrawer = useCallback(
+    () =>
+      setDrawerState({
+        open: true,
+        pathname,
+      }),
+    [pathname],
+  );
 
   useEffect(() => {
     const sessionUserId = user.id.trim();
@@ -1286,7 +1299,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [accountMenuOpen, drawerOpen]);
+  }, [accountMenuOpen, closeAccountMenu, closeDrawer, drawerOpen]);
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
@@ -1437,6 +1450,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     isMobile,
     accountMenuRef,
     onAccountMenuToggle: toggleAccountMenu,
+
     onProfileHover: (v: boolean) => setProfileHover(v),
     onAccountButtonHover: (v: boolean) => setAccountButtonHover(v),
     onMenuHover: (id: string | null) => setMenuHover(id),

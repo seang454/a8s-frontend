@@ -11,7 +11,6 @@ import {
   Activity,
   BadgeCheck,
   Building2,
-  Eye,
   Globe2,
   Languages,
   Mail,
@@ -27,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -1193,112 +1193,25 @@ export function ProfilePageContent() {
 
     feedbackToastIdRef.current = toast.custom(
       (toastId) => (
-        <div
-          className="grid gap-2"
-          style={{
-            width: "min(360px, calc(100vw - 28px))",
-            borderRadius: borderRadius.lg,
-            padding: "12px 12px 12px 14px",
-            border:
-              nextFeedback.tone === "error"
-                ? "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)"
-                : "1px solid color-mix(in srgb, #76d48a 28%, var(--dashboard-border) 72%)",
-            background:
-              nextFeedback.tone === "error"
-                ? "linear-gradient(180deg, color-mix(in srgb, #ff7a2f 14%, var(--dashboard-panel) 86%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, #ff7a2f 4%) 100%)"
-                : "linear-gradient(180deg, color-mix(in srgb, #76d48a 14%, var(--dashboard-panel) 86%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, #76d48a 4%) 100%)",
-            color: nextFeedback.tone === "error" ? "#ffb28d" : "#93ddb0",
-            boxShadow:
-              "0 12px 28px color-mix(in srgb, var(--dashboard-shadow) 38%, transparent)",
-            backdropFilter: "blur(12px)",
-          }}
-        >
-          <div
-            className="flex items-start gap-3"
-            style={{
-              minWidth: 0,
-            }}
-          >
-            <button
-              type="button"
-              onClick={
-                nextFeedback.previewable
-                  ? () => {
-                    handleFeedbackPreview(nextFeedback.previewTarget);
-                    toast.dismiss(toastId);
-                    feedbackToastIdRef.current = null;
-                  }
-                  : undefined
-              }
-              disabled={!nextFeedback.previewable}
-              style={{
-                appearance: "none",
-                border: "none",
-                background: "transparent",
-                padding: 0,
-                margin: 0,
-                color: "inherit",
-                display: "grid",
-                gap: 4,
-                textAlign: "left",
-                cursor: nextFeedback.previewable ? "pointer" : "default",
-                flex: "1 1 auto",
-                minWidth: 0,
-              }}
-            >
-              <span
-                className="type-caption uppercase"
-                style={{
-                  letterSpacing: "0.08em",
-                  opacity: 0.8,
-                }}
-              >
-                <LocalizedText
-                  text={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
-                />
-              </span>
-              <span className="type-body-sm">
-                <LocalizedText text={nextFeedback.text} />
-              </span>
-              {nextFeedback.previewable ? (
-                <span
-                  className="inline-flex items-center gap-1.5 type-caption"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    opacity: 0.82,
-                  }}
-                >
-                  <Eye size={13} />
-                  <LocalizedText text="Click to preview" />
-                </span>
-              ) : null}
-            </button>
-
-            <button
-              type="button"
-              aria-label="Dismiss message"
-              onClick={() => {
+        <AppStatusToast
+          tone={nextFeedback.tone}
+          title={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
+          message={nextFeedback.text}
+          actionLabel={nextFeedback.previewable ? "Preview" : undefined}
+          onAction={
+            nextFeedback.previewable
+              ? () => {
+                handleFeedbackPreview(nextFeedback.previewTarget);
                 toast.dismiss(toastId);
                 feedbackToastIdRef.current = null;
-              }}
-              style={{
-                width: 28,
-                height: 28,
-                minWidth: 28,
-                borderRadius: borderRadius.md,
-                border: "1px solid color-mix(in srgb, currentColor 18%, transparent)",
-                background: "color-mix(in srgb, var(--dashboard-panel) 76%, transparent)",
-                color: "inherit",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-              }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
+              }
+              : undefined
+          }
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            feedbackToastIdRef.current = null;
+          }}
+        />
       ),
       {
         duration: nextFeedback.tone === "error" ? 5000 : 3200,
