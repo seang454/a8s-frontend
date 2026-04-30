@@ -289,6 +289,11 @@ function MentorSpotlightPortal({
             ? "about-mentor-spotlight-wrap is-exiting"
             : "about-mentor-spotlight-wrap"
         } fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            onClose();
+          }
+        }}
         style={{
           padding: isPhone
             ? "12px 8px"

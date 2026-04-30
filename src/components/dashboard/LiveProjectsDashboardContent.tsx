@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
@@ -333,6 +334,15 @@ export function LiveProjectsDashboardContent() {
 
   const projectError = actionError || loadError;
 
+  if (loadingProjects && projects.length === 0 && !projectError) {
+    return (
+      <DashboardMascotLoadingScreen
+        title="projects"
+        description="Preparing your live project workspace."
+      />
+    );
+  }
+
   return (
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -379,16 +389,6 @@ export function LiveProjectsDashboardContent() {
           </Link>
         </div>
       </div>
-
-      {loadingProjects ? (
-        <div
-          className="inline-flex items-center gap-2"
-          style={{ color: "var(--dashboard-muted)" }}
-        >
-          <LoaderCircle size={16} className="animate-spin" />
-          Loading live projects...
-        </div>
-      ) : null}
 
       {projectError ? (
         <div

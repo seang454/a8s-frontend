@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
-import { MonitorFeaturePageContent } from "@/components/features";
+import dynamic from "next/dynamic";
+import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
+
+const MonitorFeaturePageContent = dynamic(
+  () =>
+    import("@/components/features").then((mod) => mod.MonitorFeaturePageContent),
+  {
+    loading: () => <MarketingPageSkeleton variant="feature" />,
+  },
+);
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Monitor Your Application with A8S",

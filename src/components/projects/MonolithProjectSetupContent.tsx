@@ -34,6 +34,12 @@ import { borderRadius } from "@/styles/border";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import {
+  fetchRepositoryProviderPreference,
+  persistRepositoryProviderPreference as persistPreferredProvider,
+  readStoredRepositoryProviderPreference as readPreferredProvider,
+  repositoryProviderPreferenceStorageKey as providerPreferenceStorageKey,
+} from "@/lib/repository-provider-preference";
+import {
   selectRepoImportHasResolvedInitialProvider,
   selectRepoImportIsRefreshingProvider,
   selectRepoImportPendingAction,
@@ -77,7 +83,6 @@ import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 const providers: ProviderKey[] = ["github", "gitlab"];
-const providerPreferenceStorageKey = "a8s-preferred-repo-provider";
 const initialRepositoryLimit = 5;
 const repositoryLimitStep = 5;
 const repositoryListMaxHeight = "clamp(460px, 62vh, 470px)";
@@ -224,27 +229,6 @@ function createProviderOrder(preferredProvider: ProviderKey | null) {
     preferredProvider,
     ...providers.filter((provider) => provider !== preferredProvider),
   ];
-}
-
-function readPreferredProvider() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const storedProvider = window.localStorage.getItem(
-    providerPreferenceStorageKey,
-  );
-  return storedProvider === "github" || storedProvider === "gitlab"
-    ? storedProvider
-    : null;
-}
-
-function persistPreferredProvider(provider: ProviderKey) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(providerPreferenceStorageKey, provider);
 }
 
 function clearProviderImportRedirectCache(provider: ProviderKey) {
@@ -874,7 +858,21 @@ function MonolithProjectSetupContent() {
       dispatch(setRepoImportPendingAction("initial"));
       dispatch(setRepoImportIsRefreshingProvider(true));
 
-      const preferredProvider = readPreferredProvider() ?? provider;
+      const sessionPreference = await fetchRepositoryProviderPreference().catch(
+        () => null,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      const preferredProvider =
+        sessionPreference?.preferredProvider ?? readPreferredProvider() ?? provider;
+
+      if (sessionPreference?.preferredProvider) {
+        persistPreferredProvider(sessionPreference.preferredProvider);
+      }
+
       let nextStates = cloneProviderStates(createLoadingProviderStates());
 
       dispatch(setRepoImportProviderStates(nextStates));

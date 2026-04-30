@@ -10,6 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/data/contactDetails";
 import { useContactI18n } from "@/hooks/useContactI18n";
 import { useInView } from "@/hooks/useInView";
@@ -90,6 +92,7 @@ export function ContactPageContent() {
   const [mascotMessageKey, setMascotMessageKey] = useState(0);
   const liveValidationMessageRef = useRef<string | null>(null);
   const mascotMessageResetRef = useRef<number | null>(null);
+  const feedbackToastIdRef = useRef<string | number | null>(null);
   const heroIntroRef = useRef<HTMLDivElement>(null);
   const heroCardsRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -311,7 +314,35 @@ export function ContactPageContent() {
       if (mascotMessageResetRef.current !== null) {
         window.clearTimeout(mascotMessageResetRef.current);
       }
+
+      if (feedbackToastIdRef.current !== null) {
+        toast.dismiss(feedbackToastIdRef.current);
+        feedbackToastIdRef.current = null;
+      }
     };
+  }, []);
+
+  const showSubmitToast = useCallback((tone: "success" | "error") => {
+    if (feedbackToastIdRef.current !== null) {
+      toast.dismiss(feedbackToastIdRef.current);
+      feedbackToastIdRef.current = null;
+    }
+
+    feedbackToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone={tone}
+          title={tone === "success" ? "Success" : "Failed"}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            feedbackToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: tone === "success" ? 2600 : 3400,
+      },
+    );
   }, []);
 
   const setFormField = (field: ContactFormFieldKey, value: string) => {
@@ -386,13 +417,11 @@ export function ContactPageContent() {
         email: "",
         message: "",
       });
-      triggerMascotMessage(contact.form.validation.sent);
+      setMascotMessage(null);
+      showSubmitToast("success");
     } catch (error) {
-      triggerMascotMessage(
-        error instanceof Error && error.message.trim().length > 0
-          ? error.message
-          : contact.form.validation.sendFailed,
-      );
+      setMascotMessage(null);
+      showSubmitToast("error");
     } finally {
       setIsSubmitting(false);
     }

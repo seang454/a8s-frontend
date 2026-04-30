@@ -145,11 +145,13 @@ export function ContactFormSection({
                 }}
               >
                 <span
-                  className="contact-form-meta-chip-icon grid h-10.5 w-10.5 place-items-center rounded-3.5"
+                  className="contact-form-meta-chip-icon grid h-10.5 w-10.5 place-items-center"
                   style={{
+                    borderRadius: borderRadius.xl,
+                    border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                     background: `linear-gradient(145deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.06)} 100%)`,
                     color: heroAccentColor,
-                    boxShadow: `inset 0 1px 0 ${withThemeOpacity("text", 0.04)}`,
+                    boxShadow: `inset 0 1px 0 ${withThemeOpacity("text", 0.04)}, 0 8px 18px ${withThemeOpacity("shadow", 0.05)}`,
                   }}
                 >
                   <Icon size={19} strokeWidth={2.1} />

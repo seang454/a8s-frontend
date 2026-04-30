@@ -21,9 +21,12 @@ import {
   Sparkles,
   Trash2,
   UserRound,
+  X,
   type LucideIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -34,6 +37,7 @@ import {
   beginCurrentProfileProviderLink,
   deactivateCurrentProfileAccount,
   disconnectCurrentProfileProvider,
+  isProfileSessionExpiredResult,
 } from "@/lib/profile-client";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
@@ -43,6 +47,7 @@ import {
   loadCurrentProfile,
   resetProfileState,
   saveCurrentProfile,
+  setProfileAvatarPreview,
   setProfileLocaleField,
   setProfilePersonalField,
   uploadProfileAvatar,
@@ -68,6 +73,8 @@ type ConnectedAccount = {
 type FeedbackState = {
   tone: "success" | "error";
   text: string;
+  previewable?: boolean;
+  previewTarget?: "overview" | "avatar";
 } | null;
 
 const dashboardGlassBackground =
@@ -132,6 +139,13 @@ const dashboardPillStyle: CSSProperties = {
   ...typography.bodySm,
   fontWeight: fontWeights.medium,
 };
+
+const MAX_PROFILE_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
+const ALLOWED_PROFILE_AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
 
 const baseInputStyle: CSSProperties = {
   minHeight: 48,
@@ -911,7 +925,6 @@ export function ProfilePageContent() {
     uploadingAvatar,
     deletingAvatar,
   } = useAppSelector(selectProfileState);
-  const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [activeProviderAction, setActiveProviderAction] =
     useState<ProfileProvider | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -920,6 +933,16 @@ export function ProfilePageContent() {
     null,
   );
   const sidebarCopy = getSidebarCopy(locale);
+  const requestedProfileLoadRef = useRef(false);
+  const overviewCardRef = useRef<HTMLElement | null>(null);
+  const optimisticAvatarUrlRef = useRef<string | null>(null);
+  const feedbackToastIdRef = useRef<string | number | null>(null);
+  const [previewHighlighted, setPreviewHighlighted] = useState(false);
+  const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
+  const [optimisticAvatarUrl, setOptimisticAvatarUrl] = useState<string | null>(
+    null,
+  );
+  const displayedAvatarImage = optimisticAvatarUrl ?? image;
 
   const hasResolvedBackendProfile =
     userId.trim().length > 0 ||
@@ -966,7 +989,6 @@ export function ProfilePageContent() {
     ["Location", locationLabel],
     ["Timezone", localeForm.timezone],
     ["Date format", localeForm.dateFormat],
-    ["Avatar", image ? "Custom image uploaded" : "Using generated initials"],
   ] as const;
   const readinessItems = [
     {
@@ -986,7 +1008,7 @@ export function ProfilePageContent() {
     },
     {
       title: "Avatar status",
-      description: image
+      description: displayedAvatarImage
         ? "A custom avatar is active for this profile."
         : "The profile is still using generated initials, which is okay to keep.",
     },
@@ -1006,8 +1028,6 @@ export function ProfilePageContent() {
     label: string;
     tone?: "default" | "accent" | "success";
   }>;
-
-  const requestedProfileLoadRef = useRef(false);
 
   useEffect(() => {
     if (
@@ -1029,15 +1049,13 @@ export function ProfilePageContent() {
 
       if (!result.ok) {
         if (result.message) {
-          setFeedback({
+          showFeedback({
             tone: "error",
             text: result.message,
           });
         }
         return;
       }
-
-      setFeedback(null);
     }
 
     void loadProfile();
@@ -1054,19 +1072,152 @@ export function ProfilePageContent() {
   ]);
 
   useEffect(() => {
-    if (!feedback) {
+    if (!previewHighlighted) {
       return undefined;
     }
 
-    const timeoutId = window.setTimeout(
-      () => setFeedback(null),
-      feedback.tone === "error" ? 5000 : 3200,
-    );
+    const timeoutId = window.setTimeout(() => {
+      setPreviewHighlighted(false);
+    }, 1800);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [feedback]);
+  }, [previewHighlighted]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackToastIdRef.current !== null) {
+        toast.dismiss(feedbackToastIdRef.current);
+        feedbackToastIdRef.current = null;
+      }
+
+      clearOptimisticAvatarPreview();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!optimisticAvatarUrl || uploadingAvatar || !image) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const nextImage = new window.Image();
+
+    nextImage.onload = () => {
+      if (!cancelled) {
+        clearOptimisticAvatarPreview();
+      }
+    };
+
+    nextImage.onerror = () => {
+      if (cancelled) {
+        return;
+      }
+
+      window.setTimeout(() => {
+        if (!cancelled) {
+          clearOptimisticAvatarPreview();
+        }
+      }, 180);
+    };
+
+    nextImage.src = image;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [image, optimisticAvatarUrl, uploadingAvatar]);
+
+  useEffect(() => {
+    if (!avatarPreviewOpen) {
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setAvatarPreviewOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [avatarPreviewOpen]);
+
+  function dismissFeedbackToast() {
+    if (feedbackToastIdRef.current !== null) {
+      toast.dismiss(feedbackToastIdRef.current);
+      feedbackToastIdRef.current = null;
+    }
+  }
+
+  function clearOptimisticAvatarPreview() {
+    if (optimisticAvatarUrlRef.current) {
+      URL.revokeObjectURL(optimisticAvatarUrlRef.current);
+      optimisticAvatarUrlRef.current = null;
+    }
+
+    setOptimisticAvatarUrl(null);
+    dispatch(setProfileAvatarPreview(null));
+  }
+
+  function handleFeedbackPreview(
+    target?: NonNullable<FeedbackState>["previewTarget"],
+  ) {
+    if (target === "avatar" && displayedAvatarImage) {
+      setAvatarPreviewOpen(true);
+      return;
+    }
+
+    overviewCardRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+    setPreviewHighlighted(true);
+  }
+
+  function showFeedback(nextFeedback: FeedbackState) {
+    if (!nextFeedback) {
+      dismissFeedbackToast();
+      return;
+    }
+
+    dismissFeedbackToast();
+
+    feedbackToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone={nextFeedback.tone}
+          title={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
+          message={nextFeedback.text}
+          actionLabel={nextFeedback.previewable ? "Preview" : undefined}
+          onAction={
+            nextFeedback.previewable
+              ? () => {
+                handleFeedbackPreview(nextFeedback.previewTarget);
+                toast.dismiss(toastId);
+                feedbackToastIdRef.current = null;
+              }
+              : undefined
+          }
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            feedbackToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: nextFeedback.tone === "error" ? 5000 : 3200,
+      },
+    );
+  }
 
   function updatePersonal<K extends keyof PersonalFormState>(
     key: K,
@@ -1092,20 +1243,36 @@ export function ProfilePageContent() {
     );
   }
 
+  async function redirectToProfileSignIn(message?: string) {
+    showFeedback({
+      tone: "error",
+      text:
+        message || "Your profile session expired. Redirecting to sign in again.",
+    });
+    await signInWithKeycloak("/profile");
+  }
+
   async function handleSavePersonal() {
     const result = await dispatch(saveCurrentProfile("personal"));
 
     if (!result.ok) {
-      setFeedback({
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text: result.message || "Failed to save the current profile.",
       });
       return;
     }
 
-    setFeedback({
+    showFeedback({
       tone: "success",
       text: "Personal details saved.",
+      previewable: true,
+      previewTarget: "overview",
     });
   }
 
@@ -1117,7 +1284,12 @@ export function ProfilePageContent() {
     const result = await dispatch(saveCurrentProfile("locale"));
 
     if (!result.ok || !result.data) {
-      setFeedback({
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text: result.message || "Failed to save locale settings.",
       });
@@ -1125,9 +1297,11 @@ export function ProfilePageContent() {
     }
 
     setLocale(toLocaleValue(result.data.locale.language));
-    setFeedback({
+    showFeedback({
       tone: "success",
       text: "Locale settings saved.",
+      previewable: true,
+      previewTarget: "overview",
     });
   }
 
@@ -1140,36 +1314,79 @@ export function ProfilePageContent() {
       return;
     }
 
+    if (!ALLOWED_PROFILE_AVATAR_TYPES.includes(file.type as (typeof ALLOWED_PROFILE_AVATAR_TYPES)[number])) {
+      showFeedback({
+        tone: "error",
+        text: "Avatar images must be JPEG, PNG, or WebP.",
+      });
+      return;
+    }
+
+    if (file.size > MAX_PROFILE_AVATAR_SIZE_BYTES) {
+      showFeedback({
+        tone: "error",
+        text: "Avatar image is too large. Choose a file 2 MB or smaller.",
+      });
+      return;
+    }
+
+    clearOptimisticAvatarPreview();
+    const localPreviewUrl = URL.createObjectURL(file);
+    optimisticAvatarUrlRef.current = localPreviewUrl;
+    setOptimisticAvatarUrl(localPreviewUrl);
+    dispatch(setProfileAvatarPreview(localPreviewUrl));
+
     const result = await dispatch(uploadProfileAvatar(file));
 
     if (!result.ok) {
-      setFeedback({
+      clearOptimisticAvatarPreview();
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn(
+          "Your profile session expired. Redirecting to sign in again before updating your avatar.",
+        );
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text: result.message || "Failed to upload the avatar image.",
       });
       return;
     }
 
-    setFeedback({
+    showFeedback({
       tone: "success",
       text: "Avatar updated.",
+      previewable: true,
+      previewTarget: "avatar",
     });
   }
 
   async function handleDeleteAvatar() {
+    setAvatarPreviewOpen(false);
+    clearOptimisticAvatarPreview();
     const result = await dispatch(deleteProfileAvatar());
 
     if (!result.ok) {
-      setFeedback({
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn(
+          "Your profile session expired. Redirecting to sign in again before removing your avatar.",
+        );
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text: result.message || "Failed to delete the avatar image.",
       });
       return;
     }
 
-    setFeedback({
+    showFeedback({
       tone: "success",
       text: "Avatar removed.",
+      previewable: true,
+      previewTarget: "overview",
     });
   }
 
@@ -1187,7 +1404,13 @@ export function ProfilePageContent() {
       const result = await beginCurrentProfileProviderLink(provider);
 
       if (!result.ok || !result.data?.url) {
-        setFeedback({
+        if (isProfileSessionExpiredResult(result)) {
+          await redirectToProfileSignIn();
+          setActiveProviderAction(null);
+          return;
+        }
+
+        showFeedback({
           tone: "error",
           text: result.message || `Failed to connect ${currentAccount.label}.`,
         });
@@ -1202,7 +1425,13 @@ export function ProfilePageContent() {
     const result = await disconnectCurrentProfileProvider(provider);
 
     if (!result.ok) {
-      setFeedback({
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        setActiveProviderAction(null);
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text: result.message || `Failed to disconnect ${currentAccount.label}.`,
       });
@@ -1213,7 +1442,13 @@ export function ProfilePageContent() {
     const refreshedProfile = await dispatch(loadCurrentProfile(cacheUserId));
 
     if (!refreshedProfile.ok) {
-      setFeedback({
+      if (isProfileSessionExpiredResult(refreshedProfile)) {
+        await redirectToProfileSignIn();
+        setActiveProviderAction(null);
+        return;
+      }
+
+      showFeedback({
         tone: "error",
         text:
           refreshedProfile.message ||
@@ -1223,9 +1458,11 @@ export function ProfilePageContent() {
       return;
     }
 
-    setFeedback({
+    showFeedback({
       tone: "success",
       text: `${currentAccount.label} disconnected.`,
+      previewable: true,
+      previewTarget: "overview",
     });
     setActiveProviderAction(null);
   }
@@ -1256,23 +1493,19 @@ export function ProfilePageContent() {
     const result = await deactivateCurrentProfileAccount();
 
     if (!result.ok) {
-      if (result.status === 401) {
+      if (isProfileSessionExpiredResult(result)) {
         setDeletingAccount(false);
         setDeleteDialogError(
           "Your profile session expired. Sign in again to finish deactivating this account.",
         );
-        setFeedback({
-          tone: "error",
-          text: "Your profile session expired. Redirecting to sign in again.",
-        });
-        await signInWithKeycloak("/profile");
+        await redirectToProfileSignIn();
         return;
       }
 
       const errorMessage =
         result.message || "Failed to deactivate the current account.";
       setDeleteDialogError(errorMessage);
-      setFeedback({
+      showFeedback({
         tone: "error",
         text: errorMessage,
       });
@@ -1291,32 +1524,20 @@ export function ProfilePageContent() {
         gap: "clamp(18px, 2.6vw, 24px)",
       }}
     >
-      {feedback ? (
-        <div
-          className="type-body-sm"
-          style={{
-            borderRadius: borderRadius.lg,
-            padding: "14px 16px",
-            border:
-              feedback.tone === "error"
-                ? "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)"
-                : "1px solid color-mix(in srgb, #76d48a 28%, var(--dashboard-border) 72%)",
-            background:
-              feedback.tone === "error"
-                ? "color-mix(in srgb, #ff7a2f 12%, transparent)"
-                : "color-mix(in srgb, #76d48a 12%, transparent)",
-            color: feedback.tone === "error" ? "#ffb28d" : "#93ddb0",
-          }}
-        >
-          <LocalizedText text={feedback.text} />
-        </div>
-      ) : null}
-
       <article
+        ref={overviewCardRef}
         className="grid gap-4.5"
         style={{
           padding: "clamp(20px, 2.8vw, 24px)",
           ...dashboardGlassCardStyle,
+          transition: "box-shadow 0.28s ease, border-color 0.28s ease, transform 0.28s ease",
+          border: previewHighlighted
+            ? "1px solid color-mix(in srgb, var(--dashboard-accent) 42%, var(--dashboard-border) 58%)"
+            : dashboardGlassCardStyle.border,
+          boxShadow: previewHighlighted
+            ? "0 0 0 1px color-mix(in srgb, var(--dashboard-accent) 24%, transparent), 0 10px 26px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)"
+            : dashboardGlassCardStyle.boxShadow,
+          transform: previewHighlighted ? "translateY(-1px)" : "translateY(0)",
         }}
       >
         {showInitialLoadingState ? (
@@ -1414,7 +1635,66 @@ export function ProfilePageContent() {
               <div className="grid gap-4 min-w-0">
                 <div className="flex items-center gap-4 flex-wrap">
                   <div className="grid gap-3 justify-items-center">
-                    <Avatar name={displayProfileName} image={image} size={88} />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (displayedAvatarImage) {
+                          setAvatarPreviewOpen(true);
+                          return;
+                        }
+
+                        avatarInputRef.current?.click();
+                      }}
+                      style={{
+                        appearance: "none",
+                        border: "none",
+                        background: "transparent",
+                        padding: 0,
+                        margin: 0,
+                        display: "grid",
+                        gap: 10,
+                        justifyItems: "center",
+                        cursor: displayedAvatarImage ? "zoom-in" : "pointer",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          borderRadius: borderRadius.xl,
+                          width: 96,
+                          height: 96,
+                          overflow: "hidden",
+                          border:
+                            "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
+                          background:
+                            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
+                          boxShadow:
+                            "0 10px 24px color-mix(in srgb, var(--dashboard-shadow) 26%, transparent)",
+                        }}
+                      >
+                        <Avatar
+                          name={displayProfileName}
+                          image={displayedAvatarImage}
+                          size={96}
+                        />
+                      </span>
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        <LocalizedText
+                          text={
+                            displayedAvatarImage
+                              ? uploadingAvatar
+                                ? "Uploading preview..."
+                                : "Click to preview"
+                              : "Click to upload"
+                          }
+                        />
+                      </span>
+                    </button>
                     <input
                       className="hidden"
                       ref={avatarInputRef}
@@ -1502,13 +1782,13 @@ export function ProfilePageContent() {
                       text={
                         uploadingAvatar
                           ? "Uploading..."
-                          : image
+                          : displayedAvatarImage
                             ? "Replace avatar"
                             : "Upload avatar"
                       }
                     />
                   </button>
-                  {image ? (
+                  {displayedAvatarImage ? (
                     <button
                       className="min-h-9.5"
                       type="button"
@@ -1923,13 +2203,24 @@ export function ProfilePageContent() {
                 <StatTile label="Profile" value={`${profileStrength}%`} />
                 <StatTile label="Accounts" value={String(connectedCount)} />
                 <StatTile label="Locale" value={localeCode} />
-                <StatTile label="Avatar" value={image ? "Set" : "Auto"} />
+                <StatTile
+                  label="Avatar"
+                  value={displayedAvatarImage ? "Set" : "Auto"}
+                />
               </div>
 
               <div className="grid gap-2.5">
                 {overviewRows.map(([label, value]) => (
                   <OverviewRow key={label} label={label} value={value} />
                 ))}
+                <OverviewRow
+                  label="Avatar"
+                  value={
+                    displayedAvatarImage
+                      ? "Custom image uploaded"
+                      : "Using generated initials"
+                  }
+                />
               </div>
             </SectionCard>
 
@@ -1972,6 +2263,83 @@ export function ProfilePageContent() {
           </aside>
         </div>
       )}
+
+      {avatarPreviewOpen && displayedAvatarImage ? (
+        <div
+          className="fixed inset-0 z-130 grid p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Avatar preview"
+          onClick={() => setAvatarPreviewOpen(false)}
+          style={{
+            placeItems: "center",
+            background:
+              "radial-gradient(circle at center, rgb(74 156 255 / 0.4) 0%, rgb(21 72 178 / 0.74) 36%, rgb(6 18 52 / 0.9) 100%)",
+            backdropFilter: "blur(14px)",
+          }}
+        >
+          <div
+            className="grid gap-4 justify-items-center"
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "min(100%, 520px)",
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Close avatar preview"
+              onClick={() => setAvatarPreviewOpen(false)}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: borderRadius.pill,
+                border: "1px solid rgb(255 255 255 / 0.22)",
+                background: "rgb(8 21 58 / 0.42)",
+                color: "#eff6ff",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                justifySelf: "end",
+                boxShadow: "0 10px 24px rgb(8 18 46 / 0.24)",
+              }}
+            >
+              <X size={18} />
+            </button>
+
+            <div
+              style={{
+                width: "min(100%, 430px)",
+                aspectRatio: "1 / 1",
+                borderRadius: 34,
+                backgroundImage: `url(${displayedAvatarImage})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                boxShadow: "0 22px 60px rgb(8 18 46 / 0.42)",
+              }}
+            />
+
+            <div
+              className="grid gap-1 text-center"
+              style={{
+                color: "#dbeafe",
+              }}
+            >
+              <span className="type-body-strong">
+                <LocalizedText text={displayProfileName} />
+              </span>
+              <span
+                className="type-caption"
+                style={{
+                  color: "rgb(191 219 254 / 0.86)",
+                }}
+              >
+                <LocalizedText text="Avatar preview" />
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {deleteDialogOpen ? (
         <div

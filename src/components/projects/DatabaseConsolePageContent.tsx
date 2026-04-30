@@ -23,6 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import {
   fetchDatabaseDeployments,
   fetchDatabaseDeploymentById,
@@ -1826,18 +1827,10 @@ export function DatabaseConsolePageContent({
 
   if (loading) {
     return (
-      <section
-        className="grid w-full place-items-center"
-        style={{
-          minHeight: "100vh",
-          background: CONSOLE_COLORS.background,
-        }}
-      >
-        <div className="grid gap-3 justify-items-center" style={{ color: CONSOLE_COLORS.muted }}>
-          <LoaderCircle size={26} className="animate-spin" />
-          <span style={typography.body}>Opening database console…</span>
-        </div>
-      </section>
+      <DashboardMascotLoadingScreen
+        title="database console"
+        description="Preparing the database console workspace."
+      />
     );
   }
 

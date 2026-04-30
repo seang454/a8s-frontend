@@ -14,6 +14,8 @@ type ClientProfileResult<TData> = {
   status: number;
 };
 
+type ClientProfileResultStatus = Pick<ClientProfileResult<unknown>, "status" | "message">;
+
 async function parseClientPayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -62,6 +64,22 @@ function normalizeProfileClientMessage(message: string | null) {
   }
 
   return message;
+}
+
+export function isProfileSessionExpiredResult(
+  result: ClientProfileResultStatus | null | undefined,
+) {
+  if (!result) {
+    return false;
+  }
+
+  if (result.status === 401) {
+    return true;
+  }
+
+  return /profile session expired|keycloak access token is not available/i.test(
+    result.message ?? "",
+  );
 }
 
 async function createClientResult<TData>(

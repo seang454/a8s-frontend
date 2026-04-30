@@ -128,6 +128,7 @@ function mergeLinkedProviders(
 function mapSessionUserToSnapshot(
   user: SessionUserShape,
   linkedProviders: Array<"github" | "gitlab">,
+  requiresReauth = true,
 ): ProfileSnapshot {
   const displayName = user.name?.trim()
     || user.email?.split("@")[0]?.trim()
@@ -138,7 +139,7 @@ function mapSessionUserToSnapshot(
     image: user.image?.trim() || null,
     avatarVersion: null,
     createdAt: null,
-    requiresReauth: true,
+    requiresReauth,
     linkedProviders,
     personal: {
       firstName: "",
@@ -157,6 +158,22 @@ function mapSessionUserToSnapshot(
       dateFormat: "DD/MM/YYYY",
     },
   };
+}
+
+function applySessionAvatarFallback(
+  snapshot: ProfileSnapshot,
+  user: SessionUserShape | null | undefined,
+) {
+  const sessionImage = user?.image?.trim() || null;
+
+  if (snapshot.image || !sessionImage) {
+    return snapshot;
+  }
+
+  return {
+    ...snapshot,
+    image: sessionImage,
+  } satisfies ProfileSnapshot;
 }
 
 async function requireKeycloakBearerToken(headers: Headers) {
@@ -254,6 +271,15 @@ export async function GET(request: Request) {
   try {
     backendResult = await callBackendProfileGet(keycloakAccessToken);
   } catch {
+    if (session?.user) {
+      return NextResponse.json(
+        mapSessionUserToSnapshot(
+          session.user as SessionUserShape,
+          betterAuthLinkedProviders,
+        ),
+      );
+    }
+
     return createBackendUnavailableResponse();
   }
 
@@ -267,9 +293,12 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    mergeLinkedProviders(
-      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
-      betterAuthLinkedProviders,
+    applySessionAvatarFallback(
+      mergeLinkedProviders(
+        mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+        betterAuthLinkedProviders,
+      ),
+      session?.user as SessionUserShape | undefined,
     ),
   );
 }
@@ -279,6 +308,11 @@ export async function PATCH(request: Request) {
   if (trustedRequestError) {
     return trustedRequestError;
   }
+
+  const auth = getAuth();
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
 
   const keycloakAccessToken = await requireKeycloakBearerToken(request.headers);
 
@@ -317,9 +351,12 @@ export async function PATCH(request: Request) {
   ).catch(() => []);
 
   return NextResponse.json(
-    mergeLinkedProviders(
-      mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
-      betterAuthLinkedProviders,
+    applySessionAvatarFallback(
+      mergeLinkedProviders(
+        mapBackendProfileToSnapshot(backendResult.payload as BackendProfileResponse),
+        betterAuthLinkedProviders,
+      ),
+      session?.user as SessionUserShape | undefined,
     ),
   );
 }

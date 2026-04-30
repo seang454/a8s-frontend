@@ -28,6 +28,21 @@ type DatabaseBackupCardProps = {
   pendingRun?: boolean;
 };
 
+const cardSurface = {
+  borderRadius: borderRadius.xl,
+  border: "1px solid var(--dashboard-border)",
+  background:
+    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+  boxShadow: "0 16px 32px var(--dashboard-shadow)",
+} as const;
+
+const metricSurface = {
+  borderRadius: borderRadius.lg,
+  border: "1px solid var(--dashboard-border)",
+  background:
+    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+} as const;
+
 function formatTimestamp(value: string | null) {
   if (!value) {
     return "Not yet";
@@ -172,10 +187,8 @@ function BackupRunRow({
       className="grid gap-3"
       style={{
         gap: 10,
-        padding: "12px 13px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "color-mix(in srgb, var(--dashboard-panel-soft) 62%, transparent)",
+        padding: "13px 14px",
+        ...metricSurface,
       }}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -185,7 +198,6 @@ function BackupRunRow({
               style={{
                 ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
-                fontSize: 13.5,
               }}
             >
               {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
@@ -223,7 +235,6 @@ function BackupRunRow({
             style={{
               ...typography.bodySm,
               color: "var(--dashboard-muted)",
-              fontSize: 12.5,
             }}
           >
             {formatTimestamp(run.startedAt)} · {formatFileSize(run.fileSizeBytes)}
@@ -233,7 +244,6 @@ function BackupRunRow({
               style={{
                 ...typography.bodySm,
                 color: "var(--dashboard-muted)",
-                fontSize: 12.5,
                 lineHeight: 1.5,
               }}
             >
@@ -244,7 +254,6 @@ function BackupRunRow({
               style={{
                 ...typography.bodySm,
                 color: "var(--dashboard-muted)",
-                fontSize: 12.5,
                 lineHeight: 1.5,
               }}
             >
@@ -281,10 +290,11 @@ function BackupRunRow({
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: borderRadius.md,
+                borderRadius: borderRadius.lg,
                 border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-muted)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                color: "var(--dashboard-text)",
                 cursor: restoring || removing ? "wait" : "pointer",
                 opacity: restoring || removing ? 0.7 : 1,
               }}
@@ -306,9 +316,10 @@ function BackupRunRow({
                   minWidth: 148,
                   padding: 6,
                   gap: 4,
-                  borderRadius: borderRadius.md,
+                  borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
                   boxShadow:
                     "0 10px 24px color-mix(in srgb, var(--dashboard-shadow) 18%, transparent)",
                   zIndex: 10,
@@ -324,14 +335,13 @@ function BackupRunRow({
                     gap: 8,
                     minHeight: 34,
                     padding: "0 10px",
-                    borderRadius: borderRadius.md,
+                    borderRadius: borderRadius.lg,
                     color: canDownload
                       ? "var(--dashboard-text)"
                       : "var(--dashboard-muted)",
                     pointerEvents: canDownload ? "auto" : "none",
                     opacity: canDownload ? 1 : 0.55,
                     textDecoration: "none",
-                    fontSize: 12.5,
                   }}
                 >
                   <Download size={14} />
@@ -351,7 +361,7 @@ function BackupRunRow({
                     gap: 8,
                     minHeight: 34,
                     padding: "0 10px",
-                    borderRadius: borderRadius.md,
+                    borderRadius: borderRadius.lg,
                     border: "none",
                     background: "transparent",
                     color: canRestore
@@ -359,7 +369,6 @@ function BackupRunRow({
                       : "var(--dashboard-muted)",
                     cursor: canRestore ? "pointer" : "not-allowed",
                     opacity: canRestore ? 1 : 0.55,
-                    fontSize: 12.5,
                   }}
                 >
                   <RotateCcw size={14} />
@@ -379,7 +388,7 @@ function BackupRunRow({
                     gap: 8,
                     minHeight: 34,
                     padding: "0 10px",
-                    borderRadius: borderRadius.md,
+                    borderRadius: borderRadius.lg,
                     border: "none",
                     background: "transparent",
                     color: canRemove
@@ -387,7 +396,6 @@ function BackupRunRow({
                       : "var(--dashboard-muted)",
                     cursor: canRemove ? "pointer" : "not-allowed",
                     opacity: canRemove ? 1 : 0.55,
-                    fontSize: 12.5,
                   }}
                 >
                   <Trash2 size={14} />
@@ -737,13 +745,9 @@ export function DatabaseBackupCard({
       className="grid"
       style={{
         height: "100%",
-        gap: 10,
-        padding: 14,
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-        boxShadow:
-          "0 10px 24px color-mix(in srgb, var(--dashboard-shadow) 18%, transparent)",
+        gap: 14,
+        padding: 18,
+        ...cardSurface,
         alignContent: "start",
       }}
     >
@@ -751,7 +755,7 @@ export function DatabaseBackupCard({
         <div className="grid gap-1">
           <h3
             className="type-body-strong m-0"
-            style={{ color: "var(--dashboard-text)", fontSize: 14 }}
+            style={{ color: "var(--dashboard-text)", fontSize: 16 }}
           >
             Backup history
           </h3>
@@ -762,9 +766,10 @@ export function DatabaseBackupCard({
         <div
           className="flex items-center gap-2"
           style={{
+            padding: "13px 14px",
             ...typography.bodySm,
             color: "var(--dashboard-muted)",
-            fontSize: 12.5,
+            ...metricSurface,
           }}
         >
           <LoaderCircle className="animate-spin" size={16} />
@@ -778,7 +783,6 @@ export function DatabaseBackupCard({
             ...typography.bodySm,
             margin: 0,
             color: "var(--dashboard-muted)",
-            fontSize: 12.5,
             lineHeight: 1.55,
           }}
         >
@@ -792,7 +796,6 @@ export function DatabaseBackupCard({
             ...typography.bodySm,
             margin: 0,
             color: "var(--dashboard-danger)",
-            fontSize: 12.5,
             lineHeight: 1.55,
           }}
         >
@@ -806,7 +809,6 @@ export function DatabaseBackupCard({
             ...typography.bodySm,
             margin: 0,
             color: "var(--dashboard-success)",
-            fontSize: 12.5,
             lineHeight: 1.55,
           }}
         >
@@ -823,7 +825,6 @@ export function DatabaseBackupCard({
                 style={{
                   ...typography.bodySm,
                   color: "var(--dashboard-muted)",
-                  fontSize: 12.5,
                 }}
               >
                 <LoaderCircle className="animate-spin" size={14} />
@@ -837,7 +838,6 @@ export function DatabaseBackupCard({
                 style={{
                   ...typography.bodySm,
                   color: "var(--dashboard-muted)",
-                  fontSize: 12.5,
                 }}
               >
                 <LoaderCircle className="animate-spin" size={14} />
@@ -851,7 +851,6 @@ export function DatabaseBackupCard({
                 style={{
                   ...typography.bodySm,
                   color: "var(--dashboard-muted)",
-                  fontSize: 12.5,
                 }}
               >
                 <LoaderCircle className="animate-spin" size={14} />
@@ -876,9 +875,10 @@ export function DatabaseBackupCard({
                 style={{
                   ...typography.bodySm,
                   margin: 0,
+                  padding: "13px 14px",
                   color: "var(--dashboard-muted)",
-                  fontSize: 12.5,
                   lineHeight: 1.55,
+                  ...metricSurface,
                 }}
               >
                 {showBackupProgress
