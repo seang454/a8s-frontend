@@ -1,5 +1,21 @@
-import { NewProjectSetupPageContent } from "@/components/projects/NewProjectSetupPageContent";
+import dynamic from "next/dynamic";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import type { ArchitectureId } from "@/data/projects/project-architecture";
+
+const NewProjectSetupPageContent = dynamic(
+  () =>
+    import("@/components/projects/NewProjectSetupPageContent").then(
+      (mod) => mod.NewProjectSetupPageContent,
+    ),
+  {
+    loading: () => (
+      <DashboardMascotLoadingScreen
+        title="project setup"
+        description="Preparing the project setup workspace."
+      />
+    ),
+  },
+);
 
 const validArchitectures: ArchitectureId[] = ["monolith", "microservice", "database"];
 

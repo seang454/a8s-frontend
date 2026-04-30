@@ -18,6 +18,11 @@ import {
   type ActiveProviderState,
 } from "@/components/projects/microservice-repository-selection/selection-helpers";
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
+import {
+  fetchRepositoryProviderPreference,
+  persistRepositoryProviderPreference,
+  readStoredRepositoryProviderPreference,
+} from "@/lib/repository-provider-preference";
 import { signInWithKeycloak } from "@/lib/auth-client";
 import type {
   CanvasImportResponse,
@@ -101,6 +106,8 @@ export function CanvasAddServicesDialog({
   open,
 }: CanvasAddServicesDialogProps) {
   const [provider, setProvider] = useState<ProviderKey>("github");
+  const [hasResolvedPreferredProvider, setHasResolvedPreferredProvider] =
+    useState(false);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const [searchValue, setSearchValue] = useState("");
@@ -125,6 +132,42 @@ export function CanvasAddServicesDialog({
   }, [open]);
 
   useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function resolvePreferredProvider() {
+      const sessionPreference = await fetchRepositoryProviderPreference().catch(
+        () => null,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      const nextProvider =
+        sessionPreference?.preferredProvider
+        ?? readStoredRepositoryProviderPreference()
+        ?? "github";
+
+      if (sessionPreference?.preferredProvider) {
+        persistRepositoryProviderPreference(sessionPreference.preferredProvider);
+      }
+
+      setProvider(nextProvider);
+      setHasResolvedPreferredProvider(true);
+    }
+
+    void resolvePreferredProvider();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!providerMenuOpen) {
       return undefined;
     }
@@ -143,7 +186,7 @@ export function CanvasAddServicesDialog({
   }, [providerMenuOpen]);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !hasResolvedPreferredProvider) {
       return;
     }
 
@@ -222,7 +265,13 @@ export function CanvasAddServicesDialog({
     return () => {
       cancelled = true;
     };
-  }, [deferredSearchValue, open, provider, visibleLimit]);
+  }, [
+    deferredSearchValue,
+    hasResolvedPreferredProvider,
+    open,
+    provider,
+    visibleLimit,
+  ]);
 
   if (!open) {
     return null;
@@ -267,6 +316,7 @@ export function CanvasAddServicesDialog({
       return;
     }
 
+    persistRepositoryProviderPreference(nextProvider);
     setProvider(nextProvider);
     setSearchValue("");
     setVisibleLimit(initialRepositoryLimit);
@@ -289,6 +339,7 @@ export function CanvasAddServicesDialog({
   };
 
   const handleConnectProvider = async () => {
+    persistRepositoryProviderPreference(provider);
     setActiveState((current) => ({
       ...current,
       message: null,

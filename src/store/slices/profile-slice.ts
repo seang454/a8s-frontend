@@ -1,11 +1,14 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import {
+  readCachedProfileSnapshot,
+  writeCachedProfileSnapshot,
+} from "@/lib/profile-cache";
+import {
   deleteCurrentAvatar,
   fetchCurrentProfile,
   updateCurrentProfile,
   uploadCurrentAvatar,
 } from "@/lib/profile-client";
-import { writeCachedProfileSnapshot } from "@/lib/profile-cache";
 import type { AppDispatch } from "@/store";
 import type {
   ProfileAvatarResponse,
@@ -44,11 +47,13 @@ type ProfileThunkResult<TData = undefined> =
       ok: true;
       data: TData;
       message: null;
+      status: number;
     }
   | {
       ok: false;
       data?: undefined;
       message: string | null;
+      status: number;
     };
 
 type ProfileThunkGetState = () => {
@@ -145,7 +150,6 @@ function applyProfileSnapshot(
   );
   state.userId = snapshot.userId;
   state.image = snapshot.image;
-  state.avatarPreviewImage = null;
   state.avatarVersion = snapshot.avatarVersion;
   state.createdAt = snapshot.createdAt;
   state.requiresReauth = snapshot.requiresReauth;
@@ -171,32 +175,60 @@ function createProfileSnapshotFromState(state: ProfileState): ProfileSnapshot {
   };
 }
 
+function mergeFallbackSnapshotWithCurrentState(
+  snapshot: ProfileSnapshot,
+  state: ProfileState,
+): ProfileSnapshot {
+  if (!snapshot.requiresReauth) {
+    return snapshot;
+  }
+
+  return {
+    ...snapshot,
+    image: state.image || snapshot.image,
+    avatarVersion: state.avatarVersion || snapshot.avatarVersion,
+    createdAt: state.createdAt || snapshot.createdAt,
+    linkedProviders: [...new Set([
+      ...state.linkedProviders,
+      ...snapshot.linkedProviders,
+    ])] as ProfileProvider[],
+  } satisfies ProfileSnapshot;
+}
+
 async function syncFreshProfileSnapshot(
   dispatch: AppDispatch,
   getState: ProfileThunkGetState,
 ) {
   const result = await fetchCurrentProfile();
+  const state = getState().profile;
+  const resolvedCacheUserId = resolveProfileCacheUserId(
+    state.cacheUserId,
+    state.userId,
+  );
+  const cachedSnapshot = readCachedProfileSnapshot(resolvedCacheUserId);
 
   if (!result.ok || !result.data) {
     return null;
   }
 
-  const { cacheUserId, userId } = getState().profile;
-  const resolvedCacheUserId = resolveProfileCacheUserId(
-    cacheUserId,
-    result.data.userId || userId,
+  const snapshot = result.data.requiresReauth && cachedSnapshot
+    ? cachedSnapshot
+    : mergeFallbackSnapshotWithCurrentState(result.data, state);
+  const normalizedCacheUserId = resolveProfileCacheUserId(
+    resolvedCacheUserId,
+    snapshot.userId || state.userId,
   );
 
   dispatch(
     profileLoadSucceeded({
-      cacheUserId: resolvedCacheUserId,
-      snapshot: result.data,
+      cacheUserId: normalizedCacheUserId,
+      snapshot,
     }),
   );
 
-  writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
+  writeCachedProfileSnapshot(normalizedCacheUserId, snapshot);
 
-  return result.data;
+  return snapshot;
 }
 
 const initialState = createInitialProfileState();
@@ -308,7 +340,6 @@ const profileSlice = createSlice({
       action: PayloadAction<ProfileAvatarResponse>,
     ) {
       state.uploadingAvatar = false;
-      state.avatarPreviewImage = null;
       state.image = action.payload.image;
       state.avatarVersion = action.payload.avatarVersion;
     },
@@ -368,39 +399,76 @@ export function loadCurrentProfile(cacheUserId?: string | null) {
       return {
         ok: false,
         message: null,
+        status: 409,
       };
     }
 
     dispatch(profileLoadStarted());
 
     const result = await fetchCurrentProfile();
+    const state = getState().profile;
+    const resolvedCacheUserId = resolveProfileCacheUserId(
+      cacheUserId,
+      state.userId,
+    );
+    const cachedSnapshot = readCachedProfileSnapshot(resolvedCacheUserId);
 
     if (!result.ok || !result.data) {
+      if (cachedSnapshot && resolvedCacheUserId) {
+        dispatch(
+          hydrateProfileFromCache({
+            cacheUserId: resolvedCacheUserId,
+            snapshot: cachedSnapshot,
+          }),
+        );
+
+        return {
+          ok: true,
+          data: cachedSnapshot,
+          message: null,
+          status: 200,
+        };
+      }
+
       dispatch(profileLoadFailed());
       return {
         ok: false,
         message: result.message,
+        status: result.status,
       };
     }
 
-    const resolvedCacheUserId = resolveProfileCacheUserId(
-      cacheUserId,
-      result.data.userId,
+    const snapshot = result.data.requiresReauth && cachedSnapshot
+      ? cachedSnapshot
+      : mergeFallbackSnapshotWithCurrentState(result.data, state);
+    const normalizedCacheUserId = resolveProfileCacheUserId(
+      resolvedCacheUserId,
+      snapshot.userId,
     );
 
-    dispatch(
-      profileLoadSucceeded({
-        cacheUserId: resolvedCacheUserId,
-        snapshot: result.data,
-      }),
-    );
+    if (result.data.requiresReauth && cachedSnapshot && normalizedCacheUserId) {
+      dispatch(
+        hydrateProfileFromCache({
+          cacheUserId: normalizedCacheUserId,
+          snapshot,
+        }),
+      );
+    } else {
+      dispatch(
+        profileLoadSucceeded({
+          cacheUserId: normalizedCacheUserId,
+          snapshot,
+        }),
+      );
+    }
 
-    writeCachedProfileSnapshot(resolvedCacheUserId, result.data);
+    writeCachedProfileSnapshot(normalizedCacheUserId, snapshot);
 
     return {
       ok: true,
-      data: result.data,
+      data: snapshot,
       message: null,
+      status: result.status,
     };
   };
 }
@@ -420,10 +488,14 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
       return {
         ok: false,
         message: result.message,
+        status: result.status,
       };
     }
 
-    const resolvedCacheUserId = resolveProfileCacheUserId(cacheUserId, userId);
+    const resolvedCacheUserId = resolveProfileCacheUserId(
+      cacheUserId,
+      userId,
+    );
 
     dispatch(
       profileSaveSucceeded({
@@ -441,6 +513,7 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
       ok: true,
       data: result.data,
       message: null,
+      status: result.status,
     };
   };
 }
@@ -459,6 +532,7 @@ export function uploadProfileAvatar(file: File) {
       return {
         ok: false,
         message: result.message,
+        status: result.status,
       };
     }
 
@@ -475,6 +549,7 @@ export function uploadProfileAvatar(file: File) {
       ok: true,
       data: result.data,
       message: null,
+      status: result.status,
     };
   };
 }
@@ -493,6 +568,7 @@ export function deleteProfileAvatar() {
       return {
         ok: false,
         message: result.message,
+        status: result.status,
       };
     }
 
@@ -509,6 +585,7 @@ export function deleteProfileAvatar() {
       ok: true,
       data: null,
       message: null,
+      status: result.status,
     };
   };
 }

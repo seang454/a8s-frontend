@@ -37,6 +37,7 @@ import {
   beginCurrentProfileProviderLink,
   deactivateCurrentProfileAccount,
   disconnectCurrentProfileProvider,
+  isProfileSessionExpiredResult,
 } from "@/lib/profile-client";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import {
@@ -1091,10 +1092,7 @@ export function ProfilePageContent() {
         feedbackToastIdRef.current = null;
       }
 
-      if (optimisticAvatarUrlRef.current) {
-        URL.revokeObjectURL(optimisticAvatarUrlRef.current);
-        optimisticAvatarUrlRef.current = null;
-      }
+      clearOptimisticAvatarPreview();
     };
   }, []);
 
@@ -1332,10 +1330,24 @@ export function ProfilePageContent() {
     );
   }
 
+  async function redirectToProfileSignIn(message?: string) {
+    showFeedback({
+      tone: "error",
+      text:
+        message || "Your profile session expired. Redirecting to sign in again.",
+    });
+    await signInWithKeycloak("/profile");
+  }
+
   async function handleSavePersonal() {
     const result = await dispatch(saveCurrentProfile("personal"));
 
     if (!result.ok) {
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text: result.message || "Failed to save the current profile.",
@@ -1359,6 +1371,11 @@ export function ProfilePageContent() {
     const result = await dispatch(saveCurrentProfile("locale"));
 
     if (!result.ok || !result.data) {
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text: result.message || "Failed to save locale settings.",
@@ -1410,6 +1427,13 @@ export function ProfilePageContent() {
 
     if (!result.ok) {
       clearOptimisticAvatarPreview();
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn(
+          "Your profile session expired. Redirecting to sign in again before updating your avatar.",
+        );
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text: result.message || "Failed to upload the avatar image.",
@@ -1431,6 +1455,13 @@ export function ProfilePageContent() {
     const result = await dispatch(deleteProfileAvatar());
 
     if (!result.ok) {
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn(
+          "Your profile session expired. Redirecting to sign in again before removing your avatar.",
+        );
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text: result.message || "Failed to delete the avatar image.",
@@ -1460,6 +1491,12 @@ export function ProfilePageContent() {
       const result = await beginCurrentProfileProviderLink(provider);
 
       if (!result.ok || !result.data?.url) {
+        if (isProfileSessionExpiredResult(result)) {
+          await redirectToProfileSignIn();
+          setActiveProviderAction(null);
+          return;
+        }
+
         showFeedback({
           tone: "error",
           text: result.message || `Failed to connect ${currentAccount.label}.`,
@@ -1475,6 +1512,12 @@ export function ProfilePageContent() {
     const result = await disconnectCurrentProfileProvider(provider);
 
     if (!result.ok) {
+      if (isProfileSessionExpiredResult(result)) {
+        await redirectToProfileSignIn();
+        setActiveProviderAction(null);
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text: result.message || `Failed to disconnect ${currentAccount.label}.`,
@@ -1486,6 +1529,12 @@ export function ProfilePageContent() {
     const refreshedProfile = await dispatch(loadCurrentProfile(cacheUserId));
 
     if (!refreshedProfile.ok) {
+      if (isProfileSessionExpiredResult(refreshedProfile)) {
+        await redirectToProfileSignIn();
+        setActiveProviderAction(null);
+        return;
+      }
+
       showFeedback({
         tone: "error",
         text:
@@ -1531,16 +1580,12 @@ export function ProfilePageContent() {
     const result = await deactivateCurrentProfileAccount();
 
     if (!result.ok) {
-      if (result.status === 401) {
+      if (isProfileSessionExpiredResult(result)) {
         setDeletingAccount(false);
         setDeleteDialogError(
           "Your profile session expired. Sign in again to finish deactivating this account.",
         );
-        showFeedback({
-          tone: "error",
-          text: "Your profile session expired. Redirecting to sign in again.",
-        });
-        await signInWithKeycloak("/profile");
+        await redirectToProfileSignIn();
         return;
       }
 

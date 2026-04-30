@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
-import { DeploymentFeaturePageContent } from "@/components/features";
+import dynamic from "next/dynamic";
+import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
+
+const DeploymentFeaturePageContent = dynamic(
+  () =>
+    import("@/components/features").then(
+      (mod) => mod.DeploymentFeaturePageContent,
+    ),
+  {
+    loading: () => <MarketingPageSkeleton variant="feature" />,
+  },
+);
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Deploy Your Application with A8S",

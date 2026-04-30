@@ -1,4 +1,20 @@
-import { ProjectConsoleRedirectPageContent } from "@/components/projects/ProjectConsoleRedirectPageContent";
+import dynamic from "next/dynamic";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+
+const ProjectConsoleRedirectPageContent = dynamic(
+  () =>
+    import("@/components/projects/ProjectConsoleRedirectPageContent").then(
+      (mod) => mod.ProjectConsoleRedirectPageContent,
+    ),
+  {
+    loading: () => (
+      <DashboardMascotLoadingScreen
+        title="project console"
+        description="Preparing the project console workspace."
+      />
+    ),
+  },
+);
 
 export default async function ProjectConsolePage({
   params,

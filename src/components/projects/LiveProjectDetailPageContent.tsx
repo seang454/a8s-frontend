@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -1015,6 +1016,15 @@ export function LiveProjectDetailPageContent({
         ? monolithError
         : databaseListError);
 
+  if (isLoadingProject) {
+    return (
+      <DashboardMascotLoadingScreen
+        title="project details"
+        description="Preparing the project detail workspace."
+      />
+    );
+  }
+
   const activeProjectName =
     databaseProject?.projectName ||
     monolithProject?.name ||
@@ -1147,16 +1157,6 @@ export function LiveProjectDetailPageContent({
             />
           }
         />
-      ) : null}
-
-      {isLoadingProject ? (
-        <div
-          className="inline-flex items-center gap-2"
-          style={{ color: "var(--dashboard-muted)" }}
-        >
-          <LoaderCircle size={16} className="animate-spin" />
-          Loading project details...
-        </div>
       ) : null}
 
       {activeError ? (

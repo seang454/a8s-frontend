@@ -128,6 +128,7 @@ function mergeLinkedProviders(
 function mapSessionUserToSnapshot(
   user: SessionUserShape,
   linkedProviders: Array<"github" | "gitlab">,
+  requiresReauth = true,
 ): ProfileSnapshot {
   const displayName = user.name?.trim()
     || user.email?.split("@")[0]?.trim()
@@ -138,7 +139,7 @@ function mapSessionUserToSnapshot(
     image: user.image?.trim() || null,
     avatarVersion: null,
     createdAt: null,
-    requiresReauth: true,
+    requiresReauth,
     linkedProviders,
     personal: {
       firstName: "",
@@ -270,6 +271,15 @@ export async function GET(request: Request) {
   try {
     backendResult = await callBackendProfileGet(keycloakAccessToken);
   } catch {
+    if (session?.user) {
+      return NextResponse.json(
+        mapSessionUserToSnapshot(
+          session.user as SessionUserShape,
+          betterAuthLinkedProviders,
+        ),
+      );
+    }
+
     return createBackendUnavailableResponse();
   }
 
