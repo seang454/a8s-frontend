@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { LoaderCircle, RotateCcw, X } from "lucide-react";
+import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
@@ -18,15 +19,8 @@ type MicroserviceRollbackModalProps = {
 };
 
 function formatRollbackTimestamp(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  const formatted = formatDetailedDeploymentTimestamp(value);
+  return formatted === "Unknown time" ? value : formatted;
 }
 
 export function MicroserviceRollbackModal({
@@ -84,14 +78,15 @@ export function MicroserviceRollbackModal({
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 760px)",
-          maxHeight: "min(88vh, 880px)",
+          height: "min(88vh, 880px)",
           padding: "22px",
-          overflow: "auto",
+          overflow: "hidden",
           borderRadius: borderRadius.xl,
           border: "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
           boxShadow: "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
+          gridTemplateRows: "auto minmax(0, 1fr) auto auto",
         }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -137,94 +132,102 @@ export function MicroserviceRollbackModal({
           </button>
         </div>
 
-        <div className="grid gap-3">
-          {options.map((option) => {
-            const active = option.snapshotId === selectedSnapshotId;
-            return (
-              <button
-                key={option.snapshotId}
-                type="button"
-                onClick={() => onSelect(option.snapshotId)}
-                disabled={loading}
-                className="grid gap-2 text-left border-0"
-                style={{
-                  padding: "16px 18px",
-                  borderRadius: borderRadius.xl,
-                  border: active
-                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                    : "1px solid var(--dashboard-border)",
-                  background: active
-                    ? "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)"
-                    : "var(--dashboard-panel)",
-                  cursor: loading ? "not-allowed" : "pointer",
-                }}
-              >
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="grid gap-1 min-w-0">
+        <div
+          className="min-h-0"
+          style={{
+            overflowY: "auto",
+            paddingRight: 4,
+          }}
+        >
+          <div className="grid gap-3">
+            {options.map((option) => {
+              const active = option.snapshotId === selectedSnapshotId;
+              return (
+                <button
+                  key={option.snapshotId}
+                  type="button"
+                  onClick={() => onSelect(option.snapshotId)}
+                  disabled={loading}
+                  className="grid gap-2 text-left border-0"
+                  style={{
+                    padding: "16px 18px",
+                    borderRadius: borderRadius.xl,
+                    border: active
+                      ? "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                      : "1px solid var(--dashboard-border)",
+                    background: active
+                      ? "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)"
+                      : "var(--dashboard-panel)",
+                    cursor: loading ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="grid gap-1 min-w-0">
+                      <span
+                        style={{
+                          ...typography.bodyStrong,
+                          color: "var(--dashboard-text)",
+                        }}
+                      >
+                        {formatRollbackTimestamp(option.createdAt)}
+                      </span>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {option.deployUrl || "Deployment URL captured with this version"}
+                      </span>
+                    </div>
+
                     <span
+                      className="inline-flex items-center justify-center"
                       style={{
-                        ...typography.bodyStrong,
-                        color: "var(--dashboard-text)",
-                      }}
-                    >
-                      {formatRollbackTimestamp(option.createdAt)}
-                    </span>
-                    <span
-                      style={{
+                        minHeight: 28,
+                        padding: "0 10px",
+                        borderRadius: borderRadius.pill,
+                        border: active
+                          ? "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, transparent)"
+                          : "1px solid var(--dashboard-border)",
+                        background: active
+                          ? "var(--dashboard-accent-soft)"
+                          : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                        color: active
+                          ? "var(--dashboard-accent)"
+                          : "var(--dashboard-muted)",
                         ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                        overflowWrap: "anywhere",
                       }}
                     >
-                      {option.deployUrl || "Deployment URL captured with this version"}
+                      {option.serviceVersions.length} services
                     </span>
                   </div>
 
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      minHeight: 28,
-                      padding: "0 10px",
-                      borderRadius: borderRadius.pill,
-                      border: active
-                        ? "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, transparent)"
-                        : "1px solid var(--dashboard-border)",
-                      background: active
-                        ? "var(--dashboard-accent-soft)"
-                        : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                      color: active
-                        ? "var(--dashboard-accent)"
-                        : "var(--dashboard-muted)",
-                      ...typography.caption,
-                    }}
-                  >
-                    {option.serviceVersions.length} services
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {option.serviceVersions.map((service) => (
-                    <span
-                      key={`${option.snapshotId}-${service.serviceName}`}
-                      className="inline-flex items-center justify-center"
-                      style={{
-                        minHeight: 26,
-                        padding: "0 10px",
-                        borderRadius: borderRadius.pill,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                        color: "var(--dashboard-text)",
-                        ...typography.caption,
-                      }}
-                    >
-                      {service.serviceName}
-                      {service.imageTag ? ` · ${service.imageTag}` : ""}
-                    </span>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {option.serviceVersions.map((service) => (
+                      <span
+                        key={`${option.snapshotId}-${service.serviceName}`}
+                        className="inline-flex items-center justify-center"
+                        style={{
+                          minHeight: 26,
+                          padding: "0 10px",
+                          borderRadius: borderRadius.pill,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+                          color: "var(--dashboard-text)",
+                          ...typography.caption,
+                        }}
+                      >
+                        {service.serviceName}
+                        {service.imageTag ? ` · ${service.imageTag}` : ""}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {options.length === 1 ? (

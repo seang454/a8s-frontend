@@ -25,6 +25,7 @@ import {
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
+import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
@@ -49,6 +50,7 @@ import {
   fetchLiveMonolithProjectDetail,
   fetchLiveMonolithWebhook,
   getLiveMonolithProjectStatusPalette,
+  redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
   updateLiveMonolithAutoDeploy,
@@ -134,6 +136,44 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
     return `Release ${release.versionNumber}`;
   }
   return release.appName;
+}
+
+function formatMicroserviceRollbackMessage(value: string | null | undefined) {
+  const normalized = (value || "").trim();
+  if (!normalized) {
+    return "Rollback isn't available for this workspace yet.";
+  }
+
+  const lowered = normalized.toLowerCase();
+  if (
+    lowered.includes("rollback history is not configured") ||
+    lowered.includes("gitops history is not configured")
+  ) {
+    return "Version history isn't ready yet for this workspace.";
+  }
+  if (
+    lowered.includes("could not refresh") ||
+    lowered.includes("could not read")
+  ) {
+    return "We couldn't load the earlier versions right now. Please try again in a moment.";
+  }
+  if (
+    lowered.includes("current deployment is not ready") ||
+    lowered.includes("deployment is not ready yet")
+  ) {
+    return "Rollback becomes available after this workspace is fully ready.";
+  }
+  if (
+    lowered.includes("no earlier image-tag version exists") ||
+    lowered.includes("no earlier version exists")
+  ) {
+    return "There isn't an earlier saved version to go back to yet.";
+  }
+
+  return normalized
+    .replace(/GitOps rollback history/gi, "version history")
+    .replace(/GitOps history/gi, "version history")
+    .replace(/GitOps/gi, "version history");
 }
 
 function resolveConnectionMetricIcon(
@@ -222,6 +262,9 @@ export function LiveProjectDetailPageContent({
     null,
   );
   const [rollingBackMicroservice, setRollingBackMicroservice] = useState(false);
+  const [redeployingMicroservice, setRedeployingMicroservice] = useState(false);
+  const [microserviceRedeployModalOpen, setMicroserviceRedeployModalOpen] =
+    useState(false);
   const [microserviceRollbackModalOpen, setMicroserviceRollbackModalOpen] =
     useState(false);
   const [selectedMicroserviceRollbackSnapshotId, setSelectedMicroserviceRollbackSnapshotId] =
@@ -746,6 +789,32 @@ export function LiveProjectDetailPageContent({
     setApplicationRefreshNonce((current) => current + 1);
   };
 
+  const handleRedeployMicroserviceProject = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    setRedeployingMicroservice(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await redeployLiveMicroserviceProject(microserviceProject.id);
+
+    if (!result.ok || !result.data || result.data.kind !== "microservices") {
+      const message = result.message || "Could not redeploy this microservice project.";
+      setActionError(message);
+      toast.error(message);
+      setRedeployingMicroservice(false);
+      return;
+    }
+
+    setApplicationDetail(result.data);
+    toast.success("Microservice redeploy started.");
+    setMicroserviceRedeployModalOpen(false);
+    setRedeployingMicroservice(false);
+    setApplicationRefreshNonce((current) => current + 1);
+  };
+
   // ── Derived display values ─────────────────────────────────────────────────
   const usernameValue =
     latestDeploymentCredentials?.username ||
@@ -1038,6 +1107,7 @@ export function LiveProjectDetailPageContent({
               style={{
                 gridTemplateColumns:
                   "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                alignItems: "start",
                 borderBottom: "1px solid var(--dashboard-border)",
               }}
             >
@@ -2223,82 +2293,69 @@ export function LiveProjectDetailPageContent({
             <div
               className="grid gap-4 p-4.5"
               style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
                 borderBottom: "1px solid var(--dashboard-border)",
               }}
             >
-              <div className="grid gap-3 content-start">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      width: 58,
-                      height: 58,
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                      color: "var(--dashboard-accent)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Boxes size={26} />
-                  </span>
-
-                  <div className="grid gap-1">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div
+                  className="grid gap-3 content-start"
+                  style={{ flex: "1 1 360px", minWidth: 0 }}
+                >
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span
-                      className="type-body"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      Current workspace
-                    </span>
-                    <strong
-                      className="type-title"
+                      className="inline-flex items-center justify-center"
                       style={{
-                        color: "var(--dashboard-text)",
-                        fontSize: 22,
-                        lineHeight: 1.12,
-                        letterSpacing: "-0.03em",
+                        width: 58,
+                        height: 58,
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                        color: "var(--dashboard-accent)",
+                        flexShrink: 0,
                       }}
                     >
-                      {microserviceProject.name}
-                    </strong>
-                    <span
-                      className="type-body"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      {microserviceProject.readiness?.namespace ||
-                        microserviceProject.workspaceNamespace ||
-                        "Namespace pending"}
+                      <Boxes size={26} />
                     </span>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  <MicroserviceStatusChip
-                    ready={Boolean(microserviceProject.readiness?.ready)}
-                    label={
-                      microserviceProject.readiness?.ready
-                        ? "Ready"
-                        : "Reconciling"
-                    }
-                  />
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      minHeight: 28,
-                      padding: "0 10px",
-                      borderRadius: borderRadius.pill,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-text)",
-                      ...typography.caption,
-                    }}
-                  >
-                    {microserviceProject.services.length} services
-                  </span>
-                  {microserviceProject.branch ? (
+                    <div className="grid gap-1">
+                      <span
+                        className="type-body"
+                        style={{ color: "var(--dashboard-muted)" }}
+                      >
+                        Workspace
+                      </span>
+                      <strong
+                        className="type-title"
+                        style={{
+                          color: "var(--dashboard-text)",
+                          fontSize: 22,
+                          lineHeight: 1.12,
+                          letterSpacing: "-0.03em",
+                        }}
+                      >
+                        {microserviceProject.name}
+                      </strong>
+                      <span
+                        className="type-body"
+                        style={{ color: "var(--dashboard-muted)" }}
+                      >
+                        {microserviceProject.readiness?.namespace ||
+                          microserviceProject.workspaceNamespace ||
+                          "Location pending"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <MicroserviceStatusChip
+                      ready={Boolean(microserviceProject.readiness?.ready)}
+                      label={
+                        microserviceProject.readiness?.ready
+                          ? "Ready"
+                          : "Reconciling"
+                      }
+                    />
                     <span
                       className="inline-flex items-center justify-center"
                       style={{
@@ -2311,18 +2368,217 @@ export function LiveProjectDetailPageContent({
                         ...typography.caption,
                       }}
                     >
-                      {microserviceProject.branch}
+                      {microserviceProject.services.length} services
                     </span>
-                  ) : null}
+                    {microserviceProject.branch ? (
+                      <span
+                        className="inline-flex items-center justify-center"
+                        style={{
+                          minHeight: 28,
+                          padding: "0 10px",
+                          borderRadius: borderRadius.pill,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-text)",
+                          ...typography.caption,
+                        }}
+                      >
+                        {microserviceProject.branch}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div
+                  className="grid gap-2 content-start"
+                  style={{
+                    flex: "0 1 460px",
+                    minWidth: "min(100%, 320px)",
+                    justifyItems: "stretch",
+                  }}
+                >
+                  <div
+                    className="flex items-center gap-2 flex-wrap"
+                    style={{ justifyContent: "flex-end" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setMicroserviceRedeployModalOpen(true)}
+                      disabled={
+                        redeployingMicroservice ||
+                        rollingBackMicroservice ||
+                        microserviceProject.status.trim().toUpperCase() ===
+                          "BUILDING"
+                      }
+                      className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
+                      style={{
+                        minWidth: 160,
+                        padding: "0 18px",
+                        borderRadius: borderRadius.lg,
+                        background:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "linear-gradient(135deg, color-mix(in srgb, var(--primary) 32%, white 68%) 0%, color-mix(in srgb, var(--secondary) 28%, white 72%) 100%)"
+                            : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+                        color: "#fff7ed",
+                        boxShadow:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "none"
+                            : "0 16px 30px rgb(var(--primary-rgb) / 0.16)",
+                        cursor:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "not-allowed"
+                            : "pointer",
+                        ...typography.bodySm,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {redeployingMicroservice ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <Rocket size={16} />
+                      )}
+                      Redeploy
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstOption =
+                          microserviceProject.rollbackOptions[0]?.snapshotId ||
+                          null;
+                        setSelectedMicroserviceRollbackSnapshotId(firstOption);
+                        setMicroserviceRollbackModalOpen(true);
+                      }}
+                      disabled={
+                        rollingBackMicroservice ||
+                        redeployingMicroservice ||
+                        !microserviceProject.rollbackAvailable ||
+                        microserviceProject.status.trim().toUpperCase() ===
+                          "BUILDING"
+                      }
+                      className="inline-flex min-h-11 items-center justify-center gap-2"
+                      style={{
+                        minWidth: 160,
+                        padding: "0 18px",
+                        borderRadius: borderRadius.lg,
+                        border:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "1px solid var(--dashboard-border)"
+                            : "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)",
+                        background:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "color-mix(in srgb, var(--dashboard-panel) 90%, var(--dashboard-panel-soft) 10%)"
+                            : "color-mix(in srgb, var(--dashboard-accent-soft) 68%, var(--dashboard-panel) 32%)",
+                        color:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "var(--dashboard-muted)"
+                            : "var(--dashboard-accent)",
+                        boxShadow:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "none"
+                            : "0 12px 22px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)",
+                        cursor:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "not-allowed"
+                            : "pointer",
+                        ...typography.bodySm,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {rollingBackMicroservice ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <RotateCcw size={16} />
+                      )}
+                      Rollback
+                    </button>
+                  </div>
+
+                  <div
+                    className="grid gap-1"
+                    style={{ justifyItems: "end", textAlign: "right" }}
+                  >
+                    {microserviceProject.status.trim().toUpperCase() ===
+                    "BUILDING" ? (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                        An update is already in progress. These actions will be
+                        available again when it finishes.
+                      </span>
+                    ) : null}
+
+                    {!microserviceProject.rollbackAvailable &&
+                    microserviceProject.status.trim().toUpperCase() !==
+                      "BUILDING" ? (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                        {formatMicroserviceRollbackMessage(
+                          microserviceProject.rollbackUnavailableReason,
+                        )}
+                      </span>
+                    ) : (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                       
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div
                 className="grid gap-3.5"
-                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+                style={{
+                  gridColumn: "1 / -1",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                }}
               >
                 <DetailMetric
-                  label="Namespace"
+                  label="Workspace Location"
                   value={
                     microserviceProject.readiness?.namespace ||
                     microserviceProject.workspaceNamespace ||
@@ -2396,52 +2652,6 @@ export function LiveProjectDetailPageContent({
                 >
                   Workspace Profile
                 </h3>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstOption =
-                      microserviceProject.rollbackOptions[0]?.snapshotId || null;
-                    setSelectedMicroserviceRollbackSnapshotId(firstOption);
-                    setMicroserviceRollbackModalOpen(true);
-                  }}
-                  disabled={
-                    rollingBackMicroservice ||
-                    !microserviceProject.rollbackAvailable ||
-                    microserviceProject.status.trim().toUpperCase() === "BUILDING"
-                  }
-                  className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
-                  style={{
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    background:
-                      rollingBackMicroservice ||
-                      !microserviceProject.rollbackAvailable ||
-                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
-                        ? "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)"
-                        : "var(--dashboard-accent-soft)",
-                    color:
-                      rollingBackMicroservice ||
-                      !microserviceProject.rollbackAvailable ||
-                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
-                        ? "var(--dashboard-muted)"
-                        : "var(--dashboard-accent)",
-                    cursor:
-                      rollingBackMicroservice ||
-                      !microserviceProject.rollbackAvailable ||
-                      microserviceProject.status.trim().toUpperCase() === "BUILDING"
-                        ? "not-allowed"
-                        : "pointer",
-                    ...typography.caption,
-                  }}
-                  >
-                  {rollingBackMicroservice ? (
-                    <LoaderCircle size={14} className="animate-spin" />
-                  ) : (
-                    <RotateCcw size={14} />
-                  )}
-                  Rollback
-                </button>
               </div>
 
               <div
@@ -2634,6 +2844,23 @@ export function LiveProjectDetailPageContent({
           }
         }}
         onConfirm={() => void handleRollbackMicroserviceProject()}
+      />
+
+      <MicroserviceRedeployConfirmModal
+        open={microserviceRedeployModalOpen && Boolean(microserviceProject)}
+        projectName={microserviceProject?.name || "Microservice project"}
+        namespace={
+          microserviceProject?.readiness?.namespace ||
+          microserviceProject?.workspaceNamespace ||
+          null
+        }
+        loading={redeployingMicroservice}
+        onCancel={() => {
+          if (!redeployingMicroservice) {
+            setMicroserviceRedeployModalOpen(false);
+          }
+        }}
+        onConfirm={() => void handleRedeployMicroserviceProject()}
       />
 
       <ProjectRemovalConfirmModal

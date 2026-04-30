@@ -517,6 +517,7 @@ function normalizeLiveMicroserviceProjectRecord(
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
     rollbackAvailable: readBoolean(payload.rollbackAvailable),
     rollbackTargetCreatedAt: readTimestampString(payload.rollbackTargetCreatedAt),
+    rollbackUnavailableReason: readTrimmedString(payload.rollbackUnavailableReason),
     rollbackOptions: Array.isArray(payload.rollbackOptions)
       ? payload.rollbackOptions
           .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
@@ -853,7 +854,7 @@ export async function rollbackLiveMicroserviceProject(
     );
   }
 
-  if (!isUuidString(snapshotId)) {
+  if (!snapshotId.trim()) {
     return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
       "Rollback target is invalid.",
     );
@@ -873,6 +874,25 @@ export async function rollbackLiveMicroserviceProject(
   return createClientResult<LiveApplicationProjectDetailRecord>(
     response,
     "Could not trigger rollback for this microservice project.",
+    normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function redeployLiveMicroserviceProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/redeploy`, {
+    method: "POST",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not redeploy this microservice project.",
     normalizeLiveApplicationProjectDetail,
   );
 }

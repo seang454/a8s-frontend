@@ -166,6 +166,7 @@ type LiveMicroserviceProjectRecord = {
   readiness: LiveMicroserviceProjectReadinessRecord | null;
   rollbackAvailable: boolean;
   rollbackTargetCreatedAt: string | null;
+  rollbackUnavailableReason: string | null;
   rollbackOptions: LiveMicroserviceProjectRollbackOptionRecord[];
 };
 
