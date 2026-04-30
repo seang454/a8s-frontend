@@ -78,7 +78,9 @@ const emptyLocaleState: ProfileLocaleState = {
   dateFormat: "DD/MM/YYYY",
 };
 
-function clonePersonalState(personal: ProfilePersonalState): ProfilePersonalState {
+function clonePersonalState(
+  personal: ProfilePersonalState,
+): ProfilePersonalState {
   return {
     ...personal,
   };
@@ -188,10 +190,9 @@ function mergeFallbackSnapshotWithCurrentState(
     image: state.image || snapshot.image,
     avatarVersion: state.avatarVersion || snapshot.avatarVersion,
     createdAt: state.createdAt || snapshot.createdAt,
-    linkedProviders: [...new Set([
-      ...state.linkedProviders,
-      ...snapshot.linkedProviders,
-    ])] as ProfileProvider[],
+    linkedProviders: [
+      ...new Set([...state.linkedProviders, ...snapshot.linkedProviders]),
+    ] as ProfileProvider[],
   } satisfies ProfileSnapshot;
 }
 
@@ -211,9 +212,10 @@ async function syncFreshProfileSnapshot(
     return null;
   }
 
-  const snapshot = result.data.requiresReauth && cachedSnapshot
-    ? cachedSnapshot
-    : mergeFallbackSnapshotWithCurrentState(result.data, state);
+  const snapshot =
+    result.data.requiresReauth && cachedSnapshot
+      ? cachedSnapshot
+      : mergeFallbackSnapshotWithCurrentState(result.data, state);
   const normalizedCacheUserId = resolveProfileCacheUserId(
     resolvedCacheUserId,
     snapshot.userId || state.userId,
@@ -265,10 +267,15 @@ const profileSlice = createSlice({
       });
       state.loadingProfile = false;
     },
-    profileLoadFailed(state) {
+    profileLoadFailed(
+      state,
+      action: PayloadAction<{ cacheUserId?: string | null } | undefined>,
+    ) {
       state.loadingProfile = false;
       state.hasLoadedProfile = true;
       state.loadedFromCache = false;
+      state.cacheUserId =
+        action.payload?.cacheUserId?.trim() || state.cacheUserId;
     },
     setProfileAvatarPreview(state, action: PayloadAction<string | null>) {
       state.avatarPreviewImage = action.payload;
@@ -430,7 +437,7 @@ export function loadCurrentProfile(cacheUserId?: string | null) {
         };
       }
 
-      dispatch(profileLoadFailed());
+      dispatch(profileLoadFailed({ cacheUserId }));
       return {
         ok: false,
         message: result.message,
@@ -438,9 +445,10 @@ export function loadCurrentProfile(cacheUserId?: string | null) {
       };
     }
 
-    const snapshot = result.data.requiresReauth && cachedSnapshot
-      ? cachedSnapshot
-      : mergeFallbackSnapshotWithCurrentState(result.data, state);
+    const snapshot =
+      result.data.requiresReauth && cachedSnapshot
+        ? cachedSnapshot
+        : mergeFallbackSnapshotWithCurrentState(result.data, state);
     const normalizedCacheUserId = resolveProfileCacheUserId(
       resolvedCacheUserId,
       snapshot.userId,
@@ -492,10 +500,7 @@ export function saveCurrentProfile(target: ProfileSaveTarget) {
       };
     }
 
-    const resolvedCacheUserId = resolveProfileCacheUserId(
-      cacheUserId,
-      userId,
-    );
+    const resolvedCacheUserId = resolveProfileCacheUserId(cacheUserId, userId);
 
     dispatch(
       profileSaveSucceeded({

@@ -283,7 +283,7 @@ export function MonolithDeploymentLoadingPageContent() {
         }
       });
 
-      eventSource.addEventListener("error", () => {
+      eventSource.addEventListener("error", (event: Event) => {
         if (streamDoneRef.current) {
           if (sseStreamRef.current === eventSource) {
             eventSource.close();
@@ -292,11 +292,18 @@ export function MonolithDeploymentLoadingPageContent() {
           return;
         }
 
+        const message = parseStreamMessage(
+          (event as MessageEvent<string>).data || "",
+        );
+
         updateStreamState({
           isStreamingLogs: false,
-          message: "Live Jenkins streaming failed.",
+          message: message?.message || "Live Jenkins streaming failed.",
           phase: "error",
-          streamError: "SSE stream failed. Please run deployment again.",
+          streamError:
+            message?.detail ||
+            message?.message ||
+            "SSE stream failed. Please run deployment again.",
           streamStatus: "Stream failed.",
         });
         if (sseStreamRef.current === eventSource) {
