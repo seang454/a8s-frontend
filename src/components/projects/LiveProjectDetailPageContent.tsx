@@ -20,11 +20,11 @@ import {
   Server,
   Settings2,
   ShieldCheck,
+  EyeOff,
+  Eye,
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
-import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
-import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
 import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
