@@ -1,3 +1,14 @@
+const backendApiEnvKeys = [
+  "BACKEND_API_BASE_URL",
+  "API_URL",
+  "NEXT_PUBLIC_BACKEND_API_BASE_URL",
+  "NEXT_PUBLIC_API_URL",
+] as const;
+
+function readEnvValue(name: (typeof backendApiEnvKeys)[number]) {
+  return process.env[name];
+}
+
 function normalizeBackendApiBaseUrl(value: string | undefined) {
   const trimmedValue = value?.trim();
 
@@ -12,10 +23,7 @@ function normalizeBackendApiBaseUrl(value: string | undefined) {
 }
 
 function readConfiguredBackendApiBaseUrl() {
-  const values = [
-    process.env.BACKEND_API_BASE_URL,
-    process.env.API_URL,
-  ];
+  const values = backendApiEnvKeys.map((key) => readEnvValue(key));
 
   for (const value of values) {
     const normalizedValue = normalizeBackendApiBaseUrl(value);

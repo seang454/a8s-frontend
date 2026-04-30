@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  DomainRecordTargetRecord,
   LiveApplicationProjectDetailRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
@@ -9,9 +10,14 @@ import type {
   LiveMicroserviceProjectServiceRecord,
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithDomainRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
+  LiveSonarQubeDashboardAccessRecord,
+  LiveSonarQubeMetricRecord,
+  LiveSonarQubeProjectSummaryRecord,
+  LiveSonarQubeQualityGateConditionRecord,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
@@ -111,6 +117,19 @@ function readInteger(value: unknown) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeDomainRecordTarget(
+  payload: unknown,
+): DomainRecordTargetRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const recordType = readTrimmedString(payload.recordType);
+  const recordValue = readTrimmedString(payload.recordValue);
+
+  return recordType || recordValue ? { recordType, recordValue } : null;
 }
 
 function isMonolithArchitectureType(value: unknown) {
@@ -236,6 +255,7 @@ function normalizeLiveMonolithProjectRecord(
     framework: readTrimmedString(payload.framework),
     appPort: readInteger(payload.appPort),
     customDomain: readTrimmedString(payload.customDomain),
+    domainRecordTarget: normalizeDomainRecordTarget(payload.domainRecordTarget),
     status,
     deployUrl: readTrimmedString(payload.deployUrl),
     currentReleaseId: readTrimmedString(payload.currentReleaseId),
@@ -442,6 +462,7 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectPublicUrlRecord(item))
           .filter((item): item is LiveMicroserviceProjectPublicUrlRecord => item !== null)
       : [],
+    domainRecordTarget: normalizeDomainRecordTarget(payload.domainRecordTarget),
     services: Array.isArray(payload.services)
       ? payload.services
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
@@ -485,6 +506,125 @@ function normalizeLiveMonolithWebhookRecord(
           url: readTrimmedString(rawWebhook.url),
         }
       : null,
+  };
+}
+
+function normalizeSonarQubeCondition(
+  payload: unknown,
+): LiveSonarQubeQualityGateConditionRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  return {
+    metricKey: readTrimmedString(payload.metricKey),
+    comparator: readTrimmedString(payload.comparator),
+    errorThreshold: readTrimmedString(payload.errorThreshold),
+    actualValue: readTrimmedString(payload.actualValue),
+    status: readTrimmedString(payload.status),
+  };
+}
+
+function normalizeSonarQubeMetric(payload: unknown): LiveSonarQubeMetricRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const metric = readRequiredString(payload.metric);
+  if (!metric) {
+    return null;
+  }
+
+  return {
+    metric,
+    value: readTrimmedString(payload.value),
+    bestValue: typeof payload.bestValue === "boolean" ? payload.bestValue : null,
+  };
+}
+
+function normalizeSonarQubeMeasures(
+  payload: unknown,
+): Record<string, LiveSonarQubeMetricRecord> {
+  if (!isRecord(payload)) {
+    return {};
+  }
+
+  return Object.entries(payload).reduce<Record<string, LiveSonarQubeMetricRecord>>(
+    (accumulator, [key, value]) => {
+      const metric = normalizeSonarQubeMetric(value);
+      if (metric) {
+        accumulator[key] = metric;
+      }
+      return accumulator;
+    },
+    {},
+  );
+}
+
+function normalizeLiveSonarQubeProjectSummary(
+  payload: unknown,
+): LiveSonarQubeProjectSummaryRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  const projectKey = readRequiredString(payload.projectKey);
+  if (!projectId || !projectKey) {
+    return null;
+  }
+
+  const conditions = Array.isArray(payload.conditions)
+    ? payload.conditions
+        .map(normalizeSonarQubeCondition)
+        .filter((condition): condition is LiveSonarQubeQualityGateConditionRecord => condition !== null)
+    : [];
+
+  return {
+    projectId,
+    projectName: readTrimmedString(payload.projectName),
+    projectKey,
+    dashboardUrl: readTrimmedString(payload.dashboardUrl),
+    configured: readBoolean(payload.configured),
+    available: readBoolean(payload.available),
+    qualityGateStatus: readTrimmedString(payload.qualityGateStatus),
+    caycStatus: readTrimmedString(payload.caycStatus),
+    ignoredConditions:
+      typeof payload.ignoredConditions === "boolean" ? payload.ignoredConditions : null,
+    conditions,
+    measures: normalizeSonarQubeMeasures(payload.measures),
+    message: readTrimmedString(payload.message),
+    fetchedAt: readTimestampString(payload.fetchedAt),
+  };
+}
+
+function normalizeLiveSonarQubeDashboardAccess(
+  payload: unknown,
+): LiveSonarQubeDashboardAccessRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  const projectKey = readRequiredString(payload.projectKey);
+  const login = readRequiredString(payload.login);
+  if (!projectId || !projectKey || !login) {
+    return null;
+  }
+
+  return {
+    projectId,
+    projectName: readTrimmedString(payload.projectName),
+    projectKey,
+    dashboardUrl: readTrimmedString(payload.dashboardUrl),
+    login,
+    temporaryPassword: readTrimmedString(payload.temporaryPassword),
+    createdAccount: readBoolean(payload.createdAccount),
+    passwordGenerated: readBoolean(payload.passwordGenerated),
+    projectPrivate: readBoolean(payload.projectPrivate),
+    permissionGranted: readBoolean(payload.permissionGranted),
+    message: readTrimmedString(payload.message),
+    provisionedAt: readTimestampString(payload.provisionedAt),
   };
 }
 
@@ -565,6 +705,28 @@ function normalizeLiveMonolithProjectDetail(
   return {
     project,
     releases,
+  };
+}
+
+function normalizeLiveMonolithDomainRecord(
+  payload: unknown,
+): LiveMonolithDomainRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    workspace: readTrimmedString(payload.workspace),
+    defaultHost: readTrimmedString(payload.defaultHost),
+    customDomain: readTrimmedString(payload.customDomain),
+    url: readTrimmedString(payload.url),
+    domainRecordTarget: normalizeDomainRecordTarget(payload.domainRecordTarget),
   };
 }
 
@@ -685,6 +847,44 @@ export async function fetchLiveMonolithWebhook(projectId: string) {
   );
 }
 
+export async function fetchLiveSonarQubeProjectSummary(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveSonarQubeProjectSummaryRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/sonarqube`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveSonarQubeProjectSummaryRecord>(
+    response,
+    "Could not load SonarQube data.",
+    normalizeLiveSonarQubeProjectSummary,
+  );
+}
+
+export async function provisionLiveSonarQubeDashboardAccess(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveSonarQubeDashboardAccessRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/sonarqube`, {
+    method: "POST",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveSonarQubeDashboardAccessRecord>(
+    response,
+    "Could not prepare SonarQube dashboard access.",
+    normalizeLiveSonarQubeDashboardAccess,
+  );
+}
+
 export async function updateLiveMonolithAutoDeploy(
   projectId: string,
   payload: MonolithAutoDeployUpdate,
@@ -708,6 +908,61 @@ export async function updateLiveMonolithAutoDeploy(
     response,
     "Could not update auto deploy settings.",
     normalizeLiveMonolithWebhookRecord,
+  );
+}
+
+export async function syncLiveMonolithProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<Record<string, unknown>>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/domain/sync`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<Record<string, unknown>>(
+    response,
+    "Could not trigger domain-only redeploy for this project.",
+    (payload) => (isRecord(payload) ? payload : null),
+  );
+}
+
+export async function updateLiveMonolithDomain(
+  projectId: string,
+  customDomain: string | null,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithDomainRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const trimmedDomain =
+    typeof customDomain === "string" && customDomain.trim().length > 0
+      ? customDomain.trim()
+      : null;
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/domain`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      customDomain: trimmedDomain,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveMonolithDomainRecord>(
+    response,
+    "Could not update the custom domain.",
+    normalizeLiveMonolithDomainRecord,
   );
 }
 
