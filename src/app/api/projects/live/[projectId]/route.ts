@@ -227,9 +227,38 @@ export async function DELETE(
       return new NextResponse(null, { status: 204 });
     }
 
+    if (architectureType === "monolith" || architectureType === "monolithic") {
+      const deleteResponse = await fetch(
+        `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${keycloakAccessToken}`,
+          },
+          cache: "no-store",
+        },
+      );
+      const deletePayload = await parseBackendPayload(deleteResponse);
+
+      if (!deleteResponse.ok) {
+        return NextResponse.json(
+          {
+            message: extractBackendErrorMessage(
+              deletePayload,
+              "Could not remove the requested monolith project.",
+            ),
+          },
+          { status: deleteResponse.status },
+        );
+      }
+
+      return new NextResponse(null, { status: 204 });
+    }
+
     return NextResponse.json(
       {
-        message: "Remove project is only available for microservice projects right now.",
+        message: "Remove project is not available for this project type right now.",
       },
       { status: 400 },
     );

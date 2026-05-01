@@ -18,14 +18,12 @@ import {
   buildJenkinsQueueWsUrl,
   buildJenkinsSseUrl,
   normalizeMonolithDeployResponse,
-  parseAppPort,
   parseStreamMessage,
   resolveJenkinsJobName,
   suggestProjectName,
 } from "@/lib/monolith-deployment";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
-  selectProjectSetupMonolithAppPort,
   selectProjectSetupMonolithBranch,
   selectProjectSetupMonolithDeployment,
   selectProjectSetupProjectName,
@@ -84,7 +82,6 @@ export function MonolithDeploymentLoadingPageContent() {
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
-  const monolithAppPort = useAppSelector(selectProjectSetupMonolithAppPort);
   const deployment = useAppSelector(selectProjectSetupMonolithDeployment);
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
@@ -156,20 +153,6 @@ export function MonolithDeploymentLoadingPageContent() {
       deployment.phase === "streaming" ||
       deployment.phase === "success"
     ) {
-      return;
-    }
-
-    const parsedAppPort = parseAppPort(monolithAppPort);
-    if (!parsedAppPort) {
-      dispatch(
-        updateProjectSetupMonolithDeployment({
-          isStreamingLogs: false,
-          message: "App port must be a number between 1 and 65535.",
-          phase: "error",
-          streamError: "App port must be a number between 1 and 65535.",
-          streamStatus: "Deployment could not start.",
-        }),
-      );
       return;
     }
 
@@ -300,7 +283,7 @@ export function MonolithDeploymentLoadingPageContent() {
         }
       });
 
-      eventSource.addEventListener("error", () => {
+      eventSource.addEventListener("error", (event: Event) => {
         if (streamDoneRef.current) {
           if (sseStreamRef.current === eventSource) {
             eventSource.close();
@@ -309,11 +292,18 @@ export function MonolithDeploymentLoadingPageContent() {
           return;
         }
 
+        const message = parseStreamMessage(
+          (event as MessageEvent<string>).data || "",
+        );
+
         updateStreamState({
           isStreamingLogs: false,
-          message: "Live Jenkins streaming failed.",
+          message: message?.message || "Live Jenkins streaming failed.",
           phase: "error",
-          streamError: "SSE stream failed. Please run deployment again.",
+          streamError:
+            message?.detail ||
+            message?.message ||
+            "SSE stream failed. Please run deployment again.",
           streamStatus: "Stream failed.",
         });
         if (sseStreamRef.current === eventSource) {
@@ -502,7 +492,6 @@ export function MonolithDeploymentLoadingPageContent() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            appPort: parsedAppPort,
             architectureType: "monolithic",
             branch: branchValue,
             projectName: resolvedProjectName,
@@ -568,7 +557,6 @@ export function MonolithDeploymentLoadingPageContent() {
     branchValue,
     deployment.phase,
     dispatch,
-    monolithAppPort,
     projectName,
     resolvedProjectName,
     repositoryLabel,

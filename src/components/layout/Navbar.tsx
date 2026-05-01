@@ -79,7 +79,11 @@ function getUserInitials(name: string) {
     .slice(0, 2);
 }
 
-export function Navbar() {
+export function Navbar({
+  preferDockedStyle = false,
+}: {
+  preferDockedStyle?: boolean;
+} = {}) {
   const dispatch = useAppDispatch();
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -99,6 +103,7 @@ export function Navbar() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const {
     cacheUserId: cachedProfileUserId,
+    avatarPreviewImage,
     hasLoadedProfile,
     image: savedProfileImage,
     loadedFromCache,
@@ -219,8 +224,10 @@ export function Navbar() {
   const useTinyNavbar = viewportWidth < 460;
   const showLanguage = viewportWidth >= 360;
   const showSecondaryAuthAction = viewportWidth >= 1280 && !useMobileMenu;
-  const navbarControlSize = useMobileMenu ? 38 : 40;
-  const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 60 : 68) : useCompactNavbar ? 74 : 80;
+  const isDockedNavbar = scrolled;
+  const useDockedVisualStyle = preferDockedStyle || scrolled;
+  const navbarControlSize = useMobileMenu ? 36 : 38;
+  const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 58 : 66) : useCompactNavbar ? 70 : 76;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const sidebarCopy = getSidebarCopy(locale);
   const isLightTheme = theme === "light";
@@ -229,15 +236,15 @@ export function Navbar() {
   const restingNavbarWidth = useMobileMenu
     ? "calc(100vw - 16px)"
     : useCompactNavbar
-      ? "min(92vw, 1080px)"
-      : "80%";
+      ? "min(88vw, 1020px)"
+      : "min(80vw, 1460px)";
   const navGlassBlur = isLightTheme
-    ? scrolled
-      ? "blur(16px) saturate(145%)"
-      : "blur(14px) saturate(140%)"
-    : scrolled
-      ? "blur(18px) saturate(155%) brightness(0.58)"
-      : "blur(16px) saturate(150%) brightness(0.64)";
+    ? useDockedVisualStyle
+      ? "blur(18px) saturate(150%)"
+      : "blur(16px) saturate(145%)"
+    : useDockedVisualStyle
+      ? "blur(20px) saturate(160%) brightness(0.58)"
+      : "blur(18px) saturate(152%) brightness(0.64)";
   const dropdownGlassBlur = isLightTheme
     ? "blur(14px) saturate(140%)"
     : "blur(16px) saturate(150%) brightness(0.64)";
@@ -265,24 +272,20 @@ export function Navbar() {
     : `0 14px 30px ${withThemeOpacity("shadow", 0.18)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`;
   const navIndicatorWidth = useCompactNavbar ? 26 : 30;
   const navIndicatorHeight = 2;
-  const navPillBackground = scrolled
-    ? isLightTheme
-      ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.96)} 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 100%)`
-      : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 48%, ${withBrandOpacity("secondary", 0.12)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.74)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
-    : isLightTheme
-      ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surface", 0.94)} 48%, ${withBrandOpacity("secondary", 0.08)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.9)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
-      : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, rgb(255 255 255 / 0.06) 48%, ${withBrandOpacity("secondary", 0.1)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.66)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`;
+  const navSurfaceOpacity = useDockedVisualStyle ? 0.82 : 0.88;
+  const navSecondarySurfaceOpacity = useDockedVisualStyle ? 0.76 : 0.82;
+  const navAccentPrimaryOpacity = useDockedVisualStyle ? 0.1 : 0.12;
+  const navAccentSecondaryOpacity = useDockedVisualStyle ? 0.08 : 0.1;
+  const navPillBackground = isLightTheme
+    ? `linear-gradient(135deg, ${withBrandOpacity("primary", navAccentPrimaryOpacity)} 0%, rgb(255 255 255 / ${useDockedVisualStyle ? "0.88" : "0.94"}) 48%, ${withBrandOpacity("secondary", navAccentSecondaryOpacity)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", navSurfaceOpacity)} 0%, ${withThemeOpacity("surfaceStrong", navSecondarySurfaceOpacity)} 100%)`
+    : `linear-gradient(135deg, ${withBrandOpacity("primary", navAccentPrimaryOpacity)} 0%, rgb(255 255 255 / ${useDockedVisualStyle ? "0.04" : "0.06"}) 48%, ${withBrandOpacity("secondary", navAccentSecondaryOpacity)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", navSurfaceOpacity)} 0%, ${withThemeOpacity("surfaceStrong", navSecondarySurfaceOpacity)} 100%)`;
 
   const dropdownGlassBackground = isLightTheme
     ? `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.95)} 0%, ${withThemeOpacity("surfaceStrong", 0.88)} 100%)`
     : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, rgb(255 255 255 / 0.08) 50%, ${withBrandOpacity("secondary", 0.11)} 100%), linear-gradient(180deg, ${withThemeOpacity("background", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`;
-  const navBackdropLayerBackground = scrolled
-    ? isLightTheme
-      ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.76)} 0%, ${withThemeOpacity("surfaceStrong", 0.68)} 100%)`
-      : `linear-gradient(180deg, ${withThemeOpacity("background", 0.56)} 0%, ${withThemeOpacity("surfaceStrong", 0.5)} 100%)`
-    : isLightTheme
-      ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.7)} 0%, ${withThemeOpacity("surfaceStrong", 0.62)} 100%)`
-      : `linear-gradient(180deg, ${withThemeOpacity("background", 0.48)} 0%, ${withThemeOpacity("surfaceStrong", 0.44)} 100%)`;
+  const navBackdropLayerBackground = isLightTheme
+    ? `linear-gradient(180deg, rgb(255 255 255 / ${useDockedVisualStyle ? "0.72" : "0.8"}) 0%, rgb(244 247 252 / ${useDockedVisualStyle ? "0.66" : "0.74"}) 100%)`
+    : `linear-gradient(180deg, rgb(6 10 18 / ${useDockedVisualStyle ? "0.22" : "0.28"}) 0%, rgb(18 24 38 / ${useDockedVisualStyle ? "0.16" : "0.22"}) 100%)`;
   const dropdownBackdropLayerBackground = isLightTheme
     ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.78)} 0%, ${withThemeOpacity("surfaceStrong", 0.7)} 100%)`
     : `linear-gradient(180deg, ${withThemeOpacity("background", 0.58)} 0%, ${withThemeOpacity("surfaceStrong", 0.54)} 100%)`;
@@ -308,7 +311,7 @@ export function Navbar() {
     ? savedProfilePersonal.email.trim() || session?.user.email || sidebarCopy.common.signedInUser
     : session?.user.email || sidebarCopy.common.signedInUser;
   const profileImage = canUseSavedProfile
-    ? savedProfileImage || session?.user.image || null
+    ? avatarPreviewImage || savedProfileImage || session?.user.image || null
     : session?.user.image || null;
   const profileInitials = getUserInitials(profileDisplayName) || "A8";
   const profileChipBackground = isLightTheme
@@ -628,8 +631,9 @@ export function Navbar() {
                 }}
               />
 
-              <div className="absolute left-0 min-w-155 w-155 p-2 z-24 overflow-hidden isolate"
+              <div className="absolute left-0 z-24 overflow-hidden isolate"
                 style={{
+                  width: 620,
                   top: "calc(100% + 10px)",
                   transform: isOpen
                     ? "translateY(0) scale(1)"
@@ -683,6 +687,15 @@ export function Navbar() {
                     const isBottomRow = childIndex >= 2;
                     const isLeftColumn = childIndex % 2 === 0;
                     const childIsActive = matchesHref(child.href);
+                    const childBackground = childIsActive
+                      ? navHoverBackgroundStrong
+                      : isLightTheme
+                        ? withThemeOpacity("surface", 0.56)
+                        : withThemeOpacity("surface", 0.12);
+                    const childBorderColor = childIsActive
+                      ? navLinkActiveBorder
+                      : withThemeOpacity("text", isLightTheme ? 0.08 : 0.06);
+                    const childShadow = childIsActive ? navLinkActiveShadow : "none";
                     const outerItemRadius = "20px";
                     const innerItemRadius = "12px";
                     const childBorderRadius = [
@@ -693,47 +706,67 @@ export function Navbar() {
                     ].join(" ");
 
                     return (
-                      <Link className="grid items-start gap-4.5 min-h-28 no-underline"
-                        key={child.label}
+                      <Link className="grid items-start gap-4 no-underline"
+                        key={`${child.label}-${childIndex}`}
                         href={child.href}
                         onClick={() => syncHashFromHref(child.href)}
                         style={{
-                          gridTemplateColumns: "72px minmax(0, 1fr)",
+                          gridTemplateColumns: "56px minmax(0, 1fr)",
+                          minHeight: 118,
                           padding: "16px 18px 18px",
                           borderRadius: childBorderRadius,
-                          borderBottom: isTopRow
-                            ? `1px solid ${withThemeOpacity("text", 0.08)}`
-                            : "1px solid transparent",
-                          background: childIsActive
-                            ? withBrandOpacity("primary", isLightTheme ? 0.12 : 0.1)
-                            : "transparent",
+                          borderWidth: 1,
+                          borderStyle: "solid",
+                          borderTopColor: childBorderColor,
+                          borderRightColor: childBorderColor,
+                          borderLeftColor: childBorderColor,
+                          borderBottomColor: isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : childBorderColor,
+                          background: childBackground,
                           transition:
-                            "background-color 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease",
-                          boxShadow: childIsActive
-                            ? `inset 0 0 0 1px ${withBrandOpacity("primary", 0.14)}`
-                            : "none",
+                            "background-color 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease, border-color 0.26s ease",
+                          boxShadow: childShadow,
                           overflow: "hidden",
                         }}
                         onMouseEnter={(event) => {
                           event.currentTarget.style.transform =
                             "translateY(-1px)";
                           event.currentTarget.style.background =
-                            withBrandOpacity("primary", 0.08);
+                            navHoverBackgroundStrong;
+                          event.currentTarget.style.borderTopColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderRightColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderLeftColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderBottomColor = isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : navLinkActiveBorder;
                         }}
                         onMouseLeave={(event) => {
                           event.currentTarget.style.transform = "translateY(0)";
-                          event.currentTarget.style.background = childIsActive
-                            ? withBrandOpacity("primary", isLightTheme ? 0.12 : 0.1)
-                            : "transparent";
+                          event.currentTarget.style.background = childBackground;
+                          event.currentTarget.style.borderTopColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderRightColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderLeftColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderBottomColor = isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : childBorderColor;
                         }}
                       >
-                        <div className="w-13 h-13 flex items-center justify-center text-primary"
+                        <div className="w-14 h-14 flex items-center justify-center text-primary"
                           style={{
                             borderRadius: "var(--radius-lg)",
-                            border: `1px solid ${withBrandOpacity("primary", 0.72)}`,
-                            background: `linear-gradient(180deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.14)} 100%)`,
+                            border: `1px solid ${withBrandOpacity("primary", childIsActive ? 0.56 : 0.32)}`,
+                            background: isLightTheme
+                              ? `linear-gradient(180deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
+                              : `linear-gradient(180deg, ${withBrandOpacity("primary", 0.08)} 0%, ${withThemeOpacity("surface", 0.14)} 100%)`,
                             boxShadow: isLightTheme
-                              ? `0 8px 16px ${withThemeOpacity("shadow", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
+                              ? `0 8px 16px ${withThemeOpacity("shadow", 0.06)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.96)}`
                               : `inset 0 1px 0 rgb(255 255 255 / 0.04)`,
                             transform: childIsActive ? "translateY(-1px)" : "translateY(0)",
                             transition: "transform 0.26s ease, box-shadow 0.26s ease, border-color 0.26s ease",
@@ -742,10 +775,10 @@ export function Navbar() {
                             <DropdownIcon size={22} strokeWidth={1.9} />
                           </div>
 
-                        <div>
+                        <div className="min-w-0">
                           <span className="inline-flex items-center gap-2 flex-wrap type-body weight-semibold mb-2.5"
                             style={{
-                              color: childIsActive ? themeColors.text : brandColors.primary,
+                              color: childIsActive ? navActiveTextColor : navMenuTextColor,
                               fontSize: 15,
                               lineHeight: 1.18,
                             }}
@@ -769,7 +802,7 @@ export function Navbar() {
                           <span className="block type-body max-w-60"
                             style={{
                               color: navMutedTextColor,
-                              fontSize: 14,
+                              fontSize: 13,
                               lineHeight: 1.4,
                             }}
                           >
@@ -1353,9 +1386,9 @@ export function Navbar() {
   return (
     <nav className="fixed z-200"
       style={{
-        top: scrolled ? 0 : 18,
+        top: isDockedNavbar ? 0 : 24,
         left: "50%",
-        width: scrolled ? "100%" : restingNavbarWidth,
+        width: isDockedNavbar ? "100%" : restingNavbarWidth,
         translate: "-50% 0",
         animation: "nav-drop 0.5s ease both",
         transition:
@@ -1365,17 +1398,17 @@ export function Navbar() {
       <div className="relative overflow-visible isolate"
         style={{
           padding: useMobileMenu
-            ? "10px 12px 12px"
+            ? "10px 12px"
             : useCompactNavbar
-              ? "12px 14px 10px"
-              : "8px 14px",
-          borderRadius: scrolled ? 0 : "var(--radius-2xl)",
+              ? "10px 14px"
+              : "8px 16px",
+          borderRadius: isDockedNavbar ? 0 : "var(--radius-2xl)",
           background: navPillBackground,
           backdropFilter: navGlassBlur,
           WebkitBackdropFilter: navGlassBlur,
-          border: `1px solid ${scrolled ? navBrandBorder : navGlassBorder}`,
+          border: `1px solid ${isDockedNavbar ? navBrandBorder : navGlassBorder}`,
           boxShadow:
-            `0 12px 26px ${withThemeOpacity("shadow", isLightTheme ? 0.08 : 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.04)}, ${navInsetHighlight}`,
+            `0 10px 24px ${withThemeOpacity("shadow", isLightTheme ? 0.08 : 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.03)}, ${navInsetHighlight}`,
           transition:
             "border-radius 0.34s cubic-bezier(.22, 1, .36, 1), padding 0.34s cubic-bezier(.22, 1, .36, 1), border-color 0.34s ease, box-shadow 0.34s ease",
         }}
@@ -1383,7 +1416,7 @@ export function Navbar() {
         <div className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
-            borderRadius: scrolled ? 0 : "var(--radius-2xl)",
+            borderRadius: isDockedNavbar ? 0 : "var(--radius-2xl)",
             background: navBackdropLayerBackground,
             backdropFilter: navGlassBlur,
             WebkitBackdropFilter: navGlassBlur,
@@ -1392,7 +1425,7 @@ export function Navbar() {
         />
         <div className="absolute inset-0 pointer-events-none"
           style={{
-            borderRadius: scrolled ? 0 : "var(--radius-2xl)",
+            borderRadius: isDockedNavbar ? 0 : "var(--radius-2xl)",
             background:
               isLightTheme
                 ? `linear-gradient(120deg, ${withThemeOpacity("surface", 0.76)} 0%, transparent 22%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.24)} 0%, transparent 62%), radial-gradient(circle at 84% 18%, ${withBrandOpacity("primary", 0.16)} 0%, transparent 26%), radial-gradient(circle at 0% 100%, ${withBrandOpacity("secondary", 0.1)} 0%, transparent 30%)`

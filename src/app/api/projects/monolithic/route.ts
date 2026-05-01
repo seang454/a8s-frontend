@@ -6,7 +6,6 @@ import { callBackendProfileGet } from "@/lib/profile-api";
 
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
-  appPort?: number;
   autoDeployEnabled?: boolean;
   autoDeployTrigger?: string;
   branch?: string;
@@ -27,6 +26,26 @@ async function parsePayload(response: Response) {
 }
 
 function extractErrorMessage(payload: unknown, fallback: string) {
+  if (
+    payload
+    && typeof payload === "object"
+    && "detail" in payload
+    && typeof payload.detail === "string"
+    && payload.detail.trim().length > 0
+  ) {
+    return payload.detail.trim();
+  }
+
+  if (
+    payload
+    && typeof payload === "object"
+    && "title" in payload
+    && typeof payload.title === "string"
+    && payload.title.trim().length > 0
+  ) {
+    return payload.title.trim();
+  }
+
   if (
     payload
     && typeof payload === "object"
@@ -74,43 +93,14 @@ function extractBackendUserId(payload: unknown) {
   return null;
 }
 
-function normalizeAppPort(value: unknown) {
-  if (value == null || value === "") {
-    return undefined;
-  }
-
-  if (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 65_535) {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = Number.parseInt(value.trim(), 10);
-
-    if (Number.isInteger(parsed) && parsed > 0 && parsed <= 65_535) {
-      return parsed;
-    }
-  }
-
-  return null;
-}
-
 export async function POST(request: Request) {
   const payload = (await request.json().catch(() => null)) as CreateMonolithicProjectPayload | null;
+  const backendApiBaseUrl = getBackendApiBaseUrl();
 
   if (!payload?.repoUrl?.trim()) {
     return NextResponse.json(
       {
         message: "A repository URL is required before deploying a monolithic project.",
-      },
-      { status: 400 },
-    );
-  }
-
-  const normalizedAppPort = normalizeAppPort(payload.appPort);
-  if (normalizedAppPort === null) {
-    return NextResponse.json(
-      {
-        message: "App port must be a valid number between 1 and 65535.",
       },
       { status: 400 },
     );
@@ -163,10 +153,14 @@ export async function POST(request: Request) {
     }
 
     backendUserId = resolvedBackendUserId;
-  } catch {
+  } catch (error) {
+    console.error("[projects/monolithic] failed to resolve backend profile before deploy", {
+      backendApiBaseUrl,
+      error,
+    });
     return NextResponse.json(
       {
-        message: "Could not reach the backend profile endpoint before deploying.",
+        message: `Could not reach backend profile endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );
@@ -178,7 +172,6 @@ export async function POST(request: Request) {
     repoUrl: payload.repoUrl.trim(),
     repoFullName: normalizeOptionalText(payload.repoFullName),
     branch: normalizeOptionalText(payload.branch),
-    appPort: normalizedAppPort,
     architectureType: normalizeOptionalText(payload.architectureType) || "monolithic",
     autoDeployEnabled: typeof payload.autoDeployEnabled === "boolean"
       ? payload.autoDeployEnabled
@@ -188,7 +181,7 @@ export async function POST(request: Request) {
   };
 
   try {
-    const backendResponse = await fetch(`${getBackendApiBaseUrl()}/api/v1/projects`, {
+    const backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -215,10 +208,14 @@ export async function POST(request: Request) {
     return NextResponse.json(backendPayload, {
       status: backendResponse.status,
     });
-  } catch {
+  } catch (error) {
+    console.error("[projects/monolithic] failed to reach backend deployment endpoint", {
+      backendApiBaseUrl,
+      error,
+    });
     return NextResponse.json(
       {
-        message: "Could not reach the backend monolithic deployment endpoint.",
+        message: `Could not reach backend deployment endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );

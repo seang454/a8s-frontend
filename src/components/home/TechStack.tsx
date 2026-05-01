@@ -875,13 +875,14 @@ function TechnologyMarqueeSection({
           padding: `${marqueeLaneVerticalPadding}px 0`,
           borderTop: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
           borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-          background: isLightTheme
+          backgroundImage: isLightTheme
             ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.3)} 0%, ${withThemeOpacity("surface", 0.18)} 100%),
               linear-gradient(${withThemeOpacity("text", 0.026)} 1px, transparent 1px),
               linear-gradient(90deg, ${withThemeOpacity("text", 0.024)} 1px, transparent 1px)`
             : `linear-gradient(180deg, rgb(255 255 255 / .055) 0%, rgb(255 255 255 / .022) 100%),
               linear-gradient(rgb(255 255 255 / .024) 1px, transparent 1px),
               linear-gradient(90deg, rgb(255 255 255 / .022) 1px, transparent 1px)`,
+          backgroundRepeat: "repeat, repeat, repeat",
           backgroundPosition: "center center",
           backgroundSize: "auto, 130px 130px, 130px 130px",
           boxShadow: isLightTheme
@@ -1491,6 +1492,34 @@ function ServicesMarqueeSection({
   servicesAnchorRef?: (node: HTMLDivElement | null) => void;
   viewportWidth: number;
 }) {
+  const servicesEdgeLeftBackground = isLightTheme
+    ? `radial-gradient(ellipse at 0% 50%, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.76)} 34%, transparent 72%),
+        radial-gradient(ellipse at 18% 18%, ${withBrandOpacity("primary", 0.1)} 0%, transparent 52%),
+        radial-gradient(ellipse at 18% 84%, ${withThemeOpacity("surface", 0.84)} 0%, transparent 56%),
+        linear-gradient(90deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.84)} 30%, ${withBrandOpacity("primary", 0.08)} 62%, transparent 100%)`
+    : `radial-gradient(ellipse at 0% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
+        radial-gradient(ellipse at 18% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
+        radial-gradient(ellipse at 22% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
+        linear-gradient(90deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%)`;
+
+  const servicesEdgeRightBackground = isLightTheme
+    ? `radial-gradient(ellipse at 100% 50%, ${withThemeOpacity("surfaceStrong", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.76)} 34%, transparent 72%),
+        radial-gradient(ellipse at 82% 18%, ${withBrandOpacity("secondary", 0.09)} 0%, transparent 52%),
+        radial-gradient(ellipse at 82% 84%, ${withThemeOpacity("surface", 0.84)} 0%, transparent 56%),
+        linear-gradient(270deg, ${withThemeOpacity("surfaceStrong", 0.98)} 0%, ${withThemeOpacity("surface", 0.84)} 30%, ${withBrandOpacity("secondary", 0.08)} 62%, transparent 100%)`
+    : `radial-gradient(ellipse at 100% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
+        radial-gradient(ellipse at 82% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
+        radial-gradient(ellipse at 78% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
+        linear-gradient(270deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%)`;
+
+  const servicesEdgeLeftShadow = isLightTheme
+    ? `34px 0 58px ${withThemeOpacity("shadow", 0.08)}`
+    : "34px 0 58px rgb(0 0 0 / .34)";
+
+  const servicesEdgeRightShadow = isLightTheme
+    ? `-34px 0 58px ${withThemeOpacity("shadow", 0.08)}`
+    : "-34px 0 58px rgb(0 0 0 / .34)";
+
   return (
     <div
       className={`home-tech-services-shell${inView ? " is-visible" : ""}`}
@@ -1544,6 +1573,14 @@ function ServicesMarqueeSection({
         <div
           className="home-tech-services-marquee"
           style={{
+            ["--home-tech-services-edge-left-background" as string]:
+              servicesEdgeLeftBackground,
+            ["--home-tech-services-edge-right-background" as string]:
+              servicesEdgeRightBackground,
+            ["--home-tech-services-edge-left-shadow" as string]:
+              servicesEdgeLeftShadow,
+            ["--home-tech-services-edge-right-shadow" as string]:
+              servicesEdgeRightShadow,
             padding: 0,
           }}
         >
@@ -2267,24 +2304,16 @@ function TechStack({
 
         .home-tech-services-marquee::before {
           left: 0;
-          background:
-            radial-gradient(ellipse at 0% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
-            radial-gradient(ellipse at 18% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
-            radial-gradient(ellipse at 22% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
-            linear-gradient(90deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%);
-          box-shadow: 34px 0 58px rgb(0 0 0 / .34);
+          background: var(--home-tech-services-edge-left-background);
+          box-shadow: var(--home-tech-services-edge-left-shadow);
           -webkit-mask-image: linear-gradient(90deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
           mask-image: linear-gradient(90deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
         }
 
         .home-tech-services-marquee::after {
           right: 0;
-          background:
-            radial-gradient(ellipse at 100% 50%, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .42) 36%, transparent 70%),
-            radial-gradient(ellipse at 82% 20%, rgb(0 0 0 / .46) 0%, transparent 48%),
-            radial-gradient(ellipse at 78% 86%, rgb(0 0 0 / .38) 0%, transparent 52%),
-            linear-gradient(270deg, rgb(0 0 0 / .78) 0%, rgb(0 0 0 / .5) 30%, rgb(0 0 0 / .2) 62%, transparent 100%);
-          box-shadow: -34px 0 58px rgb(0 0 0 / .34);
+          background: var(--home-tech-services-edge-right-background);
+          box-shadow: var(--home-tech-services-edge-right-shadow);
           -webkit-mask-image: linear-gradient(270deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
           mask-image: linear-gradient(270deg, black 0%, black 38%, rgb(0 0 0 / .7) 66%, transparent 100%);
         }

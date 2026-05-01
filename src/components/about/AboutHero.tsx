@@ -477,7 +477,7 @@ export function AboutHero() {
               className="about-editorial-strip flex items-end"
               style={{
                 gap: isPhone ? 6 : isMobile ? 8 : 10,
-                justifyContent: isTablet ? "flex-start" : "center",
+                justifyContent: "center",
                 overflowX: isTablet ? "auto" : "visible",
                 paddingInline: isTablet ? (isPhone ? 4 : isMobile ? 8 : 12) : 0,
                 paddingBottom: isPhone ? 8 : 12,
@@ -520,6 +520,11 @@ export function AboutHero() {
               className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-wrap is-exiting"
                   : "about-editorial-spotlight-wrap"} fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  requestCloseSpotlight();
+                }
+              }}
               style={{
                 padding: isPhone ? "12px 8px" : isMobile ? "18px 12px" : isTablet ? "28px 18px" : "40px 32px",
               }}

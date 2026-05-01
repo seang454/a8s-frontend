@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
-import { HomePageContent } from "@/components/home";
+import dynamic from "next/dynamic";
+import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
+
+const HomePageContent = dynamic(
+  () => import("@/components/home").then((mod) => mod.HomePageContent),
+  {
+    loading: () => <MarketingPageSkeleton />,
+  },
+);
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Push Deploy Done with Autonomous A8S",

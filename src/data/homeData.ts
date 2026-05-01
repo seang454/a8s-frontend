@@ -57,7 +57,7 @@ const poweredTechStack: PoweredStackItem[] = [
   },
   {
     name: "Argo CD",
-    src: "/how_it_work/Argo%20CD.svg",
+    src: "/how_it_work/argo-cd.svg",
     description: "GitOps delivery that keeps production in sync with source control.",
     accent: "#f59e0b",
     desktopColumn: "9 / span 4",

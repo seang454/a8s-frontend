@@ -15,8 +15,6 @@ export const selectProjectSetupDraftState = (state: RootState) =>
   state.projectSetup.draftState;
 export const selectProjectSetupMonolithBranch = (state: RootState) =>
   state.projectSetup.monolithBranch;
-export const selectProjectSetupMonolithAppPort = (state: RootState) =>
-  state.projectSetup.monolithAppPort;
 export const selectProjectSetupMonolithDeployment = (state: RootState) =>
   state.projectSetup.monolithDeployment;
 export const selectProjectSetupMonolithDeploymentPhase = (state: RootState) =>

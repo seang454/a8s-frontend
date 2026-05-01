@@ -67,6 +67,9 @@ const Particles = dynamic(
   { ssr: false },
 );
 const ARTIFACT_HERO_IMAGE_SRC = "/artifact-feature/productivity.svg";
+const HARBOR_LOGO_SRC = "/how_it_work/gohabor.png";
+const TRIVY_LOGO_SRC = "/how_it_work/trivy.png";
+const SONARQUBE_LOGO_SRC = "/how_it_work/sonarqube.png";
 
 const benefitIconMap: Record<ArtifactFeatureBenefitKey, LucideIcon> = {
   trivy: ShieldCheck,
@@ -209,7 +212,7 @@ function ArtifactScanWindow({
       >
         <span className="artifact-scan-dock-icon artifact-scan-dock-icon-harbor">
           <Image
-            src="/how_it_work/gohabor.png"
+            src={HARBOR_LOGO_SRC}
             alt="Harbor"
             width={40}
             height={40}
@@ -218,7 +221,7 @@ function ArtifactScanWindow({
         </span>
         <span className="artifact-scan-dock-icon artifact-scan-dock-icon-trivy">
           <Image
-            src="/how_it_work/trivy.png"
+            src={TRIVY_LOGO_SRC}
             alt="Trivy"
             width={40}
             height={40}
@@ -227,7 +230,7 @@ function ArtifactScanWindow({
         </span>
         <span className="artifact-scan-dock-icon artifact-scan-dock-icon-sonarqube">
           <Image
-            src="/how_it_work/sonarqube"
+            src={SONARQUBE_LOGO_SRC}
             alt="SonarQube"
             width={40}
             height={40}
@@ -471,7 +474,7 @@ export function ArtifactFeaturePageContent() {
               <span className="artifact-hero-logo-ring" aria-hidden="true">
                 <span className="artifact-hero-logo-node artifact-hero-logo-node-harbor">
                   <Image
-                    src="/how_it_work/gohabor.png"
+                    src={HARBOR_LOGO_SRC}
                     alt=""
                     width={44}
                     height={44}
@@ -480,7 +483,7 @@ export function ArtifactFeaturePageContent() {
                 </span>
                 <span className="artifact-hero-logo-node artifact-hero-logo-node-trivy">
                   <Image
-                    src="/how_it_work/trivy.png"
+                    src={TRIVY_LOGO_SRC}
                     alt=""
                     width={44}
                     height={42}
@@ -489,7 +492,7 @@ export function ArtifactFeaturePageContent() {
                 </span>
                 <span className="artifact-hero-logo-node artifact-hero-logo-node-sonarqube">
                   <Image
-                    src="/how_it_work/sonarqube"
+                    src={SONARQUBE_LOGO_SRC}
                     alt=""
                     width={44}
                     height={44}
@@ -1050,7 +1053,7 @@ export function ArtifactFeaturePageContent() {
           >
             <span className="artifact-control-dock-tile">
               <Image
-                src="/how_it_work/gohabor.png"
+                src={HARBOR_LOGO_SRC}
                 alt="Harbor"
                 width={34}
                 height={34}
@@ -1059,7 +1062,7 @@ export function ArtifactFeaturePageContent() {
             </span>
             <span className="artifact-control-dock-tile">
               <Image
-                src="/how_it_work/trivy.png"
+                src={TRIVY_LOGO_SRC}
                 alt="Trivy"
                 width={34}
                 height={34}

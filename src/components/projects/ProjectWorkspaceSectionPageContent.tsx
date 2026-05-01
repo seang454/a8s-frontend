@@ -1,5 +1,6 @@
 "use client";
 
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
@@ -7,7 +8,6 @@ import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsS
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import {
   WorkspaceErrorState,
-  WorkspaceLoadingState,
   WorkspaceNotFoundState,
   WorkspacePageHeader,
   sectionLabels,
@@ -37,6 +37,15 @@ export function ProjectWorkspaceSectionPageContent({
   } = useProjectWorkspaceData(projectId);
 
   const sectionLabel = sectionLabels[section];
+
+  if (loading) {
+    return (
+      <DashboardMascotLoadingScreen
+        title={sectionLabel}
+        description={`Preparing the ${sectionLabel.toLowerCase()} workspace.`}
+      />
+    );
+  }
 
   let sectionContent = null;
   switch (section) {
@@ -101,8 +110,6 @@ export function ProjectWorkspaceSectionPageContent({
         projectName={projectName}
         sectionLabel={sectionLabel}
       />
-
-      {loading ? <WorkspaceLoadingState /> : null}
 
       {!loading && error ? <WorkspaceErrorState message={error} /> : null}
 

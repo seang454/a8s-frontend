@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Database, LoaderCircle } from "lucide-react";
+import { Database } from "lucide-react";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -120,6 +121,15 @@ export function LiveDatabaseDeploymentsPageContent() {
     [deployments],
   );
 
+  if (loading && deployments.length === 0 && !loadError && !actionError) {
+    return (
+      <DashboardMascotLoadingScreen
+        title="deployments"
+        description="Preparing your database deployment overview."
+      />
+    );
+  }
+
   return (
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -170,13 +180,6 @@ export function LiveDatabaseDeploymentsPageContent() {
           </span>
         </div>
       </div>
-
-      {loading ? (
-        <div className="inline-flex items-center gap-2" style={{ color: "var(--dashboard-muted)" }}>
-          <LoaderCircle size={16} className="animate-spin" />
-          Loading real deployment history...
-        </div>
-      ) : null}
 
       {loadError || actionError ? (
         <div

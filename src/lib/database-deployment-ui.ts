@@ -265,7 +265,7 @@ export function resolveDatabaseEngineLogoSrc(engine: string | null | undefined) 
     case "redis":
       return "/project/redis.svg";
     case "cassandra":
-      return "/project/Apache%20Cassandra.svg";
+      return "/project/apache-cassandra.svg";
     case "oracle":
       return "/project/Oracle.svg";
     case "sqlserver":

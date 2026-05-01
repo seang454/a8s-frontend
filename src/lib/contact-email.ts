@@ -1,3 +1,4 @@
+import net, { type Socket } from "node:net";
 import tls, { type TLSSocket } from "node:tls";
 import { CONTACT_EMAIL } from "@/data/contactDetails";
 
@@ -19,9 +20,12 @@ type ContactEmailConfig = {
   heloHost: string;
   messageIdDomain: string;
   rejectUnauthorized: boolean;
+  secure: boolean;
+  allowInsecurePlainAuth: boolean;
+  allowUnauthenticated: boolean;
 };
 
-type SmtpSocket = TLSSocket;
+type SmtpSocket = Socket | TLSSocket;
 
 const smtpTimeoutMs = 12_000;
 
@@ -29,6 +33,13 @@ class ContactEmailConfigurationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ContactEmailConfigurationError";
+  }
+}
+
+class ContactEmailAuthenticationError extends ContactEmailConfigurationError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ContactEmailAuthenticationError";
   }
 }
 
@@ -68,6 +79,17 @@ function extractHostname(value: string | null | undefined) {
   }
 }
 
+function isLocalSmtpHost(host: string) {
+  const normalized = host.trim().toLowerCase();
+
+  return (
+    normalized === "localhost"
+    || normalized === "127.0.0.1"
+    || normalized === "::1"
+    || normalized.endsWith(".local")
+  );
+}
+
 function resolveDefaultMailDomain() {
   return extractHostname(process.env.CONTACT_MAIL_DOMAIN)
     || extractHostname(
@@ -82,27 +104,43 @@ function readContactEmailConfig(): ContactEmailConfig {
   const port = Number.parseInt(process.env.CONTACT_SMTP_PORT?.trim() || "465", 10);
   const user = process.env.CONTACT_SMTP_USER?.trim() || "";
   const password = process.env.CONTACT_SMTP_PASSWORD?.trim() || "";
-  const fromAddress = process.env.CONTACT_SMTP_FROM?.trim() || user;
+  const fromAddress = process.env.CONTACT_SMTP_FROM?.trim() || user || CONTACT_EMAIL;
   const fromName = process.env.CONTACT_SMTP_FROM_NAME?.trim() || "A8S Contact Form";
   const recipientEmail = process.env.CONTACT_RECIPIENT_EMAIL?.trim() || CONTACT_EMAIL;
   const messageIdDomain = resolveDefaultMailDomain();
   const heloHost =
     extractHostname(process.env.CONTACT_SMTP_HELO_HOST)
     || messageIdDomain;
-  const secure = readBooleanEnv("CONTACT_SMTP_SECURE", true);
+  const secure = readBooleanEnv(
+    "CONTACT_SMTP_SECURE",
+    port === 465,
+  );
+  const isLocalHost = isLocalSmtpHost(host);
+  const allowInsecurePlainAuth = readBooleanEnv(
+    "CONTACT_SMTP_ALLOW_INSECURE_AUTH",
+    isLocalHost,
+  );
+  const allowUnauthenticated = readBooleanEnv(
+    "CONTACT_SMTP_ALLOW_UNAUTHENTICATED",
+    isLocalHost,
+  );
 
-  if (!user || !password) {
+  if (!Number.isFinite(port) || port <= 0 || port > 65_535) {
     throw new ContactEmailConfigurationError(
-      "Contact email delivery is not configured yet. Add CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD on the server.",
+      "CONTACT_SMTP_PORT must be a valid port number.",
     );
   }
 
-  if (!Number.isFinite(port) || port <= 0 || port > 65_535) {
-    throw new ContactEmailConfigurationError("CONTACT_SMTP_PORT must be a valid port number.");
+  if ((user && !password) || (!user && password)) {
+    throw new ContactEmailConfigurationError(
+      "Provide both CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD together.",
+    );
   }
 
-  if (!secure) {
-    throw new ContactEmailConfigurationError("Use secure SMTP with CONTACT_SMTP_SECURE=true and port 465.");
+  if (!user && !password && !allowUnauthenticated) {
+    throw new ContactEmailConfigurationError(
+      "Contact email delivery is not configured yet. Add CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD on the server, or explicitly allow unauthenticated local SMTP.",
+    );
   }
 
   return {
@@ -115,7 +153,13 @@ function readContactEmailConfig(): ContactEmailConfig {
     recipientEmail,
     heloHost,
     messageIdDomain,
-    rejectUnauthorized: readBooleanEnv("CONTACT_SMTP_REJECT_UNAUTHORIZED", true),
+    rejectUnauthorized: readBooleanEnv(
+      "CONTACT_SMTP_REJECT_UNAUTHORIZED",
+      !isLocalHost,
+    ),
+    secure,
+    allowInsecurePlainAuth,
+    allowUnauthenticated,
   };
 }
 
@@ -174,6 +218,92 @@ function createPlainTextBody(payload: ContactEmailPayload) {
   ].join("\n");
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function nl2br(value: string) {
+  return escapeHtml(value).replace(/\r?\n/g, "<br />");
+}
+
+function createHtmlBody(config: ContactEmailConfig, payload: ContactEmailPayload) {
+  const fullName = [payload.firstName, payload.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim() || payload.email;
+  const submittedAt = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Phnom_Penh",
+  }).format(new Date());
+  const replyToHref = `mailto:${encodeURIComponent(payload.email)}`;
+
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "  <head>",
+    '    <meta charset="UTF-8" />',
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+    "    <title>A8S Contact Request</title>",
+    "  </head>",
+    '  <body style="margin:0;padding:32px 18px;background:#f7f3ed;color:#201a16;font-family:Inter,Segoe UI,Arial,sans-serif;">',
+    '    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">',
+    "      <tr>",
+    '        <td align="center">',
+    '          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:720px;border-collapse:separate;border-spacing:0;background:#fffdf9;border:1px solid #eee4d8;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px rgba(60,31,10,0.08);">',
+    "            <tr>",
+    '              <td style="padding:28px 32px 22px;background:linear-gradient(135deg,#fff8f1 0%,#fffdf9 62%,#fff2e6 100%);border-bottom:1px solid #f0e5d8;">',
+    '                <div style="display:inline-block;padding:7px 12px;border-radius:999px;background:#fff1e7;color:#f46a17;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;">A8S contact form</div>',
+    '                <h1 style="margin:18px 0 8px;font-size:30px;line-height:1.1;font-weight:800;color:#201a16;">New message received</h1>',
+    '                <p style="margin:0;font-size:15px;line-height:1.7;color:#6d655d;">A visitor submitted a new contact request through the Autonomous ISTAD website.</p>',
+    "              </td>",
+    "            </tr>",
+    "            <tr>",
+    '              <td style="padding:28px 32px 12px;">',
+    '                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 12px;">',
+    "                  <tr>",
+    '                    <td style="width:140px;padding:14px 16px;border-radius:18px;background:#faf5ee;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9b9085;">From</td>',
+    `                    <td style="padding:14px 18px;border-radius:18px;background:#fff;border:1px solid #eee4d8;font-size:15px;font-weight:600;color:#201a16;">${escapeHtml(fullName)}</td>`,
+    "                  </tr>",
+    "                  <tr>",
+    '                    <td style="width:140px;padding:14px 16px;border-radius:18px;background:#faf5ee;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9b9085;">Reply email</td>',
+    `                    <td style="padding:14px 18px;border-radius:18px;background:#fff;border:1px solid #eee4d8;font-size:15px;font-weight:600;color:#201a16;"><a href="${replyToHref}" style="color:#f46a17;text-decoration:none;">${escapeHtml(payload.email)}</a></td>`,
+    "                  </tr>",
+    "                  <tr>",
+    '                    <td style="width:140px;padding:14px 16px;border-radius:18px;background:#faf5ee;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9b9085;">Submitted</td>',
+    `                    <td style="padding:14px 18px;border-radius:18px;background:#fff;border:1px solid #eee4d8;font-size:15px;font-weight:600;color:#201a16;">${escapeHtml(submittedAt)}</td>`,
+    "                  </tr>",
+    "                </table>",
+    "              </td>",
+    "            </tr>",
+    "            <tr>",
+    '              <td style="padding:10px 32px 18px;">',
+    '                <div style="padding:22px 24px;border:1px solid #eee4d8;border-radius:22px;background:#fff;">',
+    '                  <div style="margin-bottom:12px;font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9b9085;">Message</div>',
+    `                  <div style="font-size:15px;line-height:1.8;color:#2a241f;">${nl2br(payload.message || "-")}</div>`,
+    "                </div>",
+    "              </td>",
+    "            </tr>",
+    "            <tr>",
+    '              <td style="padding:4px 32px 30px;">',
+    `                <a href="${replyToHref}" style="display:inline-block;padding:13px 18px;border-radius:16px;background:#f46a17;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;letter-spacing:0.01em;">Reply to ${escapeHtml(payload.firstName || "sender")}</a>`,
+    `                <p style="margin:16px 0 0;font-size:13px;line-height:1.7;color:#8f8478;">Sent automatically by ${escapeHtml(config.fromName)}.</p>`,
+    "              </td>",
+    "            </tr>",
+    "          </table>",
+    "        </td>",
+    "      </tr>",
+    "    </table>",
+    "  </body>",
+    "</html>",
+  ].join("\r\n");
+}
+
 function createEmailMessage(config: ContactEmailConfig, payload: ContactEmailPayload) {
   const fullName = [payload.firstName, payload.lastName]
     .filter(Boolean)
@@ -182,6 +312,7 @@ function createEmailMessage(config: ContactEmailConfig, payload: ContactEmailPay
   const subject = fullName
     ? `A8S Contact Request - ${fullName}`
     : "A8S Contact Request";
+  const boundary = `a8s-contact-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const headers = [
     `Date: ${new Date().toUTCString()}`,
     `From: ${formatMailbox(config.fromName, config.fromAddress)}`,
@@ -190,11 +321,38 @@ function createEmailMessage(config: ContactEmailConfig, payload: ContactEmailPay
     `Subject: ${encodeHeaderValue(subject)}`,
     `Message-ID: ${createMessageId(config.fromAddress, config.messageIdDomain)}`,
     "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ];
+  const plainTextBody = createPlainTextBody(payload);
+  const htmlBody = createHtmlBody(config, payload);
+  const messageBody = [
+    headers.join("\r\n"),
+    "",
+    `--${boundary}`,
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: 8bit",
-  ];
+    "",
+    plainTextBody,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    htmlBody,
+    "",
+    `--${boundary}--`,
+  ].join("\r\n");
 
-  return dotStuff(`${headers.join("\r\n")}\r\n\r\n${createPlainTextBody(payload)}`);
+  return dotStuff(messageBody);
+}
+
+function getLastSmtpLine(response: string) {
+  return response.split(/\r?\n/).filter(Boolean).at(-1) || "";
+}
+
+function getSmtpResponseCode(response: string) {
+  const lastLine = getLastSmtpLine(response);
+  return Number.parseInt(lastLine.slice(0, 3), 10);
 }
 
 function readSmtpResponse(socket: SmtpSocket) {
@@ -211,6 +369,7 @@ function readSmtpResponse(socket: SmtpSocket) {
       socket.off("error", onError);
       socket.off("close", onClose);
     };
+
     const onData = (chunk: Buffer | string) => {
       response += chunk.toString();
       const lines = response.split(/\r?\n/).filter(Boolean);
@@ -221,13 +380,19 @@ function readSmtpResponse(socket: SmtpSocket) {
         resolve(response);
       }
     };
+
     const onError = (error: Error) => {
       cleanup();
       reject(error);
     };
+
     const onClose = () => {
       cleanup();
-      reject(new ContactEmailDeliveryError("SMTP connection closed before the response was complete."));
+      reject(
+        new ContactEmailDeliveryError(
+          "SMTP connection closed before the response was complete.",
+        ),
+      );
     };
 
     socket.on("data", onData);
@@ -237,86 +402,280 @@ function readSmtpResponse(socket: SmtpSocket) {
 }
 
 function assertExpectedResponse(response: string, expectedCodes: number[]) {
-  const lastLine = response.split(/\r?\n/).filter(Boolean).at(-1) || "";
-  const code = Number.parseInt(lastLine.slice(0, 3), 10);
+  const code = getSmtpResponseCode(response);
+  const lastLine = getLastSmtpLine(response);
 
   if (!expectedCodes.includes(code)) {
-    throw new ContactEmailDeliveryError(`Unexpected SMTP response: ${lastLine}`);
+    if (code === 535 || /badcredentials|username and password not accepted/i.test(lastLine)) {
+      throw new ContactEmailAuthenticationError(
+        "Contact email delivery is not configured with valid SMTP credentials. Update CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD.",
+      );
+    }
+
+    throw new ContactEmailDeliveryError(
+      `Unexpected SMTP response: ${lastLine}`,
+    );
   }
 }
 
-async function writeSmtpCommand(socket: SmtpSocket, command: string, expectedCodes: number[]) {
+async function writeRawSmtpCommand(socket: SmtpSocket, command: string) {
   const responsePromise = readSmtpResponse(socket);
   socket.write(`${command}\r\n`);
-  const response = await responsePromise;
-  assertExpectedResponse(response, expectedCodes);
+  return responsePromise;
 }
 
-async function connectSmtp(config: ContactEmailConfig) {
-  return new Promise<{
-    greetingPromise: Promise<string>;
-    socket: SmtpSocket;
-  }>((resolve, reject) => {
-    const socket = tls.connect({
-      host: config.host,
-      port: config.port,
-      servername: config.host,
-      rejectUnauthorized: config.rejectUnauthorized,
-    });
+async function writeSmtpCommand(
+  socket: SmtpSocket,
+  command: string,
+  expectedCodes: number[],
+) {
+  const response = await writeRawSmtpCommand(socket, command);
+  assertExpectedResponse(response, expectedCodes);
+  return response;
+}
+
+function extractSmtpCapabilities(response: string) {
+  return response
+    .split(/\r?\n/)
+    .filter((line) => /^250[- ]/i.test(line))
+    .map((line) => line.slice(4).trim().toUpperCase())
+    .filter(Boolean);
+}
+
+function responseHasCapability(response: string, capability: string) {
+  const upperCapability = capability.trim().toUpperCase();
+  return extractSmtpCapabilities(response).some(
+    (line) => line === upperCapability || line.startsWith(`${upperCapability} `),
+  );
+}
+
+function extractAuthMechanisms(response: string) {
+  const authLine = extractSmtpCapabilities(response).find((line) =>
+    line.startsWith("AUTH "),
+  );
+
+  return authLine
+    ? authLine
+        .slice(5)
+        .split(/\s+/)
+        .map((value) => value.trim().toUpperCase())
+        .filter(Boolean)
+    : [];
+}
+
+function waitForSocketConnect(socket: SmtpSocket, eventName: "connect" | "secureConnect") {
+  return new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => {
       socket.destroy();
       reject(new ContactEmailDeliveryError("SMTP connection timed out."));
     }, smtpTimeoutMs);
-    const onError = (error: Error) => {
+
+    const cleanup = () => {
       clearTimeout(timeout);
+      socket.off(eventName, onConnect);
+      socket.off("error", onError);
+    };
+
+    const onConnect = () => {
+      cleanup();
+      resolve();
+    };
+
+    const onError = (error: Error) => {
+      cleanup();
       reject(error);
     };
 
-    socket.setEncoding("utf8");
+    socket.once(eventName, onConnect);
     socket.once("error", onError);
-    socket.once("secureConnect", () => {
-      clearTimeout(timeout);
-      socket.off("error", onError);
-      resolve({
-        greetingPromise: readSmtpResponse(socket),
-        socket,
-      });
-    });
   });
+}
+
+async function connectSmtp(config: ContactEmailConfig) {
+  const socket = config.secure
+    ? tls.connect({
+        host: config.host,
+        port: config.port,
+        servername: config.host,
+        rejectUnauthorized: config.rejectUnauthorized,
+      })
+    : net.connect({
+        host: config.host,
+        port: config.port,
+      });
+
+  socket.setEncoding("utf8");
+  await waitForSocketConnect(socket, config.secure ? "secureConnect" : "connect");
+
+  return {
+    greetingPromise: readSmtpResponse(socket),
+    socket,
+  };
+}
+
+async function upgradeSocketToTls(socket: SmtpSocket, config: ContactEmailConfig) {
+  const tlsSocket = tls.connect({
+    socket,
+    host: config.host,
+    servername: config.host,
+    rejectUnauthorized: config.rejectUnauthorized,
+  });
+
+  tlsSocket.setEncoding("utf8");
+  await waitForSocketConnect(tlsSocket, "secureConnect");
+  return tlsSocket;
+}
+
+async function sendEhlo(socket: SmtpSocket, heloHost: string) {
+  return writeSmtpCommand(socket, `EHLO ${heloHost}`, [250]);
+}
+
+async function authenticateWithPlain(
+  socket: SmtpSocket,
+  user: string,
+  password: string,
+) {
+  const authToken = Buffer.from(`\0${user}\0${password}`, "utf8").toString("base64");
+  const response = await writeRawSmtpCommand(socket, `AUTH PLAIN ${authToken}`);
+  const code = getSmtpResponseCode(response);
+
+  if (code === 235) {
+    return;
+  }
+
+  if (code === 334) {
+    await writeSmtpCommand(socket, authToken, [235]);
+    return;
+  }
+
+  if (code === 535 || /badcredentials|username and password not accepted/i.test(getLastSmtpLine(response))) {
+    throw new ContactEmailAuthenticationError(
+      "Contact email delivery is not configured with valid SMTP credentials. Update CONTACT_SMTP_USER and CONTACT_SMTP_PASSWORD.",
+    );
+  }
+
+  throw new ContactEmailDeliveryError(
+    `SMTP AUTH PLAIN failed: ${getLastSmtpLine(response)}`,
+  );
+}
+
+async function authenticateWithLogin(
+  socket: SmtpSocket,
+  user: string,
+  password: string,
+) {
+  await writeSmtpCommand(socket, "AUTH LOGIN", [334]);
+  await writeSmtpCommand(
+    socket,
+    Buffer.from(user, "utf8").toString("base64"),
+    [334],
+  );
+  await writeSmtpCommand(
+    socket,
+    Buffer.from(password, "utf8").toString("base64"),
+    [235],
+  );
+}
+
+async function authenticateSmtp(
+  socket: SmtpSocket,
+  config: ContactEmailConfig,
+  ehloResponse: string,
+) {
+  if (!config.user || !config.password) {
+    return;
+  }
+
+  const authMechanisms = extractAuthMechanisms(ehloResponse);
+
+  if (authMechanisms.includes("PLAIN") || authMechanisms.length === 0) {
+    try {
+      await authenticateWithPlain(socket, config.user, config.password);
+      return;
+    } catch (error) {
+      if (!authMechanisms.includes("LOGIN")) {
+        throw error;
+      }
+    }
+  }
+
+  if (authMechanisms.includes("LOGIN")) {
+    await authenticateWithLogin(socket, config.user, config.password);
+    return;
+  }
+
+  throw new ContactEmailDeliveryError(
+    "SMTP server does not advertise a supported authentication method.",
+  );
+}
+
+async function prepareAuthenticatedSocket(
+  socket: SmtpSocket,
+  config: ContactEmailConfig,
+) {
+  let currentSocket = socket;
+  let ehloResponse = await sendEhlo(currentSocket, config.heloHost);
+
+  if (!config.secure) {
+    if (responseHasCapability(ehloResponse, "STARTTLS")) {
+      await writeSmtpCommand(currentSocket, "STARTTLS", [220]);
+      currentSocket = await upgradeSocketToTls(currentSocket, config);
+      ehloResponse = await sendEhlo(currentSocket, config.heloHost);
+    } else if (
+      (config.user || config.password)
+      && !config.allowInsecurePlainAuth
+    ) {
+      throw new ContactEmailDeliveryError(
+        "SMTP server does not support STARTTLS. Use CONTACT_SMTP_SECURE=true or explicitly allow insecure local SMTP auth.",
+      );
+    }
+  }
+
+  await authenticateSmtp(currentSocket, config, ehloResponse);
+  return currentSocket;
 }
 
 async function sendSmtpEmail(config: ContactEmailConfig, payload: ContactEmailPayload) {
   const { greetingPromise, socket } = await connectSmtp(config);
+  let activeSocket: SmtpSocket = socket;
 
   try {
     assertExpectedResponse(await greetingPromise, [220]);
-    await writeSmtpCommand(socket, `EHLO ${config.heloHost}`, [250]);
-    await writeSmtpCommand(
-      socket,
-      `AUTH PLAIN ${Buffer.from(`\0${config.user}\0${config.password}`, "utf8").toString("base64")}`,
-      [235],
-    );
-    await writeSmtpCommand(socket, `MAIL FROM:<${sanitizeHeaderValue(config.fromAddress)}>`, [250]);
-    await writeSmtpCommand(socket, `RCPT TO:<${sanitizeHeaderValue(config.recipientEmail)}>`, [250, 251]);
-    await writeSmtpCommand(socket, "DATA", [354]);
+    activeSocket = await prepareAuthenticatedSocket(activeSocket, config);
 
-    const dataResponsePromise = readSmtpResponse(socket);
-    socket.write(`${createEmailMessage(config, payload)}\r\n.\r\n`);
+    const envelopeFromAddress = sanitizeHeaderValue(
+      config.user || config.fromAddress,
+    );
+
+    await writeSmtpCommand(
+      activeSocket,
+      `MAIL FROM:<${envelopeFromAddress}>`,
+      [250],
+    );
+    await writeSmtpCommand(
+      activeSocket,
+      `RCPT TO:<${sanitizeHeaderValue(config.recipientEmail)}>`,
+      [250, 251],
+    );
+    await writeSmtpCommand(activeSocket, "DATA", [354]);
+
+    const dataResponsePromise = readSmtpResponse(activeSocket);
+    activeSocket.write(`${createEmailMessage(config, payload)}\r\n.\r\n`);
     assertExpectedResponse(await dataResponsePromise, [250]);
 
-    await writeSmtpCommand(socket, "QUIT", [221]).catch(() => undefined);
+    await writeSmtpCommand(activeSocket, "QUIT", [221]).catch(() => undefined);
   } finally {
-    socket.destroy();
+    activeSocket.destroy();
   }
 }
 
 async function sendContactEmail(payload: ContactEmailPayload) {
   const config = readContactEmailConfig();
-
   await sendSmtpEmail(config, payload);
 }
 
 export {
+  ContactEmailAuthenticationError,
   ContactEmailConfigurationError,
   ContactEmailDeliveryError,
   sendContactEmail,

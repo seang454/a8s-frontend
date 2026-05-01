@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Archive,
   Check,
   Database,
   Boxes,
@@ -27,6 +28,8 @@ import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/Connec
 import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
+import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
+import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
@@ -44,8 +47,10 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
+import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import {
   configureLiveMicroserviceWebhook,
+  deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
   fetchLiveMicroserviceWebhook,
   configureLiveMonolithWebhook,
@@ -55,6 +60,8 @@ import {
   redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
+  syncLiveMonolithProject,
+  updateLiveMonolithDomain,
   updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
 import {
@@ -75,6 +82,7 @@ import { typography } from "@/styles/typography";
 import type {
   LiveApplicationProjectDetailRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
   MonolithAutoDeployTrigger,
@@ -91,6 +99,8 @@ type MonolithWorkspaceTabId =
   | "domains"
   | "settings";
 
+type MonolithDomainMode = "generated" | "cname";
+
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -100,6 +110,12 @@ const monolithProjectIdPattern =
 type PendingProjectRemoval =
   | {
       kind: "database";
+      projectName: string;
+      description: string;
+    }
+  | {
+      kind: "monolith";
+      projectId: string;
       projectName: string;
       description: string;
     }
@@ -176,6 +192,24 @@ function formatMicroserviceRollbackMessage(value: string | null | undefined) {
     .replace(/GitOps rollback history/gi, "version history")
     .replace(/GitOps history/gi, "version history")
     .replace(/GitOps/gi, "version history");
+}
+
+function resolveDisplayHost(value: string | null | undefined) {
+  const trimmedValue = value?.trim();
+  if (!trimmedValue) {
+    return null;
+  }
+
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(trimmedValue)
+        ? trimmedValue
+        : `https://${trimmedValue}`,
+    );
+    return url.host || trimmedValue;
+  } catch {
+    return trimmedValue.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  }
 }
 
 function resolveConnectionMetricIcon(
@@ -272,6 +306,17 @@ export function LiveProjectDetailPageContent({
   const [selectedMicroserviceRollbackSnapshotId, setSelectedMicroserviceRollbackSnapshotId] =
     useState<string | null>(null);
   const [operationMessage, setOperationMessage] = useState<string | null>(null);
+  const [domainDraftState, setDomainDraftState] = useState<{
+    projectId: string;
+    value: string;
+  } | null>(null);
+  const [domainModeState, setDomainModeState] = useState<{
+    projectId: string;
+    value: MonolithDomainMode;
+  } | null>(null);
+  const [savingDomain, setSavingDomain] = useState(false);
+  const [savingDomainWithRedeploy, setSavingDomainWithRedeploy] =
+    useState(false);
   const [monolithWorkspaceTab, setMonolithWorkspaceTab] =
     useState<MonolithWorkspaceTabId>("overview");
 
@@ -280,12 +325,14 @@ export function LiveProjectDetailPageContent({
     useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
+  const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
+    void dispatch(loadDatabaseDeployments(true));
   }, [dispatch]);
 
   const databaseProject = useMemo(
@@ -582,7 +629,39 @@ export function LiveProjectDetailPageContent({
         description:
           "This will hide the project from your workspace and stop showing it in the platform.",
       });
+      return;
     }
+
+    if (monolithProject) {
+      setPendingProjectRemoval({
+        kind: "monolith",
+        projectId: monolithProject.id,
+        projectName: monolithProject.name,
+        description:
+          "This will remove the monolith project from your workspace and clear its live platform domain records.",
+      });
+    }
+  };
+
+  const handleRunBackupRequest = async () => {
+    if (!latestDeploymentId) {
+      return;
+    }
+
+    setTriggeringBackup(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await triggerDatabaseDeploymentBackup(latestDeploymentId);
+
+    setTriggeringBackup(false);
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not start the backup.");
+      return;
+    }
+
+    setBackupRefreshNonce((current) => current + 1);
   };
 
   const handleDeleteProjectConfirm = async () => {
@@ -593,31 +672,17 @@ export function LiveProjectDetailPageContent({
     setDeletingProject(true);
     setActionError(null);
 
-    if (pendingProjectRemoval.kind === "microservices") {
+    if (
+      pendingProjectRemoval.kind === "microservices" ||
+      pendingProjectRemoval.kind === "monolith"
+    ) {
       try {
-        const response = await fetch(
-          `/api/projects/live/${encodeURIComponent(pendingProjectRemoval.projectId)}`,
-          {
-            method: "DELETE",
-          },
+        const deleteResult = await deleteLiveApplicationProject(
+          pendingProjectRemoval.projectId,
         );
 
-        if (!response.ok) {
-          const contentType = response.headers.get("content-type") || "";
-          const payload = contentType.includes("application/json")
-            ? await response.json().catch(() => null)
-            : await response.text().catch(() => null);
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string" &&
-            payload.message.trim().length > 0
-              ? payload.message.trim()
-              : typeof payload === "string" && payload.trim().length > 0
-                ? payload.trim()
-                : "Could not remove the project.";
-          setActionError(message);
+        if (!deleteResult.ok) {
+          setActionError(deleteResult.message || "Could not remove the project.");
           setDeletingProject(false);
           return;
         }
@@ -644,6 +709,38 @@ export function LiveProjectDetailPageContent({
 
     setPendingProjectRemoval(null);
     router.push("/dashboard");
+  };
+
+  const applyMonolithProjectPatch = (
+    patch: Partial<LiveMonolithProjectRecord>,
+  ) => {
+    setMonolithDetail((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        project: {
+          ...current.project,
+          ...patch,
+        },
+      };
+    });
+
+    setApplicationDetail((current) => {
+      if (!current || current.kind !== "monolith") {
+        return current;
+      }
+
+      return {
+        ...current,
+        project: {
+          ...current.project,
+          ...patch,
+        },
+      };
+    });
   };
 
   const updateMonolithAutomationState = (
@@ -765,6 +862,84 @@ export function LiveProjectDetailPageContent({
     setWebhookSecretRevealed(true);
     toast.success("Webhook settings saved.");
     setConfiguringWebhook(false);
+  };
+
+  const handleSaveMonolithDomain = async (redeployAfterSave = false) => {
+    if (!monolithProject) {
+      return;
+    }
+
+    if (effectiveDomainMode === "cname" && !desiredCustomDomain) {
+      setActionError("Enter a domain name or choose the generated domain.");
+      return;
+    }
+
+    setSavingDomain(true);
+    setSavingDomainWithRedeploy(redeployAfterSave);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await updateLiveMonolithDomain(
+      monolithProject.id,
+      desiredCustomDomain,
+    );
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not update the custom domain.");
+      setSavingDomain(false);
+      setSavingDomainWithRedeploy(false);
+      return;
+    }
+
+    applyMonolithProjectPatch({
+      customDomain: result.data.customDomain,
+      deployUrl: result.data.url || monolithProject.deployUrl,
+      domainRecordTarget:
+        result.data.domainRecordTarget || monolithProject.domainRecordTarget,
+    });
+    setDomainDraftState({
+      projectId: monolithProject.id,
+      value: result.data.customDomain || "",
+    });
+    setDomainModeState({
+      projectId: monolithProject.id,
+      value: result.data.customDomain ? "cname" : "generated",
+    });
+    const domainMessage =
+      result.data.customDomain
+        ? `Custom domain updated to ${result.data.customDomain}.`
+        : "Custom domain cleared. Using platform default domain.";
+
+    if (redeployAfterSave) {
+      const syncResult = await syncLiveMonolithProject(monolithProject.id);
+      if (!syncResult.ok) {
+        setActionError(
+          syncResult.message ||
+            "Domain was updated, but could not trigger a redeploy.",
+        );
+        setOperationMessage(`${domainMessage} Redeploy was not started.`);
+        setSavingDomain(false);
+        setSavingDomainWithRedeploy(false);
+        return;
+      }
+
+      const rawQueueItemId =
+        syncResult.data && "queueItemId" in syncResult.data
+          ? syncResult.data.queueItemId
+          : null;
+      const queueItemText =
+        typeof rawQueueItemId === "number" || typeof rawQueueItemId === "string"
+          ? ` Queue item #${String(rawQueueItemId)}.`
+          : "";
+      setOperationMessage(`${domainMessage} Redeploy queued.${queueItemText}`);
+      setSavingDomain(false);
+      setSavingDomainWithRedeploy(false);
+      return;
+    }
+
+    setOperationMessage(domainMessage);
+    setSavingDomain(false);
+    setSavingDomainWithRedeploy(false);
   };
 
   const handleRollbackRelease = async (
@@ -914,6 +1089,15 @@ export function LiveProjectDetailPageContent({
         ? monolithError
         : databaseListError);
 
+  if (isLoadingProject) {
+    return (
+      <DashboardMascotLoadingScreen
+        title="project details"
+        description="Preparing the project detail workspace."
+      />
+    );
+  }
+
   const activeProjectName =
     databaseProject?.projectName ||
     monolithProject?.name ||
@@ -921,6 +1105,42 @@ export function LiveProjectDetailPageContent({
     "Project";
   const monolithDeployUrl =
     monolithProject?.deployUrl || latestRelease?.url || null;
+  const effectiveDomainDraft =
+    monolithProject &&
+    domainDraftState &&
+    domainDraftState.projectId === monolithProject.id
+      ? domainDraftState.value
+      : monolithProject?.customDomain || "";
+  const currentCustomDomain =
+    monolithProject?.customDomain && monolithProject.customDomain.trim().length > 0
+      ? monolithProject.customDomain.trim()
+      : null;
+  const effectiveDomainMode =
+    monolithProject &&
+    domainModeState &&
+    domainModeState.projectId === monolithProject.id
+      ? domainModeState.value
+      : currentCustomDomain
+        ? "cname"
+        : "generated";
+  const desiredCustomDomain =
+    effectiveDomainMode === "cname" && effectiveDomainDraft.trim().length > 0
+      ? effectiveDomainDraft.trim()
+      : null;
+  const domainChanged = desiredCustomDomain !== currentCustomDomain;
+  const canSaveDomain =
+    !savingDomain &&
+    domainChanged &&
+    (effectiveDomainMode === "generated" || Boolean(desiredCustomDomain));
+  const domainRecordType =
+    monolithProject?.domainRecordTarget?.recordType || "CNAME";
+  const domainRecordValue =
+    monolithProject?.domainRecordTarget?.recordValue ||
+    "domains.autonomous-istad.com";
+  const generatedDomainHost =
+    effectiveDomainMode === "generated" && currentCustomDomain
+      ? "Will update after save"
+      : resolveDisplayHost(monolithDeployUrl) || "Generated after deployment";
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
   const effectiveAutoDeployEnabled =
@@ -1003,6 +1223,19 @@ export function LiveProjectDetailPageContent({
             <ProjectActionMenu
               ariaLabel={`Project actions for ${databaseProject.projectName}`}
               removing={deletingProject}
+              items={
+                latestDeploymentId
+                  ? [
+                      {
+                        key: "backup-now",
+                        label: "Back up now",
+                        icon: Archive,
+                        onSelect: handleRunBackupRequest,
+                        disabled: triggeringBackup,
+                      },
+                    ]
+                  : []
+              }
               onRemove={handleDeleteProjectRequest}
             />
           }
@@ -1015,6 +1248,13 @@ export function LiveProjectDetailPageContent({
           projectName={monolithProject.name}
           showActionButton={false}
           showBreadcrumbChevron={false}
+          actionContent={
+            <ProjectActionMenu
+              ariaLabel={`Project actions for ${monolithProject.name}`}
+              removing={deletingProject}
+              onRemove={handleDeleteProjectRequest}
+            />
+          }
         />
       ) : null}
 
@@ -1032,16 +1272,6 @@ export function LiveProjectDetailPageContent({
             />
           }
         />
-      ) : null}
-
-      {isLoadingProject ? (
-        <div
-          className="inline-flex items-center gap-2"
-          style={{ color: "var(--dashboard-muted)" }}
-        >
-          <LoaderCircle size={16} className="animate-spin" />
-          Loading project details...
-        </div>
       ) : null}
 
       {activeError ? (
@@ -1484,37 +1714,11 @@ export function LiveProjectDetailPageContent({
               ) : null}
             </article>
 
-            <article
-              className="grid gap-3.5 p-4.5"
-              style={{
-                height: "100%",
-                borderRadius: borderRadius.xl,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                boxShadow: "0 16px 32px var(--dashboard-shadow)",
-                alignContent: "start",
-              }}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3
-                  className="type-body-strong m-0"
-                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-                >
-                  Backup History
-                </h3>
-              </div>
-
-              <p
-                style={{
-                  ...typography.bodySm,
-                  margin: 0,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                No backups yet.
-              </p>
-            </article>
+            <DatabaseBackupCard
+              deploymentId={latestDeploymentId}
+              refreshNonce={backupRefreshNonce}
+              pendingRun={triggeringBackup}
+            />
           </div>
         </>
       ) : null}
@@ -2235,6 +2439,341 @@ export function LiveProjectDetailPageContent({
                   }
                   icon={<FolderKanban size={14} />}
                 />
+              </div>
+
+              <div
+                className="grid gap-2.5"
+                style={{
+                  padding: "14px",
+                  borderRadius: borderRadius.xl,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                }}
+              >
+                <div className="grid gap-1">
+                  <strong
+                    style={{
+                      ...typography.bodyStrong,
+                      color: "var(--dashboard-text)",
+                    }}
+                  >
+                    Domain Routing
+                  </strong>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Choose the generated platform host or connect an own domain
+                    with CNAME.
+                  </span>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Domain mode"
+                  className="grid gap-2"
+                  style={{
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveDomainMode === "generated"}
+                    onClick={() => {
+                      setDomainModeState({
+                        projectId: monolithProject.id,
+                        value: "generated",
+                      });
+                      setDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: "",
+                      });
+                    }}
+                    disabled={savingDomain}
+                    className="grid gap-1 border-0 text-left"
+                    style={{
+                      padding: "12px",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        effectiveDomainMode === "generated"
+                          ? "1px solid var(--dashboard-accent)"
+                          : "1px solid var(--dashboard-border)",
+                      background:
+                        effectiveDomainMode === "generated"
+                          ? "var(--dashboard-accent-soft)"
+                          : "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      cursor: savingDomain ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    <span
+                      className="inline-flex items-center justify-between gap-2"
+                      style={{ ...typography.bodyStrong }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Globe size={15} />
+                        Generated domain
+                      </span>
+                      {effectiveDomainMode === "generated" ? (
+                        <Check size={15} />
+                      ) : null}
+                    </span>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {generatedDomainHost}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={effectiveDomainMode === "cname"}
+                    onClick={() => {
+                      setDomainModeState({
+                        projectId: monolithProject.id,
+                        value: "cname",
+                      });
+                      setDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: currentCustomDomain || effectiveDomainDraft,
+                      });
+                    }}
+                    disabled={savingDomain}
+                    className="grid gap-1 border-0 text-left"
+                    style={{
+                      padding: "12px",
+                      borderRadius: borderRadius.lg,
+                      border:
+                        effectiveDomainMode === "cname"
+                          ? "1px solid var(--dashboard-accent)"
+                          : "1px solid var(--dashboard-border)",
+                      background:
+                        effectiveDomainMode === "cname"
+                          ? "var(--dashboard-accent-soft)"
+                          : "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      cursor: savingDomain ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    <span
+                      className="inline-flex items-center justify-between gap-2"
+                      style={{ ...typography.bodyStrong }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Globe size={15} />
+                        Own domain (CNAME)
+                      </span>
+                      {effectiveDomainMode === "cname" ? (
+                        <Check size={15} />
+                      ) : null}
+                    </span>
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {desiredCustomDomain ||
+                        currentCustomDomain ||
+                        "app.example.com"}
+                    </span>
+                  </button>
+                </div>
+
+                {effectiveDomainMode === "cname" ? (
+                  <div className="grid gap-2">
+                    <label className="grid gap-1.5">
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        Domain host
+                      </span>
+                      <input
+                        type="text"
+                        value={effectiveDomainDraft}
+                        onChange={(event) => {
+                          setDomainDraftState({
+                            projectId: monolithProject.id,
+                            value: event.target.value,
+                          });
+                        }}
+                        placeholder="app.example.com"
+                        disabled={savingDomain}
+                        style={{
+                          minHeight: 38,
+                          padding: "0 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-text)",
+                          outline: "none",
+                          ...typography.bodySm,
+                        }}
+                      />
+                    </label>
+
+                    <div
+                      className="grid gap-2"
+                      style={{
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                      }}
+                    >
+                      <div
+                        className="grid gap-1"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          DNS record
+                        </span>
+                        <strong
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-text)",
+                          }}
+                        >
+                          {domainRecordType}
+                        </strong>
+                      </div>
+                      <div
+                        className="grid gap-1"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: borderRadius.lg,
+                          border: "1px solid var(--dashboard-border)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Target
+                        </span>
+                        <strong
+                          style={{
+                            ...typography.bodySm,
+                            color: "var(--dashboard-text)",
+                            overflowWrap: "anywhere",
+                            fontFamily:
+                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                          }}
+                        >
+                          {domainRecordValue}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className="grid gap-1"
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                      }}
+                    >
+                      Platform host
+                    </span>
+                    <strong
+                      style={{
+                        ...typography.bodySm,
+                        color: "var(--dashboard-text)",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {generatedDomainHost}
+                    </strong>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(false);
+                    }}
+                    disabled={!canSaveDomain}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent-soft)",
+                      color: "var(--dashboard-accent)",
+                      cursor: !canSaveDomain ? "not-allowed" : "pointer",
+                      opacity: !canSaveDomain ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain && !savingDomainWithRedeploy ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    Save domain
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleSaveMonolithDomain(true);
+                    }}
+                    disabled={!canSaveDomain}
+                    className="inline-flex min-h-8.5 items-center justify-center gap-2 border-0"
+                    style={{
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-accent)",
+                      color: "var(--dashboard-on-accent, #08111f)",
+                      cursor: !canSaveDomain ? "not-allowed" : "pointer",
+                      opacity: !canSaveDomain ? 0.7 : 1,
+                      ...typography.caption,
+                    }}
+                  >
+                    {savingDomain && savingDomainWithRedeploy ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Rocket size={14} />
+                    )}
+                    Save & Redeploy
+                  </button>
+                </div>
               </div>
             </article>
 

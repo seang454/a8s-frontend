@@ -78,6 +78,50 @@ type DatabaseDeploymentCredentialsRecord = {
   authSecretName: string | null;
 };
 
+type DatabaseDeploymentBackupRunRecord = {
+  id: string;
+  triggerType: string;
+  backupType: string;
+  filePath: string | null;
+  fileSizeBytes: number | null;
+  status: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  message: string | null;
+  restoreStatus: string | null;
+  restoreStartedAt: string | null;
+  restoreCompletedAt: string | null;
+  restoreMessage: string | null;
+};
+
+type DatabaseDeploymentBackupSettingsRecord = {
+  deploymentId: string;
+  enabled: boolean;
+  destinationPath: string | null;
+  credentialSecret: string | null;
+  retentionPolicy: string | null;
+  schedule: string | null;
+  lastBackupAt: string | null;
+  lastBackupStatus: string | null;
+  lastBackupMessage: string | null;
+  recentBackups: DatabaseDeploymentBackupRunRecord[];
+};
+
+type DatabaseDeploymentBackupTriggerRecord = {
+  deploymentId: string;
+  status: string;
+  message: string;
+  backup: DatabaseDeploymentBackupRunRecord;
+};
+
+type DatabaseDeploymentBackupRestoreRecord = {
+  deploymentId: string;
+  backupRunId: string;
+  status: string;
+  message: string;
+  restoredAt: string | null;
+};
+
 export type {
   DatabaseEngineId,
   DatabaseDeploymentMode,
@@ -87,4 +131,8 @@ export type {
   DatabaseProjectSummary,
   CreateDatabaseDeploymentInput,
   DatabaseDeploymentCredentialsRecord,
+  DatabaseDeploymentBackupRunRecord,
+  DatabaseDeploymentBackupSettingsRecord,
+  DatabaseDeploymentBackupTriggerRecord,
+  DatabaseDeploymentBackupRestoreRecord,
 };

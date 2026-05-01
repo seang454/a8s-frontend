@@ -118,16 +118,16 @@ const spotlightMemberData: AboutPersonData[] = [
 const mentorMemberData: AboutPersonData[] = [
   {
     socials: [...mentorSocialLinks],
-    accent: "#f97316",
-    imageSrc: "/mentors/teacher_cheatV2.JPG",
+    accent: "#fb7185",
+    imageSrc: "/mentors/teacher_keo.jpg",
     imagePosition: "center 50%",
     imageScale: 1,
     shape: "circle",
   },
   {
     socials: [...mentorSocialLinks],
-    accent: "#fb7185",
-    imageSrc: "/mentors/teacher_keo.jpg",
+    accent: "#f97316",
+    imageSrc: "/mentors/teacher_cheatV2.JPG",
     imagePosition: "center 50%",
     imageScale: 1,
     shape: "circle",
