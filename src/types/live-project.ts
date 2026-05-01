@@ -108,6 +108,10 @@ type LiveMicroserviceProjectServiceRecord = {
   primaryPublic: boolean;
   customDomain: string | null;
   platformSubdomain: string | null;
+  env: Array<{
+    name: string;
+    value: string | null;
+  }>;
   dependsOn: string[];
 };
 
@@ -153,6 +157,16 @@ type LiveMicroserviceProjectRollbackOptionRecord = {
   createdAt: string;
   deployUrl: string | null;
   serviceVersions: LiveMicroserviceProjectRollbackServiceVersionRecord[];
+};
+
+type LiveMicroserviceServiceEnvironmentRecord = {
+  projectId: string;
+  serviceId: string;
+  serviceName: string;
+  envVars: Array<{
+    name: string;
+    value: string | null;
+  }>;
 };
 
 type LiveMicroserviceProjectRecord = {
@@ -297,6 +311,7 @@ export type {
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceProjectRollbackOptionRecord,
   LiveMicroserviceProjectRollbackServiceVersionRecord,
+  LiveMicroserviceServiceEnvironmentRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveApplicationProjectDetailRecord,

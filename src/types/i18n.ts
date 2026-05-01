@@ -126,6 +126,7 @@ type SidebarCopy = {
       console: string;
       logs: string;
       analytics: string;
+      environmentVariables: string;
       domains: string;
       settings: string;
     };
@@ -162,6 +163,11 @@ type SidebarCopy = {
       description: string;
     };
     projectAnalytics: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectEnvironmentVariables: {
       eyebrow: string;
       title: string;
       description: string;

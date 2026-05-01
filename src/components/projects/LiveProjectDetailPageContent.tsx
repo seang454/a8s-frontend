@@ -3370,7 +3370,7 @@ export function LiveProjectDetailPageContent({
                 className="grid gap-2.5"
                 style={{
                   gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                    "repeat(auto-fit, minmax(min(100%, 400px), 1fr))",
                 }}
               >
                 <ConnectionMetric
@@ -3522,6 +3522,7 @@ export function LiveProjectDetailPageContent({
               )}
             </article>
           </div>
+
         </>
       ) : null}
 

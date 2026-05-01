@@ -21,6 +21,7 @@ export type ProjectWorkspaceSectionId =
   | "deployments"
   | "logs"
   | "analytics"
+  | "environmentVariables"
   | "domains"
   | "settings";
 
