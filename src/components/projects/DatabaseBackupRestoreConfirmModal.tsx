@@ -42,35 +42,34 @@ export function DatabaseBackupRestoreConfirmModal({
 }) {
   const isBusy = restoring || status === "loading";
   const isFinished = status === "success" || status === "error";
-  const [loadingStartedAt, setLoadingStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
     if (status !== "loading") {
-      setLoadingStartedAt(null);
-      setElapsedSeconds(0);
       return;
     }
 
     const startedAt = Date.now();
-    setLoadingStartedAt(startedAt);
-    setElapsedSeconds(0);
-
-    const intervalId = window.setInterval(() => {
+    const updateElapsedSeconds = () => {
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-    }, 1000);
+    };
+
+    const timeoutId = window.setTimeout(updateElapsedSeconds, 0);
+    const intervalId = window.setInterval(updateElapsedSeconds, 1000);
 
     return () => {
+      window.clearTimeout(timeoutId);
       window.clearInterval(intervalId);
     };
   }, [status, run.id]);
 
-  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
-  const elapsedRemainderSeconds = elapsedSeconds % 60;
+  const displayedElapsedSeconds = status === "loading" ? elapsedSeconds : 0;
+  const elapsedMinutes = Math.floor(displayedElapsedSeconds / 60);
+  const elapsedRemainderSeconds = displayedElapsedSeconds % 60;
   const formattedElapsed =
     elapsedMinutes > 0
       ? `${elapsedMinutes}m ${String(elapsedRemainderSeconds).padStart(2, "0")}s`
-      : `${elapsedSeconds}s`;
+      : `${displayedElapsedSeconds}s`;
   const title =
     status === "success"
       ? "Restore completed"

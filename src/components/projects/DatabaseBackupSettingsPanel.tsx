@@ -172,7 +172,13 @@ export function DatabaseBackupSettingsPanel({
   }
 
   useEffect(() => {
-    void loadSettings(deploymentId);
+    const timeoutId = window.setTimeout(() => {
+      void loadSettings(deploymentId);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [deploymentId]);
 
   const generatedCron = useMemo(

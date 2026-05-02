@@ -419,7 +419,7 @@ export function ContactPageContent() {
       });
       setMascotMessage(null);
       showSubmitToast("success");
-    } catch (error) {
+    } catch {
       setMascotMessage(null);
       showSubmitToast("error");
     } finally {

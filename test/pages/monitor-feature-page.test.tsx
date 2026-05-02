@@ -10,10 +10,14 @@ jest.mock("@/components/features", () => ({
 }));
 
 describe("monitor feature page", () => {
-  it("renders the monitor feature page content", () => {
+  it("renders the monitor feature page content", async () => {
     render(<MonitorFeaturePage />);
 
-    expect(screen.getByTestId("monitor-feature-page-content")).toBeInTheDocument();
-    expect(screen.getByText("mocked monitor feature page content")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("monitor-feature-page-content"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("mocked monitor feature page content"),
+    ).toBeInTheDocument();
   });
 });

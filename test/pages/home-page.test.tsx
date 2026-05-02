@@ -8,10 +8,10 @@ jest.mock("@/components/home", () => ({
 }));
 
 describe("home page", () => {
-  it("renders the home page content", () => {
+  it("renders the home page content", async () => {
     render(<HomePage />);
 
-    expect(screen.getByTestId("home-page-content")).toBeInTheDocument();
-    expect(screen.getByText("mocked home page content")).toBeInTheDocument();
+    expect(await screen.findByTestId("home-page-content")).toBeInTheDocument();
+    expect(await screen.findByText("mocked home page content")).toBeInTheDocument();
   });
 });

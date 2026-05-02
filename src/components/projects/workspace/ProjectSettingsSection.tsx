@@ -56,17 +56,23 @@ export function ProjectSettingsSection({
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(settingsStorageKey(projectId));
-      if (!raw) {
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(settingsStorageKey(projectId));
+        if (!raw) {
+          setSettings(defaultSettings);
+          return;
+        }
+        const parsed = JSON.parse(raw) as Partial<ProjectSettingsState>;
+        setSettings({ ...defaultSettings, ...parsed });
+      } catch {
         setSettings(defaultSettings);
-        return;
       }
-      const parsed = JSON.parse(raw) as Partial<ProjectSettingsState>;
-      setSettings({ ...defaultSettings, ...parsed });
-    } catch {
-      setSettings(defaultSettings);
-    }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [projectId]);
 
   function handleSave() {

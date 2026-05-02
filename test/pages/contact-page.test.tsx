@@ -8,10 +8,10 @@ jest.mock("@/components/contact", () => ({
 }));
 
 describe("contact page", () => {
-  it("renders the contact page content", () => {
+  it("renders the contact page content", async () => {
     render(<ContactPage />);
 
-    expect(screen.getByTestId("contact-page-content")).toBeInTheDocument();
-    expect(screen.getByText("mocked contact page content")).toBeInTheDocument();
+    expect(await screen.findByTestId("contact-page-content")).toBeInTheDocument();
+    expect(await screen.findByText("mocked contact page content")).toBeInTheDocument();
   });
 });

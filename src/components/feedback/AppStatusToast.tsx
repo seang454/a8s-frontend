@@ -1,7 +1,7 @@
 "use client";
 
 import { X, type LucideIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { borderRadius } from "@/styles/border";
 import { fontWeights, typography } from "@/styles/typography";

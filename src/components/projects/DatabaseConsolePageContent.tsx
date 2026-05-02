@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -48,7 +48,6 @@ import type {
   DatabaseConsoleColumnRecord,
   DatabaseConsoleConnectionTestRecord,
   DatabaseConsoleDataRecord,
-  DatabaseConsoleExplorerItemRecord,
   DatabaseConsoleNamespacesRecord,
   DatabaseConsoleObjectsRecord,
   DatabaseConsoleQueryRecord,
@@ -790,9 +789,7 @@ export function DatabaseConsolePageContent({
     y: number;
   } | null>(null);
   const [createMenuSection, setCreateMenuSection] = useState<"data-source" | null>(null);
-  const [manualDataSources, setManualDataSources] = useState<
-    ManualDataSourceRecord[]
-  >([]);
+  const [, setManualDataSources] = useState<ManualDataSourceRecord[]>([]);
   const [manualDataSourceEngine, setManualDataSourceEngine] =
     useState<ManualDataSourceEngine | null>(null);
   const [manualDataSourceForm, setManualDataSourceForm] =
@@ -941,9 +938,14 @@ export function DatabaseConsolePageContent({
 
   useEffect(() => {
     if (!activeDeploymentId || !activeNamespace) {
-      setObjects(null);
-      setActiveObject(null);
-      return;
+      const timeoutId = window.setTimeout(() => {
+        setObjects(null);
+        setActiveObject(null);
+      }, 0);
+
+      return () => {
+        window.clearTimeout(timeoutId);
+      };
     }
 
     let cancelled = false;
@@ -1008,8 +1010,13 @@ export function DatabaseConsolePageContent({
 
   useEffect(() => {
     if (!activeDeploymentId || !activeObject) {
-      setDataPreview(null);
-      return;
+      const timeoutId = window.setTimeout(() => {
+        setDataPreview(null);
+      }, 0);
+
+      return () => {
+        window.clearTimeout(timeoutId);
+      };
     }
 
     let cancelled = false;
@@ -1160,11 +1167,21 @@ export function DatabaseConsolePageContent({
   };
 
   useEffect(() => {
+    let timeoutId: number | null = null;
+
     if (hasResultContent && !previousHasResultContentRef.current) {
-      setIsResultsPaneVisible(true);
+      timeoutId = window.setTimeout(() => {
+        setIsResultsPaneVisible(true);
+      }, 0);
     }
 
     previousHasResultContentRef.current = hasResultContent;
+
+    return () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
   }, [hasResultContent]);
 
   useEffect(() => {
@@ -1206,6 +1223,12 @@ export function DatabaseConsolePageContent({
     };
   }, [createMenu, explorerActionsMenu, isDeploymentMenuOpen, objectContextMenu]);
 
+  const handleCloseManualDataSourceModal = useCallback(() => {
+    setManualDataSourceEngine(null);
+    setManualDataSourceForm(null);
+    setManualDataSourceError(null);
+  }, []);
+
   useEffect(() => {
     if (!manualDataSourceEngine) {
       return;
@@ -1222,17 +1245,23 @@ export function DatabaseConsolePageContent({
     return () => {
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [manualDataSourceEngine]);
+  }, [handleCloseManualDataSourceModal, manualDataSourceEngine]);
 
   useEffect(() => {
     if (!activeNamespace) {
       return;
     }
 
-    setExpandedNamespaceIds((current) => ({
-      ...current,
-      [activeNamespace]: true,
-    }));
+    const timeoutId = window.setTimeout(() => {
+      setExpandedNamespaceIds((current) => ({
+        ...current,
+        [activeNamespace]: true,
+      }));
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [activeNamespace]);
 
   useEffect(() => {
@@ -1240,10 +1269,16 @@ export function DatabaseConsolePageContent({
       return;
     }
 
-    setExpandedDeploymentIds((current) => ({
-      ...current,
-      [activeDeploymentId]: true,
-    }));
+    const timeoutId = window.setTimeout(() => {
+      setExpandedDeploymentIds((current) => ({
+        ...current,
+        [activeDeploymentId]: true,
+      }));
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [activeDeploymentId]);
 
   const fetchObjectPreview = async (
@@ -1458,12 +1493,6 @@ export function DatabaseConsolePageContent({
     setCreateMenuSection(null);
     setManualDataSourceEngine(engine);
     setManualDataSourceForm(createManualDataSourceFormState(engine));
-    setManualDataSourceError(null);
-  };
-
-  const handleCloseManualDataSourceModal = () => {
-    setManualDataSourceEngine(null);
-    setManualDataSourceForm(null);
     setManualDataSourceError(null);
   };
 

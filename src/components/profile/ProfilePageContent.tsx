@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -1029,6 +1030,78 @@ export function ProfilePageContent() {
     tone?: "default" | "accent" | "success";
   }>;
 
+  const dismissFeedbackToast = useCallback(() => {
+    if (feedbackToastIdRef.current !== null) {
+      toast.dismiss(feedbackToastIdRef.current);
+      feedbackToastIdRef.current = null;
+    }
+  }, []);
+
+  const clearOptimisticAvatarPreview = useCallback(() => {
+    if (optimisticAvatarUrlRef.current) {
+      URL.revokeObjectURL(optimisticAvatarUrlRef.current);
+      optimisticAvatarUrlRef.current = null;
+    }
+
+    setOptimisticAvatarUrl(null);
+    dispatch(setProfileAvatarPreview(null));
+  }, [dispatch]);
+
+  const handleFeedbackPreview = useCallback(
+    (target?: NonNullable<FeedbackState>["previewTarget"]) => {
+      if (target === "avatar" && displayedAvatarImage) {
+        setAvatarPreviewOpen(true);
+        return;
+      }
+
+      overviewCardRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      setPreviewHighlighted(true);
+    },
+    [displayedAvatarImage],
+  );
+
+  const showFeedback = useCallback(
+    (nextFeedback: FeedbackState) => {
+      if (!nextFeedback) {
+        dismissFeedbackToast();
+        return;
+      }
+
+      dismissFeedbackToast();
+
+      feedbackToastIdRef.current = toast.custom(
+        (toastId) => (
+          <AppStatusToast
+            tone={nextFeedback.tone}
+            title={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
+            message={nextFeedback.text}
+            actionLabel={nextFeedback.previewable ? "Preview" : undefined}
+            onAction={
+              nextFeedback.previewable
+                ? () => {
+                    handleFeedbackPreview(nextFeedback.previewTarget);
+                    toast.dismiss(toastId);
+                    feedbackToastIdRef.current = null;
+                  }
+                : undefined
+            }
+            onDismiss={() => {
+              toast.dismiss(toastId);
+              feedbackToastIdRef.current = null;
+            }}
+          />
+        ),
+        {
+          duration: nextFeedback.tone === "error" ? 5000 : 3200,
+        },
+      );
+    },
+    [dismissFeedbackToast, handleFeedbackPreview],
+  );
+
   useEffect(() => {
     if (
       (hasLoadedProfile && !loadedFromCache && !requiresReauth) ||
@@ -1069,6 +1142,7 @@ export function ProfilePageContent() {
     hasLoadedProfile,
     loadedFromCache,
     requiresReauth,
+    showFeedback,
   ]);
 
   useEffect(() => {
@@ -1094,7 +1168,7 @@ export function ProfilePageContent() {
 
       clearOptimisticAvatarPreview();
     };
-  }, []);
+  }, [clearOptimisticAvatarPreview]);
 
   useEffect(() => {
     if (!optimisticAvatarUrl || uploadingAvatar || !image) {
@@ -1127,7 +1201,7 @@ export function ProfilePageContent() {
     return () => {
       cancelled = true;
     };
-  }, [image, optimisticAvatarUrl, uploadingAvatar]);
+  }, [clearOptimisticAvatarPreview, image, optimisticAvatarUrl, uploadingAvatar]);
 
   useEffect(() => {
     if (!avatarPreviewOpen) {
@@ -1150,74 +1224,6 @@ export function ProfilePageContent() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [avatarPreviewOpen]);
-
-  function dismissFeedbackToast() {
-    if (feedbackToastIdRef.current !== null) {
-      toast.dismiss(feedbackToastIdRef.current);
-      feedbackToastIdRef.current = null;
-    }
-  }
-
-  function clearOptimisticAvatarPreview() {
-    if (optimisticAvatarUrlRef.current) {
-      URL.revokeObjectURL(optimisticAvatarUrlRef.current);
-      optimisticAvatarUrlRef.current = null;
-    }
-
-    setOptimisticAvatarUrl(null);
-    dispatch(setProfileAvatarPreview(null));
-  }
-
-  function handleFeedbackPreview(
-    target?: NonNullable<FeedbackState>["previewTarget"],
-  ) {
-    if (target === "avatar" && displayedAvatarImage) {
-      setAvatarPreviewOpen(true);
-      return;
-    }
-
-    overviewCardRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-    setPreviewHighlighted(true);
-  }
-
-  function showFeedback(nextFeedback: FeedbackState) {
-    if (!nextFeedback) {
-      dismissFeedbackToast();
-      return;
-    }
-
-    dismissFeedbackToast();
-
-    feedbackToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone={nextFeedback.tone}
-          title={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
-          message={nextFeedback.text}
-          actionLabel={nextFeedback.previewable ? "Preview" : undefined}
-          onAction={
-            nextFeedback.previewable
-              ? () => {
-                handleFeedbackPreview(nextFeedback.previewTarget);
-                toast.dismiss(toastId);
-                feedbackToastIdRef.current = null;
-              }
-              : undefined
-          }
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            feedbackToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: nextFeedback.tone === "error" ? 5000 : 3200,
-      },
-    );
-  }
 
   function updatePersonal<K extends keyof PersonalFormState>(
     key: K,

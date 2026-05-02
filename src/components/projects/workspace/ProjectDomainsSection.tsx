@@ -236,29 +236,49 @@ export function ProjectDomainsSection({
     [databaseDeployments, effectiveMonolithDetail, microserviceProject],
   );
   const [savedDomains, setSavedDomains] = useState<DomainEndpointRecord[]>([]);
+  const [loadedDomainStorageKey, setLoadedDomainStorageKey] = useState<
+    string | null
+  >(null);
   const [hostInput, setHostInput] = useState("");
   const [targetInput, setTargetInput] = useState("");
+  const currentDomainStorageKey = useMemo(
+    () => domainStorageKey(projectId),
+    [projectId],
+  );
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(domainStorageKey(projectId));
-      if (!raw) {
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(currentDomainStorageKey);
+        if (!raw) {
+          setSavedDomains([]);
+          setLoadedDomainStorageKey(currentDomainStorageKey);
+          return;
+        }
+        const parsed = JSON.parse(raw) as DomainEndpointRecord[];
+        setSavedDomains(Array.isArray(parsed) ? parsed : []);
+      } catch {
         setSavedDomains([]);
-        return;
+      } finally {
+        setLoadedDomainStorageKey(currentDomainStorageKey);
       }
-      const parsed = JSON.parse(raw) as DomainEndpointRecord[];
-      setSavedDomains(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setSavedDomains([]);
-    }
-  }, [projectId]);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [currentDomainStorageKey]);
 
   useEffect(() => {
+    if (loadedDomainStorageKey !== currentDomainStorageKey) {
+      return;
+    }
+
     window.localStorage.setItem(
-      domainStorageKey(projectId),
+      currentDomainStorageKey,
       JSON.stringify(savedDomains),
     );
-  }, [projectId, savedDomains]);
+  }, [currentDomainStorageKey, loadedDomainStorageKey, savedDomains]);
 
   const effectiveDomainDraft =
     monolithProject &&
