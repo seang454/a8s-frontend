@@ -70,6 +70,8 @@ jobs:
     timeout-minutes: 5
     if: ${{ always() && github.event.deleted == false }}
     needs: [build, test]
+    environment:
+      name: Configure GitHub Secrets
 
     steps:
       - name: Check Telegram configuration
@@ -91,7 +93,7 @@ jobs:
           {
             echo "## Telegram notifications skipped"
             echo
-            echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository."
+            echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository or environment."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Notify push event
