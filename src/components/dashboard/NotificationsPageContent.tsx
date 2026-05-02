@@ -28,16 +28,22 @@ export function NotificationsPageContent() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as Partial<NotificationPreferenceState>;
-        setPreferences({ ...defaultPreferences, ...parsed });
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored) as Partial<NotificationPreferenceState>;
+          setPreferences({ ...defaultPreferences, ...parsed });
+        }
+      } catch {
+        // ignore malformed local preference state
       }
-    } catch {
-      // ignore malformed local preference state
-    }
-    setHydrated(true);
+      setHydrated(true);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, []);
 
   useEffect(() => {

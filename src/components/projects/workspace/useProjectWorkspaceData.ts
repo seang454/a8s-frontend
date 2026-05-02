@@ -94,18 +94,18 @@ export function useProjectWorkspaceData(
       setDatabaseLoading(false);
     }
 
-    void loadDatabaseProjectState();
+    const timeoutId = window.setTimeout(() => {
+      void loadDatabaseProjectState();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, []);
 
   useEffect(() => {
     if (!isApplicationProjectId) {
-      setApplicationDetail(null);
-      setApplicationError(null);
-      setApplicationLoading(false);
       return;
     }
 
@@ -132,10 +132,13 @@ export function useProjectWorkspaceData(
       setApplicationLoading(false);
     }
 
-    void loadApplicationProjectState();
+    const timeoutId = window.setTimeout(() => {
+      void loadApplicationProjectState();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, [isApplicationProjectId, projectId]);
 
@@ -154,9 +157,14 @@ export function useProjectWorkspaceData(
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }, [databaseDeployments, projectId]);
 
-  const monolithDetail = buildMonolithDetail(applicationDetail);
+  const effectiveApplicationDetail = isApplicationProjectId
+    ? applicationDetail
+    : null;
+  const monolithDetail = buildMonolithDetail(effectiveApplicationDetail);
   const microserviceProject =
-    applicationDetail?.kind === "microservices" ? applicationDetail.project : null;
+    effectiveApplicationDetail?.kind === "microservices"
+      ? effectiveApplicationDetail.project
+      : null;
 
   const loading = isApplicationProjectId
     ? applicationLoading || databaseLoading
@@ -165,13 +173,13 @@ export function useProjectWorkspaceData(
   const error =
     (isApplicationProjectId &&
     !applicationLoading &&
-    !applicationDetail &&
+    !effectiveApplicationDetail &&
     !databaseProject
       ? applicationError
       : null) ||
     (!databaseLoading &&
     !databaseProject &&
-    !applicationDetail &&
+    !effectiveApplicationDetail &&
     databaseError
       ? databaseError
       : null);

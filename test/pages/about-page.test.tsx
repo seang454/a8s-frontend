@@ -8,10 +8,10 @@ jest.mock("@/components/about", () => ({
 }));
 
 describe("about page", () => {
-  it("renders the about page content", () => {
+  it("renders the about page content", async () => {
     render(<AboutPage />);
 
-    expect(screen.getByTestId("about-page-content")).toBeInTheDocument();
-    expect(screen.getByText("mocked about page content")).toBeInTheDocument();
+    expect(await screen.findByTestId("about-page-content")).toBeInTheDocument();
+    expect(await screen.findByText("mocked about page content")).toBeInTheDocument();
   });
 });

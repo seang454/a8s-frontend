@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Box,
   Check,
-  ChevronRight,
   Database,
   Download,
   Filter,
@@ -45,7 +44,6 @@ import type {
   ImageScannerDeployDraft,
   ImageScannerEnvironmentVariable,
   ImageScannerHarborFilter,
-  ImageScannerResultRecord,
   ImageScannerSeverity,
   ImageScannerSourceKind,
   ImageScannerStage,
@@ -529,8 +527,14 @@ export function ImageScannerPageContent() {
   const harborFilterMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setState(readImageScannerState());
-    setIsHydrated(true);
+    const timeoutId = window.setTimeout(() => {
+      setState(readImageScannerState());
+      setIsHydrated(true);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, []);
 
   useEffect(() => {
@@ -607,11 +611,19 @@ export function ImageScannerPageContent() {
 
   useEffect(() => {
     if ((state.stage === "results" || state.stage === "deploy") && !state.result) {
-      setState((current) => ({
-        ...current,
-        stage: "source",
-      }));
+      const timeoutId = window.setTimeout(() => {
+        setState((current) => ({
+          ...current,
+          stage: "source",
+        }));
+      }, 0);
+
+      return () => {
+        window.clearTimeout(timeoutId);
+      };
     }
+
+    return undefined;
   }, [state.result, state.stage]);
 
   const selectedHarborImage = useMemo(

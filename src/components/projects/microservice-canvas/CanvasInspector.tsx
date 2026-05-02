@@ -220,11 +220,9 @@ export function CanvasInspector({
   selectedEdge,
   selectedNode,
 }: CanvasInspectorProps) {
-  if (!selectedNode && !selectedEdge) {
-    return null;
-  }
-
   const serviceConfig = selectedNode ? resolveServiceConfig(selectedNode.data) : null;
+  const selectedEdgeId = selectedEdge?.id ?? null;
+  const selectedEdgeKind = selectedEdge?.data?.kind || "depends_on";
   const selectedEdgeSourceName =
     nodes.find((node) => node.id === selectedEdge?.source)?.data.name ||
     selectedEdge?.source ||
@@ -239,22 +237,31 @@ export function CanvasInspector({
   const [relationshipTypePickerOpen, setRelationshipTypePickerOpen] = useState(false);
 
   useEffect(() => {
-    if (!selectedEdge) {
-      setEdgeRelationshipMode("preset");
-      setCustomRelationshipName("");
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (!selectedEdgeId) {
+        setEdgeRelationshipMode("preset");
+        setCustomRelationshipName("");
+        return;
+      }
 
-    const rawKind = selectedEdge.data?.kind || "depends_on";
-    if (isKnownRelationshipKind(rawKind)) {
-      setEdgeRelationshipMode("preset");
-      setCustomRelationshipName("");
-      return;
-    }
+      if (isKnownRelationshipKind(selectedEdgeKind)) {
+        setEdgeRelationshipMode("preset");
+        setCustomRelationshipName("");
+        return;
+      }
 
-    setEdgeRelationshipMode("custom");
-    setCustomRelationshipName(rawKind);
-  }, [selectedEdge]);
+      setEdgeRelationshipMode("custom");
+      setCustomRelationshipName(selectedEdgeKind);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [selectedEdgeId, selectedEdgeKind]);
+
+  if (!selectedNode && !selectedEdge) {
+    return null;
+  }
 
   return (
     <aside
@@ -539,7 +546,7 @@ export function CanvasInspector({
                     value={
                       edgeRelationshipMode === "custom"
                         ? "custom"
-                        : normalizeRelationshipKind(selectedEdge.data?.kind || "depends_on")
+                        : normalizeRelationshipKind(selectedEdgeKind)
                     }
                     open={relationshipTypePickerOpen}
                     setOpen={setRelationshipTypePickerOpen}
@@ -576,7 +583,7 @@ export function CanvasInspector({
                       {getRelationshipOption(selectedEdge.data?.kind || "depends_on")?.envName || "No env var generated"}
                     </span>
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
-                      {getRelationshipDescription(selectedEdge.data?.kind || "depends_on")}
+                      {getRelationshipDescription(selectedEdgeKind)}
                     </span>
                   </div>
                 ) : (

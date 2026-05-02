@@ -386,8 +386,13 @@ export function ProjectLogsSection({
   const shouldUseKubernetesLogs = Boolean(
     microserviceProject?.workspaceNamespace && microserviceProject.services.length > 0,
   );
-  const podTargets =
-    podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.targets : [];
+  const podTargets = useMemo(
+    () =>
+      podDiscoveryState.key === microserviceLogKey
+        ? podDiscoveryState.targets
+        : [],
+    [microserviceLogKey, podDiscoveryState.key, podDiscoveryState.targets],
+  );
   const kubernetesError =
     podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.error : null;
   const kubernetesLoading =

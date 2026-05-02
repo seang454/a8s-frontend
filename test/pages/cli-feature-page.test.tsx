@@ -10,10 +10,14 @@ jest.mock("@/components/features", () => ({
 }));
 
 describe("cli feature page", () => {
-  it("renders the cli feature page content", () => {
+  it("renders the cli feature page content", async () => {
     render(<CliFeaturePage />);
 
-    expect(screen.getByTestId("cli-feature-page-content")).toBeInTheDocument();
-    expect(screen.getByText("mocked cli feature page content")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("cli-feature-page-content"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("mocked cli feature page content"),
+    ).toBeInTheDocument();
   });
 });
