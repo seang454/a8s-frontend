@@ -46,7 +46,7 @@ type SessionUserShape = {
 const profileSessionRequiredMessage = "Sign in again to open your profile.";
 const profileEditSessionExpiredMessage = "Your profile session expired. Sign in again to continue editing your profile.";
 const profileBackendUnavailableMessage =
-  "Could not reach the backend profile service. Check BACKEND_API_BASE_URL and backend status.";
+  "Could not reach the backend profile service. Check BACKEND_API_BASE_URL/BACKEND_API_URL and backend status.";
 
 function createUnauthorizedResponse(message: string) {
   return NextResponse.json(

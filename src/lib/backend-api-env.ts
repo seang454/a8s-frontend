@@ -1,7 +1,9 @@
 const backendApiEnvKeys = [
   "BACKEND_API_BASE_URL",
+  "BACKEND_API_URL",
   "API_URL",
   "NEXT_PUBLIC_BACKEND_API_BASE_URL",
+  "NEXT_PUBLIC_BACKEND_API_URL",
   "NEXT_PUBLIC_API_URL",
 ] as const;
 

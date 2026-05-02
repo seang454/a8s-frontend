@@ -160,7 +160,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(
       {
-        message: `Could not reach backend profile endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
+        message: `Could not reach backend profile endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/BACKEND_API_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );
@@ -215,7 +215,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(
       {
-        message: `Could not reach backend deployment endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/API_URL runtime env.`,
+        message: `Could not reach backend deployment endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/BACKEND_API_URL/API_URL runtime env.`,
       },
       { status: 502 },
     );

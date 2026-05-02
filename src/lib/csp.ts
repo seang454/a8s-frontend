@@ -5,8 +5,10 @@ function uniqueSources(sources: Array<string | null | undefined>) {
 function readConfiguredBackendOrigin() {
   const values = [
     process.env.BACKEND_API_BASE_URL,
+    process.env.BACKEND_API_URL,
     process.env.API_URL,
     process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL,
+    process.env.NEXT_PUBLIC_BACKEND_API_URL,
     process.env.NEXT_PUBLIC_API_URL,
   ];
 
