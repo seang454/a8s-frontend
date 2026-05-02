@@ -122,6 +122,10 @@ type SidebarCopy = {
     };
     projectItems: {
       overview: string;
+      connection: string;
+      backups: string;
+      operations: string;
+      metrics: string;
       deployments: string;
       console: string;
       logs: string;
@@ -152,6 +156,26 @@ type SidebarCopy = {
       description: string;
     };
     projectDeployments: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectConnection: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectBackups: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectOperations: {
+      eyebrow: string;
+      title: string;
+      description: string;
+    };
+    projectMetrics: {
       eyebrow: string;
       title: string;
       description: string;

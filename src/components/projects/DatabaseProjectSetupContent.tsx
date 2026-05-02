@@ -1442,10 +1442,17 @@ function ConfigureStagePanel({
           <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
           <input
             type="text"
+            name="database_username"
             aria-label={fieldProfile.usernameLabel}
             value={databaseUsername}
             onChange={(event) => onDatabaseUsernameChange(event.target.value)}
             placeholder={fieldProfile.usernamePlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            data-form-type="other"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databaseUsername
@@ -1460,10 +1467,17 @@ function ConfigureStagePanel({
           <span style={fieldLabelStyle}>{fieldProfile.passwordLabel}</span>
           <input
             type="password"
+            name="database_password"
             aria-label={fieldProfile.passwordLabel}
             value={databasePassword}
             onChange={(event) => onDatabasePasswordChange(event.target.value)}
             placeholder={fieldProfile.passwordPlaceholder}
+            autoComplete="new-password"
+            spellCheck={false}
+            data-form-type="other"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databasePassword

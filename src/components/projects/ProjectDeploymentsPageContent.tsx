@@ -47,8 +47,7 @@ export function ProjectDeploymentsPageContent({
   const environmentCount = new Set(projectHistory.map((deployment) => deployment.environment)).size;
 
   return (
-    <section className="grid gap-4.5 w-full"
-    >
+    <section className="grid gap-4.5 w-full" style={{ marginTop: 20 }}>
       <div className="flex items-center justify-between gap-3 flex-wrap"
       >
         <div className="flex gap-2.5 flex-wrap">

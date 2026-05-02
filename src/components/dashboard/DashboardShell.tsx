@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Archive,
   BarChart3,
   Bell,
   BookOpen,
@@ -285,6 +286,70 @@ function getProjectNavigation(
   ];
 }
 
+function getDatabaseProjectNavigation(
+  projectId: string,
+  copy: SidebarCopy["navigation"],
+): NavigationGroup[] {
+  const overviewHref = `/project/${projectId}`;
+
+  return [
+    {
+      key: "project",
+      section: copy.sections.project,
+      items: [
+        {
+          key: "overview",
+          label: copy.projectItems.overview,
+          icon: LayoutDashboard,
+          href: overviewHref,
+          match: "exact",
+        },
+        {
+          key: "backups",
+          label: copy.projectItems.backups,
+          icon: Archive,
+          href: `/project/${projectId}/backups`,
+          match: "prefix",
+        },
+        {
+          key: "operations",
+          label: copy.projectItems.operations,
+          icon: Settings,
+          href: `/project/${projectId}/operations`,
+          match: "prefix",
+        },
+        {
+          key: "metrics",
+          label: copy.projectItems.metrics,
+          icon: Gauge,
+          href: `/project/${projectId}/metrics`,
+          match: "prefix",
+        },
+        {
+          key: "console",
+          label: copy.projectItems.console,
+          icon: Server,
+          href: `/project/${projectId}/console`,
+          match: "prefix",
+        },
+      ],
+    },
+    {
+      key: "platform",
+      section: copy.sections.platform,
+      items: [
+        {
+          key: "settings",
+          label: copy.projectItems.settings,
+          icon: Settings,
+          href: `/project/${projectId}/settings`,
+          match: "prefix",
+        },
+      ],
+    },
+  ];
+}
+
 function getDashboardProfileName(
   user: DashboardShellProps["user"],
   hasLoadedProfile: boolean,
@@ -322,6 +387,18 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
     return copy.projectDeployments;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/connection")) {
+    return copy.projectConnection;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/backups")) {
+    return copy.projectBackups;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/operations")) {
+    return copy.projectOperations;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/metrics")) {
+    return copy.projectMetrics;
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/logs")) {
     return copy.projectLogs;
@@ -1353,6 +1430,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProject = currentProjectId
     ? getProjectById(currentProjectId)
     : undefined;
+  const isSingleDatabaseProject =
+    currentProjectId != null &&
+    !applicationProjectIdPattern.test(currentProjectId.trim());
   const currentProjectContext =
     currentProjectId && !isProjectCreationFlow
       ? {
@@ -1388,7 +1468,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           : { top: 24, right: 48, bottom: 34, left: 44 };
   const navigationGroups =
     isProjectScoped && currentProjectContext
-      ? getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
+      ? isSingleDatabaseProject
+        ? getDatabaseProjectNavigation(
+            currentProjectContext.id,
+            sidebarCopy.navigation,
+          )
+        : getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
       : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,

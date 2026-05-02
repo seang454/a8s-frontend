@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -203,6 +204,95 @@ export async function DELETE(
         : "Could not reach the backend database deployment delete endpoint.";
 
     console.error("Database deployment delete proxy failed", error);
+
+    return NextResponse.json(
+      {
+        message,
+      },
+      {
+        status: 502,
+      },
+    );
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ deploymentId: string }> },
+) {
+  const trustedRequestError = requireTrustedMutationRequest(request);
+  if (trustedRequestError) {
+    return trustedRequestError;
+  }
+
+  const { deploymentId } = await context.params;
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({
+    headers: requestHeaders,
+  });
+
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      {
+        message: "You need an active authenticated session before updating a deployment.",
+      },
+      { status: 401 },
+    );
+  }
+
+  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
+    requestHeaders,
+    session.user.id,
+  );
+  if (!keycloakAccessToken) {
+    return NextResponse.json(
+      {
+        message: "A Keycloak access token is required before updating a deployment.",
+      },
+      { status: 401 },
+    );
+  }
+
+  try {
+    const backendResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/database-deployments/${encodeURIComponent(deploymentId)}`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+          "Content-Type": request.headers.get("content-type") || "application/json",
+        },
+        body: await request.text(),
+        cache: "no-store",
+      },
+    );
+    const backendPayload = await parsePayload(backendResponse);
+
+    if (!backendResponse.ok) {
+      return NextResponse.json(
+        {
+          message: extractErrorMessage(
+            backendPayload,
+            "The backend rejected the database deployment update request.",
+          ),
+        },
+        {
+          status: backendResponse.status,
+        },
+      );
+    }
+
+    return NextResponse.json(backendPayload, {
+      status: backendResponse.status,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message.trim().length > 0
+        ? error.message.trim()
+        : "Could not reach the backend database deployment update endpoint.";
+
+    console.error("Database deployment update proxy failed", error);
 
     return NextResponse.json(
       {

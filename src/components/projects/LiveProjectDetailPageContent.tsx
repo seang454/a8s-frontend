@@ -2,13 +2,12 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
   Check,
-  Database,
   Boxes,
+  Database,
   FolderGit2,
   FolderKanban,
   GitBranch,
@@ -23,8 +22,9 @@ import {
   EyeOff,
   Eye,
 } from "lucide-react";
-import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
+import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
+import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
@@ -42,8 +42,10 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
-import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
-import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
+import {
+  fetchDatabaseDeploymentCredentials,
+  triggerDatabaseDeploymentBackup,
+} from "@/lib/database-deployment-client";
 import {
   deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
@@ -57,20 +59,17 @@ import {
   updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
 import {
-  selectDatabaseDeploymentCredentials,
-  selectDatabaseDeploymentCredentialsError,
-  selectDatabaseDeploymentCredentialsLoading,
   selectDatabaseDeployments,
   selectDatabaseDeploymentsError,
   selectDatabaseDeploymentsLoading,
 } from "@/store/selectors/database-deployments-selectors";
 import {
   deleteDatabaseProjectDeployments,
-  loadDatabaseDeploymentCredentials,
   loadDatabaseDeployments,
 } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
 import type {
   LiveApplicationProjectDetailRecord,
   LiveMonolithProjectDetailRecord,
@@ -297,19 +296,6 @@ function ConnectionMetric({
   );
 }
 
-function resolveConnectionMetricIcon(
-  tone: "database" | "security" | "connection" | undefined,
-) {
-  switch (tone) {
-    case "security":
-      return <ShieldCheck size={14} />;
-    case "connection":
-      return <Globe size={14} />;
-    case "database":
-    default:
-      return <Database size={14} />;
-  }
-}
 
 function MicroserviceStatusChip({
   ready,
@@ -397,12 +383,16 @@ export function LiveProjectDetailPageContent({
     useState<MonolithWorkspaceTabId>("overview");
 
   // ── shared state ───────────────────────────────────────────────────────────
-  const [revealedPasswordDeploymentId, setRevealedPasswordDeploymentId] =
-    useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
+  const [latestDeploymentCredentialsLoading, setLatestDeploymentCredentialsLoading] =
+    useState(false);
+  const [latestDeploymentCredentialsError, setLatestDeploymentCredentialsError] =
+    useState<string | null>(null);
+  const [latestDeploymentCredentials, setLatestDeploymentCredentials] =
+    useState<DatabaseDeploymentCredentialsRecord | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
@@ -442,12 +432,21 @@ export function LiveProjectDetailPageContent({
   // ── Load application project detail (HEAD) ─────────────────────────────────
   useEffect(() => {
     if (!isLikelyApplicationProjectId) {
-      return;
+      const handle = window.setTimeout(() => {
+        setApplicationDetail(null);
+        setApplicationLoading(false);
+        setApplicationError(null);
+      }, 0);
+      return () => window.clearTimeout(handle);
     }
 
     let cancelled = false;
 
     async function loadApplicationDetail() {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      if (cancelled) return;
+
       setApplicationDetail(null);
       setApplicationLoading(true);
       setApplicationError(null);
@@ -483,22 +482,34 @@ export function LiveProjectDetailPageContent({
       }
     }
 
-    void loadApplicationDetail();
+    const handle = window.setTimeout(() => {
+      void loadApplicationDetail();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
   }, [isLikelyApplicationProjectId, projectId]);
 
   // ── Load monolith project detail (feature/monolithic) ──────────────────────
   useEffect(() => {
     if (!isLikelyMonolithProjectId) {
-      return;
+      const handle = window.setTimeout(() => {
+        setMonolithDetail(null);
+        setMonolithLoading(false);
+        setMonolithError(null);
+      }, 0);
+      return () => window.clearTimeout(handle);
     }
 
     let cancelled = false;
 
     async function loadMonolithDetail() {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      if (cancelled) return;
+
       setMonolithDetail(null);
       setMonolithLoading(true);
       setMonolithError(null);
@@ -526,10 +537,13 @@ export function LiveProjectDetailPageContent({
       setMonolithLoading(false);
     }
 
-    void loadMonolithDetail();
+    const handle = window.setTimeout(() => {
+      void loadMonolithDetail();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
   }, [isLikelyMonolithProjectId, monolithRefreshNonce, projectId]);
 
@@ -548,31 +562,79 @@ export function LiveProjectDetailPageContent({
   );
   const latestDeployment = databaseProject?.latestDeployment ?? null;
   const latestDeploymentId = latestDeployment?.id ?? null;
-  const latestDeploymentCredentials = useAppSelector((state) =>
-    latestDeploymentId
-      ? selectDatabaseDeploymentCredentials(state, latestDeploymentId)
-      : null,
-  );
-  const latestDeploymentCredentialsLoading = useAppSelector((state) =>
-    latestDeploymentId
-      ? selectDatabaseDeploymentCredentialsLoading(state, latestDeploymentId)
-      : false,
-  );
-  const latestDeploymentCredentialsError = useAppSelector((state) =>
-    latestDeploymentId
-      ? selectDatabaseDeploymentCredentialsError(state, latestDeploymentId)
-      : null,
-  );
   const latestStatus = latestDeployment
     ? getDatabaseDeploymentStatusPalette(latestDeployment.status)
     : null;
 
   useEffect(() => {
     if (!latestDeploymentId) {
+      const handle = window.setTimeout(() => {
+        setLatestDeploymentCredentials(null);
+        setLatestDeploymentCredentialsError(null);
+        setLatestDeploymentCredentialsLoading(false);
+      }, 0);
+      return () => window.clearTimeout(handle);
+    }
+
+    let cancelled = false;
+
+    async function loadDeploymentCredentials(deploymentId: string) {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      if (cancelled) return;
+
+      setLatestDeploymentCredentialsLoading(true);
+      setLatestDeploymentCredentialsError(null);
+
+      const result = await fetchDatabaseDeploymentCredentials(deploymentId);
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setLatestDeploymentCredentials(null);
+        setLatestDeploymentCredentialsError(
+          result.message || "Could not load deployment credentials.",
+        );
+        setLatestDeploymentCredentialsLoading(false);
+        return;
+      }
+
+      setLatestDeploymentCredentials(result.data);
+      setLatestDeploymentCredentialsError(null);
+      setLatestDeploymentCredentialsLoading(false);
+    }
+
+    const handle = window.setTimeout(() => {
+      void loadDeploymentCredentials(latestDeploymentId);
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [latestDeploymentId]);
+
+  useEffect(() => {
+    if (!latestDeploymentId) {
       return;
     }
-    void dispatch(loadDatabaseDeploymentCredentials(latestDeploymentId));
-  }, [dispatch, latestDeploymentId]);
+
+    const currentStatus = (latestDeployment?.status || "").trim().toUpperCase();
+    if (
+      !["INSTALLING", "UPDATING", "UPGRADING", "RESTARTING", "RESTORING"].includes(
+        currentStatus,
+      )
+    ) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      void dispatch(loadDatabaseDeployments(true));
+    }, 4000);
+
+    return () => window.clearInterval(interval);
+  }, [dispatch, latestDeployment?.status, latestDeploymentId]);
 
   // ── Derived project shapes ─────────────────────────────────────────────────
   const activeApplicationDetail = isLikelyApplicationProjectId
@@ -724,6 +786,7 @@ export function LiveProjectDetailPageContent({
     }
 
     setBackupRefreshNonce((current) => current + 1);
+    setOperationMessage("Backup started.");
   };
 
   const handleDeleteProjectConfirm = async () => {
@@ -1007,37 +1070,6 @@ export function LiveProjectDetailPageContent({
   };
 
   // ── Derived display values ─────────────────────────────────────────────────
-  const usernameValue =
-    latestDeploymentCredentials?.username ||
-    latestDeployment?.username ||
-    "Pending";
-  const passwordValue = latestDeploymentCredentialsLoading
-    ? "Loading..."
-    : latestDeploymentCredentials?.password || "Unavailable";
-  const connectionProfile = latestDeployment
-    ? buildDatabaseConnectionProfile({
-        engine: latestDeploymentCredentials?.engine || latestDeployment.engine,
-        databaseName:
-          latestDeploymentCredentials?.databaseName ||
-          latestDeployment.databaseName ||
-          databaseProject?.databaseName,
-        username: latestDeploymentCredentials?.username || latestDeployment.username,
-        serviceHost:
-          latestDeploymentCredentials?.serviceHost || latestDeployment.serviceHost,
-        servicePort:
-          latestDeploymentCredentials?.servicePort || latestDeployment.servicePort,
-        connectionTlsEnabled:
-          latestDeploymentCredentials?.connectionTlsEnabled ??
-          latestDeployment.connectionTlsEnabled,
-        connectionServiceName:
-          latestDeploymentCredentials?.connectionServiceName ||
-          latestDeployment.connectionServiceName,
-      })
-    : null;
-  const revealPassword =
-    latestDeploymentId != null &&
-    revealedPasswordDeploymentId === latestDeploymentId;
-
   // isLoadingProject: pick the right loading flag for the detected project type
   const isLoadingProject = isLikelyApplicationProjectId
     ? activeApplicationLoading
@@ -1172,7 +1204,7 @@ export function LiveProjectDetailPageContent({
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <section className="grid gap-3.5 w-full">
+    <section className="grid gap-3.5 w-full" style={{ marginTop: 20 }}>
       {!isLoadingProject && !activeError && databaseProject ? (
         <ProjectDetailHeader
           projectId={databaseProject.id}
@@ -1324,8 +1356,10 @@ export function LiveProjectDetailPageContent({
       {!isLoadingProject && !activeError && databaseProject ? (
         <>
           <article
+            id="database-overview"
             className="grid gap-0 overflow-hidden"
             style={{
+              scrollMarginTop: 24,
               borderRadius: borderRadius.xl,
               border: "1px solid var(--dashboard-border)",
               background:
@@ -1524,17 +1558,6 @@ export function LiveProjectDetailPageContent({
               </div>
             </div>
 
-            <div
-              className="flex items-center justify-between gap-3 flex-wrap"
-              style={{ padding: "14px 18px" }}
-            >
-              <p
-                className="type-body m-0"
-                style={{ color: "var(--dashboard-muted)" }}
-              >
-                Use the connection profile to connect from your database client.
-              </p>
-            </div>
           </article>
 
           <div
@@ -1545,134 +1568,12 @@ export function LiveProjectDetailPageContent({
               alignItems: "stretch",
             }}
           >
-            <article
-              className="grid gap-3.5 p-4.5"
-              style={{
-                height: "100%",
-                alignContent: "start",
-                borderRadius: borderRadius.xl,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                boxShadow: "0 16px 32px var(--dashboard-shadow)",
-              }}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h3
-                  className="type-body-strong m-0"
-                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-                >
-                  Connection Profile
-                </h3>
-                {latestDeploymentId ? (
-                  <Link
-                    href={`/database-deployments/${latestDeploymentId}/console`}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-                      color: "var(--dashboard-text)",
-                      ...typography.caption,
-                    }}
-                  >
-                    <Server size={14} />
-                    Open Console
-                  </Link>
-                ) : null}
-              </div>
-
-              <div
-                className="grid gap-2.5"
-                style={{
-                  gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-                }}
-              >
-                <ConnectionMetric
-                  label="Hostname"
-                  value={latestDeployment?.serviceHost || "Not ready yet"}
-                  icon={<Server size={14} />}
-                  fullWidth
-                  monospace
-                />
-                <ConnectionMetric
-                  label="Port"
-                  value={
-                    latestDeployment?.servicePort != null
-                      ? String(latestDeployment.servicePort)
-                      : "Pending"
-                  }
-                  icon={<Server size={14} />}
-                />
-                {connectionProfile?.primaryField ? (
-                  <ConnectionMetric
-                    label={connectionProfile.primaryField.label}
-                    value={connectionProfile.primaryField.value}
-                    icon={resolveConnectionMetricIcon(connectionProfile.primaryField.tone)}
-                  />
-                ) : null}
-                <ConnectionMetric
-                  label="Username"
-                  value={usernameValue}
-                  icon={<Database size={14} />}
-                />
-                <ConnectionMetric
-                  label="Password"
-                  value={passwordValue}
-                  secret={
-                    passwordValue !== "Unavailable" &&
-                    passwordValue !== "Loading..."
-                  }
-                  revealSecret={revealPassword}
-                  onToggleSecret={
-                    passwordValue !== "Unavailable" &&
-                    passwordValue !== "Loading..." &&
-                    latestDeploymentId
-                      ? () =>
-                          setRevealedPasswordDeploymentId((current) =>
-                            current === latestDeploymentId
-                              ? null
-                              : latestDeploymentId,
-                          )
-                      : undefined
-                  }
-                  icon={<ShieldCheck size={14} />}
-                />
-                {connectionProfile?.secondaryFields.map((field) => (
-                  <ConnectionMetric
-                    key={field.id}
-                    label={field.label}
-                    value={field.value}
-                    icon={resolveConnectionMetricIcon(field.tone)}
-                  />
-                ))}
-                {connectionProfile?.connectionField ? (
-                  <ConnectionMetric
-                    label={connectionProfile.connectionField.label}
-                    value={connectionProfile.connectionField.value}
-                    icon={resolveConnectionMetricIcon(connectionProfile.connectionField.tone)}
-                    fullWidth
-                    monospace
-                  />
-                ) : null}
-              </div>
-
-              {latestDeploymentCredentialsError ? (
-                <p
-                  style={{
-                    ...typography.bodySm,
-                    margin: 0,
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  {latestDeploymentCredentialsError}
-                </p>
-              ) : null}
-            </article>
-
+            <DatabaseConnectionProfileCard
+              deployment={latestDeployment}
+              credentials={latestDeploymentCredentials}
+              credentialsLoading={latestDeploymentCredentialsLoading}
+              credentialsError={latestDeploymentCredentialsError}
+            />
             <DatabaseBackupCard
               deploymentId={latestDeploymentId}
               refreshNonce={backupRefreshNonce}

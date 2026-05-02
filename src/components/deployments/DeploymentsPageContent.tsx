@@ -341,7 +341,7 @@ export function DeploymentsPageContent({
   }
 
   return (
-    <section className="grid gap-3.5 w-full">
+    <section className="grid gap-3.5 w-full" style={{ marginTop: 20 }}>
       <div
         className="grid gap-2.5"
         ref={filtersRef}

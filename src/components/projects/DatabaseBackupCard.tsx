@@ -439,6 +439,9 @@ export function DatabaseBackupCard({
       retries?: number;
     },
   ) {
+    // Defer state updates to avoid synchronous setState warning
+    await Promise.resolve();
+
     if (!options?.silent) {
       setLoading(true);
     }
@@ -476,12 +479,17 @@ export function DatabaseBackupCard({
 
   useEffect(() => {
     if (!deploymentId) {
-      setSettings(null);
-      setError(null);
-      return;
+      const handle = window.setTimeout(() => {
+        setSettings(null);
+        setError(null);
+      }, 0);
+      return () => window.clearTimeout(handle);
     }
 
-    void loadSettings(deploymentId, { retries: 2 });
+    const handle = window.setTimeout(() => {
+      void loadSettings(deploymentId, { retries: 2 });
+    }, 0);
+    return () => window.clearTimeout(handle);
   }, [deploymentId, refreshNonce]);
 
   const hasRunningBackup = useMemo(

@@ -55,6 +55,7 @@ function buildMonolithDetail(
 
 export function useProjectWorkspaceData(
   projectId: string,
+  refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
   const [databaseDeployments, setDatabaseDeployments] = useState<
     DatabaseDeploymentRecord[]
@@ -72,6 +73,10 @@ export function useProjectWorkspaceData(
     let cancelled = false;
 
     async function loadDatabaseProjectState() {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      if (cancelled) return;
+
       setDatabaseLoading(true);
       setDatabaseError(null);
 
@@ -94,24 +99,33 @@ export function useProjectWorkspaceData(
       setDatabaseLoading(false);
     }
 
-    void loadDatabaseProjectState();
+    const handle = window.setTimeout(() => {
+      void loadDatabaseProjectState();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
-  }, []);
+  }, [refreshNonce]);
 
   useEffect(() => {
     if (!isApplicationProjectId) {
-      setApplicationDetail(null);
-      setApplicationError(null);
-      setApplicationLoading(false);
-      return;
+      const handle = window.setTimeout(() => {
+        setApplicationDetail(null);
+        setApplicationError(null);
+        setApplicationLoading(false);
+      }, 0);
+      return () => window.clearTimeout(handle);
     }
 
     let cancelled = false;
 
     async function loadApplicationProjectState() {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      if (cancelled) return;
+
       setApplicationLoading(true);
       setApplicationError(null);
 
@@ -132,12 +146,15 @@ export function useProjectWorkspaceData(
       setApplicationLoading(false);
     }
 
-    void loadApplicationProjectState();
+    const handle = window.setTimeout(() => {
+      void loadApplicationProjectState();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
-  }, [isApplicationProjectId, projectId]);
+  }, [isApplicationProjectId, projectId, refreshNonce]);
 
   const databaseProject = useMemo(() => {
     return (

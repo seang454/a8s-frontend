@@ -104,7 +104,7 @@ export function ProjectWorkspaceSectionPageContent({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5" style={{ marginTop: 20 }}>
       <WorkspacePageHeader
         projectId={projectId}
         projectName={projectName}
