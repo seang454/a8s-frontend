@@ -326,6 +326,13 @@ function getDatabaseProjectNavigation(
           match: "prefix",
         },
         {
+          key: "logs",
+          label: copy.projectItems.logs,
+          icon: FileText,
+          href: `/project/${projectId}/logs`,
+          match: "prefix",
+        },
+        {
           key: "console",
           label: copy.projectItems.console,
           icon: Server,

@@ -14,6 +14,7 @@ import {
   Globe,
   HardDrive,
   LoaderCircle,
+  RefreshCcw,
   Rocket,
   Save,
   Server,
@@ -44,6 +45,7 @@ import {
 } from "@/lib/database-deployment-ui";
 import {
   fetchDatabaseDeploymentCredentials,
+  restartDatabaseDeployment,
   triggerDatabaseDeploymentBackup,
 } from "@/lib/database-deployment-client";
 import {
@@ -386,6 +388,7 @@ export function LiveProjectDetailPageContent({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
+  const [restartingDeployment, setRestartingDeployment] = useState(false);
   const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
   const [latestDeploymentCredentialsLoading, setLatestDeploymentCredentialsLoading] =
     useState(false);
@@ -787,6 +790,28 @@ export function LiveProjectDetailPageContent({
 
     setBackupRefreshNonce((current) => current + 1);
     setOperationMessage("Backup started.");
+  };
+
+  const handleRestartDeploymentRequest = async () => {
+    if (!latestDeploymentId) {
+      return;
+    }
+
+    setRestartingDeployment(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await restartDatabaseDeployment(latestDeploymentId);
+
+    setRestartingDeployment(false);
+
+    if (!result.ok || !result.data) {
+      setActionError(result.message || "Could not restart this deployment.");
+      return;
+    }
+
+    await dispatch(loadDatabaseDeployments(true));
+    setOperationMessage("Restart started.");
   };
 
   const handleDeleteProjectConfirm = async () => {
@@ -1218,6 +1243,13 @@ export function LiveProjectDetailPageContent({
               items={
                 latestDeploymentId
                   ? [
+                      {
+                        key: "restart",
+                        label: "Restart",
+                        icon: RefreshCcw,
+                        onSelect: handleRestartDeploymentRequest,
+                        disabled: restartingDeployment,
+                      },
                       {
                         key: "backup-now",
                         label: "Back up now",

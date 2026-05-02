@@ -26,6 +26,10 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import {
+  DATABASE_ENGINE_OPTIONS,
+  type DatabaseEngineCatalogEntry,
+} from "@/lib/database-engine-catalog";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import {
   collectDatabaseDeploymentProjectSlugs,
@@ -46,15 +50,7 @@ import type {
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
 type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
 
-type DatabaseEngineOption = {
-  id: DatabaseEngineId;
-  label: string;
-  shortLabel: string;
-  accent: string;
-  description: string;
-  versions: string[];
-  available?: boolean;
-};
+type DatabaseEngineOption = DatabaseEngineCatalogEntry;
 
 type DatabaseDeploymentOption = {
   id: DatabaseDeploymentMode;
@@ -448,64 +444,7 @@ function renderDeploymentLogLine(line: string, index: number, isLatest: boolean)
   );
 }
 
-const databaseEngineOptions: DatabaseEngineOption[] = [
-  {
-    id: "mongodb",
-    label: "MongoDB",
-    shortLabel: "MG",
-    accent: "#22c55e",
-    description: "Document storage with flexible schema support.",
-    versions: ["8.0", "7.0"],
-  },
-  {
-    id: "postgresql",
-    label: "PostgreSQL",
-    shortLabel: "PG",
-    accent: "#60a5fa",
-    description: "Relational engine for structured production workloads.",
-    versions: ["16", "15"],
-  },
-  {
-    id: "mysql",
-    label: "MySQL",
-    shortLabel: "MY",
-    accent: "#f59e0b",
-    description: "Familiar relational option for app-ready deployments.",
-    versions: ["8.0", "8.4"],
-  },
-  {
-    id: "redis",
-    label: "Redis",
-    shortLabel: "RD",
-    accent: "#ef4444",
-    description: "In-memory data structure store for cache and queue workloads.",
-    versions: ["8.0", "7.2"],
-  },
-  {
-    id: "cassandra",
-    label: "Cassandra",
-    shortLabel: "CS",
-    accent: "#06b6d4",
-    description: "Wide-column engine for resilient, horizontally scaled datasets.",
-    versions: ["5.0", "4.1"],
-  },
-  {
-    id: "oracle",
-    label: "Oracle Database",
-    shortLabel: "OR",
-    accent: "#f97316",
-    description: "Oracle Free for development and application integration testing.",
-    versions: ["23.26.0-slim", "23-slim", "23", "23-full"],
-  },
-  {
-    id: "sqlserver",
-    label: "Microsoft SQL Server",
-    shortLabel: "MS",
-    accent: "#38bdf8",
-    description: "SQL Server on Linux for application and BI-oriented workloads.",
-    versions: ["2022-latest", "2019-latest"],
-  },
-];
+const databaseEngineOptions: DatabaseEngineOption[] = DATABASE_ENGINE_OPTIONS;
 
 const deploymentModeOptions: DatabaseDeploymentOption[] = [
   {
@@ -2230,7 +2169,7 @@ function DeploymentStatusPanel({
         </p>
       </div>
 
-      {isLoading && deployResponse ? (
+      {isLoading ? (
         <div
           className="w-full rounded-xl border border-(--dashboard-border)"
           style={{
@@ -2268,7 +2207,8 @@ function DeploymentStatusPanel({
                       index === deploymentLogLines.length - 1,
                     )
                   ))
-                : deployResponse.statusMessage || "Waiting for the first deployment log line..."}
+                : deployResponse?.statusMessage
+                  || "Submitting deployment request and waiting for the first backend progress update..."}
             </div>
           </div>
         </div>
@@ -2284,6 +2224,22 @@ function DeploymentStatusPanel({
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
+          <div
+            className="grid gap-1"
+            style={{
+              paddingBottom: 12,
+              borderBottom: "1px solid var(--dashboard-border-soft)",
+              marginBottom: 12,
+            }}
+          >
+            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+              Deployment logs
+            </strong>
+            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              Review the latest backend output for the failure details.
+            </span>
+          </div>
+
           <div
             style={{
               maxHeight: 220,

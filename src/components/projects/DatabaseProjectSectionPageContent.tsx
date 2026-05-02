@@ -53,28 +53,7 @@ export function DatabaseProjectSectionPageContent({
     [],
   );
 
-  useEffect(() => {
-    const currentStatus = (latestDeployment?.status || "").trim().toUpperCase();
-    if (
-      ![
-        "INSTALLING",
-        "UPDATING",
-        "UPGRADING",
-        "RESTARTING",
-        "RESTORING",
-      ].includes(currentStatus)
-    ) {
-      return;
-    }
-
-    const interval = window.setInterval(() => {
-      setRefreshNonce((current) => current + 1);
-    }, 4000);
-
-    return () => window.clearInterval(interval);
-  }, [latestDeployment?.status]);
-
-  if (loading) {
+  if (loading && !databaseProject && !error) {
     return (
       <DashboardMascotLoadingScreen
         title={sectionLabel.toLowerCase()}
@@ -90,6 +69,8 @@ export function DatabaseProjectSectionPageContent({
         <DatabaseBackupCard
           deploymentId={latestDeploymentId}
           refreshNonce={refreshNonce}
+          showSettingsSummary
+          pageMode
         />
       );
       break;
@@ -107,6 +88,7 @@ export function DatabaseProjectSectionPageContent({
         <DatabaseMetricsCard
           deploymentId={latestDeploymentId}
           refreshNonce={refreshNonce}
+          pageMode
         />
       );
       break;
@@ -135,7 +117,7 @@ export function DatabaseProjectSectionPageContent({
         <div
           className="grid gap-4"
           style={{
-            width: "min(100%, 1080px)",
+            width: "min(100%, 1120px)",
             margin: "0 auto",
           }}
         >

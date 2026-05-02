@@ -14,6 +14,10 @@ import {
   fetchDatabaseDeploymentBackupSettings,
   restoreDatabaseDeploymentBackupRun,
 } from "@/lib/database-deployment-client";
+import {
+  describeBackupSchedule,
+  formatCountdown,
+} from "@/lib/backup-utils";
 import { DatabaseBackupRestoreConfirmModal } from "@/components/projects/DatabaseBackupRestoreConfirmModal";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -26,6 +30,8 @@ type DatabaseBackupCardProps = {
   deploymentId: string | null;
   refreshNonce?: number;
   pendingRun?: boolean;
+  showSettingsSummary?: boolean;
+  pageMode?: boolean;
 };
 
 const cardSurface = {
@@ -414,6 +420,8 @@ export function DatabaseBackupCard({
   deploymentId,
   refreshNonce = 0,
   pendingRun = false,
+  showSettingsSummary = false,
+  pageMode = false,
 }: DatabaseBackupCardProps) {
   const [settings, setSettings] =
     useState<DatabaseDeploymentBackupSettingsRecord | null>(null);
@@ -430,7 +438,44 @@ export function DatabaseBackupCard({
   const [restoreModalMessage, setRestoreModalMessage] = useState<string | null>(
     null,
   );
+  const [now, setNow] = useState(() => new Date());
   const restoreLockRef = useRef(false);
+
+  const nextScheduledAt = useMemo(() => {
+    if (!settings?.nextScheduledAt) {
+      return null;
+    }
+
+    const parsed = new Date(settings.nextScheduledAt);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }, [settings?.nextScheduledAt]);
+
+  const scheduleSummary = useMemo(
+    () => describeBackupSchedule(settings?.schedule, Boolean(settings?.enabled)),
+    [settings?.enabled, settings?.schedule],
+  );
+
+  const nextScheduledCountdown = useMemo(
+    () =>
+      settings?.enabled && nextScheduledAt
+        ? formatCountdown(nextScheduledAt, now)
+        : null,
+    [nextScheduledAt, now, settings?.enabled],
+  );
+
+  const retentionSummary = useMemo(() => {
+    const normalized = (settings?.retentionPolicy || "").trim();
+    if (!normalized) {
+      return "Keep 5 backups";
+    }
+
+    const amount = Number(normalized);
+    if (Number.isFinite(amount) && amount > 0) {
+      return `Keep ${amount} ${amount === 1 ? "backup" : "backups"}`;
+    }
+
+    return normalized;
+  }, [settings?.retentionPolicy]);
 
   async function loadSettings(
     activeDeploymentId: string,
@@ -531,6 +576,20 @@ export function DatabaseBackupCard({
       window.clearInterval(intervalId);
     };
   }, [deploymentId, hasRunningBackup, hasRunningRestore]);
+
+  useEffect(() => {
+    if (!showSettingsSummary || !settings?.enabled || !nextScheduledAt) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [nextScheduledAt, settings?.enabled, showSettingsSummary]);
 
   function handleRequestRestore(run: DatabaseDeploymentBackupRunRecord) {
     if (!deploymentId || restoringRunId) {
@@ -752,10 +811,12 @@ export function DatabaseBackupCard({
     <article
       className="grid"
       style={{
-        height: "100%",
         gap: 14,
-        padding: 18,
-        ...cardSurface,
+        padding: pageMode ? 0 : 18,
+        height: "100%",
+        ...(pageMode
+          ? {}
+          : cardSurface),
         alignContent: "start",
       }}
     >
@@ -826,6 +887,70 @@ export function DatabaseBackupCard({
 
       {deploymentId && settings ? (
         <>
+          {showSettingsSummary ? (
+            <div
+              className="flex gap-3 overflow-x-auto"
+              style={{
+                flexWrap: "nowrap",
+                paddingBottom: 2,
+                scrollbarWidth: "thin",
+              }}
+            >
+              {[
+                {
+                  label: "Automatic backups",
+                  value: settings.enabled ? "Enabled" : "Disabled",
+                },
+                {
+                  label: "Schedule",
+                  value: scheduleSummary,
+                },
+                {
+                  label: "Starting in",
+                  value:
+                    settings.enabled && nextScheduledCountdown
+                      ? nextScheduledCountdown
+                      : "Manual only",
+                },
+                {
+                  label: "Retention",
+                  value: retentionSummary,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="grid gap-1"
+                  style={{
+                    flex: "1 0 220px",
+                    minWidth: 220,
+                    padding: "13px 14px",
+                    ...metricSurface,
+                  }}
+                >
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                    }}
+                  >
+                    {item.label}
+                  </span>
+                  <strong
+                    style={{
+                      ...typography.bodyStrong,
+                      color: "var(--dashboard-text)",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {item.value}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
           <div className="grid gap-3">
             {hasRunningBackup ? (
               <span

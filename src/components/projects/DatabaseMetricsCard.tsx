@@ -17,6 +17,7 @@ import type { DatabaseDeploymentMetricsRecord } from "@/types/database-deploymen
 type DatabaseMetricsCardProps = {
   deploymentId: string | null;
   refreshNonce?: number;
+  pageMode?: boolean;
 };
 
 function MetricTile({
@@ -56,6 +57,7 @@ function MetricTile({
 export function DatabaseMetricsCard({
   deploymentId,
   refreshNonce = 0,
+  pageMode = false,
 }: DatabaseMetricsCardProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,11 +103,16 @@ export function DatabaseMetricsCard({
       style={{
         height: "100%",
         alignContent: "start",
-        borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
+        padding: pageMode ? 0 : 18,
+        ...(pageMode
+          ? {}
+          : {
+              borderRadius: borderRadius.xl,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow: "0 16px 32px var(--dashboard-shadow)",
+            }),
       }}
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">

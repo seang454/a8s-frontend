@@ -46,7 +46,10 @@ function isMeaningfulProxyMessage(value: string | null | undefined) {
   ].includes(normalized);
 }
 
-function extractErrorMessage(payload: unknown, fallback: string) {
+export function extractErrorMessage(
+  payload: any,
+  fallbackMessage: string,
+): string {
   if (
     payload &&
     typeof payload === "object" &&
@@ -81,7 +84,7 @@ function extractErrorMessage(payload: unknown, fallback: string) {
     return payload.trim();
   }
 
-  return fallback;
+  return fallbackMessage;
 }
 
 async function resolveKeycloakAccessToken() {

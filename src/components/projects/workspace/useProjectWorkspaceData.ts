@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import {
   groupDeploymentsByProject,
@@ -77,7 +77,10 @@ export function useProjectWorkspaceData(
       await Promise.resolve();
       if (cancelled) return;
 
-      setDatabaseLoading(true);
+      // Only show loading screen on initial fetch to avoid flickering/unmounting
+      if (databaseDeployments.length === 0) {
+        setDatabaseLoading(true);
+      }
       setDatabaseError(null);
 
       const result = await fetchDatabaseDeployments();
@@ -86,15 +89,20 @@ export function useProjectWorkspaceData(
       }
 
       if (!result.ok || !result.data) {
-        setDatabaseDeployments([]);
-        setDatabaseError(
-          result.message || "Could not load database deployments.",
-        );
+        if (databaseDeployments.length === 0) {
+          setDatabaseDeployments([]);
+          setDatabaseError(
+            result.message || "Could not load database deployments.",
+          );
+        }
         setDatabaseLoading(false);
         return;
       }
 
-      setDatabaseDeployments(result.data);
+      const newData = result.data;
+      if (JSON.stringify(databaseDeployments) !== JSON.stringify(newData)) {
+        setDatabaseDeployments(newData);
+      }
       setDatabaseError(null);
       setDatabaseLoading(false);
     }
@@ -103,11 +111,16 @@ export function useProjectWorkspaceData(
       void loadDatabaseProjectState();
     }, 0);
 
+    const pollingInterval = window.setInterval(() => {
+      void loadDatabaseProjectState();
+    }, 3000);
+
     return () => {
       cancelled = true;
       window.clearTimeout(handle);
+      window.clearInterval(pollingInterval);
     };
-  }, [refreshNonce]);
+  }, [projectId]); // No more refreshNonce dependency!
 
   useEffect(() => {
     if (!isApplicationProjectId) {
@@ -126,7 +139,9 @@ export function useProjectWorkspaceData(
       await Promise.resolve();
       if (cancelled) return;
 
-      setApplicationLoading(true);
+      if (!applicationDetail) {
+        setApplicationLoading(true);
+      }
       setApplicationError(null);
 
       const result = await fetchLiveApplicationProjectDetail(projectId);
@@ -135,40 +150,70 @@ export function useProjectWorkspaceData(
       }
 
       if (!result.ok || !result.data) {
-        setApplicationDetail(null);
-        setApplicationError(result.message || "Could not load the project.");
+        if (!applicationDetail) {
+          setApplicationDetail(null);
+          setApplicationError(result.message || "Could not load the project.");
+        }
         setApplicationLoading(false);
         return;
       }
 
-      setApplicationDetail(result.data);
+      const newData = result.data;
+      if (JSON.stringify(applicationDetail) !== JSON.stringify(newData)) {
+        setApplicationDetail(newData);
+      }
       setApplicationError(null);
       setApplicationLoading(false);
     }
 
-    const handle = window.setTimeout(() => {
+    // Initial load
+    void loadApplicationProjectState();
+
+    // Setup polling interval for background updates
+    const pollingInterval = window.setInterval(() => {
       void loadApplicationProjectState();
-    }, 0);
+    }, 4000);
 
     return () => {
       cancelled = true;
-      window.clearTimeout(handle);
+      window.clearInterval(pollingInterval);
     };
-  }, [isApplicationProjectId, projectId, refreshNonce]);
+  }, [projectId, isApplicationProjectId]);
+
+  const lastValidDeploymentsRef = useRef<DatabaseDeploymentRecord[]>([]);
+  const lastValidProjectRef = useRef<DatabaseProjectSummary | null>(null);
 
   const databaseProject = useMemo(() => {
-    return (
-      groupDeploymentsByProject(databaseDeployments).find(
-        (item) => item.id === projectId,
-      ) || null
-    );
+    const project = groupDeploymentsByProject(databaseDeployments).find(
+      (item) => item.id === projectId,
+    ) || null;
+    
+    if (!project) {
+      return lastValidProjectRef.current;
+    }
+
+    const currentProjectStr = JSON.stringify(lastValidProjectRef.current);
+    const newProjectStr = JSON.stringify(project);
+
+    if (currentProjectStr === newProjectStr && lastValidProjectRef.current) {
+      return lastValidProjectRef.current;
+    }
+
+    lastValidProjectRef.current = project;
+    lastValidDeploymentsRef.current = databaseDeployments;
+    return project;
   }, [databaseDeployments, projectId]);
 
   const projectDatabaseDeployments = useMemo(() => {
-    return databaseDeployments
+    const filtered = databaseDeployments
       .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
       .slice()
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    
+    if (filtered.length > 0) {
+      return filtered;
+    }
+    return lastValidDeploymentsRef.current.filter((deployment) => toProjectSlug(deployment.projectName) === projectId);
   }, [databaseDeployments, projectId]);
 
   const monolithDetail = buildMonolithDetail(applicationDetail);
@@ -214,16 +259,30 @@ export function useProjectWorkspaceData(
     !monolithDetail &&
     !microserviceProject;
 
-  return {
-    projectId,
-    projectName,
-    kind,
-    loading,
-    error,
-    notFound,
-    databaseProject,
-    databaseDeployments: projectDatabaseDeployments,
-    monolithDetail,
-    microserviceProject,
-  };
+  return useMemo(
+    () => ({
+      projectId,
+      projectName,
+      kind,
+      loading,
+      error,
+      notFound,
+      databaseProject,
+      databaseDeployments: projectDatabaseDeployments,
+      monolithDetail,
+      microserviceProject,
+    }),
+    [
+      projectId,
+      projectName,
+      kind,
+      loading,
+      error,
+      notFound,
+      databaseProject,
+      projectDatabaseDeployments,
+      monolithDetail,
+      microserviceProject,
+    ],
+  );
 }

@@ -16,5 +16,6 @@ export async function POST(
     fallbackMessage: "Could not rotate the database password.",
     method: "POST",
     request,
+    timeoutMs: 60000,
   });
 }

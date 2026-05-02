@@ -141,6 +141,7 @@ type DatabaseDeploymentBackupSettingsRecord = {
   lastBackupAt: string | null;
   lastBackupStatus: string | null;
   lastBackupMessage: string | null;
+  nextScheduledAt: string | null;
   recentBackups: DatabaseDeploymentBackupRunRecord[];
 };
 
