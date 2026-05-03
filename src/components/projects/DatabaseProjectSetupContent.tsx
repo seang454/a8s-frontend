@@ -16,6 +16,7 @@ import {
   HardDrive,
   Layers3,
   LoaderCircle,
+  Rocket,
   Sparkles,
 } from "lucide-react";
 import { AppStatusToast } from "@/components/feedback/AppStatusToast";
@@ -127,6 +128,40 @@ function ValidationMessage({
     >
       {message || "."}
     </span>
+  );
+}
+
+function ConfigField({
+  label,
+  error,
+  helper,
+  children,
+  className,
+  style,
+}: {
+  label: string;
+  error?: string;
+  helper?: string;
+  children: React.ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div className={`grid gap-2 ${className || ""}`} style={style}>
+      <span style={fieldLabelStyle}>{label}</span>
+      {children}
+      <ValidationMessage message={error} />
+      {helper ? (
+        <span
+          style={{
+            ...typography.caption,
+            color: "var(--dashboard-muted)",
+          }}
+        >
+          {helper}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -1358,471 +1393,334 @@ function ConfigureStagePanel({
         </div>
       </div>
 
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-        }}
-      >
-        <div className="grid gap-2">
-          <span style={fieldLabelStyle}>Project name</span>
-          <input
-            type="text"
-            aria-label="Project name"
-            value={projectName}
-            onChange={(event) => onProjectNameChange(event.target.value)}
-            placeholder="Project name"
-            style={{
-              ...controlSurfaceStyle,
-              borderColor:
-                duplicateProjectName || visibleFieldErrors.projectName
-                  ? configureErrorBorderColor
-                  : "var(--dashboard-border)",
-            }}
-          />
-
-          <ValidationMessage message={visibleFieldErrors.projectName} />
-
-          {isCheckingProjectNames ? (
+      <div className="grid gap-6">
+        <div
+          className="grid gap-4 rounded-2xl border"
+          style={{
+            padding: "24px",
+            borderColor: "var(--dashboard-border)",
+            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
+          }}
+        >
+          <div className="flex items-center gap-2 pb-1">
             <span
               style={{
-                ...typography.caption,
-                color: "var(--dashboard-muted)",
+                width: 32,
+                height: 32,
+                borderRadius: borderRadius.circle,
+                background: "var(--dashboard-accent-soft)",
+                color: "var(--dashboard-accent)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              Checking existing project names in the background...
+              <Sparkles size={16} />
             </span>
-          ) : null}
-
-          {duplicateProjectName ? (
-            <div
-              className="grid gap-1 rounded-lg border"
-              style={{
-                padding: "10px 12px",
-                borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-              }}
-            >
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "#fca5a5",
-                  letterSpacing: "0.02em",
-                }}
-              >
-                This project name already exists.
-              </span>
-              {duplicateProjectHref ? (
-                <Link
-                  href={duplicateProjectHref}
-                  className="no-underline"
-                  style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-accent)",
-                  }}
-                >
-                  Open the existing project to review it or add another deployment version.
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        {requireIdentity ? (
-          <>
-            <div className="grid gap-2">
-              <span style={fieldLabelStyle}>{fieldProfile.databaseLabel}</span>
-              <input
-                type="text"
-                className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
-                value={databaseName}
-                onChange={(e) => onDatabaseNameChange(e.target.value)}
-                placeholder={fieldProfile.databasePlaceholder}
-                style={{
-                  ...controlSurfaceStyle,
-                  borderColor: visibleFieldErrors.databaseName
-                    ? configureErrorBorderColor
-                    : "var(--dashboard-border)",
-                }}
-              />
-              <ValidationMessage message={visibleFieldErrors.databaseName} />
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                {fieldProfile.databaseHelper}
-              </span>
-            </div>
-
-            <div className="grid gap-2">
-              <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
-              <input
-                type="text"
-                className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
-                value={databaseUsername}
-                onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-                placeholder={fieldProfile.usernamePlaceholder}
-                style={{
-                  ...controlSurfaceStyle,
-                  borderColor: visibleFieldErrors.databaseUsername
-                    ? configureErrorBorderColor
-                    : "var(--dashboard-border)",
-                }}
-              />
-              <ValidationMessage message={visibleFieldErrors.databaseUsername} />
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                {fieldProfile.usernameHelper}
-              </span>
-            </div>
-          </>
-        ) : null}
-
-        <div className="grid gap-2">
-          <span style={fieldLabelStyle}>{fieldProfile.passwordLabel}</span>
-          <input
-            type="password"
-            name="database_password"
-            aria-label={fieldProfile.passwordLabel}
-            value={databasePassword}
-            onChange={(event) => onDatabasePasswordChange(event.target.value)}
-            placeholder={fieldProfile.passwordPlaceholder}
-            autoComplete="new-password"
-            spellCheck={false}
-            data-form-type="other"
-            data-1p-ignore="true"
-            data-lpignore="true"
-            data-bwignore="true"
-            style={{
-              ...controlSurfaceStyle,
-              borderColor: visibleFieldErrors.databasePassword
-                ? configureErrorBorderColor
-                : "var(--dashboard-border)",
-            }}
-          />
-          <ValidationMessage message={visibleFieldErrors.databasePassword} />
-          <span
-            style={{
-              ...typography.caption,
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            {fieldProfile.passwordHelper}
-          </span>
-        </div>
-
-        {deploymentMode === "cluster" ? (
-          <div
-            className="grid gap-2"
-            style={{
-              gridColumn: "1 / -1",
-              padding: "14px 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-            }}
-          >
-            <span style={fieldLabelStyle}>Cluster routing</span>
-            <span
-              style={{
-                ...typography.bodySm,
-                color: "var(--dashboard-text)",
-              }}
-            >
-              Deploys to {clusterDefaultTargetName}. External port is auto-assigned, and wildcard DNS hostnames are generated automatically.
-            </span>
+            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
+              General Information
+            </h3>
           </div>
-        ) : null}
 
-        {deploymentMode !== "cluster" ? (
-          <div
-            className="relative"
-            ref={versionMenuRef}
+          <ConfigField
+            label="Project name"
+            error={visibleFieldErrors.projectName}
+            helper={
+              isCheckingProjectNames
+                ? "Checking existing project names..."
+                : duplicateProjectName
+                  ? undefined
+                  : "This becomes your main project label."
+            }
           >
-            <div className="grid gap-2">
-            <span style={fieldLabelStyle}>Version</span>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={versionMenuOpen}
-              onClick={() => setVersionMenuOpen((current) => !current)}
-              className="relative flex w-full items-center justify-between gap-3 text-left"
+            <input
+              type="text"
+              aria-label="Project name"
+              value={projectName}
+              onChange={(event) => onProjectNameChange(event.target.value)}
+              placeholder="Project name"
               style={{
                 ...controlSurfaceStyle,
-                minHeight: 50,
-                paddingLeft: 14,
-                paddingRight: 42,
-                borderRadius: borderRadius.lg,
-                border: versionMenuOpen
-                  ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                  : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
-                background: "var(--dashboard-panel)",
-                boxShadow: versionMenuOpen
-                  ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
-                  : "none",
+                borderColor:
+                  duplicateProjectName || visibleFieldErrors.projectName
+                    ? configureErrorBorderColor
+                    : "var(--dashboard-border)",
               }}
-            >
-              <span
-                style={{
-                  ...typography.bodyStrong,
-                  color: version ? "var(--dashboard-text)" : "var(--dashboard-muted)",
-                  fontSize: 15,
-                }}
-              >
-                {version || "Version"}
-              </span>
-
-              <span
-                className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
-                style={{
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-muted-strong)",
-                }}
-              >
-                <ChevronDown size={13} strokeWidth={2.25} />
-              </span>
-            </button>
-
-            {versionMenuOpen ? (
+            />
+            {duplicateProjectName ? (
               <div
-                role="listbox"
-                aria-label="Version"
-                className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
+                className="mt-1 grid gap-1 rounded-lg border"
                 style={{
-                  borderRadius: borderRadius.lg,
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  boxShadow: "0 14px 28px var(--dashboard-shadow)",
+                  padding: "10px 12px",
+                  borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
+                  background: "linear-gradient(180deg, color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%) 0%, transparent 100%)",
                 }}
               >
-                {selectedEngine.versions.map((option) => {
-                  const active = option === version;
-                  const hovered = hoveredVersionOption === option;
-
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onMouseEnter={() => setHoveredVersionOption(option)}
-                      onMouseLeave={() => setHoveredVersionOption(null)}
-                      onClick={() => {
-                        onVersionChange(option);
-                        setVersionMenuOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left"
-                      style={{
-                        borderRadius: borderRadius.lg,
-                        borderColor: active
-                          ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                          : hovered
-                            ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
-                            : "transparent",
-                        background: active
-                          ? "var(--dashboard-accent-soft)"
-                          : hovered
-                            ? "var(--dashboard-panel-soft)"
-                            : "transparent",
-                      }}
-                    >
-                      <span
-                        style={{
-                          ...typography.bodyStrong,
-                          color: "var(--dashboard-text)",
-                          fontSize: 14,
-                        }}
-                      >
-                        {option}
-                      </span>
-
-                      {active ? (
-                        <span
-                          className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
-                          style={{
-                            borderColor:
-                              "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
-                            background: "var(--dashboard-panel)",
-                            color: "var(--dashboard-accent)",
-                          }}
-                        >
-                          <Check size={13} strokeWidth={2.4} />
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                    </button>
-                  );
-                })}
+                <span style={{ ...typography.caption, color: "#fca5a5" }}>
+                  This project name already exists.
+                </span>
+                {duplicateProjectHref ? (
+                  <Link
+                    href={duplicateProjectHref}
+                    className="no-underline"
+                    style={{ ...typography.caption, color: "var(--dashboard-accent)" }}
+                  >
+                    Open the existing project →
+                  </Link>
+                ) : null}
               </div>
             ) : null}
-            <ValidationMessage message={visibleFieldErrors.version} />
-            </div>
-          </div>
-        ) : null}
+          </ConfigField>
+        </div>
 
         <div
-          className="relative"
-          ref={sizeMenuRef}
+          className="grid gap-5 rounded-2xl border"
+          style={{
+            padding: "24px",
+            borderColor: "var(--dashboard-border)",
+            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
+          }}
         >
-          <div className="grid gap-2">
-          <span style={fieldLabelStyle}>Size</span>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={sizeMenuOpen}
-            onClick={() => setSizeMenuOpen((current) => !current)}
-            className="relative flex w-full items-center justify-between gap-3 text-left"
+          <div className="flex items-center gap-2 pb-1">
+            <span
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: borderRadius.circle,
+                background: "var(--dashboard-accent-soft)",
+                color: "var(--dashboard-accent)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Layers3 size={16} />
+            </span>
+            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
+              {deploymentMode === "cluster" ? "Bootstrap Credentials" : "Database Identity"}
+            </h3>
+          </div>
+
+          <div
+            className="grid gap-x-4 gap-y-2"
             style={{
-              ...controlSurfaceStyle,
-              minHeight: 50,
-              paddingLeft: 14,
-              paddingRight: 42,
-              borderRadius: borderRadius.lg,
-              border: sizeMenuOpen
-                ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                : `1px solid ${visibleFieldErrors.sizeProfile ? configureErrorBorderColor : "var(--dashboard-border)"}`,
-              background: "var(--dashboard-panel)",
-              boxShadow: sizeMenuOpen
-                ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
-                : "none",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
             }}
           >
+            {requireIdentity ? (
+              <>
+                <ConfigField
+                  label={fieldProfile.databaseLabel}
+                  error={visibleFieldErrors.databaseName}
+                  helper={fieldProfile.databaseHelper}
+                >
+                  <input
+                    type="text"
+                    value={databaseName}
+                    onChange={(e) => onDatabaseNameChange(e.target.value)}
+                    placeholder={fieldProfile.databasePlaceholder}
+                    style={{
+                      ...controlSurfaceStyle,
+                      borderColor: visibleFieldErrors.databaseName
+                        ? configureErrorBorderColor
+                        : "var(--dashboard-border)",
+                    }}
+                  />
+                </ConfigField>
+
+                <ConfigField
+                  label={fieldProfile.usernameLabel}
+                  error={visibleFieldErrors.databaseUsername}
+                  helper={fieldProfile.usernameHelper}
+                >
+                  <input
+                    type="text"
+                    value={databaseUsername}
+                    onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                    placeholder={fieldProfile.usernamePlaceholder}
+                    style={{
+                      ...controlSurfaceStyle,
+                      borderColor: visibleFieldErrors.databaseUsername
+                        ? configureErrorBorderColor
+                        : "var(--dashboard-border)",
+                    }}
+                  />
+                </ConfigField>
+              </>
+            ) : null}
+
+            <ConfigField
+              label={fieldProfile.passwordLabel}
+              error={visibleFieldErrors.databasePassword}
+              helper={fieldProfile.passwordHelper}
+              className={!requireIdentity ? "col-span-full" : ""}
+            >
+              <input
+                type="password"
+                name="database_password"
+                value={databasePassword}
+                onChange={(event) => onDatabasePasswordChange(event.target.value)}
+                placeholder={fieldProfile.passwordPlaceholder}
+                autoComplete="new-password"
+                style={{
+                  ...controlSurfaceStyle,
+                  borderColor: visibleFieldErrors.databasePassword
+                    ? configureErrorBorderColor
+                    : "var(--dashboard-border)",
+                }}
+              />
+            </ConfigField>
+          </div>
+        </div>
+
+        <div
+          className="grid gap-5 rounded-2xl border"
+          style={{
+            padding: "24px",
+            borderColor: "var(--dashboard-border)",
+            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
+          }}
+        >
+          <div className="flex items-center gap-2 pb-1">
             <span
-              className="grid gap-0.5"
               style={{
-                minWidth: 0,
+                width: 32,
+                height: 32,
+                borderRadius: borderRadius.circle,
+                background: "var(--dashboard-accent-soft)",
+                color: "var(--dashboard-accent)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              <span
+              <Rocket size={16} />
+            </span>
+            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
+              Infrastructure Details
+            </h3>
+          </div>
+
+          <div
+            className="grid gap-x-4 gap-y-2"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+            }}
+          >
+            {deploymentMode === "cluster" ? (
+              <div
+                className="col-span-full grid gap-3"
                 style={{
-                  ...typography.bodyStrong,
-                  color: selectedSizeOption ? "var(--dashboard-text)" : "var(--dashboard-muted)",
-                  fontSize: 15,
+                  padding: "16px 18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px dashed var(--dashboard-border)",
+                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
                 }}
               >
-                {selectedSizeOption
-                  ? getDatabaseDeploymentSizeLabel(selectedSizeOption)
-                  : "Size"}
-              </span>
-              {selectedSizeOption ? (
-                <span
-                  style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  {getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}
-                </span>
-              ) : null}
-            </span>
-
-            <span
-              className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
-              style={{
-                borderColor: "var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-muted-strong)",
-              }}
-            >
-              <ChevronDown size={13} strokeWidth={2.25} />
-            </span>
-          </button>
-
-          {sizeMenuOpen ? (
-            <div
-              role="listbox"
-              aria-label="Size"
-              className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
-              style={{
-                borderRadius: borderRadius.lg,
-                borderColor: "var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                boxShadow: "0 14px 28px var(--dashboard-shadow)",
-              }}
-            >
-              {deploymentSizeOptions.map((option) => {
-                const active = option === sizeProfile;
-                const hovered = hoveredSizeOption === option;
-
-                return (
+                <div className="flex items-center gap-2">
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--dashboard-accent)", boxShadow: "0 0 8px var(--dashboard-accent)" }} />
+                  <span style={fieldLabelStyle}>Cluster routing (Automatic)</span>
+                </div>
+                <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted-strong)", lineHeight: 1.5 }}>
+                  Deploys to <strong style={{ color: "var(--dashboard-text)" }}>{clusterDefaultTargetName}</strong>. 
+                  External port is auto-assigned, and wildcard DNS hostnames are generated automatically based on your project name.
+                </p>
+              </div>
+            ) : (
+              <div className="relative" ref={versionMenuRef}>
+                <ConfigField label="Version" error={visibleFieldErrors.version}>
                   <button
-                    key={option}
                     type="button"
-                    role="option"
-                    aria-selected={active}
-                    onMouseEnter={() => setHoveredSizeOption(option)}
-                    onMouseLeave={() => setHoveredSizeOption(null)}
-                    onClick={() => {
-                      onSizeProfileChange(option);
-                      setSizeMenuOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left"
+                    onClick={() => setVersionMenuOpen((current) => !current)}
+                    className="relative flex w-full items-center justify-between gap-3 text-left"
                     style={{
-                      borderRadius: borderRadius.lg,
-                      borderColor: active
-                        ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                        : hovered
-                          ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
-                          : "transparent",
-                      background: active
-                        ? "var(--dashboard-accent-soft)"
-                        : hovered
-                          ? "var(--dashboard-panel-soft)"
-                          : "transparent",
+                      ...controlSurfaceStyle,
+                      border: versionMenuOpen
+                        ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                        : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span
-                        style={{
-                          ...typography.bodyStrong,
-                          color: "var(--dashboard-text)",
-                          fontSize: 14,
-                        }}
-                      >
-                        {getDatabaseDeploymentSizeLabel(option)}
-                      </span>
-                      <span
-                        style={{
-                          ...typography.caption,
-                          color: "var(--dashboard-muted)",
-                        }}
-                      >
-                        {getDatabaseDeploymentSizeDescription(engine, option)}
-                      </span>
+                    <span style={{ ...typography.bodyStrong, color: version ? "var(--dashboard-text)" : "var(--dashboard-muted)", fontSize: 15 }}>
+                      {version || "Version"}
                     </span>
-
-                    {active ? (
-                      <span
-                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
-                        style={{
-                          borderColor:
-                            "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
-                          background: "var(--dashboard-panel)",
-                          color: "var(--dashboard-accent)",
-                        }}
-                      >
-                        <Check size={13} strokeWidth={2.4} />
-                      </span>
-                    ) : (
-                      <span />
-                    )}
+                    <ChevronDown size={14} />
                   </button>
-                );
-              })}
+                  {versionMenuOpen && (
+                    <div
+                      className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
+                      style={{ borderRadius: borderRadius.lg, background: "var(--dashboard-panel)", borderColor: "var(--dashboard-border)" }}
+                    >
+                      {selectedEngine.versions.map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => { onVersionChange(option); setVersionMenuOpen(false); }}
+                          className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                          style={{ borderRadius: borderRadius.md, background: option === version ? "var(--dashboard-accent-soft)" : "transparent" }}
+                        >
+                          <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)", fontSize: 14 }}>{option}</span>
+                          {option === version && <Check size={14} color="var(--dashboard-accent)" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </ConfigField>
+              </div>
+            )}
+
+            <div className="relative" ref={sizeMenuRef}>
+              <ConfigField label="Resources" error={visibleFieldErrors.sizeProfile}>
+                <button
+                  type="button"
+                  onClick={() => setSizeMenuOpen((current) => !current)}
+                  className="relative flex w-full items-center justify-between gap-3 text-left"
+                  style={{
+                    ...controlSurfaceStyle,
+                    border: sizeMenuOpen
+                      ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                      : `1px solid ${visibleFieldErrors.sizeProfile ? configureErrorBorderColor : "var(--dashboard-border)"}`,
+                  }}
+                >
+                  <div className="grid gap-0.5">
+                    <span style={{ ...typography.bodyStrong, color: selectedSizeOption ? "var(--dashboard-text)" : "var(--dashboard-muted)", fontSize: 15 }}>
+                      {selectedSizeOption ? getDatabaseDeploymentSizeLabel(selectedSizeOption) : "Select resources"}
+                    </span>
+                    {selectedSizeOption && (
+                      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        {getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}
+                      </span>
+                    )}
+                  </div>
+                  <ChevronDown size={14} />
+                </button>
+                {sizeMenuOpen && (
+                  <div
+                    className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
+                    style={{ borderRadius: borderRadius.lg, background: "var(--dashboard-panel)", borderColor: "var(--dashboard-border)" }}
+                  >
+                    {deploymentSizeOptions.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => { onSizeProfileChange(option); setSizeMenuOpen(false); }}
+                        className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                        style={{ borderRadius: borderRadius.md, background: option === sizeProfile ? "var(--dashboard-accent-soft)" : "transparent" }}
+                      >
+                        <div className="grid gap-0.5">
+                          <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)", fontSize: 14 }}>
+                            {getDatabaseDeploymentSizeLabel(option)}
+                          </span>
+                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                            {getDatabaseDeploymentPresetStorage(engine, option)}
+                          </span>
+                        </div>
+                        {option === sizeProfile && <Check size={14} color="var(--dashboard-accent)" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </ConfigField>
             </div>
-          ) : null}
-          <ValidationMessage message={visibleFieldErrors.sizeProfile} />
           </div>
         </div>
       </div>
