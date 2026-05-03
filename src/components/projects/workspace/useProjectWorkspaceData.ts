@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import {
   groupDeploymentsByProject,
@@ -56,6 +56,7 @@ function buildMonolithDetail(
 
 export function useProjectWorkspaceData(
   projectId: string,
+  refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
   const [databaseDeployments, setDatabaseDeployments] = useState<
     DatabaseDeploymentRecord[]
@@ -66,19 +67,35 @@ export function useProjectWorkspaceData(
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
+  const [lastResolvedDatabaseProject, setLastResolvedDatabaseProject] =
+    useState<DatabaseProjectSummary | null>(null);
+  const [lastResolvedProjectDeployments, setLastResolvedProjectDeployments] =
+    useState<DatabaseDeploymentRecord[]>([]);
 
+  const databaseDeploymentsRef = useRef<DatabaseDeploymentRecord[]>([]);
+  const applicationDetailRef =
+    useRef<LiveApplicationProjectDetailRecord | null>(null);
   const isApplicationProjectId = projectIdPattern.test(projectId);
+
+  useEffect(() => {
+    databaseDeploymentsRef.current = databaseDeployments;
+  }, [databaseDeployments]);
+
+  useEffect(() => {
+    applicationDetailRef.current = applicationDetail;
+  }, [applicationDetail]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadDatabaseProjectState() {
-      // Defer state updates to avoid synchronous setState warning
       await Promise.resolve();
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
-      // Only show loading screen on initial fetch to avoid flickering/unmounting
-      if (databaseDeployments.length === 0) {
+      const currentDeployments = databaseDeploymentsRef.current;
+      if (currentDeployments.length === 0) {
         setDatabaseLoading(true);
       }
       setDatabaseError(null);
@@ -89,7 +106,7 @@ export function useProjectWorkspaceData(
       }
 
       if (!result.ok || !result.data) {
-        if (databaseDeployments.length === 0) {
+        if (currentDeployments.length === 0) {
           setDatabaseDeployments([]);
           setDatabaseError(
             result.message || "Could not load database deployments.",
@@ -100,7 +117,7 @@ export function useProjectWorkspaceData(
       }
 
       const newData = result.data;
-      if (JSON.stringify(databaseDeployments) !== JSON.stringify(newData)) {
+      if (JSON.stringify(currentDeployments) !== JSON.stringify(newData)) {
         setDatabaseDeployments(newData);
       }
       setDatabaseError(null);
@@ -110,18 +127,24 @@ export function useProjectWorkspaceData(
     const timeoutId = window.setTimeout(() => {
       void loadDatabaseProjectState();
     }, 0);
-    // Initial load
-    void loadDatabaseProjectState();
 
-    // Dynamic polling based on status
     let pollingTimer: number | null = null;
     const scheduleNext = () => {
-      if (cancelled) return;
-      
-      // Determine interval: 3s if active transition, 15s if stable
-      const project = groupDeploymentsByProject(databaseDeployments).find(item => item.id === projectId);
+      if (cancelled) {
+        return;
+      }
+
+      const project = groupDeploymentsByProject(
+        databaseDeploymentsRef.current,
+      ).find((item) => item.id === projectId);
       const status = (project?.latestDeployment?.status || "").toUpperCase();
-      const isActive = ["INSTALLING", "UPDATING", "UPGRADING", "RESTARTING", "RESTORING"].includes(status);
+      const isActive = [
+        "INSTALLING",
+        "UPDATING",
+        "UPGRADING",
+        "RESTARTING",
+        "RESTORING",
+      ].includes(status);
       const interval = isActive ? 3000 : 15000;
 
       pollingTimer = window.setTimeout(async () => {
@@ -135,13 +158,14 @@ export function useProjectWorkspaceData(
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
-      if (pollingTimer) window.clearTimeout(pollingTimer);
+      if (pollingTimer) {
+        window.clearTimeout(pollingTimer);
+      }
     };
-  }, [databaseDeployments, projectId]);
+  }, [projectId, refreshNonce]);
 
   useEffect(() => {
     if (!isApplicationProjectId) {
-      return;
       const handle = window.setTimeout(() => {
         setApplicationDetail(null);
         setApplicationError(null);
@@ -153,11 +177,13 @@ export function useProjectWorkspaceData(
     let cancelled = false;
 
     async function loadApplicationProjectState() {
-      // Defer state updates to avoid synchronous setState warning
       await Promise.resolve();
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
-      if (!applicationDetail) {
+      const currentApplicationDetail = applicationDetailRef.current;
+      if (!currentApplicationDetail) {
         setApplicationLoading(true);
       }
       setApplicationError(null);
@@ -168,7 +194,7 @@ export function useProjectWorkspaceData(
       }
 
       if (!result.ok || !result.data) {
-        if (!applicationDetail) {
+        if (!currentApplicationDetail) {
           setApplicationDetail(null);
           setApplicationError(result.message || "Could not load the project.");
         }
@@ -177,7 +203,9 @@ export function useProjectWorkspaceData(
       }
 
       const newData = result.data;
-      if (JSON.stringify(applicationDetail) !== JSON.stringify(newData)) {
+      if (
+        JSON.stringify(currentApplicationDetail) !== JSON.stringify(newData)
+      ) {
         setApplicationDetail(newData);
       }
       setApplicationError(null);
@@ -187,16 +215,23 @@ export function useProjectWorkspaceData(
     const timeoutId = window.setTimeout(() => {
       void loadApplicationProjectState();
     }, 0);
-    // Initial load
-    void loadApplicationProjectState();
 
-    // Dynamic polling based on status
     let pollingTimer: number | null = null;
     const scheduleNext = () => {
-      if (cancelled) return;
-      
-      const status = (applicationDetail?.project?.status || "").toUpperCase();
-      const isActive = ["INSTALLING", "UPDATING", "UPGRADING", "RESTARTING", "RESTORING"].includes(status);
+      if (cancelled) {
+        return;
+      }
+
+      const status = (
+        applicationDetailRef.current?.project?.status || ""
+      ).toUpperCase();
+      const isActive = [
+        "INSTALLING",
+        "UPDATING",
+        "UPGRADING",
+        "RESTARTING",
+        "RESTORING",
+      ].includes(status);
       const interval = isActive ? 4000 : 15000;
 
       pollingTimer = window.setTimeout(async () => {
@@ -210,9 +245,11 @@ export function useProjectWorkspaceData(
     return () => {
       cancelled = true;
       window.clearTimeout(timeoutId);
-      if (pollingTimer) window.clearTimeout(pollingTimer);
+      if (pollingTimer) {
+        window.clearTimeout(pollingTimer);
+      }
     };
-  }, [projectId, isApplicationProjectId, applicationDetail]);
+  }, [projectId, isApplicationProjectId, refreshNonce]);
 
   const groupedDatabaseProjects = useMemo(
     () => groupDeploymentsByProject(databaseDeployments),
@@ -231,10 +268,6 @@ export function useProjectWorkspaceData(
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
     [databaseDeployments, projectId],
   );
-  const [lastResolvedDatabaseProject, setLastResolvedDatabaseProject] =
-    useState<DatabaseProjectSummary | null>(null);
-  const [lastResolvedProjectDeployments, setLastResolvedProjectDeployments] =
-    useState<DatabaseDeploymentRecord[]>([]);
 
   useEffect(() => {
     if (!currentDatabaseProject) {
