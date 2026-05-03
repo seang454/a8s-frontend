@@ -67,10 +67,18 @@ export function useProjectWorkspaceData(
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
-  const [lastResolvedDatabaseProject, setLastResolvedDatabaseProject] =
-    useState<DatabaseProjectSummary | null>(null);
-  const [lastResolvedProjectDeployments, setLastResolvedProjectDeployments] =
-    useState<DatabaseDeploymentRecord[]>([]);
+  const [
+    lastResolvedDatabaseContext,
+    setLastResolvedDatabaseContext,
+  ] = useState<{
+    projectId: string;
+    project: DatabaseProjectSummary | null;
+    deployments: DatabaseDeploymentRecord[];
+  }>({
+    projectId: "",
+    project: null,
+    deployments: [],
+  });
 
   const databaseDeploymentsRef = useRef<DatabaseDeploymentRecord[]>([]);
   const applicationDetailRef =
@@ -120,6 +128,34 @@ export function useProjectWorkspaceData(
       if (JSON.stringify(currentDeployments) !== JSON.stringify(newData)) {
         setDatabaseDeployments(newData);
       }
+
+      const resolvedProject =
+        groupDeploymentsByProject(newData).find((item) => item.id === projectId) ??
+        null;
+      const resolvedProjectDeployments = newData
+        .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
+        .slice()
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+
+      if (resolvedProject || resolvedProjectDeployments.length > 0) {
+        setLastResolvedDatabaseContext((previous) => {
+          if (
+            previous.projectId === projectId &&
+            JSON.stringify(previous.project) === JSON.stringify(resolvedProject) &&
+            JSON.stringify(previous.deployments) ===
+              JSON.stringify(resolvedProjectDeployments)
+          ) {
+            return previous;
+          }
+
+          return {
+            projectId,
+            project: resolvedProject,
+            deployments: resolvedProjectDeployments,
+          };
+        });
+      }
+
       setDatabaseError(null);
       setDatabaseLoading(false);
     }
@@ -268,42 +304,29 @@ export function useProjectWorkspaceData(
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
     [databaseDeployments, projectId],
   );
-
-  useEffect(() => {
-    if (!currentDatabaseProject) {
-      return;
-    }
-
-    setLastResolvedDatabaseProject((previous) => {
-      if (JSON.stringify(previous) === JSON.stringify(currentDatabaseProject)) {
-        return previous;
-      }
-      return currentDatabaseProject;
-    });
-  }, [currentDatabaseProject]);
-
-  useEffect(() => {
-    if (currentProjectDatabaseDeployments.length === 0) {
-      return;
-    }
-
-    setLastResolvedProjectDeployments((previous) => {
-      if (
-        JSON.stringify(previous) ===
-        JSON.stringify(currentProjectDatabaseDeployments)
-      ) {
-        return previous;
-      }
+  const databaseProject = useMemo(
+    () =>
+      currentDatabaseProject ??
+      (lastResolvedDatabaseContext.projectId === projectId
+        ? lastResolvedDatabaseContext.project
+        : null),
+    [currentDatabaseProject, lastResolvedDatabaseContext, projectId],
+  );
+  const projectDatabaseDeployments = useMemo(() => {
+    if (currentProjectDatabaseDeployments.length > 0) {
       return currentProjectDatabaseDeployments;
-    });
-  }, [currentProjectDatabaseDeployments]);
+    }
 
-  const databaseProject =
-    currentDatabaseProject ?? lastResolvedDatabaseProject;
-  const projectDatabaseDeployments =
-    currentProjectDatabaseDeployments.length > 0
-      ? currentProjectDatabaseDeployments
-      : lastResolvedProjectDeployments;
+    if (lastResolvedDatabaseContext.projectId === projectId) {
+      return lastResolvedDatabaseContext.deployments;
+    }
+
+    return [];
+  }, [
+    currentProjectDatabaseDeployments,
+    lastResolvedDatabaseContext,
+    projectId,
+  ]);
 
   const effectiveApplicationDetail = isApplicationProjectId
     ? applicationDetail
