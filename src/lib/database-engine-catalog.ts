@@ -1,0 +1,103 @@
+import type { DatabaseEngineId } from "@/types/database-deployment";
+
+export type DatabaseEngineCatalogEntry = {
+  id: DatabaseEngineId;
+  label: string;
+  shortLabel: string;
+  accent: string;
+  description: string;
+  versions: string[];
+  available?: boolean;
+};
+
+export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
+  {
+    id: "mongodb",
+    label: "MongoDB",
+    shortLabel: "MG",
+    accent: "#22c55e",
+    description: "Document storage with flexible schema support.",
+    versions: ["8.0", "7.0"],
+  },
+  {
+    id: "postgresql",
+    label: "PostgreSQL",
+    shortLabel: "PG",
+    accent: "#60a5fa",
+    description: "Relational engine for structured production workloads.",
+    versions: ["16", "15"],
+  },
+  {
+    id: "mysql",
+    label: "MySQL",
+    shortLabel: "MY",
+    accent: "#f59e0b",
+    description: "Familiar relational option for app-ready deployments.",
+    versions: ["8.4", "8.0"],
+  },
+  {
+    id: "redis",
+    label: "Redis",
+    shortLabel: "RD",
+    accent: "#ef4444",
+    description: "In-memory data structure store for cache and queue workloads.",
+    versions: ["8.0", "7.2"],
+  },
+  {
+    id: "cassandra",
+    label: "Cassandra",
+    shortLabel: "CS",
+    accent: "#06b6d4",
+    description: "Wide-column engine for resilient, horizontally scaled datasets.",
+    versions: ["5.0", "4.1"],
+  },
+  {
+    id: "oracle",
+    label: "Oracle Database",
+    shortLabel: "OR",
+    accent: "#f97316",
+    description: "Oracle Free for development and application integration testing.",
+    versions: ["23.26.0-slim", "23-slim", "23", "23-full"],
+  },
+  {
+    id: "sqlserver",
+    label: "Microsoft SQL Server",
+    shortLabel: "MS",
+    accent: "#38bdf8",
+    description: "SQL Server on Linux for application and BI-oriented workloads.",
+    versions: ["2022-latest", "2019-latest"],
+  },
+];
+
+export function getDatabaseEngineOption(
+  engine: string | null | undefined,
+) {
+  const normalized = (engine || "").trim().toLowerCase();
+  return DATABASE_ENGINE_OPTIONS.find((option) => option.id === normalized) ?? null;
+}
+
+export function getDatabaseSupportedVersions(
+  engine: string | null | undefined,
+) {
+  return getDatabaseEngineOption(engine)?.versions ?? [];
+}
+
+export function getDatabaseSupportedUpgradeTargets(
+  engine: string | null | undefined,
+  currentVersion: string | null | undefined,
+) {
+  const versions = getDatabaseSupportedVersions(engine);
+  const normalizedCurrentVersion = (currentVersion || "").trim();
+  if (!normalizedCurrentVersion) {
+    return versions;
+  }
+
+  const currentIndex = versions.findIndex(
+    (version) => version === normalizedCurrentVersion,
+  );
+  if (currentIndex < 0) {
+    return versions.filter((version) => version !== normalizedCurrentVersion);
+  }
+
+  return versions.slice(0, currentIndex);
+}

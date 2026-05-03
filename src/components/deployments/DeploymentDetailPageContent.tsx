@@ -42,8 +42,7 @@ function DeploymentDetailPageContent({
   );
 
   return (
-    <section className="grid gap-3.5 w-full"
-    >
+    <section className="grid gap-3.5 w-full" style={{ marginTop: 20 }}>
       <DeploymentDetailHeader
         projectHref={projectHref}
         projectName={deployment.projectName}

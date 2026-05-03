@@ -18,6 +18,12 @@
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
 </p>
 
+<p align="center">
+  <a href="https://autonomous-istad.com/" target="_blank">
+    <img src="https://img.shields.io/badge/Live%20Preview-autonomous--istad.com-ff6b1a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Preview" />
+  </a>
+</p>
+
 ---
 
 </div>

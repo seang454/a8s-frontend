@@ -1004,6 +1004,52 @@ async function syncKeycloakAccountOnboarding(
   }
 }
 
+export async function ensureBackendWorkspaceBootstrap(
+  headers: Headers,
+  userId?: string | null,
+  method: "GET" | "POST" = "POST",
+) {
+  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
+    headers,
+    userId,
+  );
+
+  if (!keycloakAccessToken) {
+    return {
+      ok: false,
+      status: 401,
+      message: "A Keycloak access token is required before workspace bootstrap.",
+      payload: null as unknown,
+    };
+  }
+
+  const onboardingResponse = await fetch(
+    `${getBackendApiBaseUrl()}/api/v1/workspaces/bootstrap`,
+    {
+      method,
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${keycloakAccessToken}`,
+      },
+      cache: "no-store",
+    },
+  );
+  const payload = await onboardingResponse.json().catch(() => null);
+  const message = extractKeycloakOnboardingErrorMessage(
+    payload,
+    method === "POST"
+      ? "Failed to trigger backend workspace bootstrap."
+      : "Failed to load backend workspace bootstrap status.",
+  );
+
+  return {
+    ok: onboardingResponse.ok,
+    status: onboardingResponse.status,
+    message,
+    payload,
+  };
+}
+
 async function syncBrokeredKeycloakGitProviderToBackend(
   account: AccountRecord,
   context: AuthHookContext | null,

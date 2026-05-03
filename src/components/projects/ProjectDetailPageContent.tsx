@@ -20,8 +20,7 @@ export function ProjectDetailPageContent({
   repoUrl: string;
 }) {
   return (
-    <section className="grid gap-3.5 w-full"
-    >
+    <section className="grid gap-3.5 w-full" style={{ marginTop: 20 }}>
       <ProjectDetailHeader projectId={project.id} projectName={project.name} />
 
       <ProjectOverviewDeploymentCard

@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
   CalendarClock,
+  ChevronDown,
+  ChevronRight,
+  Clock,
   HardDrive,
   LoaderCircle,
   Save,
@@ -13,63 +16,16 @@ import {
   fetchDatabaseDeploymentBackupSettings,
   updateDatabaseDeploymentBackupSettings,
 } from "@/lib/database-deployment-client";
+import {
+  parseCron,
+  type ScheduleMode,
+} from "@/lib/backup-utils";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 type DatabaseBackupSettingsPanelProps = {
   deploymentId: string;
 };
-
-type ScheduleMode = "manual" | "hourly" | "daily" | "weekly";
-
-function parseCron(cron: string | null | undefined) {
-  const value = (cron || "").trim();
-  if (!value) {
-    return {
-      mode: "manual" as ScheduleMode,
-      interval: "1",
-      time: "02:00",
-      weekday: "1",
-    };
-  }
-
-  const hourly = /^0\s+0\s+\*\/(\d+)\s+\*\s+\*\s+\*$/i.exec(value);
-  if (hourly) {
-    return {
-      mode: "hourly" as ScheduleMode,
-      interval: hourly[1],
-      time: "02:00",
-      weekday: "1",
-    };
-  }
-
-  const daily = /^0\s+(\d{1,2})\s+(\d{1,2})\s+\*\/(\d+)\s+\*\s+\*$/i.exec(value);
-  if (daily) {
-    return {
-      mode: "daily" as ScheduleMode,
-      interval: daily[3],
-      time: `${daily[2].padStart(2, "0")}:${daily[1].padStart(2, "0")}`,
-      weekday: "1",
-    };
-  }
-
-  const weekly = /^0\s+(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+(\d)$/i.exec(value);
-  if (weekly) {
-    return {
-      mode: "weekly" as ScheduleMode,
-      interval: "1",
-      time: `${weekly[2].padStart(2, "0")}:${weekly[1].padStart(2, "0")}`,
-      weekday: weekly[3],
-    };
-  }
-
-  return {
-    mode: "manual" as ScheduleMode,
-    interval: "1",
-    time: "02:00",
-    weekday: "1",
-  };
-}
 
 function buildCron({
   enabled,
@@ -147,39 +103,59 @@ export function DatabaseBackupSettingsPanel({
   const [scheduleInterval, setScheduleInterval] = useState("1");
   const [scheduleTime, setScheduleTime] = useState("02:00");
   const [scheduleWeekday, setScheduleWeekday] = useState("1");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [now, setNow] = useState(new Date());
 
-  async function loadSettings(activeDeploymentId: string) {
-    setLoading(true);
-    setError(null);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
+  const [nextScheduledAt, setNextScheduledAt] = useState<Date | null>(null);
+
+  async function fetchSettings(activeDeploymentId: string) {
     const result = await fetchDatabaseDeploymentBackupSettings(activeDeploymentId);
     if (!result.ok || !result.data) {
-      setError(result.message || "Could not load backup settings.");
-      setLoading(false);
-      return;
+      return { data: null, message: result.message };
     }
-
-    const parsed = parseCron(result.data.schedule);
-    setEnabled(Boolean(result.data.enabled));
-    setDestinationPath(result.data.destinationPath || ".a8s-backups");
-    setCredentialSecret(result.data.credentialSecret || "");
-    setRetentionPolicy(result.data.retentionPolicy || "5");
-    setScheduleMode(parsed.mode);
-    setScheduleInterval(parsed.interval);
-    setScheduleTime(parsed.time);
-    setScheduleWeekday(parsed.weekday);
-    setLoading(false);
+    return { data: result.data, message: null };
   }
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      void loadSettings(deploymentId);
-    }, 0);
+    let active = true;
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
+    async function load() {
+      setLoading(true);
+      setError(null);
+      const { data, message } = await fetchSettings(deploymentId);
+      if (!active) return;
+      
+      setLoading(false);
+      if (!data) {
+        setError(message || "Could not load backup settings.");
+        return;
+      }
+
+      const parsed = parseCron(data.schedule);
+      setEnabled(Boolean(data.enabled));
+      setDestinationPath(data.destinationPath || ".a8s-backups");
+      setCredentialSecret(data.credentialSecret || "");
+      setRetentionPolicy(data.retentionPolicy || "5");
+      setScheduleMode(parsed.mode);
+      setScheduleInterval(parsed.interval);
+      setScheduleTime(parsed.time);
+      setScheduleWeekday(parsed.weekday);
+      setNextScheduledAt(data.nextScheduledAt ? new Date(data.nextScheduledAt) : null);
+    }
+    
+    load();
+    return () => { active = false; };
   }, [deploymentId]);
+
+  const nextRun = useMemo(() => {
+    if (!enabled) return null;
+    return nextScheduledAt;
+  }, [enabled, nextScheduledAt]);
 
   const generatedCron = useMemo(
     () =>
@@ -193,6 +169,22 @@ export function DatabaseBackupSettingsPanel({
     [enabled, scheduleInterval, scheduleMode, scheduleTime, scheduleWeekday],
   );
 
+  const countdown = useMemo(() => {
+    if (!nextRun) return null;
+    const diff = nextRun.getTime() - now.getTime();
+    if (diff <= 0) return "Starting...";
+    
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+    const parts = [];
+    if (hours > 0) parts.push(`${hours}h`);
+    if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+    parts.push(`${seconds}s`);
+    return parts.join(" ");
+  }, [nextRun, now]);
+
   async function handleSave() {
     setSaving(true);
     setError(null);
@@ -201,9 +193,9 @@ export function DatabaseBackupSettingsPanel({
     const result = await updateDatabaseDeploymentBackupSettings(deploymentId, {
       enabled,
       destinationPath,
-      credentialSecret: credentialSecret.trim() || null,
+      credentialSecret: credentialSecret.trim(),
       retentionPolicy,
-      schedule: generatedCron,
+      schedule: generatedCron ?? "",
     });
 
     setSaving(false);
@@ -223,6 +215,7 @@ export function DatabaseBackupSettingsPanel({
     setScheduleInterval(parsed.interval);
     setScheduleTime(parsed.time);
     setScheduleWeekday(parsed.weekday);
+    setNextScheduledAt(result.data.nextScheduledAt ? new Date(result.data.nextScheduledAt) : null);
   }
 
   return (
@@ -349,53 +342,6 @@ export function DatabaseBackupSettingsPanel({
 
             <label className="grid gap-1.5">
               <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                <HardDrive size={14} />
-                Object prefix
-              </span>
-              <input
-                value={destinationPath}
-                onChange={(event) => setDestinationPath(event.target.value)}
-                placeholder=".a8s-backups"
-                style={fieldStyle()}
-              />
-            </label>
-
-            <label className="grid gap-1.5">
-              <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                <Archive size={14} />
-                Retention count
-              </span>
-              <input
-                type="number"
-                min={1}
-                value={retentionPolicy}
-                onChange={(event) => setRetentionPolicy(event.target.value)}
-                style={fieldStyle()}
-              />
-            </label>
-
-            <label className="grid gap-1.5">
-              <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                <ShieldCheck size={14} />
-                Credential secret
-              </span>
-              <input
-                value={credentialSecret}
-                onChange={(event) => setCredentialSecret(event.target.value)}
-                placeholder="Optional secret in this namespace"
-                style={fieldStyle()}
-              />
-            </label>
-          </div>
-
-          <div
-            className="grid gap-3"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-            }}
-          >
-            <label className="grid gap-1.5">
-              <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                 <CalendarClock size={14} />
                 Schedule mode
               </span>
@@ -461,22 +407,135 @@ export function DatabaseBackupSettingsPanel({
             ) : null}
           </div>
 
-          <div
-            className="grid gap-1.5"
-            style={{
-              padding: "12px 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
-            }}
-          >
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-              Generated cron
-            </span>
-            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-              {generatedCron || "No automatic schedule"}
-            </strong>
+          {enabled && scheduleMode !== "manual" ? (
+            <div
+              className="flex items-center justify-between p-3"
+              style={{
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+              }}
+            >
+              <div className="grid gap-0.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Next scheduled backup
+                </span>
+                <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                  {nextRun ? nextRun.toLocaleString([], {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  }) : "Not scheduled"}
+                </span>
+              </div>
+              <div className="grid gap-0.5 text-right">
+                <span className="flex items-center justify-end gap-1.5" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  <Clock size={12} />
+                  Starting in
+                </span>
+                <span style={{ ...typography.bodyStrong, color: "var(--dashboard-accent)" }}>
+                  {countdown || "--"}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced(!showAdvanced)}
+              style={{
+                ...typography.caption,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                color: "var(--dashboard-muted)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              {showAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              Advanced settings
+            </button>
           </div>
+
+          {showAdvanced ? (
+            <div
+              className="grid gap-4 p-4"
+              style={{
+                borderRadius: borderRadius.lg,
+                background: "color-mix(in srgb, var(--dashboard-panel-soft) 50%, transparent)",
+                border: "1px solid var(--dashboard-border)",
+              }}
+            >
+              <div
+                className="grid gap-3"
+                style={{
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
+              >
+                <label className="grid gap-1.5">
+                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    <HardDrive size={14} />
+                    Object prefix
+                  </span>
+                  <input
+                    value={destinationPath}
+                    onChange={(event) => setDestinationPath(event.target.value)}
+                    placeholder=".a8s-backups"
+                    style={fieldStyle()}
+                  />
+                </label>
+
+                <label className="grid gap-1.5">
+                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    <Archive size={14} />
+                    Retention count
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={retentionPolicy}
+                    onChange={(event) => setRetentionPolicy(event.target.value)}
+                    style={fieldStyle()}
+                  />
+                </label>
+
+                <label className="grid gap-1.5">
+                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    <ShieldCheck size={14} />
+                    Credential secret
+                  </span>
+                  <input
+                    value={credentialSecret}
+                    onChange={(event) => setCredentialSecret(event.target.value)}
+                    placeholder="Optional secret in this namespace"
+                    style={fieldStyle()}
+                  />
+                </label>
+              </div>
+
+              <div
+                className="grid gap-1.5"
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                }}
+              >
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Generated cron
+                </span>
+                <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                  {generatedCron || "No automatic schedule"}
+                </strong>
+              </div>
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

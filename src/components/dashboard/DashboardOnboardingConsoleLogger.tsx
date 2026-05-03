@@ -84,10 +84,18 @@ export function DashboardOnboardingConsoleLogger({
           return;
         }
 
-        if (onboardingResult.response.ok) {
+        if (onboardingResult.response.ok && onboarded === true) {
           console.info(
             `${prefix} success: Keycloak user ${resolvedKeycloakUserId} checked successfully. onboarded=${String(onboarded)} emailVerified=${String(emailVerified)}${namespace ? ` namespace=${namespace}` : ""}`,
           );
+          return;
+        }
+
+        if (onboardingResult.response.ok) {
+          console.warn(
+            `${prefix} waiting: onboarded=${String(onboarded)} emailVerified=${String(emailVerified)}${namespace ? ` namespace=${namespace}` : ""}`,
+          );
+          scheduleRetry();
           return;
         }
 

@@ -38,6 +38,10 @@
     },
     "projectItems": {
       "overview": "Overview",
+      "connection": "Connection",
+      "backups": "Backups",
+      "operations": "Operations",
+      "metrics": "Metrics",
       "deployments": "Deployments",
       "console": "Console",
       "logs": "Logs",
@@ -72,6 +76,26 @@
       "eyebrow": "Project",
       "title": "Deployments",
       "description": "រាល់ deployment versions និងប្រវត្តិនៃការ release សម្រាប់ project នេះ។"
+    },
+    "projectConnection": {
+      "eyebrow": "Project",
+      "title": "Connection",
+      "description": "Hostname, credentials និងព័ត៌មានសម្រាប់ភ្ជាប់ទៅ database deployment បច្ចុប្បន្ន។"
+    },
+    "projectBackups": {
+      "eyebrow": "Project",
+      "title": "Backups",
+      "description": "ប្រវត្តិ backup, សកម្មភាព restore និងឯកសារដែលអាចទាញយកសម្រាប់ database នេះ។"
+    },
+    "projectOperations": {
+      "eyebrow": "Project",
+      "title": "Operations",
+      "description": "Sizing changes, restart, password rotation, upgrades និង clone workflows។"
+    },
+    "projectMetrics": {
+      "eyebrow": "Project",
+      "title": "Metrics",
+      "description": "ស្ថានភាព pod, requested resources និង namespace quota usage សម្រាប់ database deployment បច្ចុប្បន្ន។"
     },
     "projectLogs": {
       "eyebrow": "Project",

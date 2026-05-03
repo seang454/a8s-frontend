@@ -320,6 +320,29 @@ function buildSeedEntries(
   );
 }
 
+function parseDatabaseStatusLogs(statusLog: string | null | undefined): LogEntry[] {
+  if (!statusLog) return [];
+
+  return statusLog
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line, index) => {
+      // Format is usually "[HH:mm:ss] message"
+      const match = line.match(/^\[([\d:]+)\]\s*(.*)$/);
+      const timestamp = match ? match[1] : new Date().toLocaleTimeString();
+      const message = match ? match[2] : line;
+      
+      return {
+        // Use a more stable ID than index to prevent flickering on re-renders
+        id: `db-log-${timestamp}-${message.slice(0, 20)}`,
+        timestamp,
+        source: "platform",
+        level: inferLogLevel(message),
+        message,
+      };
+    });
+}
+
 export function ProjectLogsSection({
   databaseDeployments,
   monolithDetail,
@@ -345,12 +368,19 @@ export function ProjectLogsSection({
         .join("\u001e"),
     [templates],
   );
-  const seedEntries = useMemo(() => buildSeedEntries(templates), [templates]);
+  const dbStatusLog = databaseDeployments[0]?.statusLog;
+  const seedEntries = useMemo(() => {
+    if (databaseDeployments.length > 0 && dbStatusLog) {
+      return parseDatabaseStatusLogs(dbStatusLog);
+    }
+    return buildSeedEntries(templates);
+  }, [databaseDeployments.length > 0, dbStatusLog, templates]);
   const [entryState, setEntryState] = useState<EntryState>(() => ({
     templateSignature,
     entries: seedEntries,
   }));
   const [streaming, setStreaming] = useState(true);
+  const [followLogs, setFollowLogs] = useState(true);
   const [filter, setFilter] = useState("");
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
   const counterRef = useRef(0);
@@ -367,10 +397,12 @@ export function ProjectLogsSection({
       key: "",
       entries: [],
     });
-  const entries =
+  const isDatabaseProject = databaseDeployments.length > 0;
+  const entries = isDatabaseProject ? seedEntries : (
     entryState.templateSignature === templateSignature
       ? entryState.entries
-      : seedEntries;
+      : seedEntries
+  );
   const microserviceLogKey = useMemo(() => {
     if (!microserviceProject?.id || !microserviceProject.workspaceNamespace) {
       return "";
@@ -423,6 +455,11 @@ export function ProjectLogsSection({
 
   useEffect(() => {
     if (shouldUseKubernetesLogs || !streaming || templates.length === 0) {
+      return;
+    }
+
+    // If we have real DB logs, we don't need the mock streamer
+    if (databaseDeployments.length > 0 && databaseDeployments[0].statusLog) {
       return;
     }
 
@@ -560,14 +597,20 @@ export function ProjectLogsSection({
     streaming,
   ]);
 
+  const lastEntryId = activeEntries[activeEntries.length - 1]?.id;
+
   useEffect(() => {
     const element = logViewportRef.current;
-    if (!element) {
+    if (!element || !followLogs) {
       return;
     }
 
-    element.scrollTop = element.scrollHeight;
-  }, [activeEntries]);
+    // Only scroll if we actually have a new entry or the list grew
+    element.scrollTo({
+      top: element.scrollHeight,
+      behavior: activeEntries.length > 50 ? "instant" : "smooth",
+    });
+  }, [lastEntryId, activeEntries.length, followLogs]);
 
   const filteredEntries = useMemo(() => {
     const normalizedFilter = filter.trim().toLowerCase();
@@ -647,8 +690,16 @@ export function ProjectLogsSection({
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
+                onClick={() => setFollowLogs((current) => !current)}
+                style={actionButtonStyle(followLogs ? "accent" : "default")}
+              >
+                {followLogs ? <Play size={14} /> : <Pause size={14} />}
+                {followLogs ? "Following" : "Follow"}
+              </button>
+              <button
+                type="button"
                 onClick={() => setStreaming((current) => !current)}
-                style={actionButtonStyle()}
+                style={actionButtonStyle(streaming ? "accent" : "default")}
               >
                 {streaming ? <Pause size={14} /> : <Play size={14} />}
                 {streaming ? "Pause" : "Resume"}
@@ -795,7 +846,7 @@ export function ProjectLogsSection({
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 0%, color-mix(in srgb, #120d09 10%, var(--dashboard-panel-soft) 90%) 100%)",
+                "linear-gradient(180deg, #090909 0%, #060606 100%)",
               alignContent:
                 showRuntimePlaceholder
                 || showEmptyBufferedState
@@ -803,7 +854,7 @@ export function ProjectLogsSection({
                   ? "stretch"
                   : "start",
               boxShadow:
-                "inset 0 1px 0 color-mix(in srgb, #ffffff 16%, transparent)",
+                "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
             }}
           >
             {shouldUseKubernetesLogs && kubernetesLoading ? (
@@ -875,27 +926,23 @@ export function ProjectLogsSection({
             {filteredEntries.map((entry) => (
               <div
                 key={entry.id}
-                className="grid gap-2"
+                className="grid gap-2 relative"
                 style={{
-                  minHeight: 120,
                   padding: "12px 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: levelSurface(entry.level),
-                  boxShadow:
-                    "0 1px 0 color-mix(in srgb, #ffffff 10%, transparent)",
-                  position: "relative",
-                  overflow: "hidden",
+                  borderRadius: borderRadius.md,
+                  border: `1px solid ${entry.level !== "info" ? `color-mix(in srgb, ${levelTone(entry.level)} 16%, #ffffff08)` : "#ffffff08"}`,
+                  background: entry.level !== "info" ? `color-mix(in srgb, ${levelTone(entry.level)} 6%, #ffffff05)` : "#ffffff05",
+                  minWidth: 0,
                 }}
               >
-                <span
-                  aria-hidden="true"
+                <div
                   style={{
                     position: "absolute",
                     insetBlock: 0,
                     insetInlineStart: 0,
                     width: 3,
                     background: levelTone(entry.level),
+                    borderRadius: `${borderRadius.md} 0 0 ${borderRadius.md}`,
                   }}
                 />
                 <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -903,12 +950,15 @@ export function ProjectLogsSection({
                     <span
                       className="inline-flex items-center"
                       style={{
-                        minHeight: 24,
+                        minHeight: 22,
                         padding: "0 8px",
                         borderRadius: borderRadius.pill,
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-muted-strong)",
-                        ...typography.caption,
+                        background: "#ffffff10",
+                        color: "#a0a0a0",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
                       }}
                     >
                       {entry.source}
@@ -916,12 +966,13 @@ export function ProjectLogsSection({
                     <span
                       className="inline-flex items-center"
                       style={{
-                        minHeight: 24,
+                        minHeight: 22,
                         padding: "0 8px",
                         borderRadius: borderRadius.pill,
-                        border: `1px solid color-mix(in srgb, ${levelTone(entry.level)} 28%, var(--dashboard-border) 72%)`,
+                        border: `1px solid color-mix(in srgb, ${levelTone(entry.level)} 30%, transparent)`,
                         color: levelTone(entry.level),
-                        ...typography.caption,
+                        fontSize: 10,
+                        fontWeight: 700,
                         textTransform: "uppercase",
                         letterSpacing: "0.08em",
                       }}
@@ -931,8 +982,9 @@ export function ProjectLogsSection({
                   </div>
                   <span
                     style={{
-                      ...typography.caption,
-                      color: "var(--dashboard-muted)",
+                      fontSize: 11,
+                      color: "#808080",
+                      fontFamily: "ui-monospace, monospace",
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
@@ -941,10 +993,10 @@ export function ProjectLogsSection({
                 </div>
                 <span
                   style={{
-                    ...typography.bodySm,
-                    color: "var(--dashboard-text)",
+                    color: entry.level === "error" ? "#ff8c8c" : entry.level === "warn" ? "#ffe0a3" : entry.level === "success" ? "#a3f0e5" : "#e0e0e0",
                     fontFamily:
                       'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                    fontSize: 13,
                     whiteSpace: "pre-wrap",
                     lineHeight: 1.6,
                     paddingInlineStart: 2,

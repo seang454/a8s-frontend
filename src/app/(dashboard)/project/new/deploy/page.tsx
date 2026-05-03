@@ -1,3 +1,4 @@
+import { DatabaseDeploymentLoadingPageContent } from "@/components/projects/DatabaseDeploymentLoadingPageContent";
 import { MonolithDeploymentLoadingPageContent } from "@/components/projects/MonolithDeploymentLoadingPageContent";
 import { MicroserviceDeploymentLoadingPageContent } from "@/components/projects/microservice-deployment";
 import { parsePositiveInteger } from "@/lib/monolith-deployment";
@@ -7,6 +8,7 @@ export default async function ProjectDeployPage({
 }: {
   searchParams: Promise<{
     architecture?: string;
+    deploymentId?: string;
     jenkinsJobName?: string;
     projectId?: string;
     projectName?: string;
@@ -16,6 +18,7 @@ export default async function ProjectDeployPage({
 }) {
   const {
     architecture,
+    deploymentId,
     jenkinsJobName,
     projectId,
     projectName,
@@ -43,5 +46,9 @@ export default async function ProjectDeployPage({
     );
   }
 
-  return null;
+  return (
+    <DatabaseDeploymentLoadingPageContent
+      deploymentId={typeof deploymentId === "string" ? deploymentId : null}
+    />
+  );
 }

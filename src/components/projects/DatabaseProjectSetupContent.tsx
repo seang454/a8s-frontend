@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,6 +18,7 @@ import {
   LoaderCircle,
   Sparkles,
 } from "lucide-react";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -26,6 +28,11 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
+import {
+  DATABASE_ENGINE_OPTIONS,
+  type DatabaseEngineCatalogEntry,
+} from "@/lib/database-engine-catalog";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import {
   collectDatabaseDeploymentProjectSlugs,
@@ -46,15 +53,7 @@ import type {
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
 type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
 
-type DatabaseEngineOption = {
-  id: DatabaseEngineId;
-  label: string;
-  shortLabel: string;
-  accent: string;
-  description: string;
-  versions: string[];
-  available?: boolean;
-};
+type DatabaseEngineOption = DatabaseEngineCatalogEntry;
 
 type DatabaseDeploymentOption = {
   id: DatabaseDeploymentMode;
@@ -231,19 +230,6 @@ function isSqlServerCompatiblePassword(value: string) {
   }
 
   return groups >= 3;
-}
-
-function normalizeQuotaLimitMessage(message: string | null | undefined) {
-  const source = (message || "").trim();
-  if (!source) {
-    return null;
-  }
-
-  if (/remaining namespace quota|workspace-quota|Requested limits\.cpu/i.test(source)) {
-    return "You reached your workspace resource limit. You can't deploy another database right now.";
-  }
-
-  return null;
 }
 
 function validateConfigureFields({
@@ -448,64 +434,7 @@ function renderDeploymentLogLine(line: string, index: number, isLatest: boolean)
   );
 }
 
-const databaseEngineOptions: DatabaseEngineOption[] = [
-  {
-    id: "mongodb",
-    label: "MongoDB",
-    shortLabel: "MG",
-    accent: "#22c55e",
-    description: "Document storage with flexible schema support.",
-    versions: ["8.0", "7.0"],
-  },
-  {
-    id: "postgresql",
-    label: "PostgreSQL",
-    shortLabel: "PG",
-    accent: "#60a5fa",
-    description: "Relational engine for structured production workloads.",
-    versions: ["16", "15"],
-  },
-  {
-    id: "mysql",
-    label: "MySQL",
-    shortLabel: "MY",
-    accent: "#f59e0b",
-    description: "Familiar relational option for app-ready deployments.",
-    versions: ["8.0", "8.4"],
-  },
-  {
-    id: "redis",
-    label: "Redis",
-    shortLabel: "RD",
-    accent: "#ef4444",
-    description: "In-memory data structure store for cache and queue workloads.",
-    versions: ["8.0", "7.2"],
-  },
-  {
-    id: "cassandra",
-    label: "Cassandra",
-    shortLabel: "CS",
-    accent: "#06b6d4",
-    description: "Wide-column engine for resilient, horizontally scaled datasets.",
-    versions: ["5.0", "4.1"],
-  },
-  {
-    id: "oracle",
-    label: "Oracle Database",
-    shortLabel: "OR",
-    accent: "#f97316",
-    description: "Oracle Free for development and application integration testing.",
-    versions: ["23.26.0-slim", "23-slim", "23", "23-full"],
-  },
-  {
-    id: "sqlserver",
-    label: "Microsoft SQL Server",
-    shortLabel: "MS",
-    accent: "#38bdf8",
-    description: "SQL Server on Linux for application and BI-oriented workloads.",
-    versions: ["2022-latest", "2019-latest"],
-  },
-];
+const databaseEngineOptions: DatabaseEngineOption[] = DATABASE_ENGINE_OPTIONS;
 
 const deploymentModeOptions: DatabaseDeploymentOption[] = [
   {
@@ -1442,10 +1371,17 @@ function ConfigureStagePanel({
           <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
           <input
             type="text"
+            name="database_username"
             aria-label={fieldProfile.usernameLabel}
             value={databaseUsername}
             onChange={(event) => onDatabaseUsernameChange(event.target.value)}
             placeholder={fieldProfile.usernamePlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            data-form-type="other"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databaseUsername
@@ -1460,10 +1396,17 @@ function ConfigureStagePanel({
           <span style={fieldLabelStyle}>{fieldProfile.passwordLabel}</span>
           <input
             type="password"
+            name="database_password"
             aria-label={fieldProfile.passwordLabel}
             value={databasePassword}
             onChange={(event) => onDatabasePasswordChange(event.target.value)}
             placeholder={fieldProfile.passwordPlaceholder}
+            autoComplete="new-password"
+            spellCheck={false}
+            data-form-type="other"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databasePassword
@@ -2126,7 +2069,7 @@ function DeploymentStatusPanel({
   const isLoading = deployStatus === "loading";
   const isSuccess = deployStatus === "success" && deployResponse;
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
-  const quotaFailureMessage = normalizeQuotaLimitMessage(
+  const quotaFailureMessage = normalizeDatabaseDeploymentQuotaErrorMessage(
     deployErrorMessage ||
       deployResponse?.statusMessage ||
       deployResponse?.statusLog ||
@@ -2216,7 +2159,7 @@ function DeploymentStatusPanel({
         </p>
       </div>
 
-      {isLoading && deployResponse ? (
+      {isLoading ? (
         <div
           className="w-full rounded-xl border border-(--dashboard-border)"
           style={{
@@ -2254,7 +2197,8 @@ function DeploymentStatusPanel({
                       index === deploymentLogLines.length - 1,
                     )
                   ))
-                : deployResponse.statusMessage || "Waiting for the first deployment log line..."}
+                : deployResponse?.statusMessage
+                  || "Submitting deployment request and waiting for the first backend progress update..."}
             </div>
           </div>
         </div>
@@ -2270,6 +2214,22 @@ function DeploymentStatusPanel({
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
+          <div
+            className="grid gap-1"
+            style={{
+              paddingBottom: 12,
+              borderBottom: "1px solid var(--dashboard-border-soft)",
+              marginBottom: 12,
+            }}
+          >
+            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+              Deployment logs
+            </strong>
+            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              Review the latest backend output for the failure details.
+            </span>
+          </div>
+
           <div
             style={{
               maxHeight: 220,
@@ -2321,6 +2281,7 @@ function DeploymentStatusPanel({
 export function DatabaseProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const quotaToastIdRef = useRef<string | number | null>(null);
   const existingProjectSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
   const [stage, setStage] = useState<DatabaseSetupStage>("database");
   const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
@@ -2393,8 +2354,46 @@ export function DatabaseProjectSetupContent() {
     }
   }, [engine, projectName, usernameTouched]);
 
+  useEffect(() => {
+    return () => {
+      if (quotaToastIdRef.current !== null) {
+        toast.dismiss(quotaToastIdRef.current);
+        quotaToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!quotaBlockedMessage) {
+      return;
+    }
+
+    if (quotaToastIdRef.current !== null) {
+      toast.dismiss(quotaToastIdRef.current);
+      quotaToastIdRef.current = null;
+    }
+
+    quotaToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="error"
+          title="Resource limit reached"
+          message={quotaBlockedMessage}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            quotaToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 4600,
+      },
+    );
+  }, [quotaBlockedMessage]);
+
   const applyDeployFailureState = (failureMessage: string) => {
-    const normalizedQuotaMessage = normalizeQuotaLimitMessage(failureMessage);
+    const normalizedQuotaMessage =
+      normalizeDatabaseDeploymentQuotaErrorMessage(failureMessage);
     setDeployStatus("error");
     setDeployErrorMessage(normalizedQuotaMessage || failureMessage);
     setQuotaBlockedMessage(normalizedQuotaMessage);

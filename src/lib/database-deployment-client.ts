@@ -1,12 +1,18 @@
 "use client";
 
 import type {
+  CloneDatabaseDeploymentFromBackupInput,
   CreateDatabaseDeploymentInput,
   DatabaseDeploymentBackupRestoreRecord,
   DatabaseDeploymentBackupSettingsRecord,
   DatabaseDeploymentBackupTriggerRecord,
   DatabaseDeploymentCredentialsRecord,
+  DatabaseDeploymentMetricsRecord,
+  DatabaseDeploymentPasswordRotationRecord,
   DatabaseDeploymentRecord,
+  RotateDatabaseDeploymentPasswordInput,
+  UpdateDatabaseDeploymentInput,
+  UpgradeDatabaseDeploymentVersionInput,
 } from "@/types/database-deployment";
 
 type ClientDatabaseDeploymentResult<TData> = {
@@ -116,6 +122,23 @@ export async function createDatabaseDeployment(
   );
 }
 
+export async function cloneDatabaseDeploymentFromBackup(
+  input: CloneDatabaseDeploymentFromBackupInput,
+) {
+  const response = await fetch("/api/database-deployments/clone-from-backup", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  return createClientResult<DatabaseDeploymentRecord>(
+    response,
+    "The database clone could not be started.",
+  );
+}
+
 export async function fetchDatabaseDeploymentById(deploymentId: string) {
   const response = await fetch(
     `/api/database-deployments/${encodeURIComponent(deploymentId)}`,
@@ -143,6 +166,98 @@ export async function fetchDatabaseDeploymentCredentials(deploymentId: string) {
   return createClientResult<DatabaseDeploymentCredentialsRecord>(
     response,
     "Could not load deployment credentials.",
+  );
+}
+
+export async function fetchDatabaseDeploymentMetrics(deploymentId: string) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/metrics`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentMetricsRecord>(
+    response,
+    "Could not load deployment metrics.",
+  );
+}
+
+export async function updateDatabaseDeployment(
+  deploymentId: string,
+  input: UpdateDatabaseDeploymentInput,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentRecord>(
+    response,
+    "Could not update the database deployment.",
+  );
+}
+
+export async function upgradeDatabaseDeploymentVersion(
+  deploymentId: string,
+  input: UpgradeDatabaseDeploymentVersionInput,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/upgrade-version`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentRecord>(
+    response,
+    "Could not start the version upgrade.",
+  );
+}
+
+export async function restartDatabaseDeployment(deploymentId: string) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/restart`,
+    {
+      method: "POST",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentRecord>(
+    response,
+    "Could not restart the database deployment.",
+  );
+}
+
+export async function rotateDatabaseDeploymentPassword(
+  deploymentId: string,
+  input: RotateDatabaseDeploymentPasswordInput,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/rotate-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentPasswordRotationRecord>(
+    response,
+    "Could not rotate the database password.",
   );
 }
 

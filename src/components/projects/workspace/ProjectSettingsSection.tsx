@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { RotateCcw, Save } from "lucide-react";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -39,6 +41,98 @@ function settingsStorageKey(projectId: string) {
   return `a8s:project-settings:${projectId}`;
 }
 
+const fieldContainerStyle = {
+  padding: "16px",
+  borderRadius: borderRadius.xl,
+  border: "1px solid var(--dashboard-border)",
+  background:
+    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+} as const;
+
+const inputStyle = {
+  minHeight: 44,
+  padding: "0 14px",
+  borderRadius: borderRadius.lg,
+  border: "1px solid var(--dashboard-border)",
+  background: "var(--dashboard-panel)",
+  color: "var(--dashboard-text)",
+  outline: "none",
+  ...typography.bodySm,
+} as const;
+
+function ToggleRow({
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label
+      className="flex items-start justify-between gap-4 cursor-pointer"
+      style={{
+        padding: "15px 16px",
+        borderRadius: borderRadius.lg,
+        border: "1px solid var(--dashboard-border)",
+        background:
+          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+      }}
+    >
+      <div className="grid gap-1">
+        <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+          {title}
+        </span>
+        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
+          {description}
+        </span>
+      </div>
+
+      <span
+        aria-hidden="true"
+        style={{
+          position: "relative",
+          width: 46,
+          height: 28,
+          minWidth: 46,
+          borderRadius: borderRadius.pill,
+          border: checked
+            ? "1px solid color-mix(in srgb, var(--dashboard-accent) 36%, var(--dashboard-border) 64%)"
+            : "1px solid var(--dashboard-border)",
+          background: checked
+            ? "color-mix(in srgb, var(--dashboard-accent) 20%, var(--dashboard-panel) 80%)"
+            : "var(--dashboard-panel)",
+          transition: "all 160ms ease",
+          marginTop: 2,
+        }}
+      >
+        <span
+          style={{
+            position: "absolute",
+            top: 3,
+            left: checked ? 21 : 3,
+            width: 20,
+            height: 20,
+            borderRadius: borderRadius.circle,
+            background: checked ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
+            transition: "all 160ms ease",
+          }}
+        />
+      </span>
+
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        style={{ display: "none" }}
+      />
+    </label>
+  );
+}
+
 export function ProjectSettingsSection({
   projectId,
   projectName,
@@ -52,8 +146,8 @@ export function ProjectSettingsSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  const feedbackToastIdRef = useRef<string | number | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -75,20 +169,51 @@ export function ProjectSettingsSection({
     };
   }, [projectId]);
 
+  useEffect(() => {
+    return () => {
+      if (feedbackToastIdRef.current !== null) {
+        toast.dismiss(feedbackToastIdRef.current);
+        feedbackToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  function showFeedbackToast(message: string) {
+    if (feedbackToastIdRef.current !== null) {
+      toast.dismiss(feedbackToastIdRef.current);
+      feedbackToastIdRef.current = null;
+    }
+
+    feedbackToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="success"
+          title="Saved"
+          message={message}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            feedbackToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 3000,
+      },
+    );
+  }
+
   function handleSave() {
     window.localStorage.setItem(
       settingsStorageKey(projectId),
       JSON.stringify(settings),
     );
-    setSavedMessage("Project settings saved locally.");
-    window.setTimeout(() => setSavedMessage(null), 2200);
+    showFeedbackToast("Project settings saved in this browser.");
   }
 
   function handleReset() {
     setSettings(defaultSettings);
     window.localStorage.removeItem(settingsStorageKey(projectId));
-    setSavedMessage("Project settings reset.");
-    window.setTimeout(() => setSavedMessage(null), 2200);
+    showFeedbackToast("Project settings reset.");
   }
 
   const hasProjectData =
@@ -137,7 +262,7 @@ export function ProjectSettingsSection({
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
           title="Project settings"
-          description="Useful project-level controls and metadata. These settings are mocked locally until the backend settings API is ready."
+          description="Useful project-level controls and metadata. These settings save in this browser until the backend settings API is ready."
           actions={
             <div className="flex items-center gap-2 flex-wrap">
               <button type="button" onClick={handleReset} style={actionButtonStyle()}>
@@ -157,155 +282,123 @@ export function ProjectSettingsSection({
         />
 
         <div
-          className="grid gap-3"
+          className="grid gap-4"
           style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+            gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)",
           }}
         >
-          <label className="grid gap-1.5">
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-              Display alias
-            </span>
-            <input
-              value={settings.alias}
-              onChange={(event) =>
-                setSettings((current) => ({ ...current, alias: event.target.value }))
-              }
-              placeholder={projectName}
-              style={{
-                minHeight: 40,
-                padding: "0 12px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                outline: "none",
-                ...typography.bodySm,
-              }}
-            />
-          </label>
-
-          <label className="grid gap-1.5" style={{ gridColumn: "1 / -1" }}>
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-              Operator note
-            </span>
-            <textarea
-              value={settings.note}
-              onChange={(event) =>
-                setSettings((current) => ({ ...current, note: event.target.value }))
-              }
-              placeholder="Add rollout notes, escalation context, or runtime warnings..."
-              style={{
-                minHeight: 96,
-                padding: "12px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                outline: "none",
-                resize: "vertical",
-                ...typography.bodySm,
-              }}
-            />
-          </label>
-        </div>
-
-        <div
-          className="grid gap-3"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-          }}
-        >
-          {[
-            {
-              key: "failureAlerts",
-              title: "Failure alerts",
-              description: "Notify operators when this project reports unhealthy deploys.",
-            },
-            {
-              key: "maintenanceMode",
-              title: "Maintenance mode",
-              description: "Mark this project as being under active maintenance.",
-            },
-            {
-              key: "protectFromDelete",
-              title: "Protect from delete",
-              description: "Require an extra confirmation before destructive actions.",
-            },
-          ].map((item) => (
-            <label
-              key={item.key}
-              className="flex items-start justify-between gap-4 cursor-pointer"
-              style={{
-                padding: "14px 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-              }}
-            >
-              <div className="grid gap-1">
-                <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  {item.title}
+          <div className="grid gap-3">
+            <div style={fieldContainerStyle}>
+              <div className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Display alias
                 </span>
-                <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-                  {item.description}
-                </span>
+                <input
+                  value={settings.alias}
+                  onChange={(event) =>
+                    setSettings((current) => ({ ...current, alias: event.target.value }))
+                  }
+                  placeholder={projectName}
+                  style={inputStyle}
+                />
               </div>
-              <input
-                type="checkbox"
-                checked={
-                  settings[item.key as keyof ProjectSettingsState] as boolean
-                }
-                onChange={(event) =>
+            </div>
+
+            <div style={fieldContainerStyle}>
+              <div className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Operator note
+                </span>
+                <textarea
+                  value={settings.note}
+                  onChange={(event) =>
+                    setSettings((current) => ({ ...current, note: event.target.value }))
+                  }
+                  placeholder="Add rollout notes, escalation context, or runtime warnings..."
+                  style={{
+                    ...inputStyle,
+                    minHeight: 140,
+                    padding: "12px 14px",
+                    resize: "vertical",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3">
+            {[
+              {
+                key: "failureAlerts",
+                title: "Failure alerts",
+                description: "Notify operators when this project reports unhealthy deploys.",
+              },
+              {
+                key: "maintenanceMode",
+                title: "Maintenance mode",
+                description: "Mark this project as being under active maintenance.",
+              },
+              {
+                key: "protectFromDelete",
+                title: "Protect from delete",
+                description: "Require an extra confirmation before destructive actions.",
+              },
+            ].map((item) => (
+              <ToggleRow
+                key={item.key}
+                title={item.title}
+                description={item.description}
+                checked={settings[item.key as keyof ProjectSettingsState] as boolean}
+                onChange={(next) =>
                   setSettings((current) => ({
                     ...current,
-                    [item.key]: event.target.checked,
+                    [item.key]: next,
                   }))
                 }
-                style={{ marginTop: 4 }}
               />
-            </label>
-          ))}
+            ))}
+          </div>
         </div>
 
-        <div
-          className="grid gap-3"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-          }}
-        >
-          <DetailField label="Project ID" value={projectId} fullWidth monospace />
-          {databaseDeployments.length > 0 ? (
-            <>
-              <DetailField label="Engine" value={databaseDeployments[0].engine} />
-              <DetailField label="Version" value={databaseDeployments[0].version} />
-              <DetailField label="Storage" value={databaseDeployments[0].storageSize} />
-              <DetailField label="Namespace" value={databaseDeployments[0].namespace} />
-            </>
-          ) : null}
-          {monolithDetail ? (
-            <>
-              <DetailField label="Framework" value={monolithDetail.project.framework || "Pending"} />
-              <DetailField label="Branch" value={monolithDetail.project.branch || "main"} />
-              <DetailField label="Auto Deploy" value={monolithDetail.project.autoDeployEnabled ? "Enabled" : "Disabled"} />
-              <DetailField label="Trigger" value={monolithDetail.project.autoDeployTrigger} />
-            </>
-          ) : null}
-          {microserviceProject ? (
-            <>
-              <DetailField label="Services" value={String(microserviceProject.services.length)} />
-              <DetailField label="Branch" value={microserviceProject.branch || "main"} />
-              <DetailField label="Auto Deploy" value={microserviceProject.autoDeployEnabled ? "Enabled" : "Disabled"} />
-              <DetailField label="Namespace" value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"} />
-            </>
-          ) : null}
-        </div>
+        <div className="grid gap-3">
+          <WorkspaceSectionHeader
+            title="Runtime details"
+            description="Current deployment metadata for this project."
+          />
 
-        {savedMessage ? (
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-accent)" }}>
-            {savedMessage}
-          </span>
-        ) : null}
+          <div
+            className="grid gap-3"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+            }}
+          >
+            <DetailField label="Project ID" value={projectId} fullWidth monospace />
+            {databaseDeployments.length > 0 ? (
+              <>
+                <DetailField label="Engine" value={databaseDeployments[0].engine} />
+                <DetailField label="Version" value={databaseDeployments[0].version} />
+                <DetailField label="Storage" value={databaseDeployments[0].storageSize} />
+                <DetailField label="Namespace" value={databaseDeployments[0].namespace} />
+              </>
+            ) : null}
+            {monolithDetail ? (
+              <>
+                <DetailField label="Framework" value={monolithDetail.project.framework || "Pending"} />
+                <DetailField label="Branch" value={monolithDetail.project.branch || "main"} />
+                <DetailField label="Auto Deploy" value={monolithDetail.project.autoDeployEnabled ? "Enabled" : "Disabled"} />
+                <DetailField label="Trigger" value={monolithDetail.project.autoDeployTrigger} />
+              </>
+            ) : null}
+            {microserviceProject ? (
+              <>
+                <DetailField label="Services" value={String(microserviceProject.services.length)} />
+                <DetailField label="Branch" value={microserviceProject.branch || "main"} />
+                <DetailField label="Auto Deploy" value={microserviceProject.autoDeployEnabled ? "Enabled" : "Disabled"} />
+                <DetailField label="Namespace" value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"} />
+              </>
+            ) : null}
+          </div>
+        </div>
       </WorkspaceSurface>
 
       {activeDatabaseDeploymentId ? (

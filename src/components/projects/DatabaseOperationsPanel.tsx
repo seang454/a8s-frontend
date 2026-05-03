@@ -1,0 +1,936 @@
+"use client";
+
+import { type ReactNode, useEffect, useMemo, useRef, useState, memo } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  ArchiveRestore,
+  ChevronDown,
+  KeyRound,
+  LoaderCircle,
+  Rocket,
+  Save,
+  ServerCog,
+} from "lucide-react";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
+import {
+  cloneDatabaseDeploymentFromBackup,
+  fetchDatabaseDeploymentBackupSettings,
+  rotateDatabaseDeploymentPassword,
+  updateDatabaseDeployment,
+  upgradeDatabaseDeploymentVersion,
+} from "@/lib/database-deployment-client";
+import {
+  getDatabaseSupportedUpgradeTargets,
+  getDatabaseSupportedVersions,
+} from "@/lib/database-engine-catalog";
+import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
+import { borderRadius } from "@/styles/border";
+import { typography } from "@/styles/typography";
+import type {
+  DatabaseDeploymentBackupRunRecord,
+  DatabaseDeploymentRecord,
+  DatabaseDeploymentSizeProfile,
+} from "@/types/database-deployment";
+
+type DatabaseOperationsPanelProps = {
+  deployment: DatabaseDeploymentRecord | null;
+  refreshNonce?: number;
+  onRefresh?: (options?: { refreshCredentials?: boolean }) => Promise<void> | void;
+};
+
+type OperationSectionId = "edit" | "upgrade" | "password" | "clone";
+
+function inferSizeProfileFromStorage(storageSize: string): DatabaseDeploymentSizeProfile {
+  const normalized = (storageSize || "").trim().toLowerCase();
+  if (normalized === "1gi" || normalized === "2gi") {
+    return "small";
+  }
+  if (normalized === "5gi" || normalized === "8gi") {
+    return "medium";
+  }
+  return "large";
+}
+
+function fieldStyle() {
+  return {
+    ...typography.bodySm,
+    width: "100%",
+    minHeight: 44,
+    padding: "0 12px",
+    borderRadius: borderRadius.lg,
+    border: "1px solid var(--dashboard-border)",
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
+    color: "var(--dashboard-text)",
+    outline: "none",
+    appearance: "none",
+  } as const;
+}
+
+function fieldLabelStyle() {
+  return {
+    ...typography.caption,
+    color: "var(--dashboard-muted)",
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.08em",
+  };
+}
+
+function primaryButtonStyle(disabled: boolean) {
+  return {
+    ...typography.bodySm,
+    minHeight: 44,
+    padding: "0 16px",
+    borderRadius: borderRadius.lg,
+    border: disabled
+      ? "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)"
+      : "1px solid color-mix(in srgb, var(--dashboard-accent) 78%, white 22%)",
+    background: disabled
+      ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)"
+      : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+    color: disabled ? "var(--dashboard-muted)" : "#fff7ed",
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.6 : 1,
+    boxShadow: disabled
+      ? "none"
+      : "0 10px 22px color-mix(in srgb, var(--dashboard-accent) 24%, transparent)",
+  } as const;
+}
+
+const sectionShellStyle = {
+  borderRadius: borderRadius.xl,
+  border: "1px solid var(--dashboard-border)",
+  background:
+    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+} as const;
+
+function OperationSection({
+  icon,
+  title,
+  description,
+  open,
+  onToggle,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section style={sectionShellStyle}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center justify-between gap-4 text-left"
+        style={{
+          padding: "18px 20px",
+          border: "none",
+          background: "transparent",
+          cursor: "pointer",
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className="inline-flex items-center justify-center"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+              flexShrink: 0,
+            }}
+          >
+            {icon}
+          </div>
+          <div className="grid gap-1">
+            <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+              {title}
+            </span>
+            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              {description}
+            </span>
+          </div>
+        </div>
+        <ChevronDown
+          size={16}
+          color="var(--dashboard-muted)"
+          style={{
+            flexShrink: 0,
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 160ms ease",
+          }}
+        />
+      </button>
+      {open ? (
+        <div
+          className="grid gap-3"
+          style={{
+            padding: "20px 20px 20px",
+            borderTop: "1px solid var(--dashboard-border)",
+          }}
+        >
+          {children}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function quietButtonStyle(disabled: boolean) {
+  return {
+    ...typography.bodySm,
+    minHeight: 44,
+    padding: "0 14px",
+    borderRadius: borderRadius.lg,
+    border: "1px solid var(--dashboard-border)",
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+    color: disabled ? "var(--dashboard-muted)" : "var(--dashboard-text)",
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.6 : 1,
+  } as const;
+}
+
+export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
+  deployment,
+  refreshNonce = 0,
+  onRefresh,
+}: DatabaseOperationsPanelProps) {
+  const router = useRouter();
+  const errorToastIdRef = useRef<string | number | null>(null);
+  const messageToastIdRef = useRef<string | number | null>(null);
+  const [sizeProfile, setSizeProfile] = useState<DatabaseDeploymentSizeProfile>("small");
+  const [networkPolicyEnabled, setNetworkPolicyEnabled] = useState(true);
+  const [versionDraft, setVersionDraft] = useState("");
+  const [passwordDraft, setPasswordDraft] = useState("");
+  const [rotatedPassword, setRotatedPassword] = useState<string | null>(null);
+  const [cloneProjectName, setCloneProjectName] = useState("");
+  const [cloneDatabaseName, setCloneDatabaseName] = useState("");
+  const [cloneUsername, setCloneUsername] = useState("");
+  const [clonePassword, setClonePassword] = useState("");
+  const [cloneVersion, setCloneVersion] = useState("");
+  const [cloneSizeProfile, setCloneSizeProfile] =
+    useState<DatabaseDeploymentSizeProfile>("small");
+  const [cloneRunId, setCloneRunId] = useState("");
+  const [recentBackups, setRecentBackups] = useState<
+    DatabaseDeploymentBackupRunRecord[]
+  >([]);
+  const [loadingBackups, setLoadingBackups] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+  const [rotating, setRotating] = useState(false);
+  const [cloning, setCloning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<OperationSectionId | null>("edit");
+  const supportedVersions = useMemo(
+    () => getDatabaseSupportedVersions(deployment?.engine),
+    [deployment?.engine],
+  );
+  const upgradeableVersions = useMemo(
+    () =>
+      getDatabaseSupportedUpgradeTargets(
+        deployment?.engine,
+        deployment?.version,
+      ),
+    [deployment?.engine, deployment?.version],
+  );
+
+  const isChanged = useMemo(() => {
+    if (!deployment) return false;
+    const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
+    return (
+      sizeProfile !== inferredSize ||
+      networkPolicyEnabled !== Boolean(deployment.networkPolicyEnabled)
+    );
+  }, [deployment, sizeProfile, networkPolicyEnabled]);
+
+  const deploymentId = deployment?.id;
+  const lastStatusRef = useRef<string | null>(null);
+  const initializedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!deploymentId || !deployment) {
+      return;
+    }
+
+    const currentStatus = (deployment.status || "").trim().toUpperCase();
+    const isNewDeployment = initializedIdRef.current !== deploymentId;
+    const justFinishedUpdating = lastStatusRef.current === "UPDATING" && currentStatus === "DEPLOYED";
+
+    // Only sync from props if it's a new deployment or an update just finished
+    if (isNewDeployment || justFinishedUpdating) {
+      const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
+      setSizeProfile(inferredSize);
+      setNetworkPolicyEnabled(Boolean(deployment.networkPolicyEnabled));
+      setVersionDraft(
+        getDatabaseSupportedUpgradeTargets(
+          deployment.engine,
+          deployment.version,
+        )[0] ?? "",
+      );
+      setCloneProjectName(`${deployment.projectName}-clone`);
+      setCloneDatabaseName(deployment.databaseName || "");
+      setCloneUsername(deployment.username || "");
+      setCloneVersion("");
+      setCloneSizeProfile(inferredSize);
+      setRotatedPassword(null);
+      
+      initializedIdRef.current = deploymentId;
+    }
+    
+    lastStatusRef.current = currentStatus;
+  }, [deploymentId, deployment]);
+
+  useEffect(() => {
+    const activeDeploymentId = deployment?.id;
+    if (!activeDeploymentId) {
+      const handle = window.setTimeout(() => {
+        setRecentBackups([]);
+        setCloneRunId("");
+      }, 0);
+      return () => window.clearTimeout(handle);
+    }
+
+    async function loadBackups(deploymentId: string) {
+      // Defer state updates to avoid synchronous setState warning
+      await Promise.resolve();
+      setLoadingBackups(true);
+      const result = await fetchDatabaseDeploymentBackupSettings(deploymentId);
+      setLoadingBackups(false);
+
+      if (!result.ok || !result.data) {
+        return;
+      }
+
+      const backups = result.data.recentBackups.filter(
+        (run) =>
+          (run.status || "").trim().toUpperCase() === "SUCCEEDED" &&
+          Boolean(run.filePath),
+      );
+      setRecentBackups(backups);
+      if (backups.length > 0 && !cloneRunId) {
+        setCloneRunId(backups[0].id);
+      }
+    }
+
+    const isCloneSectionOpen = openSection === "clone";
+    
+    const handle = window.setTimeout(() => {
+      // Only fetch if the section is open OR it's the first load for this deployment
+      if (activeDeploymentId && (isCloneSectionOpen || !initializedIdRef.current)) {
+        void loadBackups(activeDeploymentId);
+      }
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, [deployment?.id, openSection]); // Removed refreshNonce to stop timer-based resets
+
+  useEffect(() => {
+    return () => {
+      if (errorToastIdRef.current !== null) {
+        toast.dismiss(errorToastIdRef.current);
+        errorToastIdRef.current = null;
+      }
+      if (messageToastIdRef.current !== null) {
+        toast.dismiss(messageToastIdRef.current);
+        messageToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    if (errorToastIdRef.current !== null) {
+      toast.dismiss(errorToastIdRef.current);
+      errorToastIdRef.current = null;
+    }
+
+    errorToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="error"
+          title="Action failed"
+          message={error}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            errorToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 4600,
+      },
+    );
+  }, [error]);
+
+  useEffect(() => {
+    if (!message) {
+      return;
+    }
+
+    if (messageToastIdRef.current !== null) {
+      toast.dismiss(messageToastIdRef.current);
+      messageToastIdRef.current = null;
+    }
+
+    messageToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="success"
+          title="Success"
+          message={message}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            messageToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 3200,
+      },
+    );
+  }, [message]);
+
+  const operationsDisabled = !deployment?.id;
+  const activeCloneBackups = useMemo(() => recentBackups, [recentBackups]);
+  const currentSizeLabel =
+    sizeProfile.charAt(0).toUpperCase() + sizeProfile.slice(1);
+
+  function resolveOperationErrorMessage(
+    rawMessage: string | null | undefined,
+    fallbackMessage: string,
+  ) {
+    return (
+      normalizeDatabaseDeploymentQuotaErrorMessage(rawMessage) ||
+      rawMessage ||
+      fallbackMessage
+    );
+  }
+
+  async function refresh(options?: { refreshCredentials?: boolean }) {
+    if (onRefresh) {
+      await onRefresh(options);
+    }
+  }
+
+  async function handleEditSave() {
+    if (!deployment?.id) {
+      return;
+    }
+
+    setSavingEdit(true);
+    setError(null);
+    setMessage(null);
+
+    const result = await updateDatabaseDeployment(deployment.id, {
+      sizeProfile,
+      networkPolicyEnabled,
+    });
+
+    setSavingEdit(false);
+
+    if (!result.ok || !result.data) {
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not update this deployment.",
+        ),
+      );
+      return;
+    }
+
+    setMessage("Update started.");
+    await refresh();
+  }
+
+  async function handleUpgrade() {
+    if (!deployment?.id || !versionDraft.trim()) {
+      return;
+    }
+
+    setUpgrading(true);
+    setError(null);
+    setMessage(null);
+
+    const result = await upgradeDatabaseDeploymentVersion(deployment.id, {
+      version: versionDraft.trim(),
+    });
+
+    setUpgrading(false);
+
+    if (!result.ok || !result.data) {
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not start the version upgrade.",
+        ),
+      );
+      return;
+    }
+
+    setMessage("Version upgrade started.");
+    await refresh();
+  }
+
+  async function handleRotatePassword() {
+    if (!deployment?.id) {
+      return;
+    }
+
+    setRotating(true);
+    setError(null);
+    setMessage(null);
+    setRotatedPassword(null);
+
+    const result = await rotateDatabaseDeploymentPassword(deployment.id, {
+      password: passwordDraft.trim() || undefined,
+    });
+
+    setRotating(false);
+
+    if (!result.ok || !result.data) {
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not rotate the password.",
+        ),
+      );
+      return;
+    }
+
+    setRotatedPassword(result.data.password);
+    setPasswordDraft("");
+    setMessage(result.data.message || "Password rotated.");
+    await refresh({ refreshCredentials: true });
+  }
+
+  async function handleCloneFromBackup() {
+    if (!deployment?.id || !cloneRunId || !cloneProjectName.trim()) {
+      return;
+    }
+
+    setCloning(true);
+    setError(null);
+    setMessage(null);
+
+    const result = await cloneDatabaseDeploymentFromBackup({
+      sourceDeploymentId: deployment.id,
+      backupRunId: cloneRunId,
+      projectName: cloneProjectName.trim(),
+      databaseName: cloneDatabaseName.trim() || undefined,
+      username: cloneUsername.trim() || undefined,
+      password: clonePassword.trim() || undefined,
+      version: cloneVersion.trim() || undefined,
+      sizeProfile: cloneSizeProfile,
+      networkPolicyEnabled,
+    });
+
+    setCloning(false);
+
+    if (!result.ok || !result.data) {
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not start the database clone.",
+        ),
+      );
+      return;
+    }
+
+    setMessage("Clone deployment started.");
+    router.push(
+      `/project/new/deploy?architecture=database&deploymentId=${encodeURIComponent(result.data.id)}`,
+    );
+  }
+
+  return (
+    <div
+      className="grid gap-6"
+      style={{
+        height: "100%",
+        alignContent: "start",
+      }}
+    >
+      <div className="grid gap-3">
+        <div
+          className="flex gap-5 flex-wrap"
+          style={{
+            color: "var(--dashboard-muted)",
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <span style={fieldLabelStyle()}>Current size</span>
+            <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+              {currentSizeLabel}
+            </strong>
+          </div>
+          <div className="flex items-center gap-2">
+            <span style={fieldLabelStyle()}>Current version</span>
+            <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+              {deployment?.version || "Unknown"}
+            </strong>
+          </div>
+          <div className="flex items-center gap-2">
+            <span style={fieldLabelStyle()}>Network policy</span>
+            <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+              {networkPolicyEnabled ? "Enabled" : "Disabled"}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-4">
+        <OperationSection
+          icon={<ServerCog size={16} color="var(--dashboard-text)" />}
+          title="Edit deployment"
+          description="Adjust the deployment profile and traffic policy."
+          open={openSection === "edit"}
+          onToggle={() =>
+            setOpenSection((current) => (current === "edit" ? null : "edit"))
+          }
+        >
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
+          >
+            <div className="grid gap-1.5">
+              <label style={fieldLabelStyle()}>Size profile</label>
+              <select
+                value={sizeProfile}
+                onChange={(event) =>
+                  setSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                }
+                style={fieldStyle()}
+                disabled={operationsDisabled || savingEdit}
+              >
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </div>
+            <label
+              className="inline-flex items-center gap-3"
+              style={{
+                ...fieldStyle(),
+                alignSelf: "end",
+                cursor: operationsDisabled || savingEdit ? "not-allowed" : "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={networkPolicyEnabled}
+                onChange={(event) => setNetworkPolicyEnabled(event.target.checked)}
+                disabled={operationsDisabled || savingEdit}
+              />
+              NetworkPolicy
+            </label>
+            <button
+              type="button"
+              onClick={() => void handleEditSave()}
+              disabled={operationsDisabled || savingEdit || !isChanged}
+              className="inline-flex items-center justify-center gap-2 border-0"
+              style={{
+                ...primaryButtonStyle(operationsDisabled || savingEdit || !isChanged),
+                alignSelf: "end",
+              }}
+            >
+              {savingEdit ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : (
+                <Save size={14} />
+              )}
+              {savingEdit ? "Saving..." : "Save changes"}
+            </button>
+          </div>
+        </OperationSection>
+
+        <OperationSection
+          icon={<Rocket size={16} color="var(--dashboard-text)" />}
+          title="Version upgrade"
+          description="Upgrade only to supported newer versions for this engine."
+          open={openSection === "upgrade"}
+          onToggle={() =>
+            setOpenSection((current) => (current === "upgrade" ? null : "upgrade"))
+          }
+        >
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
+          >
+            <div className="grid gap-1.5">
+              <label style={fieldLabelStyle()}>Target version</label>
+              <select
+                value={versionDraft}
+                onChange={(event) => setVersionDraft(event.target.value)}
+                style={fieldStyle()}
+                disabled={operationsDisabled || upgrading || upgradeableVersions.length === 0}
+              >
+                {upgradeableVersions.length === 0 ? (
+                  <option value="">Already on the latest supported version</option>
+                ) : (
+                  upgradeableVersions.map((version) => (
+                    <option key={version} value={version}>
+                      {version}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleUpgrade()}
+              disabled={operationsDisabled || upgrading || !versionDraft.trim()}
+              className="inline-flex items-center justify-center gap-2 border-0"
+              style={{
+                ...primaryButtonStyle(
+                  operationsDisabled || upgrading || !versionDraft.trim(),
+                ),
+                alignSelf: "end",
+              }}
+            >
+              {upgrading ? <LoaderCircle size={14} className="animate-spin" /> : <Rocket size={14} />}
+              {upgrading ? "Upgrading..." : "Upgrade"}
+            </button>
+          </div>
+          <span
+            style={{
+              ...typography.caption,
+              color: "var(--dashboard-muted)",
+            }}
+          >
+            {upgradeableVersions.length > 0
+              ? `Current version ${deployment?.version}. Only supported newer versions are available here.`
+              : `Current version ${deployment?.version || "unknown"}. Downgrades are blocked.`}
+          </span>
+        </OperationSection>
+
+        <OperationSection
+          icon={<KeyRound size={16} color="var(--dashboard-text)" />}
+          title="Password rotation"
+          description="Rotate the application password and sync the deployment secret."
+          open={openSection === "password"}
+          onToggle={() =>
+            setOpenSection((current) => (current === "password" ? null : "password"))
+          }
+        >
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
+          >
+            <div className="grid gap-1.5">
+              <label style={fieldLabelStyle()}>New password</label>
+              <input
+                value={passwordDraft}
+                onChange={(event) => setPasswordDraft(event.target.value)}
+                placeholder="Leave empty to auto-generate"
+                style={fieldStyle()}
+                disabled={operationsDisabled || rotating}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRotatePassword()}
+              disabled={operationsDisabled || rotating}
+              className="inline-flex items-center justify-center gap-2 border-0"
+              style={{ ...primaryButtonStyle(operationsDisabled || rotating), alignSelf: "end" }}
+            >
+              {rotating ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : (
+                <KeyRound size={14} />
+              )}
+              {rotating ? "Rotating..." : "Rotate password"}
+            </button>
+          </div>
+          {rotatedPassword ? (
+            <div
+              style={{
+                padding: "10px 12px",
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+              }}
+            >
+              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                New password
+              </span>
+              <div
+                style={{
+                  ...typography.bodySm,
+                  marginTop: 4,
+                  color: "var(--dashboard-text)",
+                  fontFamily:
+                    'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                }}
+              >
+                {rotatedPassword}
+              </div>
+            </div>
+          ) : null}
+        </OperationSection>
+
+        <OperationSection
+          icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
+          title="Clone from backup"
+          description="Create a new single database deployment from a completed backup run."
+          open={openSection === "clone"}
+          onToggle={() =>
+            setOpenSection((current) => (current === "clone" ? null : "clone"))
+          }
+        >
+          <div className="grid gap-3.5">
+            <div className="grid gap-1.5">
+              <label style={fieldLabelStyle()}>Source backup</label>
+              <select
+                value={cloneRunId}
+                onChange={(event) => setCloneRunId(event.target.value)}
+                style={fieldStyle()}
+                disabled={operationsDisabled || cloning || loadingBackups}
+              >
+                {loadingBackups ? (
+                  <option value="">Loading backups…</option>
+                ) : activeCloneBackups.length === 0 ? (
+                  <option value="">No completed backups</option>
+                ) : (
+                  activeCloneBackups.map((run) => (
+                    <option key={run.id} value={run.id}>
+                      {run.triggerType === "SCHEDULED" ? "Scheduled" : "Manual"} ·{" "}
+                      {new Date(run.startedAt || run.completedAt || "").toLocaleString()}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <span style={fieldLabelStyle()}>Target identity</span>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
+              >
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>New project name</label>
+                  <input
+                    value={cloneProjectName}
+                    onChange={(event) => setCloneProjectName(event.target.value)}
+                    placeholder="New project name"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Database name</label>
+                  <input
+                    value={cloneDatabaseName}
+                    onChange={(event) => setCloneDatabaseName(event.target.value)}
+                    placeholder="Database name"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Username</label>
+                  <input
+                    value={cloneUsername}
+                    onChange={(event) => setCloneUsername(event.target.value)}
+                    placeholder="Username"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <span style={fieldLabelStyle()}>Deployment options</span>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
+              >
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Version</label>
+                  <select
+                    value={cloneVersion}
+                    onChange={(event) => setCloneVersion(event.target.value)}
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  >
+                    <option value="">
+                      Use source version{deployment?.version ? ` (${deployment.version})` : ""}
+                    </option>
+                    {supportedVersions.map((version) => (
+                      <option key={version} value={version}>
+                        {version}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Size profile</label>
+                  <select
+                    value={cloneSizeProfile}
+                    onChange={(event) =>
+                      setCloneSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                    }
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  >
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Password override</label>
+                  <input
+                    value={clonePassword}
+                    onChange={(event) => setClonePassword(event.target.value)}
+                    placeholder="Optional password override"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCloneFromBackup()}
+            disabled={
+              operationsDisabled ||
+              cloning ||
+              !cloneRunId ||
+              !cloneProjectName.trim()
+            }
+            className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+            style={primaryButtonStyle(
+              operationsDisabled || cloning || !cloneRunId || !cloneProjectName.trim(),
+            )}
+          >
+            {cloning ? (
+              <LoaderCircle size={14} className="animate-spin" />
+            ) : (
+              <ArchiveRestore size={14} />
+            )}
+            {cloning ? "Cloning..." : "Clone from backup"}
+          </button>
+        </OperationSection>
+      </div>
+
+    </div>
+  );
+});

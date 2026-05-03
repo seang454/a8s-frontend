@@ -63,6 +63,43 @@ type CreateDatabaseDeploymentInput = {
   sizeProfile: DatabaseDeploymentSizeProfile;
 };
 
+type DatabaseDeploymentTlsInput = {
+  enabled?: boolean;
+  requireSsl?: boolean;
+  existingSecretName?: string;
+  includeCa?: boolean;
+};
+
+type UpdateDatabaseDeploymentInput = {
+  sizeProfile?: DatabaseDeploymentSizeProfile;
+  networkPolicyEnabled?: boolean;
+  tls?: DatabaseDeploymentTlsInput;
+};
+
+type UpgradeDatabaseDeploymentVersionInput = {
+  version: string;
+};
+
+type RotateDatabaseDeploymentPasswordInput = {
+  password?: string;
+};
+
+type CloneDatabaseDeploymentFromBackupInput = {
+  sourceDeploymentId: string;
+  backupRunId: string;
+  projectName: string;
+  databaseName?: string;
+  username?: string;
+  password?: string;
+  version?: string;
+  sizeProfile?: DatabaseDeploymentSizeProfile;
+  storageSize?: string;
+  storageClassName?: string | null;
+  environment?: string | null;
+  networkPolicyEnabled?: boolean;
+  tls?: DatabaseDeploymentTlsInput;
+};
+
 type DatabaseDeploymentCredentialsRecord = {
   releaseName: string;
   namespace: string;
@@ -104,6 +141,7 @@ type DatabaseDeploymentBackupSettingsRecord = {
   lastBackupAt: string | null;
   lastBackupStatus: string | null;
   lastBackupMessage: string | null;
+  nextScheduledAt: string | null;
   recentBackups: DatabaseDeploymentBackupRunRecord[];
 };
 
@@ -122,6 +160,44 @@ type DatabaseDeploymentBackupRestoreRecord = {
   restoredAt: string | null;
 };
 
+type DatabaseDeploymentMetricsRecord = {
+  deploymentId: string;
+  releaseName: string;
+  namespace: string;
+  serviceHost: string | null;
+  servicePort: number | null;
+  podName: string;
+  podPhase: string;
+  restartCount: number | null;
+  readyReplicas: number | null;
+  replicas: number | null;
+  pvcName: string;
+  pvcPhase: string;
+  storageRequested: string;
+  storageQuotaUsed: string;
+  storageQuotaLimit: string;
+  storageQuotaRemaining: string;
+  cpuRequest: string;
+  cpuLimit: string;
+  cpuQuotaUsed: string;
+  cpuQuotaLimit: string;
+  cpuQuotaRemaining: string;
+  memoryRequest: string;
+  memoryLimit: string;
+  memoryQuotaUsed: string;
+  memoryQuotaLimit: string;
+  memoryQuotaRemaining: string;
+};
+
+type DatabaseDeploymentPasswordRotationRecord = {
+  deploymentId: string;
+  username: string;
+  password: string;
+  authSecretName: string | null;
+  status: string;
+  message: string;
+};
+
 export type {
   DatabaseEngineId,
   DatabaseDeploymentMode,
@@ -130,9 +206,16 @@ export type {
   DatabaseDeploymentRecord,
   DatabaseProjectSummary,
   CreateDatabaseDeploymentInput,
+  DatabaseDeploymentTlsInput,
+  UpdateDatabaseDeploymentInput,
+  UpgradeDatabaseDeploymentVersionInput,
+  RotateDatabaseDeploymentPasswordInput,
+  CloneDatabaseDeploymentFromBackupInput,
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentBackupRunRecord,
   DatabaseDeploymentBackupSettingsRecord,
   DatabaseDeploymentBackupTriggerRecord,
   DatabaseDeploymentBackupRestoreRecord,
+  DatabaseDeploymentMetricsRecord,
+  DatabaseDeploymentPasswordRotationRecord,
 };

@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Archive,
   BarChart3,
   Bell,
   BookOpen,
@@ -45,8 +46,10 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
+import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
@@ -85,6 +88,7 @@ type NavigationItem = {
   icon: LucideIcon;
   href?: string;
   match?: "exact" | "prefix";
+  disabled?: boolean;
 };
 
 type NavigationGroup = {
@@ -293,6 +297,79 @@ function getProjectNavigation(
   ];
 }
 
+function getDatabaseProjectNavigation(
+  projectId: string,
+  copy: SidebarCopy["navigation"],
+  isReady: boolean,
+): NavigationGroup[] {
+  const overviewHref = `/project/${projectId}`;
+
+  return [
+    {
+      key: "project",
+      section: copy.sections.project,
+      items: [
+        {
+          key: "overview",
+          label: copy.projectItems.overview,
+          icon: LayoutDashboard,
+          href: overviewHref,
+          match: "exact",
+        },
+        {
+          key: "backups",
+          label: copy.projectItems.backups,
+          icon: Archive,
+          href: `/project/${projectId}/backups`,
+          match: "prefix",
+        },
+        {
+          key: "operations",
+          label: copy.projectItems.operations,
+          icon: Settings,
+          href: `/project/${projectId}/operations`,
+          match: "prefix",
+        },
+        {
+          key: "metrics",
+          label: copy.projectItems.metrics,
+          icon: Gauge,
+          href: `/project/${projectId}/metrics`,
+          match: "prefix",
+        },
+        {
+          key: "logs",
+          label: copy.projectItems.logs,
+          icon: FileText,
+          href: `/project/${projectId}/logs`,
+          match: "prefix",
+        },
+        {
+          key: "console",
+          label: copy.projectItems.console,
+          icon: Server,
+          href: `/project/${projectId}/console`,
+          match: "prefix",
+          disabled: !isReady,
+        },
+      ],
+    },
+    {
+      key: "platform",
+      section: copy.sections.platform,
+      items: [
+        {
+          key: "settings",
+          label: copy.projectItems.settings,
+          icon: Settings,
+          href: `/project/${projectId}/settings`,
+          match: "prefix",
+        },
+      ],
+    },
+  ];
+}
+
 function getDashboardProfileName(
   user: DashboardShellProps["user"],
   hasLoadedProfile: boolean,
@@ -330,6 +407,18 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
     return copy.projectDeployments;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/connection")) {
+    return copy.projectConnection;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/backups")) {
+    return copy.projectBackups;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/operations")) {
+    return copy.projectOperations;
+  }
+  if (pathname.startsWith("/project/") && pathname.endsWith("/metrics")) {
+    return copy.projectMetrics;
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/logs")) {
     return copy.projectLogs;
@@ -586,8 +675,9 @@ function SidebarNavContent({
                     ? pathname === item.href
                     : pathname === item.href || pathname.startsWith(`${item.href}/`));
                 const isHovered = hoveredNav === itemKey;
+                const isDisabled = item.disabled;
 
-                if (item.href) {
+                if (item.href && !isDisabled) {
                   return (
                     <Link
                       key={item.key}
@@ -610,8 +700,13 @@ function SidebarNavContent({
                 return (
                   <div
                     key={item.key}
-                    style={navItemStyle(false, isHovered, true)}
-                    onMouseEnter={() => onNavHover(itemKey)}
+                    style={{
+                      ...navItemStyle(false, isHovered, true),
+                      opacity: isDisabled ? 0.45 : 1,
+                      cursor: isDisabled ? "not-allowed" : "default",
+                      pointerEvents: isDisabled ? "none" : "auto",
+                    }}
+                    onMouseEnter={() => (isDisabled ? null : onNavHover(itemKey))}
                     onMouseLeave={() => onNavHover(null)}
                   >
                     <Icon size={16} strokeWidth={2} />
@@ -1367,6 +1462,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProject = currentProjectId
     ? getProjectById(currentProjectId)
     : undefined;
+  const isSingleDatabaseProject =
+    currentProjectId != null &&
+    !applicationProjectIdPattern.test(currentProjectId.trim());
   const currentProjectContext =
     currentProjectId && !isProjectCreationFlow
       ? {
@@ -1400,9 +1498,25 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         : isCompactSidebar
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
+
+  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
+  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
+  const currentProjectDatabase = isSingleDatabaseProject && currentDatabaseProjectId
+    ? databaseDeployments.find(
+        (d) => toProjectSlug(d.projectName) === currentDatabaseProjectId,
+      )
+    : null;
+  const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
+
   const navigationGroups =
     isProjectScoped && currentProjectContext
-      ? getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
+      ? isSingleDatabaseProject
+        ? getDatabaseProjectNavigation(
+            currentProjectContext.id,
+            sidebarCopy.navigation,
+            databaseReady,
+          )
+        : getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
       : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
