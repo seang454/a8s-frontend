@@ -1,6 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState, useRef, memo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, memo } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArchiveRestore,
   ChevronDown,
@@ -10,6 +12,7 @@ import {
   Save,
   ServerCog,
 } from "lucide-react";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import {
   cloneDatabaseDeploymentFromBackup,
   fetchDatabaseDeploymentBackupSettings,
@@ -21,6 +24,7 @@ import {
   getDatabaseSupportedUpgradeTargets,
   getDatabaseSupportedVersions,
 } from "@/lib/database-engine-catalog";
+import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
@@ -77,14 +81,20 @@ function primaryButtonStyle(disabled: boolean) {
   return {
     ...typography.bodySm,
     minHeight: 44,
-    padding: "0 14px",
+    padding: "0 16px",
     borderRadius: borderRadius.lg,
-    border: "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-panel) 82%) 0%, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel-soft) 88%) 100%)",
-    color: disabled ? "var(--dashboard-muted)" : "var(--dashboard-text)",
+    border: disabled
+      ? "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)"
+      : "1px solid color-mix(in srgb, var(--dashboard-accent) 78%, white 22%)",
+    background: disabled
+      ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)"
+      : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+    color: disabled ? "var(--dashboard-muted)" : "#fff7ed",
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.6 : 1,
+    boxShadow: disabled
+      ? "none"
+      : "0 10px 22px color-mix(in srgb, var(--dashboard-accent) 24%, transparent)",
   } as const;
 }
 
@@ -192,6 +202,9 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   refreshNonce = 0,
   onRefresh,
 }: DatabaseOperationsPanelProps) {
+  const router = useRouter();
+  const errorToastIdRef = useRef<string | number | null>(null);
+  const messageToastIdRef = useRef<string | number | null>(null);
   const [sizeProfile, setSizeProfile] = useState<DatabaseDeploymentSizeProfile>("small");
   const [networkPolicyEnabled, setNetworkPolicyEnabled] = useState(true);
   const [versionDraft, setVersionDraft] = useState("");
@@ -318,10 +331,90 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     return () => window.clearTimeout(handle);
   }, [deployment?.id, openSection]); // Removed refreshNonce to stop timer-based resets
 
+  useEffect(() => {
+    return () => {
+      if (errorToastIdRef.current !== null) {
+        toast.dismiss(errorToastIdRef.current);
+        errorToastIdRef.current = null;
+      }
+      if (messageToastIdRef.current !== null) {
+        toast.dismiss(messageToastIdRef.current);
+        messageToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+
+    if (errorToastIdRef.current !== null) {
+      toast.dismiss(errorToastIdRef.current);
+      errorToastIdRef.current = null;
+    }
+
+    errorToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="error"
+          title="Action failed"
+          message={error}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            errorToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 4600,
+      },
+    );
+  }, [error]);
+
+  useEffect(() => {
+    if (!message) {
+      return;
+    }
+
+    if (messageToastIdRef.current !== null) {
+      toast.dismiss(messageToastIdRef.current);
+      messageToastIdRef.current = null;
+    }
+
+    messageToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="success"
+          title="Success"
+          message={message}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            messageToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 3200,
+      },
+    );
+  }, [message]);
+
   const operationsDisabled = !deployment?.id;
   const activeCloneBackups = useMemo(() => recentBackups, [recentBackups]);
   const currentSizeLabel =
     sizeProfile.charAt(0).toUpperCase() + sizeProfile.slice(1);
+
+  function resolveOperationErrorMessage(
+    rawMessage: string | null | undefined,
+    fallbackMessage: string,
+  ) {
+    return (
+      normalizeDatabaseDeploymentQuotaErrorMessage(rawMessage) ||
+      rawMessage ||
+      fallbackMessage
+    );
+  }
 
   async function refresh(options?: { refreshCredentials?: boolean }) {
     if (onRefresh) {
@@ -346,7 +439,12 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     setSavingEdit(false);
 
     if (!result.ok || !result.data) {
-      setError(result.message || "Could not update this deployment.");
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not update this deployment.",
+        ),
+      );
       return;
     }
 
@@ -370,7 +468,12 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     setUpgrading(false);
 
     if (!result.ok || !result.data) {
-      setError(result.message || "Could not start the version upgrade.");
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not start the version upgrade.",
+        ),
+      );
       return;
     }
 
@@ -395,7 +498,12 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     setRotating(false);
 
     if (!result.ok || !result.data) {
-      setError(result.message || "Could not rotate the password.");
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not rotate the password.",
+        ),
+      );
       return;
     }
 
@@ -429,12 +537,19 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     setCloning(false);
 
     if (!result.ok || !result.data) {
-      setError(result.message || "Could not start the database clone.");
+      setError(
+        resolveOperationErrorMessage(
+          result.message,
+          "Could not start the database clone.",
+        ),
+      );
       return;
     }
 
     setMessage("Clone deployment started.");
-    await refresh();
+    router.push(
+      `/project/new/deploy?architecture=database&deploymentId=${encodeURIComponent(result.data.id)}`,
+    );
   }
 
   return (
@@ -526,10 +641,6 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               style={{
                 ...primaryButtonStyle(operationsDisabled || savingEdit || !isChanged),
                 alignSelf: "end",
-                background: isChanged && !savingEdit
-                  ? "linear-gradient(180deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 80%, black 20%) 100%)"
-                  : undefined,
-                color: isChanged && !savingEdit ? "white" : undefined,
               }}
             >
               {savingEdit ? (
@@ -537,7 +648,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               ) : (
                 <Save size={14} />
               )}
-              {savingEdit ? "Updating..." : "Update Deployment"}
+              {savingEdit ? "Saving..." : "Save changes"}
             </button>
           </div>
         </OperationSection>
@@ -587,7 +698,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               }}
             >
               {upgrading ? <LoaderCircle size={14} className="animate-spin" /> : <Rocket size={14} />}
-              Upgrade
+              {upgrading ? "Upgrading..." : "Upgrade"}
             </button>
           </div>
           <span
@@ -637,7 +748,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               ) : (
                 <KeyRound size={14} />
               )}
-              Rotate password
+              {rotating ? "Rotating..." : "Rotate password"}
             </button>
           </div>
           {rotatedPassword ? (
@@ -677,10 +788,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             setOpenSection((current) => (current === "clone" ? null : "clone"))
           }
         >
-          <div
-            className="grid gap-2"
-            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
-          >
+          <div className="grid gap-3.5">
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Source backup</label>
               <select
@@ -704,77 +812,99 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               </select>
             </div>
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>New project name</label>
-              <input
-                value={cloneProjectName}
-                onChange={(event) => setCloneProjectName(event.target.value)}
-                placeholder="New project name"
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Database name</label>
-              <input
-                value={cloneDatabaseName}
-                onChange={(event) => setCloneDatabaseName(event.target.value)}
-                placeholder="Database name"
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Username</label>
-              <input
-                value={cloneUsername}
-                onChange={(event) => setCloneUsername(event.target.value)}
-                placeholder="Username"
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Version</label>
-              <select
-                value={cloneVersion}
-                onChange={(event) => setCloneVersion(event.target.value)}
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
+              <span style={fieldLabelStyle()}>Target identity</span>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
               >
-                <option value="">
-                  Use source version{deployment?.version ? ` (${deployment.version})` : ""}
-                </option>
-                {supportedVersions.map((version) => (
-                  <option key={version} value={version}>
-                    {version}
-                  </option>
-                ))}
-              </select>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>New project name</label>
+                  <input
+                    value={cloneProjectName}
+                    onChange={(event) => setCloneProjectName(event.target.value)}
+                    placeholder="New project name"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Database name</label>
+                  <input
+                    value={cloneDatabaseName}
+                    onChange={(event) => setCloneDatabaseName(event.target.value)}
+                    placeholder="Database name"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Username</label>
+                  <input
+                    value={cloneUsername}
+                    onChange={(event) => setCloneUsername(event.target.value)}
+                    placeholder="Username"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+              </div>
             </div>
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Size profile</label>
-              <select
-                value={cloneSizeProfile}
-                onChange={(event) =>
-                  setCloneSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
-                }
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
+              <span style={fieldLabelStyle()}>Deployment options</span>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
               >
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Password override</label>
-              <input
-                value={clonePassword}
-                onChange={(event) => setClonePassword(event.target.value)}
-                placeholder="Optional password override"
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning}
-              />
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Version</label>
+                  <select
+                    value={cloneVersion}
+                    onChange={(event) => setCloneVersion(event.target.value)}
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  >
+                    <option value="">
+                      Use source version{deployment?.version ? ` (${deployment.version})` : ""}
+                    </option>
+                    {supportedVersions.map((version) => (
+                      <option key={version} value={version}>
+                        {version}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Size profile</label>
+                  <select
+                    value={cloneSizeProfile}
+                    onChange={(event) =>
+                      setCloneSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                    }
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  >
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Password override</label>
+                  <input
+                    value={clonePassword}
+                    onChange={(event) => setClonePassword(event.target.value)}
+                    placeholder="Optional password override"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <button
@@ -796,21 +926,11 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             ) : (
               <ArchiveRestore size={14} />
             )}
-            Clone from backup
+            {cloning ? "Cloning..." : "Clone from backup"}
           </button>
         </OperationSection>
       </div>
 
-      {error ? (
-        <p style={{ ...typography.bodySm, margin: 0, color: "#fca5a5" }}>
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-accent)" }}>
-          {message}
-        </p>
-      ) : null}
     </div>
   );
 });

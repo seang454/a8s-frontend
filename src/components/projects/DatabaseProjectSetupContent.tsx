@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,6 +18,7 @@ import {
   LoaderCircle,
   Sparkles,
 } from "lucide-react";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -26,6 +28,7 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
@@ -227,19 +230,6 @@ function isSqlServerCompatiblePassword(value: string) {
   }
 
   return groups >= 3;
-}
-
-function normalizeQuotaLimitMessage(message: string | null | undefined) {
-  const source = (message || "").trim();
-  if (!source) {
-    return null;
-  }
-
-  if (/remaining namespace quota|workspace-quota|Requested limits\.cpu/i.test(source)) {
-    return "You reached your workspace resource limit. You can't deploy another database right now.";
-  }
-
-  return null;
 }
 
 function validateConfigureFields({
@@ -2079,7 +2069,7 @@ function DeploymentStatusPanel({
   const isLoading = deployStatus === "loading";
   const isSuccess = deployStatus === "success" && deployResponse;
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
-  const quotaFailureMessage = normalizeQuotaLimitMessage(
+  const quotaFailureMessage = normalizeDatabaseDeploymentQuotaErrorMessage(
     deployErrorMessage ||
       deployResponse?.statusMessage ||
       deployResponse?.statusLog ||
@@ -2291,6 +2281,7 @@ function DeploymentStatusPanel({
 export function DatabaseProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const quotaToastIdRef = useRef<string | number | null>(null);
   const existingProjectSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
   const [stage, setStage] = useState<DatabaseSetupStage>("database");
   const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
@@ -2363,8 +2354,46 @@ export function DatabaseProjectSetupContent() {
     }
   }, [engine, projectName, usernameTouched]);
 
+  useEffect(() => {
+    return () => {
+      if (quotaToastIdRef.current !== null) {
+        toast.dismiss(quotaToastIdRef.current);
+        quotaToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!quotaBlockedMessage) {
+      return;
+    }
+
+    if (quotaToastIdRef.current !== null) {
+      toast.dismiss(quotaToastIdRef.current);
+      quotaToastIdRef.current = null;
+    }
+
+    quotaToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="error"
+          title="Resource limit reached"
+          message={quotaBlockedMessage}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            quotaToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 4600,
+      },
+    );
+  }, [quotaBlockedMessage]);
+
   const applyDeployFailureState = (failureMessage: string) => {
-    const normalizedQuotaMessage = normalizeQuotaLimitMessage(failureMessage);
+    const normalizedQuotaMessage =
+      normalizeDatabaseDeploymentQuotaErrorMessage(failureMessage);
     setDeployStatus("error");
     setDeployErrorMessage(normalizedQuotaMessage || failureMessage);
     setQuotaBlockedMessage(normalizedQuotaMessage);

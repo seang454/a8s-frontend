@@ -107,20 +107,33 @@ export function useProjectWorkspaceData(
       setDatabaseLoading(false);
     }
 
-    const handle = window.setTimeout(() => {
-      void loadDatabaseProjectState();
-    }, 0);
+    // Initial load
+    void loadDatabaseProjectState();
 
-    const pollingInterval = window.setInterval(() => {
-      void loadDatabaseProjectState();
-    }, 3000);
+    // Dynamic polling based on status
+    let pollingTimer: number | null = null;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      
+      // Determine interval: 3s if active transition, 15s if stable
+      const project = groupDeploymentsByProject(databaseDeployments).find(item => item.id === projectId);
+      const status = (project?.latestDeployment?.status || "").toUpperCase();
+      const isActive = ["INSTALLING", "UPDATING", "UPGRADING", "RESTARTING", "RESTORING"].includes(status);
+      const interval = isActive ? 3000 : 15000;
+
+      pollingTimer = window.setTimeout(async () => {
+        await loadDatabaseProjectState();
+        scheduleNext();
+      }, interval);
+    };
+
+    scheduleNext();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(handle);
-      window.clearInterval(pollingInterval);
+      if (pollingTimer) window.clearTimeout(pollingTimer);
     };
-  }, [projectId]); // No more refreshNonce dependency!
+  }, [projectId, databaseDeployments.length === 0]);
 
   useEffect(() => {
     if (!isApplicationProjectId) {
@@ -169,16 +182,28 @@ export function useProjectWorkspaceData(
     // Initial load
     void loadApplicationProjectState();
 
-    // Setup polling interval for background updates
-    const pollingInterval = window.setInterval(() => {
-      void loadApplicationProjectState();
-    }, 4000);
+    // Dynamic polling based on status
+    let pollingTimer: number | null = null;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      
+      const status = (applicationDetail?.project?.status || "").toUpperCase();
+      const isActive = ["INSTALLING", "UPDATING", "UPGRADING", "RESTARTING", "RESTORING"].includes(status);
+      const interval = isActive ? 4000 : 15000;
+
+      pollingTimer = window.setTimeout(async () => {
+        await loadApplicationProjectState();
+        scheduleNext();
+      }, interval);
+    };
+
+    scheduleNext();
 
     return () => {
       cancelled = true;
-      window.clearInterval(pollingInterval);
+      if (pollingTimer) window.clearTimeout(pollingTimer);
     };
-  }, [projectId, isApplicationProjectId]);
+  }, [projectId, isApplicationProjectId, !applicationDetail]);
 
   const lastValidDeploymentsRef = useRef<DatabaseDeploymentRecord[]>([]);
   const lastValidProjectRef = useRef<DatabaseProjectSummary | null>(null);

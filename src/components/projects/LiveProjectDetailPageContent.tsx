@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -23,6 +23,8 @@ import {
   EyeOff,
   Eye,
 } from "lucide-react";
+import { toast } from "sonner";
+import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
@@ -333,6 +335,7 @@ export function LiveProjectDetailPageContent({
 }: LiveProjectDetailPageContentProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const feedbackToastIdRef = useRef<string | number | null>(null);
   const deployments = useAppSelector(selectDatabaseDeployments);
   const databaseListLoading = useAppSelector(selectDatabaseDeploymentsLoading);
   const databaseListError = useAppSelector(selectDatabaseDeploymentsError);
@@ -403,6 +406,43 @@ export function LiveProjectDetailPageContent({
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(true));
   }, [dispatch]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackToastIdRef.current !== null) {
+        toast.dismiss(feedbackToastIdRef.current);
+        feedbackToastIdRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!operationMessage) {
+      return;
+    }
+
+    if (feedbackToastIdRef.current !== null) {
+      toast.dismiss(feedbackToastIdRef.current);
+      feedbackToastIdRef.current = null;
+    }
+
+    feedbackToastIdRef.current = toast.custom(
+      (toastId) => (
+        <AppStatusToast
+          tone="success"
+          title="Success"
+          message={operationMessage}
+          onDismiss={() => {
+            toast.dismiss(toastId);
+            feedbackToastIdRef.current = null;
+          }}
+        />
+      ),
+      {
+        duration: 3200,
+      },
+    );
+  }, [operationMessage]);
 
   const databaseProject = useMemo(
     () =>
@@ -1312,26 +1352,6 @@ export function LiveProjectDetailPageContent({
             Could not load project
           </strong>
           <span style={{ color: "var(--dashboard-muted)" }}>{activeError}</span>
-        </div>
-      ) : null}
-
-      {!activeError && operationMessage ? (
-        <div
-          className="rounded-xl border border-(--dashboard-border)"
-          style={{
-            padding: "14px 16px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #45d0bd 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-          }}
-        >
-          <span
-            className="inline-flex items-center gap-2"
-            style={typography.bodySm}
-          >
-            <Check size={15} />
-            {operationMessage}
-          </span>
         </div>
       ) : null}
 

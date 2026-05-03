@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseMetricsCard } from "@/components/projects/DatabaseMetricsCard";
@@ -46,8 +46,7 @@ export function DatabaseProjectSectionPageContent({
   const sectionLabel = sectionLabels[section];
   const isDatabaseProject = kind === "database" || Boolean(databaseProject);
 
-  const handleRefresh = useCallback(
-    async (_options?: { refreshCredentials?: boolean }) => {
+  const handleRefresh = useCallback(async () => {
       setRefreshNonce((current) => current + 1);
     },
     [],
