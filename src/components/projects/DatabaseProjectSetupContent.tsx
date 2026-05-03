@@ -106,6 +106,7 @@ const configureErrorBorderColor =
   "color-mix(in srgb, #f87171 14%, var(--dashboard-border) 86%)";
 const configureErrorTextColor =
   "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
+const clusterDefaultTargetName = "k8s-cluster2";
 
 function ValidationMessage({
   message,
@@ -240,6 +241,34 @@ function isSqlServerCompatiblePassword(value: string) {
   return groups >= 3;
 }
 
+function requiresClusterDatabaseIdentity(
+  engine: DatabaseEngineId,
+  deploymentMode: DatabaseDeploymentMode,
+) {
+  return deploymentMode !== "cluster" || engine === "postgresql";
+}
+
+function getActiveEngineFieldProfile(
+  engine: DatabaseEngineId,
+  deploymentMode: DatabaseDeploymentMode,
+) {
+  const baseProfile = engineFieldProfiles[engine];
+  if (deploymentMode === "cluster" && engine === "postgresql") {
+    return {
+      ...baseProfile,
+      databaseLabel: "Bootstrap database",
+      databasePlaceholder: "appdb",
+      databaseHelper: "Created when the PostgreSQL cluster initializes.",
+      usernameLabel: "Bootstrap owner",
+      usernamePlaceholder: "appuser",
+      usernameHelper: "Primary PostgreSQL owner created during bootstrap.",
+      passwordHelper: "Used for the PostgreSQL cluster bootstrap secret.",
+    } satisfies EngineFieldProfile;
+  }
+
+  return baseProfile;
+}
+
 function validateConfigureFields({
   engine,
   deploymentMode,
@@ -263,20 +292,24 @@ function validateConfigureFields({
   const trimmedProjectName = projectName.trim();
   const trimmedDatabaseName = databaseName.trim();
   const trimmedUsername = databaseUsername.trim();
+  const requireIdentity = requiresClusterDatabaseIdentity(
+    engine,
+    deploymentMode,
+  );
 
   if (trimmedProjectName.length === 0) {
     errors.projectName = "Project name required.";
   }
 
-  if (trimmedDatabaseName.length === 0) {
+  if (requireIdentity && trimmedDatabaseName.length === 0) {
     errors.databaseName = "Required.";
   }
 
-  if (trimmedUsername.length === 0) {
+  if (requireIdentity && trimmedUsername.length === 0) {
     errors.databaseUsername = "Required.";
   }
 
-  if (version.trim().length === 0) {
+  if (deploymentMode !== "cluster" && version.trim().length === 0) {
     errors.version = "Pick a version.";
   }
 
@@ -289,6 +322,10 @@ function validateConfigureFields({
   }
 
   if (errors.databaseName || errors.databaseUsername || errors.databasePassword) {
+    return errors;
+  }
+
+  if (!requireIdentity) {
     return errors;
   }
 
@@ -447,6 +484,13 @@ function renderDeploymentLogLine(line: string, index: number, isLatest: boolean)
 }
 
 const databaseEngineOptions: DatabaseEngineOption[] = DATABASE_ENGINE_OPTIONS;
+const clusterSupportedEngineIds = new Set<DatabaseEngineId>([
+  "mongodb",
+  "postgresql",
+  "mysql",
+  "redis",
+  "cassandra",
+]);
 
 const deploymentModeOptions: DatabaseDeploymentOption[] = [
   {
@@ -769,9 +813,13 @@ function DatabaseStagePanel({
   onDeploymentModeChange: (value: DatabaseDeploymentMode) => void;
   onContinue: () => void;
 }) {
+  const engineOptions = databaseEngineOptions.map((option) =>
+    deploymentMode === "cluster" && !clusterSupportedEngineIds.has(option.id)
+      ? { ...option, available: false }
+      : option,
+  );
   const selectedEngine =
-    databaseEngineOptions.find((option) => option.id === engine) ??
-    databaseEngineOptions[0];
+    engineOptions.find((option) => option.id === engine) ?? engineOptions[0];
   const [engineMenuOpen, setEngineMenuOpen] = useState(false);
   const [hoveredEngineOption, setHoveredEngineOption] =
     useState<DatabaseEngineId | null>(null);
@@ -913,7 +961,7 @@ function DatabaseStagePanel({
                   scrollbarGutter: "stable",
                 }}
               >
-                {databaseEngineOptions
+                {engineOptions
                   .filter((option) => option.id !== engine)
                   .map((option) => {
                   const active = option.id === engine;
@@ -1017,6 +1065,18 @@ function DatabaseStagePanel({
           >
             {selectedEngine.description}
           </p>
+          {deploymentMode === "cluster" ? (
+            <p
+              style={{
+                ...typography.caption,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              Cluster mode currently supports PostgreSQL, MongoDB, MySQL, Redis,
+              and Cassandra.
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -1147,15 +1207,18 @@ function ConfigureStagePanel({
   onBack: () => void;
   onContinue: () => void;
 }) {
+
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
-  const fieldProfile = engineFieldProfiles[engine];
+  const fieldProfile = getActiveEngineFieldProfile(engine, deploymentMode);
 
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
     deploymentModeOptions[1];
+
   const [versionMenuOpen, setVersionMenuOpen] = useState(false);
+
   const [hoveredVersionOption, setHoveredVersionOption] =
     useState<string | null>(null);
   const versionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1175,6 +1238,7 @@ function ConfigureStagePanel({
     sizeProfile,
   });
   const visibleFieldErrors = showValidation ? fieldErrors : {};
+  const requireIdentity = requiresClusterDatabaseIdentity(engine, deploymentMode);
 
   const canContinue =
     Object.keys(fieldErrors).length === 0 &&
@@ -1245,7 +1309,11 @@ function ConfigureStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          Fields adapt automatically to {selectedEngine.label}.
+          {deploymentMode === "cluster"
+            ? requireIdentity
+              ? `Use the real ${selectedEngine.label} cluster bootstrap fields. Port and wildcard DNS are handled automatically.`
+              : `This ${selectedEngine.label} cluster only needs a password here. Port and wildcard DNS are handled automatically.`
+            : `Fields adapt automatically to ${selectedEngine.label}.`}
         </p>
       </div>
 
@@ -1362,39 +1430,61 @@ function ConfigureStagePanel({
           ) : null}
         </div>
 
-        <div className="grid gap-2">
-          <span style={fieldLabelStyle}>Database name</span>
-          <input
-            type="text"
-            className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
-            value={databaseName}
-            onChange={(e) => onDatabaseNameChange(e.target.value)}
-            style={{
-              ...controlSurfaceStyle,
-              borderColor: visibleFieldErrors.databaseName
-                ? configureErrorBorderColor
-                : "var(--dashboard-border)",
-            }}
-          />
-          <ValidationMessage message={visibleFieldErrors.databaseName} />
-        </div>
+        {requireIdentity ? (
+          <>
+            <div className="grid gap-2">
+              <span style={fieldLabelStyle}>{fieldProfile.databaseLabel}</span>
+              <input
+                type="text"
+                className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
+                value={databaseName}
+                onChange={(e) => onDatabaseNameChange(e.target.value)}
+                placeholder={fieldProfile.databasePlaceholder}
+                style={{
+                  ...controlSurfaceStyle,
+                  borderColor: visibleFieldErrors.databaseName
+                    ? configureErrorBorderColor
+                    : "var(--dashboard-border)",
+                }}
+              />
+              <ValidationMessage message={visibleFieldErrors.databaseName} />
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {fieldProfile.databaseHelper}
+              </span>
+            </div>
 
-        <div className="grid gap-2">
-          <span style={fieldLabelStyle}>Username</span>
-          <input
-            type="text"
-            className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
-            value={databaseUsername}
-            onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-            style={{
-              ...controlSurfaceStyle,
-              borderColor: visibleFieldErrors.databaseUsername
-                ? configureErrorBorderColor
-                : "var(--dashboard-border)",
-            }}
-          />
-          <ValidationMessage message={visibleFieldErrors.databaseUsername} />
-        </div>
+            <div className="grid gap-2">
+              <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
+              <input
+                type="text"
+                className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
+                value={databaseUsername}
+                onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                placeholder={fieldProfile.usernamePlaceholder}
+                style={{
+                  ...controlSurfaceStyle,
+                  borderColor: visibleFieldErrors.databaseUsername
+                    ? configureErrorBorderColor
+                    : "var(--dashboard-border)",
+                }}
+              />
+              <ValidationMessage message={visibleFieldErrors.databaseUsername} />
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {fieldProfile.usernameHelper}
+              </span>
+            </div>
+          </>
+        ) : null}
 
         <div className="grid gap-2">
           <span style={fieldLabelStyle}>{fieldProfile.passwordLabel}</span>
@@ -1419,133 +1509,167 @@ function ConfigureStagePanel({
             }}
           />
           <ValidationMessage message={visibleFieldErrors.databasePassword} />
-        </div>
-
-        <div
-          className="relative"
-          ref={versionMenuRef}
-        >
-          <div className="grid gap-2">
-          <span style={fieldLabelStyle}>Version</span>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={versionMenuOpen}
-            onClick={() => setVersionMenuOpen((current) => !current)}
-            className="relative flex w-full items-center justify-between gap-3 text-left"
+          <span
             style={{
-              ...controlSurfaceStyle,
-              minHeight: 50,
-              paddingLeft: 14,
-              paddingRight: 42,
-              borderRadius: borderRadius.lg,
-              border: versionMenuOpen
-                ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
-              background: "var(--dashboard-panel)",
-              boxShadow: versionMenuOpen
-                ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
-                : "none",
+              ...typography.caption,
+              color: "var(--dashboard-muted)",
             }}
           >
+            {fieldProfile.passwordHelper}
+          </span>
+        </div>
+
+        {deploymentMode === "cluster" ? (
+          <div
+            className="grid gap-2"
+            style={{
+              gridColumn: "1 / -1",
+              padding: "14px 16px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+            }}
+          >
+            <span style={fieldLabelStyle}>Cluster routing</span>
             <span
               style={{
-                ...typography.bodyStrong,
-                color: version ? "var(--dashboard-text)" : "var(--dashboard-muted)",
-                fontSize: 15,
+                ...typography.bodySm,
+                color: "var(--dashboard-text)",
               }}
             >
-              {version || "Version"}
+              Deploys to {clusterDefaultTargetName}. External port is auto-assigned, and wildcard DNS hostnames are generated automatically.
             </span>
+          </div>
+        ) : null}
 
-            <span
-              className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
+        {deploymentMode !== "cluster" ? (
+          <div
+            className="relative"
+            ref={versionMenuRef}
+          >
+            <div className="grid gap-2">
+            <span style={fieldLabelStyle}>Version</span>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={versionMenuOpen}
+              onClick={() => setVersionMenuOpen((current) => !current)}
+              className="relative flex w-full items-center justify-between gap-3 text-left"
               style={{
-                borderColor: "var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-muted-strong)",
-              }}
-            >
-              <ChevronDown size={13} strokeWidth={2.25} />
-            </span>
-          </button>
-
-          {versionMenuOpen ? (
-            <div
-              role="listbox"
-              aria-label="Version"
-              className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
-              style={{
+                ...controlSurfaceStyle,
+                minHeight: 50,
+                paddingLeft: 14,
+                paddingRight: 42,
                 borderRadius: borderRadius.lg,
-                borderColor: "var(--dashboard-border)",
+                border: versionMenuOpen
+                  ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                  : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
                 background: "var(--dashboard-panel)",
-                boxShadow: "0 14px 28px var(--dashboard-shadow)",
+                boxShadow: versionMenuOpen
+                  ? "0 0 0 2px color-mix(in srgb, var(--dashboard-accent-soft) 34%, transparent)"
+                  : "none",
               }}
             >
-              {selectedEngine.versions.map((option) => {
-                const active = option === version;
-                const hovered = hoveredVersionOption === option;
+              <span
+                style={{
+                  ...typography.bodyStrong,
+                  color: version ? "var(--dashboard-text)" : "var(--dashboard-muted)",
+                  fontSize: 15,
+                }}
+              >
+                {version || "Version"}
+              </span>
 
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    onMouseEnter={() => setHoveredVersionOption(option)}
-                    onMouseLeave={() => setHoveredVersionOption(null)}
-                    onClick={() => {
-                      onVersionChange(option);
-                      setVersionMenuOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left"
-                    style={{
-                      borderRadius: borderRadius.lg,
-                      borderColor: active
-                        ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                        : hovered
-                          ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
-                          : "transparent",
-                      background: active
-                        ? "var(--dashboard-accent-soft)"
-                        : hovered
-                          ? "var(--dashboard-panel-soft)"
-                          : "transparent",
-                    }}
-                  >
-                    <span
+              <span
+                className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
+                style={{
+                  borderColor: "var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-muted-strong)",
+                }}
+              >
+                <ChevronDown size={13} strokeWidth={2.25} />
+              </span>
+            </button>
+
+            {versionMenuOpen ? (
+              <div
+                role="listbox"
+                aria-label="Version"
+                className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  borderColor: "var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  boxShadow: "0 14px 28px var(--dashboard-shadow)",
+                }}
+              >
+                {selectedEngine.versions.map((option) => {
+                  const active = option === version;
+                  const hovered = hoveredVersionOption === option;
+
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onMouseEnter={() => setHoveredVersionOption(option)}
+                      onMouseLeave={() => setHoveredVersionOption(null)}
+                      onClick={() => {
+                        onVersionChange(option);
+                        setVersionMenuOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 border px-3 py-2.5 text-left"
                       style={{
-                        ...typography.bodyStrong,
-                        color: "var(--dashboard-text)",
-                        fontSize: 14,
+                        borderRadius: borderRadius.lg,
+                        borderColor: active
+                          ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                          : hovered
+                            ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
+                            : "transparent",
+                        background: active
+                          ? "var(--dashboard-accent-soft)"
+                          : hovered
+                            ? "var(--dashboard-panel-soft)"
+                            : "transparent",
                       }}
                     >
-                      {option}
-                    </span>
-
-                    {active ? (
                       <span
-                        className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
                         style={{
-                          borderColor:
-                            "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
-                          background: "var(--dashboard-panel)",
-                          color: "var(--dashboard-accent)",
+                          ...typography.bodyStrong,
+                          color: "var(--dashboard-text)",
+                          fontSize: 14,
                         }}
                       >
-                        <Check size={13} strokeWidth={2.4} />
+                        {option}
                       </span>
-                    ) : (
-                      <span />
-                    )}
-                  </button>
-                );
-              })}
+
+                      {active ? (
+                        <span
+                          className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
+                          style={{
+                            borderColor:
+                              "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
+                            background: "var(--dashboard-panel)",
+                            color: "var(--dashboard-accent)",
+                          }}
+                        >
+                          <Check size={13} strokeWidth={2.4} />
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+            <ValidationMessage message={visibleFieldErrors.version} />
             </div>
-          ) : null}
-          <ValidationMessage message={visibleFieldErrors.version} />
           </div>
-        </div>
+        ) : null}
 
         <div
           className="relative"
@@ -1782,7 +1906,8 @@ function ReviewStagePanel({
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
-  const fieldProfile = engineFieldProfiles[engine];
+  const fieldProfile = getActiveEngineFieldProfile(engine, deploymentMode);
+  const requireIdentity = requiresClusterDatabaseIdentity(engine, deploymentMode);
 
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
@@ -1798,11 +1923,18 @@ function ReviewStagePanel({
     ["Engine", selectedEngine.label],
     ["Mode", selectedMode.label],
     ["Project", projectName],
-    [fieldProfile.databaseLabel, databaseName],
-    [fieldProfile.usernameLabel, databaseUsername],
+    ...(requireIdentity
+      ? [
+          [fieldProfile.databaseLabel, databaseName],
+          [fieldProfile.usernameLabel, databaseUsername],
+        ]
+      : []),
     [fieldProfile.passwordLabel, "•".repeat(Math.max(12, databasePassword.length || 12))],
-    ["Version", version],
     ["Size", selectedSizeSummary],
+    ...(deploymentMode !== "cluster" ? [["Version", version]] : []),
+    ...(deploymentMode === "cluster"
+      ? [["Cluster routing", `${clusterDefaultTargetName} · auto port · wildcard DNS`]]
+      : []),
   ];
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
@@ -1852,7 +1984,7 @@ function ReviewStagePanel({
                   fontSize: 15,
                 }}
               >
-                {databaseName}
+                {requireIdentity ? databaseName : `${selectedEngine.label} cluster`}
               </span>
             </div>
           </div>
@@ -2366,6 +2498,20 @@ export function DatabaseProjectSetupContent() {
   }, [engine, projectName, usernameTouched]);
 
   useEffect(() => {
+    if (deploymentMode !== "cluster") {
+      return;
+    }
+
+    if (version.trim().length > 0) {
+      setVersion("");
+    }
+
+    if (!clusterSupportedEngineIds.has(engine)) {
+      setEngine("postgresql");
+    }
+  }, [deploymentMode, engine, version]);
+
+  useEffect(() => {
     return () => {
       if (quotaToastIdRef.current !== null) {
         toast.dismiss(quotaToastIdRef.current);
@@ -2463,11 +2609,11 @@ export function DatabaseProjectSetupContent() {
               projectName: projectName.trim(),
               engine,
               deploymentMode,
-              databaseName: databaseName.trim(),
-              username: databaseUsername.trim(),
+              databaseName: databaseName.trim() || undefined,
+              username: databaseUsername.trim() || undefined,
               password: databasePassword,
-              version,
               sizeProfile: normalizedSizeProfile,
+              targetClusterName: clusterDefaultTargetName,
             }),
           )
         : await dispatch(
@@ -2491,19 +2637,33 @@ export function DatabaseProjectSetupContent() {
       }
 
       setDeployResponse(createResult.data);
+      const clusterDeployResponse =
+        isCluster && createResult.data && typeof createResult.data === "object"
+          ? (createResult.data as { successful?: boolean; stderr?: string })
+          : null;
+      const singleDeployResponse =
+        !isCluster && createResult.data && typeof createResult.data === "object"
+          ? (createResult.data as {
+              status?: string;
+              statusMessage?: string;
+            })
+          : null;
       if (
-        (isCluster && createResult.data.successful === false) ||
-        (!isCluster && createResult.data.status === "FAILED")
+        clusterDeployResponse?.successful === false ||
+        singleDeployResponse?.status === "FAILED"
       ) {
         const failureMessage = isCluster
-          ? createResult.data.stderr || "The database cluster deployment failed."
-          : createResult.data.statusMessage || "The database deployment failed.";
+          ? clusterDeployResponse?.stderr ||
+            "The database cluster deployment failed."
+          : singleDeployResponse?.statusMessage ||
+            "The database deployment failed.";
         applyDeployFailureState(failureMessage);
         return;
       }
 
       setDeployStatus(
-        (isCluster && createResult.ok) || (!isCluster && createResult.data.status === "DEPLOYED")
+        (isCluster && createResult.ok) ||
+          (!isCluster && singleDeployResponse?.status === "DEPLOYED")
           ? "success"
           : "loading",
       );
@@ -2804,6 +2964,7 @@ export function DatabaseProjectSetupContent() {
                 onBack={() => setStage("database")}
                 onContinue={() => setStage("review")}
               />
+
             ) : null}
 
             {stage === "review" ? (
@@ -2817,6 +2978,7 @@ export function DatabaseProjectSetupContent() {
                 version={version}
                 sizeProfile={sizeProfile}
                 duplicateProjectName={duplicateProjectName}
+
                 duplicateProjectHref={duplicateProjectHref}
                 quotaBlockedMessage={quotaBlockedMessage}
                 isDeploying={deployStatus === "loading"}

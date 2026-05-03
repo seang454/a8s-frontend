@@ -57,15 +57,23 @@ function inferClusterServicePort(engine: string | null | undefined) {
 function inferClusterServiceHost(
   serviceName: string | null,
   namespace: string | null | undefined,
+  providedHost?: string,
+  publicHostnames?: string[] | null,
 ) {
-  const normalizedServiceName = (serviceName || "").trim();
-  const normalizedNamespace = (namespace || "").trim();
-
-  if (!normalizedServiceName || !normalizedNamespace) {
-    return null;
+  if (providedHost) {
+    return providedHost;
   }
-
-  return `${normalizedServiceName}.${normalizedNamespace}.svc.cluster.local`;
+  const firstPublicHostname =
+    publicHostnames?.find(
+      (hostname) => typeof hostname === "string" && hostname.trim().length > 0,
+    ) || null;
+  if (firstPublicHostname) {
+    return firstPublicHostname.trim();
+  }
+  const s = (serviceName || "").trim();
+  const n = (namespace || "").trim();
+  if (!s || !n) return null;
+  return `${s}.${n}.svc.cluster.local`;
 }
 
 export function buildClusterConnectionArtifacts({
@@ -89,8 +97,15 @@ export function buildClusterConnectionArtifacts({
   }
 
   const serviceName = inferClusterServiceName(cluster.engine, cluster.releaseName);
-  const servicePort = inferClusterServicePort(cluster.engine);
-  const serviceHost = inferClusterServiceHost(serviceName, cluster.namespace);
+  const servicePort =
+    cluster.servicePort || cluster.port || inferClusterServicePort(cluster.engine);
+  const serviceHost = inferClusterServiceHost(
+    serviceName,
+    cluster.namespace,
+    cluster.serviceHost,
+    cluster.publicHostnames,
+  );
+  const connectionTlsEnabled = Boolean(cluster.tlsEnabled);
   const now = new Date().toISOString();
 
   const deployment: DatabaseDeploymentRecord = {
@@ -115,9 +130,9 @@ export function buildClusterConnectionArtifacts({
     servicePort,
     authSecretName: null,
     tlsSecretName: null,
-    tlsEnabled: false,
-    requireSsl: false,
-    connectionTlsEnabled: false,
+    tlsEnabled: connectionTlsEnabled,
+    requireSsl: connectionTlsEnabled,
+    connectionTlsEnabled,
     networkPolicyEnabled: true,
     createdAt: now,
     updatedAt: now,
@@ -134,7 +149,7 @@ export function buildClusterConnectionArtifacts({
     connectionServiceName: serviceName,
     serviceHost,
     servicePort,
-    connectionTlsEnabled: false,
+    connectionTlsEnabled,
     authSecretName: null,
   };
 

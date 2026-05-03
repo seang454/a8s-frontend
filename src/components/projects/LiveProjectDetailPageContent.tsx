@@ -109,11 +109,11 @@ type MonolithWorkspaceTabId =
 
 type MonolithDomainMode = "generated" | "cname";
 
-const applicationProjectIdPattern =
+const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const monolithProjectIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const applicationProjectIdPattern = uuidPattern;
+const monolithProjectIdPattern = uuidPattern;
 
 type PendingProjectRemoval =
   | {
@@ -444,20 +444,36 @@ export function LiveProjectDetailPageContent({
   const databaseProject = useMemo(
     () =>
       groupDeploymentsByProject(deployments).find(
-        (item) => item.id === projectId,
+        (item) => item.id === projectId || toProjectSlug(item.projectName) === projectId,
       ),
     [deployments, projectId],
   );
+
   const currentClusterProject = useMemo(
     () =>
-      clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ??
-      null,
+      clusterDeployments.find(
+        (item) =>
+          item.clusterId === projectId || toProjectSlug(item.name) === projectId,
+      ) ?? null,
     [clusterDeployments, projectId],
   );
 
+  const isKnownDatabaseProject = !!databaseProject;
+  const isKnownClusterProject = !!currentClusterProject;
+
+  const listsLoaded = !databaseListLoading && !clusterListLoading;
+
   const isLikelyApplicationProjectId =
+    listsLoaded &&
+    !isKnownDatabaseProject &&
+    !isKnownClusterProject &&
     applicationProjectIdPattern.test(projectId);
-  const isLikelyMonolithProjectId = monolithProjectIdPattern.test(projectId);
+
+  const isLikelyMonolithProjectId =
+    listsLoaded &&
+    !isKnownDatabaseProject &&
+    !isKnownClusterProject &&
+    monolithProjectIdPattern.test(projectId);
 
   async function handleCopy(value: string, field: string) {
     if (!value.trim()) {
@@ -475,7 +491,6 @@ export function LiveProjectDetailPageContent({
     }
   }
 
-  // ── Load application project detail (HEAD) ─────────────────────────────────
   useEffect(() => {
     if (!isLikelyApplicationProjectId) {
       const handle = window.setTimeout(() => {
@@ -489,7 +504,6 @@ export function LiveProjectDetailPageContent({
     let cancelled = false;
 
     async function loadApplicationDetail() {
-      // Defer state updates to avoid synchronous setState warning
       await Promise.resolve();
       if (cancelled) return;
 
@@ -538,7 +552,6 @@ export function LiveProjectDetailPageContent({
     };
   }, [applicationRefreshNonce, isLikelyApplicationProjectId, projectId]);
 
-  // ── Load monolith project detail (feature/monolithic) ──────────────────────
   useEffect(() => {
     if (!isLikelyMonolithProjectId) {
       const handle = window.setTimeout(() => {
@@ -666,7 +679,11 @@ export function LiveProjectDetailPageContent({
 
   useEffect(() => {
     if (!currentClusterProject || typeof window === "undefined") {
-      setClusterQuickAccess(null);
+      if (typeof window !== "undefined") {
+        window.setTimeout(() => setClusterQuickAccess(null), 0);
+      } else {
+        Promise.resolve().then(() => setClusterQuickAccess(null));
+      }
       return;
     }
 
@@ -674,7 +691,8 @@ export function LiveProjectDetailPageContent({
       `a8s-dbcluster-success:${currentClusterProject.clusterId}`,
     );
     if (!raw) {
-      setClusterQuickAccess(null);
+      // schedule async update to avoid synchronous state change in effect
+      window.setTimeout(() => setClusterQuickAccess(null), 0);
       return;
     }
 
@@ -686,14 +704,34 @@ export function LiveProjectDetailPageContent({
         version?: string;
       };
 
-      setClusterQuickAccess({
-        databaseName: parsed.databaseName?.trim() || "",
-        username: parsed.username?.trim() || "",
-        password: parsed.password || "",
-        version: parsed.version?.trim() || "",
-      });
+      // schedule async update to avoid synchronous state change in effect
+      if (typeof window !== "undefined") {
+        window.setTimeout(
+          () =>
+            setClusterQuickAccess({
+              databaseName: parsed.databaseName?.trim() || "",
+              username: parsed.username?.trim() || "",
+              password: parsed.password || "",
+              version: parsed.version?.trim() || "",
+            }),
+          0,
+        );
+      } else {
+        Promise.resolve().then(() =>
+          setClusterQuickAccess({
+            databaseName: parsed.databaseName?.trim() || "",
+            username: parsed.username?.trim() || "",
+            password: parsed.password || "",
+            version: parsed.version?.trim() || "",
+          }),
+        );
+      }
     } catch {
-      setClusterQuickAccess(null);
+      if (typeof window !== "undefined") {
+        window.setTimeout(() => setClusterQuickAccess(null), 0);
+      } else {
+        Promise.resolve().then(() => setClusterQuickAccess(null));
+      }
     }
   }, [currentClusterProject]);
 

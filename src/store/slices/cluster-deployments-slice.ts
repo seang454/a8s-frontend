@@ -9,6 +9,7 @@ import { toProjectSlug } from "@/lib/database-deployment-ui";
 import type { AppDispatch } from "@/store";
 import type {
   ClusterConfigRecord,
+  CreateClusterDeploymentInput,
 } from "@/types/cluster-deployment";
 
 type ClusterDeploymentsState = {
@@ -219,12 +220,13 @@ export function loadClusterDeployments(force = false, namespace = "default") {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function createNewClusterDeployment(input: any, namespace = "default") {
+export function createNewClusterDeployment(
+  input: CreateClusterDeploymentInput,
+  namespace = "default",
+) {
   return async (
     dispatch: AppDispatch,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): Promise<ClusterDeploymentsThunkResult<any>> => {
+  ): Promise<ClusterDeploymentsThunkResult<unknown>> => {
     dispatch(clusterDeploymentCreateStarted());
 
     const result = await createClusterDeployment(namespace, input);

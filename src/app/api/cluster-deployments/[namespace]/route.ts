@@ -8,6 +8,9 @@ import {
   WorkspaceNamespaceResolutionError,
 } from "@/lib/server-cluster-namespace";
 
+const clusterDefaultTargetName = "k8s-cluster2";
+const clusterWildcardZone = "seang.shop";
+
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -66,6 +69,259 @@ function normalizeClusterProjectName(value: string | null | undefined) {
     .replace(/-{2,}/g, "-");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function toOptionalTrimmedString(value: unknown) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim();
+  return normalized.length > 0 ? normalized : null;
+}
+
+function toOptionalInteger(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.trunc(value);
+  }
+
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return Math.trunc(parsed);
+    }
+  }
+
+  return null;
+}
+
+function normalizeClusterHostname(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.length === 0) {
+    return null;
+  }
+
+  if (normalized.includes(".")) {
+    return normalized;
+  }
+
+  return `${normalized}.${clusterWildcardZone}`;
+}
+
+function toStringArray(value: unknown) {
+  const items = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,\n]/)
+      : [];
+
+  return items
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => normalizeClusterHostname(item))
+    .filter((item): item is string => Boolean(item))
+    .filter((item, index, collection) => collection.indexOf(item) === index);
+}
+
+function hasStructuredClusterPayload(value: unknown) {
+  return isRecord(value) && isRecord(value.cluster) && isRecord(value.database);
+}
+
+function buildSimpleClusterDeploymentPayload(
+  rawPayload: Record<string, unknown>,
+  namespace: string,
+) {
+  const engine = toOptionalTrimmedString(rawPayload.engine)?.toUpperCase() || "POSTGRESQL";
+  const supportedEngines = new Set([
+    "POSTGRESQL",
+    "MONGODB",
+    "MYSQL",
+    "REDIS",
+    "CASSANDRA",
+  ]);
+
+  if (!supportedEngines.has(engine)) {
+    return {
+      error: `Database cluster currently supports PostgreSQL, MongoDB, MySQL, Redis, and Cassandra. '${engine}' is not supported yet.`,
+      payload: null,
+    };
+  }
+
+  const projectName = toOptionalTrimmedString(rawPayload.projectName);
+  if (!projectName) {
+    return {
+      error: "A project name is required for database cluster deployment.",
+      payload: null,
+    };
+  }
+
+  const normalizedSizeProfile =
+    toOptionalTrimmedString(rawPayload.sizeProfile)?.toLowerCase() || "small";
+  const storageSize =
+    toOptionalTrimmedString(rawPayload.storageSize) ||
+    (normalizedSizeProfile === "small"
+      ? "10Gi"
+      : normalizedSizeProfile === "medium"
+        ? "50Gi"
+        : "100Gi");
+  const cpuRequest =
+    normalizedSizeProfile === "small"
+      ? "500m"
+      : normalizedSizeProfile === "medium"
+        ? "2000m"
+        : "4000m";
+  const cpuLimit =
+    normalizedSizeProfile === "small"
+      ? "1000m"
+      : normalizedSizeProfile === "medium"
+        ? "4000m"
+        : "8000m";
+  const memoryRequest =
+    normalizedSizeProfile === "small"
+      ? "512Mi"
+      : normalizedSizeProfile === "medium"
+        ? "4Gi"
+        : "16Gi";
+  const memoryLimit =
+    normalizedSizeProfile === "small"
+      ? "1Gi"
+      : normalizedSizeProfile === "medium"
+        ? "8Gi"
+        : "32Gi";
+
+  const safeProjectName = projectName
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .substring(0, 30);
+  const defaultDatabase =
+    toOptionalTrimmedString(rawPayload.databaseName) ||
+    safeProjectName ||
+    "app_database";
+  const defaultUsername =
+    toOptionalTrimmedString(rawPayload.username) ||
+    (safeProjectName ? `app_${safeProjectName}`.substring(0, 32) : "app_user");
+  const publicHostnames = toStringArray(rawPayload.publicHostnames);
+  const requestedExternalPort = toOptionalInteger(
+    rawPayload.externalPort ?? rawPayload.port,
+  );
+  const backupEnabled =
+    typeof rawPayload.backupEnabled === "boolean"
+      ? rawPayload.backupEnabled
+      : undefined;
+  const backupSchedule = toOptionalTrimmedString(rawPayload.backupSchedule);
+  const backupRetentionPolicy = toOptionalTrimmedString(
+    rawPayload.backupRetentionPolicy,
+  );
+  const backup =
+    backupEnabled !== undefined ||
+    backupSchedule !== null ||
+    backupRetentionPolicy !== null
+      ? {
+          enabled: backupEnabled ?? true,
+          schedule: backupSchedule,
+          retentionPolicy: backupRetentionPolicy,
+        }
+      : undefined;
+
+  const payload = {
+    releaseName: toOptionalTrimmedString(rawPayload.releaseName) || projectName,
+    namespace,
+    cluster: {
+      name: projectName,
+      clusterKey: toOptionalTrimmedString(rawPayload.clusterKey),
+      workspaceId: toOptionalTrimmedString(rawPayload.workspaceId),
+      environment:
+        toOptionalTrimmedString(rawPayload.environment) || "DEVELOPMENT",
+      domain: toOptionalTrimmedString(rawPayload.domain),
+      externalIp: toOptionalTrimmedString(rawPayload.externalIp),
+      notes: toOptionalTrimmedString(rawPayload.notes) || "",
+      platformConfig: {
+        targetClusterName:
+          toOptionalTrimmedString(rawPayload.targetClusterName) ||
+          clusterDefaultTargetName,
+        cloudflareEnabled:
+          typeof rawPayload.cloudflareEnabled === "boolean"
+            ? rawPayload.cloudflareEnabled
+            : undefined,
+      },
+    },
+    database: {
+      engine,
+      enabled: true,
+      instances: 3,
+      storageSize,
+      storageClass: toOptionalTrimmedString(rawPayload.storageClassName),
+      port: requestedExternalPort,
+      publicHostnames,
+      monitoringEnabled:
+        typeof rawPayload.monitoringEnabled === "boolean"
+          ? rawPayload.monitoringEnabled
+          : undefined,
+      notes: toOptionalTrimmedString(rawPayload.databaseNotes) || "",
+      resource: {
+        cpuRequest,
+        cpuLimit,
+        memRequest: memoryRequest,
+        memLimit: memoryLimit,
+        resourceProfile: normalizedSizeProfile.toUpperCase(),
+      },
+      backup,
+      postgresql:
+        engine === "POSTGRESQL"
+          ? {
+              walEnabled: false,
+              bootstrapDatabase: defaultDatabase,
+              bootstrapOwner: defaultUsername,
+            }
+          : undefined,
+      mongo:
+        engine === "MONGODB"
+          ? {
+              replicaSetHorizonsEnabled: publicHostnames.length >= 3,
+              clusterServiceDNSSuffix:
+                toOptionalTrimmedString(rawPayload.clusterServiceDNSSuffix) ||
+                toOptionalTrimmedString(rawPayload.targetClusterName),
+            }
+          : undefined,
+      mysql:
+        engine === "MYSQL"
+          ? {
+              haproxySize: 2,
+            }
+          : undefined,
+      redis:
+        engine === "REDIS"
+          ? {
+              exporterEnabled: false,
+            }
+          : undefined,
+      cassandra:
+        engine === "CASSANDRA"
+          ? {
+              clusterName: projectName,
+              datacenter: "dc1",
+              requireClientAuth: false,
+            }
+          : undefined,
+    },
+    secrets: {
+      pgPassword: engine === "POSTGRESQL" ? rawPayload.password : null,
+      mongoPassword: engine === "MONGODB" ? rawPayload.password : null,
+      mysqlPassword: engine === "MYSQL" ? rawPayload.password : null,
+      redisPassword: engine === "REDIS" ? rawPayload.password : null,
+      cassandraPassword: engine === "CASSANDRA" ? rawPayload.password : null,
+      cloudflareApiToken: toOptionalTrimmedString(rawPayload.cloudflareApiToken),
+    },
+  };
+
+  return {
+    error: null,
+    payload,
+  };
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ namespace: string }> },
@@ -79,82 +335,35 @@ export async function POST(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawPayload = (await request.json().catch(() => null)) as any;
 
-  if (!rawPayload || typeof rawPayload !== 'object') {
+  if (!rawPayload || typeof rawPayload !== "object") {
     return NextResponse.json(
       { message: "A complete cluster deployment payload is required." },
       { status: 400 },
     );
   }
 
-  // Translate simple payload to complex backend ClusterDeploymentRequest
-  const engine = (rawPayload.engine || "POSTGRESQL").toUpperCase();
-  const instances = rawPayload.deploymentMode === "cluster" ? 3 : 1;
-  const storageSize = rawPayload.storageSize || (rawPayload.sizeProfile === "small" ? "10Gi" : rawPayload.sizeProfile === "medium" ? "50Gi" : "100Gi");
-  const cpuRequest = rawPayload.sizeProfile === "small" ? "500m" : rawPayload.sizeProfile === "medium" ? "2000m" : "4000m";
-  const cpuLimit = rawPayload.sizeProfile === "small" ? "1000m" : rawPayload.sizeProfile === "medium" ? "4000m" : "8000m";
-  const memoryRequest = rawPayload.sizeProfile === "small" ? "512Mi" : rawPayload.sizeProfile === "medium" ? "4Gi" : "16Gi";
-  const memoryLimit = rawPayload.sizeProfile === "small" ? "1Gi" : rawPayload.sizeProfile === "medium" ? "8Gi" : "32Gi";
+  const preparedPayload = hasStructuredClusterPayload(rawPayload)
+    ? {
+        ...rawPayload,
+        namespace,
+      }
+    : buildSimpleClusterDeploymentPayload(rawPayload, namespace);
 
-  const safeProjectName = rawPayload.projectName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .substring(0, 30);
-  const defaultDatabase = rawPayload.databaseName || safeProjectName || "app_database";
-  const defaultUsername = rawPayload.username || (safeProjectName ? `app_${safeProjectName}`.substring(0, 32) : "app_user");
+  if ("error" in preparedPayload && preparedPayload.error) {
+    return NextResponse.json(
+      { message: preparedPayload.error },
+      { status: 400 },
+    );
+  }
 
-  const payload = {
-    releaseName: rawPayload.projectName,
-    namespace: namespace,
-    cluster: {
-      name: rawPayload.projectName,
-      environment: rawPayload.environment || "DEVELOPMENT",
-    },
-    database: {
-      engine: engine,
-      enabled: true,
-      instances: instances,
-      storageSize: storageSize,
-      storageClass: rawPayload.storageClassName || null,
-      externalAccessEnabled: false,
-      port: engine === "POSTGRESQL" ? 5432 : engine === "MYSQL" ? 3306 : engine === "MONGODB" ? 27017 : engine === "REDIS" ? 6379 : 9042,
-      publicHostnames: [],
-      tlsEnabled: false,
-      tlsMode: null,
-      tlsSecretName: null,
-      tlsCaSecretName: null,
-      monitoringEnabled: true,
-      notes: "",
-      resource: {
-        cpuRequest,
-        cpuLimit,
-        memRequest: memoryRequest,
-        memLimit: memoryLimit,
-        resourceProfile: rawPayload.sizeProfile ? rawPayload.sizeProfile.toUpperCase() : "SMALL"
-      },
-      postgresql: engine === "POSTGRESQL" ? {
-        walEnabled: false,
-        bootstrapDatabase: defaultDatabase,
-        bootstrapOwner: defaultUsername
-      } : undefined,
-      mongo: engine === "MONGODB" ? {
-        replicaSetHorizonsEnabled: false
-      } : undefined,
-      cassandra: engine === "CASSANDRA" ? {
-        clusterName: rawPayload.projectName,
-        datacenter: "dc1",
-        requireClientAuth: true
-      } : undefined,
-    },
-    secrets: {
-      pgPassword: engine === "POSTGRESQL" ? rawPayload.password : null,
-      mongoPassword: engine === "MONGODB" ? rawPayload.password : null,
-      mysqlPassword: engine === "MYSQL" ? rawPayload.password : null,
-      redisPassword: engine === "REDIS" ? rawPayload.password : null,
-      cassandraPassword: engine === "CASSANDRA" ? rawPayload.password : null,
-    }
-  };
+  const payload =
+    "payload" in preparedPayload ? preparedPayload.payload : preparedPayload;
+  const payloadEngine =
+    isRecord(payload) &&
+    isRecord(payload.database) &&
+    typeof payload.database.engine === "string"
+      ? payload.database.engine
+      : null;
 
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({
@@ -267,7 +476,7 @@ export async function POST(
               ? matchedCluster.targetClusterName
               : null,
           engine:
-            "engine" in matchedCluster ? matchedCluster.engine : engine,
+            "engine" in matchedCluster ? matchedCluster.engine : payloadEngine,
         };
       }
     }

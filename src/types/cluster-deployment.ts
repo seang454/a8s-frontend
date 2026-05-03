@@ -11,6 +11,13 @@ export type ClusterConfigRecord = {
   releaseName: string;
   namespace: string;
   targetClusterName: string;
+  port?: number;
+  instances?: number;
+  publicHostnames?: string[];
+  tlsEnabled?: boolean;
+  tlsMode?: string | null;
+  serviceHost?: string;
+  servicePort?: number;
 };
 
 export type KubernetesDeploymentResult = {
@@ -37,22 +44,19 @@ export type DeploymentRecordResponse = {
 };
 
 export type CreateClusterDeploymentInput = {
-  releaseName: string;
-  cluster: {
-    engine: string;
-    version: string;
-    sizeProfile: string;
-    highAvailability: boolean;
-  };
-  database: {
-    databaseName: string;
-    username: string;
-    password?: string;
-  };
-  secrets?: {
-    authSecretName?: string;
-    tlsSecretName?: string;
-  };
+  projectName: string;
+  engine: DatabaseEngineId;
+  deploymentMode?: ClusterDeploymentMode;
+  databaseName?: string;
+  username?: string;
+  password: string;
+  sizeProfile: DatabaseDeploymentSizeProfile;
+  targetClusterName?: string;
+  publicHostnames?: string[];
+  externalPort?: number | string;
+  backupEnabled?: boolean;
+  backupSchedule?: string;
+  backupRetentionPolicy?: string;
 };
 
 export type UpdateClusterDeploymentInput = {
