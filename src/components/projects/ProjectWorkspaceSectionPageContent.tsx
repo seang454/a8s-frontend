@@ -4,6 +4,7 @@ import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMasc
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
+import { ProjectEnvironmentVariablesSection } from "@/components/projects/workspace/ProjectEnvironmentVariablesSection";
 import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import {
@@ -74,6 +75,13 @@ export function ProjectWorkspaceSectionPageContent({
           projectName={projectName}
           databaseDeployments={databaseDeployments}
           monolithDetail={monolithDetail}
+          microserviceProject={microserviceProject}
+        />
+      );
+      break;
+    case "environmentVariables":
+      sectionContent = (
+        <ProjectEnvironmentVariablesSection
           microserviceProject={microserviceProject}
         />
       );

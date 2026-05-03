@@ -3,17 +3,21 @@
 import type {
   DomainRecordTargetRecord,
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceProjectRollbackOptionRecord,
+  LiveMicroserviceProjectRollbackServiceVersionRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
+  LiveMicroserviceServiceEnvironmentRecord,
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithDomainRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
+  MicroserviceWebhookUpdate,
   LiveSonarQubeDashboardAccessRecord,
   LiveSonarQubeMetricRecord,
   LiveSonarQubeProjectSummaryRecord,
@@ -348,6 +352,25 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     framework: readTrimmedString(payload.framework),
     exposePublic: readBoolean(payload.exposePublic),
     primaryPublic: readBoolean(payload.primaryPublic),
+    customDomain: readTrimmedString(payload.customDomain),
+    platformSubdomain: readTrimmedString(payload.platformSubdomain),
+    env: Array.isArray(payload.env)
+      ? payload.env
+          .map((entry) => {
+            if (!isRecord(entry)) {
+              return null;
+            }
+            const envName = readRequiredString(entry.name);
+            if (!envName) {
+              return null;
+            }
+            return {
+              name: envName,
+              value: readTrimmedString(entry.value),
+            };
+          })
+          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
+      : [],
     dependsOn: normalizeStringArray(payload.dependsOn),
   };
 }
@@ -427,6 +450,92 @@ function normalizeLiveMicroserviceProjectReadinessRecord(
   };
 }
 
+function normalizeLiveMicroserviceServiceEnvironmentRecord(
+  payload: unknown,
+): LiveMicroserviceServiceEnvironmentRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  const serviceId = readRequiredString(payload.serviceId);
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!projectId || !serviceId || !serviceName) {
+    return null;
+  }
+
+  return {
+    projectId,
+    serviceId,
+    serviceName,
+    envVars: Array.isArray(payload.envVars)
+      ? payload.envVars
+          .map((entry) => {
+            if (!isRecord(entry)) {
+              return null;
+            }
+            const envName = readRequiredString(entry.name);
+            if (!envName) {
+              return null;
+            }
+            return {
+              name: envName,
+              value: readTrimmedString(entry.value),
+            };
+          })
+          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
+      : [],
+  };
+}
+
+function normalizeLiveMicroserviceProjectRollbackServiceVersionRecord(
+  payload: unknown,
+): LiveMicroserviceProjectRollbackServiceVersionRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!serviceName) {
+    return null;
+  }
+
+  return {
+    serviceName,
+    imageTag: readTrimmedString(payload.imageTag),
+  };
+}
+
+function normalizeLiveMicroserviceProjectRollbackOptionRecord(
+  payload: unknown,
+): LiveMicroserviceProjectRollbackOptionRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const snapshotId = readRequiredString(payload.snapshotId);
+  const createdAt = readTimestampString(payload.createdAt);
+  if (!snapshotId || !createdAt) {
+    return null;
+  }
+
+  return {
+    snapshotId,
+    createdAt,
+    deployUrl: readTrimmedString(payload.deployUrl),
+    serviceVersions: Array.isArray(payload.serviceVersions)
+      ? payload.serviceVersions
+          .map((item) =>
+            normalizeLiveMicroserviceProjectRollbackServiceVersionRecord(item),
+          )
+          .filter(
+            (item): item is LiveMicroserviceProjectRollbackServiceVersionRecord =>
+              item !== null,
+          )
+      : [],
+  };
+}
+
 function normalizeLiveMicroserviceProjectRecord(
   payload: unknown,
 ): LiveMicroserviceProjectRecord | null {
@@ -468,7 +577,16 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectServiceRecord(item))
           .filter((item): item is LiveMicroserviceProjectServiceRecord => item !== null)
       : [],
+    platformDomain: readTrimmedString(payload.platformDomain),
     readiness: normalizeLiveMicroserviceProjectReadinessRecord(payload.readiness),
+    rollbackAvailable: readBoolean(payload.rollbackAvailable),
+    rollbackTargetCreatedAt: readTimestampString(payload.rollbackTargetCreatedAt),
+    rollbackUnavailableReason: readTrimmedString(payload.rollbackUnavailableReason),
+    rollbackOptions: Array.isArray(payload.rollbackOptions)
+      ? payload.rollbackOptions
+          .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
+          .filter((item): item is LiveMicroserviceProjectRollbackOptionRecord => item !== null)
+      : [],
   };
 }
 
@@ -847,6 +965,28 @@ export async function fetchLiveMonolithWebhook(projectId: string) {
   );
 }
 
+export async function fetchLiveMicroserviceWebhook(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/webhook?kind=microservices`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not load the microservice webhook settings.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
 export async function fetchLiveSonarQubeProjectSummary(projectId: string) {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult<LiveSonarQubeProjectSummaryRecord>(
@@ -992,6 +1132,35 @@ export async function configureLiveMonolithWebhook(
   );
 }
 
+export async function configureLiveMicroserviceWebhook(
+  projectId: string,
+  payload: MicroserviceWebhookUpdate,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithWebhookRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/webhook?kind=microservices`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithWebhookRecord>(
+    response,
+    "Could not configure the microservice webhook.",
+    normalizeLiveMonolithWebhookRecord,
+  );
+}
+
 export async function rollbackLiveMonolithRelease(projectId: string, releaseId: string) {
   if (!isUuidString(projectId) || !isUuidString(releaseId)) {
     return createInvalidIdentifierResult<unknown>("Project link is invalid.");
@@ -1009,6 +1178,195 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
     response,
     "Could not trigger rollback for this release.",
     (payload) => payload,
+  );
+}
+
+export async function updateLiveMicroserviceDomains(
+  projectId: string,
+  services: Array<{ serviceId: string; customDomain: string | null; platformSubdomain: string | null }>,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/domains`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      services,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not update the microservice domains.",
+    normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function rollbackLiveMicroserviceProject(
+  projectId: string,
+  snapshotId: string,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  if (!snapshotId.trim()) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Rollback target is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/rollback`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      snapshotId,
+    }),
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not trigger rollback for this microservice project.",
+    normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function redeployLiveMicroserviceProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveApplicationProjectDetailRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(`/api/projects/live/${encodeURIComponent(projectId)}/redeploy`, {
+    method: "POST",
+    cache: "no-store",
+  });
+
+  return createClientResult<LiveApplicationProjectDetailRecord>(
+    response,
+    "Could not redeploy this microservice project.",
+    normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function fetchLiveMicroserviceServiceEnvironment(
+  projectId: string,
+  serviceId: string,
+) {
+  if (!isUuidString(projectId) || !isUuidString(serviceId)) {
+    return createInvalidIdentifierResult<LiveMicroserviceServiceEnvironmentRecord>(
+      "Service link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/services/${encodeURIComponent(serviceId)}/environment`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMicroserviceServiceEnvironmentRecord>(
+    response,
+    "Could not load the service environment.",
+    normalizeLiveMicroserviceServiceEnvironmentRecord,
+  );
+}
+
+export async function updateLiveMicroserviceServiceEnvironment(
+  projectId: string,
+  serviceId: string,
+  envVars: Array<{ name: string; value: string }>,
+) {
+  if (!isUuidString(projectId) || !isUuidString(serviceId)) {
+    return createInvalidIdentifierResult<LiveMicroserviceServiceEnvironmentRecord>(
+      "Service link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/services/${encodeURIComponent(serviceId)}/environment`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ envVars }),
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMicroserviceServiceEnvironmentRecord>(
+    response,
+    "Could not save the service environment.",
+    normalizeLiveMicroserviceServiceEnvironmentRecord,
+  );
+}
+
+export async function clearLiveMicroserviceServiceEnvironment(
+  projectId: string,
+  serviceId: string,
+) {
+  if (!isUuidString(projectId) || !isUuidString(serviceId)) {
+    return createInvalidIdentifierResult<null>("Service link is invalid.");
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/services/${encodeURIComponent(serviceId)}/environment`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<null>(
+    response,
+    "Could not clear the service environment.",
+    () => null,
+  );
+}
+
+export async function importLiveMicroserviceServiceEnvironment(
+  projectId: string,
+  serviceId: string,
+  file: File,
+) {
+  if (!isUuidString(projectId) || !isUuidString(serviceId)) {
+    return createInvalidIdentifierResult<LiveMicroserviceServiceEnvironmentRecord>(
+      "Service link is invalid.",
+    );
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/services/${encodeURIComponent(serviceId)}/environment/import`,
+    {
+      method: "POST",
+      body: formData,
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMicroserviceServiceEnvironmentRecord>(
+    response,
+    "Could not import the service environment file.",
+    normalizeLiveMicroserviceServiceEnvironmentRecord,
   );
 }
 

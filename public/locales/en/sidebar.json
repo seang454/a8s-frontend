@@ -42,6 +42,7 @@
       "console": "Console",
       "logs": "Logs",
       "analytics": "Analytics",
+      "environmentVariables": "Environment Variables",
       "domains": "Domains",
       "settings": "Settings"
     }
@@ -81,6 +82,11 @@
       "eyebrow": "Project",
       "title": "Analytics",
       "description": "High-level metrics and delivery signals for the current project."
+    },
+    "projectEnvironmentVariables": {
+      "eyebrow": "Platform",
+      "title": "Environment Variables",
+      "description": "Saved service variables, grouped by microservice, with import and edit controls."
     },
     "projectDomains": {
       "eyebrow": "Platform",

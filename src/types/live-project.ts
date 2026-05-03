@@ -106,6 +106,12 @@ type LiveMicroserviceProjectServiceRecord = {
   framework: string | null;
   exposePublic: boolean;
   primaryPublic: boolean;
+  customDomain: string | null;
+  platformSubdomain: string | null;
+  env: Array<{
+    name: string;
+    value: string | null;
+  }>;
   dependsOn: string[];
 };
 
@@ -141,6 +147,28 @@ type LiveMicroserviceProjectReadinessRecord = {
   services: LiveMicroserviceProjectReadinessServiceRecord[];
 };
 
+type LiveMicroserviceProjectRollbackServiceVersionRecord = {
+  serviceName: string;
+  imageTag: string | null;
+};
+
+type LiveMicroserviceProjectRollbackOptionRecord = {
+  snapshotId: string;
+  createdAt: string;
+  deployUrl: string | null;
+  serviceVersions: LiveMicroserviceProjectRollbackServiceVersionRecord[];
+};
+
+type LiveMicroserviceServiceEnvironmentRecord = {
+  projectId: string;
+  serviceId: string;
+  serviceName: string;
+  envVars: Array<{
+    name: string;
+    value: string | null;
+  }>;
+};
+
 type LiveMicroserviceProjectRecord = {
   id: string;
   name: string;
@@ -157,7 +185,12 @@ type LiveMicroserviceProjectRecord = {
   publicUrls: LiveMicroserviceProjectPublicUrlRecord[];
   domainRecordTarget: DomainRecordTargetRecord | null;
   services: LiveMicroserviceProjectServiceRecord[];
+  platformDomain: string | null;
   readiness: LiveMicroserviceProjectReadinessRecord | null;
+  rollbackAvailable: boolean;
+  rollbackTargetCreatedAt: string | null;
+  rollbackUnavailableReason: string | null;
+  rollbackOptions: LiveMicroserviceProjectRollbackOptionRecord[];
 };
 
 type LiveApplicationProjectDetailRecord =
@@ -251,11 +284,18 @@ type MonolithWebhookUpdate = {
   releaseTagPattern?: string;
 };
 
+type MicroserviceWebhookUpdate = {
+  name: string;
+  branch?: string;
+  autoDeployEnabled?: boolean;
+};
+
 export type {
   DomainRecordTargetRecord,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
+  MicroserviceWebhookUpdate,
   LiveProjectListItemRecord,
   LiveMicroserviceProjectPublicUrlRecord,
   LiveMonolithProjectDetailRecord,
@@ -269,6 +309,9 @@ export type {
   LiveSonarQubeQualityGateConditionRecord,
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
+  LiveMicroserviceProjectRollbackOptionRecord,
+  LiveMicroserviceProjectRollbackServiceVersionRecord,
+  LiveMicroserviceServiceEnvironmentRecord,
   LiveMicroserviceProjectReadinessRecord,
   LiveMicroserviceProjectReadinessServiceRecord,
   LiveApplicationProjectDetailRecord,

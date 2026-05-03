@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, RotateCcw } from "lucide-react";
+import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
@@ -101,7 +102,7 @@ export function ReleaseRow({
         <span className="inline-flex items-center gap-2 flex-wrap">
           <span>
             {release.createdAt
-              ? new Date(release.createdAt).toLocaleString()
+              ? formatDetailedDeploymentTimestamp(release.createdAt)
               : "Just now"}
           </span>
           {isCurrentRelease ? (

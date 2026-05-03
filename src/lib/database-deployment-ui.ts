@@ -9,7 +9,12 @@ export function toProjectSlug(projectName: string) {
   return projectName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
-export function formatDeploymentTimestamp(value: string) {
+export const APP_DISPLAY_TIME_ZONE = "Asia/Phnom_Penh";
+
+function formatKnownTimestamp(
+  value: string,
+  options: Intl.DateTimeFormatOptions,
+) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -17,11 +22,28 @@ export function formatDeploymentTimestamp(value: string) {
   }
 
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_DISPLAY_TIME_ZONE,
+    ...options,
+  }).format(date);
+}
+
+export function formatDeploymentTimestamp(value: string) {
+  return formatKnownTimestamp(value, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(date);
+  });
+}
+
+export function formatDetailedDeploymentTimestamp(value: string) {
+  return formatKnownTimestamp(value, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 export function formatDeploymentAge(value: string) {

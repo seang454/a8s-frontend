@@ -875,13 +875,14 @@ function TechnologyMarqueeSection({
           padding: `${marqueeLaneVerticalPadding}px 0`,
           borderTop: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
           borderBottom: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`,
-          background: isLightTheme
+          backgroundImage: isLightTheme
             ? `linear-gradient(180deg, ${withThemeOpacity("surfaceStrong", 0.3)} 0%, ${withThemeOpacity("surface", 0.18)} 100%),
               linear-gradient(${withThemeOpacity("text", 0.026)} 1px, transparent 1px),
               linear-gradient(90deg, ${withThemeOpacity("text", 0.024)} 1px, transparent 1px)`
             : `linear-gradient(180deg, rgb(255 255 255 / .055) 0%, rgb(255 255 255 / .022) 100%),
               linear-gradient(rgb(255 255 255 / .024) 1px, transparent 1px),
               linear-gradient(90deg, rgb(255 255 255 / .022) 1px, transparent 1px)`,
+          backgroundRepeat: "repeat, repeat, repeat",
           backgroundPosition: "center center",
           backgroundSize: "auto, 130px 130px, 130px 130px",
           boxShadow: isLightTheme

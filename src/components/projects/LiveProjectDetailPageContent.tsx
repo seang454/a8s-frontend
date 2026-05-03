@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Archive,
   Check,
@@ -15,15 +16,18 @@ import {
   Globe,
   HardDrive,
   LoaderCircle,
+  RotateCcw,
   Rocket,
   Save,
   Server,
   Settings2,
   ShieldCheck,
-  EyeOff,
-  Eye,
 } from "lucide-react";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
+import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
+import { DetailMetric } from "@/components/projects/LiveProjectDetail/DetailMetric";
+import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
+import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -45,12 +49,16 @@ import {
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import {
+  configureLiveMicroserviceWebhook,
   deleteLiveApplicationProject,
   fetchLiveApplicationProjectDetail,
+  fetchLiveMicroserviceWebhook,
   configureLiveMonolithWebhook,
   fetchLiveMonolithProjectDetail,
   fetchLiveMonolithWebhook,
   getLiveMonolithProjectStatusPalette,
+  redeployLiveMicroserviceProject,
+  rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
   syncLiveMonolithProject,
   updateLiveMonolithDomain,
@@ -148,6 +156,44 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   return release.appName;
 }
 
+function formatMicroserviceRollbackMessage(value: string | null | undefined) {
+  const normalized = (value || "").trim();
+  if (!normalized) {
+    return "Rollback isn't available for this workspace yet.";
+  }
+
+  const lowered = normalized.toLowerCase();
+  if (
+    lowered.includes("rollback history is not configured") ||
+    lowered.includes("gitops history is not configured")
+  ) {
+    return "Version history isn't ready yet for this workspace.";
+  }
+  if (
+    lowered.includes("could not refresh") ||
+    lowered.includes("could not read")
+  ) {
+    return "We couldn't load the earlier versions right now. Please try again in a moment.";
+  }
+  if (
+    lowered.includes("current deployment is not ready") ||
+    lowered.includes("deployment is not ready yet")
+  ) {
+    return "Rollback becomes available after this workspace is fully ready.";
+  }
+  if (
+    lowered.includes("no earlier image-tag version exists") ||
+    lowered.includes("no earlier version exists")
+  ) {
+    return "There isn't an earlier saved version to go back to yet.";
+  }
+
+  return normalized
+    .replace(/GitOps rollback history/gi, "version history")
+    .replace(/GitOps history/gi, "version history")
+    .replace(/GitOps/gi, "version history");
+}
+
 function resolveDisplayHost(value: string | null | undefined) {
   const trimmedValue = value?.trim();
   if (!trimmedValue) {
@@ -164,137 +210,6 @@ function resolveDisplayHost(value: string | null | undefined) {
   } catch {
     return trimmedValue.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
   }
-}
-
-function DetailMetric({
-  label,
-  value,
-  icon,
-  fullWidth = false,
-  monospace = false,
-}: {
-  label: string;
-  value: string;
-  icon?: ReactNode;
-  fullWidth?: boolean;
-  monospace?: boolean;
-}) {
-  return (
-    <div
-      className="grid gap-1.5 rounded-4"
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <span
-        className="inline-flex items-center gap-2"
-        style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-      >
-        {icon}
-        {label}
-      </span>
-      <span
-        style={{
-          ...typography.bodySm,
-          color: "var(--dashboard-text)",
-          overflowWrap: "anywhere",
-          fontFamily: monospace
-            ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
-            : undefined,
-          fontSize: monospace ? 13 : undefined,
-          lineHeight: monospace ? 1.6 : undefined,
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function ConnectionMetric({
-  label,
-  value,
-  icon,
-  secret = false,
-  revealSecret = false,
-  fullWidth = false,
-  monospace = false,
-  onToggleSecret,
-}: {
-  label: string;
-  value: string;
-  icon?: ReactNode;
-  secret?: boolean;
-  revealSecret?: boolean;
-  fullWidth?: boolean;
-  monospace?: boolean;
-  onToggleSecret?: () => void;
-}) {
-  const displayedValue =
-    secret && !revealSecret
-      ? "•".repeat(Math.max(12, value.length || 12))
-      : value;
-
-  return (
-    <div
-      className="grid gap-1.5 rounded-4"
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <span
-        className="inline-flex items-center gap-2"
-        style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-      >
-        {icon}
-        {label}
-      </span>
-      <div className="flex items-center justify-between gap-2">
-        <span
-          style={{
-            ...typography.bodySm,
-            color: "var(--dashboard-text)",
-            overflowWrap: "anywhere",
-            fontFamily:
-              !secret && monospace
-                ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
-                : undefined,
-            fontSize: !secret && monospace ? 13 : undefined,
-            lineHeight: !secret && monospace ? 1.6 : undefined,
-          }}
-        >
-          {displayedValue}
-        </span>
-        {secret && onToggleSecret ? (
-          <button
-            type="button"
-            onClick={onToggleSecret}
-            className="inline-flex h-8 w-8 items-center justify-center border-0"
-            style={{
-              borderRadius: borderRadius.lg,
-              background: "transparent",
-              color: "var(--dashboard-muted)",
-              cursor: "pointer",
-              flexShrink: 0,
-            }}
-            aria-label={revealSecret ? "Hide password" : "Show password"}
-          >
-            {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
 }
 
 function resolveConnectionMetricIcon(
@@ -354,6 +269,7 @@ export function LiveProjectDetailPageContent({
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
+  const [applicationRefreshNonce, setApplicationRefreshNonce] = useState(0);
 
   // ── feature/monolithic state ───────────────────────────────────────────────
   const [monolithDetail, setMonolithDetail] =
@@ -381,6 +297,14 @@ export function LiveProjectDetailPageContent({
   const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(
     null,
   );
+  const [rollingBackMicroservice, setRollingBackMicroservice] = useState(false);
+  const [redeployingMicroservice, setRedeployingMicroservice] = useState(false);
+  const [microserviceRedeployModalOpen, setMicroserviceRedeployModalOpen] =
+    useState(false);
+  const [microserviceRollbackModalOpen, setMicroserviceRollbackModalOpen] =
+    useState(false);
+  const [selectedMicroserviceRollbackSnapshotId, setSelectedMicroserviceRollbackSnapshotId] =
+    useState<string | null>(null);
   const [operationMessage, setOperationMessage] = useState<string | null>(null);
   const [domainDraftState, setDomainDraftState] = useState<{
     projectId: string;
@@ -488,7 +412,7 @@ export function LiveProjectDetailPageContent({
     return () => {
       cancelled = true;
     };
-  }, [isLikelyApplicationProjectId, projectId]);
+  }, [applicationRefreshNonce, isLikelyApplicationProjectId, projectId]);
 
   // ── Load monolith project detail (feature/monolithic) ──────────────────────
   useEffect(() => {
@@ -618,22 +542,30 @@ export function LiveProjectDetailPageContent({
     ? getLiveMonolithProjectStatusPalette(monolithProject.status)
     : null;
 
+  const activeWebhookProject = monolithProject ?? microserviceProject;
+  const activeWebhookProjectId = activeWebhookProject?.id ?? null;
+  const activeWebhookProjectBranch = activeWebhookProject?.branch ?? null;
+  const activeWebhookProjectName = activeWebhookProject?.name ?? null;
+  const isMicroserviceWebhookProject = Boolean(
+    microserviceProject?.id && !monolithProject?.id,
+  );
+
   // ── Webhook settings loader ────────────────────────────────────────────────
   useEffect(() => {
-    if (!monolithProject?.id) {
+    if (!activeWebhookProjectId) {
       return;
     }
 
     let cancelled = false;
-    const monolithProjectId = monolithProject.id;
-    const monolithProjectBranch = monolithProject.branch;
-    const monolithProjectName = monolithProject.name;
+    const webhookProjectId = activeWebhookProjectId;
 
     async function loadWebhookSettings() {
       setWebhookLoading(true);
       setWebhookError(null);
 
-      const result = await fetchLiveMonolithWebhook(monolithProjectId);
+      const result = isMicroserviceWebhookProject
+        ? await fetchLiveMicroserviceWebhook(webhookProjectId)
+        : await fetchLiveMonolithWebhook(webhookProjectId);
 
       if (cancelled) {
         return;
@@ -650,10 +582,14 @@ export function LiveProjectDetailPageContent({
       setAutoDeployEnabled(result.data.autoDeployEnabled);
       setAutoDeployTrigger(result.data.autoDeployTrigger);
       setAutoDeployBranch(
-        result.data.branch || monolithProjectBranch || "main",
+        result.data.branch || activeWebhookProjectBranch || "main",
       );
-      setReleaseTagPattern(result.data.releaseTagPattern || "");
-      setWebhookName(result.data.name || `${monolithProjectName}-webhook`);
+      setReleaseTagPattern(
+        isMicroserviceWebhookProject ? "" : result.data.releaseTagPattern || "",
+      );
+      setWebhookName(
+        result.data.name || `${activeWebhookProjectName || "project"}-webhook`,
+      );
       setWebhookError(null);
       setWebhookLoading(false);
     }
@@ -664,9 +600,11 @@ export function LiveProjectDetailPageContent({
       cancelled = true;
     };
   }, [
-    monolithProject?.branch,
-    monolithProject?.id,
-    monolithProject?.name,
+    activeWebhookProjectBranch,
+    activeWebhookProjectId,
+    activeWebhookProjectName,
+    isMicroserviceWebhookProject,
+    applicationRefreshNonce,
     monolithRefreshNonce,
   ]);
 
@@ -881,14 +819,48 @@ export function LiveProjectDetailPageContent({
     });
 
     if (!result.ok || !result.data) {
-      setActionError(result.message || "Could not configure the webhook.");
+      const message = result.message || "Could not configure the webhook.";
+      setActionError(message);
+      toast.error(message);
       setConfiguringWebhook(false);
       return;
     }
 
     updateMonolithAutomationState(result.data);
     setWebhookSecretRevealed(true);
-    setOperationMessage("Webhook configuration saved.");
+    toast.success("Webhook settings saved.");
+    setConfiguringWebhook(false);
+  };
+
+  const handleConfigureMicroserviceWebhook = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    setConfiguringWebhook(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await configureLiveMicroserviceWebhook(microserviceProject.id, {
+      name:
+        effectiveWebhookName.trim() || `${microserviceProject.name}-webhook`,
+      autoDeployEnabled: effectiveAutoDeployEnabled,
+    });
+
+    if (!result.ok || !result.data) {
+      const message = result.message || "Could not configure the webhook.";
+      setActionError(message);
+      toast.error(message);
+      setConfiguringWebhook(false);
+      return;
+    }
+
+    setWebhookSettings(result.data);
+    setAutoDeployEnabled(result.data.autoDeployEnabled);
+    setAutoDeployBranch(result.data.branch || microserviceProject.branch || "main");
+    setWebhookName(result.data.name || `${microserviceProject.name}-webhook`);
+    setWebhookSecretRevealed(true);
+    toast.success("Webhook settings saved.");
     setConfiguringWebhook(false);
   };
 
@@ -1006,6 +978,68 @@ export function LiveProjectDetailPageContent({
     setMonolithRefreshNonce((current) => current + 1);
   };
 
+  const handleRollbackMicroserviceProject = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    const snapshotId = selectedMicroserviceRollbackSnapshotId;
+    if (!snapshotId) {
+      return;
+    }
+
+    setRollingBackMicroservice(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await rollbackLiveMicroserviceProject(
+      microserviceProject.id,
+      snapshotId,
+    );
+
+    if (!result.ok || !result.data || result.data.kind !== "microservices") {
+      const message =
+        result.message || "Could not trigger rollback for this microservice project.";
+      setActionError(message);
+      toast.error(message);
+      setRollingBackMicroservice(false);
+      return;
+    }
+
+    setApplicationDetail(result.data);
+    toast.success("Microservice rollback started.");
+    setMicroserviceRollbackModalOpen(false);
+    setSelectedMicroserviceRollbackSnapshotId(null);
+    setRollingBackMicroservice(false);
+    setApplicationRefreshNonce((current) => current + 1);
+  };
+
+  const handleRedeployMicroserviceProject = async () => {
+    if (!microserviceProject) {
+      return;
+    }
+
+    setRedeployingMicroservice(true);
+    setActionError(null);
+    setOperationMessage(null);
+
+    const result = await redeployLiveMicroserviceProject(microserviceProject.id);
+
+    if (!result.ok || !result.data || result.data.kind !== "microservices") {
+      const message = result.message || "Could not redeploy this microservice project.";
+      setActionError(message);
+      toast.error(message);
+      setRedeployingMicroservice(false);
+      return;
+    }
+
+    setApplicationDetail(result.data);
+    toast.success("Microservice redeploy started.");
+    setMicroserviceRedeployModalOpen(false);
+    setRedeployingMicroservice(false);
+    setApplicationRefreshNonce((current) => current + 1);
+  };
+
   // ── Derived display values ─────────────────────────────────────────────────
   const usernameValue =
     latestDeploymentCredentials?.username ||
@@ -1113,6 +1147,7 @@ export function LiveProjectDetailPageContent({
     autoDeployEnabled ??
     webhookSettings?.autoDeployEnabled ??
     monolithProject?.autoDeployEnabled ??
+    microserviceProject?.autoDeployEnabled ??
     false;
   const effectiveAutoDeployTrigger =
     autoDeployTrigger ??
@@ -1123,6 +1158,7 @@ export function LiveProjectDetailPageContent({
     autoDeployBranch ??
     webhookSettings?.branch ??
     monolithProject?.branch ??
+    microserviceProject?.branch ??
     "main";
   const effectiveReleaseTagPattern =
     releaseTagPattern ??
@@ -1132,7 +1168,11 @@ export function LiveProjectDetailPageContent({
   const effectiveWebhookName =
     webhookName ??
     webhookSettings?.name ??
-    (monolithProject ? `${monolithProject.name}-webhook` : "");
+    (monolithProject
+      ? `${monolithProject.name}-webhook`
+      : microserviceProject
+        ? `${microserviceProject.name}-webhook`
+        : "");
   const webhookUrl = webhookSettings?.webhook?.url || "Not configured";
   const webhookSecret = webhookLoading
     ? "Loading..."
@@ -1353,6 +1393,7 @@ export function LiveProjectDetailPageContent({
               style={{
                 gridTemplateColumns:
                   "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                alignItems: "start",
                 borderBottom: "1px solid var(--dashboard-border)",
               }}
             >
@@ -2847,82 +2888,69 @@ export function LiveProjectDetailPageContent({
             <div
               className="grid gap-4 p-4.5"
               style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
                 borderBottom: "1px solid var(--dashboard-border)",
               }}
             >
-              <div className="grid gap-3 content-start">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      width: 58,
-                      height: 58,
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                      color: "var(--dashboard-accent)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Boxes size={26} />
-                  </span>
-
-                  <div className="grid gap-1">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div
+                  className="grid gap-3 content-start"
+                  style={{ flex: "1 1 360px", minWidth: 0 }}
+                >
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span
-                      className="type-body"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      Current workspace
-                    </span>
-                    <strong
-                      className="type-title"
+                      className="inline-flex items-center justify-center"
                       style={{
-                        color: "var(--dashboard-text)",
-                        fontSize: 22,
-                        lineHeight: 1.12,
-                        letterSpacing: "-0.03em",
+                        width: 58,
+                        height: 58,
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                        color: "var(--dashboard-accent)",
+                        flexShrink: 0,
                       }}
                     >
-                      {microserviceProject.name}
-                    </strong>
-                    <span
-                      className="type-body"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      {microserviceProject.readiness?.namespace ||
-                        microserviceProject.workspaceNamespace ||
-                        "Namespace pending"}
+                      <Boxes size={26} />
                     </span>
+
+                    <div className="grid gap-1">
+                      <span
+                        className="type-body"
+                        style={{ color: "var(--dashboard-muted)" }}
+                      >
+                        Workspace
+                      </span>
+                      <strong
+                        className="type-title"
+                        style={{
+                          color: "var(--dashboard-text)",
+                          fontSize: 22,
+                          lineHeight: 1.12,
+                          letterSpacing: "-0.03em",
+                        }}
+                      >
+                        {microserviceProject.name}
+                      </strong>
+                      <span
+                        className="type-body"
+                        style={{ color: "var(--dashboard-muted)" }}
+                      >
+                        {microserviceProject.readiness?.namespace ||
+                          microserviceProject.workspaceNamespace ||
+                          "Location pending"}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <MicroserviceStatusChip
                     ready={Boolean(microserviceProject.readiness?.ready)}
                     label={
-                      microserviceProject.readiness?.ready
-                        ? "Ready"
-                        : "Reconciling"
-                    }
-                  />
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      minHeight: 28,
-                      padding: "0 10px",
-                      borderRadius: borderRadius.pill,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-text)",
-                      ...typography.caption,
-                    }}
-                  >
-                    {microserviceProject.services.length} services
-                  </span>
-                  {microserviceProject.branch ? (
+                        microserviceProject.readiness?.ready
+                          ? "Ready"
+                          : "Reconciling"
+                      }
+                    />
                     <span
                       className="inline-flex items-center justify-center"
                       style={{
@@ -2935,18 +2963,201 @@ export function LiveProjectDetailPageContent({
                         ...typography.caption,
                       }}
                     >
-                      {microserviceProject.branch}
+                      {microserviceProject.services.length} services
                     </span>
-                  ) : null}
+                  </div>
+                </div>
+
+                <div
+                  className="grid gap-2 content-start"
+                  style={{
+                    flex: "0 1 460px",
+                    minWidth: "min(100%, 320px)",
+                    justifyItems: "stretch",
+                  }}
+                >
+                  <div
+                    className="flex items-center gap-2 flex-wrap"
+                    style={{ justifyContent: "flex-end" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setMicroserviceRedeployModalOpen(true)}
+                      disabled={
+                        redeployingMicroservice ||
+                        rollingBackMicroservice ||
+                        microserviceProject.status.trim().toUpperCase() ===
+                          "BUILDING"
+                      }
+                      className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
+                      style={{
+                        minWidth: 160,
+                        padding: "0 18px",
+                        borderRadius: borderRadius.lg,
+                        background:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "linear-gradient(135deg, color-mix(in srgb, var(--primary) 32%, white 68%) 0%, color-mix(in srgb, var(--secondary) 28%, white 72%) 100%)"
+                            : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+                        color: "#fff7ed",
+                        boxShadow:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "none"
+                            : "0 16px 30px rgb(var(--primary-rgb) / 0.16)",
+                        cursor:
+                          redeployingMicroservice ||
+                          rollingBackMicroservice ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "not-allowed"
+                            : "pointer",
+                        ...typography.bodySm,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {redeployingMicroservice ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <Rocket size={16} />
+                      )}
+                      Redeploy
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstOption =
+                          microserviceProject.rollbackOptions[0]?.snapshotId ||
+                          null;
+                        setSelectedMicroserviceRollbackSnapshotId(firstOption);
+                        setMicroserviceRollbackModalOpen(true);
+                      }}
+                      disabled={
+                        rollingBackMicroservice ||
+                        redeployingMicroservice ||
+                        !microserviceProject.rollbackAvailable ||
+                        microserviceProject.status.trim().toUpperCase() ===
+                          "BUILDING"
+                      }
+                      className="inline-flex min-h-11 items-center justify-center gap-2"
+                      style={{
+                        minWidth: 160,
+                        padding: "0 18px",
+                        borderRadius: borderRadius.lg,
+                        border:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "1px solid var(--dashboard-border)"
+                            : "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)",
+                        background:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "color-mix(in srgb, var(--dashboard-panel) 90%, var(--dashboard-panel-soft) 10%)"
+                            : "color-mix(in srgb, var(--dashboard-accent-soft) 68%, var(--dashboard-panel) 32%)",
+                        color:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "var(--dashboard-muted)"
+                            : "var(--dashboard-accent)",
+                        boxShadow:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "none"
+                            : "0 12px 22px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)",
+                        cursor:
+                          rollingBackMicroservice ||
+                          redeployingMicroservice ||
+                          !microserviceProject.rollbackAvailable ||
+                          microserviceProject.status.trim().toUpperCase() ===
+                            "BUILDING"
+                            ? "not-allowed"
+                            : "pointer",
+                        ...typography.bodySm,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {rollingBackMicroservice ? (
+                        <LoaderCircle size={16} className="animate-spin" />
+                      ) : (
+                        <RotateCcw size={16} />
+                      )}
+                      Rollback
+                    </button>
+                  </div>
+
+                  <div
+                    className="grid gap-1"
+                    style={{ justifyItems: "end", textAlign: "right" }}
+                  >
+                    {microserviceProject.status.trim().toUpperCase() ===
+                    "BUILDING" ? (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                        An update is already in progress. These actions will be
+                        available again when it finishes.
+                      </span>
+                    ) : null}
+
+                    {!microserviceProject.rollbackAvailable &&
+                    microserviceProject.status.trim().toUpperCase() !==
+                      "BUILDING" ? (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                        {formatMicroserviceRollbackMessage(
+                          microserviceProject.rollbackUnavailableReason,
+                        )}
+                      </span>
+                    ) : (
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          maxWidth: 420,
+                        }}
+                      >
+                       
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div
                 className="grid gap-3.5"
-                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+                style={{
+                  gridColumn: "1 / -1",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                }}
               >
                 <DetailMetric
-                  label="Namespace"
+                  label="Workspace Location"
                   value={
                     microserviceProject.readiness?.namespace ||
                     microserviceProject.workspaceNamespace ||
@@ -2955,21 +3166,16 @@ export function LiveProjectDetailPageContent({
                   icon={<Server size={14} />}
                 />
                 <DetailMetric
-                  label="Ready Services"
-                  value={`${microserviceProject.readiness?.readyServices || 0}/${
-                    microserviceProject.readiness?.expectedServices ||
-                    microserviceProject.services.length
-                  }`}
-                  icon={<Rocket size={14} />}
+                  label="Branch"
+                  value={microserviceProject.branch || "Pending"}
+                  icon={<GitBranch size={14} />}
                 />
                 <DetailMetric
-                  label="Auto Deploy"
-                  value={
-                    microserviceProject.autoDeployEnabled
-                      ? "Enabled"
-                      : "Manual only"
-                  }
-                  icon={<ShieldCheck size={14} />}
+                  label="Repo Provider"
+                  value={formatRepoProviderLabel(
+                    microserviceProject.repoProvider,
+                  )}
+                  icon={<FolderGit2 size={14} />}
                 />
                 <DetailMetric
                   label="Updated"
@@ -3013,68 +3219,199 @@ export function LiveProjectDetailPageContent({
                 boxShadow: "0 16px 32px var(--dashboard-shadow)",
               }}
             >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="grid gap-1">
                 <h3
                   className="type-body-strong m-0"
                   style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
-                  Workspace Profile
+                  Webhook
                 </h3>
+                <span
+                  className="type-caption"
+                  style={{ color: "var(--dashboard-muted)" }}
+                >
+                  Use this webhook to trigger a fresh update when your saved service branches change.
+                </span>
+              </div>
+
+              <div
+                className="grid gap-3 rounded-4"
+                style={{
+                  padding: "13px 14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      fontWeight: 700,
+                      color: "var(--dashboard-text)",
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Automatic updates
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setAutoDeployEnabled((current) => !current)}
+                    className="inline-flex items-center border-0"
+                    style={{
+                      padding: 0,
+                      background: "transparent",
+                      cursor: "pointer",
+                    }}
+                    aria-pressed={effectiveAutoDeployEnabled}
+                    aria-label={
+                      effectiveAutoDeployEnabled
+                        ? "Disable automatic updates"
+                        : "Enable automatic updates"
+                    }
+                  >
+                    <span
+                      style={{
+                        position: "relative",
+                        display: "inline-flex",
+                        width: 42,
+                        height: 24,
+                        flexShrink: 0,
+                        borderRadius: 999,
+                        border: `1px solid ${
+                          effectiveAutoDeployEnabled
+                            ? "color-mix(in srgb, var(--dashboard-accent) 42%, var(--dashboard-border) 58%)"
+                            : "var(--dashboard-border)"
+                        }`,
+                        background: effectiveAutoDeployEnabled
+                          ? "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)"
+                          : "color-mix(in srgb, var(--dashboard-panel) 90%, black 10%)",
+                        boxShadow: effectiveAutoDeployEnabled
+                          ? "0 10px 20px color-mix(in srgb, var(--secondary) 24%, transparent)"
+                          : "none",
+                        transition: "all 180ms ease",
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: 2,
+                          left: effectiveAutoDeployEnabled ? 20 : 2,
+                          width: 18,
+                          height: 18,
+                          borderRadius: 999,
+                          background: "white",
+                          boxShadow: "0 3px 8px rgba(0, 0, 0, 0.18)",
+                          transition: "left 180ms ease",
+                        }}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Webhook Name
+                  </span>
+                  <input
+                    type="text"
+                    value={effectiveWebhookName}
+                    onChange={(event) => setWebhookName(event.target.value)}
+                    style={{
+                      minHeight: 42,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                </label>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleConfigureMicroserviceWebhook}
+                    disabled={configuringWebhook}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+                    style={{
+                      minWidth: 118,
+                      padding: "0 16px",
+                      borderRadius: borderRadius.lg,
+                      background:
+                        "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+                      color: "white",
+                      cursor: configuringWebhook ? "wait" : "pointer",
+                      boxShadow:
+                        "0 12px 24px color-mix(in srgb, var(--secondary) 28%, transparent)",
+                      ...typography.caption,
+                    }}
+                  >
+                    {configuringWebhook ? (
+                      <LoaderCircle size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    Save
+                  </button>
+                </div>
               </div>
 
               <div
                 className="grid gap-2.5"
                 style={{
                   gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+                    "repeat(auto-fit, minmax(min(100%, 400px), 1fr))",
                 }}
               >
-                <ProjectLinkMetric
-                  label="Deploy URL"
-                  value={microserviceProject.deployUrl || "Pending"}
+                <ConnectionMetric
+                  label="Webhook URL"
+                  value={webhookUrl}
                   icon={<Globe size={14} />}
                   fullWidth
                   monospace
                   onCopy={
-                    microserviceProject.deployUrl
-                      ? () =>
-                          void handleCopy(
-                            microserviceProject.deployUrl!,
-                            "microservice-deploy-url",
-                          )
+                    webhookUrl !== "Not configured"
+                      ? () => void handleCopy(webhookUrl, "microservice-webhook-url")
                       : undefined
                   }
-                  copied={copiedField === "microservice-deploy-url"}
+                  copied={copiedField === "microservice-webhook-url"}
                 />
                 <ConnectionMetric
-                  label="Public Endpoints"
-                  value={String(microserviceProject.publicUrls.length)}
-                  icon={<Globe size={14} />}
+                  label="Events"
+                  value={webhookEvents}
+                  icon={<Rocket size={14} />}
                 />
                 <ConnectionMetric
-                  label="Architecture"
-                  value="Microservices"
-                  icon={<Boxes size={14} />}
-                />
-                <ConnectionMetric
-                  label="Branch"
-                  value={microserviceProject.branch || "Pending"}
-                  icon={<GitBranch size={14} />}
-                />
-                <ConnectionMetric
-                  label="Repo Provider"
-                  value={formatRepoProviderLabel(
-                    microserviceProject.repoProvider,
-                  )}
-                  icon={<FolderGit2 size={14} />}
-                />
-                <ConnectionMetric
-                  label="Kubernetes"
-                  value={
-                    microserviceProject.readiness?.kubernetesReachable
-                      ? "Connected"
-                      : "Unavailable"
+                  label="Secret"
+                  value={webhookSecret}
+                  secret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
                   }
+                  revealSecret={webhookSecretRevealed}
+                  onToggleSecret={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                      ? () => setWebhookSecretRevealed((current) => !current)
+                      : undefined
+                  }
+                  onCopy={
+                    webhookSecret !== "Unavailable" &&
+                    webhookSecret !== "Loading..."
+                      ? () => void handleCopy(webhookSecret, "microservice-webhook-secret")
+                      : undefined
+                  }
+                  copied={copiedField === "microservice-webhook-secret"}
                   icon={<ShieldCheck size={14} />}
                 />
               </div>
@@ -3137,16 +3474,6 @@ export function LiveProjectDetailPageContent({
                             >
                               {service.name}
                             </strong>
-                            <span
-                              style={{
-                                ...typography.bodySm,
-                                color: "var(--dashboard-muted)",
-                              }}
-                            >
-                              {service.repoFullName ||
-                                service.repoUrl ||
-                                "Repository pending"}
-                            </span>
                           </div>
                           <MicroserviceStatusChip
                             ready={Boolean(readiness?.ready)}
@@ -3195,8 +3522,42 @@ export function LiveProjectDetailPageContent({
               )}
             </article>
           </div>
+
         </>
       ) : null}
+
+      <MicroserviceRollbackModal
+        open={microserviceRollbackModalOpen && Boolean(microserviceProject)}
+        projectName={microserviceProject?.name || "Microservice project"}
+        options={microserviceProject?.rollbackOptions || []}
+        selectedSnapshotId={selectedMicroserviceRollbackSnapshotId}
+        loading={rollingBackMicroservice}
+        onSelect={setSelectedMicroserviceRollbackSnapshotId}
+        onCancel={() => {
+          if (!rollingBackMicroservice) {
+            setMicroserviceRollbackModalOpen(false);
+            setSelectedMicroserviceRollbackSnapshotId(null);
+          }
+        }}
+        onConfirm={() => void handleRollbackMicroserviceProject()}
+      />
+
+      <MicroserviceRedeployConfirmModal
+        open={microserviceRedeployModalOpen && Boolean(microserviceProject)}
+        projectName={microserviceProject?.name || "Microservice project"}
+        namespace={
+          microserviceProject?.readiness?.namespace ||
+          microserviceProject?.workspaceNamespace ||
+          null
+        }
+        loading={redeployingMicroservice}
+        onCancel={() => {
+          if (!redeployingMicroservice) {
+            setMicroserviceRedeployModalOpen(false);
+          }
+        }}
+        onConfirm={() => void handleRedeployMicroserviceProject()}
+      />
 
       <ProjectRemovalConfirmModal
         open={pendingProjectRemoval != null}

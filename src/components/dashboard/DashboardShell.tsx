@@ -21,6 +21,7 @@ import {
   FolderKanban,
   Gauge,
   Globe2,
+  KeyRound,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -267,6 +268,13 @@ function getProjectNavigation(
       section: copy.sections.platform,
       items: [
         {
+          key: "environment-variables",
+          label: copy.projectItems.environmentVariables,
+          icon: KeyRound,
+          href: `/project/${projectId}/environment-variables`,
+          match: "prefix",
+        },
+        {
           key: "domains",
           label: copy.projectItems.domains,
           icon: Globe2,
@@ -328,6 +336,12 @@ function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/analytics")) {
     return copy.projectAnalytics;
+  }
+  if (
+    pathname.startsWith("/project/") &&
+    pathname.endsWith("/environment-variables")
+  ) {
+    return copy.projectEnvironmentVariables;
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/domains")) {
     return copy.projectDomains;

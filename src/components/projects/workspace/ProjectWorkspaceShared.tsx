@@ -15,6 +15,7 @@ export const sectionLabels = {
   deployments: "Deployments",
   logs: "Logs",
   analytics: "Analytics",
+  environmentVariables: "Environment Variables",
   domains: "Domains",
   settings: "Settings",
 } as const;

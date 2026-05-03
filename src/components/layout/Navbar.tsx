@@ -715,10 +715,14 @@ export function Navbar({
                           minHeight: 118,
                           padding: "16px 18px 18px",
                           borderRadius: childBorderRadius,
-                          border: `1px solid ${childBorderColor}`,
-                          borderBottom: isTopRow
-                            ? `1px solid ${withThemeOpacity("text", 0.08)}`
-                            : `1px solid ${childBorderColor}`,
+                          borderWidth: 1,
+                          borderStyle: "solid",
+                          borderTopColor: childBorderColor,
+                          borderRightColor: childBorderColor,
+                          borderLeftColor: childBorderColor,
+                          borderBottomColor: isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : childBorderColor,
                           background: childBackground,
                           transition:
                             "background-color 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease, border-color 0.26s ease",
@@ -730,12 +734,28 @@ export function Navbar({
                             "translateY(-1px)";
                           event.currentTarget.style.background =
                             navHoverBackgroundStrong;
-                          event.currentTarget.style.borderColor = navLinkActiveBorder;
+                          event.currentTarget.style.borderTopColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderRightColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderLeftColor =
+                            navLinkActiveBorder;
+                          event.currentTarget.style.borderBottomColor = isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : navLinkActiveBorder;
                         }}
                         onMouseLeave={(event) => {
                           event.currentTarget.style.transform = "translateY(0)";
                           event.currentTarget.style.background = childBackground;
-                          event.currentTarget.style.borderColor = childBorderColor;
+                          event.currentTarget.style.borderTopColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderRightColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderLeftColor =
+                            childBorderColor;
+                          event.currentTarget.style.borderBottomColor = isTopRow
+                            ? withThemeOpacity("text", 0.08)
+                            : childBorderColor;
                         }}
                       >
                         <div className="w-14 h-14 flex items-center justify-center text-primary"
