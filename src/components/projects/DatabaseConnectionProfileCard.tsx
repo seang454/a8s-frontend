@@ -23,6 +23,7 @@ type DatabaseConnectionProfileCardProps = {
   credentials: DatabaseDeploymentCredentialsRecord | null;
   credentialsLoading?: boolean;
   credentialsError?: string | null;
+  consoleHref?: string | null;
 };
 
 function ConnectionMetric({
@@ -125,6 +126,7 @@ export function DatabaseConnectionProfileCard({
   credentials,
   credentialsLoading = false,
   credentialsError = null,
+  consoleHref,
 }: DatabaseConnectionProfileCardProps) {
   const [revealPassword, setRevealPassword] = useState(false);
 
@@ -175,7 +177,7 @@ export function DatabaseConnectionProfileCard({
         </h3>
         {deployment?.id ? (
           <Link
-            href={`/database-deployments/${deployment.id}/console`}
+            href={consoleHref || `/database-deployments/${deployment.id}/console`}
             className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
             style={{
               padding: "0 12px",

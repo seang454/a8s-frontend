@@ -47,7 +47,7 @@ function isMeaningfulProxyMessage(value: string | null | undefined) {
 }
 
 export function extractErrorMessage(
-  payload: any,
+  payload: unknown,
   fallbackMessage: string,
 ): string {
   if (

@@ -47,6 +47,7 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import {
   fetchDatabaseDeploymentCredentials,
   restartDatabaseDeployment,
@@ -73,6 +74,12 @@ import {
   selectDatabaseDeploymentsError,
   selectDatabaseDeploymentsLoading,
 } from "@/store/selectors/database-deployments-selectors";
+import {
+  selectClusterDeployments,
+  selectClusterDeploymentsError,
+  selectClusterDeploymentsLoading,
+} from "@/store/selectors/cluster-deployments-selectors";
+import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 import {
   deleteDatabaseProjectDeployments,
   loadDatabaseDeployments,
@@ -301,6 +308,9 @@ export function LiveProjectDetailPageContent({
   const deployments = useAppSelector(selectDatabaseDeployments);
   const databaseListLoading = useAppSelector(selectDatabaseDeploymentsLoading);
   const databaseListError = useAppSelector(selectDatabaseDeploymentsError);
+  const clusterDeployments = useAppSelector(selectClusterDeployments);
+  const clusterListLoading = useAppSelector(selectClusterDeploymentsLoading);
+  const clusterListError = useAppSelector(selectClusterDeploymentsError);
 
   // ── HEAD state ─────────────────────────────────────────────────────────────
   const [applicationDetail, setApplicationDetail] =
@@ -366,6 +376,12 @@ export function LiveProjectDetailPageContent({
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restartingDeployment, setRestartingDeployment] = useState(false);
   const [backupRefreshNonce, setBackupRefreshNonce] = useState(0);
+  const [clusterQuickAccess, setClusterQuickAccess] = useState<{
+    databaseName: string;
+    username: string;
+    password: string;
+    version: string;
+  } | null>(null);
   const [
     latestDeploymentCredentialsLoading,
     setLatestDeploymentCredentialsLoading,
@@ -382,6 +398,10 @@ export function LiveProjectDetailPageContent({
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(true));
+  }, [dispatch]);
+
+  useEffect(() => {
+    void dispatch(loadClusterDeployments(true));
   }, [dispatch]);
 
   useEffect(() => {
@@ -427,6 +447,12 @@ export function LiveProjectDetailPageContent({
         (item) => item.id === projectId,
       ),
     [deployments, projectId],
+  );
+  const currentClusterProject = useMemo(
+    () =>
+      clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ??
+      null,
+    [clusterDeployments, projectId],
   );
 
   const isLikelyApplicationProjectId =
@@ -580,6 +606,9 @@ export function LiveProjectDetailPageContent({
   const projectEngineLogoSrc = resolveDatabaseEngineLogoSrc(
     databaseProject?.engine,
   );
+  const clusterEngineLogoSrc = resolveDatabaseEngineLogoSrc(
+    currentClusterProject?.engine,
+  );
   const latestDeployment = databaseProject?.latestDeployment ?? null;
   const latestDeploymentId = latestDeployment?.id ?? null;
   const latestStatus = latestDeployment
@@ -634,6 +663,39 @@ export function LiveProjectDetailPageContent({
       window.clearTimeout(handle);
     };
   }, [latestDeploymentId]);
+
+  useEffect(() => {
+    if (!currentClusterProject || typeof window === "undefined") {
+      setClusterQuickAccess(null);
+      return;
+    }
+
+    const raw = window.sessionStorage.getItem(
+      `a8s-dbcluster-success:${currentClusterProject.clusterId}`,
+    );
+    if (!raw) {
+      setClusterQuickAccess(null);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as {
+        databaseName?: string;
+        username?: string;
+        password?: string;
+        version?: string;
+      };
+
+      setClusterQuickAccess({
+        databaseName: parsed.databaseName?.trim() || "",
+        username: parsed.username?.trim() || "",
+        password: parsed.password || "",
+        version: parsed.version?.trim() || "",
+      });
+    } catch {
+      setClusterQuickAccess(null);
+    }
+  }, [currentClusterProject]);
 
   useEffect(() => {
     if (!latestDeploymentId) {
@@ -1241,7 +1303,7 @@ export function LiveProjectDetailPageContent({
     ? activeApplicationLoading
     : isLikelyMonolithProjectId
       ? monolithLoading
-      : databaseListLoading;
+      : databaseListLoading || clusterListLoading;
 
   // activeError: actionError takes priority, then the load error for the matched type.
   // Resolves the duplicate/conflicting declarations from both branches.
@@ -1251,7 +1313,7 @@ export function LiveProjectDetailPageContent({
       ? activeApplicationError
       : isLikelyMonolithProjectId
         ? monolithError
-        : databaseListError);
+        : databaseListError || clusterListError);
 
   if (isLoadingProject) {
     return (
@@ -1263,10 +1325,18 @@ export function LiveProjectDetailPageContent({
   }
 
   const activeProjectName =
+    currentClusterProject?.name ||
     databaseProject?.projectName ||
     monolithProject?.name ||
     microserviceProject?.name ||
     "Project";
+  const clusterConnection = buildClusterConnectionArtifacts({
+    cluster: currentClusterProject,
+    databaseName: clusterQuickAccess?.databaseName,
+    username: clusterQuickAccess?.username,
+    password: clusterQuickAccess?.password,
+    version: clusterQuickAccess?.version,
+  });
   const monolithDeployUrl =
     monolithProject?.deployUrl || latestRelease?.url || null;
   const effectiveDomainDraft =
@@ -1446,6 +1516,15 @@ export function LiveProjectDetailPageContent({
         />
       ) : null}
 
+      {!isLoadingProject && !activeError && currentClusterProject ? (
+        <ProjectDetailHeader
+          projectId={currentClusterProject.clusterId}
+          projectName={currentClusterProject.name}
+          showActionButton={false}
+          showBreadcrumbChevron={false}
+        />
+      ) : null}
+
       {activeError ? (
         <div
           className="rounded-xl border border-(--dashboard-border)"
@@ -1466,6 +1545,7 @@ export function LiveProjectDetailPageContent({
       {/* "Project not found" — merged condition from both branches */}
       {!isLoadingProject &&
       !activeError &&
+      !currentClusterProject &&
       !databaseProject &&
       !monolithProject &&
       !microserviceProject ? (
@@ -1511,6 +1591,272 @@ export function LiveProjectDetailPageContent({
             </p>
           </div>
         </div>
+      ) : null}
+
+      {!isLoadingProject && !activeError && currentClusterProject ? (
+        <>
+          <article
+            id="database-cluster-overview"
+            className="grid gap-0 overflow-hidden"
+            style={{
+              scrollMarginTop: 24,
+              borderRadius: borderRadius.xl,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+              boxShadow: "0 18px 34px var(--dashboard-shadow)",
+            }}
+          >
+            <div
+              className="flex items-center justify-between gap-3 flex-wrap"
+              style={{
+                padding: "14px 18px",
+                borderBottom: "1px solid var(--dashboard-border)",
+              }}
+            >
+              <h2
+                className="type-body-strong m-0"
+                style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+              >
+                Database Cluster
+              </h2>
+            </div>
+
+            <div
+              className="grid gap-4 p-4.5"
+              style={{
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                alignItems: "start",
+                borderBottom: "1px solid var(--dashboard-border)",
+              }}
+            >
+              <div className="grid gap-3 content-start">
+                <div className="flex items-center gap-3 flex-wrap">
+                  {clusterEngineLogoSrc ? (
+                    <span
+                      className="inline-flex items-center justify-center"
+                      style={{
+                        width: 58,
+                        height: 58,
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Image
+                        src={clusterEngineLogoSrc}
+                        alt={`${normalizeDatabaseEngineLabel(currentClusterProject.engine)} logo`}
+                        width={30}
+                        height={30}
+                        style={{ width: 30, height: 30, objectFit: "contain" }}
+                      />
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center justify-center"
+                      style={{
+                        width: 58,
+                        height: 58,
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                        color: "var(--dashboard-accent)",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Boxes size={26} />
+                    </span>
+                  )}
+                  <div className="grid gap-1">
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      Active cluster
+                    </span>
+                    <strong
+                      className="type-title"
+                      style={{
+                        color: "var(--dashboard-text)",
+                        fontSize: 22,
+                        lineHeight: 1.12,
+                        letterSpacing: "-0.03em",
+                      }}
+                    >
+                      {currentClusterProject.name}
+                    </strong>
+                    <span
+                      className="type-body"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      {normalizeDatabaseEngineLabel(
+                        currentClusterProject.engine,
+                      )}{" "}
+                      ·{" "}
+                      {clusterQuickAccess?.databaseName?.trim() ||
+                        currentClusterProject.name}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="inline-flex items-center justify-center"
+                    style={{
+                      minHeight: 28,
+                      padding: "0 10px",
+                      borderRadius: borderRadius.pill,
+                      border:
+                        "1px solid color-mix(in srgb, #45d0bd 26%, var(--dashboard-border) 74%)",
+                      background:
+                        "color-mix(in srgb, #45d0bd 10%, transparent)",
+                      color: "#45d0bd",
+                      ...typography.caption,
+                    }}
+                  >
+                    Ready
+                  </span>
+                  <span
+                    className="inline-flex items-center justify-center"
+                    style={{
+                      minHeight: 28,
+                      padding: "0 10px",
+                      borderRadius: borderRadius.pill,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      ...typography.caption,
+                    }}
+                  >
+                    Cluster mode
+                  </span>
+                  <span
+                    className="inline-flex items-center justify-center"
+                    style={{
+                      minHeight: 28,
+                      padding: "0 10px",
+                      borderRadius: borderRadius.pill,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-text)",
+                      ...typography.caption,
+                    }}
+                  >
+                    Version{" "}
+                    {clusterQuickAccess?.version?.trim() ||
+                      clusterConnection.deployment?.version ||
+                      "Pending"}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className="grid gap-3.5"
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+              >
+                <DetailMetric
+                  label="Engine"
+                  value={normalizeDatabaseEngineLabel(
+                    currentClusterProject.engine,
+                  )}
+                  icon={<Database size={14} />}
+                />
+                <DetailMetric
+                  label="Environment"
+                  value={currentClusterProject.environment}
+                  icon={<FolderKanban size={14} />}
+                />
+                <DetailMetric
+                  label="Namespace"
+                  value={currentClusterProject.namespace}
+                  monospace
+                  icon={<Server size={14} />}
+                />
+                <DetailMetric
+                  label="Target cluster"
+                  value={currentClusterProject.targetClusterName}
+                  monospace
+                  icon={<Boxes size={14} />}
+                />
+              </div>
+            </div>
+          </article>
+
+          <div
+            className="grid gap-3.5"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+              alignItems: "stretch",
+            }}
+          >
+            <DatabaseConnectionProfileCard
+              deployment={clusterConnection.deployment}
+              credentials={clusterConnection.credentials}
+              consoleHref={`/project/${toProjectSlug(currentClusterProject.name)}/console`}
+            />
+
+            <article
+              className="grid gap-3.5 p-4.5"
+              style={{
+                height: "100%",
+                alignContent: "start",
+                borderRadius: borderRadius.xl,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+                boxShadow: "0 16px 32px var(--dashboard-shadow)",
+              }}
+            >
+              <h3
+                className="type-body-strong m-0"
+                style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+              >
+                Cluster details
+              </h3>
+
+              <div
+                className="grid gap-3.5"
+                style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+              >
+                <DetailMetric
+                  label="Cluster name"
+                  value={currentClusterProject.name}
+                  icon={<Boxes size={14} />}
+                />
+                <DetailMetric
+                  label="Release"
+                  value={currentClusterProject.releaseName}
+                  monospace
+                  icon={<Rocket size={14} />}
+                />
+                <DetailMetric
+                  label="Database"
+                  value={
+                    clusterQuickAccess?.databaseName?.trim() ||
+                    clusterConnection.deployment?.databaseName ||
+                    currentClusterProject.name
+                  }
+                  icon={<Database size={14} />}
+                />
+                <DetailMetric
+                  label="Username"
+                  value={
+                    clusterQuickAccess?.username?.trim() ||
+                    clusterConnection.deployment?.username ||
+                    "Unavailable"
+                  }
+                  monospace
+                  icon={<ShieldCheck size={14} />}
+                />
+              </div>
+            </article>
+          </div>
+        </>
       ) : null}
 
       {!isLoadingProject && !activeError && databaseProject ? (

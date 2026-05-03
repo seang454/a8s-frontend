@@ -7,6 +7,8 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
+import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
   DatabaseDeploymentRecord,
   DatabaseProjectSummary,
@@ -28,7 +30,7 @@ export type ProjectWorkspaceSectionId =
 export type ProjectWorkspaceResolvedData = {
   projectId: string;
   projectName: string;
-  kind: "database" | "monolith" | "microservices" | null;
+  kind: "database" | "dbcluster" | "monolith" | "microservices" | null;
   loading: boolean;
   error: string | null;
   notFound: boolean;
@@ -36,6 +38,8 @@ export type ProjectWorkspaceResolvedData = {
   databaseDeployments: DatabaseDeploymentRecord[];
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
+  clusterProject: ClusterConfigRecord | null;
+  clusterDeployments: ClusterConfigRecord[];
 };
 
 const projectIdPattern =
@@ -58,6 +62,9 @@ export function useProjectWorkspaceData(
   projectId: string,
   refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
+  const [clusterDeployments, setClusterDeployments] = useState<ClusterConfigRecord[]>([]);
+  const [clusterLoading, setClusterLoading] = useState(true);
+
   const [databaseDeployments, setDatabaseDeployments] = useState<
     DatabaseDeploymentRecord[]
   >([]);
@@ -108,10 +115,19 @@ export function useProjectWorkspaceData(
       }
       setDatabaseError(null);
 
-      const result = await fetchDatabaseDeployments();
+      const [result, clusterResult] = await Promise.all([
+        fetchDatabaseDeployments(),
+        fetchClusterDeployments("default")
+      ]);
       if (cancelled) {
         return;
       }
+      
+      if (clusterResult.ok && clusterResult.data) {
+        setClusterDeployments(clusterResult.data);
+      }
+      setClusterLoading(false);
+
 
       if (!result.ok || !result.data) {
         if (currentDeployments.length === 0) {
@@ -291,6 +307,11 @@ export function useProjectWorkspaceData(
     () => groupDeploymentsByProject(databaseDeployments),
     [databaseDeployments],
   );
+  
+  const currentClusterProject = useMemo(
+    () => clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null,
+    [clusterDeployments, projectId],
+  );
   const currentDatabaseProject = useMemo(
     () =>
       groupedDatabaseProjects.find((item) => item.id === projectId) ?? null,
@@ -338,8 +359,8 @@ export function useProjectWorkspaceData(
       : null;
 
   const loading = isApplicationProjectId
-    ? applicationLoading || databaseLoading
-    : databaseLoading;
+    ? applicationLoading || databaseLoading || clusterLoading
+    : databaseLoading || clusterLoading;
 
   const error =
     (isApplicationProjectId &&
@@ -349,6 +370,7 @@ export function useProjectWorkspaceData(
       ? applicationError
       : null) ||
     (!databaseLoading &&
+    !currentClusterProject &&
     !databaseProject &&
     !effectiveApplicationDetail &&
     databaseError
@@ -356,12 +378,15 @@ export function useProjectWorkspaceData(
       : null);
 
   const projectName =
+    currentClusterProject?.name ||
     databaseProject?.projectName ||
     monolithDetail?.project.name ||
     microserviceProject?.name ||
     "Project";
 
-  const kind = databaseProject
+  const kind = currentClusterProject
+    ? "dbcluster"
+    : databaseProject
     ? "database"
     : monolithDetail
       ? "monolith"
@@ -372,6 +397,7 @@ export function useProjectWorkspaceData(
   const notFound =
     !loading &&
     !error &&
+    !currentClusterProject &&
     !databaseProject &&
     !monolithDetail &&
     !microserviceProject;
@@ -386,6 +412,8 @@ export function useProjectWorkspaceData(
       notFound,
       databaseProject,
       databaseDeployments: projectDatabaseDeployments,
+      clusterProject: currentClusterProject,
+      clusterDeployments,
       monolithDetail,
       microserviceProject,
     }),
@@ -398,6 +426,8 @@ export function useProjectWorkspaceData(
       notFound,
       databaseProject,
       projectDatabaseDeployments,
+      currentClusterProject,
+      clusterDeployments,
       monolithDetail,
       microserviceProject,
     ],

@@ -369,12 +369,13 @@ export function ProjectLogsSection({
     [templates],
   );
   const dbStatusLog = databaseDeployments[0]?.statusLog;
+  const hasDatabaseDeployments = databaseDeployments.length > 0;
   const seedEntries = useMemo(() => {
-    if (databaseDeployments.length > 0 && dbStatusLog) {
+    if (hasDatabaseDeployments && dbStatusLog) {
       return parseDatabaseStatusLogs(dbStatusLog);
     }
     return buildSeedEntries(templates);
-  }, [databaseDeployments.length > 0, dbStatusLog, templates]);
+  }, [hasDatabaseDeployments, dbStatusLog, templates]);
   const [entryState, setEntryState] = useState<EntryState>(() => ({
     templateSignature,
     entries: seedEntries,

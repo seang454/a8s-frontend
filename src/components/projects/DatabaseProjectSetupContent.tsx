@@ -34,12 +34,19 @@ import {
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
+import { selectClusterDeploymentProjectSlugs } from "@/store/selectors/cluster-deployments-selectors";
 import {
   collectDatabaseDeploymentProjectSlugs,
   createNewDatabaseDeployment,
   loadDatabaseDeployment,
   loadDatabaseDeployments,
 } from "@/store/slices/database-deployments-slice";
+import {
+  collectClusterDeploymentProjectSlugs,
+  createNewClusterDeployment,
+  loadClusterDeployment,
+  loadClusterDeployments,
+} from "@/store/slices/cluster-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography, typography } from "@/styles/typography";
 import type {
@@ -49,6 +56,7 @@ import type {
   DatabaseEngineId,
   DatabaseDeploymentSizeProfile,
 } from "@/types/database-deployment";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
 type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
@@ -234,6 +242,7 @@ function isSqlServerCompatiblePassword(value: string) {
 
 function validateConfigureFields({
   engine,
+  deploymentMode,
   projectName,
   databaseName,
   databaseUsername,
@@ -242,6 +251,7 @@ function validateConfigureFields({
   sizeProfile,
 }: {
   engine: DatabaseEngineId;
+  deploymentMode: DatabaseDeploymentMode;
   projectName: string;
   databaseName: string;
   databaseUsername: string;
@@ -266,12 +276,12 @@ function validateConfigureFields({
     errors.databaseUsername = "Required.";
   }
 
-  if (databasePassword.trim().length === 0) {
-    errors.databasePassword = "Password required.";
-  }
-
   if (version.trim().length === 0) {
     errors.version = "Pick a version.";
+  }
+
+  if (databasePassword.trim().length === 0) {
+    errors.databasePassword = "Password required.";
   }
 
   if (sizeProfile.trim().length === 0) {
@@ -339,10 +349,6 @@ function validateConfigureFields({
       } else if (trimmedUsername.length > 32) {
         errors.databaseUsername = "Max 32 characters.";
       }
-
-      if (!isSqlServerCompatiblePassword(databasePassword)) {
-        errors.databasePassword = "Use 8+ chars with 3 of: upper, lower, number, symbol.";
-      }
       break;
     }
     case "redis": {
@@ -361,6 +367,12 @@ function validateConfigureFields({
         errors.databaseUsername = "Max 32 characters.";
       }
       break;
+    }
+  }
+
+  if (engine === "sqlserver") {
+    if (!isSqlServerCompatiblePassword(databasePassword)) {
+      errors.databasePassword = "Use 8+ chars with 3 of: upper, lower, number, symbol.";
     }
   }
 
@@ -451,7 +463,7 @@ const deploymentModeOptions: DatabaseDeploymentOption[] = [
     description: "HA with primary replicas and auto-failover.",
     helper: "Best for resilient production-grade database setups.",
     icon: Blocks,
-    available: false,
+    available: true,
   },
 ];
 
@@ -1154,6 +1166,7 @@ function ConfigureStagePanel({
   const [showValidation, setShowValidation] = useState(false);
   const fieldErrors = validateConfigureFields({
     engine,
+    deploymentMode,
     projectName,
     databaseName,
     databaseUsername,
@@ -1350,13 +1363,12 @@ function ConfigureStagePanel({
         </div>
 
         <div className="grid gap-2">
-          <span style={fieldLabelStyle}>{fieldProfile.databaseLabel}</span>
+          <span style={fieldLabelStyle}>Database name</span>
           <input
             type="text"
-            aria-label={fieldProfile.databaseLabel}
+            className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
             value={databaseName}
-            onChange={(event) => onDatabaseNameChange(event.target.value)}
-            placeholder={fieldProfile.databasePlaceholder}
+            onChange={(e) => onDatabaseNameChange(e.target.value)}
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databaseName
@@ -1368,20 +1380,12 @@ function ConfigureStagePanel({
         </div>
 
         <div className="grid gap-2">
-          <span style={fieldLabelStyle}>{fieldProfile.usernameLabel}</span>
+          <span style={fieldLabelStyle}>Username</span>
           <input
             type="text"
-            name="database_username"
-            aria-label={fieldProfile.usernameLabel}
+            className="w-full border px-3 py-2 transition-shadow placeholder:text-transparent"
             value={databaseUsername}
-            onChange={(event) => onDatabaseUsernameChange(event.target.value)}
-            placeholder={fieldProfile.usernamePlaceholder}
-            autoComplete="off"
-            spellCheck={false}
-            data-form-type="other"
-            data-1p-ignore="true"
-            data-lpignore="true"
-            data-bwignore="true"
+            onChange={(e) => onDatabaseUsernameChange(e.target.value)}
             style={{
               ...controlSurfaceStyle,
               borderColor: visibleFieldErrors.databaseUsername
@@ -2046,7 +2050,7 @@ function ReviewStagePanel({
           ) : (
             <>
               <Layers3 size={16} />
-              Deploy Database
+              {deploymentMode === "cluster" ? "Deploy Database Cluster" : "Deploy Database"}
             </>
           )}
         </button>
@@ -2059,11 +2063,14 @@ function DeploymentStatusPanel({
   deployStatus,
   deployResponse,
   deployErrorMessage,
+  deploymentMode,
   onReviewAgain,
 }: {
   deployStatus: DatabaseDeployStatus;
-  deployResponse: DatabaseDeploymentRecord | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  deployResponse: any | null;
   deployErrorMessage: string | null;
+  deploymentMode: DatabaseDeploymentMode;
   onReviewAgain: () => void;
 }) {
   const isLoading = deployStatus === "loading";
@@ -2078,7 +2085,9 @@ function DeploymentStatusPanel({
   const userFacingFailureMessage =
     quotaFailureMessage ||
     deployErrorMessage ||
-    "The database deployment did not complete successfully.";
+    (deploymentMode === "cluster"
+      ? "The database cluster deployment did not complete successfully."
+      : "The database deployment did not complete successfully.");
   const showFailureLogs =
     !isLoading &&
     !isSuccess &&
@@ -2141,8 +2150,8 @@ function DeploymentStatusPanel({
           {isSuccess
             ? "Opening success page"
             : isLoading
-              ? "Deploying database"
-              : "Database deployment failed"}
+              ? deploymentMode === "cluster" ? "Deploying database cluster" : "Deploying database"
+              : deploymentMode === "cluster" ? "Database cluster deployment failed" : "Database deployment failed"}
         </h2>
         <p
           style={{
@@ -2282,7 +2291,9 @@ export function DatabaseProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const quotaToastIdRef = useRef<string | number | null>(null);
-  const existingProjectSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
+  const existingSingleSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
+  const existingClusterSlugs = useAppSelector(selectClusterDeploymentProjectSlugs);
+  const existingProjectSlugs = [...existingSingleSlugs, ...existingClusterSlugs];
   const [stage, setStage] = useState<DatabaseSetupStage>("database");
   const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
   const [deploymentMode, setDeploymentMode] =
@@ -2296,8 +2307,8 @@ export function DatabaseProjectSetupContent() {
   const [sizeProfile, setSizeProfile] =
     useState<DatabaseDeploymentSizeSelection>("");
   const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
-  const [deployResponse, setDeployResponse] =
-    useState<DatabaseDeploymentRecord | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [deployResponse, setDeployResponse] = useState<any | null>(null);
   const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
   const [quotaBlockedMessage, setQuotaBlockedMessage] = useState<string | null>(null);
   const [isCheckingProjectNames, setIsCheckingProjectNames] = useState(false);
@@ -2404,13 +2415,16 @@ export function DatabaseProjectSetupContent() {
 
     if (!duplicateNameDetected) {
       setIsCheckingProjectNames(true);
-      const latestDeploymentsResult = await dispatch(loadDatabaseDeployments(true));
+      const isCluster = deploymentMode === "cluster";
+      const latestDeploymentsResult = isCluster
+        ? await dispatch(loadClusterDeployments(true))
+        : await dispatch(loadDatabaseDeployments(true));
       setIsCheckingProjectNames(false);
 
       if (latestDeploymentsResult.ok) {
-        const latestProjectSlugs = collectDatabaseDeploymentProjectSlugs(
-          latestDeploymentsResult.data,
-        );
+        const latestProjectSlugs = isCluster
+          ? collectClusterDeploymentProjectSlugs(latestDeploymentsResult.data as ClusterConfigRecord[])
+          : collectDatabaseDeploymentProjectSlugs(latestDeploymentsResult.data as DatabaseDeploymentRecord[]);
         duplicateNameDetected =
           normalizedProjectSlug.length > 0 &&
           latestProjectSlugs.includes(normalizedProjectSlug);
@@ -2441,36 +2455,57 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
-      const createResult = await dispatch(
-        createNewDatabaseDeployment({
-          projectName: projectName.trim(),
-          engine,
-          deploymentMode,
-          databaseName: databaseName.trim(),
-          username: databaseUsername.trim(),
-          password: databasePassword,
-          version,
-          sizeProfile: normalizedSizeProfile,
-        }),
-      );
+      const isCluster = deploymentMode === "cluster";
+
+      const createResult = isCluster
+        ? await dispatch(
+            createNewClusterDeployment({
+              projectName: projectName.trim(),
+              engine,
+              deploymentMode,
+              databaseName: databaseName.trim(),
+              username: databaseUsername.trim(),
+              password: databasePassword,
+              version,
+              sizeProfile: normalizedSizeProfile,
+            }),
+          )
+        : await dispatch(
+            createNewDatabaseDeployment({
+              projectName: projectName.trim(),
+              engine,
+              deploymentMode,
+              databaseName: databaseName.trim(),
+              username: databaseUsername.trim(),
+              password: databasePassword,
+              version,
+              sizeProfile: normalizedSizeProfile,
+            }),
+          );
 
       if (!createResult.ok || !createResult.data) {
         const failureMessage =
-          createResult.message || "The database deployment could not be completed.";
+          createResult.message || `The database ${isCluster ? "cluster " : ""}deployment could not be completed.`;
         applyDeployFailureState(failureMessage);
         return;
       }
 
       setDeployResponse(createResult.data);
-      if (createResult.data.status === "FAILED") {
-        const failureMessage =
-          createResult.data.statusMessage || "The database deployment failed.";
+      if (
+        (isCluster && createResult.data.successful === false) ||
+        (!isCluster && createResult.data.status === "FAILED")
+      ) {
+        const failureMessage = isCluster
+          ? createResult.data.stderr || "The database cluster deployment failed."
+          : createResult.data.statusMessage || "The database deployment failed.";
         applyDeployFailureState(failureMessage);
         return;
       }
 
       setDeployStatus(
-        createResult.data.status === "DEPLOYED" ? "success" : "loading",
+        (isCluster && createResult.ok) || (!isCluster && createResult.data.status === "DEPLOYED")
+          ? "success"
+          : "loading",
       );
     } catch {
       const failureMessage =
@@ -2490,13 +2525,17 @@ export function DatabaseProjectSetupContent() {
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
+    void dispatch(loadClusterDeployments());
   }, [dispatch]);
 
   useEffect(() => {
+    const isCluster = deploymentMode === "cluster";
+    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+
     if (
       stage !== "done" ||
       deployStatus !== "loading" ||
-      !deployResponse?.id
+      !deploymentId
     ) {
       return;
     }
@@ -2530,17 +2569,23 @@ export function DatabaseProjectSetupContent() {
       requestInFlight = true;
 
       try {
-        const deploymentResult = await dispatch(
-          loadDatabaseDeployment(deployResponse.id, {
-            force: true,
-          }),
-        );
+        const deploymentResult = isCluster
+          ? await dispatch(
+              loadClusterDeployment(deploymentId, {
+                force: true,
+              }),
+            )
+          : await dispatch(
+              loadDatabaseDeployment(deploymentId, {
+                force: true,
+              }),
+            );
 
         if (!deploymentResult.ok || !deploymentResult.data) {
           if (!cancelled) {
             applyDeployFailureState(
               deploymentResult.message ||
-                "Could not load the latest database deployment status.",
+                `Could not load the latest database ${isCluster ? "cluster " : ""}deployment status.`,
             );
           }
           return;
@@ -2552,15 +2597,26 @@ export function DatabaseProjectSetupContent() {
 
         setDeployResponse(deploymentResult.data);
 
-        if (deploymentResult.data.status === "DEPLOYED") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const anyData = deploymentResult.data as any;
+
+        if (
+          (isCluster && deploymentResult.ok) ||
+          (!isCluster && anyData?.status === "DEPLOYED")
+        ) {
           setDeployStatus("success");
           setDeployErrorMessage(null);
           return;
         }
 
-        if (deploymentResult.data.status === "FAILED") {
+        if (
+          (isCluster && !deploymentResult.ok) ||
+          (!isCluster && anyData?.status === "FAILED")
+        ) {
           applyDeployFailureState(
-            deploymentResult.data.statusMessage || "The database deployment failed.",
+            isCluster
+              ? deploymentResult.message || "The database cluster deployment failed."
+              : anyData?.statusMessage || "The database deployment failed.",
           );
           return;
         }
@@ -2599,16 +2655,39 @@ export function DatabaseProjectSetupContent() {
       clearPendingPoll();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [deployResponse?.id, deployStatus, dispatch, stage]);
+  }, [deployResponse, deployStatus, dispatch, stage, deploymentMode]);
 
   useEffect(() => {
-    if (deployStatus !== "success" || !deployResponse?.id) {
+    const isCluster = deploymentMode === "cluster";
+    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+
+    if (deployStatus !== "success" || !deploymentId) {
       return;
     }
-    router.replace(
-      `/project/new/success?deploymentId=${encodeURIComponent(deployResponse.id)}`,
-    );
-  }, [deployResponse?.id, deployStatus, router]);
+    
+    if (isCluster) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(
+          `a8s-dbcluster-success:${deploymentId}`,
+          JSON.stringify({
+            projectName: projectName.trim(),
+            databaseName: databaseName.trim(),
+            username: databaseUsername.trim(),
+            password: databasePassword,
+            version: version.trim(),
+            engine,
+          }),
+        );
+      }
+      router.replace(
+        `/project/new/success?architecture=dbcluster&clusterId=${encodeURIComponent(deploymentId)}`,
+      );
+    } else {
+      router.replace(
+        `/project/new/success?deploymentId=${encodeURIComponent(deploymentId)}`,
+      );
+    }
+  }, [deployResponse, deployStatus, router, deploymentMode]);
 
   return (
     <section className="grid w-full gap-2.5">
@@ -2694,9 +2773,6 @@ export function DatabaseProjectSetupContent() {
                 onEngineChange={handleEngineChange}
                 deploymentMode={deploymentMode}
                 onDeploymentModeChange={(value) => {
-                  if (value === "cluster") {
-                    return;
-                  }
                   setDeploymentMode(value);
                 }}
                 onContinue={() => setStage("configure")}
@@ -2754,6 +2830,7 @@ export function DatabaseProjectSetupContent() {
                 deployStatus={deployStatus}
                 deployResponse={deployResponse}
                 deployErrorMessage={deployErrorMessage}
+                deploymentMode={deploymentMode}
                 onReviewAgain={handleReviewAgain}
               />
             ) : null}

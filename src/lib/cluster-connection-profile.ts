@@ -1,0 +1,145 @@
+import type {
+  DatabaseDeploymentCredentialsRecord,
+  DatabaseDeploymentRecord,
+} from "@/types/database-deployment";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
+
+function normalizeEngine(value: string | null | undefined) {
+  return (value || "").trim().toLowerCase();
+}
+
+function inferClusterServiceName(
+  engine: string | null | undefined,
+  releaseName: string | null | undefined,
+) {
+  const normalizedRelease = (releaseName || "").trim();
+  if (!normalizedRelease) {
+    return null;
+  }
+
+  switch (normalizeEngine(engine)) {
+    case "postgresql":
+      return `${normalizedRelease}-postgresql`;
+    case "mongodb":
+      return `${normalizedRelease}-mongodb`;
+    case "mysql":
+      return `${normalizedRelease}-mysql`;
+    case "redis":
+      return `${normalizedRelease}-redis`;
+    case "cassandra":
+      return `${normalizedRelease}-cassandra`;
+    default:
+      return normalizedRelease;
+  }
+}
+
+function inferClusterServicePort(engine: string | null | undefined) {
+  switch (normalizeEngine(engine)) {
+    case "postgresql":
+      return 5432;
+    case "mongodb":
+      return 27017;
+    case "mysql":
+      return 3306;
+    case "redis":
+      return 6379;
+    case "cassandra":
+      return 9042;
+    case "oracle":
+      return 1521;
+    case "sqlserver":
+      return 1433;
+    default:
+      return null;
+  }
+}
+
+function inferClusterServiceHost(
+  serviceName: string | null,
+  namespace: string | null | undefined,
+) {
+  const normalizedServiceName = (serviceName || "").trim();
+  const normalizedNamespace = (namespace || "").trim();
+
+  if (!normalizedServiceName || !normalizedNamespace) {
+    return null;
+  }
+
+  return `${normalizedServiceName}.${normalizedNamespace}.svc.cluster.local`;
+}
+
+export function buildClusterConnectionArtifacts({
+  cluster,
+  databaseName,
+  username,
+  password,
+  version,
+}: {
+  cluster: ClusterConfigRecord | null;
+  databaseName?: string | null;
+  username?: string | null;
+  password?: string | null;
+  version?: string | null;
+}) {
+  if (!cluster) {
+    return {
+      deployment: null,
+      credentials: null,
+    };
+  }
+
+  const serviceName = inferClusterServiceName(cluster.engine, cluster.releaseName);
+  const servicePort = inferClusterServicePort(cluster.engine);
+  const serviceHost = inferClusterServiceHost(serviceName, cluster.namespace);
+  const now = new Date().toISOString();
+
+  const deployment: DatabaseDeploymentRecord = {
+    id: cluster.clusterId,
+    releaseName: cluster.releaseName,
+    namespace: cluster.namespace,
+    engine: cluster.engine,
+    deploymentMode: "cluster",
+    projectName: cluster.name,
+    databaseName: databaseName?.trim() || cluster.name,
+    username: username?.trim() || `app_${cluster.name}`,
+    version: version?.trim() || "Pending",
+    storageSize: "Managed by cluster",
+    storageClassName: null,
+    environment: cluster.environment,
+    status: "DEPLOYED",
+    statusMessage: null,
+    statusLog: null,
+    serviceName,
+    connectionServiceName: serviceName,
+    serviceHost,
+    servicePort,
+    authSecretName: null,
+    tlsSecretName: null,
+    tlsEnabled: false,
+    requireSsl: false,
+    connectionTlsEnabled: false,
+    networkPolicyEnabled: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const credentials: DatabaseDeploymentCredentialsRecord = {
+    releaseName: cluster.releaseName,
+    namespace: cluster.namespace,
+    engine: cluster.engine,
+    databaseName: databaseName?.trim() || cluster.name,
+    username: username?.trim() || `app_${cluster.name}`,
+    password: password || "",
+    serviceName,
+    connectionServiceName: serviceName,
+    serviceHost,
+    servicePort,
+    connectionTlsEnabled: false,
+    authSecretName: null,
+  };
+
+  return {
+    deployment,
+    credentials,
+  };
+}

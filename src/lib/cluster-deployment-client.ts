@@ -1,0 +1,204 @@
+"use client";
+
+import type {
+  ClusterConfigRecord,
+  KubernetesDeploymentResult,
+  DeploymentRecordResponse,
+} from "@/types/cluster-deployment";
+
+type ClientClusterDeploymentResult<TData> = {
+  ok: boolean;
+  data: TData | null;
+  message: string | null;
+  status: number;
+};
+
+async function resolveClusterNamespace(namespace: string) {
+  return namespace.trim() || "default";
+}
+
+async function parseClientPayload(response: Response) {
+  const contentType = response.headers.get("content-type") || "";
+
+  if (contentType.includes("application/json")) {
+    return response.json().catch(() => null);
+  }
+
+  return response.text().catch(() => null);
+}
+
+function isMeaningfulClientMessage(value: string | null | undefined) {
+  if (!value || value.trim().length < 4) {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return ![
+    "ok",
+    "out",
+    "stdout",
+    "stderr",
+    "null",
+    "none",
+    "done",
+    "fail",
+    "error",
+  ].includes(normalized);
+}
+
+function extractClientMessage(payload: unknown, fallback: string) {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "details" in payload &&
+    typeof payload.details === "string" &&
+    isMeaningfulClientMessage(payload.details)
+  ) {
+    return payload.details.trim();
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "message" in payload &&
+    typeof payload.message === "string" &&
+    isMeaningfulClientMessage(payload.message)
+  ) {
+    return payload.message.trim();
+  }
+
+  if (typeof payload === "string" && isMeaningfulClientMessage(payload)) {
+    return payload.trim();
+  }
+
+  return fallback;
+}
+
+async function createClientResult<TData>(
+  response: Response,
+  fallbackMessage: string,
+): Promise<ClientClusterDeploymentResult<TData>> {
+  const payload = await parseClientPayload(response);
+
+  return {
+    ok: response.ok,
+    data: response.ok ? (payload as TData) : null,
+    status: response.status,
+    message: response.ok ? null : extractClientMessage(payload, fallbackMessage),
+  };
+}
+
+export async function fetchClusterDeployments(namespace: string) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  return createClientResult<ClusterConfigRecord[]>(
+    response,
+    "Could not load cluster deployments.",
+  );
+}
+
+export async function createClusterDeployment(
+  namespace: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  input: any, // We will use the raw ClusterDeploymentRequest JSON from the frontend
+) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  return createClientResult<KubernetesDeploymentResult>(
+    response,
+    "The cluster deployment could not be completed.",
+  );
+}
+
+export async function fetchClusterDeploymentById(namespace: string, clusterId: string) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<ClusterConfigRecord>(
+    response,
+    "Could not load the latest cluster status.",
+  );
+}
+
+export async function fetchClusterDeploymentRecords(namespace: string, clusterId: string) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/deployments`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<DeploymentRecordResponse[]>(
+    response,
+    "Could not load the cluster deployment records.",
+  );
+}
+
+export async function updateClusterDeployment(
+  namespace: string,
+  clusterId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  input: any,
+) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<KubernetesDeploymentResult>(
+    response,
+    "Could not update the cluster.",
+  );
+}
+
+export async function deleteClusterDeploymentById(namespace: string, clusterId: string) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+    {
+      method: "DELETE",
+    },
+  );
+
+  if (response.ok) {
+    return {
+      ok: true,
+      data: null,
+      status: response.status,
+      message: null,
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
+
+  return createClientResult<null>(
+    response,
+    "Could not remove the cluster deployment.",
+  );
+}
+
+export type { ClientClusterDeploymentResult };

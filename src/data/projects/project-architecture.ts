@@ -1,4 +1,4 @@
-import { Blocks, Database, Workflow, type LucideIcon } from "lucide-react";
+import { Blocks, Database, Workflow, Layers3, type LucideIcon } from "lucide-react";
 
 export type ArchitectureId = "monolith" | "microservice" | "database";
 

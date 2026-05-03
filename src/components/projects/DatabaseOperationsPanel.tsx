@@ -266,21 +266,23 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
     // Only sync from props if it's a new deployment or an update just finished
     if (isNewDeployment || justFinishedUpdating) {
-      const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
-      setSizeProfile(inferredSize);
-      setNetworkPolicyEnabled(Boolean(deployment.networkPolicyEnabled));
-      setVersionDraft(
-        getDatabaseSupportedUpgradeTargets(
-          deployment.engine,
-          deployment.version,
-        )[0] ?? "",
-      );
-      setCloneProjectName(`${deployment.projectName}-clone`);
-      setCloneDatabaseName(deployment.databaseName || "");
-      setCloneUsername(deployment.username || "");
-      setCloneVersion("");
-      setCloneSizeProfile(inferredSize);
-      setRotatedPassword(null);
+      window.setTimeout(() => {
+        const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
+        setSizeProfile(inferredSize);
+        setNetworkPolicyEnabled(Boolean(deployment.networkPolicyEnabled));
+        setVersionDraft(
+          getDatabaseSupportedUpgradeTargets(
+            deployment.engine,
+            deployment.version,
+          )[0] ?? "",
+        );
+        setCloneProjectName(`${deployment.projectName}-clone`);
+        setCloneDatabaseName(deployment.databaseName || "");
+        setCloneUsername(deployment.username || "");
+        setCloneVersion("");
+        setCloneSizeProfile(inferredSize);
+        setRotatedPassword(null);
+      }, 0);
       
       initializedIdRef.current = deploymentId;
     }
