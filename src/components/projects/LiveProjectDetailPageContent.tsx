@@ -113,7 +113,6 @@ const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const applicationProjectIdPattern = uuidPattern;
-const monolithProjectIdPattern = uuidPattern;
 
 type PendingProjectRemoval =
   | {
@@ -461,19 +460,17 @@ export function LiveProjectDetailPageContent({
   const isKnownDatabaseProject = !!databaseProject;
   const isKnownClusterProject = !!currentClusterProject;
 
-  const listsLoaded = !databaseListLoading && !clusterListLoading;
+  const isUuidProjectId = uuidPattern.test(projectId);
+  const applicationLookupReady = isUuidProjectId
+    ? !databaseListLoading
+    : !databaseListLoading && !clusterListLoading;
 
   const isLikelyApplicationProjectId =
-    listsLoaded &&
+    applicationLookupReady &&
     !isKnownDatabaseProject &&
-    !isKnownClusterProject &&
+    (isUuidProjectId || !isKnownClusterProject) &&
     applicationProjectIdPattern.test(projectId);
-
-  const isLikelyMonolithProjectId =
-    listsLoaded &&
-    !isKnownDatabaseProject &&
-    !isKnownClusterProject &&
-    monolithProjectIdPattern.test(projectId);
+  const isLikelyMonolithProjectId = false;
 
   async function handleCopy(value: string, field: string) {
     if (!value.trim()) {
@@ -1337,11 +1334,17 @@ export function LiveProjectDetailPageContent({
 
   // ── Derived display values ─────────────────────────────────────────────────
   // isLoadingProject: pick the right loading flag for the detected project type
-  const isLoadingProject = isLikelyApplicationProjectId
-    ? activeApplicationLoading
-    : isLikelyMonolithProjectId
-      ? monolithLoading
-      : databaseListLoading || clusterListLoading;
+  const isLoadingApplicationProject =
+    isLikelyApplicationProjectId &&
+    (activeApplicationLoading ||
+      (!activeApplicationDetail && !activeApplicationError));
+  const isLoadingProject = isUuidProjectId
+    ? databaseListLoading || isLoadingApplicationProject
+    : isLikelyApplicationProjectId
+      ? isLoadingApplicationProject
+      : isLikelyMonolithProjectId
+        ? monolithLoading
+        : databaseListLoading || clusterListLoading;
 
   // activeError: actionError takes priority, then the load error for the matched type.
   // Resolves the duplicate/conflicting declarations from both branches.

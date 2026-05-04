@@ -16,7 +16,6 @@ import {
   HardDrive,
   Layers3,
   LoaderCircle,
-  Rocket,
   Sparkles,
 } from "lucide-react";
 import { AppStatusToast } from "@/components/feedback/AppStatusToast";
@@ -807,7 +806,7 @@ function DatabaseSelectionCard({
                   ...typography.caption,
                 }}
               >
-                Soon
+                Unavailable
               </span>
             ) : null}
           </div>
@@ -1079,7 +1078,7 @@ function DatabaseStagePanel({
                             ...typography.caption,
                           }}
                         >
-                          Soon
+                          Not supported
                         </span>
                       ) : (
                         <span />
@@ -1130,7 +1129,7 @@ function DatabaseStagePanel({
               key={option.id}
               option={option}
               selected={option.id === deploymentMode}
-              disabled={option.available === false}
+              disabled={false}
               onSelect={() => onDeploymentModeChange(option.id)}
             />
           ))}
@@ -1353,75 +1352,35 @@ function ConfigureStagePanel({
       </div>
 
       <div
-        className="grid gap-4 rounded-xl border border-(--dashboard-border)"
+        className="grid gap-6 rounded-xl border border-(--dashboard-border)"
         style={{
-          padding: "16px 18px",
+          padding: "22px",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 54%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <EngineBadge engine={selectedEngine} size="regular" />
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              minHeight: 32,
-              padding: "0 12px",
-              borderRadius: borderRadius.pill,
-              background: "var(--dashboard-panel)",
-              border: "1px solid var(--dashboard-border)",
-              color: "var(--dashboard-text)",
-              ...typography.caption,
-            }}
-          >
-            {selectedEngine.label}
-          </span>
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              minHeight: 32,
-              padding: "0 12px",
-              borderRadius: borderRadius.pill,
-              background: "var(--dashboard-panel)",
-              border: "1px solid var(--dashboard-border)",
-              color: "var(--dashboard-text)",
-              ...typography.caption,
-            }}
-          >
-            {selectedMode.label}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid gap-6">
-        <div
-          className="grid gap-4 rounded-2xl border"
-          style={{
-            padding: "24px",
-            borderColor: "var(--dashboard-border)",
-            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
-          }}
-        >
-          <div className="flex items-center gap-2 pb-1">
-            <span
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Sparkles size={16} />
-            </span>
-            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
-              General Information
-            </h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <EngineBadge engine={selectedEngine} size="regular" />
+            <div className="grid gap-0.5">
+              <span
+                style={{
+                  ...typography.bodyStrong,
+                  color: "var(--dashboard-text)",
+                  fontSize: 16,
+                }}
+              >
+                {selectedEngine.label}
+              </span>
+              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                {selectedMode.label}
+              </span>
+            </div>
           </div>
+        </div>
 
+        <div className="grid gap-3">
+          <span style={fieldLabelStyle}>Project</span>
           <ConfigField
             label="Project name"
             error={visibleFieldErrors.projectName}
@@ -1453,7 +1412,8 @@ function ConfigureStagePanel({
                 style={{
                   padding: "10px 12px",
                   borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-                  background: "linear-gradient(180deg, color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%) 0%, transparent 100%)",
+                  background:
+                    "color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%)",
                 }}
               >
                 <span style={{ ...typography.caption, color: "#fca5a5" }}>
@@ -1474,159 +1434,83 @@ function ConfigureStagePanel({
         </div>
 
         <div
-          className="grid gap-5 rounded-2xl border"
+          className="grid gap-x-4 gap-y-3"
           style={{
-            padding: "24px",
-            borderColor: "var(--dashboard-border)",
-            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
           }}
         >
-          <div className="flex items-center gap-2 pb-1">
-            <span
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Layers3 size={16} />
-            </span>
-            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
-              {deploymentMode === "cluster" ? "Bootstrap Credentials" : "Database Identity"}
-            </h3>
-          </div>
+          {requireIdentity ? (
+            <>
+              <ConfigField
+                label={fieldProfile.databaseLabel}
+                error={visibleFieldErrors.databaseName}
+                helper={fieldProfile.databaseHelper}
+              >
+                <input
+                  type="text"
+                  value={databaseName}
+                  onChange={(e) => onDatabaseNameChange(e.target.value)}
+                  placeholder={fieldProfile.databasePlaceholder}
+                  style={{
+                    ...controlSurfaceStyle,
+                    borderColor: visibleFieldErrors.databaseName
+                      ? configureErrorBorderColor
+                      : "var(--dashboard-border)",
+                  }}
+                />
+              </ConfigField>
 
-          <div
-            className="grid gap-x-4 gap-y-2"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-            }}
+              <ConfigField
+                label={fieldProfile.usernameLabel}
+                error={visibleFieldErrors.databaseUsername}
+                helper={fieldProfile.usernameHelper}
+              >
+                <input
+                  type="text"
+                  value={databaseUsername}
+                  onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                  placeholder={fieldProfile.usernamePlaceholder}
+                  style={{
+                    ...controlSurfaceStyle,
+                    borderColor: visibleFieldErrors.databaseUsername
+                      ? configureErrorBorderColor
+                      : "var(--dashboard-border)",
+                  }}
+                />
+              </ConfigField>
+            </>
+          ) : null}
+
+          <ConfigField
+            label={fieldProfile.passwordLabel}
+            error={visibleFieldErrors.databasePassword}
+            helper={fieldProfile.passwordHelper}
+            className={!requireIdentity ? "col-span-full" : ""}
           >
-            {requireIdentity ? (
-              <>
-                <ConfigField
-                  label={fieldProfile.databaseLabel}
-                  error={visibleFieldErrors.databaseName}
-                  helper={fieldProfile.databaseHelper}
-                >
-                  <input
-                    type="text"
-                    value={databaseName}
-                    onChange={(e) => onDatabaseNameChange(e.target.value)}
-                    placeholder={fieldProfile.databasePlaceholder}
-                    style={{
-                      ...controlSurfaceStyle,
-                      borderColor: visibleFieldErrors.databaseName
-                        ? configureErrorBorderColor
-                        : "var(--dashboard-border)",
-                    }}
-                  />
-                </ConfigField>
-
-                <ConfigField
-                  label={fieldProfile.usernameLabel}
-                  error={visibleFieldErrors.databaseUsername}
-                  helper={fieldProfile.usernameHelper}
-                >
-                  <input
-                    type="text"
-                    value={databaseUsername}
-                    onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-                    placeholder={fieldProfile.usernamePlaceholder}
-                    style={{
-                      ...controlSurfaceStyle,
-                      borderColor: visibleFieldErrors.databaseUsername
-                        ? configureErrorBorderColor
-                        : "var(--dashboard-border)",
-                    }}
-                  />
-                </ConfigField>
-              </>
-            ) : null}
-
-            <ConfigField
-              label={fieldProfile.passwordLabel}
-              error={visibleFieldErrors.databasePassword}
-              helper={fieldProfile.passwordHelper}
-              className={!requireIdentity ? "col-span-full" : ""}
-            >
-              <input
-                type="password"
-                name="database_password"
-                value={databasePassword}
-                onChange={(event) => onDatabasePasswordChange(event.target.value)}
-                placeholder={fieldProfile.passwordPlaceholder}
-                autoComplete="new-password"
-                style={{
-                  ...controlSurfaceStyle,
-                  borderColor: visibleFieldErrors.databasePassword
-                    ? configureErrorBorderColor
-                    : "var(--dashboard-border)",
-                }}
-              />
-            </ConfigField>
-          </div>
+            <input
+              type="password"
+              name="database_password"
+              value={databasePassword}
+              onChange={(event) => onDatabasePasswordChange(event.target.value)}
+              placeholder={fieldProfile.passwordPlaceholder}
+              autoComplete="new-password"
+              style={{
+                ...controlSurfaceStyle,
+                borderColor: visibleFieldErrors.databasePassword
+                  ? configureErrorBorderColor
+                  : "var(--dashboard-border)",
+              }}
+            />
+          </ConfigField>
         </div>
 
-        <div
-          className="grid gap-5 rounded-2xl border"
-          style={{
-            padding: "24px",
-            borderColor: "var(--dashboard-border)",
-            background: "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent) 0%, transparent 100%)",
-          }}
-        >
-          <div className="flex items-center gap-2 pb-1">
-            <span
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Rocket size={16} />
-            </span>
-            <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
-              Infrastructure Details
-            </h3>
-          </div>
-
+        {deploymentMode !== "cluster" ? (
           <div
-            className="grid gap-x-4 gap-y-2"
+            className="grid gap-x-4 gap-y-3"
             style={{
               gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
             }}
           >
-            {deploymentMode === "cluster" ? (
-              <div
-                className="col-span-full grid gap-3"
-                style={{
-                  padding: "16px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px dashed var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--dashboard-accent)", boxShadow: "0 0 8px var(--dashboard-accent)" }} />
-                  <span style={fieldLabelStyle}>Cluster routing (Automatic)</span>
-                </div>
-                <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted-strong)", lineHeight: 1.5 }}>
-                  Deploys to <strong style={{ color: "var(--dashboard-text)" }}>{clusterDefaultTargetName}</strong>. 
-                  External port is auto-assigned, and wildcard DNS hostnames are generated automatically based on your project name.
-                </p>
-              </div>
-            ) : (
               <div className="relative" ref={versionMenuRef}>
                 <ConfigField label="Version" error={visibleFieldErrors.version}>
                   <button
@@ -1666,8 +1550,15 @@ function ConfigureStagePanel({
                   )}
                 </ConfigField>
               </div>
-            )}
+          </div>
+        ) : null}
 
+        <div
+          className="grid gap-x-4 gap-y-3"
+          style={{
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+          }}
+        >
             <div className="relative" ref={sizeMenuRef}>
               <ConfigField label="Resources" error={visibleFieldErrors.sizeProfile}>
                 <button
@@ -1721,7 +1612,6 @@ function ConfigureStagePanel({
                 )}
               </ConfigField>
             </div>
-          </div>
         </div>
       </div>
 
@@ -1830,9 +1720,6 @@ function ReviewStagePanel({
     [fieldProfile.passwordLabel, "•".repeat(Math.max(12, databasePassword.length || 12))],
     ["Size", selectedSizeSummary],
     ...(deploymentMode !== "cluster" ? [["Version", version]] : []),
-    ...(deploymentMode === "cluster"
-      ? [["Cluster routing", `${clusterDefaultTargetName} · auto port · wildcard DNS`]]
-      : []),
   ];
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
