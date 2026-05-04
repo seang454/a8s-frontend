@@ -23,7 +23,6 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   getDatabaseDeploymentPresetStorage,
-  getDatabaseDeploymentSizeDescription,
   getDatabaseDeploymentSizeLabel,
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
@@ -1253,12 +1252,8 @@ function ConfigureStagePanel({
 
   const [versionMenuOpen, setVersionMenuOpen] = useState(false);
 
-  const [hoveredVersionOption, setHoveredVersionOption] =
-    useState<string | null>(null);
   const versionMenuRef = useRef<HTMLDivElement | null>(null);
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
-  const [hoveredSizeOption, setHoveredSizeOption] =
-    useState<DatabaseDeploymentSizeProfile | null>(null);
   const sizeMenuRef = useRef<HTMLDivElement | null>(null);
   const [showValidation, setShowValidation] = useState(false);
   const fieldErrors = validateConfigureFields({

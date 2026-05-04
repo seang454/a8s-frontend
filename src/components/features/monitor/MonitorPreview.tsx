@@ -16,9 +16,13 @@ import {
   MonitorUptimePanel,
   MonitorPreviewDock,
 } from "./MonitorShared";
+import type {
+  MonitorFeaturePageCopy,
+  MonitorFeaturePreviewSignalCard,
+} from "@/types/monitorFeature";
 
 export interface MonitorPreviewProps {
-  monitorFeature: any;
+  monitorFeature: MonitorFeaturePageCopy;
   heroInView: boolean;
   viewportWidth: number;
   isDarkTheme: boolean;
@@ -27,7 +31,7 @@ export interface MonitorPreviewProps {
   isCompactPreview: boolean;
   heroSectionMaxWidth: string;
   sectionSpacing: number;
-  monitorPreviewSignalCards: readonly any[];
+  monitorPreviewSignalCards: readonly MonitorFeaturePreviewSignalCard[];
   heroRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -37,7 +41,6 @@ export function MonitorPreview({
   viewportWidth,
   isDarkTheme,
   isPhone,
-  isMobile,
   isCompactPreview,
   heroSectionMaxWidth,
   sectionSpacing,
@@ -112,20 +115,22 @@ export function MonitorPreview({
           }}
         >
           {!isCompactPreview
-            ? monitorPreviewSignalCards.map((card: any, index: number) => (
-                <MonitorSignalCard
-                  key={card.key}
-                  accent={card.accent}
-                  badge={card.badge}
-                  className="monitor-stage-fade"
-                  isDarkTheme={isDarkTheme}
-                  position={card.position}
-                  revealDelay={`${180 + index * 55}ms`}
-                  sparkline={card.points}
-                  subtitle={card.subtitle}
-                  title={card.title}
-                />
-              ))
+            ? monitorPreviewSignalCards.map(
+                (card: MonitorFeaturePreviewSignalCard, index: number) => (
+                  <MonitorSignalCard
+                    key={card.key}
+                    accent={card.accent}
+                    badge={card.badge}
+                    className="monitor-stage-fade"
+                    isDarkTheme={isDarkTheme}
+                    position={card.position}
+                    revealDelay={`${180 + index * 55}ms`}
+                    sparkline={card.points}
+                    subtitle={card.subtitle}
+                    title={card.title}
+                  />
+                ),
+              )
             : null}
 
           <div className="monitor-preview-center mx-auto">
@@ -143,12 +148,8 @@ export function MonitorPreview({
               secondaryMetricValue={
                 monitorFeature.preview.secondaryMetric.value
               }
-              tertiaryMetricLabel={
-                monitorFeature.preview.tertiaryMetric.label
-              }
-              tertiaryMetricValue={
-                monitorFeature.preview.tertiaryMetric.value
-              }
+              tertiaryMetricLabel={monitorFeature.preview.tertiaryMetric.label}
+              tertiaryMetricValue={monitorFeature.preview.tertiaryMetric.value}
             />
           </div>
 
@@ -176,20 +177,22 @@ export function MonitorPreview({
           {isCompactPreview ? (
             <>
               <div className="monitor-preview-mini-card-grid">
-                {monitorPreviewSignalCards.map((card: any, index: number) => (
-                  <MonitorSignalCard
-                    key={card.key}
-                    accent={card.accent}
-                    badge={card.badge}
-                    className="monitor-stage-fade"
-                    isDarkTheme={isDarkTheme}
-                    position={card.position}
-                    revealDelay={`${200 + index * 50}ms`}
-                    sparkline={card.points}
-                    subtitle={card.subtitle}
-                    title={card.title}
-                  />
-                ))}
+                {monitorPreviewSignalCards.map(
+                  (card: MonitorFeaturePreviewSignalCard, index: number) => (
+                    <MonitorSignalCard
+                      key={card.key}
+                      accent={card.accent}
+                      badge={card.badge}
+                      className="monitor-stage-fade"
+                      isDarkTheme={isDarkTheme}
+                      position={card.position}
+                      revealDelay={`${200 + index * 50}ms`}
+                      sparkline={card.points}
+                      subtitle={card.subtitle}
+                      title={card.title}
+                    />
+                  ),
+                )}
               </div>
               <MonitorAlertPanel
                 className="monitor-stage-fade"

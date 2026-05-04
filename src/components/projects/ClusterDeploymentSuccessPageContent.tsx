@@ -32,6 +32,15 @@ import { typography } from "@/styles/typography";
 
 type CopyState = "idle" | "copied";
 
+type QuickAccess = {
+  projectName: string;
+  databaseName: string;
+  username: string;
+  password: string;
+  version: string;
+  engine: string;
+};
+
 function ReadonlyField({
   label,
   value,
@@ -184,20 +193,36 @@ export function ClusterDeploymentSuccessPageContent({
       : false,
   );
   const deploymentError = useAppSelector((state) =>
-    clusterId
-      ? selectClusterDeploymentDetailErrorById(state, clusterId)
-      : null,
+    clusterId ? selectClusterDeploymentDetailErrorById(state, clusterId) : null,
   );
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [revealPassword, setRevealPassword] = useState(false);
-  const [quickAccess, setQuickAccess] = useState<{
-    projectName: string;
-    databaseName: string;
-    username: string;
-    password: string;
-    version: string;
-    engine: string;
-  } | null>(null);
+  const quickAccess = (() => {
+    if (!clusterId || typeof window === "undefined") {
+      return null;
+    }
+
+    const raw = window.sessionStorage.getItem(
+      `a8s-dbcluster-success:${clusterId}`,
+    );
+    if (!raw) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<QuickAccess>;
+
+      return {
+        projectName: parsed.projectName?.trim() || "",
+        databaseName: parsed.databaseName?.trim() || "",
+        username: parsed.username?.trim() || "",
+        password: parsed.password || "",
+        version: parsed.version?.trim() || "",
+        engine: parsed.engine?.trim() || "",
+      };
+    } catch {
+      return null;
+    }
+  })();
 
   useEffect(() => {
     if (!clusterId) {
@@ -207,49 +232,14 @@ export function ClusterDeploymentSuccessPageContent({
     void dispatch(loadClusterDeployment(clusterId));
   }, [clusterId, dispatch]);
 
-  useEffect(() => {
-    if (!clusterId || typeof window === "undefined") {
-      return;
-    }
-
-    const raw = window.sessionStorage.getItem(`a8s-dbcluster-success:${clusterId}`);
-    if (!raw) {
-      setQuickAccess(null);
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(raw) as {
-        projectName?: string;
-        databaseName?: string;
-        username?: string;
-        password?: string;
-        version?: string;
-        engine?: string;
-      };
-
-      setQuickAccess({
-        projectName: parsed.projectName?.trim() || "",
-        databaseName: parsed.databaseName?.trim() || "",
-        username: parsed.username?.trim() || "",
-        password: parsed.password || "",
-        version: parsed.version?.trim() || "",
-        engine: parsed.engine?.trim() || "",
-      });
-    } catch {
-      setQuickAccess(null);
-    }
-  }, [clusterId]);
-
   const loading =
-    Boolean(clusterId) && (deploymentLoading || (!deployment && !deploymentError));
+    Boolean(clusterId) &&
+    (deploymentLoading || (!deployment && !deploymentError));
   const error = !clusterId
     ? "Missing deployment id for the success page."
     : deploymentError;
   const projectSlug = deployment ? toProjectSlug(deployment.name) : null;
-  const projectHref = deployment
-    ? `/project/${projectSlug}`
-    : "/dashboard";
+  const projectHref = deployment ? `/project/${projectSlug}` : "/dashboard";
   const consoleHref = projectSlug ? `/project/${projectSlug}/console` : null;
   const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine);
   const clusterConnection = buildClusterConnectionArtifacts({
@@ -546,13 +536,18 @@ export function ClusterDeploymentSuccessPageContent({
                     label="Cluster name"
                     value={deployment.name}
                     onCopy={() => handleCopy("cluster-name", deployment.name)}
-                    copyState={copiedField === "cluster-name" ? "copied" : "idle"}
+                    copyState={
+                      copiedField === "cluster-name" ? "copied" : "idle"
+                    }
                   />
                   <ReadonlyField
                     label="Engine"
                     value={normalizeDatabaseEngineLabel(deployment.engine)}
                     onCopy={() =>
-                      handleCopy("engine", normalizeDatabaseEngineLabel(deployment.engine))
+                      handleCopy(
+                        "engine",
+                        normalizeDatabaseEngineLabel(deployment.engine),
+                      )
                     }
                     copyState={copiedField === "engine" ? "copied" : "idle"}
                   />
@@ -568,14 +563,22 @@ export function ClusterDeploymentSuccessPageContent({
                     label="Release name"
                     value={deployment.releaseName}
                     monospace
-                    onCopy={() => handleCopy("release-name", deployment.releaseName)}
-                    copyState={copiedField === "release-name" ? "copied" : "idle"}
+                    onCopy={() =>
+                      handleCopy("release-name", deployment.releaseName)
+                    }
+                    copyState={
+                      copiedField === "release-name" ? "copied" : "idle"
+                    }
                   />
                   <ReadonlyField
                     label="Environment"
                     value={deployment.environment}
-                    onCopy={() => handleCopy("environment", deployment.environment)}
-                    copyState={copiedField === "environment" ? "copied" : "idle"}
+                    onCopy={() =>
+                      handleCopy("environment", deployment.environment)
+                    }
+                    copyState={
+                      copiedField === "environment" ? "copied" : "idle"
+                    }
                   />
                   <ReadonlyField
                     label="Target cluster"
@@ -584,7 +587,9 @@ export function ClusterDeploymentSuccessPageContent({
                     onCopy={() =>
                       handleCopy("target-cluster", deployment.targetClusterName)
                     }
-                    copyState={copiedField === "target-cluster" ? "copied" : "idle"}
+                    copyState={
+                      copiedField === "target-cluster" ? "copied" : "idle"
+                    }
                   />
                 </div>
               </article>

@@ -13,19 +13,25 @@ import {
 import {
   getResponsiveTitleTypography,
 } from "@/styles/typography";
+import type { LucideIcon } from "lucide-react";
+import type {
+  MonitorFeaturePageCopy,
+  MonitorFeatureTestingAuditKey,
+  MonitorFeatureTestingAuditMeta,
+} from "@/types/monitorFeature";
 
 export interface MonitorTestingAuditProps {
-  monitorFeature: any;
+  monitorFeature: MonitorFeaturePageCopy;
   testingAuditInView: boolean;
   viewportWidth: number;
   isDarkTheme: boolean;
   isPhone: boolean;
   heroSectionMaxWidth: string;
   sectionSeparation: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  monitorFeatureTestingAuditMeta: readonly any[];
-  testingAuditIconMap: Record<string, React.ComponentType<any>>;
+  sectionTitleTypography: React.CSSProperties;
+  sectionSubtitleTypography: React.CSSProperties;
+  monitorFeatureTestingAuditMeta: readonly MonitorFeatureTestingAuditMeta[];
+  testingAuditIconMap: Record<MonitorFeatureTestingAuditKey, LucideIcon>;
   testingAuditRef: React.RefObject<HTMLDivElement | null>;
 }
 

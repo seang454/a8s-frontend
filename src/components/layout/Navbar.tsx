@@ -178,12 +178,15 @@ export function Navbar({
     router.prefetch("/settings");
   }, [router, session?.user?.id]);
 
+  const networkFetchAttemptedRef = useRef<string | null>(null);
   useEffect(() => {
     const sessionUserId = session?.user?.id?.trim();
 
     if (!sessionUserId || loadingProfile) {
       return;
     }
+
+    const hasAttemptedNetwork = networkFetchAttemptedRef.current === sessionUserId;
 
     if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
       const cachedProfile = readCachedProfileSnapshot(sessionUserId);
@@ -199,10 +202,13 @@ export function Navbar({
       }
     }
 
-    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
-      return;
+    if (hasLoadedProfile && cachedProfileUserId === sessionUserId) {
+      if (!loadedFromCache || hasAttemptedNetwork) {
+        return;
+      }
     }
 
+    networkFetchAttemptedRef.current = sessionUserId;
     void dispatch(loadCurrentProfile(sessionUserId));
   }, [
     cachedProfileUserId,

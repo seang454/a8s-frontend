@@ -594,9 +594,11 @@ export function DatabaseDeploymentLoadingPageContent({
               }}
             >
               {logoSrc ? (
-                <img
+                <Image
                   src={logoSrc}
                   alt={`${normalizeDatabaseEngineLabel(deployment.engine)} logo`}
+                  width={28}
+                  height={28}
                   style={{ width: 28, height: 28, objectFit: "contain" }}
                 />
               ) : (
