@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function ImageScannerLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="image scanner"
       description="Preparing the image scanning workspace."
     />

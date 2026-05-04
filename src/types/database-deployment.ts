@@ -200,7 +200,12 @@ type DatabaseDeploymentPasswordRotationRecord = {
   message: string;
 };
 
+type DatabaseSetupStage = "database" | "configure" | "review" | "done";
+type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
+
 export type {
+  DatabaseSetupStage,
+  DatabaseDeploymentSizeSelection,
   DatabaseEngineId,
   DatabaseDeploymentMode,
   DatabaseDeploymentSizeProfile,

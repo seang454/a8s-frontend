@@ -26,7 +26,7 @@ import {
 } from "@/styles/typography";
 import { fontWeights } from "@/styles/typography";
 import { useMemo } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { CliFeaturePageCopy } from "@/types/cliFeature";
 
 function WindowDots() {
   return (
@@ -276,7 +276,7 @@ function HeroTerminal({
 }
 
 export interface CliHeroProps {
-  cliFeature: any;
+  cliFeature: CliFeaturePageCopy;
   viewportWidth: number;
   heroInView: boolean;
   isLightTheme: boolean;

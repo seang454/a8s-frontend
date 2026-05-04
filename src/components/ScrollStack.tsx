@@ -51,10 +51,6 @@ export default function ScrollStack({
   topPadding = "0px",
   bottomPadding = "28vh",
   sidePadding = "0px",
-  smoothDuration = 1.7,
-  wheelMultiplier = 1,
-  touchMultiplier = 1.08,
-  syncTouchLerp = 0.04,
   onStackComplete,
 }: ScrollStackProps) {
   const rootRef = useRef<HTMLDivElement>(null);

@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function DeploymentsLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="deployments"
       description="Preparing your database deployment overview."
     />

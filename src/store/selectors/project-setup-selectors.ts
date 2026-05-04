@@ -23,3 +23,7 @@ export const selectProjectSetupMonolithDeploymentMessage = (state: RootState) =>
   state.projectSetup.monolithDeployment.message;
 export const selectProjectSetupMonolithDeploymentResponse = (state: RootState) =>
   state.projectSetup.monolithDeployment.response;
+
+export const selectProjectSetupDatabaseSetup = (state: RootState) =>
+  state.projectSetup.databaseSetup;
+

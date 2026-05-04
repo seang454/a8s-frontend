@@ -3,14 +3,19 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import {
+  loadLiveProjects,
+  deleteProject,
+} from "@/store/slices/live-projects-slice";
 import {
   formatDeploymentAge,
+
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
   normalizeDatabaseEngineLabel,
@@ -18,30 +23,19 @@ import {
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import {
-  deleteLiveApplicationProject,
-  fetchLiveProjects,
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
-import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
-import {
-  deleteDatabaseProjectDeployments,
-} from "@/store/slices/database-deployments-slice";
+
+
+import { deleteDatabaseProjectDeployments } from "@/store/slices/database-deployments-slice";
+
+
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 
-type DashboardClusterProjectRecord = Omit<
-  LiveProjectListItemRecord,
-  "kind"
-> & {
-  kind: "dbcluster";
-  clusterReleaseName: string | null;
-  targetClusterName: string | null;
-};
+type DashboardProjectRecord = LiveProjectListItemRecord;
 
-type DashboardProjectRecord =
-  | LiveProjectListItemRecord
-  | DashboardClusterProjectRecord;
 
 type LiveWorkspaceProjectListItem = DashboardProjectRecord & {
   href: string;
@@ -66,7 +60,9 @@ type PendingProjectRemoval = {
   deploymentIds: string[];
   kind: "database" | "monolith" | "microservices" | "dbcluster";
   description: string;
+  namespace?: string | null;
 };
+
 
 function formatRepoProviderLabel(value: string | null | undefined) {
   switch ((value || "").trim().toLowerCase()) {
@@ -117,41 +113,8 @@ function buildMicroserviceMeta(
   return segments.join(" · ");
 }
 
-function toClusterProjectRecords(
-  clusters: Awaited<ReturnType<typeof fetchClusterDeployments>>["data"],
-): DashboardClusterProjectRecord[] {
-  return (clusters || []).map((cluster) => ({
-    kind: "dbcluster",
-    id: cluster.clusterId,
-    name: cluster.name,
-    status: "DEPLOYED",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    engine: cluster.engine,
-    deploymentMode: "cluster",
-    version: null,
-    projectName: cluster.name,
-    databaseName: null,
-    namespace: cluster.namespace,
-    deploymentCount: 1,
-    databaseDeploymentIds: [],
-    architectureType: "dbcluster",
-    repoUrl: null,
-    repoFullName: null,
-    repoProvider: null,
-    branch: null,
-    framework: null,
-    appPort: null,
-    deployUrl: null,
-    currentReleaseId: null,
-    autoDeployEnabled: false,
-    autoDeployTrigger: "BRANCH",
-    releaseTagPattern: null,
-    deletable: false,
-    clusterReleaseName: cluster.releaseName,
-    targetClusterName: cluster.targetClusterName,
-  }));
-}
+
+
 
 function EmptyProjectsState() {
   return (
@@ -189,78 +152,17 @@ function EmptyProjectsState() {
 
 export function LiveProjectsDashboardContent() {
   const dispatch = useAppDispatch();
-  const [projects, setProjects] = useState<DashboardProjectRecord[]>([]);
-  const [loadingProjects, setLoadingProjects] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { projects, loading: loadingProjects, error: loadError } = useAppSelector(state => state.liveProjects);
+
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    dispatch(loadLiveProjects());
+  }, [dispatch]);
 
-    async function loadLiveProjects() {
-      setLoadingProjects(true);
-      setLoadError(null);
-      console.info("[projects-page] requesting combined live project list");
-
-      const clusterResultPromise = fetchClusterDeployments("default");
-      const result = await fetchLiveProjects();
-
-      if (cancelled) {
-        return;
-      }
-
-      if (!result.ok || !result.data) {
-        console.error("[projects-page] live project load failed", {
-          status: result.status,
-          message: result.message,
-        });
-        setProjects([]);
-        setLoadError(result.message || "Could not load live projects.");
-        setLoadingProjects(false);
-        return;
-      }
-
-      console.info("[projects-page] live project list loaded", {
-        count: result.data.length,
-        databaseProjects: result.data.filter((project) => project.kind === "database").length,
-        monolithProjects: result.data.filter((project) => project.kind === "monolith").length,
-        microserviceProjects: result.data.filter((project) => project.kind === "microservices").length,
-        items: result.data,
-      });
-
-      if (result.data.length === 0) {
-        console.warn("[projects-page] live project route returned an empty list");
-      }
-
-      setProjects(result.data);
-      setLoadError(null);
-      setLoadingProjects(false);
-
-      const clusterResult = await clusterResultPromise;
-
-      if (cancelled) {
-        return;
-      }
-
-      const clusterProjects: DashboardClusterProjectRecord[] =
-        clusterResult.ok && clusterResult.data
-          ? toClusterProjectRecords(clusterResult.data)
-          : [];
-
-      if (clusterProjects.length > 0) {
-        setProjects([...result.data, ...clusterProjects]);
-      }
-    }
-
-    void loadLiveProjects();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const projectCards = useMemo<LiveWorkspaceProjectListItem[]>(() =>
     projects.map((project) => {
@@ -357,6 +259,7 @@ export function LiveProjectsDashboardContent() {
     deploymentCount: number,
     deploymentIds: string[],
     kind: "database" | "monolith" | "microservices" | "dbcluster",
+    namespace?: string | null,
   ) => {
     setPendingProjectRemoval({
       projectId,
@@ -364,13 +267,14 @@ export function LiveProjectsDashboardContent() {
       deploymentCount,
       deploymentIds,
       kind,
+      namespace,
       description:
         kind === "database"
           ? `This will remove ${deploymentCount} deployment${
               deploymentCount === 1 ? "" : "s"
             } for this project.`
           : kind === "dbcluster"
-            ? "Cluster removal from this list is not available here yet."
+            ? "This will permanently remove the database cluster and all its associated connection secrets from your workspace."
           : kind === "monolith"
             ? "This will remove the monolith project from your workspace and clear its live platform domain records."
             : "This will hide the project from your workspace and stop showing it in the platform.",
@@ -378,64 +282,46 @@ export function LiveProjectsDashboardContent() {
   };
 
   const handleDeleteProjectConfirm = async () => {
-    if (!pendingProjectRemoval) {
-      return;
-    }
+    if (!pendingProjectRemoval) return;
 
-    const { projectId, deploymentIds, kind } = pendingProjectRemoval;
+    const { projectId } = pendingProjectRemoval;
 
     setDeletingProjectId(projectId);
     setActionError(null);
 
-    if (kind === "dbcluster") {
+    // Find the project object to pass to the thunk
+    const projectToLink = projects.find(p => p.id === projectId);
+    if (!projectToLink) {
+      setActionError("Could not find project to remove.");
       setDeletingProjectId(null);
-      setActionError("Cluster removal is not available from the projects list yet.");
       return;
     }
 
-    if (kind === "microservices" || kind === "monolith") {
-      try {
-        const deleteResult = await deleteLiveApplicationProject(projectId);
-        if (!deleteResult.ok) {
-          setActionError(deleteResult.message || "Could not remove the project.");
-        } else {
-          setProjects((currentProjects) =>
-            currentProjects.filter((project) => project.id !== projectId),
-          );
-          setPendingProjectRemoval(null);
-        }
-      } catch {
-        setActionError("Could not remove the project.");
+    try {
+      const result = await dispatch(deleteProject(projectToLink));
+      if (!result.ok) {
+        setActionError(result.message || "Could not remove the project.");
+      } else {
+        setPendingProjectRemoval(null);
       }
-
-      setDeletingProjectId(null);
-      return;
-    }
-
-    const deleteResult = await dispatch(deleteDatabaseProjectDeployments(deploymentIds));
-
-    if (!deleteResult.ok) {
-      setActionError(deleteResult.message || "Could not remove the project.");
-    } else {
-      setProjects((currentProjects) =>
-        currentProjects.filter((project) => project.id !== projectId),
-      );
-      setPendingProjectRemoval(null);
+    } catch {
+      setActionError("An unexpected error occurred while removing the project.");
     }
 
     setDeletingProjectId(null);
   };
 
+
   const projectError = actionError || loadError;
 
   if (loadingProjects && projects.length === 0 && !projectError) {
     return (
-      <DashboardMascotLoadingScreen
-        title="projects"
-        description="Preparing your live project workspace."
-      />
+      <div className="flex min-h-[400px] w-full items-center justify-center">
+        <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground/40" />
+      </div>
     );
   }
+
 
   return (
     <section className="grid gap-5 w-full">
@@ -672,7 +558,9 @@ export function LiveProjectsDashboardContent() {
                             project.deploymentCount,
                             project.databaseDeploymentIds,
                             project.kind,
+                            project.namespace,
                           )
+
                         }
                       />
                     </div>

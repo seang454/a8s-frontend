@@ -6,7 +6,8 @@ type DomainRecordTargetRecord = {
 };
 
 type LiveProjectListItemRecord = {
-  kind: "database" | "monolith" | "microservices";
+   kind: "database" | "monolith" | "microservices" | "dbcluster";
+
   id: string;
   name: string;
   status: string;
@@ -33,7 +34,10 @@ type LiveProjectListItemRecord = {
   autoDeployTrigger: MonolithAutoDeployTrigger;
   releaseTagPattern: string | null;
   deletable: boolean;
+  clusterReleaseName?: string | null;
+  targetClusterName?: string | null;
 };
+
 
 type LiveMonolithProjectRecord = {
   id: string;

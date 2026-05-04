@@ -276,12 +276,34 @@ export function createNewDatabaseDeployment(input: CreateDatabaseDeploymentInput
     const result = await createDatabaseDeployment(input);
 
     if (!result.ok || !result.data) {
+      // 504 Gateway Timeout usually means the request is still processing in the background.
+      // We try to recover by checking if the deployment appeared in the list.
+      if (result.status === 504) {
+        const listResult = await fetchDatabaseDeployments();
+        const projectName = input.projectName || "";
+        const matched = listResult.data?.find(
+          (d) =>
+            d.projectName === projectName ||
+            toProjectSlug(d.projectName) === toProjectSlug(projectName),
+        );
+
+        if (matched) {
+          dispatch(databaseDeploymentCreateSucceeded(matched));
+          return {
+            ok: true,
+            data: matched,
+            message: null,
+          };
+        }
+      }
+
       dispatch(databaseDeploymentCreateFailed(result.message));
       return {
         ok: false,
         message: result.message,
       };
     }
+
 
     dispatch(databaseDeploymentCreateSucceeded(result.data));
 

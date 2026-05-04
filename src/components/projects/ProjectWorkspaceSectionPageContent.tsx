@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
@@ -41,7 +41,7 @@ export function ProjectWorkspaceSectionPageContent({
 
   if (loading) {
     return (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title={sectionLabel}
         description={`Preparing the ${sectionLabel.toLowerCase()} workspace.`}
       />

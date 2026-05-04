@@ -33,12 +33,15 @@ type CliFeatureHeroCopy = {
   primaryCta: string;
   secondaryCta: string;
   commandHint: string;
-  terminalWindowTitle: string;
+  terminalTitle: string;
+
   terminalStatus: string;
   terminalLines: string[];
 };
 
 type CliFeatureCommandItemCopy = {
+  key: CliFeatureCommandKey;
+  accent: string;
   label: string;
   navSummary: string;
   title: string;
@@ -48,6 +51,7 @@ type CliFeatureCommandItemCopy = {
   terminalLines: string[];
   tags: string[];
 };
+
 
 type CliFeatureCommandsCopy = {
   titleLineOne: string;

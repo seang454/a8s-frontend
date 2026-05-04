@@ -27,8 +27,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
+
 import { LocalizedText } from "@/components/LocalizedText";
+
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useLocale } from "@/hooks/useLocale";
@@ -1072,32 +1073,18 @@ export function ProfilePageContent() {
 
       dismissFeedbackToast();
 
-      feedbackToastIdRef.current = toast.custom(
-        (toastId) => (
-          <AppStatusToast
-            tone={nextFeedback.tone}
-            title={nextFeedback.tone === "error" ? "Update failed" : "Saved"}
-            message={nextFeedback.text}
-            actionLabel={nextFeedback.previewable ? "Preview" : undefined}
-            onAction={
-              nextFeedback.previewable
-                ? () => {
-                    handleFeedbackPreview(nextFeedback.previewTarget);
-                    toast.dismiss(toastId);
-                    feedbackToastIdRef.current = null;
-                  }
-                : undefined
-            }
-            onDismiss={() => {
-              toast.dismiss(toastId);
-              feedbackToastIdRef.current = null;
-            }}
-          />
-        ),
-        {
-          duration: nextFeedback.tone === "error" ? 5000 : 3200,
-        },
-      );
+      if (nextFeedback.tone === "error") {
+        toast.error(nextFeedback.text, {
+          description: nextFeedback.tone === "error" ? "Update failed" : "Saved",
+          duration: 5000,
+        });
+      } else {
+        toast.success(nextFeedback.text, {
+          description: "Saved",
+          duration: 3200,
+        });
+      }
+
     },
     [dismissFeedbackToast, handleFeedbackPreview],
   );

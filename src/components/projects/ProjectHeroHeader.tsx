@@ -1,0 +1,63 @@
+"use client";
+
+import Image from "next/image";
+import { Trash2 } from "lucide-react";
+import { borderRadius } from "@/styles/border";
+import { typography } from "@/styles/typography";
+
+type ProjectHeroHeaderProps = {
+  title: string;
+  subtitle: string;
+  status: {
+    label: string;
+    text: string;
+    border: string;
+    background: string;
+  } | null;
+  logoSrc?: string | null;
+  onRemove?: () => void;
+};
+
+export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove }: ProjectHeroHeaderProps) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          {logoSrc && (
+            <div className="w-12 h-12 rounded-xl border border-(--dashboard-border) bg-panel flex items-center justify-center p-2">
+              <Image src={logoSrc} alt={title} width={32} height={32} className="object-contain" />
+            </div>
+          )}
+          <div className="flex flex-col">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+              {status && (
+                <span 
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                  style={{
+                    backgroundColor: status.background,
+                    color: status.text,
+                    borderColor: status.border
+                  }}
+                >
+                  {status.label}
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
+          </div>
+        </div>
+
+        {onRemove && (
+          <button 
+            onClick={onRemove}
+            className="p-2.5 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-500 transition-all text-muted-foreground"
+            title="Remove Project"
+          >
+            <Trash2 className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

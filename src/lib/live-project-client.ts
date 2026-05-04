@@ -324,8 +324,11 @@ function normalizeLiveProjectListItem(
     autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
     releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
     deletable: readBoolean(payload.deletable),
+    clusterReleaseName: readTrimmedString(payload.clusterReleaseName),
+    targetClusterName: readTrimmedString(payload.targetClusterName),
   };
 }
+
 
 function normalizeLiveMicroserviceProjectServiceRecord(
   payload: unknown,

@@ -213,7 +213,17 @@ export function CliFeaturePageContent() {
     ? "1px solid rgba(91, 68, 46, 0.1)"
     : "1px solid rgb(255 255 255 / .06)";
 
-  function createGlassSurface({ angle, strongOpacity, surfaceOpacity, accentOpacity }: any) {
+  function createGlassSurface({
+    angle,
+    strongOpacity,
+    surfaceOpacity,
+    accentOpacity,
+  }: {
+    angle: number;
+    strongOpacity: number;
+    surfaceOpacity: number;
+    accentOpacity: number;
+  }) {
     return `linear-gradient(${angle}deg, ${withThemeOpacity("surfaceStrong", strongOpacity)} 0%, ${withThemeOpacity("surface", surfaceOpacity)} 50%, ${withBrandOpacity("primary", accentOpacity)} 100%)`;
   }
 
@@ -283,7 +293,6 @@ export function CliFeaturePageContent() {
             activeCommand={activeCommand}
             setActiveCommandIndex={setActiveCommandIndex}
             commandsInView={commandsInView}
-            commandsPaused={commandsPaused}
             setCommandsPaused={setCommandsPaused}
             viewportWidth={viewportWidth}
             isPhone={isPhone}
@@ -331,7 +340,6 @@ export function CliFeaturePageContent() {
             viewportWidth={viewportWidth}
             isPhone={isPhone}
             isTablet={isTablet}
-            isLightTheme={isLightTheme}
             panelSurface={panelSurface}
             terminalPanelBackground={terminalPanelBackground}
             terminalPanelShadow={terminalPanelShadow}

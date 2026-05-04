@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function NotificationsLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="notifications"
       description="Preparing your notification center."
     />

@@ -1,6 +1,6 @@
 "use client";
 
-import { LocalizedText } from "@/components/LocalizedText";
+
 import { GuideMascot } from "@/components/home";
 import { ReactNode } from "react";
 

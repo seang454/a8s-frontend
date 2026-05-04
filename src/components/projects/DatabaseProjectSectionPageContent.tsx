@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseMetricsCard } from "@/components/projects/DatabaseMetricsCard";
 import { DatabaseOperationsPanel } from "@/components/projects/DatabaseOperationsPanel";
@@ -54,7 +54,7 @@ export function DatabaseProjectSectionPageContent({
 
   if (loading && !databaseProject && !error) {
     return (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title={sectionLabel.toLowerCase()}
         description={`Preparing the ${sectionLabel.toLowerCase()} workspace.`}
       />

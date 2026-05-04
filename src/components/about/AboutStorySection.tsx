@@ -40,10 +40,6 @@ export function AboutStorySection() {
           baseScale={0.978}
           rotationAmount={0.025}
           blurAmount={0.025}
-          smoothDuration={0.82}
-          wheelMultiplier={1.18}
-          touchMultiplier={1.18}
-          syncTouchLerp={0.18}
           topPadding="0px"
           bottomPadding="68vh"
         >

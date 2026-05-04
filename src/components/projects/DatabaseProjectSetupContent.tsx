@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -18,8 +18,8 @@ import {
   LoaderCircle,
   Sparkles,
 } from "lucide-react";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   getDatabaseDeploymentPresetStorage,
@@ -32,8 +32,18 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
+import {
+  selectProjectSetupDatabaseSetup,
+  selectProjectSetupProjectName,
+} from "@/store/selectors/project-setup-selectors";
+import {
+  setProjectSetupDatabaseSetup,
+  setProjectSetupProjectName,
+  type DatabaseSetupState,
+} from "@/store/slices/project-setup-slice";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import { selectClusterDeploymentProjectSlugs } from "@/store/selectors/cluster-deployments-selectors";
+
 import {
   collectDatabaseDeploymentProjectSlugs,
   createNewDatabaseDeployment,
@@ -54,13 +64,12 @@ import type {
   DatabaseDeploymentRecord,
   DatabaseEngineId,
   DatabaseDeploymentSizeProfile,
+  DatabaseDeploymentSizeSelection,
 } from "@/types/database-deployment";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 
-type DatabaseSetupStage = "database" | "configure" | "review" | "done";
-type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
-
 type DatabaseEngineOption = DatabaseEngineCatalogEntry;
+
 
 type DatabaseDeploymentOption = {
   id: DatabaseDeploymentMode;
@@ -2169,24 +2178,33 @@ export function DatabaseProjectSetupContent() {
   const existingSingleSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
   const existingClusterSlugs = useAppSelector(selectClusterDeploymentProjectSlugs);
   const existingProjectSlugs = [...existingSingleSlugs, ...existingClusterSlugs];
-  const [stage, setStage] = useState<DatabaseSetupStage>("database");
-  const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
-  const [deploymentMode, setDeploymentMode] =
-    useState<DatabaseDeploymentMode>("single-instance");
-  const [projectName, setProjectName] = useState("");
-  const [databaseName, setDatabaseName] = useState("");
-  const [databaseUsername, setDatabaseUsername] = useState("");
-  const [databasePassword, setDatabasePassword] = useState("");
-  const [usernameTouched, setUsernameTouched] = useState(false);
-  const [version, setVersion] = useState("");
-  const [sizeProfile, setSizeProfile] =
-    useState<DatabaseDeploymentSizeSelection>("");
-  const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [deployResponse, setDeployResponse] = useState<any | null>(null);
-  const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
-  const [quotaBlockedMessage, setQuotaBlockedMessage] = useState<string | null>(null);
-  const [isCheckingProjectNames, setIsCheckingProjectNames] = useState(false);
+  const {
+    stage,
+    engine,
+    deploymentMode,
+    databaseName,
+    databaseUsername,
+    databasePassword,
+    usernameTouched,
+    version,
+    sizeProfile,
+    deployStatus,
+    deployResponse,
+    deployErrorMessage,
+    quotaBlockedMessage,
+    isCheckingProjectNames,
+  } = useAppSelector(selectProjectSetupDatabaseSetup);
+
+  const projectName = useAppSelector(selectProjectSetupProjectName);
+
+  const updateDatabaseSetup = useCallback((updates: Partial<DatabaseSetupState>) => {
+    dispatch(setProjectSetupDatabaseSetup(updates));
+  }, [dispatch]);
+
+  const setProjectName = (name: string) => {
+    dispatch(setProjectSetupProjectName(name));
+  };
+
 
   const normalizedProjectSlug = toProjectSlug(projectName.trim());
   const duplicateProjectName =
@@ -2201,44 +2219,49 @@ export function DatabaseProjectSetupContent() {
       databaseEngineOptions.find((option) => option.id === value) ??
       databaseEngineOptions[0];
 
-    setEngine(value);
+    const updates: Partial<DatabaseSetupState> = { engine: value };
 
     if (!nextEngine.versions.includes(version)) {
-      setVersion("");
+      updates.version = "";
     }
 
     if (value === "redis") {
       if (databaseName.trim().length === 0) {
-        setDatabaseName("0");
+        updates.databaseName = "0";
       }
       if (!usernameTouched || databaseUsername.trim().length === 0) {
-        setDatabaseUsername("default");
+        updates.databaseUsername = "default";
       }
+      updateDatabaseSetup(updates);
       return;
     }
 
     if (engine === "redis" && databaseName.trim() === "0") {
-      setDatabaseName("");
+      updates.databaseName = "";
     }
 
     if (!usernameTouched && databaseUsername.trim() === "default") {
-      setDatabaseUsername(
-        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
-      );
+      updates.databaseUsername =
+        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "";
     }
+
+    updateDatabaseSetup(updates);
   };
+
 
   useEffect(() => {
     if (!usernameTouched) {
       if (engine === "redis") {
-        setDatabaseUsername("default");
+        updateDatabaseSetup({ databaseUsername: "default" });
         return;
       }
-      setDatabaseUsername(
-        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
-      );
+      updateDatabaseSetup({
+        databaseUsername:
+          projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
+      });
     }
-  }, [engine, projectName, usernameTouched]);
+  }, [engine, projectName, updateDatabaseSetup, usernameTouched]);
+
 
   useEffect(() => {
     if (deploymentMode !== "cluster") {
@@ -2246,13 +2269,14 @@ export function DatabaseProjectSetupContent() {
     }
 
     if (version.trim().length > 0) {
-      setVersion("");
+      updateDatabaseSetup({ version: "" });
     }
 
     if (!clusterSupportedEngineIds.has(engine)) {
-      setEngine("postgresql");
+      updateDatabaseSetup({ engine: "postgresql" });
     }
   }, [deploymentMode, engine, version]);
+
 
   useEffect(() => {
     return () => {
@@ -2273,42 +2297,34 @@ export function DatabaseProjectSetupContent() {
       quotaToastIdRef.current = null;
     }
 
-    quotaToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone="error"
-          title="Resource limit reached"
-          message={quotaBlockedMessage}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            quotaToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: 4600,
-      },
-    );
+    toast.error(quotaBlockedMessage, {
+      id: "quota-blocked",
+      duration: 4600,
+    });
+
   }, [quotaBlockedMessage]);
 
   const applyDeployFailureState = (failureMessage: string) => {
     const normalizedQuotaMessage =
       normalizeDatabaseDeploymentQuotaErrorMessage(failureMessage);
-    setDeployStatus("error");
-    setDeployErrorMessage(normalizedQuotaMessage || failureMessage);
-    setQuotaBlockedMessage(normalizedQuotaMessage);
+    updateDatabaseSetup({
+      deployStatus: "error",
+      deployErrorMessage: normalizedQuotaMessage || failureMessage,
+      quotaBlockedMessage: normalizedQuotaMessage,
+    });
   };
 
   const handleDeploy = async () => {
     let duplicateNameDetected = duplicateProjectName;
 
     if (!duplicateNameDetected) {
-      setIsCheckingProjectNames(true);
+      updateDatabaseSetup({ isCheckingProjectNames: true });
       const isCluster = deploymentMode === "cluster";
       const latestDeploymentsResult = isCluster
         ? await dispatch(loadClusterDeployments(true))
         : await dispatch(loadDatabaseDeployments(true));
-      setIsCheckingProjectNames(false);
+      updateDatabaseSetup({ isCheckingProjectNames: false });
+
 
       if (latestDeploymentsResult.ok) {
         const latestProjectSlugs = isCluster
@@ -2321,28 +2337,33 @@ export function DatabaseProjectSetupContent() {
     }
 
     if (duplicateNameDetected) {
-      setDeployStatus("error");
-      setDeployErrorMessage(
-        "This project name already exists. Open the existing project or choose a different name.",
-      );
-      setQuotaBlockedMessage(null);
-      setStage("done");
+      updateDatabaseSetup({
+        stage: "done",
+        deployStatus: "error",
+        deployErrorMessage: "This project name already exists. Open the existing project or choose a different name.",
+        quotaBlockedMessage: null,
+      });
       return;
     }
 
-    setStage("done");
-    setDeployStatus("loading");
-    setDeployResponse(null);
-    setDeployErrorMessage(null);
-    setQuotaBlockedMessage(null);
+    updateDatabaseSetup({
+      stage: "done",
+      deployStatus: "loading",
+      deployResponse: null,
+      deployErrorMessage: null,
+      quotaBlockedMessage: null,
+    });
 
     try {
       const normalizedSizeProfile = sizeProfile === "" ? null : sizeProfile;
       if (!normalizedSizeProfile) {
-        setDeployStatus("error");
-        setDeployErrorMessage("Choose a database size before deploying.");
+        updateDatabaseSetup({
+          deployStatus: "error",
+          deployErrorMessage: "Choose a database size before deploying.",
+        });
         return;
       }
+
 
       const isCluster = deploymentMode === "cluster";
 
@@ -2379,7 +2400,8 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
-      setDeployResponse(createResult.data);
+      updateDatabaseSetup({ deployResponse: createResult.data });
+
       const clusterDeployResponse =
         isCluster && createResult.data && typeof createResult.data === "object"
           ? (createResult.data as { successful?: boolean; stderr?: string })
@@ -2404,12 +2426,13 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
-      setDeployStatus(
-        (isCluster && createResult.ok) ||
+      updateDatabaseSetup({
+        deployStatus:
+          (isCluster && createResult.ok) ||
           (!isCluster && singleDeployResponse?.status === "DEPLOYED")
-          ? "success"
-          : "loading",
-      );
+            ? "success"
+            : "loading",
+      });
     } catch {
       const failureMessage =
         "The deployment request could not reach the frontend API route.";
@@ -2418,10 +2441,13 @@ export function DatabaseProjectSetupContent() {
   };
 
   const handleReviewAgain = () => {
-    setStage("review");
-    setDeployStatus("idle");
-    setDeployErrorMessage(null);
+    updateDatabaseSetup({
+      stage: "review",
+      deployStatus: "idle",
+      deployErrorMessage: null,
+    });
   };
+
 
   const currentStep =
     stage === "database" ? 2 : stage === "configure" ? 3 : 4;
@@ -2433,7 +2459,9 @@ export function DatabaseProjectSetupContent() {
 
   useEffect(() => {
     const isCluster = deploymentMode === "cluster";
-    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+    const deploymentId = isCluster
+      ? (deployResponse as ClusterConfigRecord | null | undefined)?.clusterId
+      : (deployResponse as DatabaseDeploymentRecord | null | undefined)?.id;
 
     if (
       stage !== "done" ||
@@ -2498,7 +2526,7 @@ export function DatabaseProjectSetupContent() {
           return;
         }
 
-        setDeployResponse(deploymentResult.data);
+        updateDatabaseSetup({ deployResponse: deploymentResult.data });
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const anyData = deploymentResult.data as any;
@@ -2507,10 +2535,13 @@ export function DatabaseProjectSetupContent() {
           (isCluster && deploymentResult.ok) ||
           (!isCluster && anyData?.status === "DEPLOYED")
         ) {
-          setDeployStatus("success");
-          setDeployErrorMessage(null);
+          updateDatabaseSetup({
+            deployStatus: "success",
+            deployErrorMessage: null,
+          });
           return;
         }
+
 
         if (
           (isCluster && !deploymentResult.ok) ||
@@ -2558,11 +2589,13 @@ export function DatabaseProjectSetupContent() {
       clearPendingPoll();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [deployResponse, deployStatus, dispatch, stage, deploymentMode]);
+  }, [deployResponse, deployStatus, dispatch, stage, deploymentMode, applyDeployFailureState, updateDatabaseSetup]);
 
   useEffect(() => {
     const isCluster = deploymentMode === "cluster";
-    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+    const deploymentId = isCluster 
+      ? (deployResponse as ClusterConfigRecord | null | undefined)?.clusterId 
+      : (deployResponse as DatabaseDeploymentRecord | null | undefined)?.id;
 
     if (deployStatus !== "success" || !deploymentId) {
       return;
@@ -2676,10 +2709,11 @@ export function DatabaseProjectSetupContent() {
                 onEngineChange={handleEngineChange}
                 deploymentMode={deploymentMode}
                 onDeploymentModeChange={(value) => {
-                  setDeploymentMode(value);
+                  updateDatabaseSetup({ deploymentMode: value });
                 }}
-                onContinue={() => setStage("configure")}
+                onContinue={() => updateDatabaseSetup({ stage: "configure" })}
               />
+
             ) : null}
 
             {stage === "configure" ? (
@@ -2692,21 +2726,24 @@ export function DatabaseProjectSetupContent() {
                 isCheckingProjectNames={isCheckingProjectNames}
                 onProjectNameChange={setProjectName}
                 databaseName={databaseName}
-                onDatabaseNameChange={setDatabaseName}
+                onDatabaseNameChange={(value) => updateDatabaseSetup({ databaseName: value })}
                 databaseUsername={databaseUsername}
                 onDatabaseUsernameChange={(value) => {
-                  setUsernameTouched(true);
-                  setDatabaseUsername(value);
+                  updateDatabaseSetup({
+                    usernameTouched: true,
+                    databaseUsername: value,
+                  });
                 }}
                 databasePassword={databasePassword}
-                onDatabasePasswordChange={setDatabasePassword}
+                onDatabasePasswordChange={(value) => updateDatabaseSetup({ databasePassword: value })}
                 version={version}
-                onVersionChange={setVersion}
+                onVersionChange={(value) => updateDatabaseSetup({ version: value })}
                 sizeProfile={sizeProfile}
-                onSizeProfileChange={setSizeProfile}
-                onBack={() => setStage("database")}
-                onContinue={() => setStage("review")}
+                onSizeProfileChange={(value) => updateDatabaseSetup({ sizeProfile: value })}
+                onBack={() => updateDatabaseSetup({ stage: "database" })}
+                onContinue={() => updateDatabaseSetup({ stage: "review" })}
               />
+
 
             ) : null}
 
@@ -2725,9 +2762,10 @@ export function DatabaseProjectSetupContent() {
                 duplicateProjectHref={duplicateProjectHref}
                 quotaBlockedMessage={quotaBlockedMessage}
                 isDeploying={deployStatus === "loading"}
-                onBack={() => setStage("configure")}
+                onBack={() => updateDatabaseSetup({ stage: "configure" })}
                 onDeploy={handleDeploy}
               />
+
             ) : null}
 
             {stage === "done" ? (
