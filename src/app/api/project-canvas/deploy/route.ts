@@ -23,6 +23,34 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   if (
     payload &&
     typeof payload === "object" &&
+    "details" in payload
+  ) {
+    const details = payload.details;
+
+    if (details && typeof details === "object" && !Array.isArray(details)) {
+      const detailEntries = Object.entries(details)
+        .filter(([, value]) => typeof value === "string" && value.trim().length > 0)
+        .map(([key, value]) => `${key}: ${String(value).trim()}`);
+
+      if (detailEntries.length > 0) {
+        return detailEntries.join(" ");
+      }
+    }
+
+    if (Array.isArray(details)) {
+      const detailMessages = details
+        .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+        .map((value) => value.trim());
+
+      if (detailMessages.length > 0) {
+        return detailMessages.join(" ");
+      }
+    }
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
     "message" in payload &&
     typeof payload.message === "string" &&
     payload.message.trim().length > 0

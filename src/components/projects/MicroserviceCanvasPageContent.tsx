@@ -379,6 +379,35 @@ function buildDeployPayload({
   };
 }
 
+function validateDeployNodes(nodes: CanvasFlowNode[]) {
+  for (const node of normalizeNodesForDeploy(nodes)) {
+    const serviceName = node.data.name.trim() || "Unnamed service";
+
+    if (!node.data.name.trim()) {
+      return "Each service needs a name before deployment.";
+    }
+
+    if (!node.data.repoUrl.trim()) {
+      return `Add a repository URL for ${serviceName} before deploying.`;
+    }
+
+    if (!node.data.repoFullName.trim()) {
+      return `Add a repository name for ${serviceName} before deploying.`;
+    }
+
+    if (!Number.isFinite(node.data.appPort) || node.data.appPort <= 0) {
+      return `Set a valid port for ${serviceName} before deploying.`;
+    }
+
+    const invalidEnvEntry = node.data.env.find((entry) => entry.name.trim().length === 0 && entry.value.trim().length > 0);
+    if (invalidEnvEntry) {
+      return `Finish the environment variable names for ${serviceName} before deploying.`;
+    }
+  }
+
+  return null;
+}
+
 export function MicroserviceCanvasPageContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -991,6 +1020,13 @@ export function MicroserviceCanvasPageContent() {
     if (nodes.length === 0) {
       setDeployStatus("error");
       toast.error("Add at least one detected service onto the canvas before deploying.");
+      return;
+    }
+
+    const payloadValidationMessage = validateDeployNodes(nodes);
+    if (payloadValidationMessage) {
+      setDeployStatus("error");
+      toast.error(payloadValidationMessage);
       return;
     }
 
