@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
 import {
   architectureOptions,
   type ArchitectureId,
@@ -14,6 +14,7 @@ import { getResponsiveTitleTypography } from "@/styles/typography";
 export function NewProjectPageContent() {
   const [architecture, setArchitecture] =
     useState<ArchitectureId>("microservice");
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const nextStepHref =
     architecture === "monolith"
@@ -240,9 +241,12 @@ export function NewProjectPageContent() {
         <button
           className="min-h-11.5 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
           type="button"
-                onClick={() => {
-                  router.push(nextStepHref);
-                }}
+          disabled={isPending}
+          onClick={() => {
+            startTransition(() => {
+              router.push(nextStepHref);
+            });
+          }}
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
@@ -251,10 +255,20 @@ export function NewProjectPageContent() {
             backgroundImage:
               "linear-gradient(135deg, var(--primary), var(--secondary))",
             boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+            opacity: isPending ? 0.8 : 1,
           }}
         >
-          Next
-          <ArrowRight size={16} />
+          {isPending ? (
+            <>
+              <LoaderCircle size={16} className="animate-spin" />
+              Routing...
+            </>
+          ) : (
+            <>
+              Next
+              <ArrowRight size={16} />
+            </>
+          )}
         </button>
       </div>
     </section>

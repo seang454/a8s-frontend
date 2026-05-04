@@ -99,21 +99,15 @@ html[data-theme="dark"] .mascot-loading-scene {
 
 .mascot-loading-halo {
   position: absolute;
-  inset: 20% 6% 0;
+  inset: 22% 8% 0;
   border-radius: 50%;
-  background:
-    radial-gradient(
-      circle,
-      rgb(var(--brand-primary-rgb) / 0.22) 0%,
-      transparent 66%
-    ),
-    radial-gradient(
-      circle at 66% 48%,
-      rgb(var(--brand-secondary-rgb) / 0.14) 0%,
-      transparent 52%
-    );
-  filter: blur(8px);
-  opacity: 0.82;
+  background: radial-gradient(
+    circle,
+    rgb(var(--brand-primary-rgb) / 0.18) 0%,
+    transparent 72%
+  );
+  filter: blur(5px);
+  opacity: 0.76;
   z-index: -1;
 }
 
@@ -135,8 +129,8 @@ html[data-theme="dark"] .mascot-loading-scene {
 
 .mascot-loading-avatar .hero-avatar-orb {
   box-shadow:
-    0 18px 34px rgb(var(--brand-primary-rgb) / 0.13),
-    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    0 14px 28px rgb(var(--brand-primary-rgb) / 0.11),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 
 .mascot-loading-phone {
@@ -171,17 +165,11 @@ html[data-theme="dark"] .mascot-loading-scene {
   overflow: hidden;
   border-radius: clamp(9px, 1.5vw, 13px);
   border: 1px solid var(--mascot-phone-screen-border);
-  background:
-    radial-gradient(
-      circle at 50% 36%,
-      rgb(var(--brand-primary-rgb) / 0.18) 0%,
-      transparent 48%
-    ),
-    linear-gradient(
-      180deg,
-      var(--mascot-phone-screen-top) 0%,
-      var(--mascot-phone-screen-bottom) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    var(--mascot-phone-screen-top) 0%,
+    var(--mascot-phone-screen-bottom) 100%
+  );
 }
 
 .mascot-loading-phone-screen::before {

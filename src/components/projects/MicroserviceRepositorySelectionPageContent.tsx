@@ -8,13 +8,16 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  LoaderCircle,
   Sparkles,
 } from "lucide-react";
+// ... (rest of imports)
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -62,6 +65,7 @@ import {
 export function MicroserviceRepositorySelectionPageContent() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const [isRouting, startRoutingTransition] = useTransition();
   const canvasState = useAppSelector(selectProjectCanvasState);
   const [hydrated, setHydrated] = useState(false);
   const [provider, setProvider] = useState<ProviderKey>("github");
@@ -443,7 +447,9 @@ export function MicroserviceRepositorySelectionPageContent() {
         setImportMode("mono-repo");
         setSelectedRepositories(nextSelections);
         window.setTimeout(() => {
-          router.push("/project/new/import");
+          startRoutingTransition(() => {
+            router.push("/project/new/import");
+          });
         }, 180);
       } else {
         setPendingImportRepositoryKey(null);
@@ -534,7 +540,9 @@ export function MicroserviceRepositorySelectionPageContent() {
     persistRepositoryPlan(importMode, selectedRepositories, {
       resetScan: false,
     });
-    router.push("/project/new/import");
+    startRoutingTransition(() => {
+      router.push("/project/new/import");
+    });
   };
 
   if (!hydrated) {
@@ -554,6 +562,14 @@ export function MicroserviceRepositorySelectionPageContent() {
 
   return (
     <section className="grid w-full gap-2.5">
+      {isRouting && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-sm">
+          <div className="grid place-items-center gap-4 rounded-2xl bg-white p-8 shadow-2xl">
+            <LoaderCircle size={40} className="animate-spin text-(--dashboard-accent)" />
+            <span className="text-lg font-semibold text-(--dashboard-text)">Preparing your import...</span>
+          </div>
+        </div>
+      )}
       <article className="grid w-full gap-4">
         <div className="grid gap-4 border-b border-(--dashboard-border-soft) pb-1.5">
           <div className="flex flex-wrap items-center justify-between gap-4">
