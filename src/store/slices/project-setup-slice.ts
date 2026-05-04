@@ -24,6 +24,12 @@ type MonolithDeploymentState = {
   streamStatus: string;
 };
 
+type MonolithEnvVarDraft = {
+  id: string;
+  name: string;
+  value: string;
+};
+
 type ProjectSetupState = {
   architecture: ArchitectureId;
   projectName: string;
@@ -33,6 +39,9 @@ type ProjectSetupState = {
   draftState: ProjectSetupDraftState;
   monolithBranch: string;
   monolithDeployment: MonolithDeploymentState;
+  monolithEnvFileContent: string;
+  monolithEnvFileName: string | null;
+  monolithEnvVars: MonolithEnvVarDraft[];
 };
 
 const defaultMonolithStreamStatus = "Ready to start deployment.";
@@ -61,6 +70,9 @@ const initialState: ProjectSetupState = {
   draftState: "idle",
   monolithBranch: "",
   monolithDeployment: createInitialMonolithDeploymentState(),
+  monolithEnvFileContent: "",
+  monolithEnvFileName: null,
+  monolithEnvVars: [],
 };
 
 const projectSetupSlice = createSlice({
@@ -80,6 +92,26 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnvFile(
+      state,
+      action: PayloadAction<{ content: string; name: string | null }>,
+    ) {
+      state.monolithEnvFileContent = action.payload.content;
+      state.monolithEnvFileName = action.payload.name;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    clearProjectSetupMonolithEnvFile(state) {
+      state.monolithEnvFileContent = "";
+      state.monolithEnvFileName = null;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnvVars(
+      state,
+      action: PayloadAction<MonolithEnvVarDraft[]>,
+    ) {
+      state.monolithEnvVars = action.payload;
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     resetProjectSetupMonolithDeployment(state) {
@@ -116,6 +148,7 @@ const projectSetupSlice = createSlice({
 
 export const {
   appendProjectSetupMonolithStreamOutput,
+  clearProjectSetupMonolithEnvFile,
   resetProjectSetupState,
   resetProjectSetupMonolithDeployment,
   setProjectSetupArchitecture,
@@ -123,6 +156,8 @@ export const {
   setProjectSetupDraftState,
   setProjectSetupEntrypoint,
   setProjectSetupMonolithBranch,
+  setProjectSetupMonolithEnvFile,
+  setProjectSetupMonolithEnvVars,
   setProjectSetupProjectName,
   setProjectSetupRepository,
   updateProjectSetupMonolithDeployment,
@@ -131,6 +166,7 @@ export const {
 export const projectSetupReducer = projectSetupSlice.reducer;
 
 export type {
+  MonolithEnvVarDraft,
   MonolithDeploymentPhase,
   MonolithDeploymentState,
   ProjectSetupDraftState,

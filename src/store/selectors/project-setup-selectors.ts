@@ -15,6 +15,12 @@ export const selectProjectSetupDraftState = (state: RootState) =>
   state.projectSetup.draftState;
 export const selectProjectSetupMonolithBranch = (state: RootState) =>
   state.projectSetup.monolithBranch;
+export const selectProjectSetupMonolithEnvFileContent = (state: RootState) =>
+  state.projectSetup.monolithEnvFileContent;
+export const selectProjectSetupMonolithEnvFileName = (state: RootState) =>
+  state.projectSetup.monolithEnvFileName;
+export const selectProjectSetupMonolithEnvVars = (state: RootState) =>
+  state.projectSetup.monolithEnvVars;
 export const selectProjectSetupMonolithDeployment = (state: RootState) =>
   state.projectSetup.monolithDeployment;
 export const selectProjectSetupMonolithDeploymentPhase = (state: RootState) =>

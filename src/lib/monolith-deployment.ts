@@ -100,6 +100,12 @@ function normalizeMonolithDeployResponse(payload: unknown) {
       typeof rawResponse.deployUrl === "string" && rawResponse.deployUrl.trim().length > 0
         ? rawResponse.deployUrl.trim()
         : null,
+    envCount:
+      typeof rawResponse.envCount === "number" &&
+      Number.isInteger(rawResponse.envCount) &&
+      rawResponse.envCount >= 0
+        ? rawResponse.envCount
+        : null,
     jenkinsJobName:
       typeof rawResponse.jenkinsJobName === "string"
         ? rawResponse.jenkinsJobName.trim() || null
