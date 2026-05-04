@@ -105,21 +105,6 @@ function updateEyePosition(
   eye.style.setProperty("--pupil-y", `${pupilY.toFixed(2)}px`);
 }
 
-function updateScrollMotion(node: HTMLDivElement | null, scrollY: number) {
-  if (!node) {
-    return;
-  }
-
-  const scrollShift = Math.sin(scrollY * 0.0042) * 10;
-  const scrollRotate = Math.sin(scrollY * 0.0027) * 2.8;
-
-  node.style.setProperty("--avatar-scroll-y", `${scrollShift.toFixed(2)}px`);
-  node.style.setProperty(
-    "--avatar-scroll-rotate",
-    `${scrollRotate.toFixed(2)}deg`,
-  );
-}
-
 function resetEyePosition(eye: HTMLDivElement | null) {
   if (!eye) {
     return;
@@ -243,10 +228,16 @@ export function GuideMascot({
   }, [autoMessageKey, autoShowMessage, greetingText, startGreeting]);
 
   useEffect(() => {
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
+
+    if (motionQuery.matches || coarsePointerQuery.matches) {
+      return;
+    }
+
     let frameId = 0;
     let lastClientX = window.innerWidth / 2;
     let lastClientY = window.innerHeight / 2;
-    let lastScrollY = window.scrollY;
     let isPageVisible = document.visibilityState === "visible";
 
     const applyMotion = () => {
@@ -259,7 +250,6 @@ export function GuideMascot({
       updateAvatarMotion(shellRef.current, lastClientX, lastClientY);
       updateEyePosition(leftEyeRef.current, lastClientX, lastClientY);
       updateEyePosition(rightEyeRef.current, lastClientX, lastClientY);
-      updateScrollMotion(shellRef.current, lastScrollY);
     };
 
     const scheduleMotion = () => {
@@ -273,11 +263,6 @@ export function GuideMascot({
     const handlePointerMove = (event: PointerEvent) => {
       lastClientX = event.clientX;
       lastClientY = event.clientY;
-      scheduleMotion();
-    };
-
-    const handleScroll = () => {
-      lastScrollY = window.scrollY;
       scheduleMotion();
     };
 
@@ -328,9 +313,8 @@ export function GuideMascot({
 
     scheduleMotion();
 
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("resize", handleViewportChange);
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("resize", handleViewportChange, { passive: true });
     window.addEventListener("blur", resetMotion);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
@@ -341,7 +325,6 @@ export function GuideMascot({
 
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("resize", handleViewportChange);
-      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("blur", resetMotion);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

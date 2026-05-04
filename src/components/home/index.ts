@@ -3,7 +3,6 @@ import { Features } from "./Features";
 import { GuideMascot } from "./GuideMascot";
 import { Hero } from "./Hero";
 import { HomePageContent } from "./HomePageContent";
-import { HomeStyles } from "./HomeStyles";
 import { HowItWorks } from "./HowItWorks";
 import { Particles } from "./Particles";
 import { SectionDivider } from "./SectionDivider";
@@ -16,7 +15,6 @@ export {
   GuideMascot,
   Hero,
   HomePageContent,
-  HomeStyles,
   HowItWorks,
   Particles,
   SectionDivider,

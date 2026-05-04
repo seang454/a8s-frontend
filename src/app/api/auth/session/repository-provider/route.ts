@@ -32,8 +32,7 @@ export async function GET(request: Request) {
       resolveLinkedGitProvidersForSession(request.headers, session.user.id),
     ]);
 
-    const preferredProvider =
-      brokeredProvider ?? (linkedProviders.length === 1 ? linkedProviders[0] : null);
+    const preferredProvider = brokeredProvider;
 
     return NextResponse.json(
       {

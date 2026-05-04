@@ -8,7 +8,6 @@ import {
   withBrandOpacity,
 } from "@/styles/colors";
 import { AboutHero } from "./AboutHero";
-import { AboutPageStyles } from "./AboutPageStyles";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
 import { AboutStorySection } from "./AboutStorySection";
@@ -40,7 +39,6 @@ export function AboutPageContent() {
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.03)} 20%, ${themeColors.background} 48%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
       }}
     >
-      <AboutPageStyles />
       <CursorGlow />
       <Particles />
 

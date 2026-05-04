@@ -14,7 +14,6 @@ import {
 } from "@/styles/typography";
 import { AboutHeroMemberCard } from "./AboutHeroMemberCard";
 import { AboutHeroSpotlightPanel } from "./AboutHeroSpotlightPanel";
-import { AboutHeroStyles } from "./AboutHeroStyles";
 
 export function AboutHero() {
   const { about } = useAboutI18n();
@@ -265,8 +264,6 @@ export function AboutHero() {
         marginInline: "calc(50% - 50vw)",
       }}
     >
-      <AboutHeroStyles />
-
       <div className="relative"
         style={{
           paddingBottom: isPhone ? 34 : isMobile ? 42 : isTablet ? 50 : 58,

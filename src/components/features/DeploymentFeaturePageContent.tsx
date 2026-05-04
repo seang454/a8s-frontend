@@ -67,7 +67,6 @@ import type {
   DeploymentFeatureStepKey,
   DeploymentFeatureTypeKey,
 } from "@/types/deploymentFeature";
-import { DeploymentFeaturePageStyles } from "./DeploymentFeaturePageStyles";
 
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
@@ -373,7 +372,6 @@ export function DeploymentFeaturePageContent() {
           : `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.06)} 18%, ${themeColors.background} 46%, ${withBrandOpacity("secondary", 0.035)} 100%)`,
       }}
     >
-      <DeploymentFeaturePageStyles />
       <CursorGlow />
       <Particles />
 

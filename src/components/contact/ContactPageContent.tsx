@@ -27,7 +27,6 @@ import { ContactFaqSection } from "./ContactFaqSection";
 import { ContactFormSection } from "./ContactFormSection";
 import { ContactHeroSection } from "./ContactHeroSection";
 import { ContactPageBackground } from "./ContactPageBackground";
-import { ContactPageStyles } from "./ContactPageStyles";
 import {
   ContactMessageIllustration,
   ContactPhoneIllustration,
@@ -434,7 +433,6 @@ export function ContactPageContent() {
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("secondary", 0.028)} 16%, ${themeColors.background} 44%, ${withBrandOpacity("primary", 0.026)} 100%)`,
       }}
     >
-      <ContactPageStyles />
       <CursorGlow />
       <Particles />
 

@@ -95,6 +95,7 @@ export function Navbar({
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const scrolledRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const [isAuthActionPending, startAuthTransition] = useTransition();
@@ -112,10 +113,21 @@ export function Navbar({
   } = useAppSelector(selectProfileState);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 18);
+    const handleScroll = () => {
+      const nextScrolled = window.scrollY > 18;
+
+      if (scrolledRef.current === nextScrolled) {
+        return;
+      }
+
+      scrolledRef.current = nextScrolled;
+      setScrolled(nextScrolled);
+    };
     const handleResize = () => {
       const nextWidth = window.innerWidth;
-      setViewportWidth(nextWidth);
+      setViewportWidth((currentWidth) => (
+        currentWidth === nextWidth ? currentWidth : nextWidth
+      ));
 
       if (nextWidth >= 900) {
         setMobileMenuOpen(false);

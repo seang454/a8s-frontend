@@ -1,4 +1,16 @@
 @import "tailwindcss";
+@import "../styles/guide-mascot.css";
+@import "../styles/home.css";
+@import "../styles/home-tech-stack.css";
+@import "../styles/about-hero.css";
+@import "../styles/about-page.css";
+@import "../styles/contact-page.css";
+@import "../styles/cli-feature-page.css";
+@import "../styles/deployment-feature-page.css";
+@import "../styles/monitor-feature-page.css";
+@import "../styles/artifact-feature-page.css";
+@import "../styles/mascot-loading-scene.css";
+@import "../styles/not-found.css";
 
 :root {
   --primary: #f97316;
@@ -130,10 +142,13 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body,
 * {
-  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: var(--brand-primary) var(--app-background);
 }

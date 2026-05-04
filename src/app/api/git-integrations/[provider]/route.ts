@@ -548,51 +548,40 @@ export async function GET(
     request.headers,
     "keycloak",
   );
+  const providerTokenResult = await resolveFreshOAuthAccessToken(
+    request.headers,
+    normalizedProvider,
+  );
+
+  if (providerTokenResult.accessToken) {
+    try {
+      const repositories = await listRepositoriesDirectly(
+        normalizedProvider,
+        providerTokenResult.accessToken,
+      );
+
+      return listStateResponse(
+        shapeReadyRepositoriesResponse(
+          repositories,
+          limit,
+          query,
+          repositories.length,
+          false,
+        ),
+      );
+    } catch (error) {
+      return listStateResponse({
+        status: "error",
+        repositories: [],
+        message:
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : `Failed to load ${getGitProviderLabel(normalizedProvider)} repositories.`,
+      });
+    }
+  }
 
   if (!keycloakTokenResult.accessToken) {
-    const providerTokenResult = await resolveFreshOAuthAccessToken(
-      request.headers,
-      normalizedProvider,
-    );
-
-    if (providerTokenResult.accessToken) {
-      try {
-        const repositories = await listRepositoriesDirectly(
-          normalizedProvider,
-          providerTokenResult.accessToken,
-        );
-
-        return listStateResponse(
-          shapeReadyRepositoriesResponse(
-            repositories,
-            limit,
-            query,
-            repositories.length,
-            false,
-          ),
-        );
-      } catch (error) {
-        return listStateResponse({
-          status: "error",
-          repositories: [],
-          message:
-            error instanceof Error && error.message.trim().length > 0
-              ? error.message
-              : `Failed to load ${getGitProviderLabel(normalizedProvider)} repositories.`,
-        });
-      }
-    }
-
-    const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
-      request.headers,
-    );
-
-    if (storedBrokeredProvider === normalizedProvider) {
-      return listStateResponse(
-        await resolveAutoConnectState(request, normalizedProvider),
-      );
-    }
-
     return listStateResponse({
       status: providerIsConfigured(normalizedProvider)
         ? "connect-required"
@@ -604,6 +593,22 @@ export async function GET(
           keycloakTokenResult.payload,
           `Your app login to Keycloak is no longer active, and a valid ${getGitProviderLabel(normalizedProvider)} token is not available in the current app session.`,
         ),
+    });
+  }
+
+  const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
+    request.headers,
+  );
+
+  if (storedBrokeredProvider !== normalizedProvider) {
+    return listStateResponse({
+      status: providerIsConfigured(normalizedProvider)
+        ? "connect-required"
+        : "error",
+      repositories: [],
+      message: providerIsConfigured(normalizedProvider)
+        ? buildGitConnectRequiredMessage(normalizedProvider)
+        : buildGitProviderNotConfiguredMessage(normalizedProvider),
     });
   }
 

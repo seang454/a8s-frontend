@@ -61,7 +61,6 @@ import type {
   MonitorFeaturePillarKey,
   MonitorFeatureTestingAuditKey,
 } from "@/types/monitorFeature";
-import { MonitorFeaturePageStyles } from "./MonitorFeaturePageStyles";
 
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
@@ -1110,7 +1109,6 @@ function MonitorFeaturePageContent() {
         background: pageBackground,
       }}
     >
-      <MonitorFeaturePageStyles />
       <CursorGlow />
       <Particles />
 

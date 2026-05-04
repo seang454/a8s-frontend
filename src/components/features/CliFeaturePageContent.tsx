@@ -65,7 +65,6 @@ import type {
   CliFeatureOperationItemKey,
   CliFeatureSetupItemKey,
 } from "@/types/cliFeature";
-import { CliFeaturePageStyles } from "./CliFeaturePageStyles";
 
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
@@ -545,7 +544,6 @@ export function CliFeaturePageContent() {
         background: pageBackground,
       }}
     >
-      <CliFeaturePageStyles />
       <CursorGlow />
       <Particles />
 

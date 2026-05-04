@@ -3,10 +3,7 @@ import {
   completeKeycloakPostLoginSync,
   connectBetterAuthGitProviderToBackend,
   getAuth,
-  resolveFreshKeycloakBearerToken,
-  resolveLinkedGitProvidersForKeycloakAccessToken,
   resolveBrokeredProviderFromSession,
-  resolveLinkedGitProvidersForSession,
   upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
 import { buildAppUrl } from "@/lib/app-url";
@@ -126,18 +123,7 @@ export async function GET(request: Request) {
       request.headers,
       session.user.id,
     );
-    const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-      request.headers,
-      session.user.id,
-    );
-    const linkedProvidersFromKeycloak = keycloakAccessToken
-      ? await resolveLinkedGitProvidersForKeycloakAccessToken(keycloakAccessToken)
-      : [];
 
-    let linkedProviders = await resolveLinkedGitProvidersForSession(
-      request.headers,
-      session.user.id,
-    );
     const sessionBrokeredProvider = await resolveBrokeredProviderFromSession(
       request.headers,
       session.user.id,
@@ -146,7 +132,6 @@ export async function GET(request: Request) {
 
     const providersToRepair = [...new Set([
       ...(brokeredProvider ? [brokeredProvider] : []),
-      ...linkedProvidersFromKeycloak,
     ])];
 
     for (const provider of providersToRepair) {
@@ -157,7 +142,7 @@ export async function GET(request: Request) {
       );
 
       if (brokeredAccountUpsertResult.status === "ready") {
-        linkedProviders = [...new Set([...linkedProviders, provider])];
+        continue;
       } else if (brokeredAccountUpsertResult.status === "error") {
         console.warn(
           `Post-login ${provider} brokered account upsert failed before redirecting to '${redirectTo}': ${brokeredAccountUpsertResult.message ?? "unknown error"}`,
@@ -165,14 +150,9 @@ export async function GET(request: Request) {
       }
     }
 
-    const singleLinkedProvider = linkedProviders.length === 1
-      ? linkedProviders[0]
-      : null;
     const providersToSyncDirectly = [...new Set([
-      ...(autoLinkProvider && linkedProviders.includes(autoLinkProvider) ? [autoLinkProvider] : []),
-      ...(brokeredProvider && linkedProviders.includes(brokeredProvider) ? [brokeredProvider] : []),
-      ...linkedProviders,
-      ...(singleLinkedProvider ? [singleLinkedProvider] : []),
+      ...(autoLinkProvider ? [autoLinkProvider] : []),
+      ...(brokeredProvider ? [brokeredProvider] : []),
     ])];
     let directSyncSucceeded = false;
 
@@ -209,7 +189,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const providerToAutoLink = autoLinkProvider ?? brokeredProvider ?? singleLinkedProvider;
+    const providerToAutoLink = autoLinkProvider;
 
     if (!autoLinkAttempted && providerToAutoLink) {
       const autoLinkRedirectUrl = await buildAutoLinkRedirectUrl(

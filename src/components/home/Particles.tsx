@@ -24,16 +24,16 @@ function Particles() {
       }
 
       if (window.innerWidth < 640) {
-        setVisibleCount(lightweightDevMode ? 3 : 7);
+        setVisibleCount(lightweightDevMode ? 2 : 3);
         return;
       }
 
       if (window.innerWidth < 1024) {
-        setVisibleCount(lightweightDevMode ? 5 : 11);
+        setVisibleCount(lightweightDevMode ? 3 : 6);
         return;
       }
 
-      setVisibleCount(lightweightDevMode ? 7 : homeParticles.length);
+      setVisibleCount(lightweightDevMode ? 5 : 10);
     };
 
     updateVisibleCount();
