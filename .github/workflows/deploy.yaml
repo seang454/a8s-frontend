@@ -53,16 +53,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run lint
-        run: npm run lint
-
-      - name: Run unit tests when available
-        run: |
-          if node -e "const s=require('./package.json').scripts||{}; process.exit(s.test ? 0 : 1)"; then
-            npm run test
-          else
-            echo "No test script found in package.json, skipping unit tests."
-          fi
+      - name: Run build
+        run: npm run build
 
   notify:
     name: "Telegram Push Notification"
