@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef } from "react";
-import Lenis from "lenis";
 import type {
   ScrollStackItemProps,
   ScrollStackProps,
@@ -61,8 +60,6 @@ export default function ScrollStack({
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stackCompletedRef = useRef(false);
-  const animationFrameRef = useRef<number | null>(null);
-  const lenisRef = useRef<Lenis | null>(null);
   const cardsRef = useRef<HTMLElement[]>([]);
   const cardOffsetsRef = useRef<number[]>([]);
   const endOffsetRef = useRef(0);
@@ -84,7 +81,6 @@ export default function ScrollStack({
       if (typeof value === "string" && value.includes("%")) {
         return (Number.parseFloat(value) / 100) * containerHeight;
       }
-
       return Number.parseFloat(String(value));
     },
     [],
@@ -97,7 +93,6 @@ export default function ScrollStack({
         containerHeight: window.innerHeight,
       };
     }
-
     return {
       scrollTop: scrollerRef.current?.scrollTop ?? 0,
       containerHeight: scrollerRef.current?.clientHeight ?? 0,
@@ -108,12 +103,10 @@ export default function ScrollStack({
     (element: HTMLElement, boundary: HTMLElement | null) => {
       let offset = 0;
       let current: HTMLElement | null = element;
-
       while (current && current !== boundary) {
         offset += current.offsetTop;
         current = current.offsetParent as HTMLElement | null;
       }
-
       return offset;
     },
     [],
@@ -239,6 +232,7 @@ export default function ScrollStack({
       root.querySelectorAll(".scroll-stack-card"),
     ) as HTMLElement[];
     const transformCache = lastTransformsRef.current;
+    
     const refreshOffsets = () => {
       const offsetBoundary = useWindowScroll ? null : root;
 
@@ -256,7 +250,6 @@ export default function ScrollStack({
       if (index < cardsRef.current.length - 1) {
         card.style.marginBottom = `${itemDistance}px`;
       }
-
       card.style.transformOrigin = "top center";
       card.style.backfaceVisibility = "hidden";
       card.style.webkitTransform = "translateZ(0)";
@@ -268,85 +261,26 @@ export default function ScrollStack({
 
     refreshOffsets();
 
-    const lenis = useWindowScroll
-      ? new Lenis({
-          duration: smoothDuration,
-          easing: (t: number) => 1 - (1 - t) ** 5.8,
-          smoothWheel: true,
-          wheelMultiplier,
-          touchMultiplier,
-          syncTouch: true,
-          syncTouchLerp,
-        })
-      : new Lenis({
-          wrapper: scroller as HTMLElement,
-          content: root.querySelector(".scroll-stack-inner") as HTMLElement,
-          duration: smoothDuration,
-          easing: (t: number) => 1 - (1 - t) ** 5.8,
-          smoothWheel: true,
-          wheelMultiplier,
-          touchMultiplier,
-          syncTouch: true,
-          syncTouchLerp,
-        });
-
-    lenis.on("scroll", handleScroll);
-
-    const startAnimationLoop = () => {
-      if (animationFrameRef.current) {
-        return;
-      }
-
-      const raf = (time: number) => {
-        if (!isPageVisibleRef.current) {
-          animationFrameRef.current = null;
-          return;
-        }
-
-        lenis.raf(time);
-        animationFrameRef.current = requestAnimationFrame(raf);
-      };
-
-      animationFrameRef.current = requestAnimationFrame(raf);
-    };
-
-    const stopAnimationLoop = () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    };
+    const scrollTarget = useWindowScroll ? window : scroller;
+    scrollTarget?.addEventListener("scroll", handleScroll, { passive: true });
 
     const handleVisibilityChange = () => {
       isPageVisibleRef.current = document.visibilityState === "visible";
-
       if (isPageVisibleRef.current) {
-        lenis.start();
         refreshOffsets();
         transformCache.clear();
         updateCardTransforms();
-        startAnimationLoop();
-        return;
       }
-
-      lenis.stop();
-      stopAnimationLoop();
     };
 
-    lenisRef.current = lenis;
     isPageVisibleRef.current = document.visibilityState === "visible";
-
-    if (isPageVisibleRef.current) {
-      startAnimationLoop();
-    } else {
-      lenis.stop();
-    }
 
     const handleResize = () => {
       refreshOffsets();
       lastTransformsRef.current.clear();
       updateCardTransforms();
     };
+
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
@@ -361,24 +295,31 @@ export default function ScrollStack({
       });
     }
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          updateCardTransforms();
+        }
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(root);
+
     if (useWindowScroll) {
-      window.addEventListener("resize", handleResize);
+      window.addEventListener("resize", handleResize, { passive: true });
     }
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     updateCardTransforms();
 
     return () => {
-      stopAnimationLoop();
-
+      scrollTarget?.removeEventListener("scroll", handleScroll);
+      observer.disconnect();
       if (useWindowScroll) {
         window.removeEventListener("resize", handleResize);
       }
-
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       resizeObserver?.disconnect();
-      lenis.destroy();
-      lenisRef.current = null;
       cardsRef.current = [];
       cardOffsetsRef.current = [];
       endOffsetRef.current = 0;
@@ -390,12 +331,8 @@ export default function ScrollStack({
     getStaticOffset,
     handleScroll,
     itemDistance,
-    smoothDuration,
-    syncTouchLerp,
-    touchMultiplier,
     updateCardTransforms,
     useWindowScroll,
-    wheelMultiplier,
   ]);
 
   if (useWindowScroll) {

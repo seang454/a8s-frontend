@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 const DeploymentFeaturePageContent = dynamic(
   () =>
-    import("@/components/features").then(
+    import("@/components/features/DeploymentFeaturePageContent").then(
       (mod) => mod.DeploymentFeaturePageContent,
     ),
   {

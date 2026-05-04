@@ -454,24 +454,35 @@ export function AboutPeopleSection({
       return;
     }
 
+    let scrollFrameId = 0;
     const handleScroll = () => {
-      const nextScrollY = window.scrollY;
-
-      if (performance.now() < ignoreScrollCloseUntilRef.current) {
-        lastScrollYRef.current = nextScrollY;
+      if (scrollFrameId) {
         return;
       }
 
-      if (nextScrollY > lastScrollYRef.current + 8) {
-        requestCloseMentorSpotlight();
-      }
+      scrollFrameId = window.requestAnimationFrame(() => {
+        scrollFrameId = 0;
+        const nextScrollY = window.scrollY;
 
-      lastScrollYRef.current = nextScrollY;
+        if (performance.now() < ignoreScrollCloseUntilRef.current) {
+          lastScrollYRef.current = nextScrollY;
+          return;
+        }
+
+        if (nextScrollY > lastScrollYRef.current + 8) {
+          requestCloseMentorSpotlight();
+        }
+
+        lastScrollYRef.current = nextScrollY;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
+      if (scrollFrameId) {
+        window.cancelAnimationFrame(scrollFrameId);
+      }
       window.removeEventListener("scroll", handleScroll);
     };
   }, [activeMentor, requestCloseMentorSpotlight, variant]);
@@ -516,7 +527,7 @@ export function AboutPeopleSection({
 
       <div
         style={{
-          filter: hasVisibleMentorSpotlight ? "blur(12px)" : "none",
+          filter: hasVisibleMentorSpotlight ? "blur(4px)" : "none",
           opacity: hasVisibleMentorSpotlight ? 0.24 : 1,
           transform: hasVisibleMentorSpotlight ? "scale(0.986)" : "scale(1)",
           transition:

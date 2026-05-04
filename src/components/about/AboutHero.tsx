@@ -122,24 +122,35 @@ export function AboutHero() {
       return;
     }
 
+    let scrollFrameId = 0;
     const handleScroll = () => {
-      const nextScrollY = window.scrollY;
-
-      if (performance.now() < ignoreScrollCloseUntilRef.current) {
-        lastScrollYRef.current = nextScrollY;
+      if (scrollFrameId) {
         return;
       }
 
-      if (nextScrollY > lastScrollYRef.current + 8) {
-        requestCloseSpotlight();
-      }
+      scrollFrameId = window.requestAnimationFrame(() => {
+        scrollFrameId = 0;
+        const nextScrollY = window.scrollY;
 
-      lastScrollYRef.current = nextScrollY;
+        if (performance.now() < ignoreScrollCloseUntilRef.current) {
+          lastScrollYRef.current = nextScrollY;
+          return;
+        }
+
+        if (nextScrollY > lastScrollYRef.current + 8) {
+          requestCloseSpotlight();
+        }
+
+        lastScrollYRef.current = nextScrollY;
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
+      if (scrollFrameId) {
+        window.cancelAnimationFrame(scrollFrameId);
+      }
       window.removeEventListener("scroll", handleScroll);
     };
   }, [activeMember, requestCloseSpotlight]);
@@ -258,11 +269,8 @@ export function AboutHero() {
 
   return (
     <section
-      className="relative overflow-hidden w-screen"
+      className="relative overflow-hidden w-full"
       ref={sectionRef}
-      style={{
-        marginInline: "calc(50% - 50vw)",
-      }}
     >
       <div className="relative"
         style={{
@@ -279,7 +287,7 @@ export function AboutHero() {
             width: isMobile ? 320 : 680,
             height: isMobile ? 260 : 420,
             background: `radial-gradient(ellipse at center, ${withBrandOpacity("primary", 0.13)} 0%, transparent 70%)`,
-            filter: "blur(12px)",
+            filter: "blur(4px)",
           }}
         />
         <div className="absolute pointer-events-none"
@@ -290,7 +298,7 @@ export function AboutHero() {
             width: isMobile ? 200 : 360,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.11)} 0%, transparent 72%)`,
-            filter: "blur(14px)",
+            filter: "blur(6px)",
           }}
         />
         <div className="absolute pointer-events-none"
@@ -301,7 +309,7 @@ export function AboutHero() {
             width: isMobile ? 200 : 340,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, transparent 74%)`,
-            filter: "blur(15px)",
+            filter: "blur(6px)",
           }}
         />
         <div

@@ -408,8 +408,8 @@
 .deployment-flow-stage-card,
 .deployment-flow-summary-card,
 .deployment-flow-environment-card {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   transition:
     transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
@@ -421,8 +421,8 @@
 .deployment-types-index-row,
 .deployment-capability-point,
 .deployment-flow-highlight {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(4px);
   transition:
     transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.22s ease,
@@ -430,8 +430,8 @@
 }
 
 .deployment-types-aside-panel {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .deployment-types-mascot {
@@ -589,8 +589,8 @@
 
 .deployment-preview-board {
   overflow: hidden;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(4px);
   transform: translateZ(0);
   transition:
     transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
@@ -614,8 +614,8 @@
 
 .deployment-preview-floating-badge,
 .deployment-preview-floating-dock {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .deployment-preview-floating-badge,
@@ -768,8 +768,8 @@
 }
 
 .deployment-preview-meta-chip {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(5px);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.28s ease,
@@ -820,8 +820,8 @@
 }
 
 .deployment-step-card {
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .deployment-step-card:hover {

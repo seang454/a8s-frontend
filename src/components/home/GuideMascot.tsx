@@ -260,7 +260,13 @@ export function GuideMascot({
       frameId = window.requestAnimationFrame(applyMotion);
     };
 
+    let lastPointerMoveAt = 0;
     const handlePointerMove = (event: PointerEvent) => {
+      const now = performance.now();
+      if (now - lastPointerMoveAt < 16) { // ~60fps cap for pointer processing
+        return;
+      }
+      lastPointerMoveAt = now;
       lastClientX = event.clientX;
       lastClientY = event.clientY;
       scheduleMotion();
@@ -384,16 +390,16 @@ export function GuideMascot({
         style={{
           inset: "18% 8% 2% 8%",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.26)} 0%, transparent 66%)`,
-          filter: "blur(18px)",
-          transform:
-            "translate3d(var(--avatar-glow-x, 0px), var(--avatar-glow-y, 0px), 0)",
+          filter: "blur(6px)",
+          transform: "translate3d(var(--avatar-glow-x, 0px), var(--avatar-glow-y, 0px), 0)",
           transition: "transform 0.22s ease-out",
+          willChange: "transform",
         }}
       />
 
-      <div className="hero-avatar-drift">
-        <div className="hero-avatar-orb">
-          <div className="hero-avatar-orb-track">
+      <div className="hero-avatar-drift" style={{ willChange: "transform" }}>
+        <div className="hero-avatar-orb" style={{ willChange: "transform" }}>
+          <div className="hero-avatar-orb-track" style={{ willChange: "transform" }}>
             <div className="hero-avatar-horn-wrap" aria-hidden="true">
               {hornVisible ? (
                 <Image

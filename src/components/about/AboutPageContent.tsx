@@ -34,7 +34,7 @@ export function AboutPageContent() {
 
   return (
     <main
-      className="about-page-shell min-h-screen relative overflow-x-clip text-content"
+      className="about-page-shell min-h-screen relative overflow-x-hidden text-content"
       style={{
         background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.03)} 20%, ${themeColors.background} 48%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
       }}

@@ -4,7 +4,7 @@ import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
 
 const ContactPageContent = dynamic(
-  () => import("@/components/contact").then((mod) => mod.ContactPageContent),
+  () => import("@/components/contact/ContactPageContent").then((mod) => mod.ContactPageContent),
   {
     loading: () => <MarketingPageSkeleton />,
   },

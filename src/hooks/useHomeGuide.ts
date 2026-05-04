@@ -276,7 +276,7 @@ export function useHomeGuide(enabled = true) {
     const scheduleScrollUpdate = () => {
       const now = performance.now();
 
-      if (now - lastScrollScheduleAt < 80) {
+      if (now - lastScrollScheduleAt < 100) { // Increased from 80ms
         return;
       }
 

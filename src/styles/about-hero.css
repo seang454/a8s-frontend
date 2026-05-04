@@ -77,16 +77,16 @@
   }
   100% {
     opacity: 1;
-    backdrop-filter: blur(10px) saturate(120%);
-    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: blur(4px) saturate(120%);
+    -webkit-backdrop-filter: blur(4px) saturate(120%);
   }
 }
 
 @keyframes about-editorial-backdrop-out {
   0% {
     opacity: 1;
-    backdrop-filter: blur(10px) saturate(120%);
-    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: blur(4px) saturate(120%);
+    -webkit-backdrop-filter: blur(4px) saturate(120%);
   }
   100% {
     opacity: 0;
@@ -323,8 +323,8 @@
 
 .about-editorial-spotlight-backdrop {
   background: rgb(4 4 10 / 0.18);
-  backdrop-filter: blur(10px) saturate(120%);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(4px) saturate(120%);
+  -webkit-backdrop-filter: blur(4px) saturate(120%);
   animation: about-editorial-backdrop-in 0.26s ease forwards;
 }
 

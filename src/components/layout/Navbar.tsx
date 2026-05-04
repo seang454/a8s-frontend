@@ -113,15 +113,23 @@ export function Navbar({
   } = useAppSelector(selectProfileState);
 
   useEffect(() => {
+    let scrollFrameId = 0;
     const handleScroll = () => {
-      const nextScrolled = window.scrollY > 18;
-
-      if (scrolledRef.current === nextScrolled) {
+      if (scrollFrameId) {
         return;
       }
 
-      scrolledRef.current = nextScrolled;
-      setScrolled(nextScrolled);
+      scrollFrameId = window.requestAnimationFrame(() => {
+        scrollFrameId = 0;
+        const nextScrolled = window.scrollY > 18;
+
+        if (scrolledRef.current === nextScrolled) {
+          return;
+        }
+
+        scrolledRef.current = nextScrolled;
+        setScrolled(nextScrolled);
+      });
     };
     const handleResize = () => {
       const nextWidth = window.innerWidth;
@@ -146,6 +154,9 @@ export function Navbar({
     window.addEventListener("popstate", handleHashChange);
 
     return () => {
+      if (scrollFrameId) {
+        window.cancelAnimationFrame(scrollFrameId);
+      }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("hashchange", handleHashChange);

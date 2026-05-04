@@ -281,7 +281,7 @@ export function TeamMemberCard({
               inset: "auto 18px 18px 18px",
               height: isExpandedCard ? 78 : 64,
               background: `linear-gradient(90deg, ${withBrandOpacity("secondary", 0.12)} 0%, ${withBrandOpacity("primary", 0.22)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`,
-              filter: "blur(18px)",
+              filter: "blur(6px)",
             }}
           />
         </div>
@@ -309,8 +309,8 @@ export function TeamMemberCard({
                 background: isLightTheme
                   ? withThemeOpacity("surface", 0.84)
                   : withThemeOpacity("surfaceStrong", 0.34),
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
+                backdropFilter: "blur(4px)",
+                WebkitBackdropFilter: "blur(4px)",
               }}
             >
               <span
@@ -363,8 +363,8 @@ export function TeamMemberCard({
                 borderRadius: isMobile ? borderRadius.md : borderRadius.lg,
                 border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                 background: footerBackground,
-                backdropFilter: "blur(14px)",
-                WebkitBackdropFilter: "blur(14px)",
+                backdropFilter: "blur(6px)",
+                WebkitBackdropFilter: "blur(6px)",
                 boxShadow: `0 14px 28px ${withThemeOpacity("shadow", 0.14)}`,
               }}
             >
@@ -422,8 +422,8 @@ export function TeamMemberCard({
                       height: isMobile ? 30 : isExpandedCard ? 32 : 30,
                       border: `1px solid ${withThemeOpacity("text", 0.08)}`,
                       background: glassChipBackground,
-                      backdropFilter: "blur(12px)",
-                      WebkitBackdropFilter: "blur(12px)",
+                      backdropFilter: "blur(4px)",
+                      WebkitBackdropFilter: "blur(4px)",
                       boxShadow: `0 10px 20px ${withThemeOpacity("shadow", 0.12)}`,
                     }}
                   >

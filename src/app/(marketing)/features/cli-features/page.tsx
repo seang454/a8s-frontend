@@ -4,7 +4,7 @@ import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 import { buildPageMetadata } from "@/lib/seo";
 
 const CliFeaturePageContent = dynamic(
-  () => import("@/components/features").then((mod) => mod.CliFeaturePageContent),
+  () => import("@/components/features/CliFeaturePageContent").then((mod) => mod.CliFeaturePageContent),
   {
     loading: () => <MarketingPageSkeleton variant="feature" />,
   },
