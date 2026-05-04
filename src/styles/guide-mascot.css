@@ -122,8 +122,8 @@
   line-height: 1.32;
   letter-spacing: 0.01em;
   box-shadow: 0 8px 18px rgb(var(--app-shadow-rgb) / 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   white-space: normal;
   opacity: 0;
   transform: translate3d(-8px, 10px, 0) scale(0.82);

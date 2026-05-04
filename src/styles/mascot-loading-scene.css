@@ -112,7 +112,7 @@ html[data-theme="dark"] .mascot-loading-scene {
       rgb(var(--brand-secondary-rgb) / 0.14) 0%,
       transparent 52%
     );
-  filter: blur(18px);
+  filter: blur(8px);
   opacity: 0.82;
   z-index: -1;
 }

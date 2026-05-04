@@ -11,7 +11,7 @@
   0% {
     opacity: 0;
     transform: translate3d(0, 28px, 0) scale(0.988);
-    filter: blur(12px);
+    filter: blur(4px);
   }
   100% {
     opacity: 1;
@@ -135,7 +135,7 @@
 .monitor-feature-reveal {
   opacity: 0;
   transform: translate3d(0, 22px, 0) scale(0.992);
-  filter: blur(8px);
+  filter: blur(3px);
   transition:
     opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.58s cubic-bezier(0.16, 1, 0.3, 1),
@@ -167,12 +167,12 @@
       0
     )
     scale(0.986);
-  filter: blur(10px);
+  filter: blur(4px);
 }
 
 .monitor-feature-reveal .monitor-stage-fade {
   opacity: 0;
-  filter: blur(10px);
+  filter: blur(4px);
 }
 
 .monitor-feature-reveal.is-visible .monitor-stage-rise {
@@ -223,7 +223,7 @@
     rgb(var(--brand-primary-rgb) / 0.1) 36%,
     transparent 76%
   );
-  filter: blur(24px);
+  filter: blur(10px);
   pointer-events: none;
   z-index: 0;
 }
@@ -303,7 +303,7 @@
 .monitor-preview-mini-card {
   position: absolute;
   z-index: 3;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(5px);
   animation: monitor-card-drift 6.5s ease-in-out infinite;
   opacity: 0.9;
   transition:
@@ -452,7 +452,7 @@
     rgb(var(--brand-primary-rgb) / 0.12) 38%,
     transparent 70%
   );
-  filter: blur(12px);
+  filter: blur(4px);
   transform: translate(
     var(--monitor-pillar-light-offset-x),
     var(--monitor-pillar-light-offset-y)
@@ -760,7 +760,7 @@
     rgb(var(--brand-primary-rgb) / 0.08) 0%,
     transparent 66%
   );
-  filter: blur(18px);
+  filter: blur(6px);
   pointer-events: none;
   z-index: 0;
 }

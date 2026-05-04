@@ -279,7 +279,7 @@ export function AboutHero() {
             width: isMobile ? 320 : 680,
             height: isMobile ? 260 : 420,
             background: `radial-gradient(ellipse at center, ${withBrandOpacity("primary", 0.13)} 0%, transparent 70%)`,
-            filter: "blur(30px)",
+            filter: "blur(12px)",
           }}
         />
         <div className="absolute pointer-events-none"
@@ -290,7 +290,7 @@ export function AboutHero() {
             width: isMobile ? 200 : 360,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.11)} 0%, transparent 72%)`,
-            filter: "blur(34px)",
+            filter: "blur(14px)",
           }}
         />
         <div className="absolute pointer-events-none"
@@ -301,7 +301,7 @@ export function AboutHero() {
             width: isMobile ? 200 : 340,
             height: isMobile ? 200 : 320,
             background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.1)} 0%, transparent 74%)`,
-            filter: "blur(36px)",
+            filter: "blur(15px)",
           }}
         />
         <div
@@ -313,7 +313,7 @@ export function AboutHero() {
           <div className="relative z-1 mx-auto text-center"
             style={{
               maxWidth: isCompactTablet ? 660 : isTablet ? 720 : 860,
-              filter: hasVisibleSpotlight ? "blur(10px)" : "none",
+              filter: hasVisibleSpotlight ? "blur(4px)" : "none",
               opacity: hasVisibleSpotlight ? 0.26 : 1,
               transform: hasVisibleSpotlight ? "scale(0.99)" : "scale(1)",
               transition:
@@ -461,7 +461,7 @@ export function AboutHero() {
               marginInline: "auto",
               maxWidth: isCompactTablet ? 960 : isCompactDesktop ? 1480 : 1680,
               paddingInline: isPhone ? 2 : isMobile ? 0 : isCompactTablet ? 4 : isCompactDesktop ? 12 : 0,
-              filter: hasVisibleSpotlight ? "blur(12px)" : "none",
+              filter: hasVisibleSpotlight ? "blur(5px)" : "none",
               opacity: hasVisibleSpotlight ? 0.24 : 1,
               transform: hasVisibleSpotlight ? "scale(0.986)" : "scale(1)",
               transition:

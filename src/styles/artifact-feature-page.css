@@ -254,7 +254,7 @@ html[data-theme="light"] .artifact-feature-shell {
 .artifact-feature-reveal {
   opacity: 0;
   transform: translate3d(0, 24px, 0) scale(0.992);
-  filter: blur(10px);
+  filter: blur(4px);
   transition:
     opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
@@ -280,12 +280,12 @@ html[data-theme="light"] .artifact-feature-shell {
 .artifact-feature-reveal .artifact-stage-rise {
   opacity: 0;
   transform: translate3d(0, 26px, 0) scale(0.988);
-  filter: blur(10px);
+  filter: blur(4px);
 }
 
 .artifact-feature-reveal .artifact-stage-fade {
   opacity: 0;
-  filter: blur(10px);
+  filter: blur(4px);
 }
 
 .artifact-feature-reveal.is-visible .artifact-stage-rise {
@@ -376,7 +376,7 @@ html[data-theme="light"] .artifact-feature-shell {
     rgb(var(--brand-primary-rgb) / 0.08) 40%,
     transparent 74%
   );
-  filter: blur(28px);
+  filter: blur(10px);
   pointer-events: none;
   animation: artifact-pulse 4s ease-in-out infinite;
 }
@@ -648,7 +648,7 @@ html[data-theme="light"] .artifact-feature-shell {
     rgb(var(--brand-primary-rgb) / 0.07) 44%,
     transparent 78%
   );
-  filter: blur(24px);
+  filter: blur(10px);
 }
 
 .artifact-hero-image-shell::after {

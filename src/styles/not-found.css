@@ -165,7 +165,7 @@
       rgb(var(--app-text-rgb) / 0.16) 0%,
       transparent 62%
     );
-  filter: blur(24px);
+  filter: blur(10px);
   opacity: 0.5;
   pointer-events: none;
   mix-blend-mode: screen;
@@ -217,7 +217,7 @@
     rgb(var(--brand-secondary-rgb) / 0.18) 34%,
     transparent 74%
   );
-  filter: blur(18px);
+  filter: blur(8px);
 }
 
 .not-found-mascot.hero-avatar-shell {
