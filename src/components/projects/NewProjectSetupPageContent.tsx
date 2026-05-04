@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 // import { useRouter } from "next/navigation";
@@ -11,9 +12,6 @@ import {
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { DatabaseProjectSetupContent } from "@/components/projects/DatabaseProjectSetupContent";
-import { MonolithProjectConfigPageContent } from "@/components/projects/MonolithProjectConfigPageContent";
-import { MicroserviceRepositorySelectionPageContent } from "@/components/projects/MicroserviceRepositorySelectionPageContent";
 import { architectureOptions, type ArchitectureId } from "@/data/projects/project-architecture";
 import {
   selectProjectSetupArchitecture,
@@ -33,6 +31,30 @@ import {
 } from "@/store/slices/project-setup-slice";
 import { fontWeights, typography } from "@/styles/typography";
 import { useEffect } from "react";
+
+const MonolithProjectConfigPageContent = dynamic(
+  () =>
+    import("@/components/projects/MonolithProjectConfigPageContent").then(
+      (mod) => mod.MonolithProjectConfigPageContent,
+    ),
+  { ssr: false },
+);
+
+const MicroserviceRepositorySelectionPageContent = dynamic(
+  () =>
+    import("@/components/projects/MicroserviceRepositorySelectionPageContent").then(
+      (mod) => mod.MicroserviceRepositorySelectionPageContent,
+    ),
+  { ssr: false },
+);
+
+const DatabaseProjectSetupContent = dynamic(
+  () =>
+    import("@/components/projects/DatabaseProjectSetupContent").then(
+      (mod) => mod.DatabaseProjectSetupContent,
+    ),
+  { ssr: false },
+);
 
 const inputStyle: CSSProperties = {
   minHeight: 50,
@@ -123,6 +145,7 @@ export function NewProjectSetupPageContent({
   if (architecture === "database") {
     return <DatabaseProjectSetupContent />;
   }
+
 
   const isReady = projectName.trim().length > 0;
 

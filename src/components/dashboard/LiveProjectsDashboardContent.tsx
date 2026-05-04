@@ -117,6 +117,42 @@ function buildMicroserviceMeta(
   return segments.join(" · ");
 }
 
+function toClusterProjectRecords(
+  clusters: Awaited<ReturnType<typeof fetchClusterDeployments>>["data"],
+): DashboardClusterProjectRecord[] {
+  return (clusters || []).map((cluster) => ({
+    kind: "dbcluster",
+    id: cluster.clusterId,
+    name: cluster.name,
+    status: "DEPLOYED",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    engine: cluster.engine,
+    deploymentMode: "cluster",
+    version: null,
+    projectName: cluster.name,
+    databaseName: null,
+    namespace: cluster.namespace,
+    deploymentCount: 1,
+    databaseDeploymentIds: [],
+    architectureType: "dbcluster",
+    repoUrl: null,
+    repoFullName: null,
+    repoProvider: null,
+    branch: null,
+    framework: null,
+    appPort: null,
+    deployUrl: null,
+    currentReleaseId: null,
+    autoDeployEnabled: false,
+    autoDeployTrigger: "BRANCH",
+    releaseTagPattern: null,
+    deletable: false,
+    clusterReleaseName: cluster.releaseName,
+    targetClusterName: cluster.targetClusterName,
+  }));
+}
+
 function EmptyProjectsState() {
   return (
     <div
@@ -169,10 +205,8 @@ export function LiveProjectsDashboardContent() {
       setLoadError(null);
       console.info("[projects-page] requesting combined live project list");
 
-      const [result, clusterResult] = await Promise.all([
-        fetchLiveProjects(),
-        fetchClusterDeployments("default"),
-      ]);
+      const clusterResultPromise = fetchClusterDeployments("default");
+      const result = await fetchLiveProjects();
 
       if (cancelled) {
         return;
@@ -189,57 +223,36 @@ export function LiveProjectsDashboardContent() {
         return;
       }
 
-      const clusterProjects: DashboardClusterProjectRecord[] =
-        clusterResult.ok && clusterResult.data
-          ? clusterResult.data.map((cluster) => ({
-              kind: "dbcluster",
-              id: cluster.clusterId,
-              name: cluster.name,
-              status: "DEPLOYED",
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              engine: cluster.engine,
-              deploymentMode: "cluster",
-              version: null,
-              projectName: cluster.name,
-              databaseName: null,
-              namespace: cluster.namespace,
-              deploymentCount: 1,
-              databaseDeploymentIds: [],
-              architectureType: "dbcluster",
-              repoUrl: null,
-              repoFullName: null,
-              repoProvider: null,
-              branch: null,
-              framework: null,
-              appPort: null,
-              deployUrl: null,
-              currentReleaseId: null,
-              autoDeployEnabled: false,
-              autoDeployTrigger: "BRANCH",
-              releaseTagPattern: null,
-              deletable: false,
-              clusterReleaseName: cluster.releaseName,
-              targetClusterName: cluster.targetClusterName,
-            }))
-          : [];
-
       console.info("[projects-page] live project list loaded", {
-        count: result.data.length + clusterProjects.length,
+        count: result.data.length,
         databaseProjects: result.data.filter((project) => project.kind === "database").length,
-        dbClusterProjects: clusterProjects.length,
         monolithProjects: result.data.filter((project) => project.kind === "monolith").length,
         microserviceProjects: result.data.filter((project) => project.kind === "microservices").length,
-        items: [...result.data, ...clusterProjects],
+        items: result.data,
       });
 
-      if (result.data.length === 0 && clusterProjects.length === 0) {
+      if (result.data.length === 0) {
         console.warn("[projects-page] live project route returned an empty list");
       }
 
-      setProjects([...result.data, ...clusterProjects]);
+      setProjects(result.data);
       setLoadError(null);
       setLoadingProjects(false);
+
+      const clusterResult = await clusterResultPromise;
+
+      if (cancelled) {
+        return;
+      }
+
+      const clusterProjects: DashboardClusterProjectRecord[] =
+        clusterResult.ok && clusterResult.data
+          ? toClusterProjectRecords(clusterResult.data)
+          : [];
+
+      if (clusterProjects.length > 0) {
+        setProjects([...result.data, ...clusterProjects]);
+      }
     }
 
     void loadLiveProjects();

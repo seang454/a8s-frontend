@@ -95,6 +95,7 @@ export function Navbar({
   const [viewportWidth, setViewportWidth] = useState(1440);
   const closeDropdownTimerRef = useRef<number | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const scrolledRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const [isAuthActionPending, startAuthTransition] = useTransition();
@@ -112,10 +113,29 @@ export function Navbar({
   } = useAppSelector(selectProfileState);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 18);
+    let scrollFrameId = 0;
+    const handleScroll = () => {
+      if (scrollFrameId) {
+        return;
+      }
+
+      scrollFrameId = window.requestAnimationFrame(() => {
+        scrollFrameId = 0;
+        const nextScrolled = window.scrollY > 18;
+
+        if (scrolledRef.current === nextScrolled) {
+          return;
+        }
+
+        scrolledRef.current = nextScrolled;
+        setScrolled(nextScrolled);
+      });
+    };
     const handleResize = () => {
       const nextWidth = window.innerWidth;
-      setViewportWidth(nextWidth);
+      setViewportWidth((currentWidth) => (
+        currentWidth === nextWidth ? currentWidth : nextWidth
+      ));
 
       if (nextWidth >= 900) {
         setMobileMenuOpen(false);
@@ -134,6 +154,9 @@ export function Navbar({
     window.addEventListener("popstate", handleHashChange);
 
     return () => {
+      if (scrollFrameId) {
+        window.cancelAnimationFrame(scrollFrameId);
+      }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("hashchange", handleHashChange);
@@ -155,12 +178,15 @@ export function Navbar({
     router.prefetch("/settings");
   }, [router, session?.user?.id]);
 
+  const networkFetchAttemptedRef = useRef<string | null>(null);
   useEffect(() => {
     const sessionUserId = session?.user?.id?.trim();
 
     if (!sessionUserId || loadingProfile) {
       return;
     }
+
+    const hasAttemptedNetwork = networkFetchAttemptedRef.current === sessionUserId;
 
     if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
       const cachedProfile = readCachedProfileSnapshot(sessionUserId);
@@ -176,10 +202,13 @@ export function Navbar({
       }
     }
 
-    if (hasLoadedProfile && !loadedFromCache && cachedProfileUserId === sessionUserId) {
-      return;
+    if (hasLoadedProfile && cachedProfileUserId === sessionUserId) {
+      if (!loadedFromCache || hasAttemptedNetwork) {
+        return;
+      }
     }
 
+    networkFetchAttemptedRef.current = sessionUserId;
     void dispatch(loadCurrentProfile(sessionUserId));
   }, [
     cachedProfileUserId,
@@ -240,14 +269,14 @@ export function Navbar({
       : "min(80vw, 1460px)";
   const navGlassBlur = isLightTheme
     ? useDockedVisualStyle
-      ? "blur(18px) saturate(150%)"
-      : "blur(16px) saturate(145%)"
+      ? "blur(10px) saturate(140%)"
+      : "blur(8px) saturate(135%)"
     : useDockedVisualStyle
-      ? "blur(20px) saturate(160%) brightness(0.58)"
-      : "blur(18px) saturate(152%) brightness(0.64)";
+      ? "blur(12px) saturate(150%) brightness(0.6)"
+      : "blur(10px) saturate(145%) brightness(0.66)";
   const dropdownGlassBlur = isLightTheme
-    ? "blur(14px) saturate(140%)"
-    : "blur(16px) saturate(150%) brightness(0.64)";
+    ? "blur(8px) saturate(130%)"
+    : "blur(10px) saturate(140%) brightness(0.66)";
   const navHoverBackgroundStrong = isLightTheme
     ? `linear-gradient(90deg, ${withBrandOpacity("primary", 0.16)} 0%, ${withThemeOpacity("surface", 0.96)} 50%, ${withBrandOpacity("secondary", 0.15)} 100%)`
     : `linear-gradient(90deg, ${withBrandOpacity("primary", 0.14)} 0%, rgb(255 255 255 / 0.09) 50%, ${withBrandOpacity("secondary", 0.14)} 100%)`;
@@ -268,8 +297,8 @@ export function Navbar({
   const navLinkIdleBorder = "transparent";
   const navLinkActiveBorder = withBrandOpacity("primary", isLightTheme ? 0.28 : 0.22);
   const navLinkActiveShadow = isLightTheme
-    ? `0 14px 28px ${withThemeOpacity("shadow", 0.1)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
-    : `0 14px 30px ${withThemeOpacity("shadow", 0.18)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`;
+    ? `0 8px 16px ${withThemeOpacity("shadow", 0.08)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 ${withThemeOpacity("surface", 0.98)}`
+    : `0 10px 20px ${withThemeOpacity("shadow", 0.16)}, 0 0 0 1px ${withBrandOpacity("primary", 0.08)}, inset 0 1px 0 rgb(255 255 255 / 0.08)`;
   const navIndicatorWidth = useCompactNavbar ? 26 : 30;
   const navIndicatorHeight = 2;
   const navSurfaceOpacity = useDockedVisualStyle ? 0.82 : 0.88;

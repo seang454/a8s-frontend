@@ -71,6 +71,7 @@ export function useHomeGuide(enabled = true) {
     let frameId = 0;
     let heroAnchor: HTMLElement | null = null;
     let isPageVisible = document.visibilityState === "visible";
+    let lastScrollScheduleAt = 0;
 
     const renderGuide = (point: { x: number; y: number }) => {
       const track = guideTrackRef.current;
@@ -272,6 +273,17 @@ export function useHomeGuide(enabled = true) {
       frameId = window.requestAnimationFrame(updateGuidePosition);
     };
 
+    const scheduleScrollUpdate = () => {
+      const now = performance.now();
+
+      if (now - lastScrollScheduleAt < 100) { // Increased from 80ms
+        return;
+      }
+
+      lastScrollScheduleAt = now;
+      scheduleUpdate();
+    };
+
     const handleVisibilityChange = () => {
       isPageVisible = document.visibilityState === "visible";
 
@@ -293,8 +305,8 @@ export function useHomeGuide(enabled = true) {
 
     scheduleUpdate();
 
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener("scroll", scheduleScrollUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
@@ -306,7 +318,7 @@ export function useHomeGuide(enabled = true) {
         window.cancelAnimationFrame(guideAnimationRef.current);
       }
 
-      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("scroll", scheduleScrollUpdate);
       window.removeEventListener("resize", scheduleUpdate);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

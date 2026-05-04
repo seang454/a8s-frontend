@@ -22,6 +22,11 @@ type MonitorFeatureTestingAuditKey =
   | "testing"
   | "audit";
 
+type MonitorFeatureTestingAuditMeta = {
+  key: MonitorFeatureTestingAuditKey;
+  accent: string;
+};
+
 type MonitorFeaturePreviewSignalCardPosition =
   | "leftTop"
   | "leftMiddle"
@@ -168,4 +173,5 @@ export type {
   MonitorFeatureTestingAuditCopy,
   MonitorFeatureTestingAuditItemCopy,
   MonitorFeatureTestingAuditKey,
+  MonitorFeatureTestingAuditMeta,
 };

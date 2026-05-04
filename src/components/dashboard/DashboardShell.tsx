@@ -1389,6 +1389,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     cacheUserId: cachedProfileUserId,
     hasLoadedProfile,
     image: profileImage,
+    avatarPreviewImage,
     loadedFromCache,
     loadingProfile,
     personal: profilePersonal,
@@ -1456,12 +1457,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     [pathname],
   );
 
+  const networkFetchAttemptedRef = useRef<string | null>(null);
   useEffect(() => {
     const sessionUserId = user.id.trim();
 
     if (!sessionUserId || loadingProfile) {
       return;
     }
+
+    const hasAttemptedNetwork = networkFetchAttemptedRef.current === sessionUserId;
 
     if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
       const cachedProfile = readCachedProfileSnapshot(sessionUserId);
@@ -1477,14 +1481,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       }
     }
 
-    if (
-      hasLoadedProfile &&
-      !loadedFromCache &&
-      cachedProfileUserId === sessionUserId
-    ) {
-      return;
+    if (hasLoadedProfile && cachedProfileUserId === sessionUserId) {
+      if (!loadedFromCache || hasAttemptedNetwork) {
+        return;
+      }
     }
 
+    networkFetchAttemptedRef.current = sessionUserId;
     void dispatch(loadCurrentProfile(sessionUserId));
   }, [
     cachedProfileUserId,
@@ -1662,7 +1665,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       user.email.trim() ||
       sidebarCopy.common.signedInUser
     : user.email || sidebarCopy.common.signedInUser;
-  const dashboardUserImage = hasLoadedProfile ? profileImage : user.image;
+  const dashboardUserImage = avatarPreviewImage || (hasLoadedProfile ? profileImage : user.image);
   const workspaceName = dashboardUserName.trim()
     ? `${dashboardUserName.trim()} ${sidebarCopy.common.workspaceSuffix}`
     : `A8S ${sidebarCopy.common.workspaceSuffix}`;

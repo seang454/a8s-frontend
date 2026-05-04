@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 const ArtifactFeaturePageContent = dynamic(
   () =>
-    import("@/components/features").then(
+    import("@/components/features/ArtifactFeaturePageContent").then(
       (mod) => mod.ArtifactFeaturePageContent,
     ),
   {

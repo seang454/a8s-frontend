@@ -56,7 +56,6 @@ import type {
   ArtifactFeatureIntegrationsPanelKey,
   ArtifactFeatureRbacPanelKey,
 } from "@/types/artifactFeature";
-import { ArtifactFeaturePageStyles } from "./ArtifactFeaturePageStyles";
 
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
@@ -337,7 +336,6 @@ export function ArtifactFeaturePageContent() {
         background: pageBackground,
       }}
     >
-      <ArtifactFeaturePageStyles />
       <CursorGlow />
       <Particles />
 

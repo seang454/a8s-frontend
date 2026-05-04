@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 const MonitorFeaturePageContent = dynamic(
   () =>
-    import("@/components/features").then((mod) => mod.MonitorFeaturePageContent),
+    import("@/components/features/MonitorFeaturePageContent").then((mod) => mod.MonitorFeaturePageContent),
   {
     loading: () => <MarketingPageSkeleton variant="feature" />,
   },

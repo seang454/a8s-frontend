@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, useMemo, useState } from "react";
+import { type ChangeEvent, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   FolderGit2,
   GitBranch,
   KeyRound,
+  LoaderCircle,
   Plus,
   Trash2,
   Upload,
@@ -92,6 +93,7 @@ function validateMonolithEnvVars(envVars: MonolithEnvVarDraft[]) {
 export function MonolithProjectConfigPageContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
@@ -655,15 +657,17 @@ export function MonolithProjectConfigPageContent() {
 
             <button
               type="button"
+              disabled={Boolean(envValidationMessage) || isPending}
               onClick={() => {
                 if (envValidationMessage) {
                   return;
                 }
 
                 dispatch(resetProjectSetupMonolithDeployment());
-                router.push("/project/new/deploy?architecture=monolith");
+                startTransition(() => {
+                  router.push("/project/new/deploy?architecture=monolith");
+                });
               }}
-              disabled={Boolean(envValidationMessage)}
               className="min-h-10.5 inline-flex items-center justify-center gap-2"
               style={{
                 padding: "0 16px",
@@ -673,13 +677,23 @@ export function MonolithProjectConfigPageContent() {
                 backgroundImage:
                   "linear-gradient(135deg, var(--primary), var(--secondary))",
                 boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                cursor: envValidationMessage ? "not-allowed" : "pointer",
-                opacity: envValidationMessage ? 0.72 : 1,
+                cursor:
+                  envValidationMessage || isPending ? "not-allowed" : "pointer",
+                opacity: envValidationMessage ? 0.72 : isPending ? 0.8 : 1,
                 ...typography.bodyStrong,
               }}
             >
-              Continue
-              <ArrowRight size={16} />
+              {isPending ? (
+                <>
+                  <LoaderCircle size={16} className="animate-spin" />
+                  Routing...
+                </>
+              ) : (
+                <>
+                  Continue
+                  <ArrowRight size={16} />
+                </>
+              )}
             </button>
           </div>
         </div>

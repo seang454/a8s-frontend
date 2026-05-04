@@ -569,53 +569,60 @@ export function ImageScannerPageContent() {
     }
 
     let active = true;
-    setHarborImagesLoading(true);
-    setHarborImagesError(null);
+    const timeoutId = window.setTimeout(() => {
+      setHarborImagesLoading(true);
+      setHarborImagesError(null);
 
-    loadImageScannerImages()
-      .then((result) => {
-        if (!active) {
-          return;
-        }
-
-        if (!result.ok || !result.data) {
-          setHarborImagesError(result.message || "Could not load deployed images.");
-          setHarborRegistryImages([]);
-          return;
-        }
-
-        setHarborRegistryImages(result.data);
-        setState((current) => {
-          if (
-            current.selectedHarborImageId &&
-            result.data?.some((image) => image.id === current.selectedHarborImageId)
-          ) {
-            return current;
+      loadImageScannerImages()
+        .then((result) => {
+          if (!active) {
+            return;
           }
 
-          return {
-            ...current,
-            selectedHarborImageId: result.data?.[0]?.id ?? null,
-          };
-        });
-      })
-      .catch((error) => {
-        if (!active) {
-          return;
-        }
+          if (!result.ok || !result.data) {
+            setHarborImagesError(
+              result.message || "Could not load deployed images.",
+            );
+            setHarborRegistryImages([]);
+            return;
+          }
 
-        console.error("[image-scanner] failed to load deployed images", error);
-        setHarborImagesError("Could not load deployed images for scanning.");
-        setHarborRegistryImages([]);
-      })
-      .finally(() => {
-        if (active) {
-          setHarborImagesLoading(false);
-        }
-      });
+          setHarborRegistryImages(result.data);
+          setState((current) => {
+            if (
+              current.selectedHarborImageId &&
+              result.data?.some(
+                (image) => image.id === current.selectedHarborImageId,
+              )
+            ) {
+              return current;
+            }
+
+            return {
+              ...current,
+              selectedHarborImageId: result.data?.[0]?.id ?? null,
+            };
+          });
+        })
+        .catch((error) => {
+          if (!active) {
+            return;
+          }
+
+          console.error("[image-scanner] failed to load deployed images", error);
+          setHarborImagesError("Could not load deployed images for scanning.");
+          setHarborRegistryImages([]);
+        })
+        .finally(() => {
+          if (active) {
+            setHarborImagesLoading(false);
+          }
+        });
+    }, 0);
 
     return () => {
       active = false;
+      window.clearTimeout(timeoutId);
     };
   }, [isHydrated]);
 
@@ -742,7 +749,7 @@ export function ImageScannerPageContent() {
           return true;
       }
     });
-  }, [harborFilter, harborQuery]);
+  }, [harborFilter, harborQuery, harborRegistryImages]);
 
   const result = state.result;
   const vulnerabilityCounts = useMemo(() => {

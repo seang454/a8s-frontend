@@ -132,7 +132,7 @@ export function Hero({ showMascot = true }: HeroProps) {
           height: isMobile ? 74 : 94,
           transform: "translateX(-8%)",
           background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.22)} 0%, ${withBrandOpacity("secondary", 0.12)} 38%, transparent 74%)`,
-          filter: "blur(24px)",
+          filter: "blur(12px)",
         }}
       />
 
@@ -168,7 +168,10 @@ export function Hero({ showMascot = true }: HeroProps) {
         </div>
 
         <h1
-          className="hero-headline-block m-0 w-full"
+          className="hero-headline-block"
+          style={{
+            textAlign: isTablet ? "center" : "left",
+          }}
         >
           {messages.hero.headline.map((word, index) => (
             <span
@@ -185,6 +188,7 @@ export function Hero({ showMascot = true }: HeroProps) {
                 position: "relative",
                 width: "fit-content",
                 maxWidth: "100%",
+                margin: isTablet ? "0 auto" : "0",
                 ["--hero-headline-delay" as string]: `${180 + index * 110}ms`,
                 ...(index < 2 ? { color: themeColors.text } : {}),
               }}
@@ -207,7 +211,7 @@ export function Hero({ showMascot = true }: HeroProps) {
           ))}
         </h1>
 
-        <div className="hero-intro-row">
+        <div className="hero-intro-row" style={{ justifyContent: isTablet ? "center" : "flex-start" }}>
           {showMascot ? (
             <>
               <div

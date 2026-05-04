@@ -24,16 +24,16 @@ function Particles() {
       }
 
       if (window.innerWidth < 640) {
-        setVisibleCount(lightweightDevMode ? 3 : 7);
+        setVisibleCount(lightweightDevMode ? 1 : 2);
         return;
       }
 
       if (window.innerWidth < 1024) {
-        setVisibleCount(lightweightDevMode ? 5 : 11);
+        setVisibleCount(lightweightDevMode ? 2 : 4);
         return;
       }
 
-      setVisibleCount(lightweightDevMode ? 7 : homeParticles.length);
+      setVisibleCount(lightweightDevMode ? 4 : 8);
     };
 
     updateVisibleCount();
@@ -77,6 +77,7 @@ function Particles() {
             background: brandColors.primary,
             opacity: particle.opacity,
             animation: `particle-float ${particle.duration}s ease-in-out ${particle.delay}s infinite`,
+            willChange: "transform",
           }}
         />
       ))}

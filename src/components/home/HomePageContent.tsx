@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { GuideMascot } from "./GuideMascot";
 import { Hero } from "./Hero";
-import { HomeStyles } from "./HomeStyles";
 import { SectionDivider } from "./SectionDivider";
 import { useHomeI18n } from "@/hooks/useHomeI18n";
 import { useHomeGuide } from "@/hooks/useHomeGuide";
@@ -49,7 +48,6 @@ export function HomePageContent() {
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
-      <HomeStyles />
       <div className="absolute inset-0 z-0 pointer-events-none"
         aria-hidden="true"
         style={{

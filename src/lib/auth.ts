@@ -1076,9 +1076,12 @@ async function syncBrokeredKeycloakGitProviderToBackend(
     const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
       keycloakTokenResult.accessToken,
     );
-    const providersToTry: SupportedGitProvider[] = brokeredProvider
-      ? [brokeredProvider]
-      : ["github", "gitlab"];
+
+    if (!brokeredProvider) {
+      return;
+    }
+
+    const providersToTry: SupportedGitProvider[] = [brokeredProvider];
 
     for (const provider of providersToTry) {
       const syncResult = await callBackendGitProviderKeycloakSync(
@@ -1262,16 +1265,9 @@ export async function completeKeycloakPostLoginSync(
   const brokeredProvider = resolveBrokeredProviderFromKeycloakToken(
     keycloakTokenResult.accessToken,
   );
-  const linkedProviders = brokeredProvider
-    ? []
-    : await resolveLinkedGitProvidersForKeycloakAccessToken(
-      keycloakTokenResult.accessToken,
-    );
   const providersToTry: SupportedGitProvider[] = brokeredProvider
     ? [brokeredProvider]
-    : linkedProviders.length > 0
-      ? linkedProviders
-      : ["github", "gitlab"];
+    : [];
 
   let firstHardFailure: {
     provider: SupportedGitProvider;
@@ -1349,7 +1345,7 @@ function createAuth() {
         encryptOAuthTokens: true,
         accountLinking: {
           enabled: true,
-          allowDifferentEmails: false,
+          allowDifferentEmails: true,
           trustedProviders: ["github", "gitlab"],
         },
       },

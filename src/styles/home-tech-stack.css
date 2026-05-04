@@ -1,0 +1,779 @@
+@keyframes home-tech-core-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgb(var(--brand-primary-rgb) / 0.12),
+      0 18px 34px rgb(var(--app-shadow-rgb) / 0.14);
+  }
+  50% {
+    box-shadow:
+      0 0 0 14px rgb(var(--brand-primary-rgb) / 0.04),
+      0 20px 36px rgb(var(--app-shadow-rgb) / 0.16);
+  }
+}
+@keyframes home-tech-core-float {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-4px);
+  }
+}
+@keyframes home-tech-circuit-flow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes home-tech-circuit-flicker {
+  0%,
+  100% {
+    opacity: 0.32;
+    filter: brightness(0.92);
+  }
+  50% {
+    opacity: 0.94;
+    filter: brightness(1.16);
+  }
+}
+@keyframes home-tech-circuit-signal-run {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes home-tech-circuit-signal-flicker {
+  0%,
+  100% {
+    opacity: 0.18;
+    filter: brightness(0.9) saturate(1);
+  }
+  45% {
+    opacity: 0.96;
+    filter: brightness(1.18) saturate(1.12);
+  }
+  70% {
+    opacity: 0.62;
+    filter: brightness(1.08) saturate(1.06);
+  }
+}
+@keyframes home-tech-circuit-spark-run {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes home-tech-circuit-spark-flicker {
+  0%,
+  10%,
+  22%,
+  52%,
+  78%,
+  100% {
+    opacity: 0;
+    filter: brightness(0.94) saturate(1);
+  }
+  12% {
+    opacity: 0.92;
+    filter: brightness(1.34) saturate(1.12);
+  }
+  18% {
+    opacity: 0.56;
+    filter: brightness(1.18) saturate(1.08);
+  }
+  28% {
+    opacity: 1;
+    filter: brightness(1.48) saturate(1.18);
+  }
+  34% {
+    opacity: 0.38;
+    filter: brightness(1.1) saturate(1.04);
+  }
+  58% {
+    opacity: 0.88;
+    filter: brightness(1.3) saturate(1.1);
+  }
+  66% {
+    opacity: 0.28;
+    filter: brightness(1.06) saturate(1.02);
+  }
+  84% {
+    opacity: 0.94;
+    filter: brightness(1.4) saturate(1.12);
+  }
+}
+@keyframes home-tech-node-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.28);
+  }
+}
+@keyframes home-tech-card-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0) scale(0.96);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes home-tech-pin-flicker {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+@keyframes home-tech-service-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes home-tech-service-pulse {
+  0%,
+  100% {
+    opacity: 0.56;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes home-tech-service-flicker {
+  0%,
+  100% {
+    opacity: 0.52;
+    filter: brightness(0.94);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.14);
+  }
+}
+@keyframes home-tech-service-path-shift {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -36;
+  }
+}
+@keyframes home-tech-services-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-33.333%);
+  }
+}
+
+/* PERF FIX: backdrop blur extracted from inline style to a pseudo-element
+           so it lives on its own compositor layer and doesn't repaint on scroll */
+.home-tech-marquee-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  will-change: transform;
+}
+
+.home-tech-services-shell {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.988);
+  filter: blur(10px);
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-tech-services-shell.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.home-tech-services-marquee {
+  position: relative;
+  overflow: hidden;
+}
+.home-tech-services-marquee::before,
+.home-tech-services-marquee::after {
+  content: "";
+  position: absolute;
+  top: -28px;
+  bottom: -28px;
+  width: clamp(120px, 15vw, 260px);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.96;
+  backdrop-filter: blur(5px) saturate(0.92);
+  -webkit-backdrop-filter: blur(5px) saturate(0.92);
+}
+.home-tech-services-marquee::before {
+  left: 0;
+  background: var(--home-tech-services-edge-left-background);
+  box-shadow: var(--home-tech-services-edge-left-shadow);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    black 0%,
+    black 38%,
+    rgb(0 0 0 / 0.7) 66%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    black 0%,
+    black 38%,
+    rgb(0 0 0 / 0.7) 66%,
+    transparent 100%
+  );
+}
+.home-tech-services-marquee::after {
+  right: 0;
+  background: var(--home-tech-services-edge-right-background);
+  box-shadow: var(--home-tech-services-edge-right-shadow);
+  -webkit-mask-image: linear-gradient(
+    270deg,
+    black 0%,
+    black 38%,
+    rgb(0 0 0 / 0.7) 66%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    270deg,
+    black 0%,
+    black 38%,
+    rgb(0 0 0 / 0.7) 66%,
+    transparent 100%
+  );
+}
+.home-tech-services-track {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  width: max-content;
+  animation: home-tech-services-marquee 34s linear infinite;
+  /* PERF FIX: promote marquee track to GPU compositor layer */
+  will-change: transform;
+}
+.home-tech-services-marquee:hover .home-tech-services-track {
+  animation-play-state: paused;
+}
+.home-tech-service-card {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.975);
+  transition:
+    opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background 0.34s ease;
+}
+.home-tech-services-shell.is-visible .home-tech-service-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.home-tech-services-shell.is-visible .home-tech-service-card:nth-child(1) {
+  transition-delay: 0.08s;
+}
+.home-tech-services-shell.is-visible .home-tech-service-card:nth-child(2) {
+  transition-delay: 0.14s;
+}
+.home-tech-services-shell.is-visible .home-tech-service-card:nth-child(3) {
+  transition-delay: 0.2s;
+}
+.home-tech-services-shell.is-visible .home-tech-service-card:nth-child(4) {
+  transition-delay: 0.26s;
+}
+.home-tech-service-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 84% 0%,
+      color-mix(in srgb, var(--service-accent) 22%, transparent) 0%,
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 12% 100%,
+      rgb(var(--brand-primary-rgb) / 0.08) 0%,
+      transparent 34%
+    ),
+    linear-gradient(
+      180deg,
+      var(--service-card-top-highlight) 0%,
+      transparent 24%,
+      transparent 100%
+    );
+  opacity: var(--service-card-overlay-opacity);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease,
+    filter 0.32s ease;
+}
+.home-tech-service-card::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: calc(var(--radius-2xl) - 1px);
+  border: 1px solid var(--service-card-inner-border);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.84;
+  transition:
+    inset 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    opacity 0.28s ease;
+}
+.home-tech-service-card > * {
+  position: relative;
+  z-index: 1;
+}
+.home-tech-service-card-meta,
+.home-tech-service-card-dot,
+.home-tech-service-card-line,
+.home-tech-service-body {
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    box-shadow 0.28s ease,
+    background 0.28s ease,
+    color 0.28s ease;
+}
+.home-tech-service-visual-float {
+  animation: home-tech-service-float 4.8s ease-in-out infinite;
+}
+.home-tech-service-visual-pulse,
+.home-tech-service-visual-node {
+  animation: home-tech-service-pulse 3.4s ease-in-out infinite;
+  transform-origin: center;
+}
+.home-tech-service-visual-flicker {
+  animation: home-tech-service-flicker 3.8s ease-in-out infinite;
+}
+.home-tech-service-visual-path {
+  stroke-dasharray: 10 14;
+  animation:
+    home-tech-service-path-shift 5.2s linear infinite,
+    home-tech-service-flicker 3.8s ease-in-out infinite;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-tech-service-card:hover {
+    transform: translateY(-10px) scale(1.012);
+    border-color: color-mix(
+      in srgb,
+      var(--service-accent) 36%,
+      transparent
+    ) !important;
+    background: var(--service-card-hover-background) !important;
+    box-shadow: var(--service-card-hover-shadow);
+  }
+  .home-tech-service-card:hover::before {
+    transform: scale(1.04);
+    opacity: 0.98;
+    filter: saturate(1.08) brightness(1.08);
+  }
+  .home-tech-service-card:hover::after {
+    inset: 8px;
+    border-color: color-mix(
+      in srgb,
+      var(--service-accent) 18%,
+      rgb(255 255 255 / 0.08)
+    );
+    opacity: 1;
+  }
+  .home-tech-service-card:hover .home-tech-service-card-meta {
+    transform: translateX(2px);
+  }
+  .home-tech-service-card:hover .home-tech-service-card-dot {
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 9px color-mix(in srgb, var(--service-accent) 12%, transparent),
+      0 0 24px color-mix(in srgb, var(--service-accent) 28%, transparent);
+  }
+  .home-tech-service-card:hover .home-tech-service-card-line {
+    transform: scaleX(1.14);
+    transform-origin: left center;
+    opacity: 1;
+  }
+  .home-tech-service-card:hover .home-tech-service-visual-stage {
+    transform: translateY(-6px) scale(1.022);
+    border-color: color-mix(in srgb, var(--service-accent) 26%, transparent);
+    box-shadow: var(--service-stage-hover-shadow);
+    filter: saturate(1.08) brightness(1.04);
+  }
+  .home-tech-service-card:hover .home-tech-service-title {
+    color: var(--service-hover-title-color);
+    letter-spacing: -0.05em;
+  }
+  .home-tech-service-card:hover .home-tech-service-copy {
+    color: var(--service-hover-copy-color);
+  }
+  .home-tech-service-card:hover .home-tech-service-body {
+    transform: translateY(-2px);
+  }
+}
+.home-tech-powered-board {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.985);
+  filter: blur(12px);
+  transition:
+    opacity 0.76s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.76s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.76s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-tech-powered-board.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.home-tech-powered-board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 12% 18%,
+      rgb(var(--brand-primary-rgb) / 0.1) 0%,
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 86% 78%,
+      rgb(var(--brand-secondary-rgb) / 0.1) 0%,
+      transparent 24%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.03) 0%,
+      transparent 24%,
+      transparent 100%
+    ),
+    linear-gradient(90deg, rgb(255 255 255 / 0.016) 1px, transparent 1px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.012) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    auto,
+    88px 88px,
+    88px 88px;
+  pointer-events: none;
+  z-index: 0;
+}
+.home-tech-powered-board::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: calc(var(--radius-2xl) - 10px);
+  border: 1px solid rgb(var(--app-text-rgb) / 0.05);
+  pointer-events: none;
+  z-index: 0;
+}
+.home-tech-powered-core {
+  animation:
+    home-tech-core-pulse 3.6s ease-in-out infinite,
+    home-tech-core-float 4.8s ease-in-out infinite;
+  /* PERF FIX: promote animated core to its own compositor layer */
+  will-change: transform, box-shadow;
+}
+.home-tech-powered-core-pin-row,
+.home-tech-powered-core-pin-column {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.home-tech-powered-core-pin-row.is-top {
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.home-tech-powered-core-pin-row.is-bottom {
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.home-tech-powered-core-pin-column {
+  flex-direction: column;
+  gap: 7px;
+}
+.home-tech-powered-core-pin-column.is-left {
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.home-tech-powered-core-pin-column.is-right {
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.home-tech-powered-core-pin {
+  width: 8px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.7) 0%,
+    rgb(255 255 255 / 0.18) 100%
+  );
+  box-shadow: 0 0 10px rgb(var(--brand-primary-rgb) / 0.12);
+  animation: home-tech-pin-flicker 2.8s ease-in-out infinite;
+}
+.home-tech-powered-core-pin-column .home-tech-powered-core-pin {
+  width: 18px;
+  height: 8px;
+}
+.home-tech-powered-core-connector {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 2px);
+  width: 22px;
+  height: 118px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: -1;
+}
+.home-tech-powered-core-connector::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 94px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--brand-primary-rgb) / 0.68) 0%,
+    rgb(var(--brand-secondary-rgb) / 0.52) 48%,
+    rgb(255 255 255 / 0.08) 100%
+  );
+  box-shadow: 0 0 12px rgb(var(--brand-primary-rgb) / 0.24);
+}
+.home-tech-powered-core-connector::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--brand-primary-rgb) / 0.82) 0%,
+    rgb(var(--brand-secondary-rgb) / 0.7) 100%
+  );
+  box-shadow:
+    0 0 0 4px rgb(var(--brand-primary-rgb) / 0.08),
+    0 0 16px rgb(var(--brand-primary-rgb) / 0.24);
+}
+.home-tech-powered-circuit path.is-active {
+  animation:
+    home-tech-circuit-flow 2.8s linear infinite,
+    home-tech-circuit-flicker 2.1s ease-in-out infinite;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.home-tech-powered-circuit path.is-signal {
+  animation:
+    home-tech-circuit-signal-run 3.4s linear infinite,
+    home-tech-circuit-signal-flicker 2.2s ease-in-out infinite;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  mix-blend-mode: screen;
+}
+.home-tech-powered-circuit path.is-spark {
+  animation:
+    home-tech-circuit-spark-run 2.16s linear infinite,
+    home-tech-circuit-spark-flicker 1.2s steps(1, end) infinite;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  mix-blend-mode: screen;
+}
+.home-tech-powered-circuit-node {
+  animation: home-tech-node-pulse 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+.home-tech-powered-card-wrap {
+  opacity: 0;
+}
+.home-tech-powered-board.is-visible .home-tech-powered-card-wrap {
+  animation: home-tech-card-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.home-tech-powered-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    background 0.28s ease,
+    box-shadow 0.28s ease;
+}
+.home-tech-powered-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 84% 16%,
+      var(--tech-accent-soft, rgb(var(--brand-primary-rgb) / 0.12)) 0%,
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.03) 0%,
+      transparent 28%,
+      transparent 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+.home-tech-powered-card::after {
+  content: "";
+  position: absolute;
+  inset: -26% -18%;
+  background: linear-gradient(
+    112deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.1) 48%,
+    transparent 64%
+  );
+  opacity: 0.22;
+  transform: translate3d(-112%, 0, 0) rotate(10deg);
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+  transition:
+    transform 0.74s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+.home-tech-powered-card > * {
+  position: relative;
+  z-index: 1;
+}
+.home-tech-powered-icon-shell,
+.home-tech-powered-card-accent,
+.home-tech-powered-arrow {
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    background 0.28s ease,
+    box-shadow 0.28s ease,
+    opacity 0.28s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-tech-powered-card:hover {
+    transform: translateY(-8px);
+    border-color: var(
+      --tech-accent-border,
+      rgb(var(--brand-primary-rgb) / 0.28)
+    ) !important;
+    box-shadow: 0 22px 42px rgb(var(--app-shadow-rgb) / 0.14);
+    background: linear-gradient(
+      180deg,
+      rgb(var(--app-surface-strong-rgb) / 0.98) 0%,
+      rgb(var(--app-surface-rgb) / 0.96) 100%
+    ) !important;
+  }
+  .home-tech-powered-card:hover::after {
+    opacity: 0.56;
+    transform: translate3d(92%, 0, 0) rotate(10deg);
+  }
+  .home-tech-powered-card:hover .home-tech-powered-icon-shell {
+    transform: translateY(-2px) scale(1.04);
+    border-color: var(
+      --tech-accent-border,
+      rgb(var(--brand-primary-rgb) / 0.24)
+    );
+    box-shadow: 0 16px 28px rgb(var(--app-shadow-rgb) / 0.14);
+  }
+  .home-tech-powered-card:hover .home-tech-powered-card-accent {
+    transform: scaleX(1.04);
+    box-shadow: 0 0 18px
+      var(--tech-accent-shadow, rgb(var(--brand-primary-rgb) / 0.3));
+  }
+  .home-tech-powered-card:hover .home-tech-powered-arrow {
+    transform: translate3d(2px, -2px, 0);
+    color: var(--tech-accent-color, var(--primary)) !important;
+    opacity: 0.96;
+  }
+  .home-tech-powered-card:hover .home-tech-powered-card-title {
+    letter-spacing: -0.05em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tech-services-shell,
+  .home-tech-services-track,
+  .home-tech-service-card,
+  .home-tech-service-visual-float,
+  .home-tech-service-visual-pulse,
+  .home-tech-service-visual-node,
+  .home-tech-service-visual-flicker,
+  .home-tech-service-visual-path,
+  .home-tech-powered-board,
+  .home-tech-powered-card-wrap,
+  .home-tech-powered-card,
+  .home-tech-powered-card::after,
+  .home-tech-powered-icon-shell,
+  .home-tech-powered-card-accent,
+  .home-tech-powered-arrow,
+  .home-tech-powered-core,
+  .home-tech-powered-core-connector,
+  .home-tech-powered-core-pin,
+  .home-tech-powered-circuit path.is-active,
+  .home-tech-powered-circuit path.is-signal,
+  .home-tech-powered-circuit path.is-spark {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
+@media (pointer: coarse), (max-width: 1024px) {
+  .home-tech-service-visual-float,
+  .home-tech-service-visual-pulse,
+  .home-tech-service-visual-node,
+  .home-tech-service-visual-flicker,
+  .home-tech-service-visual-path {
+    animation: none !important;
+  }
+}
