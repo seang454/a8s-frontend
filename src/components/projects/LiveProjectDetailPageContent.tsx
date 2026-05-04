@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Archive,
   Check,
@@ -106,6 +106,20 @@ type MonolithWorkspaceTabId =
   | "webhook"
   | "domains"
   | "settings";
+
+const monolithWorkspaceTabIds = [
+  "overview",
+  "versions",
+  "webhook",
+  "domains",
+  "settings",
+] as const satisfies readonly MonolithWorkspaceTabId[];
+
+function isMonolithWorkspaceTabId(
+  value: string | null,
+): value is MonolithWorkspaceTabId {
+  return monolithWorkspaceTabIds.includes(value as MonolithWorkspaceTabId);
+}
 
 type MonolithDomainMode = "generated" | "cname";
 
@@ -220,6 +234,84 @@ function resolveDisplayHost(value: string | null | undefined) {
   }
 }
 
+function resolvePlatformDomainRoot(
+  deployUrl: string | null | undefined,
+  recordValue: string | null | undefined,
+  customDomain: string | null | undefined,
+) {
+  const candidates = [
+    resolveDisplayHost(deployUrl),
+    resolveDisplayHost(recordValue),
+    resolveDisplayHost(customDomain),
+  ].filter(Boolean) as string[];
+
+  const autonomousHost = candidates.find((host) =>
+    host.toLowerCase().endsWith(".autonomous-istad.com"),
+  );
+  if (autonomousHost) {
+    return "autonomous-istad.com";
+  }
+
+  const targetHost = candidates.find((host) => host.includes("."));
+  if (!targetHost) {
+    return "autonomous-istad.com";
+  }
+
+  const parts = targetHost.toLowerCase().split(".").filter(Boolean);
+  if (parts.length < 2) {
+    return "autonomous-istad.com";
+  }
+
+  return parts.slice(-2).join(".");
+}
+
+function isPlatformManagedHost(
+  host: string | null | undefined,
+  platformDomain: string,
+) {
+  const normalizedHost = resolveDisplayHost(host)?.toLowerCase();
+  const normalizedPlatformDomain = platformDomain.trim().toLowerCase();
+  return Boolean(
+    normalizedHost &&
+      normalizedPlatformDomain &&
+      normalizedHost.endsWith(`.${normalizedPlatformDomain}`) &&
+      normalizedHost !== normalizedPlatformDomain,
+  );
+}
+
+function extractPlatformSubdomain(
+  host: string | null | undefined,
+  platformDomain: string,
+) {
+  const normalizedHost = resolveDisplayHost(host)?.toLowerCase();
+  const suffix = `.${platformDomain.trim().toLowerCase()}`;
+  if (!normalizedHost?.endsWith(suffix)) {
+    return "";
+  }
+  return normalizedHost.slice(0, -suffix.length);
+}
+
+function normalizeGeneratedDomainLabel(
+  value: string,
+  platformDomain: string,
+) {
+  let normalized = value.trim().toLowerCase();
+  normalized = normalized.replace(/^https?:\/\//i, "");
+  normalized = normalized.replace(/\/.*$/, "");
+  normalized = normalized.replace(/\.+$/, "");
+
+  const suffix = `.${platformDomain.trim().toLowerCase()}`;
+  if (normalized.endsWith(suffix)) {
+    normalized = normalized.slice(0, -suffix.length);
+  }
+
+  return normalized;
+}
+
+function isValidGeneratedDomainLabel(value: string) {
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value);
+}
+
 function DetailMetric({
   label,
   value,
@@ -304,6 +396,7 @@ export function LiveProjectDetailPageContent({
 }: LiveProjectDetailPageContentProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const feedbackToastIdRef = useRef<string | number | null>(null);
   const deployments = useAppSelector(selectDatabaseDeployments);
   const databaseListLoading = useAppSelector(selectDatabaseDeploymentsLoading);
@@ -367,8 +460,12 @@ export function LiveProjectDetailPageContent({
   const [savingDomain, setSavingDomain] = useState(false);
   const [savingDomainWithRedeploy, setSavingDomainWithRedeploy] =
     useState(false);
-  const [monolithWorkspaceTab, setMonolithWorkspaceTab] =
-    useState<MonolithWorkspaceTabId>("overview");
+  const monolithWorkspaceTabParam = searchParams.get("tab");
+  const monolithWorkspaceTab = isMonolithWorkspaceTabId(
+    monolithWorkspaceTabParam,
+  )
+    ? monolithWorkspaceTabParam
+    : "overview";
 
   // ── shared state ───────────────────────────────────────────────────────────
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -1165,6 +1262,10 @@ export function LiveProjectDetailPageContent({
       setActionError("Enter a domain name or choose the generated domain.");
       return;
     }
+    if (effectiveDomainMode === "generated" && !generatedDomainLabelValid) {
+      setActionError("Use a single subdomain label like tochratana.");
+      return;
+    }
 
     setSavingDomain(true);
     setSavingDomainWithRedeploy(redeployAfterSave);
@@ -1173,7 +1274,7 @@ export function LiveProjectDetailPageContent({
 
     const result = await updateLiveMonolithDomain(
       monolithProject.id,
-      desiredCustomDomain,
+      desiredDomain,
     );
 
     if (!result.ok || !result.data) {
@@ -1189,17 +1290,26 @@ export function LiveProjectDetailPageContent({
       domainRecordTarget:
         result.data.domainRecordTarget || monolithProject.domainRecordTarget,
     });
+    const savedDomain = result.data.customDomain;
+    const savedDomainIsPlatform = isPlatformManagedHost(
+      savedDomain,
+      platformDomainRoot,
+    );
     setDomainDraftState({
       projectId: monolithProject.id,
-      value: result.data.customDomain || "",
+      value: savedDomainIsPlatform
+        ? extractPlatformSubdomain(savedDomain, platformDomainRoot)
+        : savedDomain || "",
     });
     setDomainModeState({
       projectId: monolithProject.id,
-      value: result.data.customDomain ? "cname" : "generated",
+      value: savedDomain && !savedDomainIsPlatform ? "cname" : "generated",
     });
-    const domainMessage = result.data.customDomain
-      ? `Custom domain updated to ${result.data.customDomain}.`
-      : "Custom domain cleared. Using platform default domain.";
+    const domainMessage = savedDomain
+      ? savedDomainIsPlatform
+        ? `Generated domain updated to ${savedDomain}.`
+        : `Custom domain updated to ${savedDomain}.`
+      : "Using the default generated domain.";
 
     if (redeployAfterSave) {
       const syncResult = await syncLiveMonolithProject(monolithProject.id);
@@ -1377,43 +1487,92 @@ export function LiveProjectDetailPageContent({
   });
   const monolithDeployUrl =
     monolithProject?.deployUrl || latestRelease?.url || null;
-  const effectiveDomainDraft =
-    monolithProject &&
-    domainDraftState &&
-    domainDraftState.projectId === monolithProject.id
-      ? domainDraftState.value
-      : monolithProject?.customDomain || "";
   const currentCustomDomain =
     monolithProject?.customDomain &&
     monolithProject.customDomain.trim().length > 0
       ? monolithProject.customDomain.trim()
       : null;
-  const effectiveDomainMode =
-    monolithProject &&
-    domainModeState &&
-    domainModeState.projectId === monolithProject.id
-      ? domainModeState.value
-      : currentCustomDomain
-        ? "cname"
-        : "generated";
-  const desiredCustomDomain =
-    effectiveDomainMode === "cname" && effectiveDomainDraft.trim().length > 0
-      ? effectiveDomainDraft.trim()
-      : null;
-  const domainChanged = desiredCustomDomain !== currentCustomDomain;
-  const canSaveDomain =
-    !savingDomain &&
-    domainChanged &&
-    (effectiveDomainMode === "generated" || Boolean(desiredCustomDomain));
   const domainRecordType =
     monolithProject?.domainRecordTarget?.recordType || "CNAME";
   const domainRecordValue =
     monolithProject?.domainRecordTarget?.recordValue ||
     "domains.autonomous-istad.com";
+  const platformDomainRoot = resolvePlatformDomainRoot(
+    monolithDeployUrl,
+    domainRecordValue,
+    currentCustomDomain,
+  );
+  const currentCustomDomainIsPlatform = isPlatformManagedHost(
+    currentCustomDomain,
+    platformDomainRoot,
+  );
+  const currentDeployHost = resolveDisplayHost(monolithDeployUrl);
+  const platformGeneratedHost = currentCustomDomainIsPlatform
+    ? currentCustomDomain
+    : isPlatformManagedHost(currentDeployHost, platformDomainRoot)
+      ? currentDeployHost
+      : "";
+  const currentPlatformLabel = extractPlatformSubdomain(
+    platformGeneratedHost,
+    platformDomainRoot,
+  );
+  const effectiveDomainMode =
+    monolithProject &&
+    domainModeState &&
+    domainModeState.projectId === monolithProject.id
+      ? domainModeState.value
+      : currentCustomDomain && !currentCustomDomainIsPlatform
+        ? "cname"
+        : "generated";
+  const effectiveDomainDraft =
+    monolithProject &&
+    domainDraftState &&
+    domainDraftState.projectId === monolithProject.id
+      ? domainDraftState.value
+      : effectiveDomainMode === "generated"
+        ? currentPlatformLabel
+        : currentCustomDomain || "";
+  const generatedDomainLabel = normalizeGeneratedDomainLabel(
+    effectiveDomainDraft,
+    platformDomainRoot,
+  );
+  const generatedDomainLabelValid =
+    generatedDomainLabel.length === 0 ||
+    isValidGeneratedDomainLabel(generatedDomainLabel);
+  const generatedDomainPreview = generatedDomainLabel
+    ? `${generatedDomainLabel}.${platformDomainRoot}`
+    : platformGeneratedHost || `your-name.${platformDomainRoot}`;
+  const desiredGeneratedDomain =
+    effectiveDomainMode === "generated" &&
+    generatedDomainLabel.length > 0 &&
+    generatedDomainLabelValid
+      ? generatedDomainPreview
+      : null;
+  const desiredCustomDomain =
+    effectiveDomainMode === "cname" && effectiveDomainDraft.trim().length > 0
+      ? effectiveDomainDraft.trim()
+      : null;
+  const generatedDomainMatchesDefault =
+    effectiveDomainMode === "generated" &&
+    !currentCustomDomain &&
+    desiredGeneratedDomain === platformGeneratedHost;
+  const desiredDomain =
+    effectiveDomainMode === "generated"
+      ? generatedDomainMatchesDefault
+        ? null
+        : desiredGeneratedDomain
+      : desiredCustomDomain;
+  const domainChanged = desiredDomain !== currentCustomDomain;
+  const canSaveDomain =
+    !savingDomain &&
+    domainChanged &&
+    (effectiveDomainMode === "generated"
+      ? generatedDomainLabelValid
+      : Boolean(desiredCustomDomain));
   const generatedDomainHost =
-    effectiveDomainMode === "generated" && currentCustomDomain
-      ? "Will update after save"
-      : resolveDisplayHost(monolithDeployUrl) || "Generated after deployment";
+    generatedDomainPreview ||
+    resolveDisplayHost(monolithDeployUrl) ||
+    "Generated after deployment";
   const monolithFramework =
     monolithProject?.framework || latestRelease?.framework || "Pending";
   const effectiveAutoDeployEnabled =
@@ -1457,31 +1616,6 @@ export function LiveProjectDetailPageContent({
         ? "release, tag_push"
         : "release"
       : "push");
-
-  const monolithWorkspaceTabs: Array<{
-    id: MonolithWorkspaceTabId;
-    label: string;
-    icon: ReactNode;
-    meta?: string;
-  }> = [
-    { id: "overview", label: "Overview", icon: <FolderGit2 size={15} /> },
-    {
-      id: "versions",
-      label: "Versions",
-      icon: <FolderKanban size={15} />,
-      meta: activeMonolithDetail?.releases.length
-        ? String(activeMonolithDetail.releases.length)
-        : undefined,
-    },
-    {
-      id: "webhook",
-      label: "Webhook",
-      icon: <ShieldCheck size={15} />,
-      meta: effectiveAutoDeployEnabled ? "On" : "Off",
-    },
-    { id: "domains", label: "Domains", icon: <Globe size={15} /> },
-    { id: "settings", label: "Settings", icon: <Settings2 size={15} /> },
-  ];
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -2310,70 +2444,6 @@ export function LiveProjectDetailPageContent({
           </article>
 
           <div
-            className="flex items-center gap-2 overflow-x-auto"
-            role="tablist"
-            aria-label="Monolith deployment sections"
-            style={{
-              padding: 4,
-              borderRadius: borderRadius.xl,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, white 6%) 0%, var(--dashboard-panel-soft) 100%)",
-              boxShadow: "0 12px 24px var(--dashboard-shadow)",
-            }}
-          >
-            {monolithWorkspaceTabs.map((tab) => {
-              const isActive = monolithWorkspaceTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setMonolithWorkspaceTab(tab.id)}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
-                  style={{
-                    padding: "0 14px",
-                    minWidth: 112,
-                    borderRadius: borderRadius.lg,
-                    background: isActive
-                      ? "var(--dashboard-accent-soft)"
-                      : "transparent",
-                    color: isActive
-                      ? "var(--dashboard-accent)"
-                      : "var(--dashboard-muted)",
-                    cursor: "pointer",
-                    flexShrink: 0,
-                    ...typography.caption,
-                  }}
-                >
-                  {tab.icon}
-                  {tab.label}
-                  {tab.meta ? (
-                    <span
-                      className="inline-flex items-center justify-center"
-                      style={{
-                        minWidth: 22,
-                        height: 22,
-                        padding: "0 7px",
-                        borderRadius: borderRadius.pill,
-                        background: isActive
-                          ? "color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
-                          : "color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent)",
-                        color: isActive
-                          ? "var(--dashboard-accent)"
-                          : "var(--dashboard-muted)",
-                      }}
-                    >
-                      {tab.meta}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-
-          <div
             className="grid gap-3.5"
             style={{
               gridTemplateColumns: "minmax(0, 1fr)",
@@ -2899,7 +2969,7 @@ export function LiveProjectDetailPageContent({
                       });
                       setDomainDraftState({
                         projectId: monolithProject.id,
-                        value: "",
+                        value: currentPlatformLabel,
                       });
                     }}
                     disabled={savingDomain}
@@ -2925,7 +2995,7 @@ export function LiveProjectDetailPageContent({
                     >
                       <span className="inline-flex items-center gap-2">
                         <Globe size={15} />
-                        Generated domain
+                        A8S generated domain
                       </span>
                       {effectiveDomainMode === "generated" ? (
                         <Check size={15} />
@@ -2953,7 +3023,9 @@ export function LiveProjectDetailPageContent({
                       });
                       setDomainDraftState({
                         projectId: monolithProject.id,
-                        value: currentCustomDomain || effectiveDomainDraft,
+                        value: currentCustomDomainIsPlatform
+                          ? ""
+                          : currentCustomDomain || "",
                       });
                     }}
                     disabled={savingDomain}
@@ -3101,33 +3173,118 @@ export function LiveProjectDetailPageContent({
                     </div>
                   </div>
                 ) : (
-                  <div
-                    className="grid gap-1"
-                    style={{
-                      padding: "10px 12px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
-                    }}
-                  >
-                    <span
+                  <div className="grid gap-2">
+                    <label className="grid gap-1.5">
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        Subdomain
+                      </span>
+                      <div
+                        className="grid"
+                        style={{
+                          gridTemplateColumns:
+                            "minmax(0, 1fr) minmax(auto, max-content)",
+                          borderRadius: borderRadius.lg,
+                          border: `1px solid ${
+                            generatedDomainLabelValid
+                              ? "var(--dashboard-border)"
+                              : "color-mix(in srgb, #ef4444 48%, var(--dashboard-border) 52%)"
+                          }`,
+                          background: "var(--dashboard-panel)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={effectiveDomainDraft}
+                          onChange={(event) => {
+                            const nextValue = event.target.value;
+                            setDomainDraftState({
+                              projectId: monolithProject.id,
+                              value:
+                                nextValue.includes(".") ||
+                                /^https?:\/\//i.test(nextValue)
+                                  ? normalizeGeneratedDomainLabel(
+                                      nextValue,
+                                      platformDomainRoot,
+                                    )
+                                  : nextValue.toLowerCase(),
+                            });
+                          }}
+                          placeholder="tochratana"
+                          disabled={savingDomain}
+                          style={{
+                            minHeight: 38,
+                            minWidth: 0,
+                            padding: "0 12px",
+                            border: "none",
+                            background: "transparent",
+                            color: "var(--dashboard-text)",
+                            outline: "none",
+                            ...typography.bodySm,
+                          }}
+                        />
+                        <span
+                          className="inline-flex items-center"
+                          style={{
+                            padding: "0 12px",
+                            borderLeft: "1px solid var(--dashboard-border)",
+                            background:
+                              "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
+                            color: "var(--dashboard-muted)",
+                            ...typography.caption,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          .{platformDomainRoot}
+                        </span>
+                      </div>
+                    </label>
+
+                    {!generatedDomainLabelValid ? (
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "#ef4444",
+                        }}
+                      >
+                        Use one DNS label only: lowercase letters, numbers, and
+                        hyphens.
+                      </span>
+                    ) : null}
+
+                    <div
+                      className="grid gap-1"
                       style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
+                        padding: "10px 12px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background:
+                          "color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent)",
                       }}
                     >
-                      Platform host
-                    </span>
-                    <strong
-                      style={{
-                        ...typography.bodySm,
-                        color: "var(--dashboard-text)",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {generatedDomainHost}
-                    </strong>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        Preview
+                      </span>
+                      <strong
+                        style={{
+                          ...typography.bodySm,
+                          color: "var(--dashboard-text)",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {generatedDomainHost}
+                      </strong>
+                    </div>
                   </div>
                 )}
 

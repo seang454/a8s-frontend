@@ -43,6 +43,8 @@
       "operations": "Operations",
       "metrics": "Metrics",
       "deployments": "Deployments",
+      "versions": "Versions",
+      "webhook": "Webhook",
       "console": "Console",
       "logs": "Logs",
       "analytics": "Analytics",
@@ -76,6 +78,16 @@
       "eyebrow": "Project",
       "title": "Deployments",
       "description": "រាល់ deployment versions និងប្រវត្តិនៃការ release សម្រាប់ project នេះ។"
+    },
+    "projectVersions": {
+      "eyebrow": "Project",
+      "title": "Versions",
+      "description": "Release versions, rollback options និង rollout history សម្រាប់ project នេះ។"
+    },
+    "projectWebhook": {
+      "eyebrow": "Project",
+      "title": "Webhook",
+      "description": "Webhook endpoint, trigger mode, branch rules និង deployment automation។"
     },
     "projectConnection": {
       "eyebrow": "Project",
