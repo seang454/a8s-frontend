@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Boxes, FolderKanban, LoaderCircle, RefreshCcw, Server } from "lucide-react";
-import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
-import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
 import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -45,87 +43,57 @@ function isKubernetesPodSummaryRecord(
   );
 }
 
+import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
+
 export function ProjectConsoleRedirectPageContent({
   projectId,
 }: {
   projectId: string;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [clusterProject, setClusterProject] = useState<ClusterConsoleProject | null>(null);
+  const {
+    databaseProject,
+    clusterProject: matchingCluster,
+    loading: workspaceLoading,
+    error: workspaceError,
+  } = useProjectWorkspaceData(projectId);
+
   const [podsLoading, setPodsLoading] = useState(false);
   const [podsError, setPodsError] = useState<string | null>(null);
   const [podSummary, setPodSummary] = useState<KubernetesPodSummaryRecord | null>(null);
   const [podsRefreshNonce, setPodsRefreshNonce] = useState(0);
+  const [clusterProjectState, setClusterProjectState] = useState<ClusterConsoleProject | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    if (workspaceLoading) return;
 
-    async function resolveConsoleRoute() {
-      const [result, clusterResult] = await Promise.all([
-        fetchDatabaseDeployments(),
-        fetchClusterDeployments("default"),
-      ]);
-
-      if (cancelled) {
-        return;
+    if (databaseProject) {
+      const preferredDeployment = databaseProject.latestDeployment;
+      if (preferredDeployment) {
+        router.replace(`/database-deployments/${preferredDeployment.id}/console`);
       }
-
-      if (!result.ok || !result.data) {
-        setError(result.message || "Could not load database deployments.");
-        return;
-      }
-
-      const projectDeployments = result.data.filter(
-        (deployment) => toProjectSlug(deployment.projectName) === projectId,
-      );
-
-      const preferredDeployment =
-        projectDeployments.find(
-          (deployment) => deployment.serviceHost && deployment.servicePort,
-        ) || projectDeployments[0];
-
-      if (!preferredDeployment) {
-        const matchingCluster =
-          clusterResult.ok && clusterResult.data
-            ? clusterResult.data.find(
-                (deployment) => toProjectSlug(deployment.name) === projectId,
-              ) || null
-            : null;
-
-        if (matchingCluster) {
-          setClusterProject({
-            name: matchingCluster.name,
-            namespace: matchingCluster.namespace,
-            releaseName: matchingCluster.releaseName,
-            targetClusterName: matchingCluster.targetClusterName,
-            engine: matchingCluster.engine,
-          });
-          setError(null);
-          return;
-        }
-
-        setError("No database deployment was found for this project yet.");
-        return;
-      }
-
-      router.replace(`/database-deployments/${preferredDeployment.id}/console`);
+      return;
     }
 
-    void resolveConsoleRoute();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId, router]);
+    if (matchingCluster) {
+      setClusterProjectState({
+        name: matchingCluster.name,
+        namespace: matchingCluster.namespace,
+        releaseName: matchingCluster.releaseName,
+        targetClusterName: matchingCluster.targetClusterName,
+        engine: matchingCluster.engine,
+      });
+      return;
+    }
+  }, [databaseProject, matchingCluster, workspaceLoading, router]);
 
   useEffect(() => {
-    if (!clusterProject) {
+    if (!clusterProjectState) {
       return;
     }
 
     let cancelled = false;
-    const namespace = clusterProject.namespace;
+    const namespace = clusterProjectState.namespace;
 
     async function loadPods() {
       setPodsLoading(true);
@@ -178,9 +146,9 @@ export function ProjectConsoleRedirectPageContent({
     return () => {
       cancelled = true;
     };
-  }, [clusterProject, podsRefreshNonce]);
+  }, [clusterProjectState, podsRefreshNonce]);
 
-  if (clusterProject) {
+  if (clusterProjectState) {
     return (
       <section
         className="grid place-items-center"
@@ -230,7 +198,7 @@ export function ProjectConsoleRedirectPageContent({
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {clusterProject.name}
+                  {clusterProjectState.name}
                 </h1>
                 <p
                   style={{
@@ -288,10 +256,10 @@ export function ProjectConsoleRedirectPageContent({
               style={{ paddingTop: 6 }}
             >
               {[
-                ["Engine", normalizeDatabaseEngineLabel(clusterProject.engine)],
-                ["Namespace", clusterProject.namespace],
-                ["Release", clusterProject.releaseName],
-                ["Target cluster", clusterProject.targetClusterName],
+                ["Engine", normalizeDatabaseEngineLabel(clusterProjectState.engine)],
+                ["Namespace", clusterProjectState.namespace],
+                ["Release", clusterProjectState.releaseName],
+                ["Target cluster", clusterProjectState.targetClusterName],
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -471,7 +439,7 @@ export function ProjectConsoleRedirectPageContent({
     );
   }
 
-  if (error) {
+  if (workspaceError) {
     return (
       <section
         className="grid place-items-center"
@@ -521,7 +489,7 @@ export function ProjectConsoleRedirectPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {error}
+              {workspaceError}
             </p>
           </div>
           <div className="flex justify-center">

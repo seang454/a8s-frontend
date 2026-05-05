@@ -731,22 +731,24 @@ export function ProjectLogsSection({
         />
 
         <div
-          className="grid gap-4"
+          className="grid gap-3"
           style={{
-            minHeight: 500,
+            minHeight: 440,
             gridTemplateRows: "auto minmax(0, 1fr)",
           }}
         >
+
           <div
-            className="grid gap-3"
+            className="grid gap-2.5"
             style={{
-              padding: "14px",
-              borderRadius: borderRadius.lg,
+              padding: "10px 12px",
+              borderRadius: borderRadius.md,
               border: "1px solid var(--dashboard-border)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
             }}
           >
+
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
                 <span

@@ -62,7 +62,7 @@ import {
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
 import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
-import { OperationsIndicator } from "@/components/dashboard/OperationsIndicator";
+
 import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
 
 import { borderRadius } from "@/styles/border";
@@ -440,7 +440,6 @@ function getDatabaseProjectNavigation(
           icon: Server,
           href: `/project/${projectId}/console`,
           match: "prefix",
-          disabled: !isReady,
         },
       ],
     },
@@ -2309,7 +2308,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
-      <OperationsIndicator />
+
     </div>
   );
 

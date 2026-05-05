@@ -70,7 +70,13 @@ export function formatDeploymentAge(value: string) {
 }
 
 export function getDatabaseDeploymentStatusPalette(status: string) {
-  switch (status.toUpperCase()) {
+  const normalized = status.trim().toUpperCase();
+
+  switch (normalized) {
+    case "READY":
+    case "SUCCESS":
+    case "COMPLETED":
+    case "RUNNING":
     case "DEPLOYED":
       return {
         label: "Ready",
@@ -80,6 +86,12 @@ export function getDatabaseDeploymentStatusPalette(status: string) {
         background: "color-mix(in srgb, #45d0bd 10%, transparent)",
       };
     case "FAILED":
+    case "FAIL":
+    case "ERROR":
+    case "ABORTED":
+    case "TIMED_OUT":
+    case "CRASHED":
+    case "UNHEALTHY":
       return {
         label: "Failed",
         text: "#ff6b6b",
@@ -89,7 +101,7 @@ export function getDatabaseDeploymentStatusPalette(status: string) {
       };
     default:
       return {
-        label: "Deploying",
+        label: "Pending",
         text: "var(--dashboard-accent)",
         dot: "var(--dashboard-accent)",
         border:

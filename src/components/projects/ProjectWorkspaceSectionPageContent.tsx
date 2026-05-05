@@ -39,7 +39,7 @@ export function ProjectWorkspaceSectionPageContent({
 
   const sectionLabel = sectionLabels[section];
 
-  if (loading) {
+  if (loading && !projectName && !error) {
     return (
       <RouteLoader
         title={sectionLabel}
@@ -119,11 +119,11 @@ export function ProjectWorkspaceSectionPageContent({
         sectionLabel={sectionLabel}
       />
 
-      {!loading && error ? <WorkspaceErrorState message={error} /> : null}
+      {error ? <WorkspaceErrorState message={error} /> : null}
 
-      {!loading && !error && notFound ? <WorkspaceNotFoundState /> : null}
+      {!error && notFound ? <WorkspaceNotFoundState /> : null}
 
-      {!loading && !error && !notFound ? (
+      {!error && !notFound ? (
         <>
           {sectionContent}
         </>

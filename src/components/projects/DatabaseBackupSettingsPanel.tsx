@@ -20,6 +20,9 @@ import {
   parseCron,
   type ScheduleMode,
 } from "@/lib/backup-utils";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -91,7 +94,9 @@ function fieldStyle() {
 export function DatabaseBackupSettingsPanel({
   deploymentId,
 }: DatabaseBackupSettingsPanelProps) {
-  const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const settings = useAppSelector(state => state.databaseBackups.settingsByDeploymentId[deploymentId] || null);
+  const loading = useAppSelector(state => state.databaseBackups.loadingById[deploymentId] || false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -125,17 +130,16 @@ export function DatabaseBackupSettingsPanel({
     let active = true;
 
     async function load() {
-      setLoading(true);
       setError(null);
-      const { data, message } = await fetchSettings(deploymentId);
+      const result = await dispatch(loadDatabaseBackupSettings(deploymentId));
       if (!active) return;
       
-      setLoading(false);
-      if (!data) {
-        setError(message || "Could not load backup settings.");
+      if (!result.ok || !result.data) {
+        setError(result.message || "Could not load backup settings.");
         return;
       }
 
+      const data = result.data;
       const parsed = parseCron(data.schedule);
       setEnabled(Boolean(data.enabled));
       setDestinationPath(data.destinationPath || ".a8s-backups");
@@ -150,7 +154,7 @@ export function DatabaseBackupSettingsPanel({
     
     load();
     return () => { active = false; };
-  }, [deploymentId]);
+  }, [deploymentId, dispatch]);
 
   const nextRun = useMemo(() => {
     if (!enabled) return null;

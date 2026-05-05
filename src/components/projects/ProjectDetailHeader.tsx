@@ -24,31 +24,30 @@ export function ProjectDetailHeader({
     >
       <div className="inline-flex items-center gap-3 min-w-0"
       >
-        <span className="w-6 h-4 grid"
-          style={{
-            placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Image className="object-contain"
-            src={getPublicAssetUrl("/logo/Logo.svg")}
-            alt="A8S"
-            width={24}
-            height={16}
-            sizes="24px"
-          />
-        </span>
-        <Link className="type-body-strong overflow-hidden no-underline"
+        <Link 
           href="/dashboard"
+          className="type-body-strong no-underline opacity-50 hover:opacity-100 transition-opacity"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
+          }}
+        >
+          Projects
+        </Link>
+        <span style={{ color: "var(--dashboard-muted)", fontSize: 14 }}>/</span>
+
+        <span 
+          className="type-body-strong overflow-hidden"
+          style={{
+            color: "var(--dashboard-text)",
+            fontSize: 14,
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
           }}
         >
           {projectName}
-        </Link>
+        </span>
+
         {showBreadcrumbChevron ? (
           <ChevronDown size={16} color="var(--dashboard-muted)" />
         ) : null}

@@ -82,8 +82,8 @@ export function DatabaseBackupRestoreConfirmModal({
       : status === "error"
         ? "The database could not be restored from this backup."
         : status === "loading"
-          ? "Restoring the selected backup into the live database. Large restores can take several minutes."
-        : "This will overwrite the current database with the selected backup.";
+          ? "Restoring backup. This can take several minutes."
+        : "Overwrite the current database with this backup.";
 
   return (
     <div
@@ -93,141 +93,89 @@ export function DatabaseBackupRestoreConfirmModal({
       className="fixed inset-0 flex items-center justify-center px-4"
       style={{
         zIndex: 90,
-        background: "color-mix(in srgb, var(--dashboard-shadow) 54%, transparent)",
-        backdropFilter: "blur(10px)",
+        background: "rgba(0, 0, 0, 0.4)",
+        backdropFilter: "blur(12px)",
       }}
     >
       <div
-        className="grid gap-4 w-full"
+        className="grid gap-6 w-full"
         style={{
-          maxWidth: 460,
-          padding: 22,
+          maxWidth: 420,
+          padding: 24,
           borderRadius: borderRadius.xl,
           border: "1px solid var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow: "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 70%, transparent)",
+          background: "var(--dashboard-panel)",
+          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.3)",
         }}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-1.5">
-            <h3
-              id="database-backup-restore-title"
-              className="m-0"
-              style={{ ...typography.bodyStrong, fontSize: 18, color: "var(--dashboard-text)" }}
-            >
-              {title}
-            </h3>
-            <p
-              className="m-0"
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-            >
-              {description}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isBusy}
-            aria-label="Close restore confirmation"
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-muted)",
-              cursor: isBusy ? "not-allowed" : "pointer",
-              opacity: isBusy ? 0.55 : 1,
-              flexShrink: 0,
-              lineHeight: 1,
-              padding: 0,
-            }}
+        <div className="grid gap-1.5">
+          <h3
+            id="database-backup-restore-title"
+            className="m-0"
+            style={{ ...typography.bodyStrong, fontSize: 18, color: "var(--dashboard-text)" }}
           >
-            <X size={16} />
-          </button>
+            {title}
+          </h3>
+          <p
+            className="m-0"
+            style={{ ...typography.bodySm, color: "var(--dashboard-muted)", opacity: 0.8 }}
+          >
+            {description}
+          </p>
         </div>
 
         <div
           className="grid gap-2"
           style={{
-            padding: "14px 16px",
+            padding: "12px 16px",
             borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+            background: "rgba(255, 255, 255, 0.03)",
+            border: "1px solid rgba(255, 255, 255, 0.05)",
           }}
         >
-          <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-            {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
-          </strong>
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-            {formatTimestamp(run.startedAt)}
-          </span>
+          <div className="flex justify-between items-center">
+            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+              {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
+            </span>
+            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+              {formatTimestamp(run.startedAt)}
+            </span>
+          </div>
           {run.filePath ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span 
+              className="truncate" 
+              style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 12, opacity: 0.6 }}
+              title={run.filePath.split("/").pop() || ""}
+            >
               {run.filePath.split("/").pop()}
             </span>
           ) : null}
         </div>
 
         {status === "confirm" ? (
-          <p
-            className="m-0"
-            style={{ ...typography.bodySm, color: "var(--dashboard-danger)" }}
-          >
-            Restore is destructive. Make sure you really want to replace the live data.
-          </p>
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/5 border border-red-500/10">
+            <p
+              className="m-0"
+              style={{ ...typography.bodySm, color: "#ff6b6b", fontSize: 12 }}
+            >
+              Restore is destructive. This will replace all live data.
+            </p>
+          </div>
         ) : null}
 
         {status === "loading" ? (
-          <div
-            className="grid gap-2"
-            style={{
-              padding: "12px 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-            }}
-          >
+          <div className="grid gap-2">
             <div
               className="inline-flex items-center gap-2"
               style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}
             >
               <LoaderCircle size={14} className="animate-spin" />
-              Restore in progress
+              <span>Restoring...</span>
+              <span className="ml-auto opacity-60">{formattedElapsed}</span>
             </div>
-            <p
-              className="m-0"
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-            >
-              Keep this tab open while the database import finishes.
-            </p>
-            <p
-              className="m-0"
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-            >
-              Elapsed time: {formattedElapsed}
-            </p>
-            {elapsedSeconds >= 20 ? (
-              <p
-                className="m-0"
-                style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-              >
-                The restore is still running on the backend. This is normal for larger dumps.
-              </p>
-            ) : null}
-            {message ? (
-              <p
-                className="m-0"
-                style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-              >
-                {message}
-              </p>
-            ) : null}
+            {message && (
+              <p className="m-0 opacity-60" style={{ ...typography.bodySm }}>{message}</p>
+            )}
           </div>
         ) : message ? (
           <p
@@ -237,31 +185,20 @@ export function DatabaseBackupRestoreConfirmModal({
               color:
                 status === "success"
                   ? "var(--dashboard-success)"
-                  : status === "error"
-                    ? "var(--dashboard-danger)"
-                    : "var(--dashboard-muted)",
+                  : "var(--dashboard-danger)",
             }}
           >
             {message}
           </p>
         ) : null}
 
-        <div className="flex items-center justify-end gap-2 flex-wrap">
+        <div className="flex items-center justify-end gap-3 pt-2">
           {isFinished ? (
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center justify-center"
-              style={{
-                ...typography.bodySm,
-                minHeight: 40,
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
-                cursor: "pointer",
-              }}
+              className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+              style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}
             >
               Close
             </button>
@@ -271,45 +208,24 @@ export function DatabaseBackupRestoreConfirmModal({
                 type="button"
                 onClick={onClose}
                 disabled={isBusy}
-                className="inline-flex items-center justify-center"
-                style={{
-                  ...typography.bodySm,
-                  minHeight: 40,
-                  padding: "0 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  color: "var(--dashboard-text)",
-                  cursor: isBusy ? "not-allowed" : "pointer",
-                  opacity: isBusy ? 0.55 : 1,
-                }}
+                className="px-4 py-2 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-40"
+                style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
               >
-                {status === "loading" ? "Please wait" : "Cancel"}
+                Cancel
               </button>
               <button
                 type="button"
                 onClick={onConfirm}
                 disabled={isBusy}
-                className="inline-flex items-center gap-2"
-                style={{
-                  ...typography.bodySm,
-                  minHeight: 40,
-                  padding: "0 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid color-mix(in srgb, var(--dashboard-danger) 52%, var(--dashboard-border) 48%)",
-                  background:
-                    "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-danger) 18%, white 82%) 0%, color-mix(in srgb, var(--dashboard-danger) 12%, transparent) 100%)",
-                  color: "var(--dashboard-danger)",
-                  cursor: isBusy ? "wait" : "pointer",
-                  justifyContent: "center",
-                }}
+                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 transition-all disabled:opacity-40"
+                style={{ ...typography.bodySm, fontWeight: 600 }}
               >
                 {isBusy ? (
                   <LoaderCircle size={14} className="animate-spin" />
                 ) : (
                   <RotateCcw size={14} />
                 )}
-                Restore backup
+                Restore
               </button>
             </>
           )}

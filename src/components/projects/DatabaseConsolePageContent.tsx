@@ -889,11 +889,10 @@ export function DatabaseConsolePageContent({
       setActiveQueryTabId("console-1");
       nextQueryTabNumberRef.current = 2;
 
-      const [deploymentResult, credentialsResult, namespacesResult] =
+      const [deploymentResult, credentialsResult] =
         await Promise.all([
           fetchDatabaseDeploymentById(activeDeploymentId),
           fetchDatabaseDeploymentCredentials(activeDeploymentId),
-          fetchDatabaseConsoleNamespaces(activeDeploymentId),
         ]);
 
       if (cancelled) {
@@ -912,21 +911,33 @@ export function DatabaseConsolePageContent({
         return;
       }
 
-      if (!namespacesResult.ok || !namespacesResult.data) {
-        setError(namespacesResult.message || "Could not load database explorer.");
-        setLoading(false);
-        return;
-      }
-
       const loadedDeployment = deploymentResult.data;
       const loadedCredentials = credentialsResult.data;
-      const loadedNamespaces = namespacesResult.data;
 
       setDeployment(loadedDeployment);
       setCredentials(loadedCredentials);
-      setNamespaces(loadedNamespaces);
-      setActiveNamespace(loadedNamespaces.items[0]?.id || null);
+      
+      // Phase 1 complete: show the shell
       setLoading(false);
+
+      // Phase 2: Load namespaces in background
+      setNamespacesLoading(true);
+      const namespacesResult = await fetchDatabaseConsoleNamespaces(activeDeploymentId);
+
+      if (cancelled) {
+        return;
+      }
+
+      if (namespacesResult.ok && namespacesResult.data) {
+        const loadedNamespaces = namespacesResult.data;
+        setNamespaces(loadedNamespaces);
+        setActiveNamespace(loadedNamespaces.items[0]?.id || null);
+      } else {
+        // We don't block the UI if namespaces fail, just set an error or empty state
+        console.warn("Could not load database explorer namespaces:", namespacesResult.message);
+      }
+      
+      setNamespacesLoading(false);
     }
 
     void loadActiveDeployment();

@@ -1,6 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { 
+  selectDatabaseDeployments, 
+  selectDatabaseDeploymentsLoading, 
+  selectDatabaseDeploymentsError 
+} from "@/store/selectors/database-deployments-selectors";
+import { 
+  selectClusterDeployments, 
+  selectClusterDeploymentsLoading 
+} from "@/store/selectors/cluster-deployments-selectors";
+import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
+import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
+
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import {
   groupDeploymentsByProject,
@@ -62,14 +76,15 @@ export function useProjectWorkspaceData(
   projectId: string,
   refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
-  const [clusterDeployments, setClusterDeployments] = useState<ClusterConfigRecord[]>([]);
-  const [clusterLoading, setClusterLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  
+  const clusterDeployments = useAppSelector(selectClusterDeployments);
+  const clusterLoading = useAppSelector(selectClusterDeploymentsLoading);
 
-  const [databaseDeployments, setDatabaseDeployments] = useState<
-    DatabaseDeploymentRecord[]
-  >([]);
-  const [databaseLoading, setDatabaseLoading] = useState(true);
-  const [databaseError, setDatabaseError] = useState<string | null>(null);
+  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
+  const databaseLoading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const databaseError = useAppSelector(selectDatabaseDeploymentsError);
+
   const [applicationDetail, setApplicationDetail] =
     useState<LiveApplicationProjectDetailRecord | null>(null);
   const [applicationLoading, setApplicationLoading] = useState(false);
@@ -101,139 +116,23 @@ export function useProjectWorkspaceData(
   }, [applicationDetail]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadDatabaseProjectState() {
-      await Promise.resolve();
-      if (cancelled) {
-        return;
-      }
-
-      const currentDeployments = databaseDeploymentsRef.current;
-      if (currentDeployments.length === 0) {
-        setDatabaseLoading(true);
-      }
-      setDatabaseError(null);
-
-      const [result, clusterResult] = await Promise.all([
-        fetchDatabaseDeployments(),
-        fetchClusterDeployments("default")
-      ]);
-      if (cancelled) {
-        return;
-      }
-      
-      if (clusterResult.ok && clusterResult.data) {
-        setClusterDeployments(clusterResult.data);
-      }
-      setClusterLoading(false);
-
-
-      if (!result.ok || !result.data) {
-        if (currentDeployments.length === 0) {
-          setDatabaseDeployments([]);
-          setDatabaseError(
-            result.message || "Could not load database deployments.",
-          );
-        }
-        setDatabaseLoading(false);
-        return;
-      }
-
-      const newData = result.data;
-      if (JSON.stringify(currentDeployments) !== JSON.stringify(newData)) {
-        setDatabaseDeployments(newData);
-      }
-
-      const resolvedProject =
-        groupDeploymentsByProject(newData).find((item) => item.id === projectId) ??
-        null;
-      const resolvedProjectDeployments = newData
-        .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
-        .slice()
-        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-
-      if (resolvedProject || resolvedProjectDeployments.length > 0) {
-        setLastResolvedDatabaseContext((previous) => {
-          if (
-            previous.projectId === projectId &&
-            JSON.stringify(previous.project) === JSON.stringify(resolvedProject) &&
-            JSON.stringify(previous.deployments) ===
-              JSON.stringify(resolvedProjectDeployments)
-          ) {
-            return previous;
-          }
-
-          return {
-            projectId,
-            project: resolvedProject,
-            deployments: resolvedProjectDeployments,
-          };
-        });
-      }
-
-      setDatabaseError(null);
-      setDatabaseLoading(false);
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      void loadDatabaseProjectState();
-    }, 0);
-
-    let pollingTimer: number | null = null;
-    const scheduleNext = () => {
-      if (cancelled) {
-        return;
-      }
-
-      const project = groupDeploymentsByProject(
-        databaseDeploymentsRef.current,
-      ).find((item) => item.id === projectId);
-      const status = (project?.latestDeployment?.status || "").toUpperCase();
-      const isActive = [
-        "INSTALLING",
-        "UPDATING",
-        "UPGRADING",
-        "RESTARTING",
-        "RESTORING",
-      ].includes(status);
-      const interval = isActive ? 3000 : 15000;
-
-      pollingTimer = window.setTimeout(async () => {
-        await loadDatabaseProjectState();
-        scheduleNext();
-      }, interval);
-    };
-
-    scheduleNext();
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-      if (pollingTimer) {
-        window.clearTimeout(pollingTimer);
-      }
-    };
-  }, [projectId, refreshNonce]);
+    void dispatch(loadDatabaseDeployments(false));
+    void dispatch(loadClusterDeployments(false));
+  }, [dispatch, refreshNonce]);
 
   useEffect(() => {
     if (!isApplicationProjectId) {
-      const handle = window.setTimeout(() => {
-        setApplicationDetail(null);
-        setApplicationError(null);
-        setApplicationLoading(false);
-      }, 0);
-      return () => window.clearTimeout(handle);
+      setApplicationDetail(null);
+      setApplicationError(null);
+      setApplicationLoading(false);
+      return;
     }
 
     let cancelled = false;
 
     async function loadApplicationProjectState() {
-      await Promise.resolve();
-      if (cancelled) {
-        return;
-      }
-
+      if (cancelled) return;
+      
       const currentApplicationDetail = applicationDetailRef.current;
       if (!currentApplicationDetail) {
         setApplicationLoading(true);
@@ -241,9 +140,7 @@ export function useProjectWorkspaceData(
       setApplicationError(null);
 
       const result = await fetchLiveApplicationProjectDetail(projectId);
-      if (cancelled) {
-        return;
-      }
+      if (cancelled) return;
 
       if (!result.ok || !result.data) {
         if (!currentApplicationDetail) {
@@ -254,68 +151,72 @@ export function useProjectWorkspaceData(
         return;
       }
 
-      const newData = result.data;
-      if (
-        JSON.stringify(currentApplicationDetail) !== JSON.stringify(newData)
-      ) {
-        setApplicationDetail(newData);
-      }
+      setApplicationDetail(result.data);
       setApplicationError(null);
       setApplicationLoading(false);
     }
 
-    const timeoutId = window.setTimeout(() => {
+    void loadApplicationProjectState();
+    
+    const pollingTimer = window.setInterval(() => {
       void loadApplicationProjectState();
-    }, 0);
-
-    let pollingTimer: number | null = null;
-    const scheduleNext = () => {
-      if (cancelled) {
-        return;
-      }
-
-      const status = (
-        applicationDetailRef.current?.project?.status || ""
-      ).toUpperCase();
-      const isActive = [
-        "INSTALLING",
-        "UPDATING",
-        "UPGRADING",
-        "RESTARTING",
-        "RESTORING",
-      ].includes(status);
-      const interval = isActive ? 4000 : 15000;
-
-      pollingTimer = window.setTimeout(async () => {
-        await loadApplicationProjectState();
-        scheduleNext();
-      }, interval);
-    };
-
-    scheduleNext();
+    }, 15000);
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeoutId);
-      if (pollingTimer) {
-        window.clearTimeout(pollingTimer);
-      }
+      window.clearInterval(pollingTimer);
     };
   }, [projectId, isApplicationProjectId, refreshNonce]);
+
+  // General poll for database and cluster deployments to keep status in sync
+  useEffect(() => {
+    const pollInterval = window.setInterval(() => {
+      // Only poll if we are not already loading
+      if (!databaseLoading && !clusterLoading) {
+        void dispatch(loadDatabaseDeployments(true));
+        void dispatch(loadClusterDeployments(true));
+      }
+    }, 5000);
+
+    return () => window.clearInterval(pollInterval);
+  }, [dispatch, databaseLoading, clusterLoading]);
+
 
   const groupedDatabaseProjects = useMemo(
     () => groupDeploymentsByProject(databaseDeployments),
     [databaseDeployments],
   );
   
+  const isUuid = projectIdPattern.test(projectId);
+
   const currentClusterProject = useMemo(
-    () => clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null,
-    [clusterDeployments, projectId],
+    () => {
+      // If it's a UUID, we strictly look for clusterId match
+      if (isUuid) {
+        return clusterDeployments.find((item) => item.clusterId === projectId) ?? null;
+      }
+      
+      // Fallback to slug match for backward compatibility or if UUID is not available
+      return clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null;
+    },
+    [clusterDeployments, projectId, isUuid],
   );
   const currentDatabaseProject = useMemo(
-    () =>
-      groupedDatabaseProjects.find((item) => item.id === projectId) ?? null,
-    [groupedDatabaseProjects, projectId],
+    () => {
+      // If it's a UUID, we look for a specific deployment ID
+      if (isUuid) {
+        const matchingDeployment = databaseDeployments.find(d => d.id === projectId);
+        if (matchingDeployment) {
+          const slug = toProjectSlug(matchingDeployment.projectName);
+          return groupedDatabaseProjects.find(g => g.id === slug) ?? null;
+        }
+        return null;
+      }
+
+      // Otherwise, we match by project slug
+      return groupedDatabaseProjects.find((item) => item.id === projectId) ?? null;
+    },
+    [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
   );
   const currentProjectDatabaseDeployments = useMemo(
     () =>
@@ -359,8 +260,8 @@ export function useProjectWorkspaceData(
       : null;
 
   const loading = isApplicationProjectId
-    ? applicationLoading || databaseLoading || clusterLoading
-    : databaseLoading || clusterLoading;
+    ? (applicationLoading && !applicationDetail) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0)
+    : (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
 
   const error =
     (isApplicationProjectId &&
@@ -384,15 +285,25 @@ export function useProjectWorkspaceData(
     microserviceProject?.name ||
     "Project";
 
-  const kind = currentClusterProject
-    ? "dbcluster"
+  const kind = isUuid
+    ? currentClusterProject
+      ? "dbcluster"
+      : databaseProject
+        ? "database"
+        : monolithDetail
+          ? "monolith"
+          : microserviceProject
+            ? "microservices"
+            : null
     : databaseProject
-    ? "database"
-    : monolithDetail
-      ? "monolith"
-      : microserviceProject
-        ? "microservices"
-        : null;
+      ? "database"
+      : currentClusterProject
+        ? "dbcluster"
+        : monolithDetail
+          ? "monolith"
+          : microserviceProject
+            ? "microservices"
+            : null;
 
   const notFound =
     !loading &&

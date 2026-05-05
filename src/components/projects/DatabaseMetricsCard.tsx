@@ -31,15 +31,16 @@ function MetricTile({
 }) {
   return (
     <div
-      className="grid gap-1.5 rounded-4"
+      className="grid gap-1 rounded-4"
       style={{
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
+        padding: "10px 12px",
+        borderRadius: borderRadius.md,
         border: "1px solid var(--dashboard-border)",
         background:
           "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
       }}
     >
+
       <span
         className="inline-flex items-center gap-2"
         style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
@@ -99,11 +100,11 @@ export function DatabaseMetricsCard({
 
   return (
     <article
-      className="grid gap-3.5 p-4.5"
+      className="grid gap-3 p-3.5"
       style={{
         height: "100%",
         alignContent: "start",
-        padding: pageMode ? 0 : 18,
+        padding: pageMode ? 0 : 14,
         ...(pageMode
           ? {}
           : {
@@ -111,10 +112,11 @@ export function DatabaseMetricsCard({
               border: "1px solid var(--dashboard-border)",
               background:
                 "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-              boxShadow: "0 16px 32px var(--dashboard-shadow)",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
             }),
       }}
     >
+
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3
           className="type-body-strong m-0"

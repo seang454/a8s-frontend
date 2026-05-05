@@ -8,23 +8,44 @@ import {
   ShieldCheck, 
   RefreshCcw, 
   Rocket, 
-  RotateCcw 
+  RotateCcw,
+  Trash2,
+  MoreHorizontal
 } from "lucide-react";
 import { toast } from "sonner";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
-import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
-import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
+import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 import { 
   restartDatabaseDeployment, 
-  triggerDatabaseDeploymentBackup 
+  triggerDatabaseDeploymentBackup,
+  updateDatabaseDeployment 
 } from "@/lib/database-deployment-client";
-import { loadDatabaseDeploymentCredentials } from "@/store/slices/database-deployments-slice";
+import { 
+  loadDatabaseDeployment,
+  loadDatabaseDeploymentCredentials 
+} from "@/store/slices/database-deployments-slice";
+import { 
+  loadDatabaseBackupSettings,
+  backupStarted 
+} from "@/store/slices/database-backups-slice";
 import { trackOperation } from "@/store/slices/operations-slice";
+
+const TRANSITION_STATUSES = [
+  "UPDATING",
+  "PENDING",
+  "STARTING",
+  "INITIALIZING",
+  "BUILDING",
+  "DEPLOYING",
+  "RESTARTING",
+  "BACKUP_IN_PROGRESS",
+  "WAITING"
+];
 
 
 
@@ -37,6 +58,8 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
 
+import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+
 type DatabaseProjectDetailViewProps = {
   project: any; // Using any for now to simplify extraction, will type properly
   projectId: string;
@@ -47,7 +70,9 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [redeploying, setRedeploying] = useState(false);
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const credentials = useAppSelector(state => state.databaseDeployments.credentialsById[project.latestDeployment?.id || ""]);
   const loadingCredentials = useAppSelector(state => state.databaseDeployments.credentialsLoadingById[project.latestDeployment?.id || ""]);
@@ -62,22 +87,33 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     }
   }, [latestDeployment?.id, dispatch]);
 
+  // Real-time status polling for transition states (Updating, Starting, etc.)
+  useEffect(() => {
+    if (!latestDeployment?.id) return;
+
+    const status = latestDeployment.status.trim().toUpperCase();
+    if (!TRANSITION_STATUSES.includes(status)) return;
+
+    const intervalId = window.setInterval(() => {
+      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
+    }, 2000);
+
+    return () => window.clearInterval(intervalId);
+  }, [latestDeployment?.id, latestDeployment?.status, dispatch]);
+
 
   async function handleRestart() {
     if (!latestDeployment?.id || restarting) return;
     setRestarting(true);
+    
+    const toastId = toast.loading("Initiating database restart...");
+    
     const result = await restartDatabaseDeployment(latestDeployment.id);
     if (result.ok) {
-      toast.success("Database restart initiated.");
-      dispatch(trackOperation({
-        id: `restart-${latestDeployment.id}`,
-        type: "RESTART",
-        projectName: project.projectName,
-        status: "RUNNING",
-        startTime: Date.now()
-      }));
+      toast.success("Database restart initiated.", { id: toastId });
+      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
     } else {
-      toast.error(result.message || "Could not restart database.");
+      toast.error(result.message || "Could not restart database.", { id: toastId });
     }
 
     setRestarting(false);
@@ -86,86 +122,151 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   async function handleBackup() {
     if (!latestDeployment?.id || triggeringBackup) return;
     setTriggeringBackup(true);
+    
+    const toastId = toast.loading("Initiating database backup...");
+    
     const result = await triggerDatabaseDeploymentBackup(latestDeployment.id);
     if (result.ok) {
-      toast.success("Backup initiated successfully.");
-      dispatch(trackOperation({
-        id: `backup-${latestDeployment.id}-${Date.now()}`,
-        type: "BACKUP",
-        projectName: project.projectName,
-        status: "RUNNING",
-        startTime: Date.now()
-      }));
+      toast.success("Backup initiated successfully.", { id: toastId });
+      
+      if (result.data?.backup) {
+        dispatch(backupStarted({
+          deploymentId: latestDeployment.id,
+          run: result.data.backup
+        }));
+      }
+
+      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
+      // Background sync to ensure full settings are accurate
+      dispatch(loadDatabaseBackupSettings(latestDeployment.id, { force: true, silent: true }));
     } else {
-      toast.error(result.message || "Could not initiate backup.");
+      toast.error(result.message || "Could not initiate backup.", { id: toastId });
     }
 
     setTriggeringBackup(false);
   }
+  async function handleRedeploy() {
+    if (!latestDeployment?.id || redeploying) return;
+    setRedeploying(true);
+    
+    const toastId = toast.loading("Initiating database redeploy...");
+    
+    const result = await updateDatabaseDeployment(latestDeployment.id, {});
+    if (result.ok) {
+      toast.success("Database redeploy initiated.", { id: toastId });
+      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
+    } else {
+      toast.error(result.message || "Could not redeploy database.", { id: toastId });
+    }
+
+    setRedeploying(false);
+  }
 
   return (
-    <div className="grid gap-6 w-full">
-      <ProjectHeroHeader
-        title={project.projectName}
-        subtitle={`${normalizeDatabaseEngineLabel(project.engine)} · ${project.deploymentMode}`}
-        status={statusPalette}
-        logoSrc={resolveDatabaseEngineLogoSrc(project.engine)}
-        onRemove={() => setRemovalModalOpen(true)}
+    <div className="flex flex-col gap-8 w-full max-w-[1200px]">
+      <ProjectDetailHeader
+        projectId={projectId}
+        projectName={project.projectName}
+        showActionButton={false}
+        showBreadcrumbChevron={false}
+        sectionLabel="Overview"
+      />
+      <DatabaseProjectOverviewCard
+        projectName={project.projectName}
+        engine={project.engine}
+        status={project.latestDeployment?.status || "Unknown"}
+        deploymentMode={project.latestDeployment?.deploymentMode || "Single"}
+        version={project.latestDeployment?.version}
+        storage={project.latestDeployment?.storage}
+        storageType={project.latestDeployment?.storageType}
+        deployTime={project.latestDeployment?.updatedAt}
+        actions={
+          <div className="relative">
+            <button 
+              onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
+              className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {actionsMenuOpen && (
+              <div 
+                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl z-50 flex flex-col gap-0.5"
+                style={{ backdropFilter: "blur(20px)" }}
+              >
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    handleRestart();
+                  }}
+                  disabled={restarting}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Restart Database</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    handleRedeploy();
+                  }}
+                  disabled={redeploying}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <Rocket className="w-4 h-4" />
+                  <span>Redeploy Database</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    handleBackup();
+                  }}
+                  disabled={triggeringBackup}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <Database className="w-4 h-4" />
+                  <span>Trigger Backup</span>
+                </button>
+
+                <div className="h-px bg-white/10 my-1" />
+
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    setRemovalModalOpen(true);
+                  }}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Remove Project</span>
+                </button>
+              </div>
+            )}
+          </div>
+        }
       />
 
-
-      <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-        <ConnectionMetric 
-          label="Internal Endpoint" 
-          value={credentials?.serviceHost || "Resolving..."} 
-          icon={<HardDrive className="w-4 h-4" />} 
-        />
-        <ConnectionMetric 
-          label="Database Name" 
-          value={credentials?.databaseName || "..."} 
-          icon={<Database className="w-4 h-4" />} 
-        />
-        <ConnectionMetric 
-          label="Port" 
-          value={String(credentials?.servicePort || "...")} 
-          icon={<ShieldCheck className="w-4 h-4" />} 
-        />
-
-      </div>
-
-      <div className="grid gap-6" style={{ gridTemplateColumns: "1fr 340px" }}>
-        <div className="grid gap-6 content-start">
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-8">
           <DatabaseConnectionProfileCard 
             deployment={latestDeployment}
             credentials={credentials || null} 
             credentialsLoading={loadingCredentials || false} 
           />
+        </div>
 
-
+        <div className="flex flex-col gap-8">
           <DatabaseBackupCard 
             deploymentId={latestDeployment?.id} 
             onTriggerBackup={handleBackup}
             isTriggering={triggeringBackup}
           />
-        </div>
-
-        <div className="grid gap-4 content-start">
-           <button 
-             onClick={handleRestart}
-             disabled={restarting}
-             className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
-           >
-             <RefreshCcw className={`w-4 h-4 ${restarting ? "animate-spin" : ""}`} />
-             <span className="text-sm font-medium">Restart Database</span>
-           </button>
-           
-           <button 
-             onClick={() => router.push(`/project/${projectId}/logs`)}
-             className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
-           >
-             <RotateCcw className="w-4 h-4" />
-             <span className="text-sm font-medium">View Logs</span>
-           </button>
         </div>
       </div>
 
@@ -176,12 +277,10 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           description="This will permanently delete your database and all its data."
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={() => {
-            // Deletion logic handled in parent or via Redux
             setRemovalModalOpen(false);
           }}
         />
       )}
-
     </div>
   );
 }

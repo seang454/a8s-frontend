@@ -6,23 +6,24 @@ import {
   HardDrive, 
   ShieldCheck, 
   Settings2, 
-  Globe,
-  Archive,
-  Rocket
+  Globe, 
+  Archive, 
+  Rocket, 
+  Trash2,
+  MoreHorizontal,
+  RotateCcw
 } from "lucide-react";
-import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
-import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
+import { toast } from "sonner";
+import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
-import { 
-  getDatabaseDeploymentStatusPalette, 
-  normalizeDatabaseEngineLabel, 
-  resolveDatabaseEngineLogoSrc 
-} from "@/lib/database-deployment-ui";
-import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+
+import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { updateClusterDeployment } from "@/lib/cluster-deployment-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
 
 type ClusterProjectDetailViewProps = {
   project: any;
@@ -30,8 +31,11 @@ type ClusterProjectDetailViewProps = {
 };
 
 export function ClusterProjectDetailView({ project, projectId }: ClusterProjectDetailViewProps) {
+  const dispatch = useAppDispatch();
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [quickAccess, setQuickAccess] = useState<any>(null);
+  const [redeploying, setRedeploying] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem(`a8s-dbcluster-success:${project.clusterId}`);
@@ -55,47 +59,99 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       console.error("Failed to copy", err);
     }
   };
+  const handleRedeploy = async () => {
+    if (redeploying) return;
+    setRedeploying(true);
+    
+    const toastId = toast.loading("Initiating cluster redeploy...");
+    
+    const result = await updateClusterDeployment(
+      project.namespace || "default",
+      project.clusterId,
+      {}
+    );
+    
+    if (result.ok) {
+      toast.success("Cluster redeploy initiated.", { id: toastId });
+      dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
+    } else {
+      toast.error(result.message || "Could not redeploy cluster.", { id: toastId });
+    }
 
-  const statusPalette = getDatabaseDeploymentStatusPalette("DEPLOYED");
-  const publicEntries = project.publicUrls || [];
-
+    setRedeploying(false);
+  };
 
   return (
-    <div className="grid gap-6 w-full">
-      <ProjectHeroHeader
-        title={project.name}
-        subtitle={`${normalizeDatabaseEngineLabel(project.engine)} · Cluster Deployment`}
-        status={statusPalette}
-        logoSrc={resolveDatabaseEngineLogoSrc(project.engine)}
-        onRemove={() => setRemovalModalOpen(true)}
+    <div className="flex flex-col gap-8 w-full max-w-[1200px]">
+      <ProjectDetailHeader
+        projectId={projectId}
+        projectName={project.name}
+        showActionButton={false}
+        showBreadcrumbChevron={false}
+        sectionLabel="Overview"
+      />
+      <DatabaseProjectOverviewCard
+        projectName={project.name}
+        engine={project.engine}
+        status={project.status || "Unknown"}
+        deploymentMode="Cluster"
+        version={project.version}
+        storage={project.storage}
+        storageType={project.storageType}
+        deployTime={project.createdAt}
+        actions={
+          <div className="relative">
+            <button 
+              onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
+              className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {actionsMenuOpen && (
+              <div 
+                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl z-50 flex flex-col gap-0.5"
+                style={{ backdropFilter: "blur(20px)" }}
+              >
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    handleRedeploy();
+                  }}
+                  disabled={redeploying}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <Rocket className="w-4 h-4" />
+                  <span>Redeploy Cluster</span>
+                </button>
+
+                <div className="h-px bg-white/10 my-1" />
+
+                <button
+                  onClick={() => {
+                    setActionsMenuOpen(false);
+                    setRemovalModalOpen(true);
+                  }}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  style={{ ...typography.bodySm }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Remove Cluster</span>
+                </button>
+              </div>
+            )}
+          </div>
+        }
       />
 
-
-      <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-        <ConnectionMetric 
-          label="Engine" 
-          value={normalizeDatabaseEngineLabel(project.engine)} 
-          icon={<Database className="w-4 h-4" />} 
-        />
-        <ConnectionMetric 
-          label="Release Name" 
-          value={project.releaseName || "..."} 
-          icon={<Archive className="w-4 h-4" />} 
-        />
-        <ConnectionMetric 
-          label="Namespace" 
-          value={project.namespace || "default"} 
-          icon={<Globe className="w-4 h-4" />} 
-        />
-      </div>
-
-      <div className="grid gap-6" style={{ gridTemplateColumns: "1fr 340px" }}>
-        <div className="grid gap-6 content-start">
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-8">
           <DatabaseConnectionProfileCard 
             deployment={null}
             credentials={quickAccess ? {
               serviceHost: "Resolving via ingress...",
-              servicePort: 5432, // placeholder
+              servicePort: 5432, 
               databaseName: quickAccess.databaseName,
               username: quickAccess.username,
               password: quickAccess.password,
@@ -109,28 +165,33 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             } : null} 
             credentialsLoading={false} 
           />
+        </div>
 
+        <div className="flex flex-col gap-8">
           <PublicEndpointsCard 
-            entries={publicEntries} 
+            entries={project.publicUrls || []} 
             copiedField={copiedField} 
             onCopy={handleCopy} 
           />
-        </div>
 
-        <div className="grid gap-4 content-start">
-           <div className="p-4 rounded-xl border border-(--dashboard-border) bg-panel">
-             <h3 className="type-body-strong mb-2 flex items-center gap-2">
-               <Settings2 className="w-4 h-4" />
-               Cluster Management
-             </h3>
-             <p className="type-body-xs text-muted-foreground mb-4">
-               Database clusters are managed via GitOps. Status updates are reconciled in real-time.
-             </p>
-             <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity">
-               <Rocket className="w-4 h-4" />
-               <span className="text-sm font-medium">Push Config Sync</span>
-             </button>
-           </div>
+          <div className="p-5 rounded-xl border border-white/10 bg-white/5">
+            <h3 className="m-0 mb-3 flex items-center gap-2" style={{ ...typography.bodyStrong, fontSize: 16 }}>
+              <Settings2 className="w-4 h-4" />
+              Cluster Management
+            </h3>
+            <p className="m-0 mb-5 opacity-60" style={{ ...typography.bodySm }}>
+
+              Database clusters are managed via GitOps. Status updates are reconciled in real-time.
+            </p>
+            <button 
+              onClick={handleRedeploy}
+              disabled={redeploying}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              <Rocket className="w-4 h-4" />
+              <span className="text-sm font-medium">Push Config Sync</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -145,7 +206,6 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           }}
         />
       )}
-
     </div>
   );
 }

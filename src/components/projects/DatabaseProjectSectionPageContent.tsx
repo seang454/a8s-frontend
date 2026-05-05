@@ -12,6 +12,13 @@ import {
   WorkspacePageHeader,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
+import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { 
+  loadDatabaseBackupSettings,
+  backupStarted 
+} from "@/store/slices/database-backups-slice";
+import { toast } from "sonner";
 
 export type DatabaseProjectSectionId =
   | "backups"
@@ -31,7 +38,9 @@ export function DatabaseProjectSectionPageContent({
   projectId: string;
   section: DatabaseProjectSectionId;
 }) {
+  const dispatch = useAppDispatch();
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
   const {
     projectName,
     kind,
@@ -52,7 +61,32 @@ export function DatabaseProjectSectionPageContent({
     [],
   );
 
-  if (loading && !databaseProject && !error) {
+  async function handleTriggerBackup() {
+    if (!latestDeploymentId || triggeringBackup) return;
+    setTriggeringBackup(true);
+    
+    const toastId = toast.loading("Initiating database backup...");
+    
+    const result = await triggerDatabaseDeploymentBackup(latestDeploymentId);
+    if (result.ok) {
+      toast.success("Backup initiated successfully.", { id: toastId });
+      
+      if (result.data?.backup) {
+        dispatch(backupStarted({
+          deploymentId: latestDeploymentId,
+          run: result.data.backup
+        }));
+      }
+
+      dispatch(loadDatabaseBackupSettings(latestDeploymentId, { force: true, silent: true }));
+    } else {
+      toast.error(result.message || "Could not initiate backup.", { id: toastId });
+    }
+
+    setTriggeringBackup(false);
+  }
+
+  if (loading && !projectName && !error) {
     return (
       <RouteLoader
         title={sectionLabel.toLowerCase()}
@@ -68,6 +102,8 @@ export function DatabaseProjectSectionPageContent({
         <DatabaseBackupCard
           deploymentId={latestDeploymentId}
           refreshNonce={refreshNonce}
+          onTriggerBackup={handleTriggerBackup}
+          isTriggering={triggeringBackup}
           showSettingsSummary
           pageMode
         />
@@ -101,18 +137,18 @@ export function DatabaseProjectSectionPageContent({
         sectionLabel={sectionLabel}
       />
 
-      {!loading && error ? <WorkspaceErrorState message={error} /> : null}
+      {error ? <WorkspaceErrorState message={error} /> : null}
 
-      {!loading && !error && notFound ? <WorkspaceNotFoundState /> : null}
+      {!error && notFound ? <WorkspaceNotFoundState /> : null}
 
-      {!loading && !error && !notFound && !isDatabaseProject ? (
+      {!error && !notFound && !isDatabaseProject ? (
         <EmptySection
           title="Single database page only"
           body="This route is only available for single database projects."
         />
       ) : null}
 
-      {!loading && !error && !notFound && isDatabaseProject ? (
+      {!error && !notFound && isDatabaseProject ? (
         <div
           className="grid gap-4"
           style={{

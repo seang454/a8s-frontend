@@ -85,11 +85,12 @@ export function WorkspaceStat({
     <div
       className="grid gap-1.5"
       style={{
-        padding: "14px 16px",
-        borderRadius: borderRadius.lg,
+        padding: "12px 14px",
+        borderRadius: borderRadius.md,
         border: "1px solid var(--dashboard-border)",
         background: "var(--dashboard-panel)",
       }}
+
     >
       <span
         className="type-caption uppercase"
@@ -103,10 +104,11 @@ export function WorkspaceStat({
       <strong
         style={{
           color: "var(--dashboard-text)",
-          fontSize: 20,
+          fontSize: 18,
           lineHeight: 1.15,
           letterSpacing: "-0.02em",
         }}
+
       >
         {value}
       </strong>

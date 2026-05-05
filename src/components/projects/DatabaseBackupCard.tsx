@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   RotateCcw,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   buildDatabaseDeploymentBackupDownloadPath,
   deleteDatabaseDeploymentBackupRun,
@@ -25,6 +26,9 @@ import type {
   DatabaseDeploymentBackupRunRecord,
   DatabaseDeploymentBackupSettingsRecord,
 } from "@/types/database-deployment";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
 
 type DatabaseBackupCardProps = {
   deploymentId: string | null;
@@ -40,16 +44,15 @@ type DatabaseBackupCardProps = {
 const cardSurface = {
   borderRadius: borderRadius.xl,
   border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-  boxShadow: "0 16px 32px var(--dashboard-shadow)",
+  background: "linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
+  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
 } as const;
+
 
 const metricSurface = {
   borderRadius: borderRadius.lg,
   border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+  background: "rgba(255, 255, 255, 0.02)",
 } as const;
 
 function formatTimestamp(value: string | null) {
@@ -193,44 +196,49 @@ function BackupRunRow({
 
   return (
     <div
-      className="grid gap-3"
+      className="grid gap-2 transition-all hover:bg-white/[0.03]"
       style={{
-        gap: 10,
-        padding: "13px 14px",
+        padding: "12px",
         ...metricSurface,
       }}
     >
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="grid gap-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <div className="flex items-center gap-2">
             <strong
               style={{
                 ...typography.bodyStrong,
+                fontSize: 13,
                 color: "var(--dashboard-text)",
               }}
             >
               {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
             </strong>
+
             {showStatusBadge ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
                 style={{
-                  ...typography.caption,
-                  fontSize: 11,
+                  fontSize: 10,
+                  fontWeight: 600,
                   color: statusTone.color,
                   border: `1px solid ${statusTone.borderColor}`,
                   background: statusTone.background,
                 }}
               >
-                {run.status}
+                {run.status.trim().toUpperCase() === "RUNNING" && (
+                  <LoaderCircle className="animate-spin" size={10} />
+                )}
+                {run.status.trim().toLowerCase().replace(/_/g, " ").split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
               </span>
             ) : null}
             {showRestoreStatusBadge ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
                 style={{
-                  ...typography.caption,
-                  fontSize: 11,
+                  fontSize: 10,
+                  fontWeight: 600,
                   color: restoreTone.color,
                   border: `1px solid ${restoreTone.borderColor}`,
                   background: restoreTone.background,
@@ -243,16 +251,19 @@ function BackupRunRow({
           <span
             style={{
               ...typography.bodySm,
-              color: "var(--dashboard-muted)",
+              fontSize: 11,
+              opacity: 0.5,
             }}
           >
             {formatTimestamp(run.startedAt)} · {formatFileSize(run.fileSizeBytes)}
           </span>
+
           {showMessage ? (
             <span
               style={{
                 ...typography.bodySm,
-                color: "var(--dashboard-muted)",
+                fontSize: 12,
+                opacity: 0.5,
                 lineHeight: 1.5,
               }}
             >
@@ -262,7 +273,8 @@ function BackupRunRow({
             <span
               style={{
                 ...typography.bodySm,
-                color: "var(--dashboard-muted)",
+                fontSize: 12,
+                opacity: 0.5,
                 lineHeight: 1.5,
               }}
             >
@@ -273,8 +285,8 @@ function BackupRunRow({
             <span
               style={{
                 ...typography.bodySm,
-                color: "var(--dashboard-muted)",
-                fontSize: 12.5,
+                fontSize: 12,
+                opacity: 0.5,
                 lineHeight: 1.5,
               }}
             >
@@ -295,14 +307,13 @@ function BackupRunRow({
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
               disabled={restoring || removing}
-              className="inline-flex items-center justify-center"
+              className="inline-flex items-center justify-center transition-all hover:bg-white/10"
               style={{
                 width: 32,
                 height: 32,
                 borderRadius: borderRadius.lg,
                 border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                background: "rgba(255, 255, 255, 0.05)",
                 color: "var(--dashboard-text)",
                 cursor: restoring || removing ? "wait" : "pointer",
                 opacity: restoring || removing ? 0.7 : 1,
@@ -320,36 +331,30 @@ function BackupRunRow({
                 className="grid"
                 style={{
                   position: "absolute",
-                  top: "calc(100% + 6px)",
+                  top: "calc(100% + 8px)",
                   right: 0,
-                  minWidth: 148,
-                  padding: 6,
-                  gap: 4,
+                  minWidth: 160,
+                  padding: 4,
+                  gap: 2,
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-                  boxShadow:
-                    "0 10px 24px color-mix(in srgb, var(--dashboard-shadow) 18%, transparent)",
-                  zIndex: 10,
+                  background: "rgb(30, 30, 30)",
+                  boxShadow: "0 10px 24px rgba(0, 0, 0, 0.5)",
+                  zIndex: 50,
                 }}
               >
                 <a
                   href={buildDatabaseDeploymentBackupDownloadPath(deploymentId, run.id)}
                   onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
                   style={{
                     ...typography.bodySm,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 34,
-                    padding: "0 10px",
-                    borderRadius: borderRadius.lg,
+                    fontSize: 13,
                     color: canDownload
                       ? "var(--dashboard-text)"
                       : "var(--dashboard-muted)",
                     pointerEvents: canDownload ? "auto" : "none",
-                    opacity: canDownload ? 1 : 0.55,
+                    opacity: canDownload ? 1 : 0.5,
                     textDecoration: "none",
                   }}
                 >
@@ -363,21 +368,18 @@ function BackupRunRow({
                     onRestore();
                   }}
                   disabled={!canRestore}
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
                   style={{
                     ...typography.bodySm,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 34,
-                    padding: "0 10px",
-                    borderRadius: borderRadius.lg,
+                    fontSize: 13,
                     border: "none",
                     background: "transparent",
                     color: canRestore
                       ? "var(--dashboard-text)"
                       : "var(--dashboard-muted)",
                     cursor: canRestore ? "pointer" : "not-allowed",
-                    opacity: canRestore ? 1 : 0.55,
+                    opacity: canRestore ? 1 : 0.5,
+                    textAlign: "left",
                   }}
                 >
                   <RotateCcw size={14} />
@@ -390,21 +392,18 @@ function BackupRunRow({
                     onRemove();
                   }}
                   disabled={!canRemove}
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
                   style={{
                     ...typography.bodySm,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    minHeight: 34,
-                    padding: "0 10px",
-                    borderRadius: borderRadius.lg,
+                    fontSize: 13,
                     border: "none",
                     background: "transparent",
                     color: canRemove
-                      ? "var(--dashboard-danger)"
+                      ? "#ff6b6b"
                       : "var(--dashboard-muted)",
                     cursor: canRemove ? "pointer" : "not-allowed",
-                    opacity: canRemove ? 1 : 0.55,
+                    opacity: canRemove ? 1 : 0.5,
+                    textAlign: "left",
                   }}
                 >
                   <Trash2 size={14} />
@@ -429,9 +428,9 @@ export function DatabaseBackupCard({
   isTriggering = false,
 }: DatabaseBackupCardProps) {
 
-  const [settings, setSettings] =
-    useState<DatabaseDeploymentBackupSettingsRecord | null>(null);
-  const [loading, setLoading] = useState(false);
+  const dispatch = useAppDispatch();
+  const settings = useAppSelector(state => state.databaseBackups.settingsByDeploymentId[deploymentId || ""] || null);
+  const loading = useAppSelector(state => state.databaseBackups.loadingById[deploymentId || ""] || false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [restoringRunId, setRestoringRunId] = useState<string | null>(null);
@@ -487,61 +486,37 @@ export function DatabaseBackupCard({
     activeDeploymentId: string,
     options?: {
       silent?: boolean;
-      retries?: number;
+      force?: boolean;
     },
   ) {
-    // Defer state updates to avoid synchronous setState warning
-    await Promise.resolve();
-
-    if (!options?.silent) {
-      setLoading(true);
-    }
-
-    const retries = options?.retries ?? 0;
-    let attempt = 0;
-
-    while (true) {
-      const result =
-        await fetchDatabaseDeploymentBackupSettings(activeDeploymentId);
-      if (result.ok && result.data) {
-        setSettings(result.data);
-        setError(null);
-        if (!options?.silent) {
-          setLoading(false);
-        }
-        return result.data;
+    const result = await dispatch(loadDatabaseBackupSettings(activeDeploymentId, { 
+      force: options?.force, 
+      silent: options?.silent 
+    }));
+    
+    if (!result.ok) {
+      if (!options?.silent) {
+        setError(result.message || "Could not load backup history.");
       }
-
-      const shouldRetry =
-        attempt < retries && [404, 500, 502, 503].includes(result.status);
-      if (!shouldRetry) {
-        if (!options?.silent) {
-          setSettings(null);
-          setError(result.message || "Could not load backup history.");
-          setLoading(false);
-        }
-        return null;
-      }
-
-      attempt += 1;
-      await new Promise((resolve) => window.setTimeout(resolve, 900));
+      return null;
     }
+    
+    return result.data;
   }
 
   useEffect(() => {
     if (!deploymentId) {
       const handle = window.setTimeout(() => {
-        setSettings(null);
         setError(null);
       }, 0);
       return () => window.clearTimeout(handle);
     }
 
     const handle = window.setTimeout(() => {
-      void loadSettings(deploymentId, { retries: 2 });
+      void loadSettings(deploymentId, { force: true });
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [deploymentId, refreshNonce]);
+  }, [deploymentId, refreshNonce, dispatch]);
 
   const hasRunningBackup = useMemo(
     () =>
@@ -560,11 +535,8 @@ export function DatabaseBackupCard({
   );
 
   const visibleBackups = useMemo(
-    () =>
-      settings?.recentBackups.filter(
-        (run) => run.status.trim().toUpperCase() !== "RUNNING",
-      ) ?? [],
-    [settings],
+    () => (settings?.recentBackups || []).slice(0, pageMode ? 100 : 5),
+    [settings?.recentBackups, pageMode],
   );
 
   const showBackupProgress = pendingRun || hasRunningBackup;
@@ -575,8 +547,8 @@ export function DatabaseBackupCard({
     }
 
     const intervalId = window.setInterval(() => {
-      void loadSettings(deploymentId, { silent: true });
-    }, 4000);
+      void loadSettings(deploymentId, { silent: true, force: true });
+    }, 2000);
 
     return () => {
       window.clearInterval(intervalId);
@@ -603,14 +575,12 @@ export function DatabaseBackupCard({
     }
 
     if (!run.filePath || run.status.trim().toUpperCase() !== "SUCCEEDED") {
-      setError("This backup is not available to restore anymore.");
-      setNotice(null);
+      toast.error("This backup is not available to restore anymore.");
       return;
     }
 
     if ((run.restoreStatus || "").trim().toUpperCase() === "RUNNING") {
-      setError("This backup is already being restored.");
-      setNotice(null);
+      toast.error("This backup is already being restored.");
       return;
     }
 
@@ -634,9 +604,10 @@ export function DatabaseBackupCard({
     setRestoreModalMessage(null);
 
     try {
-      const latestResult = await fetchDatabaseDeploymentBackupSettings(
+      const latestResult = await dispatch(loadDatabaseBackupSettings(
         deploymentId,
-      );
+        { force: true, silent: true }
+      ));
       if (!latestResult.ok || !latestResult.data) {
         const message =
           latestResult.message ||
@@ -649,8 +620,6 @@ export function DatabaseBackupCard({
         return;
       }
 
-      setSettings(latestResult.data);
-      setError(null);
       const latestRun =
         latestResult.data.recentBackups.find((run) => run.id === runId) ??
         null;
@@ -728,19 +697,17 @@ export function DatabaseBackupCard({
     }
 
     setRemovingRunId(runId);
-    setError(null);
-    setNotice(null);
+    const toastId = toast.loading("Removing backup...");
 
     try {
       const result = await deleteDatabaseDeploymentBackupRun(deploymentId, runId);
       if (!result.ok) {
-        const message = result.message || "Could not remove this backup.";
-        setError(message);
+        toast.error(result.message || "Could not remove this backup.", { id: toastId });
         return;
       }
 
-      setNotice("Backup removed.");
-      await loadSettings(deploymentId, { silent: true });
+      toast.success("Backup removed.", { id: toastId });
+      await loadSettings(deploymentId, { silent: true, force: true });
     } finally {
       setRemovingRunId(null);
     }
@@ -754,12 +721,11 @@ export function DatabaseBackupCard({
     let cancelled = false;
 
     const pollRestoreStatus = async () => {
-      const latestResult = await fetchDatabaseDeploymentBackupSettings(deploymentId);
+      const latestResult = await dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true }));
       if (!latestResult.ok || !latestResult.data || cancelled) {
         return;
       }
 
-      setSettings(latestResult.data);
       const latestRun =
         latestResult.data.recentBackups.find((run) => run.id === restoringRunId) ??
         null;
@@ -817,8 +783,8 @@ export function DatabaseBackupCard({
     <article
       className="grid"
       style={{
-        gap: 14,
-        padding: pageMode ? 0 : 18,
+        gap: 12,
+        padding: pageMode ? 0 : 14,
         height: "100%",
         ...(pageMode
           ? {}
@@ -826,11 +792,12 @@ export function DatabaseBackupCard({
         alignContent: "start",
       }}
     >
+
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="grid gap-1">
           <h3
             className="type-body-strong m-0"
-            style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+            style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.8 }}
           >
             Backup history
           </h3>
@@ -839,14 +806,15 @@ export function DatabaseBackupCard({
           <button 
             onClick={onTriggerBackup}
             disabled={isTriggering || pendingRun}
-            className="inline-flex min-h-10 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
-            style={{ ...typography.caption }}
+            className="inline-flex h-9 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
+            style={{ ...typography.caption, fontSize: 12 }}
           >
             {isTriggering ? <LoaderCircle className="animate-spin" size={14} /> : <Download size={14} />}
             Trigger Manual Backup
           </button>
         )}
       </div>
+
 
       {loading ? (
         <div
@@ -969,31 +937,7 @@ export function DatabaseBackupCard({
           ) : null}
 
           <div className="grid gap-3">
-            {hasRunningBackup ? (
-              <span
-                className="inline-flex items-center gap-2"
-                style={{
-                  ...typography.bodySm,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                <LoaderCircle className="animate-spin" size={14} />
-                Backup is running. History will update when it finishes.
-              </span>
-            ) : null}
-
-            {hasRunningRestore ? (
-              <span
-                className="inline-flex items-center gap-2"
-                style={{
-                  ...typography.bodySm,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                <LoaderCircle className="animate-spin" size={14} />
-                Restore is running. History will update when it finishes.
-              </span>
-            ) : null}
+            {/* Running status labels removed in favor of direct history list updates */}
 
             {showBackupProgress && !hasRunningBackup ? (
               <span

@@ -1374,8 +1374,13 @@ export async function importLiveMicroserviceServiceEnvironment(
 }
 
 export function getLiveMonolithProjectStatusPalette(status: string) {
-  switch (status.trim().toUpperCase()) {
+  const normalized = status.trim().toUpperCase();
+  
+  switch (normalized) {
     case "DEPLOYED":
+    case "READY":
+    case "SUCCESS":
+    case "COMPLETED":
       return {
         label: "Ready",
         text: "#45d0bd",
@@ -1383,15 +1388,35 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
         background: "color-mix(in srgb, #45d0bd 10%, transparent)",
       };
     case "FAILED":
+    case "FAIL":
+    case "ERROR":
+    case "ABORTED":
+    case "TIMED_OUT":
+    case "CRASHED":
+    case "UNHEALTHY":
       return {
         label: "Failed",
         text: "#ff6b6b",
         border: "color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
         background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
       };
-    default:
+    case "BUILDING":
+    case "DEPLOYING":
+    case "INITIALIZING":
+    case "STARTING":
+    case "PENDING":
+    case "WAITING":
+    case "RUNNING":
       return {
         label: "Deploying",
+        text: "var(--dashboard-accent)",
+        border:
+          "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+        background: "var(--dashboard-accent-soft)",
+      };
+    default:
+      return {
+        label: normalized.toLowerCase().replace(/_/g, " "),
         text: "var(--dashboard-accent)",
         border:
           "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",

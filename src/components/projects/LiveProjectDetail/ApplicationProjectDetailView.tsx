@@ -50,6 +50,8 @@ type ApplicationProjectDetailViewProps = {
 
 type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
 
+import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+
 export function ApplicationProjectDetailView({ project, releases, kind, projectId }: ApplicationProjectDetailViewProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -137,6 +139,13 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
 
   return (
     <div className="grid gap-6 w-full">
+      <ProjectDetailHeader
+        projectId={projectId}
+        projectName={project.name}
+        showActionButton={false}
+        showBreadcrumbChevron={false}
+        sectionLabel="Overview"
+      />
       <ProjectHeroHeader
         title={project.name}
         subtitle={kind === "monolith" ? "Monolith Application" : "Microservices Workspace"}

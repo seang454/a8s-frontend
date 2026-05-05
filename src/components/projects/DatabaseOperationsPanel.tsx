@@ -20,6 +20,9 @@ import {
   updateDatabaseDeployment,
   upgradeDatabaseDeploymentVersion,
 } from "@/lib/database-deployment-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
 import {
   getDatabaseSupportedUpgradeTargets,
   getDatabaseSupportedVersions,
@@ -56,9 +59,9 @@ function fieldStyle() {
   return {
     ...typography.bodySm,
     width: "100%",
-    minHeight: 44,
-    padding: "0 12px",
-    borderRadius: borderRadius.lg,
+    minHeight: 38,
+    padding: "0 10px",
+    borderRadius: borderRadius.md,
     border: "1px solid var(--dashboard-border)",
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
@@ -66,6 +69,7 @@ function fieldStyle() {
     outline: "none",
     appearance: "none",
   } as const;
+
 }
 
 function fieldLabelStyle() {
@@ -80,9 +84,10 @@ function fieldLabelStyle() {
 function primaryButtonStyle(disabled: boolean) {
   return {
     ...typography.bodySm,
-    minHeight: 44,
-    padding: "0 16px",
-    borderRadius: borderRadius.lg,
+    fontSize: 13,
+    minHeight: 38,
+    padding: "0 14px",
+    borderRadius: borderRadius.md,
     border: disabled
       ? "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)"
       : "1px solid color-mix(in srgb, var(--dashboard-accent) 78%, white 22%)",
@@ -94,9 +99,10 @@ function primaryButtonStyle(disabled: boolean) {
     opacity: disabled ? 0.6 : 1,
     boxShadow: disabled
       ? "none"
-      : "0 10px 22px color-mix(in srgb, var(--dashboard-accent) 24%, transparent)",
+      : "0 8px 18px color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
   } as const;
 }
+
 
 const sectionShellStyle = {
   borderRadius: borderRadius.xl,
@@ -127,27 +133,29 @@ function OperationSection({
         onClick={onToggle}
         className="flex w-full items-center justify-between gap-4 text-left"
         style={{
-          padding: "18px 20px",
+          padding: "14px 16px",
           border: "none",
           background: "transparent",
           cursor: "pointer",
         }}
+
       >
         <div className="flex items-start gap-3">
-          <div
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-              flexShrink: 0,
-            }}
-          >
-            {icon}
-          </div>
+            <div
+              className="inline-flex items-center justify-center"
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: borderRadius.md,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                flexShrink: 0,
+              }}
+            >
+              {icon}
+            </div>
+
           <div className="grid gap-1">
             <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
               {title}
@@ -185,9 +193,10 @@ function OperationSection({
 function quietButtonStyle(disabled: boolean) {
   return {
     ...typography.bodySm,
-    minHeight: 44,
-    padding: "0 14px",
-    borderRadius: borderRadius.lg,
+    fontSize: 13,
+    minHeight: 38,
+    padding: "0 12px",
+    borderRadius: borderRadius.md,
     border: "1px solid var(--dashboard-border)",
     background:
       "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
@@ -197,11 +206,13 @@ function quietButtonStyle(disabled: boolean) {
   } as const;
 }
 
+
 export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   deployment,
   refreshNonce = 0,
   onRefresh,
 }: DatabaseOperationsPanelProps) {
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const errorToastIdRef = useRef<string | number | null>(null);
   const messageToastIdRef = useRef<string | number | null>(null);
@@ -218,10 +229,8 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   const [cloneSizeProfile, setCloneSizeProfile] =
     useState<DatabaseDeploymentSizeProfile>("small");
   const [cloneRunId, setCloneRunId] = useState("");
-  const [recentBackups, setRecentBackups] = useState<
-    DatabaseDeploymentBackupRunRecord[]
-  >([]);
-  const [loadingBackups, setLoadingBackups] = useState(false);
+  const backupSettings = useAppSelector(state => state.databaseBackups.settingsByDeploymentId[deployment?.id || ""] || null);
+  const loadingBackups = useAppSelector(state => state.databaseBackups.loadingById[deployment?.id || ""] || false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
   const [rotating, setRotating] = useState(false);
@@ -293,45 +302,15 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   useEffect(() => {
     const activeDeploymentId = deployment?.id;
     if (!activeDeploymentId) {
-      const handle = window.setTimeout(() => {
-        setRecentBackups([]);
-        setCloneRunId("");
-      }, 0);
-      return () => window.clearTimeout(handle);
-    }
-
-    async function loadBackups(deploymentId: string) {
-      // Defer state updates to avoid synchronous setState warning
-      await Promise.resolve();
-      setLoadingBackups(true);
-      const result = await fetchDatabaseDeploymentBackupSettings(deploymentId);
-      setLoadingBackups(false);
-
-      if (!result.ok || !result.data) {
-        return;
-      }
-
-      const backups = result.data.recentBackups.filter(
-        (run) =>
-          (run.status || "").trim().toUpperCase() === "SUCCEEDED" &&
-          Boolean(run.filePath),
-      );
-      setRecentBackups(backups);
-      if (backups.length > 0 && !cloneRunId) {
-        setCloneRunId(backups[0].id);
-      }
+      return;
     }
 
     const isCloneSectionOpen = openSection === "clone";
     
-    const handle = window.setTimeout(() => {
-      // Only fetch if the section is open OR it's the first load for this deployment
-      if (activeDeploymentId && (isCloneSectionOpen || !initializedIdRef.current)) {
-        void loadBackups(activeDeploymentId);
-      }
-    }, 0);
-    return () => window.clearTimeout(handle);
-  }, [deployment?.id, openSection]); // Removed refreshNonce to stop timer-based resets
+    if (isCloneSectionOpen) {
+      void dispatch(loadDatabaseBackupSettings(activeDeploymentId, { silent: true }));
+    }
+  }, [deployment?.id, openSection, dispatch]);
 
   useEffect(() => {
     return () => {
@@ -380,7 +359,21 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   }, [message]);
 
   const operationsDisabled = !deployment?.id;
+  const recentBackups = useMemo(() => {
+    return backupSettings?.recentBackups.filter(
+      (run) =>
+        (run.status || "").trim().toUpperCase() === "SUCCEEDED" &&
+        Boolean(run.filePath),
+    ) ?? [];
+  }, [backupSettings]);
+
   const activeCloneBackups = useMemo(() => recentBackups, [recentBackups]);
+
+  useEffect(() => {
+    if (activeCloneBackups.length > 0 && !cloneRunId) {
+      setCloneRunId(activeCloneBackups[0].id);
+    }
+  }, [activeCloneBackups, cloneRunId]);
   const currentSizeLabel =
     sizeProfile.charAt(0).toUpperCase() + sizeProfile.slice(1);
 
