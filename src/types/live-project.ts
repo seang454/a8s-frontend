@@ -195,6 +195,8 @@ type LiveMicroserviceProjectRecord = {
   rollbackTargetCreatedAt: string | null;
   rollbackUnavailableReason: string | null;
   rollbackOptions: LiveMicroserviceProjectRollbackOptionRecord[];
+  queueItemId: string | null;
+  jenkinsJobName: string | null;
 };
 
 type LiveApplicationProjectDetailRecord =

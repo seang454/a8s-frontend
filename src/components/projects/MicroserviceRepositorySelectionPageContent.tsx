@@ -564,7 +564,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     <section className="grid w-full gap-2.5">
       {isRouting && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-sm">
-          <div className="grid place-items-center gap-4 rounded-2xl bg-white p-8 shadow-2xl">
+          <div className="grid place-items-center gap-4 rounded-2xl bg-black/10 p-8 shadow-2xl">
             <LoaderCircle size={40} className="animate-spin text-(--dashboard-accent)" />
             <span className="text-lg font-semibold text-(--dashboard-text)">Preparing your import...</span>
           </div>

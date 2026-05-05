@@ -590,6 +590,8 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
           .filter((item): item is LiveMicroserviceProjectRollbackOptionRecord => item !== null)
       : [],
+    queueItemId: readTrimmedString(payload.queueItemId),
+    jenkinsJobName: readTrimmedString(payload.jenkinsJobName),
   };
 }
 

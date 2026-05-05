@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
+import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ReleaseRow } from "@/components/projects/LiveProjectDetail/ReleaseRow";
@@ -26,12 +27,14 @@ import {
   getLiveMonolithProjectStatusPalette,
   fetchLiveMonolithWebhook,
   fetchLiveMicroserviceWebhook,
+  redeployLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
   syncLiveMonolithProject
 } from "@/lib/live-project-client";
 import { 
   formatDeploymentAge 
 } from "@/lib/database-deployment-ui";
+import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
 
 import type { 
   LiveMonolithProjectRecord, 
@@ -64,6 +67,8 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
   const [webhookLoading, setWebhookLoading] = useState(false);
+  const [redeploying, setRedeploying] = useState(false);
+  const [redeployConfirmOpen, setRedeployConfirmOpen] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
     setWebhookLoading(true);
@@ -122,14 +127,50 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   };
 
   const handleRedeploy = async () => {
-    if (kind !== "monolith") return;
-    
-    const result = await syncLiveMonolithProject(projectId);
+    if (redeploying) {
+      return;
+    }
+
+    setRedeploying(true);
+    const result = kind === "monolith"
+      ? await syncLiveMonolithProject(projectId)
+      : await redeployLiveMicroserviceProject(projectId);
+
     if (result.ok) {
       toast.success("Redeploy queued");
+      if (kind === "microservices" && result.data?.kind === "microservices") {
+        const redeployedProject = result.data.project as LiveMicroserviceProjectRecord;
+        const queueItemId = parsePositiveInteger(redeployedProject.queueItemId);
+        const jenkinsJobName = resolveJenkinsJobName(redeployedProject.jenkinsJobName);
+
+        if (queueItemId) {
+          const nextUrl = new URL("/project/new/deploy", window.location.origin);
+          nextUrl.searchParams.set("architecture", "microservices");
+          nextUrl.searchParams.set("projectId", redeployedProject.id);
+          nextUrl.searchParams.set("projectName", redeployedProject.name);
+          nextUrl.searchParams.set("queueItemId", String(queueItemId));
+          nextUrl.searchParams.set("jenkinsJobName", jenkinsJobName);
+          router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+          setRedeploying(false);
+          return;
+        }
+      }
+
+      router.refresh();
     } else {
       toast.error(result.message || "Redeploy failed");
     }
+
+    setRedeploying(false);
+  };
+
+  const handleRedeployClick = () => {
+    if (kind === "microservices") {
+      setRedeployConfirmOpen(true);
+      return;
+    }
+
+    void handleRedeploy();
   };
 
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
@@ -225,11 +266,12 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
 
             <div className="grid gap-4 content-start">
                <button 
-                 onClick={handleRedeploy}
+                 onClick={handleRedeployClick}
+                 disabled={redeploying}
                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium"
                >
                  <Rocket className="w-4 h-4" />
-                 Redeploy
+                 {redeploying ? "Redeploying..." : "Redeploy"}
                </button>
                <button 
                  onClick={() => handleTabChange("versions")}
@@ -307,6 +349,24 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
           onConfirm={() => {
             setRemovalModalOpen(false);
             // Delete logic would go here
+          }}
+        />
+      )}
+
+      {kind === "microservices" && (
+        <MicroserviceRedeployConfirmModal
+          open={redeployConfirmOpen}
+          projectName={project.name}
+          namespace={(project as LiveMicroserviceProjectRecord).workspaceNamespace}
+          loading={redeploying}
+          onCancel={() => {
+            if (!redeploying) {
+              setRedeployConfirmOpen(false);
+            }
+          }}
+          onConfirm={() => {
+            setRedeployConfirmOpen(false);
+            void handleRedeploy();
           }}
         />
       )}
