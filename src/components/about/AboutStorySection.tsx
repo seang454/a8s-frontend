@@ -42,6 +42,7 @@ export function AboutStorySection() {
           blurAmount={0.025}
           topPadding="0px"
           bottomPadding="68vh"
+          smoothDuration={0.22}
         >
           {about.storyCards.map((card, index) => (
             <ScrollStackItem

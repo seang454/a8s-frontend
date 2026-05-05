@@ -28,6 +28,7 @@ export function ScrollStackItem({
         transformStyle: "preserve-3d",
         backfaceVisibility: "hidden",
         willChange: "transform, filter",
+        transition: "none",
         ...itemStyle,
       }}
     >
@@ -51,6 +52,7 @@ export default function ScrollStack({
   topPadding = "0px",
   bottomPadding = "28vh",
   sidePadding = "0px",
+  smoothDuration = 0, // 0 means no extra smoothing, 0.1-0.2 is sweet spot
   onStackComplete,
 }: ScrollStackProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -60,8 +62,12 @@ export default function ScrollStack({
   const cardOffsetsRef = useRef<number[]>([]);
   const endOffsetRef = useRef(0);
   const lastTransformsRef = useRef(new Map<number, TransformSnapshot>());
-  const isUpdatingRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
   const isPageVisibleRef = useRef(true);
+  
+  // Smooth scroll state
+  const targetScrollRef = useRef(0);
+  const currentScrollRef = useRef(0);
 
   const calculateProgress = useCallback(
     (scrollTop: number, start: number, end: number) => {
@@ -109,97 +115,102 @@ export default function ScrollStack({
   );
 
   const updateCardTransforms = useCallback(() => {
-    if (!cardsRef.current.length || isUpdatingRef.current) {
+    if (!cardsRef.current.length || !isPageVisibleRef.current) {
+      rafIdRef.current = null;
       return;
     }
 
-    isUpdatingRef.current = true;
+    const { scrollTop: actualScroll, containerHeight } = getScrollData();
+    targetScrollRef.current = actualScroll;
+    
+    let scrollTop = actualScroll;
+    if (smoothDuration > 0) {
+      const diff = targetScrollRef.current - currentScrollRef.current;
+      if (Math.abs(diff) > 0.01) {
+        // Increased lerp speed for "faster" feel
+        currentScrollRef.current += diff * Math.min(smoothDuration, 1);
+        scrollTop = currentScrollRef.current;
+        rafIdRef.current = requestAnimationFrame(updateCardTransforms);
+      } else {
+        currentScrollRef.current = targetScrollRef.current;
+        scrollTop = currentScrollRef.current;
+        rafIdRef.current = null;
+      }
+    } else {
+      rafIdRef.current = null;
+    }
 
-    const { scrollTop, containerHeight } = getScrollData();
+    // CACHED CALCULATIONS OUTSIDE THE LOOP
     const stackPositionPx = parseOffset(stackPosition, containerHeight);
     const scaleEndPositionPx = parseOffset(scaleEndPosition, containerHeight);
     const endElementTop = endOffsetRef.current;
+    const pinEndBase = endElementTop - containerHeight / 2;
+    const cards = cardsRef.current;
+    const cardOffsets = cardOffsetsRef.current;
+    const numCards = cards.length;
 
-    cardsRef.current.forEach((card, index) => {
-      const cardTop = cardOffsetsRef.current[index] ?? 0;
-      const triggerStart = cardTop - stackPositionPx - itemStackDistance * index;
-      const triggerEnd = cardTop - scaleEndPositionPx;
-      const pinStart = triggerStart;
-      const pinEnd = endElementTop - containerHeight / 2;
-
-      const scaleProgress = calculateProgress(scrollTop, triggerStart, triggerEnd);
-      const targetScale = baseScale + index * itemScale;
-      const scale = 1 - scaleProgress * (1 - targetScale);
-      const rotation = rotationAmount
-        ? index * rotationAmount * scaleProgress
-        : 0;
-
-      let blur = 0;
-      if (blurAmount) {
-        let topCardIndex = 0;
-        cardsRef.current.forEach((_, stackIndex) => {
-          const stackCardTop = cardOffsetsRef.current[stackIndex] ?? 0;
-          const stackTriggerStart =
-            stackCardTop - stackPositionPx - itemStackDistance * stackIndex;
-
-          if (scrollTop >= stackTriggerStart) {
-            topCardIndex = stackIndex;
-          }
-        });
-
-        if (index < topCardIndex) {
-          blur = Math.max(0, (topCardIndex - index) * blurAmount);
+    // Fast blur index check
+    let topCardIndex = -1;
+    if (blurAmount) {
+      for (let i = numCards - 1; i >= 0; i--) {
+        if (scrollTop >= (cardOffsets[i] ?? 0) - stackPositionPx - itemStackDistance * i) {
+          topCardIndex = i;
+          break;
         }
       }
+    }
 
+    for (let index = 0; index < numCards; index++) {
+      const card = cards[index]!;
+      const cardTop = cardOffsets[index] ?? 0;
+      const itemStackDist = itemStackDistance * index;
+      const triggerStart = cardTop - stackPositionPx - itemStackDist;
+      
+      const scaleProgress = calculateProgress(scrollTop, triggerStart, cardTop - scaleEndPositionPx);
+      const targetScale = baseScale + index * itemScale;
+      const scale = 1 - scaleProgress * (1 - targetScale);
+      
       let translateY = 0;
-      const isPinned = scrollTop >= pinStart && scrollTop <= pinEnd;
-
-      if (isPinned) {
-        translateY = scrollTop - cardTop + stackPositionPx + itemStackDistance * index;
-      } else if (scrollTop > pinEnd) {
-        translateY =
-          pinEnd - cardTop + stackPositionPx + itemStackDistance * index;
+      const pinEnd = pinEndBase;
+      if (scrollTop >= triggerStart) {
+        translateY = Math.min(scrollTop - triggerStart + (scrollTop >= triggerStart ? 0 : 0), pinEndBase - cardTop + stackPositionPx + itemStackDist);
+        if (scrollTop > pinEnd) {
+           translateY = pinEnd - cardTop + stackPositionPx + itemStackDist;
+        }
       }
 
       const nextTransform: TransformSnapshot = {
-        translateY: Math.round(translateY * 1000) / 1000,
-        scale: Math.round(scale * 10_000) / 10_000,
-        rotation: Math.round(rotation * 1000) / 1000,
-        blur: Math.round(blur * 1000) / 1000,
+        translateY: translateY,
+        scale: scale,
+        rotation: rotationAmount ? index * rotationAmount * scaleProgress : 0,
+        blur: (blurAmount && index < topCardIndex) ? (topCardIndex - index) * blurAmount : 0,
       };
 
       const previousTransform = lastTransformsRef.current.get(index);
-      const hasChanged =
+      if (
         !previousTransform ||
-        Math.abs(previousTransform.translateY - nextTransform.translateY) > 0.1 ||
-        Math.abs(previousTransform.scale - nextTransform.scale) > 0.001 ||
-        Math.abs(previousTransform.rotation - nextTransform.rotation) > 0.1 ||
-        Math.abs(previousTransform.blur - nextTransform.blur) > 0.1;
-
-      if (hasChanged) {
-        card.style.transform = `translate3d(0, ${nextTransform.translateY}px, 0) scale(${nextTransform.scale}) rotate(${nextTransform.rotation}deg)`;
-        card.style.filter =
-          nextTransform.blur > 0 ? `blur(${nextTransform.blur}px)` : "";
-
+        Math.abs(previousTransform.translateY - nextTransform.translateY) > 0.01 ||
+        Math.abs(previousTransform.scale - nextTransform.scale) > 0.0001
+      ) {
+        card.style.transform = `translate3d(0, ${nextTransform.translateY.toFixed(3)}px, 0) scale(${nextTransform.scale.toFixed(5)}) rotate(${nextTransform.rotation.toFixed(3)}deg)`;
+        
+        if (blurAmount) {
+          const b = nextTransform.blur;
+          card.style.filter = b > 0.1 ? `blur(${b.toFixed(2)}px)` : "";
+        }
+        
         lastTransformsRef.current.set(index, nextTransform);
       }
 
-      if (index === cardsRef.current.length - 1) {
-        const visible = scrollTop >= pinStart && scrollTop <= pinEnd;
-
-        if (visible && !stackCompletedRef.current) {
-          stackCompletedRef.current = true;
-          onStackComplete?.();
-        } else if (!visible && stackCompletedRef.current) {
-          stackCompletedRef.current = false;
+      if (index === numCards - 1) {
+        const isComplete = scrollTop >= pinEnd;
+        if (isComplete !== stackCompletedRef.current) {
+          stackCompletedRef.current = isComplete;
+          if (isComplete) onStackComplete?.();
         }
       }
-    });
-
-    isUpdatingRef.current = false;
+    }
   }, [
-    baseScale,
     blurAmount,
     calculateProgress,
     getScrollData,
@@ -210,10 +221,14 @@ export default function ScrollStack({
     rotationAmount,
     scaleEndPosition,
     stackPosition,
+    baseScale,
+    smoothDuration,
   ]);
 
   const handleScroll = useCallback(() => {
-    updateCardTransforms();
+    if (rafIdRef.current === null) {
+      rafIdRef.current = requestAnimationFrame(updateCardTransforms);
+    }
   }, [updateCardTransforms]);
 
   useLayoutEffect(() => {
@@ -248,11 +263,10 @@ export default function ScrollStack({
       }
       card.style.transformOrigin = "top center";
       card.style.backfaceVisibility = "hidden";
-      card.style.webkitTransform = "translateZ(0)";
-      card.style.transform = "translateZ(0)";
-      card.style.perspective = "1000px";
-      card.style.webkitPerspective = "1000px";
       card.style.willChange = "transform, filter";
+      // Force hardware acceleration and prevent jitter
+      card.style.transform = "translate3d(0,0,0)";
+      card.style.webkitBackfaceVisibility = "hidden";
     });
 
     refreshOffsets();
@@ -277,51 +291,39 @@ export default function ScrollStack({
       updateCardTransforms();
     };
 
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => {
-            handleResize();
-          })
-        : null;
+    const resizeObserver = typeof ResizeObserver !== "undefined" 
+      ? new ResizeObserver(() => {
+          if (rafIdRef.current === null) {
+            rafIdRef.current = requestAnimationFrame(handleResize);
+          }
+        })
+      : null;
 
     if (resizeObserver) {
       resizeObserver.observe(root);
-      cardsRef.current.forEach((card) => {
-        resizeObserver.observe(card);
-      });
+      cardsRef.current.forEach((card) => resizeObserver.observe(card));
     }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          updateCardTransforms();
-        }
-      },
-      { threshold: 0.01 },
-    );
-    observer.observe(root);
 
     if (useWindowScroll) {
       window.addEventListener("resize", handleResize, { passive: true });
     }
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
+    // Initial update
+    const { scrollTop } = getScrollData();
+    currentScrollRef.current = scrollTop;
+    targetScrollRef.current = scrollTop;
     updateCardTransforms();
 
     return () => {
       scrollTarget?.removeEventListener("scroll", handleScroll);
-      observer.disconnect();
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      resizeObserver?.disconnect();
       if (useWindowScroll) {
         window.removeEventListener("resize", handleResize);
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      resizeObserver?.disconnect();
-      cardsRef.current = [];
-      cardOffsetsRef.current = [];
-      endOffsetRef.current = 0;
       transformCache.clear();
-      stackCompletedRef.current = false;
-      isUpdatingRef.current = false;
     };
   }, [
     getStaticOffset,
@@ -329,6 +331,7 @@ export default function ScrollStack({
     itemDistance,
     updateCardTransforms,
     useWindowScroll,
+    getScrollData,
   ]);
 
   if (useWindowScroll) {
@@ -341,6 +344,9 @@ export default function ScrollStack({
             paddingRight: sidePadding,
             paddingBottom: bottomPadding,
             paddingLeft: sidePadding,
+            perspective: "1200px",
+            WebkitPerspective: "1200px",
+            transformStyle: "preserve-3d",
           }}
         >
           {children}
@@ -357,6 +363,8 @@ export default function ScrollStack({
       style={{
         overscrollBehavior: "contain",
         WebkitOverflowScrolling: "touch",
+        perspective: "1200px",
+        WebkitPerspective: "1200px",
       }}
     >
       <div
@@ -367,6 +375,7 @@ export default function ScrollStack({
           paddingRight: sidePadding,
           paddingBottom: bottomPadding,
           paddingLeft: sidePadding,
+          transformStyle: "preserve-3d",
         }}
       >
         {children}

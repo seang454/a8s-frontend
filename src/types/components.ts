@@ -49,6 +49,7 @@ type ScrollStackProps = {
   topPadding?: string;
   bottomPadding?: string;
   sidePadding?: string;
+  smoothDuration?: number;
   onStackComplete?: () => void;
 };
 

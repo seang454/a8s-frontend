@@ -66,6 +66,15 @@
   animation: about-page-shell-in 0.36s ease-out both;
 }
 
+.scroll-stack-card,
+.scroll-stack-card * {
+  transition: none !important;
+  pointer-events: auto;
+  -webkit-font-smoothing: subpixel-antialiased;
+  backface-visibility: hidden;
+  contain: paint layout;
+}
+
 .about-page-grid {
   animation: about-page-grid-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.03s both;
   transform-origin: center top;
