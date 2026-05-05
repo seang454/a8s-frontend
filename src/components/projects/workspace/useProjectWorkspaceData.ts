@@ -4,14 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { 
+  selectClusterDeployments, 
+  selectClusterDeploymentsLoading,
+  selectClusterDeploymentsLoaded
+} from "@/store/selectors/cluster-deployments-selectors";
+import { 
   selectDatabaseDeployments, 
   selectDatabaseDeploymentsLoading, 
-  selectDatabaseDeploymentsError 
+  selectDatabaseDeploymentsError,
+  selectDatabaseDeploymentsLoaded
 } from "@/store/selectors/database-deployments-selectors";
-import { 
-  selectClusterDeployments, 
-  selectClusterDeploymentsLoading 
-} from "@/store/selectors/cluster-deployments-selectors";
 import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 
@@ -80,10 +82,12 @@ export function useProjectWorkspaceData(
   
   const clusterDeployments = useAppSelector(selectClusterDeployments);
   const clusterLoading = useAppSelector(selectClusterDeploymentsLoading);
+  const clusterLoaded = useAppSelector(selectClusterDeploymentsLoaded);
 
   const databaseDeployments = useAppSelector(selectDatabaseDeployments);
   const databaseLoading = useAppSelector(selectDatabaseDeploymentsLoading);
   const databaseError = useAppSelector(selectDatabaseDeploymentsError);
+  const databaseLoaded = useAppSelector(selectDatabaseDeploymentsLoaded);
 
   const [applicationDetail, setApplicationDetail] =
     useState<LiveApplicationProjectDetailRecord | null>(null);
@@ -260,8 +264,8 @@ export function useProjectWorkspaceData(
       : null;
 
   const loading = isApplicationProjectId
-    ? (applicationLoading && !applicationDetail) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0)
-    : (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
+    ? (applicationLoading && !applicationDetail) || (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0)
+    : (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
 
   const error =
     (isApplicationProjectId &&

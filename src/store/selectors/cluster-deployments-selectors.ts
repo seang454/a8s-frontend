@@ -19,6 +19,11 @@ export const selectClusterDeploymentsError = createSelector(
   (state) => state.listError,
 );
 
+export const selectClusterDeploymentsLoaded = createSelector(
+  [selectClusterDeploymentsState],
+  (state) => state.hasLoadedList,
+);
+
 export const selectClusterDeploymentCreating = createSelector(
   [selectClusterDeploymentsState],
   (state) => state.creating,

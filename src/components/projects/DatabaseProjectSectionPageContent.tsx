@@ -48,12 +48,13 @@ export function DatabaseProjectSectionPageContent({
     error,
     notFound,
     databaseProject,
+    clusterProject,
   } = useProjectWorkspaceData(projectId, refreshNonce);
   const latestDeployment = databaseProject?.latestDeployment ?? null;
-  const latestDeploymentId = latestDeployment?.id ?? null;
+  const latestDeploymentId = latestDeployment?.id ?? clusterProject?.clusterId ?? null;
 
   const sectionLabel = sectionLabels[section];
-  const isDatabaseProject = kind === "database" || Boolean(databaseProject);
+  const isDatabaseProject = kind === "database" || kind === "dbcluster" || Boolean(databaseProject) || Boolean(clusterProject);
 
   const handleRefresh = useCallback(async () => {
       setRefreshNonce((current) => current + 1);

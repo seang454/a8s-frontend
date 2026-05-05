@@ -54,6 +54,7 @@ export type CreateClusterDeploymentInput = {
   targetClusterName?: string;
   publicHostnames?: string[];
   externalPort?: number | string;
+  sharedGatewayEnabled?: boolean;
   backupEnabled?: boolean;
   backupSchedule?: string;
   backupRetentionPolicy?: string;

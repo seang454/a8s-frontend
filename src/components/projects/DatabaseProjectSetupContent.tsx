@@ -2330,6 +2330,7 @@ export function DatabaseProjectSetupContent() {
     usernameTouched,
     version,
     sizeProfile,
+    sharedGatewayEnabled,
     deployStatus,
     deployResponse,
     deployErrorMessage,
@@ -2528,6 +2529,7 @@ export function DatabaseProjectSetupContent() {
               username: databaseUsername.trim() || undefined,
               password: databasePassword,
               sizeProfile: normalizedSizeProfile,
+              sharedGatewayEnabled,
               targetClusterName: clusterDefaultTargetName,
             }),
           )

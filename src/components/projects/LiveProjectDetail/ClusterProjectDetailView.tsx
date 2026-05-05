@@ -18,12 +18,18 @@ import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDe
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
+import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { updateClusterDeployment } from "@/lib/cluster-deployment-client";
+import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
+import { 
+  loadDatabaseBackupSettings,
+  backupStarted 
+} from "@/store/slices/database-backups-slice";
 
 type ClusterProjectDetailViewProps = {
   project: any;
@@ -35,6 +41,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [quickAccess, setQuickAccess] = useState<any>(null);
   const [redeploying, setRedeploying] = useState(false);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -80,6 +87,35 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
 
     setRedeploying(false);
   };
+  
+  async function handleBackup() {
+    if (!project.clusterId || triggeringBackup) return;
+    setTriggeringBackup(true);
+    
+    const toastId = toast.loading("Initiating cluster backup...");
+    
+    // Note: Clusters use the same backup API as single DBs but with clusterId
+    const result = await triggerDatabaseDeploymentBackup(project.clusterId);
+    if (result.ok) {
+      toast.success("Backup initiated successfully.", { id: toastId });
+      
+      if (result.data?.backup) {
+        dispatch(backupStarted({
+          deploymentId: project.clusterId,
+          run: result.data.backup
+        }));
+      }
+
+      // Refresh cluster status
+      dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
+      // Background sync backup settings
+      dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true }));
+    } else {
+      toast.error(result.message || "Could not initiate backup.", { id: toastId });
+    }
+
+    setTriggeringBackup(false);
+  }
 
   return (
     <div className="flex flex-col gap-8 w-full max-w-[1200px]">
@@ -174,24 +210,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             onCopy={handleCopy} 
           />
 
-          <div className="p-5 rounded-xl border border-white/10 bg-white/5">
-            <h3 className="m-0 mb-3 flex items-center gap-2" style={{ ...typography.bodyStrong, fontSize: 16 }}>
-              <Settings2 className="w-4 h-4" />
-              Cluster Management
-            </h3>
-            <p className="m-0 mb-5 opacity-60" style={{ ...typography.bodySm }}>
-
-              Database clusters are managed via GitOps. Status updates are reconciled in real-time.
-            </p>
-            <button 
-              onClick={handleRedeploy}
-              disabled={redeploying}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              <Rocket className="w-4 h-4" />
-              <span className="text-sm font-medium">Push Config Sync</span>
-            </button>
-          </div>
+          <DatabaseBackupCard 
+            deploymentId={project.clusterId} 
+            onTriggerBackup={handleBackup}
+            isTriggering={triggeringBackup}
+          />
         </div>
       </div>
 

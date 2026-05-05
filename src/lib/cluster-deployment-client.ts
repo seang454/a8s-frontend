@@ -89,16 +89,26 @@ async function createClientResult<TData>(
 }
 
 export async function fetchClusterDeployments(namespace: string) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
-    method: "GET",
-    cache: "no-store",
-  });
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
+      method: "GET",
+      cache: "no-store",
+    });
 
-  return createClientResult<ClusterConfigRecord[]>(
-    response,
-    "Could not load cluster deployments.",
-  );
+    return createClientResult<ClusterConfigRecord[]>(
+      response,
+      "Could not load cluster deployments.",
+    );
+  } catch (error) {
+    console.error("Failed to fetch cluster deployments:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not reach the server.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }
 
 export async function createClusterDeployment(
@@ -106,51 +116,81 @@ export async function createClusterDeployment(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   input: any, // We will use the raw ClusterDeploymentRequest JSON from the frontend
 ) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(input),
-  });
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    });
 
-  return createClientResult<KubernetesDeploymentResult>(
-    response,
-    "The cluster deployment could not be completed.",
-  );
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "The cluster deployment could not be completed.",
+    );
+  } catch (error) {
+    console.error("Failed to create cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send deployment request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }
 
 export async function fetchClusterDeploymentById(namespace: string, clusterId: string) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(
-    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
-    {
-      method: "GET",
-      cache: "no-store",
-    },
-  );
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+    );
 
-  return createClientResult<ClusterConfigRecord>(
-    response,
-    "Could not load the latest cluster status.",
-  );
+    return createClientResult<ClusterConfigRecord>(
+      response,
+      "Could not load the latest cluster status.",
+    );
+  } catch (error) {
+    console.error("Failed to fetch cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not load cluster details.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }
 
 export async function fetchClusterDeploymentRecords(namespace: string, clusterId: string) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(
-    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/deployments`,
-    {
-      method: "GET",
-      cache: "no-store",
-    },
-  );
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/deployments`,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+    );
 
-  return createClientResult<DeploymentRecordResponse[]>(
-    response,
-    "Could not load the cluster deployment records.",
-  );
+    return createClientResult<DeploymentRecordResponse[]>(
+      response,
+      "Could not load the cluster deployment records.",
+    );
+  } catch (error) {
+    console.error("Failed to fetch cluster deployment records:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not load deployment history.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }
 
 export async function updateClusterDeployment(
@@ -159,46 +199,66 @@ export async function updateClusterDeployment(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   input: any,
 ) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(
-    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
       },
-      body: JSON.stringify(input),
-    },
-  );
+    );
 
-  return createClientResult<KubernetesDeploymentResult>(
-    response,
-    "Could not update the cluster.",
-  );
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not update the cluster.",
+    );
+  } catch (error) {
+    console.error("Failed to update cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send update request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }
 
 export async function deleteClusterDeploymentById(namespace: string, clusterId: string) {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(
-    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
-    {
-      method: "DELETE",
-    },
-  );
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+      {
+        method: "DELETE",
+      },
+    );
 
-  if (response.ok) {
+    if (response.ok) {
+      return {
+        ok: true,
+        data: null,
+        status: response.status,
+        message: null,
+      } satisfies ClientClusterDeploymentResult<null>;
+    }
+
+    return createClientResult<null>(
+      response,
+      "Could not remove the cluster deployment.",
+    );
+  } catch (error) {
+    console.error("Failed to delete cluster deployment:", error);
     return {
-      ok: true,
+      ok: false,
       data: null,
-      status: response.status,
-      message: null,
+      status: 0,
+      message: "Network error: Could not send delete request.",
     } satisfies ClientClusterDeploymentResult<null>;
   }
-
-  return createClientResult<null>(
-    response,
-    "Could not remove the cluster deployment.",
-  );
 }
 
 export type { ClientClusterDeploymentResult };

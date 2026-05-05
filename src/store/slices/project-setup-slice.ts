@@ -62,6 +62,7 @@ type DatabaseSetupState = {
   usernameTouched: boolean;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
+  sharedGatewayEnabled: boolean;
   deployStatus: DatabaseDeployStatus;
   deployResponse: unknown | null;
   deployErrorMessage: string | null;
@@ -97,6 +98,7 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
     usernameTouched: false,
     version: "",
     sizeProfile: "",
+    sharedGatewayEnabled: true,
     deployStatus: "idle",
     deployResponse: null,
     deployErrorMessage: null,
