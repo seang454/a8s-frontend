@@ -30,11 +30,16 @@ import {
   DeploymentMascot,
   DeploymentDockIcon,
 } from "./DeploymentShared";
+import type {
+  DeploymentFeaturePageCopy,
+  SectionRef,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 const DEPLOYMENT_PAGE_IMAGE_SRC = "/feature/deployment-detail.png";
 
 export interface DeploymentPreviewProps {
-  deploymentFeature: any;
+  deploymentFeature: DeploymentFeaturePageCopy;
   previewInView: boolean;
   viewportWidth: number;
   isLightTheme: boolean;
@@ -48,8 +53,8 @@ export interface DeploymentPreviewProps {
   previewLeftDockLeft: number;
   previewRightDockRight: number;
   previewBottomDockBottom: number;
-  softGlassShadow: (light: number, dark: number) => string;
-  previewRef: React.RefObject<HTMLElement | null>;
+  softGlassShadow: SoftGlassShadow;
+  previewRef: SectionRef;
 }
 
 export function DeploymentPreview({

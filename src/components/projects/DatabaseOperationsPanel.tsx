@@ -12,9 +12,9 @@ import {
   Save,
   ServerCog,
 } from "lucide-react";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import {
   cloneDatabaseDeploymentFromBackup,
+
   fetchDatabaseDeploymentBackupSettings,
   rotateDatabaseDeploymentPassword,
   updateDatabaseDeployment,
@@ -356,22 +356,11 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       errorToastIdRef.current = null;
     }
 
-    errorToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone="error"
-          title="Action failed"
-          message={error}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            errorToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: 4600,
-      },
-    );
+    toast.error(error, {
+      id: "action-failed",
+      duration: 4600,
+    });
+
   }, [error]);
 
   useEffect(() => {
@@ -384,22 +373,10 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       messageToastIdRef.current = null;
     }
 
-    messageToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone="success"
-          title="Success"
-          message={message}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            messageToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: 3200,
-      },
-    );
+    toast.success(message, {
+      duration: 3200,
+    });
+
   }, [message]);
 
   const operationsDisabled = !deployment?.id;

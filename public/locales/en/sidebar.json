@@ -43,6 +43,8 @@
       "operations": "Operations",
       "metrics": "Metrics",
       "deployments": "Deployments",
+      "versions": "Versions",
+      "webhook": "Webhook",
       "console": "Console",
       "logs": "Logs",
       "analytics": "Analytics",
@@ -76,6 +78,16 @@
       "eyebrow": "Project",
       "title": "Deployments",
       "description": "All deployment versions and release history for this project."
+    },
+    "projectVersions": {
+      "eyebrow": "Project",
+      "title": "Versions",
+      "description": "Release versions, rollback options, and rollout history for this project."
+    },
+    "projectWebhook": {
+      "eyebrow": "Project",
+      "title": "Webhook",
+      "description": "Webhook endpoint, trigger mode, branch rules, and deployment automation."
     },
     "projectConnection": {
       "eyebrow": "Project",

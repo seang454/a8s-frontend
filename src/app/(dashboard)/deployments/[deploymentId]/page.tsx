@@ -6,7 +6,7 @@ import {
   getDeploymentById,
   getProjectById,
 } from "@/data/deployments/deployment-data";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 const DeploymentDetailPageContent = dynamic(
   () =>
@@ -15,7 +15,7 @@ const DeploymentDetailPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="deployment details"
         description="Preparing the deployment detail workspace."
       />

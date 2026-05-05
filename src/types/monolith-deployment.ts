@@ -7,6 +7,7 @@ type MonolithDeploymentWebhook = {
 type MonolithDeployResponse = {
   autoDeployEnabled: boolean;
   deployUrl: string | null;
+  envCount: number | null;
   jenkinsJobName: string | null;
   name: string;
   projectId: string;

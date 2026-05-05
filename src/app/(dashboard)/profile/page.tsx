@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import { requireSession } from "@/lib/auth-session";
 
 const ProfilePageContent = dynamic(
@@ -9,7 +9,7 @@ const ProfilePageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="profile"
         description="Preparing your profile workspace."
       />

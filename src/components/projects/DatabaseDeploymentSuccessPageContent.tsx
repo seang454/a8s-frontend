@@ -222,10 +222,8 @@ export function DatabaseDeploymentSuccessPageContent({
 
   const loading =
     Boolean(deploymentId) &&
-    (deploymentLoading ||
-      credentialsLoading ||
-      (!deployment && !deploymentError) ||
-      (!credentials && !credentialsError));
+    (deploymentLoading || (!deployment && !deploymentError));
+
   const error = !deploymentId
     ? "Missing deployment id for the success page."
     : deploymentError;
@@ -494,8 +492,26 @@ export function DatabaseDeploymentSuccessPageContent({
             </div>
           </div>
 
-          <div className="grid gap-4">
+          <div className="grid gap-4 relative">
+            {credentialsLoading ? (
+              <div
+                className="absolute inset-0 flex items-center justify-center z-10"
+                style={{
+                  background: "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
+                  backdropFilter: "blur(2px)",
+                  borderRadius: borderRadius.xl,
+                }}
+              >
+                <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) shadow-lg">
+                  <LoaderCircle size={16} className="animate-spin text-(--dashboard-accent)" />
+                  <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
+                    Updating Credentials
+                  </span>
+                </div>
+              </div>
+            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
+
               <ReadonlyField
                 label="Username"
                 value={credentials?.username || deployment.username}

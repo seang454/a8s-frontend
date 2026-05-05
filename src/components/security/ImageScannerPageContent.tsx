@@ -25,16 +25,19 @@ import {
   buildGitImageReference,
   createDefaultImageScannerState,
   createImageScannerEnvVar,
-  createResultFromSource,
   deriveDeployDraftFromResult,
   getFixCoveragePercent,
-  getHarborImageById,
-  harborRegistryImages,
   imageScannerScanLogs,
   readImageScannerState,
   summarizeSeverityCount,
   writeImageScannerState,
 } from "@/lib/image-scanner";
+import {
+  buildScanRequestFromSource,
+  createImageScannerScan,
+  loadImageScannerImages,
+  type ImageScannerScanApiResult,
+} from "@/lib/image-scanner-client";
 import { borderRadius } from "@/styles/border";
 import { fontWeights } from "@/styles/typography";
 import type {
@@ -524,7 +527,18 @@ export function ImageScannerPageContent() {
   >({});
   const [resultFilter, setResultFilter] = useState<VulnerabilityFilter>("all");
   const [deployNotice, setDeployNotice] = useState<string | null>(null);
+  const [harborRegistryImages, setHarborRegistryImages] = useState<
+    HarborImageRecord[]
+  >([]);
+  const [harborImagesLoading, setHarborImagesLoading] = useState(false);
+  const [harborImagesError, setHarborImagesError] = useState<string | null>(
+    null,
+  );
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [pendingScanResult, setPendingScanResult] =
+    useState<ImageScannerScanApiResult | null>(null);
   const harborFilterMenuRef = useRef<HTMLDivElement | null>(null);
+  const pendingScanResultRef = useRef<ImageScannerScanApiResult | null>(null);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -544,6 +558,73 @@ export function ImageScannerPageContent() {
 
     writeImageScannerState(state);
   }, [isHydrated, state]);
+
+  useEffect(() => {
+    pendingScanResultRef.current = pendingScanResult;
+  }, [pendingScanResult]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
+    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      setHarborImagesLoading(true);
+      setHarborImagesError(null);
+
+      loadImageScannerImages()
+        .then((result) => {
+          if (!active) {
+            return;
+          }
+
+          if (!result.ok || !result.data) {
+            setHarborImagesError(
+              result.message || "Could not load deployed images.",
+            );
+            setHarborRegistryImages([]);
+            return;
+          }
+
+          setHarborRegistryImages(result.data);
+          setState((current) => {
+            if (
+              current.selectedHarborImageId &&
+              result.data?.some(
+                (image) => image.id === current.selectedHarborImageId,
+              )
+            ) {
+              return current;
+            }
+
+            return {
+              ...current,
+              selectedHarborImageId: result.data?.[0]?.id ?? null,
+            };
+          });
+        })
+        .catch((error) => {
+          if (!active) {
+            return;
+          }
+
+          console.error("[image-scanner] failed to load deployed images", error);
+          setHarborImagesError("Could not load deployed images for scanning.");
+          setHarborRegistryImages([]);
+        })
+        .finally(() => {
+          if (active) {
+            setHarborImagesLoading(false);
+          }
+        });
+    }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [isHydrated]);
 
   useEffect(() => {
     if (!showHarborFilterMenu) {
@@ -583,7 +664,15 @@ export function ImageScannerPageContent() {
         );
 
         if (nextLogCount >= totalLogs) {
-          const result = createResultFromSource(current);
+          const result = pendingScanResultRef.current;
+          if (!result) {
+            return {
+              ...current,
+              completedLogCount: Math.max(totalLogs - 1, 0),
+              scanProgress: 95,
+            };
+          }
+
           return {
             ...current,
             stage: "results",
@@ -627,8 +716,10 @@ export function ImageScannerPageContent() {
   }, [state.result, state.stage]);
 
   const selectedHarborImage = useMemo(
-    () => getHarborImageById(state.selectedHarborImageId),
-    [state.selectedHarborImageId],
+    () =>
+      harborRegistryImages.find((image) => image.id === state.selectedHarborImageId) ??
+      null,
+    [harborRegistryImages, state.selectedHarborImageId],
   );
 
   const harborImages = useMemo(() => {
@@ -658,7 +749,7 @@ export function ImageScannerPageContent() {
           return true;
       }
     });
-  }, [harborFilter, harborQuery]);
+  }, [harborFilter, harborQuery, harborRegistryImages]);
 
   const result = state.result;
   const vulnerabilityCounts = useMemo(() => {
@@ -786,13 +877,29 @@ export function ImageScannerPageContent() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function startScan() {
+  async function startScan() {
     if (!validateSource()) {
       return;
     }
 
     setDeployNotice(null);
     setResultFilter("all");
+    setScanError(null);
+    setPendingScanResult(null);
+    pendingScanResultRef.current = null;
+
+    const scanRequest = buildScanRequestFromSource({
+      activeSource: state.activeSource,
+      selectedHarborImageId: state.selectedHarborImageId,
+      externalDraft: state.externalDraft,
+      gitDraft: state.gitDraft,
+    });
+
+    if (!scanRequest) {
+      setScanError("Choose an image source before starting the scan.");
+      return;
+    }
+
     patchState((current) => ({
       ...current,
       stage: "scanning",
@@ -801,9 +908,25 @@ export function ImageScannerPageContent() {
       result: null,
       deployedAtIso: null,
     }));
+
+    const scanResult = await createImageScannerScan(scanRequest);
+    if (!scanResult.ok || !scanResult.data) {
+      setScanError(scanResult.message || "Could not start this image scan.");
+      patchState((current) => ({
+        ...current,
+        stage: "source",
+        scanProgress: 0,
+        completedLogCount: 0,
+      }));
+      return;
+    }
+
+    setPendingScanResult(scanResult.data);
   }
 
   function resetToSource(nextSource?: ImageScannerSourceKind) {
+    setPendingScanResult(null);
+    pendingScanResultRef.current = null;
     patchState((current) => ({
       ...current,
       stage: "source",
@@ -814,6 +937,7 @@ export function ImageScannerPageContent() {
       deployedAtIso: null,
     }));
     setDeployNotice(null);
+    setScanError(null);
     setResultFilter("all");
   }
 
@@ -961,6 +1085,7 @@ export function ImageScannerPageContent() {
                     onClick={() => {
                       patchState({ activeSource: option.id });
                       setValidationErrors({});
+                      setScanError(null);
                     }}
                     className="inline-flex items-center gap-2 cursor-pointer"
                     style={{
@@ -984,6 +1109,17 @@ export function ImageScannerPageContent() {
                 );
               })}
             </div>
+
+            {scanError ? (
+              <div
+                className="type-body-sm"
+                style={{
+                  color: "#dc4b24",
+                }}
+              >
+                {scanError}
+              </div>
+            ) : null}
 
             {state.activeSource === "harbor" ? (
               <div className="grid gap-5">
@@ -1102,6 +1238,32 @@ export function ImageScannerPageContent() {
                   </div>
                 ) : null}
 
+                {harborImagesError ? (
+                  <div
+                    className="type-body-sm"
+                    style={{
+                      ...cardStyle(),
+                      padding: "12px 14px",
+                      color: "#dc4b24",
+                    }}
+                  >
+                    {harborImagesError}
+                  </div>
+                ) : null}
+
+                {harborImagesLoading ? (
+                  <div
+                    className="type-body-sm"
+                    style={{
+                      ...cardStyle(),
+                      padding: "14px 16px",
+                      color: "var(--dashboard-muted-strong)",
+                    }}
+                  >
+                    Loading deployed images...
+                  </div>
+                ) : null}
+
                 <div
                   className="grid gap-5"
                   style={{
@@ -1121,6 +1283,19 @@ export function ImageScannerPageContent() {
                     />
                   ))}
                 </div>
+
+                {!harborImagesLoading && harborImages.length === 0 ? (
+                  <div
+                    className="type-body-sm"
+                    style={{
+                      ...cardStyle(),
+                      padding: "16px 18px",
+                      color: "var(--dashboard-muted-strong)",
+                    }}
+                  >
+                    No deployed images are available for this account yet.
+                  </div>
+                ) : null}
 
                 <div
                   className="flex items-center justify-between gap-4 flex-wrap"
@@ -1159,7 +1334,7 @@ export function ImageScannerPageContent() {
                     >
                       Clear
                     </button>
-                    <button type="button" onClick={startScan} style={actionButtonStyle(true)}>
+                    <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
                       {selectedSourceActionLabel}
                       <ArrowRight size={16} />
                     </button>
@@ -1318,7 +1493,7 @@ export function ImageScannerPageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 flex-wrap">
-                  <button type="button" onClick={startScan} style={actionButtonStyle(true)}>
+                  <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
                     {selectedSourceActionLabel}
                     <ArrowRight size={16} />
                   </button>
@@ -1503,7 +1678,7 @@ export function ImageScannerPageContent() {
                 ) : null}
 
                 <div className="flex items-center gap-3 flex-wrap">
-                  <button type="button" onClick={startScan} style={actionButtonStyle(true)}>
+                  <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
                     {selectedSourceActionLabel}
                     <ArrowRight size={16} />
                   </button>
@@ -1781,7 +1956,7 @@ export function ImageScannerPageContent() {
               <div className="flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
-                  onClick={startScan}
+                  onClick={() => void startScan()}
                   style={actionButtonStyle(false)}
                 >
                   <RefreshCcw size={16} />

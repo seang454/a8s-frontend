@@ -202,3 +202,15 @@ export async function deleteClusterDeploymentById(namespace: string, clusterId: 
 }
 
 export type { ClientClusterDeploymentResult };
+
+export async function deleteClusterDeployment(clusterId: string, namespace: string = "default") {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(`/api/v1/cluster/namespaces/${encodeURIComponent(resolvedNamespace)}/clusters/${encodeURIComponent(clusterId)}`, {
+    method: "DELETE",
+  });
+
+  return createClientResult<KubernetesDeploymentResult>(
+    response,
+    "Could not remove the database cluster."
+  );
+}

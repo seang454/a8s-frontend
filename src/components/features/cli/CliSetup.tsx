@@ -11,10 +11,18 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  CliFeaturePageCopy,
+  CliFeatureSetupItem,
+  CliSectionHeadingComponent,
+  IconMap,
+  SectionRef,
+  ThemeColors,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface CliSetupProps {
-  cliFeature: any;
-  setupItems: any[];
+  cliFeature: CliFeaturePageCopy;
+  setupItems: CliFeatureSetupItem[];
   setupInView: boolean;
   viewportWidth: number;
   isPhone: boolean;
@@ -23,11 +31,11 @@ export interface CliSetupProps {
   panelSurface: string;
   softPanelSurface: string;
   createGlassShadow: (opacity: number) => string;
-  CliSectionHeading: React.ComponentType<any>;
-  setupIconMap: Record<string, React.ComponentType<any>>;
-  setupRef: React.RefObject<HTMLElement | null>;
+  CliSectionHeading: CliSectionHeadingComponent;
+  setupIconMap: IconMap<CliFeatureSetupItem["key"]>;
+  setupRef: SectionRef;
   sectionGap: number;
-  themeColors: any;
+  themeColors: ThemeColors;
 }
 
 export function CliSetup({

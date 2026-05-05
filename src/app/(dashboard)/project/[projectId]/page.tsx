@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { LoaderCircle } from "lucide-react";
+
 
 const LiveProjectDetailPageContent = dynamic(
   () =>
@@ -8,11 +9,11 @@ const LiveProjectDetailPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
-        title="project details"
-        description="Preparing the project detail workspace."
-      />
+      <div className="grid h-full w-full place-items-center py-20">
+        <LoaderCircle size={32} className="animate-spin text-(--dashboard-accent)" />
+      </div>
     ),
+
   },
 );
 

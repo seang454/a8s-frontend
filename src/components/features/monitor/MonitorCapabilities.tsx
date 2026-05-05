@@ -13,9 +13,16 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  IconMap,
+  MonitorFeatureCapabilityMeta,
+  MonitorFeaturePageCopy,
+  SectionRef,
+  SectionTypography,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface MonitorCapabilitiesProps {
-  monitorFeature: any;
+  monitorFeature: MonitorFeaturePageCopy;
   capabilitiesInView: boolean;
   viewportWidth: number;
   isDarkTheme: boolean;
@@ -23,11 +30,11 @@ export interface MonitorCapabilitiesProps {
   heroSectionMaxWidth: string;
   sectionSeparation: number;
   sectionSpacing: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  monitorFeatureCapabilityMeta: readonly any[];
-  capabilityIconMap: Record<string, React.ComponentType<any>>;
-  capabilitiesRef: React.RefObject<HTMLDivElement | null>;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  monitorFeatureCapabilityMeta: readonly MonitorFeatureCapabilityMeta[];
+  capabilityIconMap: IconMap<MonitorFeatureCapabilityMeta["key"]>;
+  capabilitiesRef: SectionRef<HTMLDivElement>;
 }
 
 export function MonitorCapabilities({

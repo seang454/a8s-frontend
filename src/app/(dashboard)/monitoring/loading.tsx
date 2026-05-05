@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function MonitoringLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="monitoring"
       description="Preparing the monitoring workspace."
     />

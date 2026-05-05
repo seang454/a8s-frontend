@@ -32,7 +32,10 @@ type DatabaseBackupCardProps = {
   pendingRun?: boolean;
   showSettingsSummary?: boolean;
   pageMode?: boolean;
+  onTriggerBackup?: () => void;
+  isTriggering?: boolean;
 };
+
 
 const cardSurface = {
   borderRadius: borderRadius.xl,
@@ -422,7 +425,10 @@ export function DatabaseBackupCard({
   pendingRun = false,
   showSettingsSummary = false,
   pageMode = false,
+  onTriggerBackup,
+  isTriggering = false,
 }: DatabaseBackupCardProps) {
+
   const [settings, setSettings] =
     useState<DatabaseDeploymentBackupSettingsRecord | null>(null);
   const [loading, setLoading] = useState(false);
@@ -829,6 +835,17 @@ export function DatabaseBackupCard({
             Backup history
           </h3>
         </div>
+        {onTriggerBackup && (
+          <button 
+            onClick={onTriggerBackup}
+            disabled={isTriggering || pendingRun}
+            className="inline-flex min-h-10 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
+            style={{ ...typography.caption }}
+          >
+            {isTriggering ? <LoaderCircle className="animate-spin" size={14} /> : <Download size={14} />}
+            Trigger Manual Backup
+          </button>
+        )}
       </div>
 
       {loading ? (

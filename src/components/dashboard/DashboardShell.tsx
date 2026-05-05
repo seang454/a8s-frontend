@@ -11,7 +11,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
   BarChart3,
@@ -61,7 +61,13 @@ import {
   setSidebarCollapsed,
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
+import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
+import { OperationsIndicator } from "@/components/dashboard/OperationsIndicator";
+import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
+
 import { borderRadius } from "@/styles/border";
+
+
 import {
   fontWeights,
   getResponsiveTitleTypography,
@@ -88,6 +94,10 @@ type NavigationItem = {
   icon: LucideIcon;
   href?: string;
   match?: "exact" | "prefix";
+  activeSearchParam?: {
+    key: string;
+    values: readonly (string | null)[];
+  };
   disabled?: boolean;
 };
 
@@ -117,6 +127,19 @@ type Palette = {
 
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const projectDetailTabParam = "tab";
+const projectDetailTabs = ["overview", "versions", "webhook", "domains", "settings"] as const;
+type ProjectDetailTabId = (typeof projectDetailTabs)[number];
+
+function getProjectDetailTab(value: string | null): ProjectDetailTabId {
+  return projectDetailTabs.includes(value as ProjectDetailTabId)
+    ? (value as ProjectDetailTabId)
+    : "overview";
+}
+
+function getNavigationPath(href: string) {
+  return href.split(/[?#]/)[0] || href;
+}
 
 function getDashboardNavigation(
   copy: SidebarCopy["navigation"],
@@ -220,36 +243,87 @@ function getProjectNavigation(
   const isApplicationProject = applicationProjectIdPattern.test(
     projectId.trim(),
   );
-  const projectItems: NavigationItem[] = [
-    {
-      key: "overview",
-      label: copy.projectItems.overview,
-      icon: LayoutDashboard,
-      href: `/project/${projectId}`,
-      match: "exact",
-    },
-    {
-      key: "deployments",
-      label: copy.projectItems.deployments,
-      icon: FolderKanban,
-      href: `/project/${projectId}/deployments`,
-      match: "prefix",
-    },
-    {
-      key: "logs",
-      label: copy.projectItems.logs,
-      icon: FileText,
-      href: `/project/${projectId}/logs`,
-      match: "prefix",
-    },
-    {
-      key: "analytics",
-      label: copy.projectItems.analytics,
-      icon: BarChart3,
-      href: `/project/${projectId}/analytics`,
-      match: "prefix",
-    },
-  ];
+  const projectRootHref = `/project/${projectId}`;
+  const projectItems: NavigationItem[] = isApplicationProject
+    ? [
+        {
+          key: "overview",
+          label: copy.projectItems.overview,
+          icon: LayoutDashboard,
+          href: projectRootHref,
+          match: "exact",
+          activeSearchParam: {
+            key: projectDetailTabParam,
+            values: [null, "overview"],
+          },
+        },
+        {
+          key: "versions",
+          label: copy.projectItems.versions,
+          icon: FolderKanban,
+          href: `${projectRootHref}?${projectDetailTabParam}=versions`,
+          match: "exact",
+          activeSearchParam: {
+            key: projectDetailTabParam,
+            values: ["versions"],
+          },
+        },
+        {
+          key: "webhook",
+          label: copy.projectItems.webhook,
+          icon: Shield,
+          href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
+          match: "exact",
+          activeSearchParam: {
+            key: projectDetailTabParam,
+            values: ["webhook"],
+          },
+        },
+        {
+          key: "logs",
+          label: copy.projectItems.logs,
+          icon: FileText,
+          href: `/project/${projectId}/logs`,
+          match: "prefix",
+        },
+        {
+          key: "analytics",
+          label: copy.projectItems.analytics,
+          icon: BarChart3,
+          href: `/project/${projectId}/analytics`,
+          match: "prefix",
+        },
+      ]
+    : [
+        {
+          key: "overview",
+          label: copy.projectItems.overview,
+          icon: LayoutDashboard,
+          href: projectRootHref,
+          match: "exact",
+        },
+        {
+          key: "deployments",
+          label: copy.projectItems.deployments,
+          icon: FolderKanban,
+          href: `/project/${projectId}/deployments`,
+          match: "prefix",
+        },
+        {
+          key: "logs",
+          label: copy.projectItems.logs,
+          icon: FileText,
+          href: `/project/${projectId}/logs`,
+          match: "prefix",
+        },
+        {
+          key: "analytics",
+          label: copy.projectItems.analytics,
+          icon: BarChart3,
+          href: `/project/${projectId}/analytics`,
+          match: "prefix",
+        },
+      ];
 
   if (!isApplicationProject) {
     projectItems.splice(2, 0, {
@@ -282,15 +356,31 @@ function getProjectNavigation(
           key: "domains",
           label: copy.projectItems.domains,
           icon: Globe2,
-          href: `/project/${projectId}/domains`,
-          match: "prefix",
+          href: isApplicationProject
+            ? `${projectRootHref}?${projectDetailTabParam}=domains`
+            : `/project/${projectId}/domains`,
+          match: isApplicationProject ? "exact" : "prefix",
+          activeSearchParam: isApplicationProject
+            ? {
+                key: projectDetailTabParam,
+                values: ["domains"],
+              }
+            : undefined,
         },
         {
           key: "settings",
           label: copy.projectItems.settings,
           icon: Settings,
-          href: `/project/${projectId}/settings`,
-          match: "prefix",
+          href: isApplicationProject
+            ? `${projectRootHref}?${projectDetailTabParam}=settings`
+            : `/project/${projectId}/settings`,
+          match: isApplicationProject ? "exact" : "prefix",
+          activeSearchParam: isApplicationProject
+            ? {
+                key: projectDetailTabParam,
+                values: ["settings"],
+              }
+            : undefined,
         },
       ],
     },
@@ -401,9 +491,28 @@ function getDashboardProfileName(
   );
 }
 
-function getDashboardPageMeta(pathname: string, copy: SidebarCopy["pages"]) {
+function getDashboardPageMeta(
+  pathname: string,
+  copy: SidebarCopy["pages"],
+  activeProjectTab: ProjectDetailTabId = "overview",
+) {
   if (pathname === "/project/new" || pathname.startsWith("/project/new/")) {
     return copy.newProject;
+  }
+  if (/^\/project\/[^/]+$/.test(pathname)) {
+    switch (activeProjectTab) {
+      case "versions":
+        return copy.projectVersions;
+      case "webhook":
+        return copy.projectWebhook;
+      case "domains":
+        return copy.projectDomains;
+      case "settings":
+        return copy.projectSettings;
+      case "overview":
+      default:
+        return copy.projectOverview;
+    }
   }
   if (pathname.startsWith("/project/") && pathname.endsWith("/deployments")) {
     return copy.projectDeployments;
@@ -527,6 +636,7 @@ type SidebarNavContentProps = {
   palette: Palette;
   theme: "light" | "dark";
   pathname: string;
+  searchParams: Pick<URLSearchParams, "get">;
   navigationGroups: NavigationGroup[];
   workspaceName: string;
   sidebarCopy: SidebarCopy;
@@ -545,6 +655,7 @@ function SidebarNavContent({
   palette,
   theme,
   pathname,
+  searchParams,
   navigationGroups,
   workspaceName,
   sidebarCopy,
@@ -589,6 +700,30 @@ function SidebarNavContent({
     transition:
       "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease, padding 220ms ease, gap 220ms ease",
   });
+
+  const isNavigationItemActive = (item: NavigationItem) => {
+    if (!item.href) {
+      return false;
+    }
+
+    const itemPath = getNavigationPath(item.href);
+    const pathMatches =
+      (item.match ?? "prefix") === "exact"
+        ? pathname === itemPath
+        : pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+
+    if (!pathMatches) {
+      return false;
+    }
+
+    if (!item.activeSearchParam) {
+      return true;
+    }
+
+    const currentValue = searchParams.get(item.activeSearchParam.key);
+    const normalizedCurrentValue = currentValue ?? null;
+    return item.activeSearchParam.values.includes(normalizedCurrentValue);
+  };
 
   return (
     <>
@@ -669,11 +804,7 @@ function SidebarNavContent({
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const itemKey = `${group.key}-${item.key}`;
-                const isActive =
-                  item.href != null &&
-                  ((item.match ?? "prefix") === "exact"
-                    ? pathname === item.href
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`));
+                const isActive = isNavigationItemActive(item);
                 const isHovered = hoveredNav === itemKey;
                 const isDisabled = item.disabled;
 
@@ -1255,6 +1386,7 @@ function SidebarProfileSection({
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const pathname = usePathname() ?? "";
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const { theme, setTheme } = useTheme();
   const { locale, setLocale } = useLocale();
@@ -1371,6 +1503,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     loadingProfile,
     user.id,
   ]);
+  
+  useEffect(() => {
+    dispatch(startGlobalStatusPolling());
+  }, [dispatch]);
+
 
   useEffect(() => {
     const syncViewport = () => {
@@ -1478,7 +1615,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         }
       : null;
   const isProjectScoped = Boolean(currentProjectContext);
-  const pageMeta = getDashboardPageMeta(pathname, sidebarCopy.pages);
+  const activeProjectTab = getProjectDetailTab(
+    searchParams.get(projectDetailTabParam),
+  );
+  const pageMeta = getDashboardPageMeta(
+    pathname,
+    sidebarCopy.pages,
+    activeProjectTab,
+  );
   const hideDashboardHeader = pathname === "/image-scanner";
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarLabels = !isCompactSidebar;
@@ -1551,6 +1695,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     palette,
     theme,
     pathname,
+    searchParams,
     navigationGroups,
     workspaceName,
     sidebarCopy,
@@ -2163,6 +2308,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           </div>
         </main>
       </div>
+      <GlobalCommandSearch />
+      <OperationsIndicator />
     </div>
   );
+
+
+
+
 }

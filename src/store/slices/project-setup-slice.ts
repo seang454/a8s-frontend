@@ -1,6 +1,13 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { ArchitectureId } from "@/data/projects/project-architecture";
 import type { MonolithDeployResponse } from "@/types/monolith-deployment";
+import type {
+  DatabaseDeployStatus,
+  DatabaseDeploymentMode,
+  DatabaseDeploymentSizeSelection,
+  DatabaseEngineId,
+  DatabaseSetupStage,
+} from "@/types/database-deployment";
 
 type ProjectSetupDraftState = "idle" | "saved" | "prepared";
 type MonolithDeploymentPhase =
@@ -24,6 +31,12 @@ type MonolithDeploymentState = {
   streamStatus: string;
 };
 
+type MonolithEnvVarDraft = {
+  id: string;
+  name: string;
+  value: string;
+};
+
 type ProjectSetupState = {
   architecture: ArchitectureId;
   projectName: string;
@@ -33,6 +46,27 @@ type ProjectSetupState = {
   draftState: ProjectSetupDraftState;
   monolithBranch: string;
   monolithDeployment: MonolithDeploymentState;
+  monolithEnvFileContent: string;
+  monolithEnvFileName: string | null;
+  monolithEnvVars: MonolithEnvVarDraft[];
+  databaseSetup: DatabaseSetupState;
+};
+
+type DatabaseSetupState = {
+  stage: DatabaseSetupStage;
+  engine: DatabaseEngineId;
+  deploymentMode: DatabaseDeploymentMode;
+  databaseName: string;
+  databaseUsername: string;
+  databasePassword: string;
+  usernameTouched: boolean;
+  version: string;
+  sizeProfile: DatabaseDeploymentSizeSelection;
+  deployStatus: DatabaseDeployStatus;
+  deployResponse: unknown | null;
+  deployErrorMessage: string | null;
+  quotaBlockedMessage: string | null;
+  isCheckingProjectNames: boolean;
 };
 
 const defaultMonolithStreamStatus = "Ready to start deployment.";
@@ -52,6 +86,25 @@ function createInitialMonolithDeploymentState(): MonolithDeploymentState {
   };
 }
 
+function createInitialDatabaseSetupState(): DatabaseSetupState {
+  return {
+    stage: "database",
+    engine: "postgresql",
+    deploymentMode: "single-instance",
+    databaseName: "",
+    databaseUsername: "",
+    databasePassword: "",
+    usernameTouched: false,
+    version: "",
+    sizeProfile: "",
+    deployStatus: "idle",
+    deployResponse: null,
+    deployErrorMessage: null,
+    quotaBlockedMessage: null,
+    isCheckingProjectNames: false,
+  };
+}
+
 const initialState: ProjectSetupState = {
   architecture: "microservice",
   projectName: "",
@@ -61,6 +114,11 @@ const initialState: ProjectSetupState = {
   draftState: "idle",
   monolithBranch: "",
   monolithDeployment: createInitialMonolithDeploymentState(),
+  monolithEnvFileContent: "",
+  monolithEnvFileName: null,
+  monolithEnvVars: [],
+  databaseSetup: createInitialDatabaseSetupState(),
+
 };
 
 const projectSetupSlice = createSlice({
@@ -80,6 +138,26 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnvFile(
+      state,
+      action: PayloadAction<{ content: string; name: string | null }>,
+    ) {
+      state.monolithEnvFileContent = action.payload.content;
+      state.monolithEnvFileName = action.payload.name;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    clearProjectSetupMonolithEnvFile(state) {
+      state.monolithEnvFileContent = "";
+      state.monolithEnvFileName = null;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnvVars(
+      state,
+      action: PayloadAction<MonolithEnvVarDraft[]>,
+    ) {
+      state.monolithEnvVars = action.payload;
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     resetProjectSetupMonolithDeployment(state) {
@@ -105,8 +183,20 @@ const projectSetupSlice = createSlice({
       state.entrypoint = action.payload;
       state.draftState = "idle";
     },
-    setProjectSetupDraftState(state, action: PayloadAction<ProjectSetupDraftState>) {
+    setProjectSetupDraftState(
+      state,
+      action: PayloadAction<ProjectSetupDraftState>,
+    ) {
       state.draftState = action.payload;
+    },
+    setProjectSetupDatabaseSetup(
+      state,
+      action: PayloadAction<Partial<DatabaseSetupState>>,
+    ) {
+      Object.assign(state.databaseSetup, action.payload);
+    },
+    resetProjectSetupDatabaseSetup(state) {
+      state.databaseSetup = createInitialDatabaseSetupState();
     },
     resetProjectSetupState() {
       return initialState;
@@ -116,24 +206,32 @@ const projectSetupSlice = createSlice({
 
 export const {
   appendProjectSetupMonolithStreamOutput,
+  clearProjectSetupMonolithEnvFile,
   resetProjectSetupState,
   resetProjectSetupMonolithDeployment,
   setProjectSetupArchitecture,
+  setProjectSetupDatabaseSetup,
   setProjectSetupDeployTarget,
   setProjectSetupDraftState,
   setProjectSetupEntrypoint,
   setProjectSetupMonolithBranch,
+  setProjectSetupMonolithEnvFile,
+  setProjectSetupMonolithEnvVars,
   setProjectSetupProjectName,
   setProjectSetupRepository,
   updateProjectSetupMonolithDeployment,
+  resetProjectSetupDatabaseSetup,
 } = projectSetupSlice.actions;
 
 export const projectSetupReducer = projectSetupSlice.reducer;
 
 export type {
+  MonolithEnvVarDraft,
   MonolithDeploymentPhase,
   MonolithDeploymentState,
   ProjectSetupDraftState,
   ProjectSetupState,
+  DatabaseSetupState,
 };
+
 export { defaultMonolithStreamStatus };

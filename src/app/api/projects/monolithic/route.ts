@@ -9,10 +9,19 @@ type CreateMonolithicProjectPayload = {
   autoDeployEnabled?: boolean;
   autoDeployTrigger?: string;
   branch?: string;
+  env?: MonolithicEnvVarPayload[];
+  envFileContent?: string;
+  envVars?: MonolithicEnvVarPayload[];
+  environmentVariables?: MonolithicEnvVarPayload[];
   projectName?: string;
   releaseTagPattern?: string;
   repoFullName?: string;
   repoUrl?: string;
+};
+
+type MonolithicEnvVarPayload = {
+  name?: unknown;
+  value?: unknown;
 };
 
 async function parsePayload(response: Response) {
@@ -77,6 +86,31 @@ function normalizeOptionalText(value: unknown) {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
     : undefined;
+}
+
+function normalizeEnvVars(value: unknown) {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+
+  const envVars = value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object" || !("name" in entry)) {
+      return [];
+    }
+
+    const rawName = entry.name;
+    if (typeof rawName !== "string" || rawName.trim().length === 0) {
+      return [];
+    }
+
+    const rawValue = "value" in entry ? entry.value : "";
+    return [{
+      name: rawName.trim(),
+      value: rawValue == null ? "" : String(rawValue),
+    }];
+  });
+
+  return envVars.length > 0 ? envVars : undefined;
 }
 
 function extractBackendUserId(payload: unknown) {
@@ -178,6 +212,8 @@ export async function POST(request: Request) {
       : undefined,
     autoDeployTrigger: normalizeOptionalText(payload.autoDeployTrigger),
     releaseTagPattern: normalizeOptionalText(payload.releaseTagPattern),
+    envFileContent: normalizeOptionalText(payload.envFileContent),
+    envVars: normalizeEnvVars(payload.envVars ?? payload.environmentVariables ?? payload.env),
   };
 
   try {

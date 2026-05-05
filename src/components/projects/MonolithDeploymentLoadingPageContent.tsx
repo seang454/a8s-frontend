@@ -26,6 +26,8 @@ import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-impor
 import {
   selectProjectSetupMonolithBranch,
   selectProjectSetupMonolithDeployment,
+  selectProjectSetupMonolithEnvFileContent,
+  selectProjectSetupMonolithEnvVars,
   selectProjectSetupProjectName,
 } from "@/store/selectors/project-setup-selectors";
 import {
@@ -41,6 +43,7 @@ import type {
   JenkinsWsTokenResponse,
   MonolithDeployResponse,
 } from "@/types/monolith-deployment";
+import type { MonolithEnvVarDraft } from "@/store/slices/project-setup-slice";
 
 const monolithFlowSteps = [
   { number: 1, label: "Import" },
@@ -76,12 +79,53 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
+function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
+  const envNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
+  const normalizedEnvVars: Array<{ name: string; value: string }> = [];
+
+  for (const envVar of envVars) {
+    const name = envVar.name.trim();
+    const hasValue = envVar.value.trim().length > 0;
+
+    if (!name && !hasValue) {
+      continue;
+    }
+
+    if (!name) {
+      return {
+        error: "Environment variable name is required.",
+        envVars: normalizedEnvVars,
+      };
+    }
+
+    if (!envNamePattern.test(name)) {
+      return {
+        error:
+          "Environment variable names must start with a letter or underscore and use only letters, numbers, and underscores.",
+        envVars: normalizedEnvVars,
+      };
+    }
+
+    normalizedEnvVars.push({
+      name,
+      value: envVar.value,
+    });
+  }
+
+  return {
+    error: null,
+    envVars: normalizedEnvVars,
+  };
+}
+
 export function MonolithDeploymentLoadingPageContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
+  const envFileContent = useAppSelector(selectProjectSetupMonolithEnvFileContent);
+  const envVars = useAppSelector(selectProjectSetupMonolithEnvVars);
   const deployment = useAppSelector(selectProjectSetupMonolithDeployment);
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
@@ -486,6 +530,20 @@ export function MonolithDeploymentLoadingPageContent() {
 
     async function deployMonolith() {
       try {
+        const envVarsForDeploy = normalizeEnvVarsForDeploy(envVars);
+
+        if (envVarsForDeploy.error) {
+          updateStreamState({
+            isStreamingLogs: false,
+            message: envVarsForDeploy.error,
+            phase: "error",
+            response: null,
+            streamError: null,
+            streamStatus: "Deployment could not start.",
+          });
+          return;
+        }
+
         const response = await fetch("/api/projects/monolithic", {
           method: "POST",
           headers: {
@@ -494,6 +552,12 @@ export function MonolithDeploymentLoadingPageContent() {
           body: JSON.stringify({
             architectureType: "monolithic",
             branch: branchValue,
+            envFileContent:
+              envFileContent.trim().length > 0 ? envFileContent : undefined,
+            envVars:
+              envVarsForDeploy.envVars.length > 0
+                ? envVarsForDeploy.envVars
+                : undefined,
             projectName: resolvedProjectName,
             repoFullName: repositoryLabel,
             repoUrl: repositoryUrl,
@@ -557,6 +621,8 @@ export function MonolithDeploymentLoadingPageContent() {
     branchValue,
     deployment.phase,
     dispatch,
+    envFileContent,
+    envVars,
     projectName,
     resolvedProjectName,
     repositoryLabel,

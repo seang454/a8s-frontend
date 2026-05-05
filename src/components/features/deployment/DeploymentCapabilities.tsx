@@ -17,24 +17,33 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  DeploymentFeatureCapabilityMeta,
+  DeploymentFeaturePageCopy,
+  IconMap,
+  InsetCardSurface,
+  SectionRef,
+  SectionTypography,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface DeploymentCapabilitiesProps {
-  deploymentFeature: any;
-  deploymentFeatureCapabilityMeta: any[];
+  deploymentFeature: DeploymentFeaturePageCopy;
+  deploymentFeatureCapabilityMeta: readonly DeploymentFeatureCapabilityMeta[];
   capabilitiesInView: boolean;
   viewportWidth: number;
   isLightTheme: boolean;
   isPhone: boolean;
   isTablet: boolean;
   sectionGapMd: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  softGlassShadow: (light: number, dark: number) => string;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  softGlassShadow: SoftGlassShadow;
   nestedRowRadius: string | number;
   nestedPanelBorder: string;
-  getInsetCardSurface: (accent: string, light: number, dark: number, darkSurface: number) => string;
-  capabilityIconMap: Record<string, React.ComponentType<any>>;
-  capabilitiesRef: React.RefObject<HTMLElement | null>;
+  getInsetCardSurface: InsetCardSurface;
+  capabilityIconMap: IconMap<DeploymentFeatureCapabilityMeta["key"]>;
+  capabilitiesRef: SectionRef;
 }
 
 export function DeploymentCapabilities({

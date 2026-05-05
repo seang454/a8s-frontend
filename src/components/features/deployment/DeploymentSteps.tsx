@@ -16,10 +16,18 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  DeploymentFeaturePageCopy,
+  DeploymentFeatureStepMeta,
+  IconMap,
+  SectionRef,
+  SectionTypography,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface DeploymentStepsProps {
-  deploymentFeature: any;
-  deploymentFeatureStepMeta: any[];
+  deploymentFeature: DeploymentFeaturePageCopy;
+  deploymentFeatureStepMeta: readonly DeploymentFeatureStepMeta[];
   stepsInView: boolean;
   viewportWidth: number;
   isLightTheme: boolean;
@@ -27,11 +35,11 @@ export interface DeploymentStepsProps {
   isMobile: boolean;
   isTablet: boolean;
   sectionGapSm: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  softGlassShadow: (light: number, dark: number) => string;
-  stepIconMap: Record<string, React.ComponentType<any>>;
-  stepsRef: React.RefObject<HTMLElement | null>;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  softGlassShadow: SoftGlassShadow;
+  stepIconMap: IconMap<DeploymentFeatureStepMeta["key"]>;
+  stepsRef: SectionRef;
 }
 
 export function DeploymentSteps({

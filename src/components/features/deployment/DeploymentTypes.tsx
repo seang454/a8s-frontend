@@ -20,10 +20,19 @@ import {
 import {
   DeploymentMascot,
 } from "./DeploymentShared";
+import type {
+  DeploymentFeaturePageCopy,
+  DeploymentFeatureTypeMeta,
+  IconMap,
+  InsetCardSurface,
+  SectionRef,
+  SectionTypography,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface DeploymentTypesProps {
-  deploymentFeature: any;
-  deploymentFeatureTypeMeta: any[];
+  deploymentFeature: DeploymentFeaturePageCopy;
+  deploymentFeatureTypeMeta: readonly DeploymentFeatureTypeMeta[];
   typesInView: boolean;
   viewportWidth: number;
   isLightTheme: boolean;
@@ -32,13 +41,13 @@ export interface DeploymentTypesProps {
   isTablet: boolean;
   isStackedLayout: boolean;
   sectionGapLg: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  softGlassShadow: (light: number, dark: number) => string;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  softGlassShadow: SoftGlassShadow;
   nestedRowRadius: string | number;
-  getInsetCardSurface: (accent: string, light: number, dark: number, darkSurface: number) => string;
-  typeIconMap: Record<string, React.ComponentType<any>>;
-  typesRef: React.RefObject<HTMLElement | null>;
+  getInsetCardSurface: InsetCardSurface;
+  typeIconMap: IconMap<DeploymentFeatureTypeMeta["key"]>;
+  typesRef: SectionRef;
 }
 
 export function DeploymentTypes({

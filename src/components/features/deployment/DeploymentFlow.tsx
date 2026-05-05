@@ -17,10 +17,20 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  DeploymentFeatureEnvironmentMeta,
+  DeploymentFeatureFlowStageMeta,
+  DeploymentFeaturePageCopy,
+  IconMap,
+  InsetCardSurface,
+  SectionRef,
+  SectionTypography,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface DeploymentFlowProps {
-  deploymentFeature: any;
-  deploymentFeatureFlowStageMeta: any[];
+  deploymentFeature: DeploymentFeaturePageCopy;
+  deploymentFeatureFlowStageMeta: readonly DeploymentFeatureFlowStageMeta[];
   flowInView: boolean;
   viewportWidth: number;
   isLightTheme: boolean;
@@ -29,15 +39,15 @@ export interface DeploymentFlowProps {
   isTablet: boolean;
   isStackedLayout: boolean;
   sectionGapMd: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  softGlassShadow: (light: number, dark: number) => string;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  softGlassShadow: SoftGlassShadow;
   nestedRowRadius: string | number;
   nestedPanelBorder: string;
-  getInsetCardSurface: (accent: string, light: number, dark: number, darkSurface: number) => string;
-  flowStageIconMap: Record<string, React.ComponentType<any>>;
-  deploymentFeatureEnvironmentMeta: any[];
-  flowRef: React.RefObject<HTMLElement | null>;
+  getInsetCardSurface: InsetCardSurface;
+  flowStageIconMap: IconMap<DeploymentFeatureFlowStageMeta["key"]>;
+  deploymentFeatureEnvironmentMeta: readonly DeploymentFeatureEnvironmentMeta[];
+  flowRef: SectionRef;
 }
 
 export function DeploymentFlow({
@@ -382,7 +392,7 @@ export function DeploymentFlow({
                 }}
               >
                 <LocalizedText
-                  text={deploymentFeature.flow.environmentCardTitle}
+                  text={deploymentFeature.flow.environmentTitle}
                 />
               </div>
             </div>
@@ -407,14 +417,14 @@ export function DeploymentFlow({
                         style={{ background: item.accent }}
                       />
                       <span className="text-content type-body-sm weight-bold">
-                        <LocalizedText text={copy.label} />
+                        <LocalizedText text={copy.title} />
                       </span>
                     </div>
                     <span
                       className="type-caption weight-black uppercase"
                       style={{ color: item.accent, fontSize: 11, letterSpacing: "0.06em" }}
                     >
-                      {item.tag}
+                      {item.key.toUpperCase()}
                     </span>
                   </div>
                 );
@@ -428,7 +438,7 @@ export function DeploymentFlow({
               }}
             >
               <LocalizedText
-                text={deploymentFeature.flow.environmentCardDescription}
+                text={deploymentFeature.flow.environmentDescription}
               />
             </p>
           </div>

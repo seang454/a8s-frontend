@@ -14,9 +14,15 @@ import {
 import {
   DeploymentMascot,
 } from "./DeploymentShared";
+import type {
+  DeploymentFeaturePageCopy,
+  SectionRef,
+  SectionTypography,
+  SoftGlassShadow,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface DeploymentLogsProps {
-  deploymentFeature: any;
+  deploymentFeature: DeploymentFeaturePageCopy;
   deploymentFeatureLogLines: readonly string[] | string[];
   logsInView: boolean;
   visibleLogCount: number;
@@ -26,13 +32,13 @@ export interface DeploymentLogsProps {
   isMobile: boolean;
   isStackedLayout: boolean;
   sectionGapMd: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  softGlassShadow: (light: number, dark: number) => string;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  softGlassShadow: SoftGlassShadow;
   nestedPanelRadius: string | number;
   nestedPanelBorder: string;
-  logStreamRef: React.RefObject<HTMLPreElement | null>;
-  logsRef: React.RefObject<HTMLElement | null>;
+  logStreamRef: SectionRef<HTMLPreElement>;
+  logsRef: SectionRef;
 }
 
 export function DeploymentLogs({

@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 const MicroserviceRepositoryImportPageContent = dynamic(
   () =>
@@ -8,7 +8,7 @@ const MicroserviceRepositoryImportPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="repository import"
         description="Preparing the repository import workspace."
       />
@@ -23,7 +23,7 @@ const MonolithRepositoryImportPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="repository import"
         description="Preparing the repository import workspace."
       />

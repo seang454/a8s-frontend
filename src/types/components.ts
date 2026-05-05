@@ -50,9 +50,6 @@ type ScrollStackProps = {
   bottomPadding?: string;
   sidePadding?: string;
   smoothDuration?: number;
-  wheelMultiplier?: number;
-  touchMultiplier?: number;
-  syncTouchLerp?: number;
   onStackComplete?: () => void;
 };
 

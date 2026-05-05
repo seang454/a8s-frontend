@@ -10,20 +10,27 @@ import {
 import {
   MonitorMascot,
 } from "./MonitorShared";
+import type {
+  IconMap,
+  MonitorFeaturePageCopy,
+  MonitorFeaturePillarMeta,
+  SectionRef,
+  SectionTypography,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface MonitorPillarsProps {
-  monitorFeature: any;
+  monitorFeature: MonitorFeaturePageCopy;
   pillarsInView: boolean;
   viewportWidth: number;
   isPhone: boolean;
   heroSectionMaxWidth: string;
   sectionSeparation: number;
   sectionSpacing: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  monitorFeaturePillarMeta: readonly any[];
-  pillarIconMap: Record<string, React.ComponentType<any>>;
-  pillarsRef: React.RefObject<HTMLDivElement | null>;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  monitorFeaturePillarMeta: readonly MonitorFeaturePillarMeta[];
+  pillarIconMap: IconMap<MonitorFeaturePillarMeta["key"]>;
+  pillarsRef: SectionRef<HTMLDivElement>;
 }
 
 export function MonitorPillars({
@@ -94,7 +101,7 @@ export function MonitorPillars({
                 autoMessageKey="pillars"
                 autoShowMessage={pillarsInView}
                 className="monitor-pillar-guide"
-                greetingText={monitorFeature.mascot.pillars}
+                greetingText={monitorFeature.mascot.preview}
               />
             </div>
           </div>

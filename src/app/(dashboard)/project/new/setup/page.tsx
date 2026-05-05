@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import type { ArchitectureId } from "@/data/projects/project-architecture";
 
 const NewProjectSetupPageContent = dynamic(
@@ -9,7 +9,7 @@ const NewProjectSetupPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="project setup"
         description="Preparing the project setup workspace."
       />

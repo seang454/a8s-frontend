@@ -12,10 +12,17 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  CliFeaturePageCopy,
+  CliFeatureStepItem,
+  CliSectionHeadingComponent,
+  SectionRef,
+  ThemeColors,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface CliStepsProps {
-  cliFeature: any;
-  stepItems: any[];
+  cliFeature: CliFeaturePageCopy;
+  stepItems: CliFeatureStepItem[];
   stepsInView: boolean;
   viewportWidth: number;
   isPhone: boolean;
@@ -23,10 +30,10 @@ export interface CliStepsProps {
   isMobile: boolean;
   softPanelSurface: string;
   createGlassShadow: (opacity: number) => string;
-  CliSectionHeading: React.ComponentType<any>;
-  stepsRef: React.RefObject<HTMLElement | null>;
+  CliSectionHeading: CliSectionHeadingComponent;
+  stepsRef: SectionRef;
   sectionGap: number;
-  themeColors: any;
+  themeColors: ThemeColors;
 }
 
 export function CliSteps({

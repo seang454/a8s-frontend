@@ -5,7 +5,6 @@ import {
   withThemeOpacity,
   withBrandOpacity,
   createGlassBorder,
-  createGlassShadow,
 } from "@/styles/colors";
 import {
   getFeatureCardRadius,
@@ -16,12 +15,19 @@ import {
 import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
+import type {
+  CliFeaturePageCopy,
+  CliFeatureOperationItemCopy,
+} from "@/types/cliFeature";
+import type { CliSectionHeading } from "./CliShared";
+
 
 export interface CliOperationsProps {
-  cliFeature: any;
-  featuredOperation: any;
-  secondaryOperations: any[];
-  featuredOperationFlow: any[];
+  cliFeature: CliFeaturePageCopy;
+  featuredOperation: CliFeatureOperationItemCopy & { key: string; accent: string };
+  secondaryOperations: (CliFeatureOperationItemCopy & { key: string; accent: string })[];
+  featuredOperationFlow: { title: string; detail: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }[];
+
   operationsInView: boolean;
   viewportWidth: number;
   isPhone: boolean;
@@ -31,12 +37,14 @@ export interface CliOperationsProps {
   panelSurface: string;
   softPanelSurface: string;
   createGlassShadow: (opacity: number) => string;
-  CliSectionHeading: React.ComponentType<any>;
-  operationIconMap: Record<string, React.ComponentType<any>>;
+  CliSectionHeading: typeof CliSectionHeading;
+  operationIconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>>;
   operationsRef: React.RefObject<HTMLElement | null>;
+
   sectionGap: number;
   themeColors: any;
   fontWeights: any;
+
 }
 
 export function CliOperations({

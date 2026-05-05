@@ -17,14 +17,21 @@ import {
   getSectionTitleTypography,
   getResponsiveTitleTypography,
 } from "@/styles/typography";
+import type {
+  CliFeaturePageCopy,
+  CliFeatureCommandItemCopy,
+} from "@/types/cliFeature";
+
+import { TerminalLine, WindowDots } from "./CliShared";
+
 
 export interface CliCommandsProps {
-  cliFeature: any;
-  commandItems: any[];
-  activeCommand: any;
+  cliFeature: CliFeaturePageCopy;
+  commandItems: CliFeatureCommandItemCopy[];
+  activeCommand: CliFeatureCommandItemCopy;
+
   setActiveCommandIndex: (index: number) => void;
   commandsInView: boolean;
-  commandsPaused: boolean;
   setCommandsPaused: (paused: boolean) => void;
   viewportWidth: number;
   isPhone: boolean;
@@ -37,20 +44,20 @@ export interface CliCommandsProps {
   terminalPanelBackground: string;
   terminalPanelShadow: string;
   terminalHeaderBorder: string;
-  commandIconMap: Record<string, React.ComponentType<any>>;
-  TerminalLine: React.ComponentType<any>;
-  WindowDots: React.ComponentType<any>;
+  commandIconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>>;
+  TerminalLine: typeof TerminalLine;
+  WindowDots: typeof WindowDots;
   commandsRef: React.RefObject<HTMLElement | null>;
+
   sectionGap: number;
 }
 
 export function CliCommands({
   cliFeature,
   commandItems,
-  activeCommand,
+  activeCommand: activeCommandProp,
   setActiveCommandIndex,
   commandsInView,
-  commandsPaused,
   setCommandsPaused,
   viewportWidth,
   isPhone,
@@ -69,6 +76,12 @@ export function CliCommands({
   commandsRef,
   sectionGap,
 }: CliCommandsProps) {
+  const activeCommand = activeCommandProp ?? commandItems[0];
+
+  if (!activeCommand) {
+    return null;
+  }
+
   return (
     <section
       ref={commandsRef}

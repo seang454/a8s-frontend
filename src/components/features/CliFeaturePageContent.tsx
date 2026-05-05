@@ -35,6 +35,11 @@ import {
 import {
   fontWeights,
 } from "@/styles/typography";
+import type {
+  CliFeatureCommandKey,
+  CliFeatureOperationItemKey,
+  CliFeatureSetupItemKey,
+} from "@/types/cliFeature";
 import { CliHero } from "./cli/CliHero";
 import { CliSectionHeading, TerminalLine, WindowDots } from "./cli/CliShared";
 
@@ -54,7 +59,7 @@ const CliOperations = dynamic(() => import("./cli/CliOperations").then(mod => mo
 const CliExamples = dynamic(() => import("./cli/CliExamples").then(mod => mod.CliExamples), { ssr: true });
 const CliSteps = dynamic(() => import("./cli/CliSteps").then(mod => mod.CliSteps), { ssr: true });
 
-const commandIconMap: Record<string, LucideIcon> = {
+const commandIconMap: Record<CliFeatureCommandKey, LucideIcon> = {
   deploy: Rocket,
   logs: ScrollText,
   secrets: LockKeyhole,
@@ -63,17 +68,24 @@ const commandIconMap: Record<string, LucideIcon> = {
   status: Activity,
 };
 
-const setupIconMap: Record<string, LucideIcon> = {
+const setupIconMap: Record<CliFeatureSetupItemKey, LucideIcon> = {
   login: KeyRound,
   projects: FolderKanban,
   environment: SlidersHorizontal,
 };
 
-const operationIconMap: Record<string, LucideIcon> = {
+const operationIconMap: Record<CliFeatureOperationItemKey, LucideIcon> = {
   deploy: Rocket,
   redeploy: RefreshCw,
   rollback: RotateCcw,
   logs: ScrollText,
+};
+
+type CliGlassSurfaceOptions = {
+  angle: number;
+  strongOpacity: number;
+  surfaceOpacity: number;
+  accentOpacity: number;
 };
 
 export function CliFeaturePageContent() {
@@ -213,7 +225,13 @@ export function CliFeaturePageContent() {
     ? "1px solid rgba(91, 68, 46, 0.1)"
     : "1px solid rgb(255 255 255 / .06)";
 
-  function createGlassSurface({ angle, strongOpacity, surfaceOpacity, accentOpacity }: any) {
+  function createGlassSurface({
+    angle,
+    strongOpacity,
+    surfaceOpacity,
+    accentOpacity,
+  }: CliGlassSurfaceOptions) {
+
     return `linear-gradient(${angle}deg, ${withThemeOpacity("surfaceStrong", strongOpacity)} 0%, ${withThemeOpacity("surface", surfaceOpacity)} 50%, ${withBrandOpacity("primary", accentOpacity)} 100%)`;
   }
 
@@ -283,7 +301,6 @@ export function CliFeaturePageContent() {
             activeCommand={activeCommand}
             setActiveCommandIndex={setActiveCommandIndex}
             commandsInView={commandsInView}
-            commandsPaused={commandsPaused}
             setCommandsPaused={setCommandsPaused}
             viewportWidth={viewportWidth}
             isPhone={isPhone}
@@ -331,7 +348,6 @@ export function CliFeaturePageContent() {
             viewportWidth={viewportWidth}
             isPhone={isPhone}
             isTablet={isTablet}
-            isLightTheme={isLightTheme}
             panelSurface={panelSurface}
             terminalPanelBackground={terminalPanelBackground}
             terminalPanelShadow={terminalPanelShadow}

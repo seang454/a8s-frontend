@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   Plus,
   Rocket,
-  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -837,23 +836,6 @@ function ProjectDomainsSectionContent({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => void handleSaveMonolithDomain(false)}
-              disabled={!canSaveDomain}
-              style={{
-                ...actionButtonStyle("accent"),
-                opacity: !canSaveDomain ? 0.7 : 1,
-                cursor: !canSaveDomain ? "not-allowed" : "pointer",
-              }}
-            >
-              {savingDomain && !savingDomainWithRedeploy ? (
-                <LoaderCircle size={14} className="animate-spin" />
-              ) : (
-                <Save size={14} />
-              )}
-              Save domain
-            </button>
-            <button
-              type="button"
               onClick={() => void handleSaveMonolithDomain(true)}
               disabled={!canSaveDomain}
               style={{
@@ -867,7 +849,7 @@ function ProjectDomainsSectionContent({
               ) : (
                 <Rocket size={14} />
               )}
-              Save & Redeploy
+              Rename
             </button>
           </div>
         </div>

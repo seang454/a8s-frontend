@@ -17,9 +17,14 @@ import {
   getResponsiveTitleTypography,
 } from "@/styles/typography";
 import { WindowDots } from "./MonitorShared";
+import type {
+  MonitorFeaturePageCopy,
+  SectionRef,
+  SectionTypography,
+} from "@/components/features/FeatureComponentTypes";
 
 export interface MonitorLogsProps {
-  monitorFeature: any;
+  monitorFeature: MonitorFeaturePageCopy;
   monitorFeatureLogLines: readonly string[] | string[];
   logsInView: boolean;
   visibleLogCount: number;
@@ -28,10 +33,10 @@ export interface MonitorLogsProps {
   isPhone: boolean;
   heroSectionMaxWidth: string;
   sectionSeparation: number;
-  sectionTitleTypography: any;
-  sectionSubtitleTypography: any;
-  logStreamRef: React.RefObject<HTMLPreElement | null>;
-  logsRef: React.RefObject<HTMLDivElement | null>;
+  sectionTitleTypography: SectionTypography;
+  sectionSubtitleTypography: SectionTypography;
+  logStreamRef: SectionRef<HTMLPreElement>;
+  logsRef: SectionRef<HTMLDivElement>;
 }
 
 function MonitorLogWindow({
@@ -44,7 +49,7 @@ function MonitorLogWindow({
   revealDelay,
   monitorFeatureLogLines,
 }: {
-  logStreamRef: React.RefObject<HTMLPreElement | null>;
+  logStreamRef: SectionRef<HTMLPreElement>;
   visibleLogCount: number;
   title: string;
   streamLabel: string;
