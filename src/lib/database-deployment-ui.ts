@@ -133,8 +133,10 @@ export function groupDeploymentsByProject(
     );
 }
 
-export function normalizeDatabaseEngineLabel(engine: string) {
+export function normalizeDatabaseEngineLabel(engine: string | null | undefined) {
+  if (!engine) return "Database";
   switch (engine.toLowerCase()) {
+
     case "mongodb":
       return "MongoDB";
     case "postgresql":

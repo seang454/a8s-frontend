@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 const DatabaseProjectSectionPageContent = dynamic(
   () =>
@@ -8,7 +8,7 @@ const DatabaseProjectSectionPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="project operations"
         description="Preparing the database operations workspace."
       />

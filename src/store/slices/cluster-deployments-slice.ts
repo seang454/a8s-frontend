@@ -232,12 +232,34 @@ export function createNewClusterDeployment(
     const result = await createClusterDeployment(namespace, input);
 
     if (!result.ok || !result.data) {
+      // 504 Gateway Timeout usually means the request is still processing in the background.
+      // We try to recover by checking if the cluster appeared in the list.
+      if (result.status === 504) {
+        const listResult = await fetchClusterDeployments(namespace);
+        const projectName = input.projectName || "";
+        const matched = listResult.data?.find(
+          (c) =>
+            c.name === projectName ||
+            toProjectSlug(c.name) === toProjectSlug(projectName),
+        );
+
+        if (matched) {
+          dispatch(clusterDeploymentCreateSucceeded(matched));
+          return {
+            ok: true,
+            data: matched,
+            message: null,
+          };
+        }
+      }
+
       dispatch(clusterDeploymentCreateFailed(result.message));
       return {
         ok: false,
         message: result.message,
       };
     }
+
 
     const createdClusterId =
       result.data && typeof result.data === "object" && "clusterId" in result.data

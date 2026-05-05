@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Database } from "lucide-react";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -123,7 +123,7 @@ export function LiveDatabaseDeploymentsPageContent() {
 
   if (loading && deployments.length === 0 && !loadError && !actionError) {
     return (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="deployments"
         description="Preparing your database deployment overview."
       />

@@ -1,5 +1,7 @@
 "use client";
 
+
+
 import { GuideMascot } from "@/components/home";
 import { ReactNode } from "react";
 

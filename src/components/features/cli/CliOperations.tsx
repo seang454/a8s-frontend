@@ -16,21 +16,18 @@ import {
   getResponsiveCardTitleTypography,
 } from "@/styles/typography";
 import type {
-  CliFeatureOperationFlowItem,
-  CliFeatureOperationItem,
   CliFeaturePageCopy,
-  CliSectionHeadingComponent,
-  FontWeights,
-  IconMap,
-  SectionRef,
-  ThemeColors,
-} from "@/components/features/FeatureComponentTypes";
+  CliFeatureOperationItemCopy,
+} from "@/types/cliFeature";
+import type { CliSectionHeading } from "./CliShared";
+
 
 export interface CliOperationsProps {
   cliFeature: CliFeaturePageCopy;
-  featuredOperation: CliFeatureOperationItem | undefined;
-  secondaryOperations: CliFeatureOperationItem[];
-  featuredOperationFlow: CliFeatureOperationFlowItem[];
+  featuredOperation: CliFeatureOperationItemCopy & { key: string; accent: string };
+  secondaryOperations: (CliFeatureOperationItemCopy & { key: string; accent: string })[];
+  featuredOperationFlow: { title: string; detail: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }[];
+
   operationsInView: boolean;
   viewportWidth: number;
   isPhone: boolean;
@@ -40,12 +37,14 @@ export interface CliOperationsProps {
   panelSurface: string;
   softPanelSurface: string;
   createGlassShadow: (opacity: number) => string;
-  CliSectionHeading: CliSectionHeadingComponent;
-  operationIconMap: IconMap<CliFeatureOperationItem["key"]>;
-  operationsRef: SectionRef;
+  CliSectionHeading: typeof CliSectionHeading;
+  operationIconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>>;
+  operationsRef: React.RefObject<HTMLElement | null>;
+
   sectionGap: number;
-  themeColors: ThemeColors;
-  fontWeights: FontWeights;
+  themeColors: any;
+  fontWeights: any;
+
 }
 
 export function CliOperations({

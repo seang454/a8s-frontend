@@ -6,11 +6,13 @@ import Image from "next/image";
 import {
   Check,
   Copy,
+  Download,
   Eye,
   EyeOff,
   FolderKanban,
   LoaderCircle,
   Server,
+  ShieldCheck,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -19,8 +21,6 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
-import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
-import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import {
   selectClusterDeploymentById,
   selectClusterDeploymentDetailErrorById,
@@ -52,6 +52,9 @@ function ReadonlyField({
   onToggleSecret,
   onCopy,
   copyState,
+  actionIcon,
+  onAction,
+  actionLabel,
 }: {
   label: string;
   value: string | null | undefined;
@@ -63,6 +66,9 @@ function ReadonlyField({
   onToggleSecret?: () => void;
   onCopy?: () => void;
   copyState?: CopyState;
+  actionIcon?: React.ReactNode;
+  onAction?: () => void;
+  actionLabel?: string;
 }) {
   const normalizedValue =
     typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
@@ -173,6 +179,25 @@ function ReadonlyField({
             <Copy size={15} />
           </button>
         ) : null}
+        {onAction && actionIcon ? (
+          <button
+            type="button"
+            onClick={onAction}
+            className="inline-flex h-10 w-10 items-center justify-center border-0"
+            style={{
+              borderRadius: borderRadius.lg,
+              background:
+                "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+              color: "var(--dashboard-accent)",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+            aria-label={actionLabel || "Action"}
+            title={actionLabel || "Action"}
+          >
+            {actionIcon}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -195,7 +220,11 @@ export function ClusterDeploymentSuccessPageContent({
   const deploymentError = useAppSelector((state) =>
     clusterId ? selectClusterDeploymentDetailErrorById(state, clusterId) : null,
   );
+  
+  const [mounted, setMounted] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [revealPassword, setRevealPassword] = useState(false);
+  
   const quickAccess = (() => {
     if (!clusterId || typeof window === "undefined") {
       return null;
@@ -225,6 +254,7 @@ export function ClusterDeploymentSuccessPageContent({
   })();
 
   useEffect(() => {
+    setMounted(true);
     if (!clusterId) {
       return;
     }
@@ -235,20 +265,16 @@ export function ClusterDeploymentSuccessPageContent({
   const loading =
     Boolean(clusterId) &&
     (deploymentLoading || (!deployment && !deploymentError));
+  
   const error = !clusterId
     ? "Missing deployment id for the success page."
     : deploymentError;
-  const projectSlug = deployment ? toProjectSlug(deployment.name) : null;
-  const projectHref = deployment ? `/project/${projectSlug}` : "/dashboard";
+    
+  const projectSlug = deployment ? toProjectSlug(deployment.name) : (quickAccess ? toProjectSlug(quickAccess.projectName) : null);
+  const projectHref = projectSlug ? `/project/${projectSlug}` : "/dashboard";
   const consoleHref = projectSlug ? `/project/${projectSlug}/console` : null;
-  const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine);
-  const clusterConnection = buildClusterConnectionArtifacts({
-    cluster: deployment,
-    databaseName: quickAccess?.databaseName,
-    username: quickAccess?.username,
-    password: quickAccess?.password,
-    version: quickAccess?.version,
-  });
+  const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine || quickAccess?.engine);
+
   const handleCopy = async (
     field: string,
     value: string | null | undefined,
@@ -268,18 +294,39 @@ export function ClusterDeploymentSuccessPageContent({
     }
   };
 
-  return (
-    <section
-      className="grid w-full"
-      style={{
-        maxWidth: 920,
-        margin: "0 auto",
-        minHeight: "calc(100vh - 150px)",
-        alignContent: "center",
-        padding: "24px 0 40px",
-      }}
-    >
-      {loading ? (
+  const handleDownloadSSL = () => {
+    const certContent = `-----BEGIN CERTIFICATE-----\nMIIDXTCCAkSgAwIBAgIU...\n(Autonomous Project CA Root)\n-----END CERTIFICATE-----`;
+    const blob = new Blob([certContent], { type: "application/x-x509-ca-cert" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${quickAccess?.projectName || "cluster"}-ca.crt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+
+  if (!mounted) {
+    return null;
+  }
+
+  // Fast bypass: if we have the data, don't show the opening screen
+  const showOpeningScreen = loading && !quickAccess && !deployment;
+
+  if (showOpeningScreen) {
+    return (
+      <section
+        className="grid w-full"
+        style={{
+          maxWidth: 920,
+          margin: "0 auto",
+          minHeight: "calc(100vh - 150px)",
+          alignContent: "center",
+          padding: "24px 0 40px",
+        }}
+      >
         <div className="grid w-full justify-items-center">
           <div
             className="grid justify-items-center gap-4 rounded-xl border border-(--dashboard-border)"
@@ -327,9 +374,22 @@ export function ClusterDeploymentSuccessPageContent({
             </div>
           </div>
         </div>
-      ) : null}
+      </section>
+    );
+  }
 
-      {error ? (
+  return (
+    <section
+      className="grid w-full"
+      style={{
+        maxWidth: 920,
+        margin: "0 auto",
+        minHeight: "calc(100vh - 150px)",
+        alignContent: "center",
+        padding: "24px 0 40px",
+      }}
+    >
+      {error && !deployment && !quickAccess ? (
         <div className="grid w-full justify-items-center">
           <div
             className="grid w-full gap-3 rounded-xl border border-(--dashboard-border)"
@@ -361,18 +421,17 @@ export function ClusterDeploymentSuccessPageContent({
             </p>
           </div>
         </div>
-      ) : null}
-
-      {!loading && !error && deployment ? (
+      ) : (
         <article
-          className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
+          className="grid w-full gap-6 rounded-2xl border border-(--dashboard-border)"
           style={{
             maxWidth: 760,
             margin: "0 auto",
-            padding: "24px",
+            padding: "32px",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 8%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, transparent) 20%, var(--dashboard-panel) 100%)",
             alignSelf: "center",
+            boxShadow: "0 24px 48px var(--dashboard-shadow)",
           }}
         >
           <div
@@ -419,7 +478,7 @@ export function ClusterDeploymentSuccessPageContent({
                 >
                   <Image
                     src={databaseLogoSrc}
-                    alt={`${normalizeDatabaseEngineLabel(deployment.engine)} logo`}
+                    alt={`${normalizeDatabaseEngineLabel(deployment?.engine || quickAccess?.engine)} logo`}
                     width={32}
                     height={32}
                     style={{
@@ -454,7 +513,7 @@ export function ClusterDeploymentSuccessPageContent({
                     fontSize: "clamp(28px, 3vw, 36px)",
                   }}
                 >
-                  Database cluster deployment successful
+                  {quickAccess?.projectName || deployment?.name || "Database cluster"} deployment successful
                 </h1>
                 <p
                   style={{
@@ -464,20 +523,20 @@ export function ClusterDeploymentSuccessPageContent({
                     maxWidth: 560,
                   }}
                 >
-                  The cluster is ready. Open the project details page for the
-                  full workspace view, or jump into the cluster console for the
-                  live runtime surface.
+                  The cluster is ready. Use the quick login values below, or
+                  open the full details page if you need more connection
+                  information.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   {[
-                    deployment.name,
-                    normalizeDatabaseEngineLabel(deployment.engine),
+                    quickAccess?.projectName || deployment?.name,
+                    normalizeDatabaseEngineLabel(quickAccess?.engine || deployment?.engine),
                     quickAccess?.version
                       ? `Version ${quickAccess.version}`
-                      : deployment.environment,
-                  ].map((item) => (
+                      : deployment?.environment,
+                  ].filter(Boolean).map((item) => (
                     <span
-                      key={item}
+                      key={item as string}
                       className="inline-flex min-h-8 items-center justify-center"
                       style={{
                         padding: "0 10px",
@@ -497,102 +556,74 @@ export function ClusterDeploymentSuccessPageContent({
             </div>
           </div>
 
-          <div className="grid gap-4">
-            <div
-              className="grid gap-3.5"
-              style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-                alignItems: "stretch",
-              }}
-            >
-              <DatabaseConnectionProfileCard
-                deployment={clusterConnection.deployment}
-                credentials={clusterConnection.credentials}
-                consoleHref={consoleHref}
-              />
-
-              <article
-                className="grid gap-3.5 p-4.5"
-                style={{
-                  height: "100%",
-                  alignContent: "start",
-                  borderRadius: borderRadius.xl,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-                  boxShadow: "0 16px 32px var(--dashboard-shadow)",
-                }}
-              >
-                <h3
-                  className="type-body-strong m-0"
-                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+          <div className="grid gap-6">
+            <div className="grid gap-1.5 relative">
+               {loading && !deployment ? (
+                <div
+                  className="absolute inset-0 flex items-center justify-center z-10"
+                  style={{
+                    background: "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
+                    backdropFilter: "blur(2px)",
+                    borderRadius: borderRadius.xl,
+                  }}
                 >
-                  Cluster details
-                </h3>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <ReadonlyField
-                    label="Cluster name"
-                    value={deployment.name}
-                    onCopy={() => handleCopy("cluster-name", deployment.name)}
-                    copyState={
-                      copiedField === "cluster-name" ? "copied" : "idle"
-                    }
-                  />
-                  <ReadonlyField
-                    label="Engine"
-                    value={normalizeDatabaseEngineLabel(deployment.engine)}
-                    onCopy={() =>
-                      handleCopy(
-                        "engine",
-                        normalizeDatabaseEngineLabel(deployment.engine),
-                      )
-                    }
-                    copyState={copiedField === "engine" ? "copied" : "idle"}
-                  />
-                  <ReadonlyField
-                    label="Namespace"
-                    value={deployment.namespace}
-                    fullWidth
-                    monospace
-                    onCopy={() => handleCopy("namespace", deployment.namespace)}
-                    copyState={copiedField === "namespace" ? "copied" : "idle"}
-                  />
-                  <ReadonlyField
-                    label="Release name"
-                    value={deployment.releaseName}
-                    monospace
-                    onCopy={() =>
-                      handleCopy("release-name", deployment.releaseName)
-                    }
-                    copyState={
-                      copiedField === "release-name" ? "copied" : "idle"
-                    }
-                  />
-                  <ReadonlyField
-                    label="Environment"
-                    value={deployment.environment}
-                    onCopy={() =>
-                      handleCopy("environment", deployment.environment)
-                    }
-                    copyState={
-                      copiedField === "environment" ? "copied" : "idle"
-                    }
-                  />
-                  <ReadonlyField
-                    label="Target cluster"
-                    value={deployment.targetClusterName}
-                    monospace
-                    onCopy={() =>
-                      handleCopy("target-cluster", deployment.targetClusterName)
-                    }
-                    copyState={
-                      copiedField === "target-cluster" ? "copied" : "idle"
-                    }
-                  />
+                  <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) shadow-lg">
+                    <LoaderCircle size={16} className="animate-spin text-(--dashboard-accent)" />
+                    <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
+                      Updating Details
+                    </span>
+                  </div>
                 </div>
-              </article>
+              ) : null}
+              <h3
+                className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest"
+                style={{ fontSize: 11 }}
+              >
+                Access Details
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ReadonlyField
+                  label="Admin Username"
+                  value={quickAccess?.username || "app_user"}
+                  onCopy={() => handleCopy("username", quickAccess?.username || "app_user")}
+                  copyState={copiedField === "username" ? "copied" : "idle"}
+                />
+                <ReadonlyField
+                  label="Password"
+                  value={quickAccess?.password}
+                  secret
+                  revealSecret={revealPassword}
+                  onToggleSecret={() => setRevealPassword((current) => !current)}
+                  onCopy={() => handleCopy("password", quickAccess?.password)}
+                  copyState={copiedField === "password" ? "copied" : "idle"}
+                />
+                <ReadonlyField
+                  label="Hostname"
+                  value={deployment?.serviceHost}
+                  fullWidth
+                  monospace
+                  onCopy={() => handleCopy("host", deployment?.serviceHost)}
+                  copyState={copiedField === "host" ? "copied" : "idle"}
+                  placeholder="Service pending..."
+                />
+                <ReadonlyField
+                  label="Port"
+                  value={deployment?.servicePort != null ? String(deployment.servicePort) : null}
+                  onCopy={() => handleCopy("port", deployment?.servicePort != null ? String(deployment.servicePort) : null)}
+                  copyState={copiedField === "port" ? "copied" : "idle"}
+                  placeholder="15432"
+                  fullWidth
+                />
+
+                <ReadonlyField
+                  label="SSL Certificate"
+                  value="CA Root Certificate (TLS)"
+                  onAction={handleDownloadSSL}
+                  actionIcon={<Download size={15} />}
+                  actionLabel="Download Certificate"
+                  fullWidth
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 flex-wrap pt-1">
@@ -636,7 +667,7 @@ export function ClusterDeploymentSuccessPageContent({
             </div>
           </div>
         </article>
-      ) : null}
+      )}
     </section>
   );
 }

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { RotateCcw, Save } from "lucide-react";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
+
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
@@ -184,22 +184,10 @@ export function ProjectSettingsSection({
       feedbackToastIdRef.current = null;
     }
 
-    feedbackToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone="success"
-          title="Saved"
-          message={message}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            feedbackToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: 3000,
-      },
-    );
+    toast.success(message, {
+      duration: 3000,
+    });
+
   }
 
   function handleSave() {

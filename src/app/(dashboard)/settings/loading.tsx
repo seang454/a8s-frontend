@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function SettingsLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="settings"
       description="Preparing your settings workspace."
     />

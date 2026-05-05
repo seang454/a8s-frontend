@@ -8,6 +8,9 @@ import {
   WorkspaceNamespaceResolutionError,
 } from "@/lib/server-cluster-namespace";
 
+export const maxDuration = 300;
+
+
 const clusterDefaultTargetName = "k8s-cluster2";
 const clusterWildcardZone = "seang.shop";
 

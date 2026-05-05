@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 import {
   fetchDatabaseDeployments,
   fetchDatabaseDeploymentById,
@@ -1856,7 +1856,7 @@ export function DatabaseConsolePageContent({
 
   if (loading) {
     return (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="database console"
         description="Preparing the database console workspace."
       />

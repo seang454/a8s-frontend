@@ -9,7 +9,6 @@
     "primaryCta": "ទាក់ទងក្រុមការងារ",
     "secondaryCta": "ត្រឡប់ទៅ Home",
     "commandHint": "$ a8s cli --coming-soon",
-    "terminalWindowTitle": "macmini - zsh - 120x30",
     "terminalStatus": "coming soon",
     "terminalLines": [
       "Autonomous CLI v1.0.0",
@@ -36,7 +35,8 @@
       "ផ្ទាំងមុខងារ CLI នឹងមកដល់ឆាប់ៗនេះ។",
       "Progress: 100%",
       "Coming soon."
-    ]
+    ],
+    "terminalTitle": "macmini - zsh - 120x30"
   },
   "setup": {
     "titleLineOne": "ដំឡើង, ចូលប្រើ,",
@@ -84,7 +84,13 @@
           "● កំពុងតាមដាន rollout :: deployment/api-service",
           "✔ service មានសុខភាពល្អ :: 3/3 replicas ready"
         ],
-        "tags": ["--env prod", "--follow", "rollback ready"]
+        "tags": [
+          "--env prod",
+          "--follow",
+          "rollback ready"
+        ],
+        "key": "deploy",
+        "accent": "#48d3d2"
       },
       "logs": {
         "label": "logs",
@@ -100,7 +106,13 @@
           "api-service 14:12:05 cache_hit=true request_id=req-7812",
           "● បានតភ្ជាប់ stream :: prod / api-service"
         ],
-        "tags": ["service filter", "tail mode", "live stream"]
+        "tags": [
+          "service filter",
+          "tail mode",
+          "live stream"
+        ],
+        "key": "logs",
+        "accent": "#ff9b7b"
       },
       "secrets": {
         "label": "secrets",
@@ -116,7 +128,13 @@
           "✔ 8 secrets ត្រូវបាន update :: namespace/team-prod",
           "✔ deployment references ត្រូវបានរៀបចំថ្មី"
         ],
-        "tags": ["vault", "sync", "runtime env"]
+        "tags": [
+          "vault",
+          "sync",
+          "runtime env"
+        ],
+        "key": "secrets",
+        "accent": "#7fc95a"
       },
       "services": {
         "label": "services",
@@ -132,7 +150,13 @@
           "worker          ready   1/1   queue",
           "● ingress routes :: 4 សកម្ម"
         ],
-        "tags": ["inventory", "routes", "health view"]
+        "tags": [
+          "inventory",
+          "routes",
+          "health view"
+        ],
+        "key": "services",
+        "accent": "#d0a33a"
       },
       "rollback": {
         "label": "rollback",
@@ -148,7 +172,13 @@
           "✔ ការ rollout ត្រូវបានសង្គ្រោះ :: ចរាចរណ៍ទិន្នន័យមានសុខភាពល្អ",
           "✔ ប្រវត្តិ release ត្រូវបាន update"
         ],
-        "tags": ["no rebuild", "restore fast", "history tracked"]
+        "tags": [
+          "no rebuild",
+          "restore fast",
+          "history tracked"
+        ],
+        "key": "rollback",
+        "accent": "#ff6b6b"
       },
       "status": {
         "label": "status",
@@ -164,7 +194,13 @@
           "image     :: sha256:91af...f3c2",
           "latency   :: p95 84ms"
         ],
-        "tags": ["health", "digest", "latency"]
+        "tags": [
+          "health",
+          "digest",
+          "latency"
+        ],
+        "key": "status",
+        "accent": "#b3b8c4"
       }
     }
   },

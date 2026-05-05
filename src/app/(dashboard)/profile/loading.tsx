@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function ProfileLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="profile"
       description="Preparing your profile workspace."
     />

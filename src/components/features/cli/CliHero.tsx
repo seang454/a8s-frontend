@@ -26,7 +26,8 @@ import {
 } from "@/styles/typography";
 import { fontWeights } from "@/styles/typography";
 import { useMemo } from "react";
-import type { CliFeaturePageCopy } from "@/components/features/FeatureComponentTypes";
+import type { CliFeaturePageCopy } from "@/types/cliFeature";
+
 
 function WindowDots() {
   return (
@@ -537,7 +538,7 @@ export function CliHero({
 
         <HeroTerminal
           lines={cliFeature.hero.terminalLines}
-          title={cliFeature.hero.terminalWindowTitle}
+          title={cliFeature.hero.terminalTitle}
           status={cliFeature.hero.terminalStatus}
           isPhone={isPhone}
           isMobile={isMobile}

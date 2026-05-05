@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -18,8 +18,8 @@ import {
   LoaderCircle,
   Sparkles,
 } from "lucide-react";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   getDatabaseDeploymentPresetStorage,
@@ -32,8 +32,18 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
+import {
+  selectProjectSetupDatabaseSetup,
+  selectProjectSetupProjectName,
+} from "@/store/selectors/project-setup-selectors";
+import {
+  setProjectSetupDatabaseSetup,
+  setProjectSetupProjectName,
+  type DatabaseSetupState,
+} from "@/store/slices/project-setup-slice";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import { selectClusterDeploymentProjectSlugs } from "@/store/selectors/cluster-deployments-selectors";
+
 import {
   collectDatabaseDeploymentProjectSlugs,
   createNewDatabaseDeployment,
@@ -54,11 +64,9 @@ import type {
   DatabaseDeploymentRecord,
   DatabaseEngineId,
   DatabaseDeploymentSizeProfile,
+  DatabaseDeploymentSizeSelection,
 } from "@/types/database-deployment";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
-
-type DatabaseSetupStage = "database" | "configure" | "review" | "done";
-type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
 
 type DatabaseEngineOption = DatabaseEngineCatalogEntry;
 
@@ -107,11 +115,7 @@ const configureErrorTextColor =
   "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
 const clusterDefaultTargetName = "k8s-cluster2";
 
-function ValidationMessage({
-  message,
-}: {
-  message?: string | null;
-}) {
+function ValidationMessage({ message }: { message?: string | null }) {
   if (!message) return null;
 
   return (
@@ -214,7 +218,8 @@ const engineFieldProfiles: Record<DatabaseEngineId, EngineFieldProfile> = {
   oracle: {
     databaseLabel: "Database name",
     databasePlaceholder: "APPDB",
-    databaseHelper: "Oracle names are stored uppercase and must start with a letter.",
+    databaseHelper:
+      "Oracle names are stored uppercase and must start with a letter.",
     usernameLabel: "App user",
     usernamePlaceholder: "APPUSER",
     usernameHelper: "Oracle user/schema name. Stored uppercase automatically.",
@@ -346,7 +351,11 @@ function validateConfigureFields({
     errors.sizeProfile = "Pick a size.";
   }
 
-  if (errors.databaseName || errors.databaseUsername || errors.databasePassword) {
+  if (
+    errors.databaseName ||
+    errors.databaseUsername ||
+    errors.databasePassword
+  ) {
     return errors;
   }
 
@@ -359,13 +368,15 @@ function validateConfigureFields({
     case "mysql":
     case "mongodb": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseName =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 63) {
         errors.databaseName = "Max 63 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseUsername =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
         errors.databaseUsername = "Max 32 characters.";
       }
@@ -373,13 +384,15 @@ function validateConfigureFields({
     }
     case "cassandra": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseName =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 32) {
         errors.databaseName = "Max 32 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseUsername =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
         errors.databaseUsername = "Max 32 characters.";
       }
@@ -387,13 +400,15 @@ function validateConfigureFields({
     }
     case "oracle": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseName =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 30) {
         errors.databaseName = "Max 30 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseUsername =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 30) {
         errors.databaseUsername = "Max 30 characters.";
       }
@@ -401,13 +416,15 @@ function validateConfigureFields({
     }
     case "sqlserver": {
       if (!isLetterIdentifier(trimmedDatabaseName)) {
-        errors.databaseName = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseName =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 64) {
         errors.databaseName = "Max 64 characters.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
-        errors.databaseUsername = "Start with a letter. Use only letters, numbers, _.";
+        errors.databaseUsername =
+          "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 32) {
         errors.databaseUsername = "Max 32 characters.";
       }
@@ -418,7 +435,11 @@ function validateConfigureFields({
         errors.databaseName = "Use a number from 0 to 15.";
       } else {
         const databaseIndex = Number.parseInt(trimmedDatabaseName, 10);
-        if (Number.isNaN(databaseIndex) || databaseIndex < 0 || databaseIndex > 15) {
+        if (
+          Number.isNaN(databaseIndex) ||
+          databaseIndex < 0 ||
+          databaseIndex > 15
+        ) {
           errors.databaseName = "Use a number from 0 to 15.";
         }
       }
@@ -434,7 +455,8 @@ function validateConfigureFields({
 
   if (engine === "sqlserver") {
     if (!isSqlServerCompatiblePassword(databasePassword)) {
-      errors.databasePassword = "Use 8+ chars with 3 of: upper, lower, number, symbol.";
+      errors.databasePassword =
+        "Use 8+ chars with 3 of: upper, lower, number, symbol.";
     }
   }
 
@@ -464,7 +486,11 @@ function parseDeploymentLogLines(statusLog: string | null | undefined) {
     .filter((line) => line.length > 0);
 }
 
-function renderDeploymentLogLine(line: string, index: number, isLatest: boolean) {
+function renderDeploymentLogLine(
+  line: string,
+  index: number,
+  isLatest: boolean,
+) {
   const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
   const timestamp = timestampMatch?.[1] ?? null;
   const message = timestampMatch?.[2] ?? line;
@@ -889,7 +915,8 @@ function DatabaseStagePanel({
             color: "var(--dashboard-muted)",
           }}
         >
-          Select a database engine and deployment mode. Each deploy becomes a new version under the same project.
+          Select a database engine and deployment mode. Each deploy becomes a
+          new version under the same project.
         </p>
       </div>
 
@@ -897,10 +924,7 @@ function DatabaseStagePanel({
         <span style={fieldLabelStyle}>Engine</span>
 
         <div className="grid gap-2.5">
-          <div
-            className="relative"
-            ref={engineMenuRef}
-          >
+          <div className="relative" ref={engineMenuRef}>
             <button
               type="button"
               aria-haspopup="listbox"
@@ -934,9 +958,7 @@ function DatabaseStagePanel({
                   flexShrink: 0,
                 }}
               />
-              <span
-                className="grid min-w-0 gap-0.5"
-              >
+              <span className="grid min-w-0 gap-0.5">
                 <span
                   style={{
                     ...typography.bodyStrong,
@@ -989,94 +1011,97 @@ function DatabaseStagePanel({
                 {engineOptions
                   .filter((option) => option.id !== engine)
                   .map((option) => {
-                  const active = option.id === engine;
-                  const hovered = hoveredEngineOption === option.id;
+                    const active = option.id === engine;
+                    const hovered = hoveredEngineOption === option.id;
 
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      disabled={option.available === false}
-                      onMouseEnter={() => setHoveredEngineOption(option.id)}
-                      onMouseLeave={() => setHoveredEngineOption(null)}
-                      onClick={() => {
-                        if (option.available === false) {
-                          return;
-                        }
-                        onEngineChange(option.id);
-                        setEngineMenuOpen(false);
-                      }}
-                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border px-3 py-2.5 text-left"
-                      style={{
-                        borderRadius: borderRadius.lg,
-                        opacity: option.available === false ? 0.52 : 1,
-                        cursor: option.available === false ? "not-allowed" : "pointer",
-                        borderColor: active
-                          ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                          : hovered
-                            ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
-                            : "transparent",
-                        background: active
-                          ? "var(--dashboard-accent-soft)"
-                          : hovered
-                            ? "var(--dashboard-panel-soft)"
-                            : "transparent",
-                      }}
-                    >
-                      <EngineBadge engine={option} size="regular" />
-                      <div className="grid min-w-0 gap-0.75">
-                        <span
-                          style={{
-                            ...typography.bodyStrong,
-                            color: "var(--dashboard-text)",
-                            fontSize: 14,
-                            lineHeight: 1.1,
-                          }}
-                        >
-                          {option.label}
-                        </span>
-                        <span
-                          style={{
-                            ...typography.bodySm,
-                            color: "var(--dashboard-muted)",
-                            fontSize: 12,
-                          }}
-                        >
-                          {option.description}
-                        </span>
-                      </div>
-                      {active ? (
-                        <span
-                          className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
-                          style={{
-                            borderColor:
-                              "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
-                            background: "var(--dashboard-panel)",
-                            color: "var(--dashboard-accent)",
-                          }}
-                        >
-                          <Check size={13} strokeWidth={2.4} />
-                        </span>
-                      ) : option.available === false ? (
-                        <span
-                          className="inline-flex items-center justify-center rounded-full border px-2"
-                          style={{
-                            minHeight: 24,
-                            borderColor: "var(--dashboard-border)",
-                            color: "var(--dashboard-muted)",
-                            ...typography.caption,
-                          }}
-                        >
-                          Not supported
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        disabled={option.available === false}
+                        onMouseEnter={() => setHoveredEngineOption(option.id)}
+                        onMouseLeave={() => setHoveredEngineOption(null)}
+                        onClick={() => {
+                          if (option.available === false) {
+                            return;
+                          }
+                          onEngineChange(option.id);
+                          setEngineMenuOpen(false);
+                        }}
+                        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border px-3 py-2.5 text-left"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          opacity: option.available === false ? 0.52 : 1,
+                          cursor:
+                            option.available === false
+                              ? "not-allowed"
+                              : "pointer",
+                          borderColor: active
+                            ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                            : hovered
+                              ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
+                              : "transparent",
+                          background: active
+                            ? "var(--dashboard-accent-soft)"
+                            : hovered
+                              ? "var(--dashboard-panel-soft)"
+                              : "transparent",
+                        }}
+                      >
+                        <EngineBadge engine={option} size="regular" />
+                        <div className="grid min-w-0 gap-0.75">
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              color: "var(--dashboard-text)",
+                              fontSize: 14,
+                              lineHeight: 1.1,
+                            }}
+                          >
+                            {option.label}
+                          </span>
+                          <span
+                            style={{
+                              ...typography.bodySm,
+                              color: "var(--dashboard-muted)",
+                              fontSize: 12,
+                            }}
+                          >
+                            {option.description}
+                          </span>
+                        </div>
+                        {active ? (
+                          <span
+                            className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
+                            style={{
+                              borderColor:
+                                "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
+                              background: "var(--dashboard-panel)",
+                              color: "var(--dashboard-accent)",
+                            }}
+                          >
+                            <Check size={13} strokeWidth={2.4} />
+                          </span>
+                        ) : option.available === false ? (
+                          <span
+                            className="inline-flex items-center justify-center rounded-full border px-2"
+                            style={{
+                              minHeight: 24,
+                              borderColor: "var(--dashboard-border)",
+                              color: "var(--dashboard-muted)",
+                              ...typography.caption,
+                            }}
+                          >
+                            Not supported
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+                      </button>
+                    );
+                  })}
               </div>
             ) : null}
           </div>
@@ -1090,7 +1115,6 @@ function DatabaseStagePanel({
           >
             {selectedEngine.description}
           </p>
-
         </div>
       </div>
 
@@ -1128,7 +1152,8 @@ function DatabaseStagePanel({
             width: 34,
             height: 34,
             borderRadius: borderRadius.circle,
-            background: "color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent)",
+            background:
+              "color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent)",
             color: "var(--dashboard-accent)",
             flexShrink: 0,
           }}
@@ -1152,7 +1177,8 @@ function DatabaseStagePanel({
               color: "var(--dashboard-muted)",
             }}
           >
-            {selectedEngine.label} stays grouped under one project, while each deploy becomes a separate version with its own release and port.
+            {selectedEngine.label} stays grouped under one project, while each
+            deploy becomes a separate version with its own release and port.
           </p>
         </div>
       </div>
@@ -1221,7 +1247,6 @@ function ConfigureStagePanel({
   onBack: () => void;
   onContinue: () => void;
 }) {
-
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
@@ -1248,11 +1273,13 @@ function ConfigureStagePanel({
     sizeProfile,
   });
   const visibleFieldErrors = showValidation ? fieldErrors : {};
-  const requireIdentity = requiresClusterDatabaseIdentity(engine, deploymentMode);
+  const requireIdentity = requiresClusterDatabaseIdentity(
+    engine,
+    deploymentMode,
+  );
 
   const canContinue =
-    Object.keys(fieldErrors).length === 0 &&
-    !duplicateProjectName;
+    Object.keys(fieldErrors).length === 0 && !duplicateProjectName;
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
 
@@ -1348,7 +1375,12 @@ function ConfigureStagePanel({
               >
                 {selectedEngine.label}
               </span>
-              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
                 {selectedMode.label}
               </span>
             </div>
@@ -1358,7 +1390,8 @@ function ConfigureStagePanel({
         <div
           className="grid gap-x-10 gap-y-6"
           style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
           }}
         >
           <ConfigField
@@ -1391,7 +1424,8 @@ function ConfigureStagePanel({
                 className="mt-1 grid gap-1 rounded-lg border"
                 style={{
                   padding: "10px 12px",
-                  borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
+                  borderColor:
+                    "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
                   background:
                     "color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%)",
                 }}
@@ -1403,7 +1437,10 @@ function ConfigureStagePanel({
                   <Link
                     href={duplicateProjectHref}
                     className="no-underline"
-                    style={{ ...typography.caption, color: "var(--dashboard-accent)" }}
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-accent)",
+                    }}
                   >
                     Open the existing project →
                   </Link>
@@ -1489,7 +1526,15 @@ function ConfigureStagePanel({
                       : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
                   }}
                 >
-                  <span style={{ ...typography.bodyStrong, color: version ? "var(--dashboard-text)" : "var(--dashboard-muted)", fontSize: 15 }}>
+                  <span
+                    style={{
+                      ...typography.bodyStrong,
+                      color: version
+                        ? "var(--dashboard-text)"
+                        : "var(--dashboard-muted)",
+                      fontSize: 15,
+                    }}
+                  >
                     {version || "Version"}
                   </span>
                   <ChevronDown size={14} />
@@ -1497,18 +1542,41 @@ function ConfigureStagePanel({
                 {versionMenuOpen && (
                   <div
                     className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
-                    style={{ borderRadius: borderRadius.lg, background: "var(--dashboard-panel)", borderColor: "var(--dashboard-border)" }}
+                    style={{
+                      borderRadius: borderRadius.lg,
+                      background: "var(--dashboard-panel)",
+                      borderColor: "var(--dashboard-border)",
+                    }}
                   >
                     {selectedEngine.versions.map((option) => (
                       <button
                         key={option}
                         type="button"
-                        onClick={() => { onVersionChange(option); setVersionMenuOpen(false); }}
+                        onClick={() => {
+                          onVersionChange(option);
+                          setVersionMenuOpen(false);
+                        }}
                         className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
-                        style={{ borderRadius: borderRadius.md, background: option === version ? "var(--dashboard-accent-soft)" : "transparent" }}
+                        style={{
+                          borderRadius: borderRadius.md,
+                          background:
+                            option === version
+                              ? "var(--dashboard-accent-soft)"
+                              : "transparent",
+                        }}
                       >
-                        <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)", fontSize: 14 }}>{option}</span>
-                        {option === version && <Check size={14} color="var(--dashboard-accent)" />}
+                        <span
+                          style={{
+                            ...typography.bodyStrong,
+                            color: "var(--dashboard-text)",
+                            fontSize: 14,
+                          }}
+                        >
+                          {option}
+                        </span>
+                        {option === version && (
+                          <Check size={14} color="var(--dashboard-accent)" />
+                        )}
                       </button>
                     ))}
                   </div>
@@ -1517,8 +1585,14 @@ function ConfigureStagePanel({
             </div>
           ) : null}
 
-          <div className={`relative ${deploymentMode === "cluster" ? "md:col-span-2" : ""}`} ref={sizeMenuRef}>
-            <ConfigField label="Resources" error={visibleFieldErrors.sizeProfile}>
+          <div
+            className={`relative ${deploymentMode === "cluster" ? "md:col-span-2" : ""}`}
+            ref={sizeMenuRef}
+          >
+            <ConfigField
+              label="Resources"
+              error={visibleFieldErrors.sizeProfile}
+            >
               <button
                 type="button"
                 onClick={() => setSizeMenuOpen((current) => !current)}
@@ -1531,12 +1605,30 @@ function ConfigureStagePanel({
                 }}
               >
                 <div className="grid gap-0.5">
-                  <span style={{ ...typography.bodyStrong, color: selectedSizeOption ? "var(--dashboard-text)" : "var(--dashboard-muted)", fontSize: 15 }}>
-                    {selectedSizeOption ? getDatabaseDeploymentSizeLabel(selectedSizeOption) : "Select resources"}
+                  <span
+                    style={{
+                      ...typography.bodyStrong,
+                      color: selectedSizeOption
+                        ? "var(--dashboard-text)"
+                        : "var(--dashboard-muted)",
+                      fontSize: 15,
+                    }}
+                  >
+                    {selectedSizeOption
+                      ? getDatabaseDeploymentSizeLabel(selectedSizeOption)
+                      : "Select resources"}
                   </span>
                   {selectedSizeOption && (
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      {getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                      }}
+                    >
+                      {getDatabaseDeploymentPresetStorage(
+                        engine,
+                        selectedSizeOption,
+                      )}
                     </span>
                   )}
                 </div>
@@ -1545,25 +1637,51 @@ function ConfigureStagePanel({
               {sizeMenuOpen && (
                 <div
                   className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
-                  style={{ borderRadius: borderRadius.lg, background: "var(--dashboard-panel)", borderColor: "var(--dashboard-border)" }}
+                  style={{
+                    borderRadius: borderRadius.lg,
+                    background: "var(--dashboard-panel)",
+                    borderColor: "var(--dashboard-border)",
+                  }}
                 >
                   {deploymentSizeOptions.map((option) => (
                     <button
                       key={option}
                       type="button"
-                      onClick={() => { onSizeProfileChange(option); setSizeMenuOpen(false); }}
+                      onClick={() => {
+                        onSizeProfileChange(option);
+                        setSizeMenuOpen(false);
+                      }}
                       className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
-                      style={{ borderRadius: borderRadius.md, background: option === sizeProfile ? "var(--dashboard-accent-soft)" : "transparent" }}
+                      style={{
+                        borderRadius: borderRadius.md,
+                        background:
+                          option === sizeProfile
+                            ? "var(--dashboard-accent-soft)"
+                            : "transparent",
+                      }}
                     >
                       <div className="grid gap-0.5">
-                        <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)", fontSize: 14 }}>
+                        <span
+                          style={{
+                            ...typography.bodyStrong,
+                            color: "var(--dashboard-text)",
+                            fontSize: 14,
+                          }}
+                        >
                           {getDatabaseDeploymentSizeLabel(option)}
                         </span>
-                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
                           {getDatabaseDeploymentPresetStorage(engine, option)}
                         </span>
                       </div>
-                      {option === sizeProfile && <Check size={14} color="var(--dashboard-accent)" />}
+                      {option === sizeProfile && (
+                        <Check size={14} color="var(--dashboard-accent)" />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -1601,7 +1719,8 @@ function ConfigureStagePanel({
             padding: "0 18px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+            backgroundImage:
+              "linear-gradient(135deg, var(--primary), var(--secondary))",
             boxShadow: canContinue
               ? "0 12px 24px rgb(255 106 24 / 0.18)"
               : "none",
@@ -1653,17 +1772,19 @@ function ReviewStagePanel({
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
   const fieldProfile = getActiveEngineFieldProfile(engine, deploymentMode);
-  const requireIdentity = requiresClusterDatabaseIdentity(engine, deploymentMode);
+  const requireIdentity = requiresClusterDatabaseIdentity(
+    engine,
+    deploymentMode,
+  );
 
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
     deploymentModeOptions[1];
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
-  const selectedSizeSummary =
-    selectedSizeOption
-      ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
-      : "";
+  const selectedSizeSummary = selectedSizeOption
+    ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
+    : "";
 
   const configurationItems = [
     ["Engine", selectedEngine.label],
@@ -1675,7 +1796,10 @@ function ReviewStagePanel({
           [fieldProfile.usernameLabel, databaseUsername],
         ]
       : []),
-    [fieldProfile.passwordLabel, "•".repeat(Math.max(12, databasePassword.length || 12))],
+    [
+      fieldProfile.passwordLabel,
+      "•".repeat(Math.max(12, databasePassword.length || 12)),
+    ],
     ["Size", selectedSizeSummary],
     ...(deploymentMode !== "cluster" ? [["Version", version]] : []),
   ];
@@ -1727,7 +1851,9 @@ function ReviewStagePanel({
                   fontSize: 15,
                 }}
               >
-                {requireIdentity ? databaseName : `${selectedEngine.label} cluster`}
+                {requireIdentity
+                  ? databaseName
+                  : `${selectedEngine.label} cluster`}
               </span>
             </div>
           </div>
@@ -1794,7 +1920,8 @@ function ReviewStagePanel({
           className="grid gap-2 rounded-xl border"
           style={{
             padding: "16px 18px",
-            borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
+            borderColor:
+              "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
@@ -1814,7 +1941,8 @@ function ReviewStagePanel({
               color: "var(--dashboard-muted)",
             }}
           >
-            Use a different project name here, or open the existing project and add another deployment version from there.
+            Use a different project name here, or open the existing project and
+            add another deployment version from there.
           </p>
           {duplicateProjectHref ? (
             <Link
@@ -1891,13 +2019,14 @@ function ReviewStagePanel({
             padding: "0 18px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage: isDeploying || deployBlocked
-              ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))"
-              :
-              "linear-gradient(135deg, var(--primary), var(--secondary))",
-            boxShadow: isDeploying || deployBlocked
-              ? "none"
-              : "0 12px 24px rgb(255 106 24 / 0.18)",
+            backgroundImage:
+              isDeploying || deployBlocked
+                ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))"
+                : "linear-gradient(135deg, var(--primary), var(--secondary))",
+            boxShadow:
+              isDeploying || deployBlocked
+                ? "none"
+                : "0 12px 24px rgb(255 106 24 / 0.18)",
             cursor: isDeploying
               ? "wait"
               : deployBlocked
@@ -1925,7 +2054,9 @@ function ReviewStagePanel({
           ) : (
             <>
               <Layers3 size={16} />
-              {deploymentMode === "cluster" ? "Deploy Database Cluster" : "Deploy Database"}
+              {deploymentMode === "cluster"
+                ? "Deploy Database Cluster"
+                : "Deploy Database"}
             </>
           )}
         </button>
@@ -2025,8 +2156,12 @@ function DeploymentStatusPanel({
           {isSuccess
             ? "Opening success page"
             : isLoading
-              ? deploymentMode === "cluster" ? "Deploying database cluster" : "Deploying database"
-              : deploymentMode === "cluster" ? "Database cluster deployment failed" : "Database deployment failed"}
+              ? deploymentMode === "cluster"
+                ? "Deploying database cluster"
+                : "Deploying database"
+              : deploymentMode === "cluster"
+                ? "Database cluster deployment failed"
+                : "Database deployment failed"}
         </h2>
         <p
           style={{
@@ -2065,7 +2200,8 @@ function DeploymentStatusPanel({
                 height: 320,
                 overflowY: "auto",
                 scrollBehavior: "smooth",
-                fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
+                fontFamily:
+                  "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
                 fontSize: 12,
                 lineHeight: 1.6,
                 color: "#e2e8f0",
@@ -2074,15 +2210,15 @@ function DeploymentStatusPanel({
               }}
             >
               {deploymentLogLines.length > 0
-                ? deploymentLogLines.map((line, index) => (
+                ? deploymentLogLines.map((line, index) =>
                     renderDeploymentLogLine(
                       line,
                       index,
                       index === deploymentLogLines.length - 1,
-                    )
-                  ))
-                : deployResponse?.statusMessage
-                  || "Submitting deployment request and waiting for the first backend progress update..."}
+                    ),
+                  )
+                : deployResponse?.statusMessage ||
+                  "Submitting deployment request and waiting for the first backend progress update..."}
             </div>
           </div>
         </div>
@@ -2106,10 +2242,17 @@ function DeploymentStatusPanel({
               marginBottom: 12,
             }}
           >
-            <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+            <strong
+              style={{
+                ...typography.bodyStrong,
+                color: "var(--dashboard-text)",
+              }}
+            >
               Deployment logs
             </strong>
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               Review the latest backend output for the failure details.
             </span>
           </div>
@@ -2122,7 +2265,8 @@ function DeploymentStatusPanel({
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
               background: "#0f172a",
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
+              fontFamily:
+                "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
               fontSize: 12,
               lineHeight: 1.6,
               color: "#e2e8f0",
@@ -2166,27 +2310,45 @@ export function DatabaseProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const quotaToastIdRef = useRef<string | number | null>(null);
-  const existingSingleSlugs = useAppSelector(selectDatabaseDeploymentProjectSlugs);
-  const existingClusterSlugs = useAppSelector(selectClusterDeploymentProjectSlugs);
-  const existingProjectSlugs = [...existingSingleSlugs, ...existingClusterSlugs];
-  const [stage, setStage] = useState<DatabaseSetupStage>("database");
-  const [engine, setEngine] = useState<DatabaseEngineId>("postgresql");
-  const [deploymentMode, setDeploymentMode] =
-    useState<DatabaseDeploymentMode>("single-instance");
-  const [projectName, setProjectName] = useState("");
-  const [databaseName, setDatabaseName] = useState("");
-  const [databaseUsername, setDatabaseUsername] = useState("");
-  const [databasePassword, setDatabasePassword] = useState("");
-  const [usernameTouched, setUsernameTouched] = useState(false);
-  const [version, setVersion] = useState("");
-  const [sizeProfile, setSizeProfile] =
-    useState<DatabaseDeploymentSizeSelection>("");
-  const [deployStatus, setDeployStatus] = useState<DatabaseDeployStatus>("idle");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [deployResponse, setDeployResponse] = useState<any | null>(null);
-  const [deployErrorMessage, setDeployErrorMessage] = useState<string | null>(null);
-  const [quotaBlockedMessage, setQuotaBlockedMessage] = useState<string | null>(null);
-  const [isCheckingProjectNames, setIsCheckingProjectNames] = useState(false);
+  const existingSingleSlugs = useAppSelector(
+    selectDatabaseDeploymentProjectSlugs,
+  );
+  const existingClusterSlugs = useAppSelector(
+    selectClusterDeploymentProjectSlugs,
+  );
+  const existingProjectSlugs = [
+    ...existingSingleSlugs,
+    ...existingClusterSlugs,
+  ];
+  const {
+    stage,
+    engine,
+    deploymentMode,
+    databaseName,
+    databaseUsername,
+    databasePassword,
+    usernameTouched,
+    version,
+    sizeProfile,
+    deployStatus,
+    deployResponse,
+    deployErrorMessage,
+    quotaBlockedMessage,
+    isCheckingProjectNames,
+  } = useAppSelector(selectProjectSetupDatabaseSetup);
+
+  const projectName = useAppSelector(selectProjectSetupProjectName);
+
+  const updateDatabaseSetup = useCallback(
+    (updates: Partial<DatabaseSetupState>) => {
+      dispatch(setProjectSetupDatabaseSetup(updates));
+    },
+    [dispatch],
+  );
+
+  const setProjectName = (name: string) => {
+    dispatch(setProjectSetupProjectName(name));
+  };
 
   const normalizedProjectSlug = toProjectSlug(projectName.trim());
   const duplicateProjectName =
@@ -2201,44 +2363,51 @@ export function DatabaseProjectSetupContent() {
       databaseEngineOptions.find((option) => option.id === value) ??
       databaseEngineOptions[0];
 
-    setEngine(value);
+    const updates: Partial<DatabaseSetupState> = { engine: value };
 
     if (!nextEngine.versions.includes(version)) {
-      setVersion("");
+      updates.version = "";
     }
 
     if (value === "redis") {
       if (databaseName.trim().length === 0) {
-        setDatabaseName("0");
+        updates.databaseName = "0";
       }
       if (!usernameTouched || databaseUsername.trim().length === 0) {
-        setDatabaseUsername("default");
+        updates.databaseUsername = "default";
       }
+      updateDatabaseSetup(updates);
       return;
     }
 
     if (engine === "redis" && databaseName.trim() === "0") {
-      setDatabaseName("");
+      updates.databaseName = "";
     }
 
     if (!usernameTouched && databaseUsername.trim() === "default") {
-      setDatabaseUsername(
-        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
-      );
+      updates.databaseUsername =
+        projectName.trim().length > 0
+          ? buildSuggestedUsername(projectName)
+          : "";
     }
+
+    updateDatabaseSetup(updates);
   };
 
   useEffect(() => {
     if (!usernameTouched) {
       if (engine === "redis") {
-        setDatabaseUsername("default");
+        updateDatabaseSetup({ databaseUsername: "default" });
         return;
       }
-      setDatabaseUsername(
-        projectName.trim().length > 0 ? buildSuggestedUsername(projectName) : "",
-      );
+      updateDatabaseSetup({
+        databaseUsername:
+          projectName.trim().length > 0
+            ? buildSuggestedUsername(projectName)
+            : "",
+      });
     }
-  }, [engine, projectName, usernameTouched]);
+  }, [engine, projectName, updateDatabaseSetup, usernameTouched]);
 
   useEffect(() => {
     if (deploymentMode !== "cluster") {
@@ -2246,13 +2415,13 @@ export function DatabaseProjectSetupContent() {
     }
 
     if (version.trim().length > 0) {
-      setVersion("");
+      updateDatabaseSetup({ version: "" });
     }
 
     if (!clusterSupportedEngineIds.has(engine)) {
-      setEngine("postgresql");
+      updateDatabaseSetup({ engine: "postgresql" });
     }
-  }, [deploymentMode, engine, version]);
+  }, [deploymentMode, engine, updateDatabaseSetup, version]);
 
   useEffect(() => {
     return () => {
@@ -2273,47 +2442,45 @@ export function DatabaseProjectSetupContent() {
       quotaToastIdRef.current = null;
     }
 
-    quotaToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone="error"
-          title="Resource limit reached"
-          message={quotaBlockedMessage}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            quotaToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: 4600,
-      },
-    );
+    toast.error(quotaBlockedMessage, {
+      id: "quota-blocked",
+      duration: 4600,
+    });
   }, [quotaBlockedMessage]);
 
-  const applyDeployFailureState = (failureMessage: string) => {
-    const normalizedQuotaMessage =
-      normalizeDatabaseDeploymentQuotaErrorMessage(failureMessage);
-    setDeployStatus("error");
-    setDeployErrorMessage(normalizedQuotaMessage || failureMessage);
-    setQuotaBlockedMessage(normalizedQuotaMessage);
-  };
+  const applyDeployFailureState = useCallback(
+    (failureMessage: string) => {
+      const normalizedQuotaMessage =
+        normalizeDatabaseDeploymentQuotaErrorMessage(failureMessage);
+
+      updateDatabaseSetup({
+        deployStatus: "error",
+        deployErrorMessage: normalizedQuotaMessage || failureMessage,
+        quotaBlockedMessage: normalizedQuotaMessage,
+      });
+    },
+    [updateDatabaseSetup],
+  );
 
   const handleDeploy = async () => {
     let duplicateNameDetected = duplicateProjectName;
 
     if (!duplicateNameDetected) {
-      setIsCheckingProjectNames(true);
+      updateDatabaseSetup({ isCheckingProjectNames: true });
       const isCluster = deploymentMode === "cluster";
       const latestDeploymentsResult = isCluster
         ? await dispatch(loadClusterDeployments(true))
         : await dispatch(loadDatabaseDeployments(true));
-      setIsCheckingProjectNames(false);
+      updateDatabaseSetup({ isCheckingProjectNames: false });
 
       if (latestDeploymentsResult.ok) {
         const latestProjectSlugs = isCluster
-          ? collectClusterDeploymentProjectSlugs(latestDeploymentsResult.data as ClusterConfigRecord[])
-          : collectDatabaseDeploymentProjectSlugs(latestDeploymentsResult.data as DatabaseDeploymentRecord[]);
+          ? collectClusterDeploymentProjectSlugs(
+              latestDeploymentsResult.data as ClusterConfigRecord[],
+            )
+          : collectDatabaseDeploymentProjectSlugs(
+              latestDeploymentsResult.data as DatabaseDeploymentRecord[],
+            );
         duplicateNameDetected =
           normalizedProjectSlug.length > 0 &&
           latestProjectSlugs.includes(normalizedProjectSlug);
@@ -2321,26 +2488,31 @@ export function DatabaseProjectSetupContent() {
     }
 
     if (duplicateNameDetected) {
-      setDeployStatus("error");
-      setDeployErrorMessage(
-        "This project name already exists. Open the existing project or choose a different name.",
-      );
-      setQuotaBlockedMessage(null);
-      setStage("done");
+      updateDatabaseSetup({
+        stage: "done",
+        deployStatus: "error",
+        deployErrorMessage:
+          "This project name already exists. Open the existing project or choose a different name.",
+        quotaBlockedMessage: null,
+      });
       return;
     }
 
-    setStage("done");
-    setDeployStatus("loading");
-    setDeployResponse(null);
-    setDeployErrorMessage(null);
-    setQuotaBlockedMessage(null);
+    updateDatabaseSetup({
+      stage: "done",
+      deployStatus: "loading",
+      deployResponse: null,
+      deployErrorMessage: null,
+      quotaBlockedMessage: null,
+    });
 
     try {
       const normalizedSizeProfile = sizeProfile === "" ? null : sizeProfile;
       if (!normalizedSizeProfile) {
-        setDeployStatus("error");
-        setDeployErrorMessage("Choose a database size before deploying.");
+        updateDatabaseSetup({
+          deployStatus: "error",
+          deployErrorMessage: "Choose a database size before deploying.",
+        });
         return;
       }
 
@@ -2374,12 +2546,14 @@ export function DatabaseProjectSetupContent() {
 
       if (!createResult.ok || !createResult.data) {
         const failureMessage =
-          createResult.message || `The database ${isCluster ? "cluster " : ""}deployment could not be completed.`;
+          createResult.message ||
+          `The database ${isCluster ? "cluster " : ""}deployment could not be completed.`;
         applyDeployFailureState(failureMessage);
         return;
       }
 
-      setDeployResponse(createResult.data);
+      updateDatabaseSetup({ deployResponse: createResult.data });
+
       const clusterDeployResponse =
         isCluster && createResult.data && typeof createResult.data === "object"
           ? (createResult.data as { successful?: boolean; stderr?: string })
@@ -2404,12 +2578,13 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
-      setDeployStatus(
-        (isCluster && createResult.ok) ||
+      updateDatabaseSetup({
+        deployStatus:
+          (isCluster && createResult.ok) ||
           (!isCluster && singleDeployResponse?.status === "DEPLOYED")
-          ? "success"
-          : "loading",
-      );
+            ? "success"
+            : "loading",
+      });
     } catch {
       const failureMessage =
         "The deployment request could not reach the frontend API route.";
@@ -2418,13 +2593,14 @@ export function DatabaseProjectSetupContent() {
   };
 
   const handleReviewAgain = () => {
-    setStage("review");
-    setDeployStatus("idle");
-    setDeployErrorMessage(null);
+    updateDatabaseSetup({
+      stage: "review",
+      deployStatus: "idle",
+      deployErrorMessage: null,
+    });
   };
 
-  const currentStep =
-    stage === "database" ? 2 : stage === "configure" ? 3 : 4;
+  const currentStep = stage === "database" ? 2 : stage === "configure" ? 3 : 4;
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
@@ -2433,13 +2609,11 @@ export function DatabaseProjectSetupContent() {
 
   useEffect(() => {
     const isCluster = deploymentMode === "cluster";
-    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+    const deploymentId = isCluster
+      ? (deployResponse as ClusterConfigRecord | null | undefined)?.clusterId
+      : (deployResponse as DatabaseDeploymentRecord | null | undefined)?.id;
 
-    if (
-      stage !== "done" ||
-      deployStatus !== "loading" ||
-      !deploymentId
-    ) {
+    if (stage !== "done" || deployStatus !== "loading" || !deploymentId) {
       return;
     }
 
@@ -2498,7 +2672,7 @@ export function DatabaseProjectSetupContent() {
           return;
         }
 
-        setDeployResponse(deploymentResult.data);
+        updateDatabaseSetup({ deployResponse: deploymentResult.data });
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const anyData = deploymentResult.data as any;
@@ -2507,8 +2681,10 @@ export function DatabaseProjectSetupContent() {
           (isCluster && deploymentResult.ok) ||
           (!isCluster && anyData?.status === "DEPLOYED")
         ) {
-          setDeployStatus("success");
-          setDeployErrorMessage(null);
+          updateDatabaseSetup({
+            deployStatus: "success",
+            deployErrorMessage: null,
+          });
           return;
         }
 
@@ -2518,7 +2694,8 @@ export function DatabaseProjectSetupContent() {
         ) {
           applyDeployFailureState(
             isCluster
-              ? deploymentResult.message || "The database cluster deployment failed."
+              ? deploymentResult.message ||
+                  "The database cluster deployment failed."
               : anyData?.statusMessage || "The database deployment failed.",
           );
           return;
@@ -2558,16 +2735,26 @@ export function DatabaseProjectSetupContent() {
       clearPendingPoll();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [deployResponse, deployStatus, dispatch, stage, deploymentMode]);
+  }, [
+    deployResponse,
+    deployStatus,
+    dispatch,
+    stage,
+    deploymentMode,
+    applyDeployFailureState,
+    updateDatabaseSetup,
+  ]);
 
   useEffect(() => {
     const isCluster = deploymentMode === "cluster";
-    const deploymentId = isCluster ? deployResponse?.clusterId : deployResponse?.id;
+    const deploymentId = isCluster
+      ? (deployResponse as ClusterConfigRecord | null | undefined)?.clusterId
+      : (deployResponse as DatabaseDeploymentRecord | null | undefined)?.id;
 
     if (deployStatus !== "success" || !deploymentId) {
       return;
     }
-    
+
     if (isCluster) {
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem(
@@ -2590,7 +2777,7 @@ export function DatabaseProjectSetupContent() {
         `/project/new/success?deploymentId=${encodeURIComponent(deploymentId)}`,
       );
     }
-  }, [deployResponse, deployStatus, router, deploymentMode]);
+  }, [deployResponse, deployStatus, router, deploymentMode, projectName, databaseName, databaseUsername, databasePassword, version, engine]);
 
   return (
     <section className="grid w-full gap-2.5">
@@ -2632,10 +2819,9 @@ export function DatabaseProjectSetupContent() {
                 >
                   New Project
                 </h1>
-                <p
-                  className="m-0 text-[14px] leading-6 text-(--dashboard-muted)"
-                >
-                  Set up the database engine, topology, and starter configuration.
+                <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
+                  Set up the database engine, topology, and starter
+                  configuration.
                 </p>
               </div>
             </div>
@@ -2670,75 +2856,83 @@ export function DatabaseProjectSetupContent() {
             maxWidth: 860,
           }}
         >
-            {stage === "database" ? (
-              <DatabaseStagePanel
-                engine={engine}
-                onEngineChange={handleEngineChange}
-                deploymentMode={deploymentMode}
-                onDeploymentModeChange={(value) => {
-                  setDeploymentMode(value);
-                }}
-                onContinue={() => setStage("configure")}
-              />
-            ) : null}
+          {stage === "database" ? (
+            <DatabaseStagePanel
+              engine={engine}
+              onEngineChange={handleEngineChange}
+              deploymentMode={deploymentMode}
+              onDeploymentModeChange={(value) => {
+                updateDatabaseSetup({ deploymentMode: value });
+              }}
+              onContinue={() => updateDatabaseSetup({ stage: "configure" })}
+            />
+          ) : null}
 
-            {stage === "configure" ? (
-              <ConfigureStagePanel
-                engine={engine}
-                deploymentMode={deploymentMode}
-                projectName={projectName}
-                duplicateProjectName={duplicateProjectName}
-                duplicateProjectHref={duplicateProjectHref}
-                isCheckingProjectNames={isCheckingProjectNames}
-                onProjectNameChange={setProjectName}
-                databaseName={databaseName}
-                onDatabaseNameChange={setDatabaseName}
-                databaseUsername={databaseUsername}
-                onDatabaseUsernameChange={(value) => {
-                  setUsernameTouched(true);
-                  setDatabaseUsername(value);
-                }}
-                databasePassword={databasePassword}
-                onDatabasePasswordChange={setDatabasePassword}
-                version={version}
-                onVersionChange={setVersion}
-                sizeProfile={sizeProfile}
-                onSizeProfileChange={setSizeProfile}
-                onBack={() => setStage("database")}
-                onContinue={() => setStage("review")}
-              />
+          {stage === "configure" ? (
+            <ConfigureStagePanel
+              engine={engine}
+              deploymentMode={deploymentMode}
+              projectName={projectName}
+              duplicateProjectName={duplicateProjectName}
+              duplicateProjectHref={duplicateProjectHref}
+              isCheckingProjectNames={isCheckingProjectNames}
+              onProjectNameChange={setProjectName}
+              databaseName={databaseName}
+              onDatabaseNameChange={(value) =>
+                updateDatabaseSetup({ databaseName: value })
+              }
+              databaseUsername={databaseUsername}
+              onDatabaseUsernameChange={(value) => {
+                updateDatabaseSetup({
+                  usernameTouched: true,
+                  databaseUsername: value,
+                });
+              }}
+              databasePassword={databasePassword}
+              onDatabasePasswordChange={(value) =>
+                updateDatabaseSetup({ databasePassword: value })
+              }
+              version={version}
+              onVersionChange={(value) =>
+                updateDatabaseSetup({ version: value })
+              }
+              sizeProfile={sizeProfile}
+              onSizeProfileChange={(value) =>
+                updateDatabaseSetup({ sizeProfile: value })
+              }
+              onBack={() => updateDatabaseSetup({ stage: "database" })}
+              onContinue={() => updateDatabaseSetup({ stage: "review" })}
+            />
+          ) : null}
 
-            ) : null}
+          {stage === "review" ? (
+            <ReviewStagePanel
+              engine={engine}
+              deploymentMode={deploymentMode}
+              projectName={projectName}
+              databaseName={databaseName}
+              databaseUsername={databaseUsername}
+              databasePassword={databasePassword}
+              version={version}
+              sizeProfile={sizeProfile}
+              duplicateProjectName={duplicateProjectName}
+              duplicateProjectHref={duplicateProjectHref}
+              quotaBlockedMessage={quotaBlockedMessage}
+              isDeploying={deployStatus === "loading"}
+              onBack={() => updateDatabaseSetup({ stage: "configure" })}
+              onDeploy={handleDeploy}
+            />
+          ) : null}
 
-            {stage === "review" ? (
-              <ReviewStagePanel
-                engine={engine}
-                deploymentMode={deploymentMode}
-                projectName={projectName}
-                databaseName={databaseName}
-                databaseUsername={databaseUsername}
-                databasePassword={databasePassword}
-                version={version}
-                sizeProfile={sizeProfile}
-                duplicateProjectName={duplicateProjectName}
-
-                duplicateProjectHref={duplicateProjectHref}
-                quotaBlockedMessage={quotaBlockedMessage}
-                isDeploying={deployStatus === "loading"}
-                onBack={() => setStage("configure")}
-                onDeploy={handleDeploy}
-              />
-            ) : null}
-
-            {stage === "done" ? (
-              <DeploymentStatusPanel
-                deployStatus={deployStatus}
-                deployResponse={deployResponse}
-                deployErrorMessage={deployErrorMessage}
-                deploymentMode={deploymentMode}
-                onReviewAgain={handleReviewAgain}
-              />
-            ) : null}
+          {stage === "done" ? (
+            <DeploymentStatusPanel
+              deployStatus={deployStatus}
+              deployResponse={deployResponse}
+              deployErrorMessage={deployErrorMessage}
+              deploymentMode={deploymentMode}
+              onReviewAgain={handleReviewAgain}
+            />
+          ) : null}
         </div>
       </article>
     </section>

@@ -231,6 +231,7 @@ export function CliFeaturePageContent() {
     surfaceOpacity,
     accentOpacity,
   }: CliGlassSurfaceOptions) {
+
     return `linear-gradient(${angle}deg, ${withThemeOpacity("surfaceStrong", strongOpacity)} 0%, ${withThemeOpacity("surface", surfaceOpacity)} 50%, ${withBrandOpacity("primary", accentOpacity)} 100%)`;
   }
 

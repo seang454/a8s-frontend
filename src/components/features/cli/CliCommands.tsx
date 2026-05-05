@@ -18,18 +18,18 @@ import {
   getResponsiveTitleTypography,
 } from "@/styles/typography";
 import type {
-  CliFeatureCommandItem,
   CliFeaturePageCopy,
-  IconMap,
-  SectionRef,
-  TerminalLineComponent,
-  WindowDotsComponent,
-} from "@/components/features/FeatureComponentTypes";
+  CliFeatureCommandItemCopy,
+} from "@/types/cliFeature";
+
+import { TerminalLine, WindowDots } from "./CliShared";
+
 
 export interface CliCommandsProps {
   cliFeature: CliFeaturePageCopy;
-  commandItems: CliFeatureCommandItem[];
-  activeCommand: CliFeatureCommandItem | undefined;
+  commandItems: CliFeatureCommandItemCopy[];
+  activeCommand: CliFeatureCommandItemCopy;
+
   setActiveCommandIndex: (index: number) => void;
   commandsInView: boolean;
   setCommandsPaused: (paused: boolean) => void;
@@ -44,10 +44,11 @@ export interface CliCommandsProps {
   terminalPanelBackground: string;
   terminalPanelShadow: string;
   terminalHeaderBorder: string;
-  commandIconMap: IconMap<CliFeatureCommandItem["key"]>;
-  TerminalLine: TerminalLineComponent;
-  WindowDots: WindowDotsComponent;
-  commandsRef: SectionRef;
+  commandIconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>>;
+  TerminalLine: typeof TerminalLine;
+  WindowDots: typeof WindowDots;
+  commandsRef: React.RefObject<HTMLElement | null>;
+
   sectionGap: number;
 }
 

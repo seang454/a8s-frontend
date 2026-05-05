@@ -10,14 +10,11 @@ import {
 import {
   getFeaturePanelRadius,
 } from "@/styles/border";
-import type {
-  CliFeaturePageCopy,
-  CliSectionHeadingComponent,
-  SectionRef,
-  TerminalLineComponent,
-  ThemeColors,
-  WindowDotsComponent,
-} from "@/components/features/FeatureComponentTypes";
+import type { CliFeaturePageCopy } from "@/types/cliFeature";
+
+import { TerminalLine, WindowDots, CliSectionHeading } from "./CliShared";
+import { themeColors as themeColorsConstant } from "@/styles/colors";
+
 
 export interface CliExamplesProps {
   cliFeature: CliFeaturePageCopy;
@@ -29,12 +26,13 @@ export interface CliExamplesProps {
   terminalPanelBackground: string;
   terminalPanelShadow: string;
   terminalHeaderBorder: string;
-  TerminalLine: TerminalLineComponent;
-  WindowDots: WindowDotsComponent;
-  CliSectionHeading: CliSectionHeadingComponent;
-  examplesRef: SectionRef;
+  TerminalLine: typeof TerminalLine;
+  WindowDots: typeof WindowDots;
+  CliSectionHeading: typeof CliSectionHeading;
+  examplesRef: React.RefObject<HTMLElement | null>;
   sectionGap: number;
-  themeColors: ThemeColors;
+  themeColors: typeof themeColorsConstant;
+
 }
 
 export function CliExamples({

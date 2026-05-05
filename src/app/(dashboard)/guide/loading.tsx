@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function GuideLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="guide"
       description="Preparing the guide workspace."
     />

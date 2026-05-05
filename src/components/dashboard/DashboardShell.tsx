@@ -61,7 +61,13 @@ import {
   setSidebarCollapsed,
   toggleSidebarCollapsed,
 } from "@/store/slices/ui-slice";
+import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
+import { OperationsIndicator } from "@/components/dashboard/OperationsIndicator";
+import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
+
 import { borderRadius } from "@/styles/border";
+
+
 import {
   fontWeights,
   getResponsiveTitleTypography,
@@ -1497,6 +1503,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     loadingProfile,
     user.id,
   ]);
+  
+  useEffect(() => {
+    dispatch(startGlobalStatusPolling());
+  }, [dispatch]);
+
 
   useEffect(() => {
     const syncViewport = () => {
@@ -2297,6 +2308,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           </div>
         </main>
       </div>
+      <GlobalCommandSearch />
+      <OperationsIndicator />
     </div>
   );
+
+
+
+
 }

@@ -11,8 +11,8 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
-import { AppStatusToast } from "@/components/feedback/AppStatusToast";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from "@/data/contactDetails";
+
 import { useContactI18n } from "@/hooks/useContactI18n";
 import { useInView } from "@/hooks/useInView";
 import { useTheme } from "@/hooks/useTheme";
@@ -327,21 +327,16 @@ export function ContactPageContent() {
       feedbackToastIdRef.current = null;
     }
 
-    feedbackToastIdRef.current = toast.custom(
-      (toastId) => (
-        <AppStatusToast
-          tone={tone}
-          title={tone === "success" ? "Success" : "Failed"}
-          onDismiss={() => {
-            toast.dismiss(toastId);
-            feedbackToastIdRef.current = null;
-          }}
-        />
-      ),
-      {
-        duration: tone === "success" ? 2600 : 3400,
-      },
-    );
+    if (tone === "success") {
+      toast.success("Message sent successfully", {
+        duration: 2600,
+      });
+    } else {
+      toast.error("Could not send message", {
+        duration: 3400,
+      });
+    }
+
   }, []);
 
   const setFormField = (field: ContactFormFieldKey, value: string) => {

@@ -1,8 +1,8 @@
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 export default function DashboardProjectsLoading() {
   return (
-    <DashboardMascotLoadingScreen
+    <RouteLoader
       title="projects"
       description="Preparing your live project workspace."
     />

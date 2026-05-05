@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { DashboardMascotLoadingScreen } from "@/components/loading/DashboardMascotLoadingScreen";
+import { RouteLoader } from "@/components/loading/RouteLoader";
 
 const ImageScannerPageContent = dynamic(
   () =>
@@ -8,7 +8,7 @@ const ImageScannerPageContent = dynamic(
     ),
   {
     loading: () => (
-      <DashboardMascotLoadingScreen
+      <RouteLoader
         title="image scanner"
         description="Preparing the image scanning workspace."
       />
