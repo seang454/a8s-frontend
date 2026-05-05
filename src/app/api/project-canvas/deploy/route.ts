@@ -103,55 +103,76 @@ async function resolveBackendUserId(keycloakAccessToken: string) {
   }
 }
 
-function normalizeDeployPayload(
+function normalizeServicePayloads(payload: CanvasDeployPayload) {
+  return payload.services.map((service) => {
+    const serviceType = service.serviceType.trim() || "internal";
+    const normalizedServiceType = serviceType.toLowerCase();
+    const normalizedFramework = service.framework.trim().toLowerCase();
+    const defaultPublic =
+      normalizedServiceType === "gateway" ||
+      normalizedServiceType === "frontend" ||
+      normalizedFramework === "nextjs";
+    const exposePublic = defaultPublic || Boolean(service.exposePublic);
+
+    return {
+      name: service.name.trim(),
+      repoUrl: service.repoUrl.trim(),
+      repoFullName: service.repoFullName.trim(),
+      path: service.path?.trim() || undefined,
+      manifest: service.manifest?.trim() || undefined,
+      branch: service.branch.trim() || payload.branch.trim() || "main",
+      appPort: service.appPort,
+      serviceType,
+      framework: service.framework.trim(),
+      exposePublic,
+      primaryPublic: exposePublic && Boolean(service.primaryPublic),
+      repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
+      canvasPositionX:
+        typeof service.canvasPositionX === "number" && Number.isFinite(service.canvasPositionX)
+          ? service.canvasPositionX
+          : undefined,
+      canvasPositionY:
+        typeof service.canvasPositionY === "number" && Number.isFinite(service.canvasPositionY)
+          ? service.canvasPositionY
+          : undefined,
+      env: service.env
+        .filter((entry) => entry.name.trim().length > 0)
+        .map((entry) => ({
+          name: entry.name.trim(),
+          value: entry.value,
+        })),
+      relationships: service.relationships
+        .filter(
+          (entry) =>
+            entry.name.trim().length > 0 && entry.value.trim().length > 0,
+        )
+        .map((entry) => ({
+          name: entry.name.trim(),
+          value: entry.value.trim(),
+        })),
+      dependsOn: service.dependsOn
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0),
+    };
+  });
+}
+
+function normalizeCreatePayload(
   payload: CanvasDeployPayload,
   backendUserId: string,
-): CanvasDeployPayload {
+) {
   return {
     userId: backendUserId,
     projectName: payload.projectName.trim(),
     branch: payload.branch.trim() || "main",
-    services: payload.services.map((service) => {
-      const serviceType = service.serviceType.trim() || "internal";
-      const normalizedServiceType = serviceType.toLowerCase();
-      const normalizedFramework = service.framework.trim().toLowerCase();
-      const defaultPublic =
-        normalizedServiceType === "gateway" ||
-        normalizedServiceType === "frontend" ||
-        normalizedFramework === "nextjs";
-      const exposePublic = defaultPublic || Boolean(service.exposePublic);
+    services: normalizeServicePayloads(payload),
+  };
+}
 
-      return {
-        name: service.name.trim(),
-        repoUrl: service.repoUrl.trim(),
-        repoFullName: service.repoFullName.trim(),
-        branch: service.branch.trim() || payload.branch.trim() || "main",
-        appPort: service.appPort,
-        serviceType,
-        framework: service.framework.trim(),
-        exposePublic,
-        primaryPublic: exposePublic && Boolean(service.primaryPublic),
-        repoCredentialsId: service.repoCredentialsId?.trim() || undefined,
-        env: service.env
-          .filter((entry) => entry.name.trim().length > 0)
-          .map((entry) => ({
-            name: entry.name.trim(),
-            value: entry.value,
-          })),
-        relationships: service.relationships
-          .filter(
-            (entry) =>
-              entry.name.trim().length > 0 && entry.value.trim().length > 0,
-          )
-          .map((entry) => ({
-            name: entry.name.trim(),
-            value: entry.value.trim(),
-          })),
-        dependsOn: service.dependsOn
-          .map((entry) => entry.trim())
-          .filter((entry) => entry.length > 0),
-      };
-    }),
+function normalizeUpdatePayload(payload: CanvasDeployPayload) {
+  return {
+    branch: payload.branch.trim() || "main",
+    services: normalizeServicePayloads(payload),
   };
 }
 
@@ -250,20 +271,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const normalizedPayload = normalizeDeployPayload(payload, backendUserId);
+  const normalizedCreatePayload = normalizeCreatePayload(payload, backendUserId);
+  const normalizedUpdatePayload = normalizeUpdatePayload(payload);
 
   try {
     const sendDeployRequest = () =>
-      fetch(`${getBackendApiBaseUrl()}/api/v1/projects/microservices`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${keycloakBearerToken}`,
-          "Content-Type": "application/json",
+      fetch(
+        payload.projectId?.trim()
+          ? `${getBackendApiBaseUrl()}/api/v1/projects/microservices/${encodeURIComponent(payload.projectId.trim())}/canvas`
+          : `${getBackendApiBaseUrl()}/api/v1/projects/microservices`,
+        {
+          method: payload.projectId?.trim() ? "PUT" : "POST",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${keycloakBearerToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(
+            payload.projectId?.trim() ? normalizedUpdatePayload : normalizedCreatePayload,
+          ),
+          cache: "no-store",
         },
-        body: JSON.stringify(normalizedPayload),
-        cache: "no-store",
-      });
+      );
 
     let backendResponse = await sendDeployRequest();
     let backendPayload = await parsePayload(backendResponse);

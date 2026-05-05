@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { 
+  Pencil,
   GitBranch, 
   Globe, 
   Rocket, 
@@ -10,10 +11,12 @@ import {
   Server
 } from "lucide-react";
 import { toast } from "sonner";
-
+import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
+import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
+import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ReleaseRow } from "@/components/projects/LiveProjectDetail/ReleaseRow";
@@ -28,6 +31,7 @@ import {
   fetchLiveMonolithWebhook,
   fetchLiveMicroserviceWebhook,
   redeployLiveMicroserviceProject,
+  rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
   syncLiveMonolithProject
 } from "@/lib/live-project-client";
@@ -51,16 +55,31 @@ type ApplicationProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
+type ActiveTab = "overview" | "versions" | "architecture" | "webhook" | "domains" | "settings";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+
+function resolveActiveTab(value: string | null): ActiveTab {
+  if (value === "canvas") {
+    return "architecture";
+  }
+
+  return (
+    value === "overview"
+    || value === "versions"
+    || value === "architecture"
+    || value === "webhook"
+    || value === "domains"
+    || value === "settings"
+  )
+    ? value
+    : "overview";
+}
 
 export function ApplicationProjectDetailView({ project, releases, kind, projectId }: ApplicationProjectDetailViewProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  
-  const initialTab = (searchParams.get("tab") as ActiveTab) || "overview";
-  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+  const activeTab = resolveActiveTab(searchParams.get("tab"));
   
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(null);
@@ -69,6 +88,12 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   const [webhookLoading, setWebhookLoading] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
   const [redeployConfirmOpen, setRedeployConfirmOpen] = useState(false);
+  const [rollbackModalOpen, setRollbackModalOpen] = useState(false);
+  const [selectedRollbackSnapshotId, setSelectedRollbackSnapshotId] = useState<string | null>(null);
+  const [rollbacking, setRollbacking] = useState(false);
+  const monolithProject = kind === "monolith" ? (project as LiveMonolithProjectRecord) : null;
+  const microserviceProject =
+    kind === "microservices" ? (project as LiveMicroserviceProjectRecord) : null;
 
   const fetchWebhook = useCallback(async () => {
     setWebhookLoading(true);
@@ -83,21 +108,35 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   }, [kind, projectId]);
 
   useEffect(() => {
-    if (activeTab === "webhook") {
-      void fetchWebhook();
+    if (activeTab !== "webhook" || webhookLoading || webhook) {
+      return;
     }
-  }, [activeTab, fetchWebhook]);
 
-  // Sync tab state with URL
-  useEffect(() => {
-    const tab = searchParams.get("tab") as ActiveTab;
-    if (tab && tab !== activeTab) {
-      setActiveTab(tab);
-    }
-  }, [searchParams, activeTab]);
+    const timeoutId = window.setTimeout(() => {
+      void fetchWebhook();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeTab, fetchWebhook, webhook, webhookLoading]);
+
+  const tabLabels: Record<ActiveTab, string> = {
+    overview: "Overview",
+    versions: "Versions",
+    architecture: "Architecture",
+    webhook: "Webhook",
+    domains: "Domains",
+    settings: "Settings",
+  };
 
   const handleTabChange = (tab: ActiveTab) => {
-    setActiveTab(tab);
+    if (tab === activeTab) {
+      return;
+    }
+
+    if (tab === "webhook" && !webhookLoading && !webhook) {
+      void fetchWebhook();
+    }
+
     const params = new URLSearchParams(searchParams);
     params.set("tab", tab);
     router.replace(`?${params.toString()}`);
@@ -113,7 +152,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
     }
   };
 
-  const handleRollback = async (release: any) => {
+  const handleRollback = async (release: LiveMonolithProjectReleaseRecord) => {
     if (kind !== "monolith") return;
     
     setRollbackReleaseId(release.id);
@@ -124,6 +163,84 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
       toast.error(result.message || "Rollback failed");
     }
     setRollbackReleaseId(null);
+  };
+
+  const handleMicroserviceRollbackClick = (snapshotId?: string | null) => {
+    if (kind !== "microservices") {
+      handleTabChange("versions");
+      return;
+    }
+
+    if (!microserviceProject) {
+      return;
+    }
+
+    if (!microserviceProject.rollbackAvailable || !microserviceProject.rollbackOptions.length) {
+      toast.error(
+        microserviceProject.rollbackUnavailableReason ||
+          "No previous stable microservice deployment is available to roll back to.",
+      );
+      return;
+    }
+
+    setSelectedRollbackSnapshotId((current) => {
+      if (
+        current &&
+        microserviceProject.rollbackOptions.some((option) => option.snapshotId === current)
+      ) {
+        if (
+          snapshotId &&
+          microserviceProject.rollbackOptions.some((option) => option.snapshotId === snapshotId)
+        ) {
+          return snapshotId;
+        }
+
+        return current;
+      }
+      return microserviceProject.rollbackOptions[0]?.snapshotId ?? null;
+    });
+    setRollbackModalOpen(true);
+  };
+
+  const handleMicroserviceRollbackConfirm = async () => {
+    if (kind !== "microservices" || !selectedRollbackSnapshotId || rollbacking) {
+      return;
+    }
+
+    if (!microserviceProject) {
+      return;
+    }
+
+    setRollbacking(true);
+    const result = await rollbackLiveMicroserviceProject(projectId, selectedRollbackSnapshotId);
+
+    if (result.ok && result.data?.kind === "microservices") {
+      toast.success("Rollback queued");
+      const rolledBackProject = result.data.project as LiveMicroserviceProjectRecord;
+      const queueItemId = parsePositiveInteger(rolledBackProject.queueItemId);
+      const jenkinsJobName = resolveJenkinsJobName(rolledBackProject.jenkinsJobName);
+
+      setRollbackModalOpen(false);
+
+      if (queueItemId) {
+        const nextUrl = new URL("/project/new/deploy", window.location.origin);
+        nextUrl.searchParams.set("architecture", "microservices");
+        nextUrl.searchParams.set("projectId", rolledBackProject.id);
+        nextUrl.searchParams.set("projectName", rolledBackProject.name);
+        nextUrl.searchParams.set("queueItemId", String(queueItemId));
+        nextUrl.searchParams.set("jenkinsJobName", jenkinsJobName);
+        nextUrl.searchParams.set("mode", "rollback");
+        router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+        setRollbacking(false);
+        return;
+      }
+
+      router.refresh();
+    } else {
+      toast.error(result.message || "Rollback failed");
+    }
+
+    setRollbacking(false);
   };
 
   const handleRedeploy = async () => {
@@ -175,7 +292,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
 
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
   const publicEntries = kind === "microservices" 
-    ? (project as LiveMicroserviceProjectRecord).publicUrls || [] 
+    ? microserviceProject?.publicUrls || [] 
     : (project.deployUrl ? [{ serviceName: project.name, url: project.deployUrl, primary: true, serviceType: "Application" }] : []);
 
   return (
@@ -185,7 +302,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
         projectName={project.name}
         showActionButton={false}
         showBreadcrumbChevron={false}
-        sectionLabel="Overview"
+        sectionLabel={tabLabels[activeTab]}
       />
       <ProjectHeroHeader
         title={project.name}
@@ -196,13 +313,13 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
       />
 
       <div className="flex items-center gap-6 border-b border-(--dashboard-border) mb-2 overflow-x-auto whitespace-nowrap">
-        {(["overview", "versions", "webhook", "domains", "settings"] as ActiveTab[]).map((tab) => (
+        {(["overview", "versions", "architecture", "webhook", "domains", "settings"] as ActiveTab[]).map((tab) => (
           <button 
             key={tab}
             onClick={() => handleTabChange(tab)}
             className={`pb-3 text-sm font-medium capitalize transition-colors border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
           >
-            {tab}
+            {tabLabels[tab]}
           </button>
         ))}
       </div>
@@ -217,7 +334,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             />
             <ConnectionMetric 
               label="Source Branch" 
-              value={(project as any).branch || "main"} 
+              value={project.branch || "main"} 
               icon={<GitBranch className="w-4 h-4" />} 
             />
             <ConnectionMetric 
@@ -274,12 +391,21 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                  {redeploying ? "Redeploying..." : "Redeploy"}
                </button>
                <button 
-                 onClick={() => handleTabChange("versions")}
+                 onClick={() => handleMicroserviceRollbackClick()}
                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors font-medium"
                >
                  <RotateCcw className="w-4 h-4" />
                  Rollback
                </button>
+               {kind === "microservices" && (
+                 <button
+                   onClick={() => handleTabChange("architecture")}
+                   className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors font-medium"
+                 >
+                   <Pencil className="w-4 h-4" />
+                   Edit Architecture
+                 </button>
+               )}
             </div>
           </div>
         </div>
@@ -300,10 +426,82 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                 />
               ))
             ) : (
-              <p className="text-muted-foreground text-sm py-4">Versions are managed per-service in microservices workspaces.</p>
+              <div className="grid gap-4 py-1">
+                <div className="grid gap-2">
+                  <p className="text-sm font-medium text-foreground">Saved rollback targets</p>
+                  <p className="text-muted-foreground text-sm">
+                    Rollback restores the previously saved service image tags in GitOps and lets ArgoCD sync them back into the cluster.
+                  </p>
+                </div>
+
+                {microserviceProject?.rollbackOptions.length ? (
+                  <div className="grid gap-3">
+                    {microserviceProject.rollbackOptions.map((option) => (
+                      <button
+                        key={option.snapshotId}
+                        type="button"
+                        onClick={() => handleMicroserviceRollbackClick(option.snapshotId)}
+                        className="grid gap-2 rounded-lg border border-(--dashboard-border) bg-panel-soft/50 text-left transition-colors hover:bg-primary/10"
+                        style={{
+                          padding: "14px 16px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <span className="text-sm font-semibold">
+                           {formatDetailedDeploymentTimestamp(option.createdAt)}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {option.serviceVersions.length} services
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {option.serviceVersions.map((service) => (
+                            <span
+                              key={`${option.snapshotId}-${service.serviceName}`}
+                              className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-1 text-xs"
+                            >
+                              {service.serviceName}
+                              {service.imageTag ? ` · ${service.imageTag}` : ""}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex justify-end">
+                          <span className="text-xs font-medium text-primary">
+                            Choose this version
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                    <div className="flex justify-start">
+                      <button
+                        type="button"
+                        onClick={() => handleMicroserviceRollbackClick()}
+                        className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Choose rollback target
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-sm py-2">
+                    {microserviceProject?.rollbackUnavailableReason ||
+                      "No previous stable microservice deployment is available to roll back to."}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === "architecture" && kind === "microservices" && microserviceProject && (
+        <MicroserviceCanvasPageContent
+          embedded
+          initialProject={microserviceProject}
+          projectIdOverride={projectId}
+        />
       )}
 
       {activeTab === "webhook" && (
@@ -313,9 +511,9 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             projectName={project.name}
             webhook={webhook}
             autoDeployEnabled={project.autoDeployEnabled}
-            autoDeployBranch={(project as any).branch || "main"}
-            autoDeployTrigger={(project as any).autoDeployTrigger || "BRANCH"}
-            releaseTagPattern={(project as any).releaseTagPattern || ""}
+            autoDeployBranch={project.branch || "main"}
+            autoDeployTrigger={monolithProject?.autoDeployTrigger || null}
+            releaseTagPattern={monolithProject?.releaseTagPattern || ""}
             onRefresh={fetchWebhook}
           />
         </div>
@@ -325,8 +523,8 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
         <ProjectDomainsSection 
           projectId={projectId}
           databaseDeployments={[]}
-          monolithDetail={kind === "monolith" ? { project: project as LiveMonolithProjectRecord, releases: releases as LiveMonolithProjectReleaseRecord[] } : null}
-          microserviceProject={kind === "microservices" ? project as LiveMicroserviceProjectRecord : null}
+          monolithDetail={monolithProject ? { project: monolithProject, releases: releases as LiveMonolithProjectReleaseRecord[] } : null}
+          microserviceProject={microserviceProject}
         />
       )}
 
@@ -335,8 +533,8 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
           projectId={projectId}
           projectName={project.name}
           databaseDeployments={[]}
-          monolithDetail={kind === "monolith" ? { project: project as LiveMonolithProjectRecord, releases: releases as LiveMonolithProjectReleaseRecord[] } : null}
-          microserviceProject={kind === "microservices" ? project as LiveMicroserviceProjectRecord : null}
+          monolithDetail={monolithProject ? { project: monolithProject, releases: releases as LiveMonolithProjectReleaseRecord[] } : null}
+          microserviceProject={microserviceProject}
         />
       )}
 
@@ -354,21 +552,40 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
       )}
 
       {kind === "microservices" && (
-        <MicroserviceRedeployConfirmModal
-          open={redeployConfirmOpen}
-          projectName={project.name}
-          namespace={(project as LiveMicroserviceProjectRecord).workspaceNamespace}
-          loading={redeploying}
-          onCancel={() => {
-            if (!redeploying) {
+        <>
+          <MicroserviceRedeployConfirmModal
+            open={redeployConfirmOpen}
+            projectName={project.name}
+            namespace={microserviceProject?.workspaceNamespace ?? null}
+            loading={redeploying}
+            onCancel={() => {
+              if (!redeploying) {
+                setRedeployConfirmOpen(false);
+              }
+            }}
+            onConfirm={() => {
               setRedeployConfirmOpen(false);
-            }
-          }}
-          onConfirm={() => {
-            setRedeployConfirmOpen(false);
-            void handleRedeploy();
-          }}
-        />
+              void handleRedeploy();
+            }}
+          />
+
+          <MicroserviceRollbackModal
+            open={rollbackModalOpen}
+            projectName={project.name}
+            options={microserviceProject?.rollbackOptions || []}
+            selectedSnapshotId={selectedRollbackSnapshotId}
+            loading={rollbacking}
+            onSelect={setSelectedRollbackSnapshotId}
+            onCancel={() => {
+              if (!rollbacking) {
+                setRollbackModalOpen(false);
+              }
+            }}
+            onConfirm={() => {
+              void handleMicroserviceRollbackConfirm();
+            }}
+          />
+        </>
       )}
     </div>
   );

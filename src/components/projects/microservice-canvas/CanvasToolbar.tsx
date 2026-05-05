@@ -91,10 +91,10 @@ export function CanvasToolbar({
 
   const actions: ToolbarAction[] = [
     {
-      id: "components",
+      id: "services",
       active: showPalette,
       icon: BringToFront,
-      label: "Components",
+      label: "Services",
       onClick: onTogglePalette,
     },
     {
@@ -131,10 +131,10 @@ export function CanvasToolbar({
       onClick: onFit,
     },
     {
-      id: "overview",
+      id: "mini-map",
       active: showMiniMap,
       icon: PanelsTopLeft,
-      label: "Overview",
+      label: "Mini map",
       onClick: onMiniMapToggle,
     },
     {
@@ -202,7 +202,7 @@ export function CanvasToolbar({
         type="button"
         onClick={() => setIsExpanded((current) => !current)}
         aria-expanded={isExpanded}
-        aria-label={isExpanded ? "Collapse canvas tools" : "Open canvas tools"}
+        aria-label={isExpanded ? "Collapse architecture tools" : "Open architecture tools"}
         className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-text) shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] md:hidden"
       >
         {isExpanded ? <X size={16} /> : <SlidersHorizontal size={16} />}

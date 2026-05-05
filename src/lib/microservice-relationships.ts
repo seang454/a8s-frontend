@@ -14,7 +14,7 @@ type ServiceRoleLike = {
 const RELATIONSHIP_OPTIONS: RelationshipOption[] = [
   {
     value: "depends_on",
-    label: "Startup dependency",
+    label: "Depends on",
     description: "Start this service after the target is available. No runtime URL variable is generated.",
     envName: null,
   },
@@ -127,7 +127,7 @@ function getRelationshipLabel(value: string | null | undefined) {
   if (option) {
     return option.label;
   }
-  return safeTrim(value) || "Startup dependency";
+  return safeTrim(value) || "Depends on";
 }
 
 function getRelationshipDescription(value: string | null | undefined) {

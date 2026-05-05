@@ -17,7 +17,6 @@ export function LiveProjectDetailPageContent({
   const router = useRouter();
   
   const {
-    projectName,
     kind,
     loading,
     error,
@@ -64,7 +63,7 @@ export function LiveProjectDetailPageContent({
 
   if (notFound && !loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <div className="flex flex-col items-center justify-center min-h-100 gap-4">
         <h2 className="text-xl font-semibold">Project not found</h2>
         <p className="text-muted-foreground">The project you are looking for does not exist or has been removed.</p>
         <button 
@@ -79,7 +78,7 @@ export function LiveProjectDetailPageContent({
 
   if (error && !loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+      <div className="flex flex-col items-center justify-center min-h-100 gap-4">
         <h2 className="text-xl font-semibold text-red-500">Error loading project</h2>
         <p className="text-muted-foreground">{error}</p>
         <button 
