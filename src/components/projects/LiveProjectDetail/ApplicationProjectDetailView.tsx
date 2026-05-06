@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
+import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
@@ -52,14 +53,19 @@ type ApplicationProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
+type ActiveTab = "overview" | "versions" | "architecture" | "webhook" | "domains" | "settings";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 function resolveActiveTab(value: string | null): ActiveTab {
+  if (value === "canvas") {
+    return "architecture";
+  }
+
   return (
     value === "overview"
     || value === "versions"
+    || value === "architecture"
     || value === "webhook"
     || value === "domains"
     || value === "settings"
@@ -116,6 +122,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   const tabLabels: Record<ActiveTab, string> = {
     overview: "Overview",
     versions: "Versions",
+    architecture: "Architecture",
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
@@ -525,6 +532,14 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === "architecture" && kind === "microservices" && microserviceProject && (
+        <MicroserviceCanvasPageContent
+          embedded
+          initialProject={microserviceProject}
+          projectIdOverride={projectId}
+        />
       )}
 
       {activeTab === "webhook" && (
