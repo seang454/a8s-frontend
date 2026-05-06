@@ -26,6 +26,9 @@ import type {
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
+  LiveMicroserviceRuntimePodRecord,
+  LiveMicroserviceRuntimePodServiceRecord,
+  LiveMicroserviceRuntimePodsRecord,
 } from "@/types/live-project";
 
 type ClientLiveProjectResult<TData> = {
@@ -465,6 +468,7 @@ function normalizeLiveMicroserviceProjectReadinessServiceRecord(
 
   return {
     name,
+    runtimeServiceName: readTrimmedString(payload.runtimeServiceName),
     serviceType: readTrimmedString(payload.serviceType),
     appPort: readInteger(payload.appPort),
     deploymentPresent: readBoolean(payload.deploymentPresent),
@@ -502,6 +506,74 @@ function normalizeLiveMicroserviceProjectReadinessRecord(
       ? payload.services
           .map((item) => normalizeLiveMicroserviceProjectReadinessServiceRecord(item))
           .filter((item): item is LiveMicroserviceProjectReadinessServiceRecord => item !== null)
+      : [],
+  };
+}
+
+function normalizeLiveMicroserviceRuntimePodRecord(
+  payload: unknown,
+): LiveMicroserviceRuntimePodRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const name = readRequiredString(payload.name);
+  if (!name) {
+    return null;
+  }
+
+  return {
+    name,
+    phase: readTrimmedString(payload.phase),
+    podIP: readTrimmedString(payload.podIP),
+    nodeName: readTrimmedString(payload.nodeName),
+  };
+}
+
+function normalizeLiveMicroserviceRuntimePodServiceRecord(
+  payload: unknown,
+): LiveMicroserviceRuntimePodServiceRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const serviceId = readRequiredString(payload.serviceId);
+  const serviceName = readRequiredString(payload.serviceName);
+  if (!serviceId || !serviceName) {
+    return null;
+  }
+
+  return {
+    serviceId,
+    serviceName,
+    runtimeServiceName: readTrimmedString(payload.runtimeServiceName),
+    pods: Array.isArray(payload.pods)
+      ? payload.pods
+          .map((item) => normalizeLiveMicroserviceRuntimePodRecord(item))
+          .filter((item): item is LiveMicroserviceRuntimePodRecord => item !== null)
+      : [],
+  };
+}
+
+function normalizeLiveMicroserviceRuntimePodsRecord(
+  payload: unknown,
+): LiveMicroserviceRuntimePodsRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    namespace: readTrimmedString(payload.namespace),
+    services: Array.isArray(payload.services)
+      ? payload.services
+          .map((item) => normalizeLiveMicroserviceRuntimePodServiceRecord(item))
+          .filter((item): item is LiveMicroserviceRuntimePodServiceRecord => item !== null)
       : [],
   };
 }
@@ -1454,6 +1526,28 @@ export async function fetchLiveMicroserviceServiceEnvironment(
     response,
     "Could not load the service environment.",
     normalizeLiveMicroserviceServiceEnvironmentRecord,
+  );
+}
+
+export async function fetchLiveMicroserviceProjectRuntimePods(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMicroserviceRuntimePodsRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/runtime-pods`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMicroserviceRuntimePodsRecord>(
+    response,
+    "Could not load runtime pods for this microservice project.",
+    normalizeLiveMicroserviceRuntimePodsRecord,
   );
 }
 

@@ -6,6 +6,7 @@ import { ProjectDeploymentsSection } from "@/components/projects/workspace/Proje
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectEnvironmentVariablesSection } from "@/components/projects/workspace/ProjectEnvironmentVariablesSection";
 import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
+import { MicroserviceProjectLogsSection } from "@/components/projects/workspace/MicroserviceProjectLogsSection";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import {
   WorkspaceErrorState,
@@ -45,8 +46,20 @@ export function ProjectWorkspaceSectionPageContent({
     !notFound &&
     !monolithDetail &&
     !microserviceProject;
+  const waitingForLogsProject =
+    section === "logs" &&
+    loading &&
+    !error &&
+    !notFound &&
+    databaseDeployments.length === 0 &&
+    !monolithDetail &&
+    !microserviceProject;
 
-  if ((loading && !projectName && !error) || waitingForEnvironmentProject) {
+  if (
+    (loading && !projectName && !error)
+    || waitingForEnvironmentProject
+    || waitingForLogsProject
+  ) {
     return (
       <RouteLoader
         title={sectionLabel}
@@ -68,11 +81,17 @@ export function ProjectWorkspaceSectionPageContent({
       break;
     case "logs":
       sectionContent = (
-        <ProjectLogsSection
-          databaseDeployments={databaseDeployments}
-          monolithDetail={monolithDetail}
-          microserviceProject={microserviceProject}
-        />
+        microserviceProject ? (
+          <MicroserviceProjectLogsSection
+            microserviceProject={microserviceProject}
+          />
+        ) : (
+          <ProjectLogsSection
+            databaseDeployments={databaseDeployments}
+            monolithDetail={monolithDetail}
+            microserviceProject={microserviceProject}
+          />
+        )
       );
       break;
     case "analytics":
