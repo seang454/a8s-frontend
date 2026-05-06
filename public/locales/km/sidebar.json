@@ -44,6 +44,7 @@
       "metrics": "Metrics",
       "deployments": "Deployments",
       "versions": "Versions",
+      "architecture": "Architecture",
       "webhook": "Webhook",
       "console": "Console",
       "logs": "Logs",
@@ -83,6 +84,11 @@
       "eyebrow": "Project",
       "title": "Versions",
       "description": "Release versions, rollback options និង rollout history សម្រាប់ project នេះ។"
+    },
+    "projectArchitecture": {
+      "eyebrow": "Project",
+      "title": "Architecture",
+      "description": "Service structure, relationships និងការផ្លាស់ប្តូរដែលត្រៀមរួចសម្រាប់ rollout ក្នុង microservice project នេះ។"
     },
     "projectWebhook": {
       "eyebrow": "Project",

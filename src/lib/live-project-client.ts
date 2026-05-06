@@ -349,6 +349,8 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     repoFullName: readTrimmedString(payload.repoFullName),
     repoUrl: readTrimmedString(payload.repoUrl),
     repoProvider: readTrimmedString(payload.repoProvider),
+    path: readTrimmedString(payload.path),
+    manifest: readTrimmedString(payload.manifest),
     branch: readTrimmedString(payload.branch),
     appPort: readInteger(payload.appPort),
     serviceType: readTrimmedString(payload.serviceType),
@@ -357,6 +359,15 @@ function normalizeLiveMicroserviceProjectServiceRecord(
     primaryPublic: readBoolean(payload.primaryPublic),
     customDomain: readTrimmedString(payload.customDomain),
     platformSubdomain: readTrimmedString(payload.platformSubdomain),
+    repoCredentialsId: readTrimmedString(payload.repoCredentialsId),
+    canvasPositionX:
+      typeof payload.canvasPositionX === "number" && Number.isFinite(payload.canvasPositionX)
+        ? payload.canvasPositionX
+        : null,
+    canvasPositionY:
+      typeof payload.canvasPositionY === "number" && Number.isFinite(payload.canvasPositionY)
+        ? payload.canvasPositionY
+        : null,
     env: Array.isArray(payload.env)
       ? payload.env
           .map((entry) => {
@@ -369,6 +380,23 @@ function normalizeLiveMicroserviceProjectServiceRecord(
             }
             return {
               name: envName,
+              value: readTrimmedString(entry.value),
+            };
+          })
+          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
+      : [],
+    relationships: Array.isArray(payload.relationships)
+      ? payload.relationships
+          .map((entry) => {
+            if (!isRecord(entry)) {
+              return null;
+            }
+            const relationshipName = readRequiredString(entry.name);
+            if (!relationshipName) {
+              return null;
+            }
+            return {
+              name: relationshipName,
               value: readTrimmedString(entry.value),
             };
           })
@@ -590,6 +618,8 @@ function normalizeLiveMicroserviceProjectRecord(
           .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
           .filter((item): item is LiveMicroserviceProjectRollbackOptionRecord => item !== null)
       : [],
+    queueItemId: readTrimmedString(payload.queueItemId),
+    jenkinsJobName: readTrimmedString(payload.jenkinsJobName),
   };
 }
 

@@ -1,6 +1,5 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
 import { alertsClient, type AlertChannel, type ProjectAlertConfig } from "@/lib/alerts-client";
-import { toast } from "sonner";
 
 interface AlertsState {
   channels: AlertChannel[];
@@ -25,8 +24,8 @@ export const fetchAlertSettings = createAsyncThunk(
         alertsClient.getAllProjectConfigs(),
       ]);
       return { channels, configs };
-    } catch (error: any) {
-      return rejectWithValue(error.message || "Failed to fetch alert settings");
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to fetch alert settings");
     }
   }
 );
@@ -40,8 +39,8 @@ export const updateProjectAlertConfig = createAsyncThunk(
     try {
       const updated = await alertsClient.updateProjectConfig(id, updates);
       return updated;
-    } catch (error: any) {
-      return rejectWithValue(error.message || "Failed to update project config");
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to update project config");
     }
   }
 );

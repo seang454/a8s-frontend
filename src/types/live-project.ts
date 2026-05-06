@@ -104,6 +104,8 @@ type LiveMicroserviceProjectServiceRecord = {
   repoFullName: string | null;
   repoUrl: string | null;
   repoProvider: string | null;
+  path: string | null;
+  manifest: string | null;
   branch: string | null;
   appPort: number | null;
   serviceType: string | null;
@@ -112,7 +114,14 @@ type LiveMicroserviceProjectServiceRecord = {
   primaryPublic: boolean;
   customDomain: string | null;
   platformSubdomain: string | null;
+  repoCredentialsId: string | null;
+  canvasPositionX: number | null;
+  canvasPositionY: number | null;
   env: Array<{
+    name: string;
+    value: string | null;
+  }>;
+  relationships: Array<{
     name: string;
     value: string | null;
   }>;
@@ -195,6 +204,8 @@ type LiveMicroserviceProjectRecord = {
   rollbackTargetCreatedAt: string | null;
   rollbackUnavailableReason: string | null;
   rollbackOptions: LiveMicroserviceProjectRollbackOptionRecord[];
+  queueItemId: string | null;
+  jenkinsJobName: string | null;
 };
 
 type LiveApplicationProjectDetailRecord =

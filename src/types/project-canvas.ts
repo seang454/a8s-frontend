@@ -70,6 +70,8 @@ export type CanvasDeployServicePayload = {
   name: string;
   repoUrl: string;
   repoFullName: string;
+  path?: string;
+  manifest?: string;
   branch: string;
   appPort: number;
   serviceType: string;
@@ -77,6 +79,8 @@ export type CanvasDeployServicePayload = {
   exposePublic: boolean;
   primaryPublic: boolean;
   repoCredentialsId?: string;
+  canvasPositionX?: number;
+  canvasPositionY?: number;
   env: Array<{
     name: string;
     value: string;
@@ -89,6 +93,7 @@ export type CanvasDeployServicePayload = {
 };
 
 export type CanvasDeployPayload = {
+  projectId?: string;
   userId: string;
   projectName: string;
   branch: string;

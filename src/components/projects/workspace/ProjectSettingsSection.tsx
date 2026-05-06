@@ -169,20 +169,21 @@ export function ProjectSettingsSection({
 
   useEffect(() => {
     if (currentConfig) {
-      setSettings(prev => ({
-        ...prev,
-        telegramNotifications: currentConfig.telegramEnabled,
-        backupAlerts: currentConfig.backupAlertsEnabled,
-        telegramChannelName: currentConfig.telegramChannelName || "",
-        telegramChatId: currentConfig.telegramChatId || "",
-        telegramBotToken: currentConfig.telegramBotToken || ""
-      }));
-      
-      // If already configured and enabled, show the card (not the editor)
-      // Only set this once or if it was previously false
-      if (currentConfig.telegramEnabled) {
-        setIsEditingTelegram(false);
-      }
+      queueMicrotask(() => {
+        setSettings(prev => ({
+          ...prev,
+          telegramNotifications: currentConfig.telegramEnabled,
+          backupAlerts: currentConfig.backupAlertsEnabled,
+          telegramChannelName: currentConfig.telegramChannelName || "",
+          telegramChatId: currentConfig.telegramChatId || "",
+          telegramBotToken: currentConfig.telegramBotToken || ""
+        }));
+        
+        // If already configured and enabled, show the card (not the editor)
+        if (currentConfig.telegramEnabled) {
+          setIsEditingTelegram(false);
+        }
+      });
     }
   }, [currentConfig]);
 

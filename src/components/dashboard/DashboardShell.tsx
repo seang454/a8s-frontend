@@ -14,6 +14,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
+  Boxes,
   BarChart3,
   Bell,
   BookOpen,
@@ -128,10 +129,14 @@ type Palette = {
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const projectDetailTabParam = "tab";
-const projectDetailTabs = ["overview", "versions", "webhook", "domains", "settings"] as const;
+const projectDetailTabs = ["overview", "versions", "architecture", "webhook", "domains", "settings"] as const;
 type ProjectDetailTabId = (typeof projectDetailTabs)[number];
 
 function getProjectDetailTab(value: string | null): ProjectDetailTabId {
+  if (value === "canvas") {
+    return "architecture";
+  }
+
   return projectDetailTabs.includes(value as ProjectDetailTabId)
     ? (value as ProjectDetailTabId)
     : "overview";
@@ -266,6 +271,17 @@ function getProjectNavigation(
           activeSearchParam: {
             key: projectDetailTabParam,
             values: ["versions"],
+          },
+        },
+        {
+          key: "architecture",
+          label: copy.projectItems.architecture,
+          icon: Boxes,
+          href: `${projectRootHref}?${projectDetailTabParam}=architecture`,
+          match: "exact",
+          activeSearchParam: {
+            key: projectDetailTabParam,
+            values: ["architecture", "canvas"],
           },
         },
         {
@@ -501,6 +517,8 @@ function getDashboardPageMeta(
     switch (activeProjectTab) {
       case "versions":
         return copy.projectVersions;
+      case "architecture":
+        return copy.projectArchitecture;
       case "webhook":
         return copy.projectWebhook;
       case "domains":

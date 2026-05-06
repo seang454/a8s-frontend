@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   type AlertConfigRow,
   AlertChannelCard,
@@ -28,7 +28,7 @@ export function AlertSettingsSection({
   projectOptions,
 }: AlertSettingsSectionProps) {
   const dispatch = useAppDispatch();
-  const { channels, projectConfigs, loading } = useAppSelector(state => state.alerts);
+  const { channels, projectConfigs } = useAppSelector(state => state.alerts);
   
   const [googleAlerts, setGoogleAlerts] = useState<AlertConfigRow[]>([]);
   const [telegramAlerts, setTelegramAlerts] = useState<AlertConfigRow[]>([]);
@@ -39,26 +39,31 @@ export function AlertSettingsSection({
   }, [dispatch]);
 
   useEffect(() => {
-    const google = channels.filter((c: AlertChannel) => c.type === 'GOOGLE').map((c: AlertChannel) => ({
-      id: c.id!,
-      userId: baseUserId,
-      name: c.name,
-      credential: c.credential,
-      project: c.targetProject || ""
-    }));
-    
-    const telegram = channels.filter((c: AlertChannel) => c.type === 'TELEGRAM').map((c: AlertChannel) => ({
-      id: c.id!,
-      userId: baseUserId,
-      name: c.name,
-      credential: c.credential,
-      secondaryCredential: c.secondaryCredential,
-      project: c.targetProject || ""
-    }));
-    
-    setGoogleAlerts(google);
-    setTelegramAlerts(telegram);
-  }, [channels, baseUserId]);
+    // Only sync from Redux if we are NOT in the middle of editing
+    if (!isAlertEditing) {
+      const google = channels.filter((c: AlertChannel) => c.type === 'GOOGLE').map((c: AlertChannel) => ({
+        id: c.id!,
+        userId: baseUserId,
+        name: c.name,
+        credential: c.credential,
+        project: c.targetProject || ""
+      }));
+      
+      const telegram = channels.filter((c: AlertChannel) => c.type === 'TELEGRAM').map((c: AlertChannel) => ({
+        id: c.id!,
+        userId: baseUserId,
+        name: c.name,
+        credential: c.credential,
+        secondaryCredential: c.secondaryCredential,
+        project: c.targetProject || ""
+      }));
+      
+      queueMicrotask(() => {
+        setGoogleAlerts(google);
+        setTelegramAlerts(telegram);
+      });
+    }
+  }, [channels, baseUserId, isAlertEditing]);
 
   const handleSave = async () => {
     if (!isAlertEditing) {

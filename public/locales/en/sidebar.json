@@ -44,6 +44,7 @@
       "metrics": "Metrics",
       "deployments": "Deployments",
       "versions": "Versions",
+      "architecture": "Architecture",
       "webhook": "Webhook",
       "console": "Console",
       "logs": "Logs",
@@ -83,6 +84,11 @@
       "eyebrow": "Project",
       "title": "Versions",
       "description": "Release versions, rollback options, and rollout history for this project."
+    },
+    "projectArchitecture": {
+      "eyebrow": "Project",
+      "title": "Architecture",
+      "description": "Service structure, relationships, and rollout-ready changes for this microservice project."
     },
     "projectWebhook": {
       "eyebrow": "Project",

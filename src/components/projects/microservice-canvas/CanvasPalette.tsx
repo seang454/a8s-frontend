@@ -44,13 +44,13 @@ export function CanvasPalette({
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-2">
           <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
-            Components
+            Services
           </span>
           <span className="text-[20px] font-extrabold text-(--dashboard-text)">
             Detected Services
           </span>
           <span className="text-[14px] leading-6 text-(--dashboard-muted)">
-            Drag or click to place scanned components on the canvas.
+            Drag or click to place scanned services into the architecture view.
           </span>
         </div>
 
@@ -74,7 +74,7 @@ export function CanvasPalette({
         <input
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search components"
+          placeholder="Search services"
           className="min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[14px] text-(--dashboard-text) outline-none"
         />
       </div>
