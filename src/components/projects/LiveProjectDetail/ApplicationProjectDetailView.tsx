@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { 
-  Pencil,
   GitBranch, 
   Globe, 
   Rocket, 
@@ -13,7 +12,6 @@ import {
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
-import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
@@ -54,19 +52,14 @@ type ApplicationProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "architecture" | "webhook" | "domains" | "settings";
+type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 function resolveActiveTab(value: string | null): ActiveTab {
-  if (value === "canvas") {
-    return "architecture";
-  }
-
   return (
     value === "overview"
     || value === "versions"
-    || value === "architecture"
     || value === "webhook"
     || value === "domains"
     || value === "settings"
@@ -123,7 +116,6 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   const tabLabels: Record<ActiveTab, string> = {
     overview: "Overview",
     versions: "Versions",
-    architecture: "Architecture",
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
@@ -313,18 +305,6 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
         onRemove={() => setRemovalModalOpen(true)}
       />
 
-      <div className="flex items-center gap-6 border-b border-(--dashboard-border) mb-2 overflow-x-auto whitespace-nowrap">
-        {(["overview", "versions", "architecture", "webhook", "domains", "settings"] as ActiveTab[]).map((tab) => (
-          <button 
-            key={tab}
-            onClick={() => handleTabChange(tab)}
-            className={`pb-3 text-sm font-medium capitalize transition-colors border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-          >
-            {tabLabels[tab]}
-          </button>
-        ))}
-      </div>
-
       {activeTab === "overview" && (
         <div className="grid gap-6">
           <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))" }}>
@@ -438,25 +418,6 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                  <RotateCcw className="w-4 h-4" />
                  Rollback
                </button>
-               {kind === "microservices" && (
-                 <button
-                   onClick={() => handleTabChange("architecture")}
-                   className="flex items-center justify-center gap-2.5 px-4 font-medium"
-                   style={{
-                     height: 46,
-                     borderRadius: "12px",
-                     border: "1px solid var(--dashboard-border)",
-                     background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                     color: "var(--dashboard-text)",
-                     fontSize: 14,
-                     cursor: "pointer",
-                     transition: "border-color 180ms ease, background 180ms ease",
-                   }}
-                 >
-                   <Pencil className="w-4 h-4" />
-                   Edit Architecture
-                 </button>
-               )}
             </div>
           </div>
         </div>
@@ -564,14 +525,6 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             )}
           </div>
         </div>
-      )}
-
-      {activeTab === "architecture" && kind === "microservices" && microserviceProject && (
-        <MicroserviceCanvasPageContent
-          embedded
-          initialProject={microserviceProject}
-          projectIdOverride={projectId}
-        />
       )}
 
       {activeTab === "webhook" && (
