@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Globe,
+  Link2,
   LoaderCircle,
   Plus,
   Rocket,
@@ -29,6 +30,12 @@ import {
 import { DomainEndpointList } from "@/components/projects/workspace/ProjectDomains/DomainEndpointList";
 import { DomainSummaryMetrics } from "@/components/projects/workspace/ProjectDomains/DomainSummaryMetrics";
 import { MicroserviceDomainTable } from "@/components/projects/workspace/ProjectDomains/MicroserviceDomainTable";
+import {
+  looksLikeDomainHost,
+  looksLikePlatformSubdomainLabel,
+  normalizeDomainHost,
+  normalizePlatformSubdomainLabel,
+} from "@/components/projects/workspace/ProjectDomains/MicroserviceDomainShared";
 import type { DomainEndpointRecord } from "@/components/projects/workspace/ProjectDomains/DomainTypes";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -46,6 +53,8 @@ type MonolithDomainOverrideState = {
   deployUrl: string | null;
   domainRecordTarget: DomainRecordTargetRecord | null;
 };
+
+const DEFAULT_PLATFORM_DOMAIN = "autonomous-istad.com";
 
 function domainStorageKey(projectId: string) {
   return `a8s:project-domains:${projectId}`;
@@ -177,6 +186,36 @@ function resolveDisplayHost(value: string | null | undefined) {
   }
 }
 
+function resolvePlatformDomainRoot(
+  ...values: Array<string | null | undefined>
+) {
+  for (const value of values) {
+    const host = resolveDisplayHost(value)?.toLowerCase();
+    if (
+      host &&
+      (host === DEFAULT_PLATFORM_DOMAIN ||
+        host.endsWith(`.${DEFAULT_PLATFORM_DOMAIN}`))
+    ) {
+      return DEFAULT_PLATFORM_DOMAIN;
+    }
+  }
+
+  return DEFAULT_PLATFORM_DOMAIN;
+}
+
+function extractPlatformDomainLabel(
+  value: string | null | undefined,
+  platformDomain: string,
+) {
+  const host = resolveDisplayHost(value)?.toLowerCase();
+  if (!host || host === platformDomain || !host.endsWith(`.${platformDomain}`)) {
+    return null;
+  }
+
+  const label = host.slice(0, -(platformDomain.length + 1));
+  return looksLikePlatformSubdomainLabel(label) ? label : null;
+}
+
 export function ProjectDomainsSection({
   projectId,
   databaseDeployments,
@@ -214,6 +253,10 @@ function ProjectDomainsSectionContent({
   const [domainOverrideState, setDomainOverrideState] =
     useState<MonolithDomainOverrideState | null>(null);
   const [domainDraftState, setDomainDraftState] = useState<{
+    projectId: string;
+    value: string;
+  } | null>(null);
+  const [platformDomainDraftState, setPlatformDomainDraftState] = useState<{
     projectId: string;
     value: string;
   } | null>(null);
@@ -351,41 +394,97 @@ function ProjectDomainsSectionContent({
       ) || [],
     [activeMicroserviceProject],
   );
+  const currentCustomDomain =
+    activeCustomDomain && activeCustomDomain.trim().length > 0
+      ? activeCustomDomain.trim()
+      : null;
+  const platformDomainRoot = resolvePlatformDomainRoot(
+    activeDeployUrl,
+    currentCustomDomain,
+  );
+  const currentPlatformLabelFromCustomDomain = extractPlatformDomainLabel(
+    currentCustomDomain,
+    platformDomainRoot,
+  );
+  const currentPlatformLabelFromDeployUrl = extractPlatformDomainLabel(
+    activeDeployUrl,
+    platformDomainRoot,
+  );
+  const currentCustomDomainIsPlatform = Boolean(
+    currentCustomDomain && currentPlatformLabelFromCustomDomain,
+  );
+  const currentPlatformLabel = currentPlatformLabelFromCustomDomain;
   const effectiveDomainDraft =
     monolithProject &&
     domainDraftState &&
     domainDraftState.projectId === monolithProject.id
       ? domainDraftState.value
-      : activeCustomDomain || "";
-  const currentCustomDomain =
-    activeCustomDomain && activeCustomDomain.trim().length > 0
-      ? activeCustomDomain.trim()
-      : null;
+      : currentCustomDomain && !currentCustomDomainIsPlatform
+        ? currentCustomDomain
+        : "";
+  const effectivePlatformLabelDraft =
+    monolithProject &&
+    platformDomainDraftState &&
+    platformDomainDraftState.projectId === monolithProject.id
+      ? platformDomainDraftState.value
+      : currentPlatformLabel || "";
+  const normalizedOwnDomainDraft = normalizeDomainHost(effectiveDomainDraft);
+  const normalizedPlatformLabelDraft = normalizePlatformSubdomainLabel(
+    effectivePlatformLabelDraft,
+  );
   const effectiveDomainMode =
     monolithProject &&
     domainModeState &&
     domainModeState.projectId === monolithProject.id
       ? domainModeState.value
-      : currentCustomDomain
+      : currentCustomDomain && !currentCustomDomainIsPlatform
         ? "cname"
         : "generated";
+  const platformDomainHost = normalizedPlatformLabelDraft
+    ? `${normalizedPlatformLabelDraft}.${platformDomainRoot}`
+    : null;
   const desiredCustomDomain =
-    effectiveDomainMode === "cname" && effectiveDomainDraft.trim().length > 0
-      ? effectiveDomainDraft.trim()
-      : null;
+    effectiveDomainMode === "generated"
+      ? platformDomainHost
+      : normalizedOwnDomainDraft || null;
+  const platformLabelValid =
+    !normalizedPlatformLabelDraft ||
+    looksLikePlatformSubdomainLabel(normalizedPlatformLabelDraft);
+  const ownDomainValid =
+    Boolean(normalizedOwnDomainDraft) &&
+    looksLikeDomainHost(normalizedOwnDomainDraft);
   const domainChanged = desiredCustomDomain !== currentCustomDomain;
   const canSaveDomain =
     Boolean(monolithProject) &&
     !savingDomain &&
     domainChanged &&
-    (effectiveDomainMode === "generated" || Boolean(desiredCustomDomain));
+    (effectiveDomainMode === "generated"
+      ? platformLabelValid
+      : ownDomainValid);
   const domainRecordType = activeDomainRecordTarget?.recordType || "CNAME";
   const domainRecordValue =
     activeDomainRecordTarget?.recordValue || "domains.autonomous-istad.com";
+  const fallbackPlatformPreview = currentCustomDomain
+    ? `your-name.${platformDomainRoot}`
+    : currentPlatformLabelFromDeployUrl
+      ? `${currentPlatformLabelFromDeployUrl}.${platformDomainRoot}`
+      : resolveDisplayHost(activeDeployUrl) || `your-name.${platformDomainRoot}`;
   const generatedDomainHost =
-    effectiveDomainMode === "generated" && currentCustomDomain
-      ? "Will update after save"
-      : resolveDisplayHost(activeDeployUrl) || "Generated after deployment";
+    platformDomainHost || fallbackPlatformPreview;
+  const ownDomainPreview =
+    normalizedOwnDomainDraft ||
+    (currentCustomDomainIsPlatform ? null : currentCustomDomain) ||
+    "app.example.com";
+  const domainValidationMessage =
+    effectiveDomainMode === "generated" &&
+    normalizedPlatformLabelDraft &&
+    !platformLabelValid
+      ? "Use letters, numbers, and hyphens for the platform name."
+      : effectiveDomainMode === "cname" &&
+          normalizedOwnDomainDraft &&
+          !ownDomainValid
+        ? "Enter a valid domain, for example app.example.com."
+        : null;
 
   function handleAddDomain() {
     const host = hostInput.trim();
@@ -431,8 +530,22 @@ function ProjectDomainsSectionContent({
       return;
     }
 
-    if (effectiveDomainMode === "cname" && !desiredCustomDomain) {
-      setDomainActionError("Enter a domain name or choose the generated domain.");
+    if (
+      effectiveDomainMode === "generated" &&
+      normalizedPlatformLabelDraft &&
+      !platformLabelValid
+    ) {
+      setDomainActionError("Use letters, numbers, and hyphens for the platform name.");
+      return;
+    }
+
+    if (effectiveDomainMode === "cname" && !normalizedOwnDomainDraft) {
+      setDomainActionError("Enter your own domain or choose the platform domain.");
+      return;
+    }
+
+    if (effectiveDomainMode === "cname" && !ownDomainValid) {
+      setDomainActionError("Enter a valid domain, for example app.example.com.");
       return;
     }
 
@@ -462,16 +575,35 @@ function ProjectDomainsSectionContent({
     });
     setDomainDraftState({
       projectId: monolithProject.id,
-      value: result.data.customDomain || "",
+      value:
+        result.data.customDomain &&
+        !extractPlatformDomainLabel(result.data.customDomain, platformDomainRoot)
+          ? result.data.customDomain
+          : "",
+    });
+    setPlatformDomainDraftState({
+      projectId: monolithProject.id,
+      value:
+        extractPlatformDomainLabel(result.data.customDomain, platformDomainRoot) || "",
     });
     setDomainModeState({
       projectId: monolithProject.id,
-      value: result.data.customDomain ? "cname" : "generated",
+      value:
+        result.data.customDomain &&
+        !extractPlatformDomainLabel(result.data.customDomain, platformDomainRoot)
+          ? "cname"
+          : "generated",
     });
 
-    const domainMessage = result.data.customDomain
-      ? `Custom domain updated to ${result.data.customDomain}.`
-      : "Custom domain cleared. Using generated domain.";
+    const savedPlatformLabel = extractPlatformDomainLabel(
+      result.data.customDomain,
+      platformDomainRoot,
+    );
+    const domainMessage = savedPlatformLabel
+      ? `Platform domain updated to ${result.data.customDomain}.`
+      : result.data.customDomain
+        ? `Own domain updated to ${result.data.customDomain}.`
+        : "Using the default generated platform domain.";
 
     if (redeployAfterSave) {
       const syncResult = await syncLiveMonolithProject(monolithProject.id);
@@ -594,10 +726,10 @@ function ProjectDomainsSectionContent({
               <strong
                 style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}
               >
-                Domain routing
+                Domain name
               </strong>
               <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                Use the generated host or connect your own CNAME domain.
+                Choose an A8S platform name or connect a domain you own with CNAME.
               </span>
             </div>
           </div>
@@ -620,10 +752,7 @@ function ProjectDomainsSectionContent({
                   projectId: monolithProject.id,
                   value: "generated",
                 });
-                setDomainDraftState({
-                  projectId: monolithProject.id,
-                  value: "",
-                });
+                setDomainActionError(null);
               }}
               disabled={savingDomain}
               className="grid gap-1 border-0 text-left"
@@ -648,7 +777,7 @@ function ProjectDomainsSectionContent({
               >
                 <span className="inline-flex items-center gap-2">
                   <Globe size={15} />
-                  Generated domain
+                  A8S platform domain
                 </span>
                 {effectiveDomainMode === "generated" ? <Check size={15} /> : null}
               </span>
@@ -674,8 +803,12 @@ function ProjectDomainsSectionContent({
                 });
                 setDomainDraftState({
                   projectId: monolithProject.id,
-                  value: currentCustomDomain || effectiveDomainDraft,
+                  value:
+                    currentCustomDomain && !currentCustomDomainIsPlatform
+                      ? currentCustomDomain
+                      : effectiveDomainDraft,
                 });
+                setDomainActionError(null);
               }}
               disabled={savingDomain}
               className="grid gap-1 border-0 text-left"
@@ -699,7 +832,7 @@ function ProjectDomainsSectionContent({
                 style={{ ...typography.bodyStrong }}
               >
                 <span className="inline-flex items-center gap-2">
-                  <Globe size={15} />
+                  <Link2 size={15} />
                   Own domain (CNAME)
                 </span>
                 {effectiveDomainMode === "cname" ? <Check size={15} /> : null}
@@ -711,16 +844,89 @@ function ProjectDomainsSectionContent({
                   overflowWrap: "anywhere",
                 }}
               >
-                {desiredCustomDomain || currentCustomDomain || "app.example.com"}
+                {ownDomainPreview}
               </span>
             </button>
           </div>
 
-          {effectiveDomainMode === "cname" ? (
+          {effectiveDomainMode === "generated" ? (
             <div className="grid gap-3">
               <label className="grid gap-1.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Domain host
+                  Platform name
+                </span>
+                <div
+                  className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                >
+                  <input
+                    value={effectivePlatformLabelDraft}
+                    onChange={(event) =>
+                      setPlatformDomainDraftState({
+                        projectId: monolithProject.id,
+                        value: event.target.value,
+                      })
+                    }
+                    placeholder="tochratana"
+                    disabled={savingDomain}
+                    style={{
+                      minHeight: 40,
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel-soft)",
+                      color: "var(--dashboard-text)",
+                      outline: "none",
+                      ...typography.bodySm,
+                    }}
+                  />
+                  <span
+                    style={{
+                      minHeight: 40,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      padding: "0 12px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel-soft)",
+                      color: "var(--dashboard-muted-strong)",
+                      overflowWrap: "anywhere",
+                      wordBreak: "break-word",
+                      ...typography.bodySm,
+                    }}
+                  >
+                    .{platformDomainRoot}
+                  </span>
+                </div>
+              </label>
+
+              <div
+                className="grid gap-1"
+                style={{
+                  padding: "12px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                }}
+              >
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Preview
+                </span>
+                <strong
+                  style={{
+                    ...typography.bodySm,
+                    color: "var(--dashboard-text)",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {generatedDomainHost}
+                </strong>
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <label className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Own domain
                 </span>
                 <input
                   value={effectiveDomainDraft}
@@ -762,7 +968,31 @@ function ProjectDomainsSectionContent({
                   }}
                 >
                   <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    DNS record
+                    DNS name
+                  </span>
+                  <strong
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-text)",
+                      overflowWrap: "anywhere",
+                      fontFamily:
+                        'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                    }}
+                  >
+                    {ownDomainPreview}
+                  </strong>
+                </div>
+                <div
+                  className="grid gap-1"
+                  style={{
+                    padding: "12px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel-soft)",
+                  }}
+                >
+                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                    DNS type
                   </span>
                   <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
                     {domainRecordType}
@@ -794,42 +1024,19 @@ function ProjectDomainsSectionContent({
                 </div>
               </div>
             </div>
-          ) : (
-            <div
-              className="grid gap-1"
-              style={{
-                padding: "12px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-              }}
-            >
-              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                Platform host
-              </span>
-              <strong
-                style={{
-                  ...typography.bodySm,
-                  color: "var(--dashboard-text)",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {generatedDomainHost}
-              </strong>
-            </div>
           )}
 
-          {domainActionError || domainOperationMessage ? (
+          {domainActionError || domainValidationMessage || domainOperationMessage ? (
             <p
               style={{
                 ...typography.bodySm,
-                color: domainActionError
+                color: domainActionError || domainValidationMessage
                   ? "var(--dashboard-danger, #ef4444)"
                   : "var(--dashboard-muted-strong)",
                 margin: 0,
               }}
             >
-              {domainActionError || domainOperationMessage}
+              {domainActionError || domainValidationMessage || domainOperationMessage}
             </p>
           ) : null}
 
@@ -849,7 +1056,7 @@ function ProjectDomainsSectionContent({
               ) : (
                 <Rocket size={14} />
               )}
-              Rename
+              Save & redeploy
             </button>
           </div>
         </div>
