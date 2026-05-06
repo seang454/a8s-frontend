@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ namespace: string }> },
 ) {
   try {
@@ -35,8 +35,15 @@ export async function GET(
     }
 
     const { keycloakAccessToken } = backendUserSession.data;
-    const podsUrl = `${getBackendApiBaseUrl()}/api/kubernetes/namespaces/${encodeURIComponent(normalizedNamespace)}/pods`;
-    const podsResponse = await fetch(podsUrl, {
+    const requestUrl = new URL(request.url);
+    const targetClusterName = requestUrl.searchParams.get("targetClusterName")?.trim();
+    const podsUrl = new URL(
+      `${getBackendApiBaseUrl()}/api/kubernetes/namespaces/${encodeURIComponent(normalizedNamespace)}/pods`,
+    );
+    if (targetClusterName) {
+      podsUrl.searchParams.set("targetClusterName", targetClusterName);
+    }
+    const podsResponse = await fetch(podsUrl.toString(), {
       method: "GET",
       headers: {
         Accept: "application/json",
