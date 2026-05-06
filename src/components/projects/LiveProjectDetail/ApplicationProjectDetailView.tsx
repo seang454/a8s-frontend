@@ -154,18 +154,6 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
         onRemove={() => setRemovalModalOpen(true)}
       />
 
-      <div className="flex items-center gap-6 border-b border-(--dashboard-border) mb-2 overflow-x-auto whitespace-nowrap">
-        {(["overview", "versions", "webhook", "domains", "settings"] as ActiveTab[]).map((tab) => (
-          <button 
-            key={tab}
-            onClick={() => handleTabChange(tab)}
-            className={`pb-3 text-sm font-medium capitalize transition-colors border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
       {activeTab === "overview" && (
         <div className="grid gap-6">
           <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
