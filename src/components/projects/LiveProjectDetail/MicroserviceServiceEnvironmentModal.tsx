@@ -12,10 +12,13 @@ type EnvironmentRow = {
 
 type MicroserviceServiceEnvironmentModalProps = {
   open: boolean;
-  serviceName: string;
+  serviceName?: string;
+  title?: string;
+  description?: string;
   rows: EnvironmentRow[];
   loading?: boolean;
   saving?: boolean;
+  savingAndRedeploying?: boolean;
   clearing?: boolean;
   importing?: boolean;
   onCancel: () => void;
@@ -25,14 +28,18 @@ type MicroserviceServiceEnvironmentModalProps = {
   onImport: (file: File) => void;
   onClear: () => void;
   onSave: () => void;
+  onSaveAndRedeploy?: () => void;
 };
 
 export function MicroserviceServiceEnvironmentModal({
   open,
   serviceName,
+  title,
+  description,
   rows,
   loading = false,
   saving = false,
+  savingAndRedeploying = false,
   clearing = false,
   importing = false,
   onCancel,
@@ -47,7 +54,14 @@ export function MicroserviceServiceEnvironmentModal({
     return null;
   }
 
-  const busy = loading || saving || clearing || importing;
+  const busy =
+    loading || saving || savingAndRedeploying || clearing || importing;
+  const resolvedTitle = title || "Service environment";
+  const resolvedDescription =
+    description ||
+    (serviceName
+      ? `Update the saved variables for ${serviceName}.`
+      : "Update the saved variables for this service.");
 
   return (
     <div
@@ -92,7 +106,7 @@ export function MicroserviceServiceEnvironmentModal({
                 fontSize: 18,
               }}
             >
-              Service environment
+              {resolvedTitle}
             </h2>
             <p
               style={{
@@ -101,11 +115,7 @@ export function MicroserviceServiceEnvironmentModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Update the saved variables for{" "}
-              <strong style={{ color: "var(--dashboard-text)" }}>
-                {serviceName}
-              </strong>
-              .
+              {resolvedDescription}
             </p>
           </div>
 

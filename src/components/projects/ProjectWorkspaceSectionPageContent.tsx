@@ -38,8 +38,15 @@ export function ProjectWorkspaceSectionPageContent({
   } = useProjectWorkspaceData(projectId);
 
   const sectionLabel = sectionLabels[section];
+  const waitingForEnvironmentProject =
+    section === "environmentVariables" &&
+    loading &&
+    !error &&
+    !notFound &&
+    !monolithDetail &&
+    !microserviceProject;
 
-  if (loading && !projectName && !error) {
+  if ((loading && !projectName && !error) || waitingForEnvironmentProject) {
     return (
       <RouteLoader
         title={sectionLabel}
@@ -83,6 +90,7 @@ export function ProjectWorkspaceSectionPageContent({
       sectionContent = (
         <ProjectEnvironmentVariablesSection
           monolithDetail={monolithDetail}
+          microserviceProject={microserviceProject}
         />
       );
       break;

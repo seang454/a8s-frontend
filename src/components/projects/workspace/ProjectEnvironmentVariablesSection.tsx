@@ -5,11 +5,7 @@ import {
   Check,
   Copy,
   LoaderCircle,
-  Plus,
   Rocket,
-  Trash2,
-  Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -17,16 +13,26 @@ import {
   WorkspaceSectionHeader,
   actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { MicroserviceServiceEnvironmentModal } from "@/components/projects/LiveProjectDetail/MicroserviceServiceEnvironmentModal";
 import {
   clearLiveMonolithProjectEnvironment,
   fetchLiveMonolithProjectEnvironment,
+  fetchLiveMicroserviceServiceEnvironment,
   importLiveMonolithProjectEnvironment,
+  importLiveMicroserviceServiceEnvironment,
   redeployLiveMonolithProject,
+  redeployLiveMicroserviceProject,
   updateLiveMonolithProjectEnvironment,
+  updateLiveMicroserviceServiceEnvironment,
+  clearLiveMicroserviceServiceEnvironment,
 } from "@/lib/live-project-client";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
-import type { LiveMonolithProjectDetailRecord } from "@/types/live-project";
+import type {
+  LiveMicroserviceProjectRecord,
+  LiveMicroserviceProjectServiceRecord,
+  LiveMonolithProjectDetailRecord,
+} from "@/types/live-project";
 
 type EnvironmentDraftRow = {
   id: string;
@@ -56,15 +62,17 @@ function buildEnvVarsFromDraftRows(rows: EnvironmentDraftRow[]) {
     .filter((row) => row.name.length > 0);
 }
 
-function MonolithEnvironmentCard({
-  projectName,
+function EnvironmentSummaryCard({
+  title,
+  subtitle,
   envVars,
   loading,
   copiedField,
   onCopy,
   onManage,
 }: {
-  projectName: string;
+  title: string;
+  subtitle?: string;
   envVars: EnvironmentVariable[];
   loading: boolean;
   copiedField: string | null;
@@ -83,46 +91,56 @@ function MonolithEnvironmentCard({
         alignContent: "start",
       }}
     >
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="grid gap-1">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="grid gap-1 min-w-0">
           <h3
             className="type-body-strong m-0"
             style={{ color: "var(--dashboard-text)", fontSize: 16 }}
           >
-            Project Environment
+            {title}
           </h3>
-          <span
-            className="type-caption"
-            style={{ color: "var(--dashboard-muted)" }}
-          >
-            {projectName}
-          </span>
+          {subtitle ? (
+            <span
+              className="type-caption"
+              style={{ color: "var(--dashboard-muted)" }}
+            >
+              {subtitle}
+            </span>
+          ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => void onManage()}
-          className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-          style={{
-            padding: "0 12px",
-            borderRadius: borderRadius.lg,
-            background:
-              "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-            color: "#fff7ed",
-            cursor: "pointer",
-            ...typography.caption,
-            fontWeight: 700,
-          }}
-        >
-          Manage
-        </button>
-      </div>
+        <div className="flex items-center gap-3 flex-wrap justify-end">
+          <span
+            style={{
+              ...typography.caption,
+              color: "var(--dashboard-muted)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {loading
+              ? "Loading variables"
+              : `${envVars.length} ${envVars.length === 1 ? "variable" : "variables"}`}
+          </span>
 
-      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-        {loading
-          ? "Loading variables"
-          : `${envVars.length} ${envVars.length === 1 ? "variable" : "variables"}`}
-      </span>
+          <button
+            type="button"
+            onClick={() => void onManage()}
+            className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+            style={{
+              padding: "0 12px",
+              borderRadius: borderRadius.lg,
+              background:
+                "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
+              color: "#fff7ed",
+              cursor: "pointer",
+              ...typography.caption,
+              fontWeight: 700,
+            }}
+          >
+            Manage
+          </button>
+        </div>
+      </div>
 
       {loading ? (
         <div
@@ -212,451 +230,27 @@ function MonolithEnvironmentCard({
           })}
         </div>
       ) : (
-        <p
+        <div
           style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
+            minHeight: 0,
           }}
-        >
-          No saved variables yet.
-        </p>
+        />
       )}
     </article>
   );
 }
 
-function MonolithEnvironmentEditorModal({
-  open,
-  projectName,
-  rows,
-  loading,
-  saving,
-  savingAndRedeploying,
-  clearing,
-  importing,
-  onCancel,
-  onAddRow,
-  onRemoveRow,
-  onChangeRow,
-  onImport,
-  onClear,
-  onSave,
-  onSaveAndRedeploy,
-}: {
-  open: boolean;
-  projectName: string;
-  rows: EnvironmentDraftRow[];
-  loading: boolean;
-  saving: boolean;
-  savingAndRedeploying: boolean;
-  clearing: boolean;
-  importing: boolean;
-  onCancel: () => void;
-  onAddRow: () => void;
-  onRemoveRow: (id: string) => void;
-  onChangeRow: (id: string, field: "name" | "value", value: string) => void;
-  onImport: (file: File) => void;
-  onClear: () => void;
-  onSave: () => void;
-  onSaveAndRedeploy: () => void;
-}) {
-  if (!open) {
-    return null;
-  }
-
-  const busy = loading || saving || savingAndRedeploying || clearing || importing;
-
-  return (
-    <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="monolith-environment-title"
-      onClick={() => {
-        if (!busy) {
-          onCancel();
-        }
-      }}
-      style={{
-        background: "color-mix(in srgb, #0f0a05 72%, transparent)",
-        backdropFilter: "blur(8px)",
-      }}
-    >
-      <div
-        className="grid gap-4 w-full"
-        onClick={(event) => event.stopPropagation()}
-        style={{
-          width: "min(100%, 860px)",
-          maxHeight: "min(100%, 760px)",
-          padding: "22px",
-          borderRadius: borderRadius.xl,
-          border:
-            "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
-          boxShadow:
-            "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
-        }}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="grid gap-1.5 min-w-0">
-            <h2
-              id="monolith-environment-title"
-              style={{
-                ...typography.bodyStrong,
-                margin: 0,
-                color: "var(--dashboard-text)",
-                fontSize: 18,
-              }}
-            >
-              Project environment
-            </h2>
-            <p
-              style={{
-                ...typography.bodySm,
-                margin: 0,
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              Update saved variables for{" "}
-              <strong style={{ color: "var(--dashboard-text)" }}>
-                {projectName}
-              </strong>
-              .
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="inline-flex items-center justify-center border-0"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: borderRadius.lg,
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-muted)",
-              cursor: busy ? "not-allowed" : "pointer",
-            }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <label
-              className="inline-flex min-h-10 items-center justify-center gap-2"
-              style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
-                cursor: importing ? "wait" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 600,
-              }}
-            >
-              {importing ? (
-                <LoaderCircle size={15} className="animate-spin" />
-              ) : (
-                <Upload size={15} />
-              )}
-              Import .env
-              <input
-                type="file"
-                accept=".env,text/plain"
-                hidden
-                disabled={busy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    onImport(file);
-                  }
-                  event.currentTarget.value = "";
-                }}
-              />
-            </label>
-
-            <button
-              type="button"
-              onClick={onAddRow}
-              disabled={busy}
-              className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
-              style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                background:
-                  "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-                color: "#fff7ed",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 700,
-              }}
-            >
-              <Plus size={15} />
-              Add variable
-            </button>
-          </div>
-
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            {rows.length} {rows.length === 1 ? "variable" : "variables"}
-          </span>
-        </div>
-
-        <div
-          className="grid gap-3 overflow-y-auto pr-1"
-          style={{
-            minHeight: 240,
-            maxHeight: 380,
-            alignContent: "start",
-          }}
-        >
-          {loading ? (
-            <div
-              className="flex items-center justify-center gap-2 rounded-4"
-              style={{
-                minHeight: 180,
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-                color: "var(--dashboard-muted)",
-                ...typography.bodySm,
-              }}
-            >
-              <LoaderCircle size={16} className="animate-spin" />
-              Loading environment
-            </div>
-          ) : rows.length ? (
-            rows.map((row) => (
-              <div
-                key={row.id}
-                className="grid gap-3 rounded-4"
-                style={{
-                  padding: "14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-                }}
-              >
-                <div
-                  className="grid gap-3"
-                  style={{
-                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.25fr) auto",
-                    alignItems: "end",
-                  }}
-                >
-                  <label className="grid gap-1.5 min-w-0">
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      Key
-                    </span>
-                    <input
-                      value={row.name}
-                      disabled={busy}
-                      onChange={(event) =>
-                        onChangeRow(row.id, "name", event.target.value)
-                      }
-                      placeholder="API_URL"
-                      style={{
-                        minHeight: 46,
-                        width: "100%",
-                        padding: "0 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
-
-                  <label className="grid gap-1.5 min-w-0">
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      Value
-                    </span>
-                    <input
-                      value={row.value}
-                      disabled={busy}
-                      onChange={(event) =>
-                        onChangeRow(row.id, "value", event.target.value)
-                      }
-                      placeholder="https://api.example.com"
-                      style={{
-                        minHeight: 46,
-                        width: "100%",
-                        padding: "0 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveRow(row.id)}
-                    disabled={busy}
-                    className="inline-flex h-11 w-11 items-center justify-center border-0"
-                    style={{
-                      borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-muted)",
-                      cursor: busy ? "not-allowed" : "pointer",
-                    }}
-                    aria-label={`Remove ${row.name || "variable"}`}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div
-              className="grid gap-1 rounded-4"
-              style={{
-                minHeight: 180,
-                alignContent: "center",
-                justifyItems: "center",
-                textAlign: "center",
-                padding: "24px",
-                borderRadius: borderRadius.lg,
-                border: "1px dashed var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 100%)",
-              }}
-            >
-              <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                No saved variables yet
-              </span>
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                Add one manually or import a <code>.env</code> file.
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <button
-            type="button"
-            onClick={onClear}
-            disabled={busy || rows.length === 0}
-            className="inline-flex min-h-11 items-center justify-center gap-2"
-            style={{
-              padding: "0 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              cursor: busy || rows.length === 0 ? "not-allowed" : "pointer",
-              ...typography.bodySm,
-              fontWeight: 600,
-            }}
-          >
-            {clearing ? (
-              <LoaderCircle size={16} className="animate-spin" />
-            ) : (
-              <Trash2 size={16} />
-            )}
-            Clear all
-          </button>
-
-          <div className="flex items-center justify-end gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={busy}
-              className="inline-flex min-h-11 items-center justify-center gap-2"
-              style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 600,
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={busy}
-              className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
-              style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                background:
-                  "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-                color: "#fff7ed",
-                boxShadow: "0 16px 30px rgb(var(--primary-rgb) / 0.18)",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 700,
-              }}
-            >
-              {saving ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : null}
-              Save variables
-            </button>
-            <button
-              type="button"
-              onClick={onSaveAndRedeploy}
-              disabled={busy}
-              className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
-              style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                background:
-                  "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 84%, #000 16%) 100%)",
-                color: "#ffffff",
-                boxShadow:
-                  "0 16px 30px color-mix(in srgb, var(--dashboard-accent) 22%, transparent)",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 700,
-              }}
-            >
-              {savingAndRedeploying ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : (
-                <Rocket size={16} />
-              )}
-              Save & redeploy
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function ProjectEnvironmentVariablesSection({
   monolithDetail,
+  microserviceProject,
 }: {
   monolithDetail: LiveMonolithProjectDetailRecord | null;
+  microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
   const monolithProject = monolithDetail?.project ?? null;
   const monolithProjectId = monolithProject?.id ?? null;
+  const [selectedMicroserviceService, setSelectedMicroserviceService] =
+    useState<LiveMicroserviceProjectServiceRecord | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [draftRows, setDraftRows] = useState<EnvironmentDraftRow[]>([]);
@@ -669,9 +263,10 @@ export function ProjectEnvironmentVariablesSection({
   const [clearingEnvironment, setClearingEnvironment] = useState(false);
   const [importingEnvironment, setImportingEnvironment] = useState(false);
   const [redeployingEnvironment, setRedeployingEnvironment] = useState(false);
+  const activeMicroserviceServiceId = selectedMicroserviceService?.id ?? null;
 
   useEffect(() => {
-    if (!monolithProjectId) {
+    if (!monolithProjectId || microserviceProject) {
       setEnvVars([]);
       setLoadingEnvironmentSummary(false);
       return;
@@ -703,7 +298,7 @@ export function ProjectEnvironmentVariablesSection({
     return () => {
       cancelled = true;
     };
-  }, [monolithProjectId]);
+  }, [monolithProjectId, microserviceProject]);
 
   async function handleCopy(value: string, field: string) {
     if (!value.trim()) {
@@ -752,7 +347,7 @@ export function ProjectEnvironmentVariablesSection({
     }
   }
 
-  async function handleOpenEnvironment() {
+  async function handleOpenMonolithEnvironment() {
     if (!monolithProject) {
       return;
     }
@@ -774,8 +369,37 @@ export function ProjectEnvironmentVariablesSection({
     setLoadingEnvironment(false);
   }
 
+  async function handleOpenMicroserviceEnvironment(
+    service: LiveMicroserviceProjectServiceRecord,
+  ) {
+    if (!microserviceProject) {
+      return;
+    }
+
+    setSelectedMicroserviceService(service);
+    setEditorOpen(true);
+    setDraftRows(buildDraftRows(service.env));
+    setLoadingEnvironment(true);
+
+    const result = await fetchLiveMicroserviceServiceEnvironment(
+      microserviceProject.id,
+      service.id,
+    );
+
+    if (!result.ok || !result.data) {
+      toast.error(result.message || "Could not load the service environment.");
+      setLoadingEnvironment(false);
+      return;
+    }
+
+    setEnvVars(result.data.envVars);
+    setDraftRows(buildDraftRows(result.data.envVars));
+    setLoadingEnvironment(false);
+  }
+
   function closeModal() {
     setEditorOpen(false);
+    setSelectedMicroserviceService(null);
     setDraftRows([]);
     setLoadingEnvironment(false);
     setSavingEnvironment(false);
@@ -810,6 +434,46 @@ export function ProjectEnvironmentVariablesSection({
   }
 
   async function handleSave(redeployAfterSave = false) {
+    if (microserviceProject && selectedMicroserviceService) {
+      setSavingEnvironment(true);
+      setSavingAndRedeploying(redeployAfterSave);
+
+      try {
+        const result = await updateLiveMicroserviceServiceEnvironment(
+          microserviceProject.id,
+          selectedMicroserviceService.id,
+          buildEnvVarsFromDraftRows(draftRows),
+        );
+
+        if (!result.ok || !result.data) {
+          toast.error(result.message || "Could not save the service environment.");
+          return;
+        }
+
+        setEnvVars(result.data.envVars);
+        setDraftRows(buildDraftRows(result.data.envVars));
+        setSelectedMicroserviceService((current) =>
+          current ? { ...current, env: result.data!.envVars } : current,
+        );
+
+        if (redeployAfterSave) {
+          const redeployResult = await redeployLiveMicroserviceProject(microserviceProject.id);
+          if (redeployResult.ok) {
+            toast.success("Service environment saved and redeploy queued.");
+          } else {
+            toast.error("Service environment saved, but redeploy could not start.");
+          }
+          return;
+        }
+
+        toast.success("Service environment saved.");
+        return;
+      } finally {
+        setSavingEnvironment(false);
+        setSavingAndRedeploying(false);
+      }
+    }
+
     if (!monolithProject) {
       return;
     }
@@ -849,6 +513,32 @@ export function ProjectEnvironmentVariablesSection({
   }
 
   async function handleClear() {
+    if (microserviceProject && selectedMicroserviceService) {
+      setClearingEnvironment(true);
+
+      try {
+        const result = await clearLiveMicroserviceServiceEnvironment(
+          microserviceProject.id,
+          selectedMicroserviceService.id,
+        );
+
+        if (!result.ok) {
+          toast.error(result.message || "Could not clear the service environment.");
+          return;
+        }
+
+        setEnvVars([]);
+        setDraftRows([]);
+        setSelectedMicroserviceService((current) =>
+          current ? { ...current, env: [] } : current,
+        );
+        toast.success("Service environment cleared.");
+        return;
+      } finally {
+        setClearingEnvironment(false);
+      }
+    }
+
     if (!monolithProject) {
       return;
     }
@@ -872,6 +562,35 @@ export function ProjectEnvironmentVariablesSection({
   }
 
   async function handleImport(file: File) {
+    if (microserviceProject && selectedMicroserviceService) {
+      setImportingEnvironment(true);
+
+      try {
+        const result = await importLiveMicroserviceServiceEnvironment(
+          microserviceProject.id,
+          selectedMicroserviceService.id,
+          file,
+        );
+
+        if (!result.ok || !result.data) {
+          toast.error(
+            result.message || "Could not import the service environment file.",
+          );
+          return;
+        }
+
+        setEnvVars(result.data.envVars);
+        setDraftRows(buildDraftRows(result.data.envVars));
+        setSelectedMicroserviceService((current) =>
+          current ? { ...current, env: result.data!.envVars } : current,
+        );
+        toast.success("Service environment imported.");
+        return;
+      } finally {
+        setImportingEnvironment(false);
+      }
+    }
+
     if (!monolithProject) {
       return;
     }
@@ -899,11 +618,55 @@ export function ProjectEnvironmentVariablesSection({
     }
   }
 
+  if (microserviceProject) {
+    return (
+      <div className="grid gap-4">
+        <WorkspaceSectionHeader
+          title="Environment Variables"
+          description="Manage saved runtime configuration for each microservice independently."
+        />
+
+        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))" }}>
+          {microserviceProject.services.map((service) => (
+            <EnvironmentSummaryCard
+              key={service.id}
+              title={service.name}
+              envVars={service.env}
+              loading={loadingEnvironment && activeMicroserviceServiceId === service.id}
+              copiedField={copiedField}
+              onCopy={handleCopy}
+              onManage={() => handleOpenMicroserviceEnvironment(service)}
+            />
+          ))}
+        </div>
+
+        <MicroserviceServiceEnvironmentModal
+          open={editorOpen}
+          serviceName={selectedMicroserviceService?.name || "Service"}
+          rows={draftRows}
+          loading={loadingEnvironment}
+          saving={savingEnvironment && !savingAndRedeploying}
+          savingAndRedeploying={savingAndRedeploying}
+          clearing={clearingEnvironment}
+          importing={importingEnvironment}
+          onCancel={closeModal}
+          onAddRow={handleAddRow}
+          onRemoveRow={handleRemoveRow}
+          onChangeRow={handleChangeRow}
+          onImport={(file) => void handleImport(file)}
+          onClear={() => void handleClear()}
+          onSave={() => void handleSave(false)}
+          onSaveAndRedeploy={() => void handleSave(true)}
+        />
+      </div>
+    );
+  }
+
   if (!monolithProject) {
     return (
       <EmptySection
         title="Environment variables unavailable"
-        body="This workspace does not have a monolithic runtime environment."
+        body="This workspace does not have an application runtime environment."
       />
     );
   }
@@ -934,18 +697,19 @@ export function ProjectEnvironmentVariablesSection({
         }
       />
 
-      <MonolithEnvironmentCard
-        projectName={monolithProject.name}
+      <EnvironmentSummaryCard
+        title={monolithProject.name}
         envVars={envVars}
         loading={loadingEnvironmentSummary}
         copiedField={copiedField}
         onCopy={handleCopy}
-        onManage={handleOpenEnvironment}
+        onManage={handleOpenMonolithEnvironment}
       />
 
-      <MonolithEnvironmentEditorModal
+      <MicroserviceServiceEnvironmentModal
         open={editorOpen}
-        projectName={monolithProject.name}
+        title="Project environment"
+        description={`Update saved variables for ${monolithProject.name}.`}
         rows={draftRows}
         loading={loadingEnvironment}
         saving={savingEnvironment && !savingAndRedeploying}
