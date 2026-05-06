@@ -4,10 +4,10 @@ import { MonolithProjectDetailView } from "@/components/projects/LiveProjectDeta
 import { MicroserviceProjectDetailView } from "@/components/projects/LiveProjectDetail/MicroserviceProjectDetailView";
 
 import type {
-  LiveMonolithProjectRecord,
   LiveMicroserviceProjectRecord,
-  LiveMonolithProjectReleaseRecord,
   LiveMicroserviceProjectServiceRecord,
+  LiveMonolithProjectRecord,
+  LiveMonolithProjectReleaseRecord,
 } from "@/types/live-project";
 
 type ApplicationProjectDetailViewProps = {

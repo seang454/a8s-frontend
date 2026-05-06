@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { GitBranch, Globe, Rocket, RotateCcw, Server } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
+import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
@@ -41,11 +42,22 @@ type MicroserviceProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
+type ActiveTab =
+  | "overview"
+  | "versions"
+  | "architecture"
+  | "webhook"
+  | "domains"
+  | "settings";
 
 function resolveActiveTab(value: string | null): ActiveTab {
+  if (value === "canvas") {
+    return "architecture";
+  }
+
   return value === "overview" ||
     value === "versions" ||
+    value === "architecture" ||
     value === "webhook" ||
     value === "domains" ||
     value === "settings"
@@ -97,6 +109,7 @@ export function MicroserviceProjectDetailView({
   const tabLabels: Record<ActiveTab, string> = {
     overview: "Overview",
     versions: "Versions",
+    architecture: "Architecture",
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
@@ -476,6 +489,14 @@ export function MicroserviceProjectDetailView({
             )}
           </div>
         </div>
+      )}
+
+      {activeTab === "architecture" && (
+        <MicroserviceCanvasPageContent
+          embedded
+          initialProject={project}
+          projectIdOverride={projectId}
+        />
       )}
 
       {activeTab === "webhook" && (
