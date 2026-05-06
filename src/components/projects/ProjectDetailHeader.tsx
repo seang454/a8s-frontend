@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown, CircleEllipsis } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { getPublicAssetUrl } from "@/lib/assets";
 
 export function ProjectDetailHeader({
   projectId,

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Boxes, FolderKanban, LoaderCircle, RefreshCcw, Server } from "lucide-react";
-import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { normalizeDatabaseEngineLabel } from "@/lib/database-deployment-ui";
@@ -76,13 +75,13 @@ export function ProjectConsoleRedirectPageContent({
     }
 
     if (matchingCluster) {
-      setClusterProjectState({
+      queueMicrotask(() => setClusterProjectState({
         name: matchingCluster.name,
         namespace: matchingCluster.namespace,
         releaseName: matchingCluster.releaseName,
         targetClusterName: matchingCluster.targetClusterName,
         engine: matchingCluster.engine,
-      });
+      }));
       return;
     }
   }, [databaseProject, matchingCluster, workspaceLoading, router]);

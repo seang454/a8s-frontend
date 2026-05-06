@@ -121,8 +121,8 @@ type LiveMicroserviceProjectServiceRecord = {
 
 type LiveMicroserviceProjectPublicUrlRecord = {
   serviceName: string;
-  serviceType: string | null;
-  url: string | null;
+  serviceType?: string | null;
+  url?: string | null;
   primary: boolean;
 };
 

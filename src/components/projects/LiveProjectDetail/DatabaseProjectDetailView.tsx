@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { 
   Database, 
-  HardDrive, 
-  ShieldCheck, 
-  RefreshCcw, 
   Rocket, 
   RotateCcw,
   Trash2,
@@ -30,10 +26,9 @@ import {
   loadDatabaseDeploymentCredentials 
 } from "@/store/slices/database-deployments-slice";
 import { 
-  loadDatabaseBackupSettings,
-  backupStarted 
+  backupStarted,
+  loadDatabaseBackupSettings
 } from "@/store/slices/database-backups-slice";
-import { trackOperation } from "@/store/slices/operations-slice";
 
 const TRANSITION_STATUSES = [
   "UPDATING",
@@ -47,27 +42,19 @@ const TRANSITION_STATUSES = [
   "WAITING"
 ];
 
-
-
-import { 
-  getDatabaseDeploymentStatusPalette, 
-  normalizeDatabaseEngineLabel, 
-  resolveDatabaseEngineLogoSrc 
-} from "@/lib/database-deployment-ui";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
-import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
+import type { DatabaseProjectSummary } from "@/types/database-deployment";
+
 type DatabaseProjectDetailViewProps = {
-  project: any; // Using any for now to simplify extraction, will type properly
+  project: DatabaseProjectSummary;
   projectId: string;
 };
 
 export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {
   const dispatch = useAppDispatch();
-  const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
@@ -79,7 +66,6 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
 
   const latestDeployment = project.latestDeployment;
-  const statusPalette = latestDeployment ? getDatabaseDeploymentStatusPalette(latestDeployment.status) : null;
 
   useEffect(() => {
     if (latestDeployment?.id) {
@@ -177,8 +163,8 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         status={project.latestDeployment?.status || "Unknown"}
         deploymentMode={project.latestDeployment?.deploymentMode || "Single"}
         version={project.latestDeployment?.version}
-        storage={project.latestDeployment?.storage}
-        storageType={project.latestDeployment?.storageType}
+        storage={project.latestDeployment?.storageSize}
+        storageType={project.latestDeployment?.storageClassName || undefined}
         deployTime={project.latestDeployment?.updatedAt}
         actions={
           <div className="relative">

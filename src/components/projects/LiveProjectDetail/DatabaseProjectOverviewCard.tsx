@@ -5,10 +5,9 @@ import {
   Database, 
   HardDrive, 
   ShieldCheck, 
-  Clock, 
-  Settings2,
-  Server
+  Clock,
 } from "lucide-react";
+import Image from "next/image";
 import { 
   normalizeDatabaseEngineLabel, 
   resolveDatabaseEngineLogoSrc,
@@ -107,7 +106,13 @@ export function DatabaseProjectOverviewCard({
               }}
             >
               {resolvedLogo ? (
-                <img src={resolvedLogo} alt={engine} className="w-9 h-9 object-contain" />
+                <Image 
+                  src={resolvedLogo} 
+                  alt={engine} 
+                  width={36} 
+                  height={36} 
+                  className="w-9 h-9 object-contain" 
+                />
               ) : (
                 <Database className="w-9 h-9 opacity-40" />
               )}

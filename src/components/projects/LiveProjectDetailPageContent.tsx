@@ -17,7 +17,6 @@ export function LiveProjectDetailPageContent({
   const router = useRouter();
   
   const {
-    projectName,
     kind,
     loading,
     error,

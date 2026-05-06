@@ -1,17 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useMemo } from "react";
 import { 
-  Database, 
-  HardDrive, 
-  ShieldCheck, 
-  Settings2, 
-  Globe, 
-  Archive, 
   Rocket, 
   Trash2,
   MoreHorizontal,
-  RotateCcw
 } from "lucide-react";
 import { toast } from "sonner";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
@@ -31,29 +24,32 @@ import {
   backupStarted 
 } from "@/store/slices/database-backups-slice";
 
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
+
 type ClusterProjectDetailViewProps = {
-  project: any;
+  project: ClusterConfigRecord;
   projectId: string;
 };
 
 export function ClusterProjectDetailView({ project, projectId }: ClusterProjectDetailViewProps) {
   const dispatch = useAppDispatch();
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
-  const [quickAccess, setQuickAccess] = useState<any>(null);
-  const [redeploying, setRedeploying] = useState(false);
-  const [triggeringBackup, setTriggeringBackup] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-
-  useEffect(() => {
+  const quickAccess = useMemo(() => {
+    if (typeof window === "undefined") return null;
     const raw = window.sessionStorage.getItem(`a8s-dbcluster-success:${project.clusterId}`);
     if (raw) {
       try {
-        setQuickAccess(JSON.parse(raw));
+        return JSON.parse(raw);
       } catch (e) {
         console.error("Failed to parse cluster success info", e);
       }
     }
+    return null;
   }, [project.clusterId]);
+
+  const [redeploying, setRedeploying] = useState(false);
+  const [triggeringBackup, setTriggeringBackup] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
 

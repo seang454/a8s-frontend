@@ -2,8 +2,6 @@
 
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
 type ProjectHeroHeaderProps = {
   title: string;

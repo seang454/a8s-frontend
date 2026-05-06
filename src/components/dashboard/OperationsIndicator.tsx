@@ -2,10 +2,8 @@
 
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { LoaderCircle, CheckCircle2, AlertCircle, X, ChevronRight } from "lucide-react";
+import { LoaderCircle, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { removeOperation, clearCompletedOperations } from "@/store/slices/operations-slice";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
 export function OperationsIndicator() {
   const operations = useAppSelector((state) => state.operations.activeOperations);

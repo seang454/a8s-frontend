@@ -46,10 +46,8 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
-import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
-import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
@@ -64,6 +62,8 @@ import {
 import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
 
 import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
+import { startGlobalDatabaseStatusPolling } from "@/store/slices/database-deployments-slice";
+import { GlobalBackupWatcher } from "@/components/dashboard/GlobalBackupWatcher";
 
 import { borderRadius } from "@/styles/border";
 
@@ -390,7 +390,6 @@ function getProjectNavigation(
 function getDatabaseProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
-  isReady: boolean,
 ): NavigationGroup[] {
   const overviewHref = `/project/${projectId}`;
 
@@ -1505,6 +1504,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   
   useEffect(() => {
     dispatch(startGlobalStatusPolling());
+    dispatch(startGlobalDatabaseStatusPolling());
   }, [dispatch]);
 
 
@@ -1645,22 +1645,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
 
-  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
-  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
-  const currentProjectDatabase = isSingleDatabaseProject && currentDatabaseProjectId
-    ? databaseDeployments.find(
-        (d) => toProjectSlug(d.projectName) === currentDatabaseProjectId,
-      )
-    : null;
-  const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
-
   const navigationGroups =
     isProjectScoped && currentProjectContext
       ? isSingleDatabaseProject
         ? getDatabaseProjectNavigation(
             currentProjectContext.id,
             sidebarCopy.navigation,
-            databaseReady,
           )
         : getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
       : getDashboardNavigation(sidebarCopy.navigation);
@@ -2308,6 +2298,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
+      <GlobalBackupWatcher userId={user.id} />
 
     </div>
   );

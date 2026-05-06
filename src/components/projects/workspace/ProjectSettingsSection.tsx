@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RotateCcw, Save } from "lucide-react";
+import { MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
+import { alertsClient } from "@/lib/alerts-client";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -27,6 +28,11 @@ type ProjectSettingsState = {
   failureAlerts: boolean;
   maintenanceMode: boolean;
   protectFromDelete: boolean;
+  telegramNotifications: boolean;
+  backupAlerts: boolean;
+  telegramChannelName: string;
+  telegramChatId: string;
+  telegramBotToken: string;
 };
 
 const defaultSettings: ProjectSettingsState = {
@@ -35,11 +41,12 @@ const defaultSettings: ProjectSettingsState = {
   failureAlerts: true,
   maintenanceMode: false,
   protectFromDelete: false,
+  telegramNotifications: false,
+  backupAlerts: true,
+  telegramChannelName: "",
+  telegramChatId: "",
+  telegramBotToken: "",
 };
-
-function settingsStorageKey(projectId: string) {
-  return `a8s:project-settings:${projectId}`;
-}
 
 const fieldContainerStyle = {
   padding: "16px",
@@ -148,25 +155,43 @@ export function ProjectSettingsSection({
 }) {
   const feedbackToastIdRef = useRef<string | number | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
+  const [isEditingTelegram, setIsEditingTelegram] = useState(false);
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
+    const fetchData = async () => {
+      // 1. Backend alert settings
       try {
-        const raw = window.localStorage.getItem(settingsStorageKey(projectId));
-        if (!raw) {
-          setSettings(defaultSettings);
-          return;
+        const config = await alertsClient.getProjectConfig(projectId);
+        setSettings(prev => ({
+          ...prev,
+          telegramNotifications: config.telegramEnabled,
+          backupAlerts: config.backupAlertsEnabled,
+          telegramChannelName: config.telegramChannelName || "",
+          telegramChatId: config.telegramChatId || "",
+          telegramBotToken: config.telegramBotToken || ""
+        }));
+        
+        // If already configured and enabled, show the card (not the editor)
+        if (config.telegramEnabled) {
+          setIsEditingTelegram(false);
+        } else {
+          setIsEditingTelegram(true);
         }
-        const parsed = JSON.parse(raw) as Partial<ProjectSettingsState>;
-        setSettings({ ...defaultSettings, ...parsed });
       } catch {
-        setSettings(defaultSettings);
+        console.error("Failed to load project alert config");
+        // Reset to defaults on failure to avoid showing stale data from previous projects
+        setSettings(prev => ({
+          ...prev,
+          telegramNotifications: false,
+          backupAlerts: true,
+          telegramChannelName: "",
+          telegramChatId: "",
+          telegramBotToken: ""
+        }));
       }
-    }, 0);
-
-    return () => {
-      window.clearTimeout(timeoutId);
     };
+
+    fetchData();
   }, [projectId]);
 
   useEffect(() => {
@@ -187,20 +212,27 @@ export function ProjectSettingsSection({
     toast.success(message, {
       duration: 3000,
     });
-
   }
 
-  function handleSave() {
-    window.localStorage.setItem(
-      settingsStorageKey(projectId),
-      JSON.stringify(settings),
-    );
-    showFeedbackToast("Project settings saved in this browser.");
+  async function handleSave() {
+    // Save Backend alert settings
+    try {
+      await alertsClient.updateProjectConfig(projectId, {
+        telegramEnabled: settings.telegramNotifications,
+        backupAlertsEnabled: settings.backupAlerts,
+        telegramChannelName: settings.telegramChannelName,
+        telegramChatId: settings.telegramChatId,
+        telegramBotToken: settings.telegramBotToken
+      });
+      setIsEditingTelegram(false);
+      showFeedbackToast("Project settings saved successfully.");
+    } catch {
+      toast.error("Failed to sync alert settings to backend.");
+    }
   }
 
   function handleReset() {
     setSettings(defaultSettings);
-    window.localStorage.removeItem(settingsStorageKey(projectId));
     showFeedbackToast("Project settings reset.");
   }
 
@@ -245,12 +277,17 @@ export function ProjectSettingsSection({
           value={settings.protectFromDelete ? "Protected" : "Normal"}
           description="Delete confirmation level"
         />
+        <WorkspaceStat
+          label="Telegram"
+          value={settings.telegramNotifications ? (settings.telegramChannelName || "Enabled") : "Off"}
+          description={settings.telegramNotifications ? "Active alert channel" : "Telegram alerts disabled"}
+        />
       </div>
 
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
           title="Project settings"
-          description="Useful project-level controls and metadata. These settings save in this browser until the backend settings API is ready."
+          description="Useful project-level controls and metadata. Alerts are synced to the backend for real-time notifications."
           actions={
             <div className="flex items-center gap-2 flex-wrap">
               <button type="button" onClick={handleReset} style={actionButtonStyle()}>
@@ -268,6 +305,150 @@ export function ProjectSettingsSection({
             </div>
           }
         />
+
+        <div className="grid gap-3">
+          <WorkspaceSectionHeader
+            title="Notifications & Alerts"
+            description="Configure project-specific notification channels. These settings override global defaults for this project."
+          />
+          
+          <div className="grid gap-3">
+            {settings.telegramNotifications && !isEditingTelegram ? (
+              <div 
+                className="flex items-center justify-between p-4"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                }}
+              >
+                <div className="flex items-center gap-4">
+                  <div 
+                    className="w-10 h-10 rounded-xl grid place-items-center"
+                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
+                  >
+                    <MessageCircleMore size={20} />
+                  </div>
+                  <div className="grid gap-0.5">
+                    <div style={{ ...typography.bodyStrong }}>{settings.telegramChannelName || "Telegram Notifications"}</div>
+                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      {settings.telegramChatId} • {settings.backupAlerts ? "Backup alerts enabled" : "Backup alerts disabled"}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsEditingTelegram(true)}
+                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    style={{ ...typography.caption, fontWeight: 600 }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSettings(s => ({
+                        ...s,
+                        telegramNotifications: false,
+                        telegramChannelName: "",
+                        telegramChatId: "",
+                        telegramBotToken: ""
+                      }));
+                      handleSave();
+                    }}
+                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                <ToggleRow
+                  title="Telegram notifications"
+                  description="Receive project updates directly in Telegram."
+                  checked={settings.telegramNotifications}
+                  onChange={(next) => {
+                    setSettings((current) => ({
+                      ...current,
+                      telegramNotifications: next,
+                    }));
+                    if (next) {
+                      setIsEditingTelegram(true);
+                    }
+                  }}
+                />
+
+                {settings.telegramNotifications && isEditingTelegram && (
+                  <div 
+                    className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
+                    style={{
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                    }}
+                  >
+                    <div className="grid gap-4">
+                      <div className="grid gap-1.5">
+                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                          Alert Name
+                        </span>
+                        <input
+                          value={settings.telegramChannelName}
+                          onChange={(e) => setSettings(s => ({ ...s, telegramChannelName: e.target.value }))}
+                          placeholder="Telegram Alert 1"
+                          style={inputStyle}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-1.5">
+                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                            Chat ID
+                          </span>
+                          <input
+                            value={settings.telegramChatId}
+                            onChange={(e) => setSettings(s => ({ ...s, telegramChatId: e.target.value }))}
+                            placeholder="-100..."
+                            style={inputStyle}
+                          />
+                        </div>
+                        <div className="grid gap-1.5">
+                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                            Bot Token
+                          </span>
+                          <input
+                            value={settings.telegramBotToken}
+                            onChange={(e) => setSettings(s => ({ ...s, telegramBotToken: e.target.value }))}
+                            placeholder="7123..."
+                            style={inputStyle}
+                            type="password"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div 
+                      className="pt-2 mt-1"
+                      style={{ borderTop: "1px dashed var(--dashboard-border)" }}
+                    >
+                      <ToggleRow
+                        title="Backup alerts"
+                        description="Get notified when a manual or scheduled backup starts or fails."
+                        checked={settings.backupAlerts}
+                        onChange={(next) =>
+                          setSettings((current) => ({
+                            ...current,
+                            backupAlerts: next,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
         <div
           className="grid gap-4"

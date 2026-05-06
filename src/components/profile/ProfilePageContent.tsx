@@ -1048,21 +1048,6 @@ export function ProfilePageContent() {
     dispatch(setProfileAvatarPreview(null));
   }, [dispatch]);
 
-  const handleFeedbackPreview = useCallback(
-    (target?: NonNullable<FeedbackState>["previewTarget"]) => {
-      if (target === "avatar" && displayedAvatarImage) {
-        setAvatarPreviewOpen(true);
-        return;
-      }
-
-      overviewCardRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-      setPreviewHighlighted(true);
-    },
-    [displayedAvatarImage],
-  );
 
   const showFeedback = useCallback(
     (nextFeedback: FeedbackState) => {
@@ -1086,7 +1071,7 @@ export function ProfilePageContent() {
       }
 
     },
-    [dismissFeedbackToast, handleFeedbackPreview],
+    [dismissFeedbackToast],
   );
 
   useEffect(() => {

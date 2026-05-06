@@ -1,5 +1,4 @@
 import { MascotLoadingScene } from "@/components/loading/MascotLoadingScene";
-import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 type RouteLoadingScreenProps = {
   description?: string;

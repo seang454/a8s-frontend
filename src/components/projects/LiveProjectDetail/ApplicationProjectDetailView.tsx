@@ -63,10 +63,8 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
-  const [webhookLoading, setWebhookLoading] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
-    setWebhookLoading(true);
     const result = kind === "monolith" 
       ? await fetchLiveMonolithWebhook(projectId)
       : await fetchLiveMicroserviceWebhook(projectId);
@@ -74,12 +72,13 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
     if (result.ok && result.data) {
       setWebhook(result.data);
     }
-    setWebhookLoading(false);
   }, [kind, projectId]);
 
   useEffect(() => {
     if (activeTab === "webhook") {
-      void fetchWebhook();
+      queueMicrotask(() => {
+        void fetchWebhook();
+      });
     }
   }, [activeTab, fetchWebhook]);
 
@@ -87,7 +86,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
   useEffect(() => {
     const tab = searchParams.get("tab") as ActiveTab;
     if (tab && tab !== activeTab) {
-      setActiveTab(tab);
+      queueMicrotask(() => setActiveTab(tab));
     }
   }, [searchParams, activeTab]);
 
@@ -108,7 +107,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
     }
   };
 
-  const handleRollback = async (release: any) => {
+  const handleRollback = async (release: LiveMonolithProjectReleaseRecord) => {
     if (kind !== "monolith") return;
     
     setRollbackReleaseId(release.id);
@@ -176,7 +175,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             />
             <ConnectionMetric 
               label="Source Branch" 
-              value={(project as any).branch || "main"} 
+              value={project.branch || "main"} 
               icon={<GitBranch className="w-4 h-4" />} 
             />
             <ConnectionMetric 
@@ -271,9 +270,9 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             projectName={project.name}
             webhook={webhook}
             autoDeployEnabled={project.autoDeployEnabled}
-            autoDeployBranch={(project as any).branch || "main"}
-            autoDeployTrigger={(project as any).autoDeployTrigger || "BRANCH"}
-            releaseTagPattern={(project as any).releaseTagPattern || ""}
+            autoDeployBranch={project.branch || "main"}
+            autoDeployTrigger={kind === "monolith" ? (project as LiveMonolithProjectRecord).autoDeployTrigger : "BRANCH"}
+            releaseTagPattern={kind === "monolith" ? (project as LiveMonolithProjectRecord).releaseTagPattern || "" : ""}
             onRefresh={fetchWebhook}
           />
         </div>

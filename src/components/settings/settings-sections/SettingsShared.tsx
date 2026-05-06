@@ -342,11 +342,9 @@ export function AlertProjectSelect({
 export function EmptyChannelState({
   channel,
   onAdd,
-  disabled = false,
 }: {
   channel: string;
   onAdd: () => void;
-  disabled?: boolean;
 }) {
   return (
     <div
@@ -383,7 +381,6 @@ export function EmptyChannelState({
         className="min-h-9 inline-flex items-center gap-2 type-button"
         type="button"
         onClick={onAdd}
-        disabled={disabled}
         style={{
           padding: "0 14px",
           borderRadius: radius.pill,
@@ -391,8 +388,8 @@ export function EmptyChannelState({
             "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)",
           background: "var(--dashboard-panel)",
           color: "var(--dashboard-accent)",
-          cursor: disabled ? "not-allowed" : "pointer",
-          opacity: disabled ? 0.58 : 1,
+          cursor: "pointer",
+          opacity: 1,
           fontSize: 13,
         }}
       >
@@ -543,13 +540,11 @@ export function AlertChannelCard({
   icon: Icon,
   children,
   onAdd,
-  isEditable,
 }: {
   title: string;
   icon: typeof Mail;
   children: ReactNode;
   onAdd: () => void;
-  isEditable: boolean;
 }) {
   return (
     <div className="grid gap-2.5 self-start">
@@ -571,16 +566,13 @@ export function AlertChannelCard({
           className="w-7 h-7 inline-flex items-center justify-center"
           type="button"
           onClick={onAdd}
-          disabled={!isEditable}
           aria-label={`Add ${title} alert`}
           style={{
             borderRadius: radius.pill,
             border: "1px solid rgb(255 255 255 / 0.4)",
-            background: !isEditable
-              ? "rgb(255 255 255 / 0.06)"
-              : "rgb(255 255 255 / 0.12)",
-            color: !isEditable ? "rgb(255 255 255 / 0.55)" : "#ffffff",
-            cursor: !isEditable ? "not-allowed" : "pointer",
+            background: "rgb(255 255 255 / 0.15)",
+            color: "#ffffff",
+            cursor: "pointer",
           }}
         >
           <Plus size={15} />

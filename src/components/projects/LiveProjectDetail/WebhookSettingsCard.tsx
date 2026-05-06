@@ -11,10 +11,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { configureLiveMonolithWebhook } from "@/lib/live-project-client";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
-import type { LiveMonolithWebhookRecord } from "@/types/live-project";
+import type { LiveMonolithWebhookRecord, MonolithAutoDeployTrigger } from "@/types/live-project";
 
 type WebhookSettingsCardProps = {
   projectId: string;
@@ -22,7 +20,7 @@ type WebhookSettingsCardProps = {
   webhook: LiveMonolithWebhookRecord | null;
   autoDeployEnabled: boolean;
   autoDeployBranch: string;
-  autoDeployTrigger: string | null;
+  autoDeployTrigger: MonolithAutoDeployTrigger | null;
   releaseTagPattern: string;
   onRefresh: () => void;
 };
@@ -46,7 +44,7 @@ export function WebhookSettingsCard({
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2000);
-    } catch (err) {
+    } catch {
       toast.error("Failed to copy");
     }
   };
@@ -58,7 +56,7 @@ export function WebhookSettingsCard({
         name: `${projectName}-webhook`,
         branch: autoDeployBranch,
         autoDeployEnabled,
-        autoDeployTrigger: autoDeployTrigger as any,
+        autoDeployTrigger: autoDeployTrigger || "BRANCH",
         releaseTagPattern,
       });
 
@@ -68,7 +66,7 @@ export function WebhookSettingsCard({
       } else {
         toast.error(result.message || "Failed to configure webhook");
       }
-    } catch (err) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setConfiguring(false);

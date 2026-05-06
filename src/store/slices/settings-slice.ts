@@ -24,7 +24,7 @@ const getInitialState = (): SettingsState => {
   try {
     const saved = window.localStorage.getItem("a8s-user-settings");
     return saved ? { ...defaultState, ...JSON.parse(saved) } : defaultState;
-  } catch (e) {
+  } catch {
     return defaultState;
   }
 };

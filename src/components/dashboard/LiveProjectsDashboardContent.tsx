@@ -20,14 +20,12 @@ import {
   getDatabaseDeploymentStatusPalette,
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
-  toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import {
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
 
 
-import { deleteDatabaseProjectDeployments } from "@/store/slices/database-deployments-slice";
 
 
 import { borderRadius } from "@/styles/border";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Trash2,
   Download,
@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import {
   buildDatabaseDeploymentBackupDownloadPath,
   deleteDatabaseDeploymentBackupRun,
-  fetchDatabaseDeploymentBackupSettings,
   restoreDatabaseDeploymentBackupRun,
 } from "@/lib/database-deployment-client";
 import {
@@ -24,7 +23,6 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
   DatabaseDeploymentBackupRunRecord,
-  DatabaseDeploymentBackupSettingsRecord,
 } from "@/types/database-deployment";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -482,27 +480,30 @@ export function DatabaseBackupCard({
     return normalized;
   }, [settings?.retentionPolicy]);
 
-  async function loadSettings(
-    activeDeploymentId: string,
-    options?: {
-      silent?: boolean;
-      force?: boolean;
-    },
-  ) {
-    const result = await dispatch(loadDatabaseBackupSettings(activeDeploymentId, { 
-      force: options?.force, 
-      silent: options?.silent 
-    }));
-    
-    if (!result.ok) {
-      if (!options?.silent) {
-        setError(result.message || "Could not load backup history.");
+  const loadSettings = useCallback(
+    async (
+      activeDeploymentId: string,
+      options?: {
+        silent?: boolean;
+        force?: boolean;
+      },
+    ) => {
+      const result = await dispatch(loadDatabaseBackupSettings(activeDeploymentId, { 
+        force: options?.force, 
+        silent: options?.silent 
+      }));
+      
+      if (!result.ok) {
+        if (!options?.silent) {
+          setError(result.message || "Could not load backup history.");
+        }
+        return null;
       }
-      return null;
-    }
-    
-    return result.data;
-  }
+      
+      return result.data;
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     if (!deploymentId) {
@@ -516,7 +517,7 @@ export function DatabaseBackupCard({
       void loadSettings(deploymentId, { force: true });
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [deploymentId, refreshNonce, dispatch]);
+  }, [deploymentId, refreshNonce, dispatch, loadSettings]);
 
   const hasRunningBackup = useMemo(
     () =>
@@ -553,7 +554,7 @@ export function DatabaseBackupCard({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [deploymentId, hasRunningBackup, hasRunningRestore]);
+  }, [deploymentId, hasRunningBackup, hasRunningRestore, loadSettings]);
 
   useEffect(() => {
     if (!showSettingsSummary || !settings?.enabled || !nextScheduledAt) {
@@ -777,7 +778,7 @@ export function DatabaseBackupCard({
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [deploymentId, restoringRunId, restoreModalState]);
+  }, [deploymentId, restoringRunId, restoreModalState, dispatch]);
 
   return (
     <article

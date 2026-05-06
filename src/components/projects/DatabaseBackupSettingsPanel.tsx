@@ -13,7 +13,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  fetchDatabaseDeploymentBackupSettings,
   updateDatabaseDeploymentBackupSettings,
 } from "@/lib/database-deployment-client";
 import {
@@ -116,15 +115,23 @@ export function DatabaseBackupSettingsPanel({
     return () => clearInterval(timer);
   }, []);
 
-  const [nextScheduledAt, setNextScheduledAt] = useState<Date | null>(null);
+  const nextScheduledAtRaw = settings?.nextScheduledAt;
+  const nextScheduledAtDate = useMemo(() => {
+    return nextScheduledAtRaw ? new Date(nextScheduledAtRaw) : null;
+  }, [nextScheduledAtRaw]);
 
-  async function fetchSettings(activeDeploymentId: string) {
-    const result = await fetchDatabaseDeploymentBackupSettings(activeDeploymentId);
-    if (!result.ok || !result.data) {
-      return { data: null, message: result.message };
+  // Auto-refresh when countdown reaches zero
+  useEffect(() => {
+    if (!enabled || !nextScheduledAtDate || loading || saving) return;
+
+    const diff = nextScheduledAtDate.getTime() - now.getTime();
+    // If we've passed the scheduled time, refresh to get the next one
+    if (diff <= 0 && diff > -10000) { 
+      dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true }));
     }
-    return { data: result.data, message: null };
-  }
+  }, [now, nextScheduledAtDate, enabled, loading, saving, dispatch, deploymentId]);
+
+
 
   useEffect(() => {
     let active = true;
@@ -149,7 +156,6 @@ export function DatabaseBackupSettingsPanel({
       setScheduleInterval(parsed.interval);
       setScheduleTime(parsed.time);
       setScheduleWeekday(parsed.weekday);
-      setNextScheduledAt(data.nextScheduledAt ? new Date(data.nextScheduledAt) : null);
     }
     
     load();
@@ -158,8 +164,8 @@ export function DatabaseBackupSettingsPanel({
 
   const nextRun = useMemo(() => {
     if (!enabled) return null;
-    return nextScheduledAt;
-  }, [enabled, nextScheduledAt]);
+    return nextScheduledAtDate;
+  }, [enabled, nextScheduledAtDate]);
 
   const generatedCron = useMemo(
     () =>
@@ -219,7 +225,6 @@ export function DatabaseBackupSettingsPanel({
     setScheduleInterval(parsed.interval);
     setScheduleTime(parsed.time);
     setScheduleWeekday(parsed.weekday);
-    setNextScheduledAt(result.data.nextScheduledAt ? new Date(result.data.nextScheduledAt) : null);
   }
 
   return (

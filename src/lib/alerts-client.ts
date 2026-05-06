@@ -1,0 +1,75 @@
+export interface AlertChannel {
+  id?: string;
+  name: string;
+  type: 'GOOGLE' | 'TELEGRAM';
+  credential: string;
+  secondaryCredential?: string;
+  targetProject?: string;
+}
+
+export interface ProjectAlertConfig {
+  projectId: string | null;
+  projectName?: string;
+  telegramEnabled: boolean;
+  backupAlertsEnabled: boolean;
+  telegramChannelName?: string;
+  telegramChatId?: string;
+  telegramBotToken?: string;
+}
+
+export interface ClientResult<TData> {
+  ok: boolean;
+  data: TData | null;
+  message: string | null;
+  status: number;
+}
+
+async function createClientResult<TData>(response: Response): Promise<TData> {
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status}`);
+  }
+  if (response.status === 204) return null as unknown as TData;
+  return response.json();
+}
+
+export const alertsClient = {
+  getChannels: async () => {
+    const response = await fetch('/api/alerts/channels');
+    return createClientResult<AlertChannel[]>(response);
+  },
+  
+  createChannel: async (channel: AlertChannel) => {
+    const response = await fetch('/api/alerts/channels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(channel)
+    });
+    return createClientResult<AlertChannel>(response);
+  },
+  
+  deleteChannel: async (channelId: string) => {
+    const response = await fetch(`/api/alerts/channels/${channelId}`, {
+      method: 'DELETE'
+    });
+    return createClientResult<void>(response);
+  },
+  
+  getProjectConfig: async (projectId: string) => {
+    const response = await fetch(`/api/alerts/projects/${projectId}/config`);
+    return createClientResult<ProjectAlertConfig>(response);
+  },
+  
+  updateProjectConfig: async (projectId: string, config: Partial<ProjectAlertConfig>) => {
+    const response = await fetch(`/api/alerts/projects/${projectId}/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return createClientResult<ProjectAlertConfig>(response);
+  },
+  
+  getAllProjectConfigs: async () => {
+    const response = await fetch('/api/alerts/projects/configs');
+    return createClientResult<ProjectAlertConfig[]>(response);
+  }
+};

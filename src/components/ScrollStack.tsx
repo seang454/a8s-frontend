@@ -114,7 +114,7 @@ export default function ScrollStack({
     [],
   );
 
-  const updateCardTransforms = useCallback(() => {
+  const updateCardTransforms = useCallback(function update() {
     if (!cardsRef.current.length || !isPageVisibleRef.current) {
       rafIdRef.current = null;
       return;
@@ -130,7 +130,7 @@ export default function ScrollStack({
         // Increased lerp speed for "faster" feel
         currentScrollRef.current += diff * Math.min(smoothDuration, 1);
         scrollTop = currentScrollRef.current;
-        rafIdRef.current = requestAnimationFrame(updateCardTransforms);
+        rafIdRef.current = requestAnimationFrame(update);
       } else {
         currentScrollRef.current = targetScrollRef.current;
         scrollTop = currentScrollRef.current;

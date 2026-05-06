@@ -12,7 +12,6 @@ import {
   FolderKanban,
   LoaderCircle,
   Server,
-  ShieldCheck,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -254,7 +253,7 @@ export function ClusterDeploymentSuccessPageContent({
   })();
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
     if (!clusterId) {
       return;
     }

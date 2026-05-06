@@ -17,13 +17,11 @@ import {
 import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 
-import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import {
   groupDeploymentsByProject,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
-import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
   DatabaseDeploymentRecord,
@@ -95,7 +93,6 @@ export function useProjectWorkspaceData(
   const [applicationError, setApplicationError] = useState<string | null>(null);
   const [
     lastResolvedDatabaseContext,
-    setLastResolvedDatabaseContext,
   ] = useState<{
     projectId: string;
     project: DatabaseProjectSummary | null;
@@ -126,9 +123,11 @@ export function useProjectWorkspaceData(
 
   useEffect(() => {
     if (!isApplicationProjectId) {
-      setApplicationDetail(null);
-      setApplicationError(null);
-      setApplicationLoading(false);
+      queueMicrotask(() => {
+        setApplicationDetail(null);
+        setApplicationError(null);
+        setApplicationLoading(false);
+      });
       return;
     }
 

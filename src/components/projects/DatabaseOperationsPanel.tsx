@@ -15,7 +15,6 @@ import {
 import {
   cloneDatabaseDeploymentFromBackup,
 
-  fetchDatabaseDeploymentBackupSettings,
   rotateDatabaseDeploymentPassword,
   updateDatabaseDeployment,
   upgradeDatabaseDeploymentVersion,
@@ -31,14 +30,12 @@ import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-dep
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
-  DatabaseDeploymentBackupRunRecord,
   DatabaseDeploymentRecord,
   DatabaseDeploymentSizeProfile,
 } from "@/types/database-deployment";
 
 type DatabaseOperationsPanelProps = {
   deployment: DatabaseDeploymentRecord | null;
-  refreshNonce?: number;
   onRefresh?: (options?: { refreshCredentials?: boolean }) => Promise<void> | void;
 };
 
@@ -190,26 +187,10 @@ function OperationSection({
   );
 }
 
-function quietButtonStyle(disabled: boolean) {
-  return {
-    ...typography.bodySm,
-    fontSize: 13,
-    minHeight: 38,
-    padding: "0 12px",
-    borderRadius: borderRadius.md,
-    border: "1px solid var(--dashboard-border)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-    color: disabled ? "var(--dashboard-muted)" : "var(--dashboard-text)",
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
-  } as const;
-}
 
 
 export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   deployment,
-  refreshNonce = 0,
   onRefresh,
 }: DatabaseOperationsPanelProps) {
   const dispatch = useAppDispatch();
@@ -371,7 +352,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
   useEffect(() => {
     if (activeCloneBackups.length > 0 && !cloneRunId) {
-      setCloneRunId(activeCloneBackups[0].id);
+      queueMicrotask(() => setCloneRunId(activeCloneBackups[0].id));
     }
   }, [activeCloneBackups, cloneRunId]);
   const currentSizeLabel =

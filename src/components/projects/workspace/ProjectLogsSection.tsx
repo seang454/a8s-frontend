@@ -98,18 +98,6 @@ function levelLabel(level: LogEntry["level"]) {
   }
 }
 
-function levelSurface(level: LogEntry["level"]) {
-  switch (level) {
-    case "warn":
-      return "color-mix(in srgb, #f3b23c 10%, var(--dashboard-panel) 90%)";
-    case "error":
-      return "color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%)";
-    case "success":
-      return "color-mix(in srgb, #45d0bd 10%, var(--dashboard-panel) 90%)";
-    default:
-      return "var(--dashboard-panel)";
-  }
-}
 
 function slugifyLogToken(value: string | null | undefined) {
   return (value || "")
@@ -310,9 +298,9 @@ function buildSeedEntries(
   templates: ReadonlyArray<readonly [string, LogEntry["level"], string]>,
 ) {
   return templates.slice(0, Math.min(templates.length, 4)).map(
-    ([source, level, message], index) => ({
-      id: `seed-${index}`,
-      timestamp: new Date(Date.now() - (4 - index) * 15000).toLocaleTimeString(),
+    ([source, level, message], idx) => ({
+      id: `seed-${idx}`,
+      timestamp: new Date(Date.now() - (4 - idx) * 15000).toLocaleTimeString(),
       source,
       level,
       message,
@@ -326,7 +314,7 @@ function parseDatabaseStatusLogs(statusLog: string | null | undefined): LogEntry
   return statusLog
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0)
-    .map((line, index) => {
+    .map((line) => {
       // Format is usually "[HH:mm:ss] message"
       const match = line.match(/^\[([\d:]+)\]\s*(.*)$/);
       const timestamp = match ? match[1] : new Date().toLocaleTimeString();
@@ -487,7 +475,7 @@ export function ProjectLogsSection({
     }, 1800);
 
     return () => window.clearInterval(timer);
-  }, [seedEntries, shouldUseKubernetesLogs, streaming, templateSignature, templates]);
+  }, [databaseDeployments, seedEntries, shouldUseKubernetesLogs, streaming, templateSignature, templates]);
 
   useEffect(() => {
     const activeProject = microserviceProject;

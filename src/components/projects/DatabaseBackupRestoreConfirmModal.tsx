@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoaderCircle, RotateCcw, X } from "lucide-react";
+import { LoaderCircle, RotateCcw } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentBackupRunRecord } from "@/types/database-deployment";

@@ -11,13 +11,20 @@ export type ClusterConfigRecord = {
   releaseName: string;
   namespace: string;
   targetClusterName: string;
+  status: string;
+  version?: string;
+  storage?: string;
+  storageType?: string;
   port?: number;
   instances?: number;
   publicHostnames?: string[];
+  publicUrls?: Array<{ serviceName: string; serviceType: string; url: string; primary: boolean }>;
   tlsEnabled?: boolean;
   tlsMode?: string | null;
   serviceHost?: string;
   servicePort?: number;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type KubernetesDeploymentResult = {

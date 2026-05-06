@@ -114,7 +114,6 @@ export function DatabaseProjectSectionPageContent({
       sectionContent = (
         <DatabaseOperationsPanel
           deployment={latestDeployment}
-          refreshNonce={refreshNonce}
           onRefresh={handleRefresh}
         />
       );

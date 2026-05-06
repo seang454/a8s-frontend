@@ -28,6 +28,7 @@ type DatabaseDeploymentsState = {
   credentialsLoadingById: Record<string, boolean>;
   credentialsErrorById: Record<string, string | null | undefined>;
   deletingById: Record<string, boolean>;
+  isPolling: boolean;
 };
 
 type DatabaseDeploymentsThunkResult<TData = undefined> =
@@ -79,6 +80,7 @@ const initialState: DatabaseDeploymentsState = {
   credentialsLoadingById: {},
   credentialsErrorById: {},
   deletingById: {},
+  isPolling: false,
 };
 
 const databaseDeploymentsSlice = createSlice({
@@ -199,6 +201,9 @@ const databaseDeploymentsSlice = createSlice({
       state.deletingById[action.payload.deploymentId] = false;
       state.detailErrorById[action.payload.deploymentId] = action.payload.message;
     },
+    setPolling(state, action: PayloadAction<boolean>) {
+      state.isPolling = action.payload;
+    },
   },
 });
 
@@ -219,6 +224,7 @@ export const {
   databaseDeploymentsLoadFailed,
   databaseDeploymentsLoadStarted,
   databaseDeploymentsLoadSucceeded,
+  setPolling,
 } = databaseDeploymentsSlice.actions;
 
 export const databaseDeploymentsReducer = databaseDeploymentsSlice.reducer;
@@ -527,6 +533,31 @@ export function collectDatabaseDeploymentProjectSlugs(
         .filter((slug) => slug.length > 0),
     ),
   );
+}
+
+export function startGlobalDatabaseStatusPolling() {
+  return async (dispatch: AppDispatch, getState: DatabaseDeploymentsThunkGetState) => {
+    if (getState().databaseDeployments.isPolling) return;
+    
+    dispatch(setPolling(true));
+    
+    const poll = async () => {
+      if (!getState().databaseDeployments.isPolling) return;
+      
+      await dispatch(loadDatabaseDeployments(true));
+      
+      // Poll every 15 seconds
+      setTimeout(poll, 15000);
+    };
+    
+    void poll();
+  };
+}
+
+export function stopGlobalDatabaseStatusPolling() {
+  return (dispatch: AppDispatch) => {
+    dispatch(setPolling(false));
+  };
 }
 
 export type { DatabaseDeploymentsState, DatabaseDeploymentsThunkResult };

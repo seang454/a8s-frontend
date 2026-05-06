@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FolderKanban, Settings, User, BookOpen, X, Command } from "lucide-react";
+import { Search, FolderKanban, Settings, User, BookOpen, Command } from "lucide-react";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
 export function GlobalCommandSearch() {
   const [open, setOpen] = useState(false);

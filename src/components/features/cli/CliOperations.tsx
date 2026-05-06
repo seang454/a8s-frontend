@@ -20,6 +20,8 @@ import type {
   CliFeatureOperationItemCopy,
 } from "@/types/cliFeature";
 import type { CliSectionHeading } from "./CliShared";
+import { themeColors } from "@/styles/colors";
+import { fontWeights } from "@/styles/typography";
 
 
 export interface CliOperationsProps {
@@ -42,9 +44,8 @@ export interface CliOperationsProps {
   operationsRef: React.RefObject<HTMLElement | null>;
 
   sectionGap: number;
-  themeColors: any;
-  fontWeights: any;
-
+  themeColors: typeof themeColors;
+  fontWeights: typeof fontWeights;
 }
 
 export function CliOperations({
