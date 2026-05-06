@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
-import { alertsClient } from "@/lib/alerts-client";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -153,46 +155,37 @@ export function ProjectSettingsSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  const dispatch = useAppDispatch();
+  const { projectConfigs } = useAppSelector(state => state.alerts);
+  const currentConfig = projectConfigs.find(p => p.projectId === projectId || p.projectName === projectName);
+
   const feedbackToastIdRef = useRef<string | number | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
   const [isEditingTelegram, setIsEditingTelegram] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      // 1. Backend alert settings
-      try {
-        const config = await alertsClient.getProjectConfig(projectId);
-        setSettings(prev => ({
-          ...prev,
-          telegramNotifications: config.telegramEnabled,
-          backupAlerts: config.backupAlertsEnabled,
-          telegramChannelName: config.telegramChannelName || "",
-          telegramChatId: config.telegramChatId || "",
-          telegramBotToken: config.telegramBotToken || ""
-        }));
-        
-        // If already configured and enabled, show the card (not the editor)
-        if (config.telegramEnabled) {
-          setIsEditingTelegram(false);
-        } else {
-          setIsEditingTelegram(true);
-        }
-      } catch {
-        console.error("Failed to load project alert config");
-        // Reset to defaults on failure to avoid showing stale data from previous projects
-        setSettings(prev => ({
-          ...prev,
-          telegramNotifications: false,
-          backupAlerts: true,
-          telegramChannelName: "",
-          telegramChatId: "",
-          telegramBotToken: ""
-        }));
-      }
-    };
+    dispatch(fetchAlertSettings());
+  }, [dispatch]);
 
-    fetchData();
-  }, [projectId]);
+  useEffect(() => {
+    if (currentConfig) {
+      setSettings(prev => ({
+        ...prev,
+        telegramNotifications: currentConfig.telegramEnabled,
+        backupAlerts: currentConfig.backupAlertsEnabled,
+        telegramChannelName: currentConfig.telegramChannelName || "",
+        telegramChatId: currentConfig.telegramChatId || "",
+        telegramBotToken: currentConfig.telegramBotToken || ""
+      }));
+      
+      // If already configured and enabled, show the card (not the editor)
+      // Only set this once or if it was previously false
+      if (currentConfig.telegramEnabled) {
+        setIsEditingTelegram(false);
+      }
+    }
+  }, [currentConfig]);
+
 
   useEffect(() => {
     return () => {
@@ -217,13 +210,17 @@ export function ProjectSettingsSection({
   async function handleSave() {
     // Save Backend alert settings
     try {
-      await alertsClient.updateProjectConfig(projectId, {
-        telegramEnabled: settings.telegramNotifications,
-        backupAlertsEnabled: settings.backupAlerts,
-        telegramChannelName: settings.telegramChannelName,
-        telegramChatId: settings.telegramChatId,
-        telegramBotToken: settings.telegramBotToken
-      });
+      await dispatch(updateProjectAlertConfig({ 
+        id: projectId, 
+        updates: {
+          telegramEnabled: settings.telegramNotifications,
+          backupAlertsEnabled: settings.backupAlerts,
+          telegramChannelName: settings.telegramChannelName,
+          telegramChatId: settings.telegramChatId,
+          telegramBotToken: settings.telegramBotToken
+        } 
+      })).unwrap();
+      
       setIsEditingTelegram(false);
       showFeedbackToast("Project settings saved successfully.");
     } catch {

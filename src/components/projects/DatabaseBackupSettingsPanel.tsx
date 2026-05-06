@@ -22,6 +22,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
+import { toast } from "sonner";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -98,7 +99,6 @@ export function DatabaseBackupSettingsPanel({
   const loading = useAppSelector(state => state.databaseBackups.loadingById[deploymentId] || false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [destinationPath, setDestinationPath] = useState(".a8s-backups");
   const [credentialSecret, setCredentialSecret] = useState("");
@@ -198,7 +198,6 @@ export function DatabaseBackupSettingsPanel({
   async function handleSave() {
     setSaving(true);
     setError(null);
-    setMessage(null);
 
     const result = await updateDatabaseDeploymentBackupSettings(deploymentId, {
       enabled,
@@ -209,18 +208,22 @@ export function DatabaseBackupSettingsPanel({
     });
 
     setSaving(false);
-
     if (!result.ok || !result.data) {
       setError(result.message || "Could not save backup settings.");
       return;
     }
 
-    setMessage("Backup settings saved.");
-    const parsed = parseCron(result.data.schedule);
-    setEnabled(Boolean(result.data.enabled));
-    setDestinationPath(result.data.destinationPath || ".a8s-backups");
-    setCredentialSecret(result.data.credentialSecret || "");
-    setRetentionPolicy(result.data.retentionPolicy || "5");
+    toast.success("Backup settings saved.");
+    
+    // Refresh Redux store to update the 'Next Scheduled At' time for the countdown
+    dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true }));
+
+    const data = result.data;
+    const parsed = parseCron(data.schedule);
+    setEnabled(Boolean(data.enabled));
+    setDestinationPath(data.destinationPath || ".a8s-backups");
+    setCredentialSecret(data.credentialSecret || "");
+    setRetentionPolicy(data.retentionPolicy || "5");
     setScheduleMode(parsed.mode);
     setScheduleInterval(parsed.interval);
     setScheduleTime(parsed.time);
@@ -284,11 +287,6 @@ export function DatabaseBackupSettingsPanel({
         </span>
       ) : null}
 
-      {message ? (
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-success)" }}>
-          {message}
-        </span>
-      ) : null}
 
       {!loading ? (
         <>

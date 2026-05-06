@@ -1,0 +1,87 @@
+import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
+import { alertsClient, type AlertChannel, type ProjectAlertConfig } from "@/lib/alerts-client";
+import { toast } from "sonner";
+
+interface AlertsState {
+  channels: AlertChannel[];
+  projectConfigs: ProjectAlertConfig[];
+  loading: boolean;
+  error: string | null;
+}
+
+const initialState: AlertsState = {
+  channels: [],
+  projectConfigs: [],
+  loading: false,
+  error: null,
+};
+
+export const fetchAlertSettings = createAsyncThunk(
+  "alerts/fetchSettings",
+  async (_, { rejectWithValue }) => {
+    try {
+      const [channels, configs] = await Promise.all([
+        alertsClient.getChannels(),
+        alertsClient.getAllProjectConfigs(),
+      ]);
+      return { channels, configs };
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to fetch alert settings");
+    }
+  }
+);
+
+export const updateProjectAlertConfig = createAsyncThunk(
+  "alerts/updateProjectConfig",
+  async (
+    { id, updates }: { id: string; updates: Partial<ProjectAlertConfig> },
+    { rejectWithValue }
+  ) => {
+    try {
+      const updated = await alertsClient.updateProjectConfig(id, updates);
+      return updated;
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to update project config");
+    }
+  }
+);
+
+const alertsSlice = createSlice({
+  name: "alerts",
+  initialState,
+  reducers: {
+    setProjectConfigs: (state, action: PayloadAction<ProjectAlertConfig[]>) => {
+      state.projectConfigs = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchAlertSettings.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchAlertSettings.fulfilled, (state, action) => {
+        state.loading = false;
+        state.channels = action.payload.channels;
+        state.projectConfigs = action.payload.configs;
+      })
+      .addCase(fetchAlertSettings.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+      .addCase(updateProjectAlertConfig.fulfilled, (state, action) => {
+        const updated = action.payload;
+        const index = state.projectConfigs.findIndex(
+          (p) => p.projectId === updated.projectId || p.projectName === updated.projectName
+        );
+        if (index !== -1) {
+          state.projectConfigs[index] = updated;
+        } else {
+          state.projectConfigs.push(updated);
+        }
+      });
+  },
+});
+
+export const { setProjectConfigs } = alertsSlice.actions;
+export default alertsSlice.reducer;

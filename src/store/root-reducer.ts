@@ -14,6 +14,7 @@ import { operationsReducer } from "@/store/slices/operations-slice";
 import { logsReducer } from "@/store/slices/logs-slice";
 import { settingsReducer } from "@/store/slices/settings-slice";
 import { databaseBackupsReducer } from "@/store/slices/database-backups-slice";
+import alertsReducer from "@/store/slices/alerts-slice";
 
 
 
@@ -37,6 +38,7 @@ export const rootReducer = combineReducers({
   logs: logsReducer,
   settings: settingsReducer,
   databaseBackups: databaseBackupsReducer,
+  alerts: alertsReducer,
 
 
 

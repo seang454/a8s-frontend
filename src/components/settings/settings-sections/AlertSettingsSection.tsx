@@ -11,9 +11,12 @@ import {
   createTelegramAlertRow,
   radius,
 } from "@/components/settings/settings-sections/SettingsShared";
-import { alertsClient, type AlertChannel, type ProjectAlertConfig } from "@/lib/alerts-client";
+import { type AlertChannel, type ProjectAlertConfig } from "@/lib/alerts-client";
 import { toast } from "sonner";
 import { FolderOpen, Mail, MessageCircleMore, Sparkles, ToggleLeft, ToggleRight } from "lucide-react";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
 
 type AlertSettingsSectionProps = {
   baseUserId: string;
@@ -24,46 +27,38 @@ export function AlertSettingsSection({
   baseUserId,
   projectOptions,
 }: AlertSettingsSectionProps) {
+  const dispatch = useAppDispatch();
+  const { channels, projectConfigs, loading } = useAppSelector(state => state.alerts);
+  
   const [googleAlerts, setGoogleAlerts] = useState<AlertConfigRow[]>([]);
   const [telegramAlerts, setTelegramAlerts] = useState<AlertConfigRow[]>([]);
-  const [projectConfigs, setProjectConfigs] = useState<ProjectAlertConfig[]>([]);
   const [isAlertEditing, setIsAlertEditing] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [channels, configs] = await Promise.all([
-          alertsClient.getChannels(),
-          alertsClient.getAllProjectConfigs()
-        ]);
-        
-        const google = channels.filter((c: AlertChannel) => c.type === 'GOOGLE').map((c: AlertChannel) => ({
-          id: c.id!,
-          userId: baseUserId,
-          name: c.name,
-          credential: c.credential,
-          project: c.targetProject || ""
-        }));
-        
-        const telegram = channels.filter((c: AlertChannel) => c.type === 'TELEGRAM').map((c: AlertChannel) => ({
-          id: c.id!,
-          userId: baseUserId,
-          name: c.name,
-          credential: c.credential,
-          secondaryCredential: c.secondaryCredential,
-          project: c.targetProject || ""
-        }));
-        
-        setGoogleAlerts(google);
-        setTelegramAlerts(telegram);
-        setProjectConfigs(configs);
-      } catch {
-        toast.error("Failed to load alert settings");
-      }
-    };
+    dispatch(fetchAlertSettings());
+  }, [dispatch]);
 
-    fetchData();
-  }, [baseUserId]);
+  useEffect(() => {
+    const google = channels.filter((c: AlertChannel) => c.type === 'GOOGLE').map((c: AlertChannel) => ({
+      id: c.id!,
+      userId: baseUserId,
+      name: c.name,
+      credential: c.credential,
+      project: c.targetProject || ""
+    }));
+    
+    const telegram = channels.filter((c: AlertChannel) => c.type === 'TELEGRAM').map((c: AlertChannel) => ({
+      id: c.id!,
+      userId: baseUserId,
+      name: c.name,
+      credential: c.credential,
+      secondaryCredential: c.secondaryCredential,
+      project: c.targetProject || ""
+    }));
+    
+    setGoogleAlerts(google);
+    setTelegramAlerts(telegram);
+  }, [channels, baseUserId]);
 
   const handleSave = async () => {
     if (!isAlertEditing) {
@@ -88,8 +83,7 @@ export function AlertSettingsSection({
 
   const handleToggleProject = async (id: string, field: keyof ProjectAlertConfig, value: boolean) => {
     try {
-      const updated = await alertsClient.updateProjectConfig(id, { [field]: value });
-      setProjectConfigs(prev => prev.map(p => (p.projectId === id || p.projectName === id) ? updated : p));
+      await dispatch(updateProjectAlertConfig({ id, updates: { [field]: value } })).unwrap();
     } catch {
       toast.error("Failed to update project notification settings");
     }
