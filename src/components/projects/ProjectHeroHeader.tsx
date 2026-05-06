@@ -19,19 +19,19 @@ type ProjectHeroHeaderProps = {
 export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove }: ProjectHeroHeaderProps) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-4 min-w-0" style={{ flex: "1 1 0%" }}>
           {logoSrc && (
-            <div className="w-12 h-12 rounded-xl border border-(--dashboard-border) bg-panel flex items-center justify-center p-2">
+            <div className="w-12 h-12 rounded-xl border border-(--dashboard-border) bg-panel flex items-center justify-center p-2" style={{ flexShrink: 0 }}>
               <Image src={logoSrc} alt={title} width={32} height={32} className="object-contain" />
             </div>
           )}
-          <div className="flex flex-col">
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground" style={{ wordBreak: "break-word" }}>{title}</h1>
               {status && (
                 <span 
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap"
                   style={{
                     backgroundColor: status.background,
                     color: status.text,

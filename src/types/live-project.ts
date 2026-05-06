@@ -182,6 +182,16 @@ type LiveMicroserviceServiceEnvironmentRecord = {
   }>;
 };
 
+type LiveMonolithProjectEnvironmentRecord = {
+  projectId: string;
+  envCount: number;
+  envVars: Array<{
+    name: string;
+    value: string | null;
+  }>;
+  envJson: string;
+};
+
 type LiveMicroserviceProjectRecord = {
   id: string;
   name: string;
@@ -317,6 +327,7 @@ export type {
   LiveMonolithDomainRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
+  LiveMonolithProjectEnvironmentRecord,
   LiveMonolithWebhookRecord,
   LiveSonarQubeMetricRecord,
   LiveSonarQubeDashboardAccessRecord,

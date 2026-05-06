@@ -21,6 +21,7 @@ export function ProjectDetailHeader({
     <div className="flex items-center justify-between gap-4 flex-wrap mt-5"
     >
       <div className="inline-flex items-center gap-3 min-w-0"
+        style={{ flex: "1 1 0%", overflow: "hidden" }}
       >
         <Link 
           href="/dashboard"

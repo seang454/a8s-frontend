@@ -32,7 +32,7 @@ import {
   redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
   rollbackLiveMonolithRelease,
-  syncLiveMonolithProject
+  syncLiveMonolithProject,
 } from "@/lib/live-project-client";
 import { 
   formatDeploymentAge 
@@ -327,7 +327,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
-          <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+          <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))" }}>
             <ProjectLinkMetric 
               label="Public Endpoint" 
               value={project.deployUrl || "Resolving..."} 
@@ -345,11 +345,21 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
             />
           </div>
 
-          <div className="grid gap-6" style={{ gridTemplateColumns: "1fr 340px" }}>
+          <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" }}>
             <div className="grid gap-6 content-start">
-               <div className="p-5 rounded-xl border border-(--dashboard-border) bg-panel">
-                 <h3 className="type-body-strong mb-4">{kind === "monolith" ? "Latest Deployment" : "Workspace Services"}</h3>
-                 <div className="grid gap-3">
+               <div
+                 className="rounded-xl border overflow-hidden"
+                 style={{
+                   borderColor: "var(--dashboard-border)",
+                   background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                 }}
+               >
+                 <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
+                   <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                     {kind === "monolith" ? "Latest Deployment" : "Workspace Services"}
+                   </h3>
+                 </div>
+                 <div className="grid gap-0">
                     {kind === "monolith" ? (
                       (releases as LiveMonolithProjectReleaseRecord[]).slice(0, 3).map((release) => (
                         <ReleaseRow 
@@ -362,12 +372,21 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                       ))
                     ) : (
                       (releases as LiveMicroserviceProjectServiceRecord[]).map((service) => (
-                        <div key={service.id} className="flex items-center justify-between p-3 rounded-lg border border-(--dashboard-border) bg-panel-soft/50">
-                          <div className="flex flex-col">
-                            <span className="text-sm font-bold">{service.name}</span>
-                            <span className="text-xs text-muted-foreground">{service.serviceType || "internal"} · {service.framework || "Ready"}</span>
+                        <div
+                          key={service.id}
+                          className="flex items-center justify-between flex-wrap gap-2"
+                          style={{
+                            padding: "12px 20px",
+                            borderBottom: "1px solid var(--dashboard-border-soft)",
+                          }}
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm font-bold" style={{ color: "var(--dashboard-text)" }}>{service.name}</span>
+                            <span className="text-xs" style={{ color: "var(--dashboard-muted)" }}>
+                              {service.serviceType || "internal"} · {service.framework || "Ready"}
+                            </span>
                           </div>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
                             {service.exposePublic ? "Public" : "Internal"}
                           </span>
                         </div>
@@ -386,14 +405,35 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                <button 
                  onClick={handleRedeployClick}
                  disabled={redeploying}
-                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium"
+                 className="flex items-center justify-center gap-2.5 px-4 font-semibold disabled:opacity-50"
+                 style={{
+                   height: 46,
+                   borderRadius: "12px",
+                   border: "none",
+                   background: "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
+                   color: "#ffffff",
+                   fontSize: 14,
+                   cursor: redeploying ? "wait" : "pointer",
+                   boxShadow: "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 25%, transparent)",
+                   transition: "transform 200ms ease, box-shadow 200ms ease",
+                 }}
                >
                  <Rocket className="w-4 h-4" />
                  {redeploying ? "Redeploying..." : "Redeploy"}
                </button>
                <button 
                  onClick={() => handleMicroserviceRollbackClick()}
-                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors font-medium"
+                 className="flex items-center justify-center gap-2.5 px-4 font-medium"
+                 style={{
+                   height: 46,
+                   borderRadius: "12px",
+                   border: "1px solid var(--dashboard-border)",
+                   background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                   color: "var(--dashboard-text)",
+                   fontSize: 14,
+                   cursor: "pointer",
+                   transition: "border-color 180ms ease, background 180ms ease",
+                 }}
                >
                  <RotateCcw className="w-4 h-4" />
                  Rollback
@@ -401,7 +441,17 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                {kind === "microservices" && (
                  <button
                    onClick={() => handleTabChange("architecture")}
-                   className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors font-medium"
+                   className="flex items-center justify-center gap-2.5 px-4 font-medium"
+                   style={{
+                     height: 46,
+                     borderRadius: "12px",
+                     border: "1px solid var(--dashboard-border)",
+                     background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                     color: "var(--dashboard-text)",
+                     fontSize: 14,
+                     cursor: "pointer",
+                     transition: "border-color 180ms ease, background 180ms ease",
+                   }}
                  >
                    <Pencil className="w-4 h-4" />
                    Edit Architecture
@@ -413,9 +463,28 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
       )}
 
       {activeTab === "versions" && (
-        <div className="p-5 rounded-xl border border-(--dashboard-border) bg-panel">
-          <h3 className="type-body-strong mb-4">Deployment History</h3>
-          <div className="grid gap-2">
+        <div
+          className="rounded-xl border overflow-hidden"
+          style={{
+            borderColor: "var(--dashboard-border)",
+            background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between gap-4 flex-wrap"
+            style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}
+          >
+            <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>Deployment History</h3>
+            {kind === "monolith" && releases.length > 0 && (
+              <span
+                className="type-body-sm"
+                style={{ color: "var(--dashboard-muted)", fontSize: 12 }}
+              >
+                Select a version below to rollback
+              </span>
+            )}
+          </div>
+          <div className="grid gap-0">
             {kind === "monolith" ? (
               (releases as LiveMonolithProjectReleaseRecord[]).map((release) => (
                 <ReleaseRow 
@@ -427,7 +496,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
                 />
               ))
             ) : (
-              <div className="grid gap-4 py-1">
+              <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
                 <div className="grid gap-2">
                   <p className="text-sm font-medium text-foreground">Saved rollback targets</p>
                   <p className="text-muted-foreground text-sm">
@@ -506,7 +575,7 @@ export function ApplicationProjectDetailView({ project, releases, kind, projectI
       )}
 
       {activeTab === "webhook" && (
-        <div className="grid gap-6">
+        <div style={{ width: "100%" }}>
           <WebhookSettingsCard 
             projectId={projectId}
             projectName={project.name}

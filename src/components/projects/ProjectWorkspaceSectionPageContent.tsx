@@ -82,7 +82,7 @@ export function ProjectWorkspaceSectionPageContent({
     case "environmentVariables":
       sectionContent = (
         <ProjectEnvironmentVariablesSection
-          microserviceProject={microserviceProject}
+          monolithDetail={monolithDetail}
         />
       );
       break;

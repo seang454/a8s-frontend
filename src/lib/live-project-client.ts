@@ -14,6 +14,7 @@ import type {
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithDomainRecord,
+  LiveMonolithProjectEnvironmentRecord,
   LiveMonolithProjectRecord,
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
@@ -172,6 +173,30 @@ function normalizeStringArray(value: unknown) {
   return value
     .map((item) => readTrimmedString(item))
     .filter((item): item is string => item !== null);
+}
+
+function normalizeEnvironmentVariables(value: unknown) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((entry) => {
+      if (!isRecord(entry)) {
+        return null;
+      }
+
+      const envName = readRequiredString(entry.name);
+      if (!envName) {
+        return null;
+      }
+
+      return {
+        name: envName,
+        value: readTrimmedString(entry.value),
+      };
+    })
+    .filter((entry): entry is { name: string; value: string | null } => entry !== null);
 }
 
 async function parseClientPayload(response: Response) {
@@ -499,23 +524,29 @@ function normalizeLiveMicroserviceServiceEnvironmentRecord(
     projectId,
     serviceId,
     serviceName,
-    envVars: Array.isArray(payload.envVars)
-      ? payload.envVars
-          .map((entry) => {
-            if (!isRecord(entry)) {
-              return null;
-            }
-            const envName = readRequiredString(entry.name);
-            if (!envName) {
-              return null;
-            }
-            return {
-              name: envName,
-              value: readTrimmedString(entry.value),
-            };
-          })
-          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
-      : [],
+    envVars: normalizeEnvironmentVariables(payload.envVars),
+  };
+}
+
+function normalizeLiveMonolithProjectEnvironmentRecord(
+  payload: unknown,
+): LiveMonolithProjectEnvironmentRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  const envVars = normalizeEnvironmentVariables(payload.envVars);
+
+  return {
+    projectId,
+    envCount: readInteger(payload.envCount) ?? envVars.length,
+    envVars,
+    envJson: readTrimmedString(payload.envJson) || "[]",
   };
 }
 
@@ -1106,6 +1137,28 @@ export async function syncLiveMonolithProject(projectId: string) {
   );
 }
 
+export async function redeployLiveMonolithProject(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<Record<string, unknown>>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/sync`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<Record<string, unknown>>(
+    response,
+    "Could not redeploy this project.",
+    (payload) => (isRecord(payload) ? payload : null),
+  );
+}
+
 export async function updateLiveMonolithDomain(
   projectId: string,
   customDomain: string | null,
@@ -1292,6 +1345,90 @@ export async function redeployLiveMicroserviceProject(projectId: string) {
     response,
     "Could not redeploy this microservice project.",
     normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function fetchLiveMonolithProjectEnvironment(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithProjectEnvironmentRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/environment`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithProjectEnvironmentRecord>(
+    response,
+    "Could not load the project environment.",
+    normalizeLiveMonolithProjectEnvironmentRecord,
+  );
+}
+
+export async function updateLiveMonolithProjectEnvironment(
+  projectId: string,
+  envVars: Array<{ name: string; value: string }>,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithProjectEnvironmentRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/environment`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ envVars }),
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithProjectEnvironmentRecord>(
+    response,
+    "Could not save the project environment.",
+    normalizeLiveMonolithProjectEnvironmentRecord,
+  );
+}
+
+export async function clearLiveMonolithProjectEnvironment(projectId: string) {
+  return updateLiveMonolithProjectEnvironment(projectId, []);
+}
+
+export async function importLiveMonolithProjectEnvironment(
+  projectId: string,
+  file: File,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMonolithProjectEnvironmentRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/environment/import`,
+    {
+      method: "POST",
+      body: formData,
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMonolithProjectEnvironmentRecord>(
+    response,
+    "Could not import the project environment file.",
+    normalizeLiveMonolithProjectEnvironmentRecord,
   );
 }
 
