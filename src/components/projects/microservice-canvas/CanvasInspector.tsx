@@ -1,7 +1,15 @@
 "use client";
 
-import { ArrowDown, Check, GitBranchPlus, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  ArrowDown,
+  Check,
+  GitBranchPlus,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CanvasInlineSelect } from "@/components/projects/microservice-canvas/CanvasInlineSelect";
 import {
   getRelationshipDescription,
@@ -40,7 +48,9 @@ function Field({
       </span>
       {children}
       {helper ? (
-        <span className="text-[12px] leading-5 text-(--dashboard-muted)">{helper}</span>
+        <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+          {helper}
+        </span>
       ) : null}
     </label>
   );
@@ -65,7 +75,7 @@ function ToggleCheckbox({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-all ${
+      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
         checked
           ? "border-(--dashboard-accent) bg-(--dashboard-accent) text-white shadow-[0_0_0_1px_color-mix(in_srgb,var(--dashboard-accent)_30%,transparent)]"
           : "border-(--dashboard-border) bg-(--dashboard-panel) text-transparent hover:border-[color-mix(in_srgb,var(--dashboard-accent)_36%,var(--dashboard-border)_64%)]"
@@ -82,7 +92,8 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
 
   if (serviceType === "frontend" || framework.includes("next")) {
     return {
-      description: "Frontend services usually need public runtime URLs and ports exposed to clients.",
+      description:
+        "Frontend services usually need public runtime URLs and ports exposed to clients.",
       nameLabel: "Frontend Name",
       portLabel: "Frontend Port",
       templates: [
@@ -102,7 +113,8 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
 
   if (serviceType === "gateway") {
     return {
-      description: "Gateways usually route traffic and need upstream targets or route prefixes.",
+      description:
+        "Gateways usually route traffic and need upstream targets or route prefixes.",
       nameLabel: "Gateway Name",
       portLabel: "Gateway Port",
       templates: [
@@ -122,7 +134,8 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
 
   if (serviceType === "auth") {
     return {
-      description: "Authentication services often require issuer, realm, or client configuration.",
+      description:
+        "Authentication services often require issuer, realm, or client configuration.",
       nameLabel: "Auth Service Name",
       portLabel: "Auth Port",
       templates: [
@@ -142,7 +155,8 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
 
   if (serviceType === "database") {
     return {
-      description: "Database services usually need database names, users, and storage settings.",
+      description:
+        "Database services usually need database names, users, and storage settings.",
       nameLabel: "Database Name",
       portLabel: "Database Port",
       templates: [
@@ -161,7 +175,8 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
   }
 
   return {
-    description: "Backend and internal services commonly need runtime profiles, health paths, and upstream hosts.",
+    description:
+      "Backend and internal services commonly need runtime profiles, health paths, and upstream hosts.",
     nameLabel: "Service Name",
     portLabel: "Service Port",
     templates: [
@@ -184,15 +199,25 @@ type CanvasInspectorProps = {
   nodes: CanvasFlowNode[];
   onClose?: () => void;
   onAddEnv: () => void;
+  onImportEnvFile: (file: File) => void;
   onAddEnvTemplate: (template: EnvTemplate) => void;
-  onExposureChange: (field: "exposePublic" | "primaryPublic", value: boolean) => void;
+  onExposureChange: (
+    field: "exposePublic" | "primaryPublic",
+    value: boolean,
+  ) => void;
   onDeleteSelectedEdge: () => void;
   onSelectedEdgeKindChange: (value: string) => void;
   onEnvChange: (envId: string, field: "name" | "value", value: string) => void;
   onInspectorFieldChange: (
     field: keyof Pick<
       ServiceCanvasNodeData,
-      "name" | "serviceType" | "framework" | "branch" | "repoCredentialsId" | "repoUrl" | "repoFullName"
+      | "name"
+      | "serviceType"
+      | "framework"
+      | "branch"
+      | "repoCredentialsId"
+      | "repoUrl"
+      | "repoFullName"
     >,
     value: string,
   ) => void;
@@ -208,6 +233,7 @@ export function CanvasInspector({
   nodes,
   onClose,
   onAddEnv,
+  onImportEnvFile,
   onAddEnvTemplate,
   onExposureChange,
   onDeleteSelectedEdge,
@@ -220,7 +246,9 @@ export function CanvasInspector({
   selectedEdge,
   selectedNode,
 }: CanvasInspectorProps) {
-  const serviceConfig = selectedNode ? resolveServiceConfig(selectedNode.data) : null;
+  const serviceConfig = selectedNode
+    ? resolveServiceConfig(selectedNode.data)
+    : null;
   const selectedEdgeId = selectedEdge?.id ?? null;
   const selectedEdgeKind = selectedEdge?.data?.kind || "depends_on";
   const selectedEdgeSourceName =
@@ -231,10 +259,14 @@ export function CanvasInspector({
     nodes.find((node) => node.id === selectedEdge?.target)?.data.name ||
     selectedEdge?.target ||
     "";
-  const [edgeRelationshipMode, setEdgeRelationshipMode] = useState<"preset" | "custom">("preset");
+  const [edgeRelationshipMode, setEdgeRelationshipMode] = useState<
+    "preset" | "custom"
+  >("preset");
   const [customRelationshipName, setCustomRelationshipName] = useState("");
   const [serviceTypePickerOpen, setServiceTypePickerOpen] = useState(false);
-  const [relationshipTypePickerOpen, setRelationshipTypePickerOpen] = useState(false);
+  const [relationshipTypePickerOpen, setRelationshipTypePickerOpen] =
+    useState(false);
+  const envImportInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -303,7 +335,9 @@ export function CanvasInspector({
           <Field label={serviceConfig?.nameLabel || "Service Name"}>
             <input
               value={selectedNode.data.name}
-              onChange={(event) => onInspectorFieldChange("name", event.target.value)}
+              onChange={(event) =>
+                onInspectorFieldChange("name", event.target.value)
+              }
               className={inputClassName}
             />
           </Field>
@@ -314,17 +348,21 @@ export function CanvasInspector({
                 value={selectedNode.data.serviceType}
                 open={serviceTypePickerOpen}
                 setOpen={setServiceTypePickerOpen}
-                onChange={(nextValue) => onInspectorFieldChange("serviceType", nextValue)}
+                onChange={(nextValue) =>
+                  onInspectorFieldChange("serviceType", nextValue)
+                }
                 options={[
                   {
                     value: "gateway",
                     label: "Gateway",
-                    description: "Routes external traffic to internal services.",
+                    description:
+                      "Routes external traffic to internal services.",
                   },
                   {
                     value: "frontend",
                     label: "Frontend",
-                    description: "Browser-facing UI such as Next.js or React apps.",
+                    description:
+                      "Browser-facing UI such as Next.js or React apps.",
                   },
                   {
                     value: "auth",
@@ -366,12 +404,15 @@ export function CanvasInspector({
                   Expose this service publicly
                 </span>
                 <span className="text-[12px] leading-5 text-(--dashboard-muted)">
-                  Creates a public endpoint instead of keeping the service internal-only.
+                  Creates a public endpoint instead of keeping the service
+                  internal-only.
                 </span>
               </div>
               <ToggleCheckbox
                 checked={selectedNode.data.exposePublic}
-                onChange={(nextValue) => onExposureChange("exposePublic", nextValue)}
+                onChange={(nextValue) =>
+                  onExposureChange("exposePublic", nextValue)
+                }
               />
             </label>
 
@@ -381,13 +422,16 @@ export function CanvasInspector({
                   Use as primary project URL
                 </span>
                 <span className="text-[12px] leading-5 text-(--dashboard-muted)">
-                  This becomes the default deploy URL shown for the whole project.
+                  This becomes the default deploy URL shown for the whole
+                  project.
                 </span>
               </div>
               <ToggleCheckbox
                 checked={selectedNode.data.primaryPublic}
                 disabled={!selectedNode.data.exposePublic}
-                onChange={(nextValue) => onExposureChange("primaryPublic", nextValue)}
+                onChange={(nextValue) =>
+                  onExposureChange("primaryPublic", nextValue)
+                }
               />
             </label>
           </div>
@@ -414,10 +458,33 @@ export function CanvasInspector({
           ) : null}
 
           <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
-                Environment Variables
-              </span>
+            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+              Environment Variables
+            </span>
+
+            <div className="flex items-center gap-2">
+              <input
+                ref={envImportInputRef}
+                type="file"
+                accept=".env,text/plain"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    onImportEnvFile(file);
+                  }
+                  event.currentTarget.value = "";
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={() => envImportInputRef.current?.click()}
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[14px] font-bold text-(--dashboard-text)"
+              >
+                <Upload size={14} />
+                Import .env
+              </button>
 
               <button
                 type="button"
@@ -442,13 +509,17 @@ export function CanvasInspector({
               >
                 <input
                   value={entry.name}
-                  onChange={(event) => onEnvChange(entry.id, "name", event.target.value)}
+                  onChange={(event) =>
+                    onEnvChange(entry.id, "name", event.target.value)
+                  }
                   placeholder="DB_HOST"
                   className={inputClassName}
                 />
                 <input
                   value={entry.value}
-                  onChange={(event) => onEnvChange(entry.id, "value", event.target.value)}
+                  onChange={(event) =>
+                    onEnvChange(entry.id, "value", event.target.value)
+                  }
                   placeholder="postgres.default.svc.cluster.local"
                   className={inputClassName}
                 />
@@ -471,7 +542,8 @@ export function CanvasInspector({
 
             {outgoingEdges.length === 0 ? (
               <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
-                Draw a connection from this service to another node to create a relationship.
+                Draw a connection from this service to another node to create a
+                relationship.
               </div>
             ) : null}
 
@@ -487,7 +559,10 @@ export function CanvasInspector({
                     <span className="inline-flex min-h-7 items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-(--dashboard-accent)">
                       {selectedNode.data.name}
                     </span>
-                    <ArrowDown size={14} className="-rotate-90 text-(--dashboard-muted)" />
+                    <ArrowDown
+                      size={14}
+                      className="-rotate-90 text-(--dashboard-muted)"
+                    />
                     <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)">
                       {targetNode?.data.name || edge.target}
                     </span>
@@ -531,7 +606,10 @@ export function CanvasInspector({
                 <span className="inline-flex min-h-8 items-center justify-center rounded-full bg-(--dashboard-panel) px-3 text-(--dashboard-text)">
                   {selectedEdgeSourceName}
                 </span>
-                <ArrowDown size={14} className="-rotate-90 text-(--dashboard-muted)" />
+                <ArrowDown
+                  size={14}
+                  className="-rotate-90 text-(--dashboard-muted)"
+                />
                 <span className="inline-flex min-h-8 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)">
                   {selectedEdgeTargetName}
                 </span>
@@ -568,7 +646,8 @@ export function CanvasInspector({
                       {
                         value: "custom",
                         label: "Custom env var",
-                        description: "Use your own environment variable name as an escape hatch.",
+                        description:
+                          "Use your own environment variable name as an escape hatch.",
                       },
                     ]}
                   />
@@ -580,7 +659,9 @@ export function CanvasInspector({
                       Generated Setting
                     </span>
                     <span className="text-[13px] font-semibold text-(--dashboard-text)">
-                      {getRelationshipOption(selectedEdge.data?.kind || "depends_on")?.envName || "No env var generated"}
+                      {getRelationshipOption(
+                        selectedEdge.data?.kind || "depends_on",
+                      )?.envName || "No env var generated"}
                     </span>
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
                       {getRelationshipDescription(selectedEdgeKind)}

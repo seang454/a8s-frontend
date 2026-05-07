@@ -256,7 +256,7 @@ export function MicroserviceProjectDetailView({
             className="grid gap-5"
             style={{
               gridTemplateColumns:
-                "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+                "repeat(auto-fill, minmax(min(340px, 100%), 1fr))",
             }}
           >
             <ProjectLinkMetric

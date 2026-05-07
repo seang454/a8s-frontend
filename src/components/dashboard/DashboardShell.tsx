@@ -39,6 +39,7 @@ import {
   UserRound,
   X,
   type LucideIcon,
+  Webhook,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
@@ -287,7 +288,7 @@ function getProjectNavigation(
     {
       key: "webhook",
       label: copy.projectItems.webhook,
-      icon: Shield,
+      icon: Webhook,
       href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
       match: "exact",
       activeSearchParam: {

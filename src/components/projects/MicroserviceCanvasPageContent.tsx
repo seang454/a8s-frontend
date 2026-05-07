@@ -120,6 +120,43 @@ function createEmptyEnvVar(): CanvasEnvVar {
   };
 }
 
+function parseCanvasEnvFile(fileContents: string) {
+  const importedEntries: Array<{ name: string; value: string }> = [];
+
+  for (const rawLine of fileContents.split(/\r?\n/)) {
+    const trimmedLine = rawLine.trim();
+    if (!trimmedLine || trimmedLine.startsWith("#")) {
+      continue;
+    }
+
+    const normalizedLine = trimmedLine.startsWith("export ")
+      ? trimmedLine.slice("export ".length).trim()
+      : trimmedLine;
+    const separatorIndex = normalizedLine.indexOf("=");
+
+    if (separatorIndex <= 0) {
+      continue;
+    }
+
+    const name = normalizedLine.slice(0, separatorIndex).trim();
+    if (!name) {
+      continue;
+    }
+
+    let value = normalizedLine.slice(separatorIndex + 1).trim();
+    if (
+      value.length >= 2
+      && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    importedEntries.push({ name, value });
+  }
+
+  return importedEntries;
+}
+
 function dedupeImportedServices(services: CanvasImportedService[]) {
   const latestByKey = new Map<string, CanvasImportedService>();
   const keyOrder: string[] = [];
@@ -785,9 +822,19 @@ export function MicroserviceCanvasPageContent({
     [nodes, selectedNodeId],
   );
 
+  const selectedNodeIds = useMemo(
+    () => nodes.filter((node) => node.selected).map((node) => node.id),
+    [nodes],
+  );
+
   const selectedEdge = useMemo(
     () => edges.find((edge) => edge.id === selectedEdgeId) ?? edges.find((edge) => edge.selected) ?? null,
     [edges, selectedEdgeId],
+  );
+
+  const selectedEdgeIds = useMemo(
+    () => edges.filter((edge) => edge.selected).map((edge) => edge.id),
+    [edges],
   );
 
   const selectedOutgoingEdges = useMemo(
@@ -810,7 +857,12 @@ export function MicroserviceCanvasPageContent({
   const currentScannedAt = embedded
     ? persistedCanvasDraft.scannedAt
     : (scannedAt || persistedCanvasDraft.scannedAt);
-  const hasSelection = Boolean(selectedNode || selectedEdge);
+  const hasSelection = Boolean(
+    selectedNode
+    || selectedEdge
+    || selectedNodeIds.length > 0
+    || selectedEdgeIds.length > 0,
+  );
   const showPalette = isDesktop ? showDesktopPalette : showMobilePalette;
   const showMiniMap = isDesktop ? showDesktopMiniMap : showMobileMiniMap;
   const canDeploy =
@@ -1192,28 +1244,94 @@ export function MicroserviceCanvasPageContent({
     }));
   };
 
-  const handleDeleteSelectedNode = () => {
-    const targetNodeId = selectedNode?.id ?? nodes.find((node) => node.selected)?.id ?? null;
-    if (!targetNodeId) {
+  const handleImportEnvFile = async (file: File) => {
+    if (!selectedNode) {
       return;
     }
 
-    setNodes((currentNodes) => currentNodes.filter((node) => node.id !== targetNodeId));
+    try {
+      const importedEntries = parseCanvasEnvFile(await file.text());
+      if (importedEntries.length === 0) {
+        toast.error("No valid environment variables were found in that file.");
+        return;
+      }
+
+      updateSelectedNode((node) => {
+        const mergedEntries = new Map(
+          node.data.env.map((entry) => [
+            entry.name,
+            { ...entry },
+          ]),
+        );
+
+        for (const entry of importedEntries) {
+          const existingEntry = mergedEntries.get(entry.name);
+          mergedEntries.set(entry.name, {
+            id: existingEntry?.id || crypto.randomUUID(),
+            name: entry.name,
+            value: entry.value,
+          });
+        }
+
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            env: Array.from(mergedEntries.values()),
+          },
+        };
+      });
+
+      toast.success(`Imported ${importedEntries.length} environment variable${importedEntries.length === 1 ? "" : "s"}.`);
+    } catch {
+      toast.error("Could not read that environment file.");
+    }
+  };
+
+  const handleDeleteSelectedNodes = (nodeIds?: string[]) => {
+    const fallbackSelectedNodeId = nodes.find((node) => node.selected)?.id ?? null;
+    const targetNodeIds = new Set(
+      nodeIds && nodeIds.length > 0
+        ? nodeIds
+        : selectedNodeIds.length > 0
+          ? selectedNodeIds
+          : selectedNode
+            ? [selectedNode.id]
+            : fallbackSelectedNodeId
+              ? [fallbackSelectedNodeId]
+              : [],
+    );
+
+    if (targetNodeIds.size === 0) {
+      return;
+    }
+
+    setNodes((currentNodes) => currentNodes.filter((node) => !targetNodeIds.has(node.id)));
     setEdges((currentEdges) =>
       currentEdges.filter(
-        (edge) => edge.source !== targetNodeId && edge.target !== targetNodeId,
+        (edge) => !targetNodeIds.has(edge.source) && !targetNodeIds.has(edge.target),
       ),
     );
     clearSelection();
   };
 
   const handleDeleteSelectedEdge = () => {
-    const targetEdgeId = selectedEdge?.id ?? edges.find((edge) => edge.selected)?.id ?? null;
-    if (!targetEdgeId) {
+    const fallbackSelectedEdgeId = edges.find((edge) => edge.selected)?.id ?? null;
+    const targetEdgeIds = new Set(
+      selectedEdgeIds.length > 0
+        ? selectedEdgeIds
+        : selectedEdge
+          ? [selectedEdge.id]
+          : fallbackSelectedEdgeId
+            ? [fallbackSelectedEdgeId]
+            : [],
+    );
+
+    if (targetEdgeIds.size === 0) {
       return;
     }
 
-    setEdges((currentEdges) => currentEdges.filter((edge) => edge.id !== targetEdgeId));
+    setEdges((currentEdges) => currentEdges.filter((edge) => !targetEdgeIds.has(edge.id)));
     setSelectedEdgeId(null);
   };
 
@@ -1240,15 +1358,94 @@ export function MicroserviceCanvasPageContent({
   };
 
   const handleDeleteSelected = () => {
-    if (selectedNode) {
-      handleDeleteSelectedNode();
+    if (selectedNodeIds.length > 0 || selectedNode) {
+      handleDeleteSelectedNodes();
       return;
     }
 
-    if (selectedEdge) {
+    if (selectedEdgeIds.length > 0 || selectedEdge) {
       handleDeleteSelectedEdge();
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      if (event.key !== "Delete" && event.key !== "Backspace") {
+        return;
+      }
+
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement
+        || (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0 && !selectedNode && !selectedEdge) {
+        return;
+      }
+
+      event.preventDefault();
+      if (selectedNodeIds.length > 0 || selectedNode) {
+        const fallbackSelectedNodeId = nodes.find((node) => node.selected)?.id ?? null;
+        const targetNodeIds = new Set(
+          selectedNodeIds.length > 0
+            ? selectedNodeIds
+            : selectedNode
+              ? [selectedNode.id]
+              : fallbackSelectedNodeId
+                ? [fallbackSelectedNodeId]
+                : [],
+        );
+
+        if (targetNodeIds.size === 0) {
+          return;
+        }
+
+        setNodes((currentNodes) => currentNodes.filter((node) => !targetNodeIds.has(node.id)));
+        setEdges((currentEdges) =>
+          currentEdges.filter(
+            (edge) => !targetNodeIds.has(edge.source) && !targetNodeIds.has(edge.target),
+          ),
+        );
+        clearSelection();
+        return;
+      }
+
+      if (selectedEdgeIds.length > 0 || selectedEdge) {
+        const fallbackSelectedEdgeId = edges.find((edge) => edge.selected)?.id ?? null;
+        const targetEdgeIds = new Set(
+          selectedEdgeIds.length > 0
+            ? selectedEdgeIds
+            : selectedEdge
+              ? [selectedEdge.id]
+              : fallbackSelectedEdgeId
+                ? [fallbackSelectedEdgeId]
+                : [],
+        );
+
+        if (targetEdgeIds.size === 0) {
+          return;
+        }
+
+        setEdges((currentEdges) => currentEdges.filter((edge) => !targetEdgeIds.has(edge.id)));
+        setSelectedEdgeId(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [edges, nodes, selectedEdge, selectedEdgeIds, selectedNode, selectedNodeIds]);
 
   const handleAutoLayout = () => {
     setNodes((currentNodes) =>
@@ -1649,7 +1846,12 @@ export function MicroserviceCanvasPageContent({
             : "rounded-4xl shadow-[0_24px_48px_var(--dashboard-shadow)]"
         }`}>
           <CanvasToolbar
-            canDeleteSelected={Boolean(selectedNode || selectedEdge)}
+            canDeleteSelected={Boolean(
+              selectedNode
+              || selectedEdge
+              || selectedNodeIds.length > 0
+              || selectedEdgeIds.length > 0,
+            )}
             className=""
             onAutoLayout={handleAutoLayout}
             onClearCanvas={handleClearCanvas}
@@ -1682,6 +1884,7 @@ export function MicroserviceCanvasPageContent({
                 nodes={nodes}
                 onClose={clearSelection}
                 onAddEnv={handleAddEnv}
+                onImportEnvFile={handleImportEnvFile}
                 onAddEnvTemplate={handleAddEnvTemplate}
                 onExposureChange={handleExposureChange}
                 onDeleteSelectedEdge={handleDeleteSelectedEdge}
@@ -1846,6 +2049,7 @@ export function MicroserviceCanvasPageContent({
               nodes={nodes}
               onClose={clearSelection}
               onAddEnv={handleAddEnv}
+              onImportEnvFile={handleImportEnvFile}
               onAddEnvTemplate={handleAddEnvTemplate}
               onExposureChange={handleExposureChange}
               onDeleteSelectedEdge={handleDeleteSelectedEdge}
