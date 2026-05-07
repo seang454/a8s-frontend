@@ -108,7 +108,12 @@ pipeline {
                     yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
 
                     yq -i '.ingress.enabled=true' values.yaml
-                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
+                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.
+                    
+                    yq -i '.ingress.annotations."vault.hashicorp.com/agent-inject" = "true"' values.yaml
+                    yq -i '.ingress.annotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
+                    yq -i '.ingress.annotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
+
                     yq -i '.ingress.className = "nginx"' values.yaml
                     yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
                     yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
