@@ -114,7 +114,7 @@ pipeline {
                     cat >/tmp/vault-template.txt <<'EOF'
                     {{- with secret "secret/data/a8s/frontend" -}}
                     {{- range $k, $v := .Data.data }}
-                    {{ $k }}={{ $v }}
+                    {{ $k }}="{{ $v }}"
                     {{- end }}
                     {{- end }}
                     EOF
