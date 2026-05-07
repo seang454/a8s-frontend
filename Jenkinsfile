@@ -111,7 +111,7 @@ pipeline {
                     yq -i '.podAnnotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
                     yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
 
-                    cat >/tmp/vault-template.txt <<EOF
+                    cat >/tmp/vault-template.txt <<'EOF'
                     {{- with secret "secret/data/a8s/frontend" -}}
                     NEXT_PUBLIC_API_URL={{ .Data.data.NEXT_PUBLIC_API_URL }}
                     {{- end }}
@@ -121,7 +121,7 @@ pipeline {
 
                     yq -i '.serviceAccount.create = true' values.yaml
                     yq -i '.serviceAccount.automount = true' values.yaml
-                    yq -i '.serviceAccount.name = "a8s-frontend-sa"' values.yaml
+                    yq -i '.serviceAccount.name = "a8s-frontend"' values.yaml
 
                     yq -i '.ingress.enabled=true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
