@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -49,6 +50,7 @@ import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
 import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
+import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
@@ -139,7 +141,7 @@ const projectDetailTabs = [
 type ProjectDetailTabId = (typeof projectDetailTabs)[number];
 
 function getProjectDetailTab(value: string | null): ProjectDetailTabId {
-  if (value === "canvas") {
+  if (value === "canvas" || value === "architecture") {
     return "architecture";
   }
 
@@ -250,72 +252,79 @@ function getInitials(name: string) {
 function getProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
+  options?: {
+    showArchitecture?: boolean;
+  },
 ): NavigationGroup[] {
   const isApplicationProject = applicationProjectIdPattern.test(
     projectId.trim(),
   );
   const projectRootHref = `/project/${projectId}`;
+  const showArchitecture = options?.showArchitecture ?? false;
+  const applicationProjectItems: NavigationItem[] = [
+    {
+      key: "overview",
+      label: copy.projectItems.overview,
+      icon: LayoutDashboard,
+      href: projectRootHref,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: [null, "overview"],
+      },
+    },
+    {
+      key: "versions",
+      label: copy.projectItems.versions,
+      icon: FolderKanban,
+      href: `${projectRootHref}?${projectDetailTabParam}=versions`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["versions"],
+      },
+    },
+    {
+      key: "webhook",
+      label: copy.projectItems.webhook,
+      icon: Shield,
+      href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["webhook"],
+      },
+    },
+    {
+      key: "logs",
+      label: copy.projectItems.logs,
+      icon: FileText,
+      href: `/project/${projectId}/logs`,
+      match: "prefix",
+    },
+    {
+      key: "analytics",
+      label: copy.projectItems.analytics,
+      icon: BarChart3,
+      href: `/project/${projectId}/analytics`,
+      match: "prefix",
+    },
+  ];
+  if (showArchitecture) {
+    applicationProjectItems.splice(2, 0, {
+      key: "architecture",
+      label: copy.projectItems.architecture,
+      icon: Boxes,
+      href: `${projectRootHref}?${projectDetailTabParam}=architecture`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["architecture", "canvas"],
+      },
+    });
+  }
   const projectItems: NavigationItem[] = isApplicationProject
-    ? [
-        {
-          key: "overview",
-          label: copy.projectItems.overview,
-          icon: LayoutDashboard,
-          href: projectRootHref,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: [null, "overview"],
-          },
-        },
-        {
-          key: "versions",
-          label: copy.projectItems.versions,
-          icon: FolderKanban,
-          href: `${projectRootHref}?${projectDetailTabParam}=versions`,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: ["versions"],
-          },
-        },
-        {
-          key: "architecture",
-          label: copy.projectItems.architecture,
-          icon: Boxes,
-          href: `${projectRootHref}?${projectDetailTabParam}=architecture`,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: ["architecture", "canvas"],
-          },
-        },
-        {
-          key: "webhook",
-          label: copy.projectItems.webhook,
-          icon: Shield,
-          href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: ["webhook"],
-          },
-        },
-        {
-          key: "logs",
-          label: copy.projectItems.logs,
-          icon: FileText,
-          href: `/project/${projectId}/logs`,
-          match: "prefix",
-        },
-        {
-          key: "analytics",
-          label: copy.projectItems.analytics,
-          icon: BarChart3,
-          href: `/project/${projectId}/analytics`,
-          match: "prefix",
-        },
-      ]
+    ? applicationProjectItems
     : [
         {
           key: "overview",
@@ -1599,6 +1608,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [menuHover, setMenuHover] = useState<string | null>(null);
   const [signOutHover, setSignOutHover] = useState(false);
   const [hamburgerHovered, setHamburgerHovered] = useState(false);
+  const [currentApplicationProjectKind, setCurrentApplicationProjectKind] =
+    useState<"monolith" | "microservices" | null>(null);
   const [isSigningOut, startSignOutTransition] = useTransition();
   const accountMenuOpen =
     accountMenuState.open && accountMenuState.pathname === pathname;
@@ -1783,14 +1794,54 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const isSingleDatabaseProject =
     currentProjectId != null &&
     !applicationProjectIdPattern.test(currentProjectId.trim());
-  const currentProjectContext =
-    currentProjectId && !isProjectCreationFlow
-      ? {
-          id: currentProjectId,
-          name:
-            currentProject?.name ?? formatProjectRouteLabel(currentProjectId),
-        }
+  const currentProjectContext = useMemo(
+    () =>
+      currentProjectId && !isProjectCreationFlow
+        ? {
+            id: currentProjectId,
+            name:
+              currentProject?.name ?? formatProjectRouteLabel(currentProjectId),
+          }
+        : null,
+    [currentProject?.name, currentProjectId, isProjectCreationFlow],
+  );
+  const currentApplicationProjectId =
+    currentProjectContext &&
+    !isSingleDatabaseProject &&
+    applicationProjectIdPattern.test(currentProjectContext.id.trim())
+      ? currentProjectContext.id
       : null;
+  useEffect(() => {
+    if (!currentApplicationProjectId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCurrentApplicationProjectKind = async () => {
+      const result = await fetchLiveApplicationProjectDetail(
+        currentApplicationProjectId,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setCurrentApplicationProjectKind(null);
+        return;
+      }
+
+      setCurrentApplicationProjectKind(result.data.kind);
+    };
+
+    void loadCurrentApplicationProjectKind();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentApplicationProjectId]);
+
   const isProjectScoped = Boolean(currentProjectContext);
   const activeProjectTab = getProjectDetailTab(
     searchParams.get(projectDetailTabParam),
@@ -1841,7 +1892,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             sidebarCopy.navigation,
             databaseReady,
           )
-        : getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
+        : getProjectNavigation(
+            currentProjectContext.id,
+            sidebarCopy.navigation,
+            {
+              showArchitecture:
+                currentApplicationProjectId != null &&
+                currentApplicationProjectKind === "microservices",
+            },
+          )
       : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
