@@ -87,6 +87,7 @@ import type {
 import type { LiveMicroserviceProjectRecord, LiveMicroserviceProjectServiceRecord } from "@/types/live-project";
 import "@xyflow/react/dist/style.css";
 import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
+import { RouteLoader } from "../loading/RouteLoader";
 
 const dragTransferType = "application/a8s-canvas-service";
 
@@ -1548,18 +1549,12 @@ export function MicroserviceCanvasPageContent({
 
   if (!hydrated) {
     return (
-      <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
-        <div className="grid gap-3 text-center">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-            Preparing Architecture
-          </span>
-          <span className="text-[16px] text-(--dashboard-muted)">
-            {loadingProjectCanvas
+      <RouteLoader
+      title="Preparing Architecture"
+      description={loadingProjectCanvas
               ? "Loading the saved project architecture..."
               : "Loading your saved microservice workspace..."}
-          </span>
-        </div>
-      </section>
+    />
     );
   }
 
