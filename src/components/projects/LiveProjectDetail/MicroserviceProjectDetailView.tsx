@@ -105,20 +105,6 @@ export function MicroserviceProjectDetailView({
     settings: "Settings",
   };
 
-  const handleTabChange = (tab: ActiveTab) => {
-    if (tab === activeTab) {
-      return;
-    }
-
-    if (tab === "webhook" && !webhook) {
-      void fetchWebhook();
-    }
-
-    const params = new URLSearchParams(searchParams);
-    params.set("tab", tab);
-    router.replace(`?${params.toString()}`);
-  };
-
   const handleCopy = async (value: string, field: string) => {
     try {
       await navigator.clipboard.writeText(value);
