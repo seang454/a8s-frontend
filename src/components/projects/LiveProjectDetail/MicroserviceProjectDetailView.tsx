@@ -16,8 +16,7 @@ import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/Web
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
-
-import {
+import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
   redeployLiveMicroserviceProject,
@@ -34,6 +33,7 @@ import type {
   LiveMonolithWebhookRecord,
   LiveMicroserviceProjectServiceRecord,
 } from "@/types/live-project";
+import { MicroserviceCanvasPageContent } from "../MicroserviceCanvasPageContent";
 
 type MicroserviceProjectDetailViewProps = {
   project: LiveMicroserviceProjectRecord;
@@ -41,14 +41,17 @@ type MicroserviceProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
+type ActiveTab = "overview" | "versions" | "architecture" | "webhook" | "domains" | "settings";
 
 function resolveActiveTab(value: string | null): ActiveTab {
-  return value === "overview" ||
-    value === "versions" ||
-    value === "webhook" ||
-    value === "domains" ||
-    value === "settings"
+  return (
+    value === "overview"
+    || value === "versions"
+    || value === "architecture"
+    || value === "webhook"
+    || value === "domains"
+    || value === "settings"
+  )
     ? value
     : "overview";
 }
@@ -61,7 +64,6 @@ export function MicroserviceProjectDetailView({
   const searchParams = useSearchParams();
   const router = useRouter();
   const activeTab = resolveActiveTab(searchParams.get("tab"));
-
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(
@@ -97,6 +99,7 @@ export function MicroserviceProjectDetailView({
   const tabLabels: Record<ActiveTab, string> = {
     overview: "Overview",
     versions: "Versions",
+    architecture: "Architecture",
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
@@ -476,6 +479,13 @@ export function MicroserviceProjectDetailView({
             )}
           </div>
         </div>
+      )}
+
+       {activeTab === "architecture" && (
+        <MicroserviceCanvasPageContent
+          embedded
+          projectIdOverride={projectId}
+        />
       )}
 
       {activeTab === "webhook" && (

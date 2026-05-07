@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ShieldCheck,
-  Settings2,
+import { 
+  ShieldCheck, 
+  Settings2, 
   LoaderCircle,
   Copy,
   Check,
