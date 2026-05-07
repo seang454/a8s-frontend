@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -20,6 +21,25 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   return release.appName;
 }
 
+function getRollbackUnavailableReason(
+  release: LiveMonolithProjectReleaseRecord,
+  isCurrentRelease: boolean,
+) {
+  if (isCurrentRelease) {
+    return "This release is already current.";
+  }
+  if (release.status.toUpperCase() !== "DEPLOYED") {
+    return "Rollback is only available for deployed releases.";
+  }
+  if (!release.versionTag) {
+    return "This release is missing a saved image tag.";
+  }
+  if (!release.framework) {
+    return "This release is missing a saved framework.";
+  }
+  return null;
+}
+
 export function ReleaseRow({
   release,
   currentReleaseId,
@@ -33,11 +53,11 @@ export function ReleaseRow({
 }) {
   const status = getLiveMonolithProjectStatusPalette(release.status);
   const isCurrentRelease = currentReleaseId === release.id;
-  const canRollback =
-    !isCurrentRelease &&
-    Boolean(release.versionTag) &&
-    Boolean(release.framework) &&
-    release.status.toUpperCase() === "DEPLOYED";
+  const rollbackUnavailableReason = getRollbackUnavailableReason(
+    release,
+    isCurrentRelease,
+  );
+  const canRollback = rollbackUnavailableReason === null;
   const rollbackBusy = rollbackReleaseId === release.id;
   const secondaryLine = [
     release.branch ? `Branch ${release.branch}` : null,
@@ -127,31 +147,37 @@ export function ReleaseRow({
         </a>
       ) : null}
 
-      {canRollback ? (
-        <button
-          type="button"
-          onClick={() => onRollback(release)}
-          disabled={rollbackBusy}
-          className="inline-flex items-center gap-2 border-0"
-          style={{
-            justifySelf: "start",
-            minHeight: 34,
-            padding: "0 14px",
-            borderRadius: borderRadius.lg,
-            background: "var(--dashboard-panel)",
-            color: "var(--dashboard-text)",
-            cursor: rollbackBusy ? "progress" : "pointer",
-            opacity: rollbackBusy ? 0.72 : 1,
-          }}
-        >
-          {rollbackBusy ? (
-            <LoaderCircle size={14} className="animate-spin" />
-          ) : (
-            <RotateCcw size={14} />
-          )}
-          Roll back
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => {
+          if (rollbackUnavailableReason) {
+            toast.info(rollbackUnavailableReason);
+            return;
+          }
+          onRollback(release);
+        }}
+        disabled={rollbackBusy}
+        aria-disabled={!canRollback || rollbackBusy}
+        title={rollbackUnavailableReason || "Roll back to this release"}
+        className="inline-flex items-center gap-2 border-0"
+        style={{
+          justifySelf: "start",
+          minHeight: 34,
+          padding: "0 14px",
+          borderRadius: borderRadius.lg,
+          background: "var(--dashboard-panel)",
+          color: "var(--dashboard-text)",
+          cursor: rollbackBusy ? "progress" : canRollback ? "pointer" : "not-allowed",
+          opacity: rollbackBusy || !canRollback ? 0.62 : 1,
+        }}
+      >
+        {rollbackBusy ? (
+          <LoaderCircle size={14} className="animate-spin" />
+        ) : (
+          <RotateCcw size={14} />
+        )}
+        Roll back
+      </button>
     </div>
   );
 }

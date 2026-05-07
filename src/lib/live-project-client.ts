@@ -1321,7 +1321,7 @@ export async function configureLiveMicroserviceWebhook(
 
 export async function rollbackLiveMonolithRelease(projectId: string, releaseId: string) {
   if (!isUuidString(projectId) || !isUuidString(releaseId)) {
-    return createInvalidIdentifierResult<unknown>("Project link is invalid.");
+    return createInvalidIdentifierResult<Record<string, unknown>>("Project link is invalid.");
   }
 
   const response = await fetch(
@@ -1332,10 +1332,10 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
     },
   );
 
-  return createClientResult<unknown>(
+  return createClientResult<Record<string, unknown>>(
     response,
     "Could not trigger rollback for this release.",
-    (payload) => payload,
+    (payload) => (isRecord(payload) ? payload : null),
   );
 }
 
