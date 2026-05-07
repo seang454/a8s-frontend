@@ -12,13 +12,16 @@ import {
   Radio,
   Eye,
   EyeOff,
-  Zap
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { configureLiveMonolithWebhook } from "@/lib/live-project-client";
 import { borderRadius } from "@/styles/border";
 
-import type { LiveMonolithWebhookRecord, MonolithAutoDeployTrigger } from "@/types/live-project";
+import type {
+  LiveMonolithWebhookRecord,
+  MonolithAutoDeployTrigger,
+} from "@/types/live-project";
 
 type WebhookSettingsCardProps = {
   projectId: string;
@@ -94,7 +97,8 @@ export function WebhookSettingsCard({
           borderColor: "var(--dashboard-border)",
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow: "0 1px 3px var(--dashboard-shadow), 0 8px 24px color-mix(in srgb, var(--dashboard-shadow) 60%, transparent)",
+          boxShadow:
+            "0 1px 3px var(--dashboard-shadow), 0 8px 24px color-mix(in srgb, var(--dashboard-shadow) 60%, transparent)",
         }}
       >
         {/* Card header */}
@@ -114,7 +118,8 @@ export function WebhookSettingsCard({
                 placeItems: "center",
                 background:
                   "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 14%, transparent) 0%, color-mix(in srgb, var(--dashboard-accent) 6%, transparent) 100%)",
-                border: "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
                 color: "var(--dashboard-accent)",
                 flexShrink: 0,
               }}
@@ -124,7 +129,11 @@ export function WebhookSettingsCard({
             <div className="grid gap-0.5">
               <h3
                 className="type-body-strong m-0"
-                style={{ fontSize: 17, color: "var(--dashboard-text)", letterSpacing: "-0.01em" }}
+                style={{
+                  fontSize: 17,
+                  color: "var(--dashboard-text)",
+                  letterSpacing: "-0.01em",
+                }}
               >
                 Webhook Integration
               </h3>
@@ -143,8 +152,10 @@ export function WebhookSettingsCard({
                 background:
                   "linear-gradient(135deg, color-mix(in srgb, #34d399 12%, transparent) 0%, color-mix(in srgb, #10b981 8%, transparent) 100%)",
                 color: "#34d399",
-                border: "1px solid color-mix(in srgb, #34d399 22%, transparent)",
-                boxShadow: "0 0 12px color-mix(in srgb, #34d399 10%, transparent)",
+                border:
+                  "1px solid color-mix(in srgb, #34d399 22%, transparent)",
+                boxShadow:
+                  "0 0 12px color-mix(in srgb, #34d399 10%, transparent)",
               }}
             >
               <Radio size={10} strokeWidth={3} />

@@ -32,6 +32,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# lint and test outputs
+lint*.txt
+tmp.py
+
 # env files (can opt-in for committing if needed)
 .env*
 

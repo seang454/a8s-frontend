@@ -2,13 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { 
-  GitBranch, 
-  Globe, 
-  Rocket, 
-  RotateCcw, 
-  Server
-} from "lucide-react";
+import { GitBranch, Globe, Rocket, RotateCcw, Server } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
@@ -28,15 +22,16 @@ import {
   redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
 } from "@/lib/live-project-client";
-import { 
-  formatDeploymentAge 
-} from "@/lib/database-deployment-ui";
-import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
+import { formatDeploymentAge } from "@/lib/database-deployment-ui";
+import {
+  parsePositiveInteger,
+  resolveJenkinsJobName,
+} from "@/lib/monolith-deployment";
 
-import type { 
-  LiveMicroserviceProjectRecord, 
+import type {
+  LiveMicroserviceProjectRecord,
   LiveMonolithWebhookRecord,
-  LiveMicroserviceProjectServiceRecord
+  LiveMicroserviceProjectServiceRecord,
 } from "@/types/live-project";
 import { MicroserviceCanvasPageContent } from "../MicroserviceCanvasPageContent";
 
@@ -61,21 +56,25 @@ function resolveActiveTab(value: string | null): ActiveTab {
     : "overview";
 }
 
-export function MicroserviceProjectDetailView({ 
-  project, 
-  releases, 
-  projectId 
+export function MicroserviceProjectDetailView({
+  project,
+  releases,
+  projectId,
 }: MicroserviceProjectDetailViewProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const activeTab = resolveActiveTab(searchParams.get("tab"));
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
+  const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(
+    null,
+  );
   const [redeploying, setRedeploying] = useState(false);
   const [redeployConfirmOpen, setRedeployConfirmOpen] = useState(false);
   const [rollbackModalOpen, setRollbackModalOpen] = useState(false);
-  const [selectedRollbackSnapshotId, setSelectedRollbackSnapshotId] = useState<string | null>(null);
+  const [selectedRollbackSnapshotId, setSelectedRollbackSnapshotId] = useState<
+    string | null
+  >(null);
   const [rollbacking, setRollbacking] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
@@ -132,7 +131,9 @@ export function MicroserviceProjectDetailView({
       ) {
         if (
           snapshotId &&
-          project.rollbackOptions.some((option) => option.snapshotId === snapshotId)
+          project.rollbackOptions.some(
+            (option) => option.snapshotId === snapshotId,
+          )
         ) {
           return snapshotId;
         }
@@ -150,13 +151,19 @@ export function MicroserviceProjectDetailView({
     }
 
     setRollbacking(true);
-    const result = await rollbackLiveMicroserviceProject(projectId, selectedRollbackSnapshotId);
+    const result = await rollbackLiveMicroserviceProject(
+      projectId,
+      selectedRollbackSnapshotId,
+    );
 
     if (result.ok && result.data?.kind === "microservices") {
       toast.success("Rollback queued");
-      const rolledBackProject = result.data.project as LiveMicroserviceProjectRecord;
+      const rolledBackProject = result.data
+        .project as LiveMicroserviceProjectRecord;
       const queueItemId = parsePositiveInteger(rolledBackProject.queueItemId);
-      const jenkinsJobName = resolveJenkinsJobName(rolledBackProject.jenkinsJobName);
+      const jenkinsJobName = resolveJenkinsJobName(
+        rolledBackProject.jenkinsJobName,
+      );
 
       setRollbackModalOpen(false);
 
@@ -192,12 +199,18 @@ export function MicroserviceProjectDetailView({
     if (result.ok) {
       toast.success("Redeploy queued");
       if (result.data?.kind === "microservices") {
-        const redeployedProject = result.data.project as LiveMicroserviceProjectRecord;
+        const redeployedProject = result.data
+          .project as LiveMicroserviceProjectRecord;
         const queueItemId = parsePositiveInteger(redeployedProject.queueItemId);
-        const jenkinsJobName = resolveJenkinsJobName(redeployedProject.jenkinsJobName);
+        const jenkinsJobName = resolveJenkinsJobName(
+          redeployedProject.jenkinsJobName,
+        );
 
         if (queueItemId) {
-          const nextUrl = new URL("/project/new/deploy", window.location.origin);
+          const nextUrl = new URL(
+            "/project/new/deploy",
+            window.location.origin,
+          );
           nextUrl.searchParams.set("architecture", "microservices");
           nextUrl.searchParams.set("projectId", redeployedProject.id);
           nextUrl.searchParams.set("projectName", redeployedProject.name);
@@ -239,105 +252,137 @@ export function MicroserviceProjectDetailView({
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
-          <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))" }}>
-            <ProjectLinkMetric 
-              label="Public Endpoint" 
-              value={project.deployUrl || "Resolving..."} 
-              icon={<Globe className="w-4 h-4" />} 
+          <div
+            className="grid gap-5"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+            }}
+          >
+            <ProjectLinkMetric
+              label="Public Endpoint"
+              value={project.deployUrl || "Resolving..."}
+              icon={<Globe className="w-4 h-4" />}
             />
-            <ConnectionMetric 
-              label="Source Branch" 
-              value={project.branch || "main"} 
-              icon={<GitBranch className="w-4 h-4" />} 
+            <ConnectionMetric
+              label="Source Branch"
+              value={project.branch || "main"}
+              icon={<GitBranch className="w-4 h-4" />}
             />
-            <ConnectionMetric 
-              label="Last Updated" 
-              value={formatDeploymentAge(project.updatedAt)} 
-              icon={<Server className="w-4 h-4" />} 
+            <ConnectionMetric
+              label="Last Updated"
+              value={formatDeploymentAge(project.updatedAt)}
+              icon={<Server className="w-4 h-4" />}
             />
           </div>
 
-          <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" }}>
+          <div
+            className="grid gap-6"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
+            }}
+          >
             <div className="grid gap-6 content-start">
-               <div
-                 className="rounded-xl border overflow-hidden"
-                 style={{
-                   borderColor: "var(--dashboard-border)",
-                   background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                 }}
-               >
-                 <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
-                   <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
-                     Workspace Services
-                   </h3>
-                 </div>
-                 <div className="grid gap-0">
-                    {releases.map((service) => (
-                      <div
-                        key={service.id}
-                        className="flex items-center justify-between flex-wrap gap-2"
-                        style={{
-                          padding: "12px 20px",
-                          borderBottom: "1px solid var(--dashboard-border-soft)",
-                        }}
-                      >
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-sm font-bold" style={{ color: "var(--dashboard-text)" }}>{service.name}</span>
-                          <span className="text-xs" style={{ color: "var(--dashboard-muted)" }}>
-                            {service.serviceType || "internal"} · {service.framework || "Ready"}
-                          </span>
-                        </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                          {service.exposePublic ? "Public" : "Internal"}
+              <div
+                className="rounded-xl border overflow-hidden"
+                style={{
+                  borderColor: "var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                }}
+              >
+                <div
+                  style={{
+                    padding: "18px 20px 14px",
+                    borderBottom: "1px solid var(--dashboard-border-soft)",
+                  }}
+                >
+                  <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                    Workspace Services
+                  </h3>
+                </div>
+                <div className="grid gap-0">
+                  {releases.map((service) => (
+                    <div
+                      key={service.id}
+                      className="flex items-center justify-between flex-wrap gap-2"
+                      style={{
+                        padding: "12px 20px",
+                        borderBottom: "1px solid var(--dashboard-border-soft)",
+                      }}
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span
+                          className="text-sm font-bold"
+                          style={{ color: "var(--dashboard-text)" }}
+                        >
+                          {service.name}
+                        </span>
+                        <span
+                          className="text-xs"
+                          style={{ color: "var(--dashboard-muted)" }}
+                        >
+                          {service.serviceType || "internal"} ·{" "}
+                          {service.framework || "Ready"}
                         </span>
                       </div>
-                    ))}
-                 </div>
-               </div>
-               <PublicEndpointsCard 
-                 entries={publicEntries} 
-                 copiedField={copiedField} 
-                 onCopy={handleCopy} 
-               />
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                      >
+                        {service.exposePublic ? "Public" : "Internal"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <PublicEndpointsCard
+                entries={publicEntries}
+                copiedField={copiedField}
+                onCopy={handleCopy}
+              />
             </div>
 
             <div className="grid gap-4 content-start">
-               <button 
-                 onClick={() => setRedeployConfirmOpen(true)}
-                 disabled={redeploying}
-                 className="flex items-center justify-center gap-2.5 px-4 font-semibold disabled:opacity-50"
-                 style={{
-                   height: 46,
-                   borderRadius: "12px",
-                   border: "none",
-                   background: "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
-                   color: "#ffffff",
-                   fontSize: 14,
-                   cursor: redeploying ? "wait" : "pointer",
-                   boxShadow: "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 25%, transparent)",
-                   transition: "transform 200ms ease, box-shadow 200ms ease",
-                 }}
-               >
-                 <Rocket className="w-4 h-4" />
-                 {redeploying ? "Redeploying..." : "Redeploy"}
-               </button>
-               <button 
-                 onClick={() => handleMicroserviceRollbackClick()}
-                 className="flex items-center justify-center gap-2.5 px-4 font-medium"
-                 style={{
-                   height: 46,
-                   borderRadius: "12px",
-                   border: "1px solid var(--dashboard-border)",
-                   background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                   color: "var(--dashboard-text)",
-                   fontSize: 14,
-                   cursor: "pointer",
-                   transition: "border-color 180ms ease, background 180ms ease",
-                 }}
-               >
-                 <RotateCcw className="w-4 h-4" />
-                 Rollback
-               </button>
+              <button
+                onClick={() => setRedeployConfirmOpen(true)}
+                disabled={redeploying}
+                className="flex items-center justify-center gap-2.5 px-4 font-semibold disabled:opacity-50"
+                style={{
+                  height: 46,
+                  borderRadius: "12px",
+                  border: "none",
+                  background:
+                    "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
+                  color: "#ffffff",
+                  fontSize: 14,
+                  cursor: redeploying ? "wait" : "pointer",
+                  boxShadow:
+                    "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 25%, transparent)",
+                  transition: "transform 200ms ease, box-shadow 200ms ease",
+                }}
+              >
+                <Rocket className="w-4 h-4" />
+                {redeploying ? "Redeploying..." : "Redeploy"}
+              </button>
+              <button
+                onClick={() => handleMicroserviceRollbackClick()}
+                className="flex items-center justify-center gap-2.5 px-4 font-medium"
+                style={{
+                  height: 46,
+                  borderRadius: "12px",
+                  border: "1px solid var(--dashboard-border)",
+                  background:
+                    "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                  color: "var(--dashboard-text)",
+                  fontSize: 14,
+                  cursor: "pointer",
+                  transition: "border-color 180ms ease, background 180ms ease",
+                }}
+              >
+                <RotateCcw className="w-4 h-4" />
+                Rollback
+              </button>
             </div>
           </div>
         </div>
@@ -348,20 +393,29 @@ export function MicroserviceProjectDetailView({
           className="rounded-xl border overflow-hidden"
           style={{
             borderColor: "var(--dashboard-border)",
-            background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+            background:
+              "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
           }}
         >
           <div
             className="flex items-center justify-between gap-4 flex-wrap"
-            style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}
+            style={{
+              padding: "18px 20px 14px",
+              borderBottom: "1px solid var(--dashboard-border-soft)",
+            }}
           >
-            <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>Saved Rollback Targets</h3>
+            <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+              Saved Rollback Targets
+            </h3>
           </div>
           <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
             <div className="grid gap-2">
-              <p className="text-sm font-medium text-foreground">Saved rollback targets</p>
+              <p className="text-sm font-medium text-foreground">
+                Saved rollback targets
+              </p>
               <p className="text-muted-foreground text-sm">
-                Rollback restores the previously saved service image tags in GitOps and lets ArgoCD sync them back into the cluster.
+                Rollback restores the previously saved service image tags in
+                GitOps and lets ArgoCD sync them back into the cluster.
               </p>
             </div>
 
@@ -371,7 +425,9 @@ export function MicroserviceProjectDetailView({
                   <button
                     key={option.snapshotId}
                     type="button"
-                    onClick={() => handleMicroserviceRollbackClick(option.snapshotId)}
+                    onClick={() =>
+                      handleMicroserviceRollbackClick(option.snapshotId)
+                    }
                     className="grid gap-2 rounded-lg border border-(--dashboard-border) bg-panel-soft/50 text-left transition-colors hover:bg-primary/10"
                     style={{
                       padding: "14px 16px",
@@ -380,7 +436,7 @@ export function MicroserviceProjectDetailView({
                   >
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                       <span className="text-sm font-semibold">
-                       {formatDetailedDeploymentTimestamp(option.createdAt)}
+                        {formatDetailedDeploymentTimestamp(option.createdAt)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {option.serviceVersions.length} services
@@ -434,7 +490,7 @@ export function MicroserviceProjectDetailView({
 
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
-          <WebhookSettingsCard 
+          <WebhookSettingsCard
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}
@@ -448,7 +504,7 @@ export function MicroserviceProjectDetailView({
       )}
 
       {activeTab === "domains" && (
-        <ProjectDomainsSection 
+        <ProjectDomainsSection
           projectId={projectId}
           databaseDeployments={[]}
           monolithDetail={null}
@@ -457,7 +513,7 @@ export function MicroserviceProjectDetailView({
       )}
 
       {activeTab === "settings" && (
-        <ProjectSettingsSection 
+        <ProjectSettingsSection
           projectId={projectId}
           projectName={project.name}
           databaseDeployments={[]}
