@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { 
   ShieldCheck, 
-  Rocket, 
   Settings2, 
   LoaderCircle,
   Copy,
