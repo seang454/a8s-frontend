@@ -113,7 +113,9 @@ pipeline {
 
                     cat >/tmp/vault-template.txt <<'EOF'
                     {{- with secret "secret/data/a8s/frontend" -}}
-                    NEXT_PUBLIC_API_URL={{ .Data.data.NEXT_PUBLIC_API_URL }}
+                    {{- range $k, $v := .Data.data }}
+                    {{ $k }}={{ $v }}
+                    {{- end }}
                     {{- end }}
                     EOF
 
