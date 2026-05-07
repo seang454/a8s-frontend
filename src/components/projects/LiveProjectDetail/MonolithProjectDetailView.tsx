@@ -24,8 +24,8 @@ import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMonolithWebhook,
+  redeployLiveMonolithProject,
   rollbackLiveMonolithRelease,
-  syncLiveMonolithProject,
 } from "@/lib/live-project-client";
 import { 
   formatDeploymentAge 
@@ -140,7 +140,7 @@ export function MonolithProjectDetailView({
     }
 
     setRedeploying(true);
-    const result = await syncLiveMonolithProject(projectId);
+    const result = await redeployLiveMonolithProject(projectId);
 
     if (result.ok) {
       toast.success("Redeploy queued");
