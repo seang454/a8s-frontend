@@ -3,21 +3,29 @@
 import { MonolithProjectDetailView } from "@/components/projects/LiveProjectDetail/MonolithProjectDetailView";
 import { MicroserviceProjectDetailView } from "@/components/projects/LiveProjectDetail/MicroserviceProjectDetailView";
 
-import type { 
-  LiveMonolithProjectRecord, 
-  LiveMicroserviceProjectRecord, 
+import type {
+  LiveMonolithProjectRecord,
+  LiveMicroserviceProjectRecord,
   LiveMonolithProjectReleaseRecord,
-  LiveMicroserviceProjectServiceRecord
+  LiveMicroserviceProjectServiceRecord,
 } from "@/types/live-project";
 
 type ApplicationProjectDetailViewProps = {
   project: LiveMonolithProjectRecord | LiveMicroserviceProjectRecord;
-  releases: (LiveMonolithProjectReleaseRecord | LiveMicroserviceProjectServiceRecord)[];
+  releases: (
+    | LiveMonolithProjectReleaseRecord
+    | LiveMicroserviceProjectServiceRecord
+  )[];
   kind: "monolith" | "microservices";
   projectId: string;
 };
 
-export function ApplicationProjectDetailView({ project, releases, kind, projectId }: ApplicationProjectDetailViewProps) {
+export function ApplicationProjectDetailView({
+  project,
+  releases,
+  kind,
+  projectId,
+}: ApplicationProjectDetailViewProps) {
   if (kind === "monolith") {
     return (
       <MonolithProjectDetailView
