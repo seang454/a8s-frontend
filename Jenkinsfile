@@ -105,15 +105,26 @@ pipeline {
                     yq -i ".readinessProbe.timeoutSeconds=5" values.yaml
                     yq -i ".readinessProbe.failureThreshold=5" values.yaml
 
-                    yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
+                    yq -i '.envSecretName = ""' values.yaml
+
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject" = "true"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
+
+                    cat >/tmp/vault-template.txt <<EOF
+                    {{- with secret "secret/data/a8s/frontend" -}}
+                    NEXT_PUBLIC_API_URL={{ .Data.data.NEXT_PUBLIC_API_URL }}
+                    {{- end }}
+                    EOF
+
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-template-app.env" = load_str("/tmp/vault-template.txt")' values.yaml
+
+                    yq -i '.serviceAccount.create = true' values.yaml
+                    yq -i '.serviceAccount.automount = true' values.yaml
+                    yq -i '.serviceAccount.name = "a8s-frontend-sa"' values.yaml
 
                     yq -i '.ingress.enabled=true' values.yaml
-                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.
-                    
-                    yq -i '.ingress.annotations."vault.hashicorp.com/agent-inject" = "true"' values.yaml
-                    yq -i '.ingress.annotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
-                    yq -i '.ingress.annotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
-
+                    yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
                     yq -i '.ingress.className = "nginx"' values.yaml
                     yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
                     yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
