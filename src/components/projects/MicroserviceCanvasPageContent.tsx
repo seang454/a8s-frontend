@@ -1547,16 +1547,16 @@ export function MicroserviceCanvasPageContent({
     });
   }, [edges, embedded, hydrated, nodes]);
 
-  // if (!hydrated) {
-  //   return (
-  //     <RouteLoader
-  //     title="Preparing Architecture"
-  //     description={loadingProjectCanvas
-  //             ? "Loading the saved project architecture..."
-  //             : "Loading your saved microservice workspace..."}
-  //   />
-  //   );
-  // }
+  if (!hydrated) {
+    return (
+      <RouteLoader
+      title="Preparing Architecture"
+      description={loadingProjectCanvas
+              ? "Loading the saved project architecture..."
+              : "Loading your saved microservice workspace..."}
+    />
+    );
+  }
 
   if (availableServices.length === 0) {
     return (
