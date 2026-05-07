@@ -30,6 +30,10 @@ import {
 import { 
   formatDeploymentAge 
 } from "@/lib/database-deployment-ui";
+import {
+  parsePositiveInteger,
+  resolveJenkinsJobName,
+} from "@/lib/monolith-deployment";
 
 import type { 
   LiveMonolithProjectRecord, 
@@ -127,7 +131,15 @@ export function MonolithProjectDetailView({
     setRollbackReleaseId(release.id);
     const result = await rollbackLiveMonolithRelease(projectId, release.id);
     if (result.ok) {
-      toast.success("Rollback initiated");
+      const queueItemId = parsePositiveInteger(result.data?.queueItemId);
+      const jenkinsJobName = resolveJenkinsJobName(
+        typeof result.data?.jenkinsJobName === "string"
+          ? result.data.jenkinsJobName
+          : null,
+      );
+      const queueText = queueItemId ? ` Queue #${queueItemId} on ${jenkinsJobName}.` : "";
+      toast.success(`Rollback queued.${queueText}`);
+      router.refresh();
     } else {
       toast.error(result.message || "Rollback failed");
     }
