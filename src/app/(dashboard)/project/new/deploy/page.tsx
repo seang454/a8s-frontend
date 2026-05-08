@@ -27,7 +27,19 @@ export default async function ProjectDeployPage({
   } = await searchParams;
 
   if (architecture === "monolith") {
-    return <MonolithDeploymentLoadingPageContent />;
+    return (
+      <MonolithDeploymentLoadingPageContent
+        jenkinsJobName={typeof jenkinsJobName === "string" ? jenkinsJobName : null}
+        projectId={typeof projectId === "string" ? projectId : null}
+        projectName={typeof projectName === "string" ? projectName : null}
+        queueItemId={
+          typeof queueItemId === "string"
+            ? parsePositiveInteger(queueItemId)
+            : null
+        }
+        repositoryLabel={typeof repository === "string" ? repository : null}
+      />
+    );
   }
 
   if (architecture === "microservices") {

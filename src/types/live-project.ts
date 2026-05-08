@@ -85,6 +85,9 @@ type LiveMonolithProjectReleaseRecord = {
   status: string;
   statusMessage: string | null;
   buildNumber: number | null;
+  queueItemId: string | null;
+  jenkinsJobName: string | null;
+  logText: string | null;
   createdAt: string;
   updatedAt: string;
   deployedAt: string | null;
