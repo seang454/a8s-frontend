@@ -52,6 +52,9 @@ export async function GET(
     const requestUrl = new URL(request.url);
     const container = normalizeOptionalText(requestUrl.searchParams.get("container"));
     const tailLines = normalizePositiveInteger(requestUrl.searchParams.get("tailLines"));
+    const targetClusterName = normalizeOptionalText(
+      requestUrl.searchParams.get("targetClusterName"),
+    );
 
     const { keycloakAccessToken } = backendUserSession.data;
     const streamUrl = new URL(
@@ -63,6 +66,9 @@ export async function GET(
     }
     if (tailLines) {
       streamUrl.searchParams.set("tailLines", String(tailLines));
+    }
+    if (targetClusterName) {
+      streamUrl.searchParams.set("targetClusterName", targetClusterName);
     }
 
     const upstream = await fetch(streamUrl.toString(), {

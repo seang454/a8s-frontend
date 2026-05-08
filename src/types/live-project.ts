@@ -1,4 +1,10 @@
-type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE";
+type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE" | "POLLING";
+
+type GitRepositoryBranchRecord = {
+  name: string;
+  commitSha: string | null;
+  protectedBranch: boolean;
+};
 
 type DomainRecordTargetRecord = {
   recordType: string | null;
@@ -137,6 +143,7 @@ type LiveMicroserviceProjectPublicUrlRecord = {
 
 type LiveMicroserviceProjectReadinessServiceRecord = {
   name: string;
+  runtimeServiceName: string | null;
   serviceType: string | null;
   appPort: number | null;
   deploymentPresent: boolean;
@@ -158,6 +165,26 @@ type LiveMicroserviceProjectReadinessRecord = {
   readyServices: number;
   presentServices: number;
   services: LiveMicroserviceProjectReadinessServiceRecord[];
+};
+
+export type LiveMicroserviceRuntimePodRecord = {
+  name: string;
+  phase: string | null;
+  podIP: string | null;
+  nodeName: string | null;
+};
+
+export type LiveMicroserviceRuntimePodServiceRecord = {
+  serviceId: string;
+  serviceName: string;
+  runtimeServiceName: string | null;
+  pods: LiveMicroserviceRuntimePodRecord[];
+};
+
+export type LiveMicroserviceRuntimePodsRecord = {
+  projectId: string;
+  namespace: string | null;
+  services: LiveMicroserviceRuntimePodServiceRecord[];
 };
 
 type LiveMicroserviceProjectRollbackServiceVersionRecord = {
@@ -317,6 +344,7 @@ type MicroserviceWebhookUpdate = {
 
 export type {
   DomainRecordTargetRecord,
+  GitRepositoryBranchRecord,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,

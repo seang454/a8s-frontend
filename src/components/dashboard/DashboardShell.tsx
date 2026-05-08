@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -14,6 +15,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Archive,
+  Boxes,
   BarChart3,
   Bell,
   BookOpen,
@@ -46,8 +48,11 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
+import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
+import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
 import {
@@ -67,7 +72,6 @@ import { GlobalBackupWatcher } from "@/components/dashboard/GlobalBackupWatcher"
 import { WorkspaceProvisioningOverlay } from "@/components/dashboard/WorkspaceProvisioningOverlay";
 
 import { borderRadius } from "@/styles/border";
-
 
 import {
   fontWeights,
@@ -129,10 +133,21 @@ type Palette = {
 const applicationProjectIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const projectDetailTabParam = "tab";
-const projectDetailTabs = ["overview", "versions", "webhook", "domains", "settings"] as const;
+const projectDetailTabs = [
+  "overview",
+  "versions",
+  "architecture",
+  "webhook",
+  "domains",
+  "settings",
+] as const;
 type ProjectDetailTabId = (typeof projectDetailTabs)[number];
 
 function getProjectDetailTab(value: string | null): ProjectDetailTabId {
+  if (value === "canvas" || value === "architecture") {
+    return "architecture";
+  }
+
   return projectDetailTabs.includes(value as ProjectDetailTabId)
     ? (value as ProjectDetailTabId)
     : "overview";
@@ -240,61 +255,79 @@ function getInitials(name: string) {
 function getProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
+  options?: {
+    showArchitecture?: boolean;
+  },
 ): NavigationGroup[] {
   const isApplicationProject = applicationProjectIdPattern.test(
     projectId.trim(),
   );
   const projectRootHref = `/project/${projectId}`;
+  const showArchitecture = options?.showArchitecture ?? false;
+  const applicationProjectItems: NavigationItem[] = [
+    {
+      key: "overview",
+      label: copy.projectItems.overview,
+      icon: LayoutDashboard,
+      href: projectRootHref,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: [null, "overview"],
+      },
+    },
+    {
+      key: "versions",
+      label: copy.projectItems.versions,
+      icon: FolderKanban,
+      href: `${projectRootHref}?${projectDetailTabParam}=versions`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["versions"],
+      },
+    },
+    {
+      key: "webhook",
+      label: copy.projectItems.webhook,
+      icon: Shield,
+      href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["webhook"],
+      },
+    },
+    {
+      key: "logs",
+      label: copy.projectItems.logs,
+      icon: FileText,
+      href: `/project/${projectId}/logs`,
+      match: "prefix",
+    },
+    {
+      key: "analytics",
+      label: copy.projectItems.analytics,
+      icon: BarChart3,
+      href: `/project/${projectId}/analytics`,
+      match: "prefix",
+    },
+  ];
+  if (showArchitecture) {
+    applicationProjectItems.splice(2, 0, {
+      key: "architecture",
+      label: copy.projectItems.architecture,
+      icon: Boxes,
+      href: `${projectRootHref}?${projectDetailTabParam}=architecture`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["architecture", "canvas"],
+      },
+    });
+  }
   const projectItems: NavigationItem[] = isApplicationProject
-    ? [
-        {
-          key: "overview",
-          label: copy.projectItems.overview,
-          icon: LayoutDashboard,
-          href: projectRootHref,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: [null, "overview"],
-          },
-        },
-        {
-          key: "versions",
-          label: copy.projectItems.versions,
-          icon: FolderKanban,
-          href: `${projectRootHref}?${projectDetailTabParam}=versions`,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: ["versions"],
-          },
-        },
-        {
-          key: "webhook",
-          label: copy.projectItems.webhook,
-          icon: Shield,
-          href: `${projectRootHref}?${projectDetailTabParam}=webhook`,
-          match: "exact",
-          activeSearchParam: {
-            key: projectDetailTabParam,
-            values: ["webhook"],
-          },
-        },
-        {
-          key: "logs",
-          label: copy.projectItems.logs,
-          icon: FileText,
-          href: `/project/${projectId}/logs`,
-          match: "prefix",
-        },
-        {
-          key: "analytics",
-          label: copy.projectItems.analytics,
-          icon: BarChart3,
-          href: `/project/${projectId}/analytics`,
-          match: "prefix",
-        },
-      ]
+    ? applicationProjectItems
     : [
         {
           key: "overview",
@@ -391,7 +424,9 @@ function getProjectNavigation(
 function getDatabaseProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
+  isReady: boolean,
 ): NavigationGroup[] {
+  void isReady;
   const overviewHref = `/project/${projectId}`;
 
   return [
@@ -502,6 +537,8 @@ function getDashboardPageMeta(
     switch (activeProjectTab) {
       case "versions":
         return copy.projectVersions;
+      case "architecture":
+        return copy.projectArchitecture;
       case "webhook":
         return copy.projectWebhook;
       case "domains":
@@ -665,7 +702,11 @@ function SidebarNavContent({
   onNavHover,
   onNavClick,
 }: SidebarNavContentProps) {
-  const navItemStyle = (active: boolean, hovered: boolean, muted = false): CSSProperties => ({
+  const navItemStyle = (
+    active: boolean,
+    hovered: boolean,
+    muted = false,
+  ): CSSProperties => ({
     minHeight: compact ? 42 : 36,
     minWidth: compact ? 42 : undefined,
     width: compact ? 46 : "100%",
@@ -683,7 +724,11 @@ function SidebarNavContent({
         : palette.mutedStrong,
     textDecoration: "none",
     border: `1px solid ${
-      active ? (theme === "dark" ? "rgb(255 122 47 / 0.3)" : "#ffd4bd") : "transparent"
+      active
+        ? theme === "dark"
+          ? "rgb(255 122 47 / 0.3)"
+          : "#ffd4bd"
+        : "transparent"
     }`,
     background: active
       ? palette.accentSoft
@@ -727,11 +772,19 @@ function SidebarNavContent({
   return (
     <>
       {showSearch ? (
-        <div className="grid gap-1.5" style={{ paddingBottom: showLabels ? 8 : 4 }}>
+        <div
+          className="grid gap-1.5"
+          style={{ paddingBottom: showLabels ? 8 : 4 }}
+        >
           {showLabels ? (
             <p
               className="type-caption m-0 uppercase pl-2.5"
-              style={{ color: palette.muted, letterSpacing: "0.08em", fontSize: 10, lineHeight: 1.2 }}
+              style={{
+                color: palette.muted,
+                letterSpacing: "0.08em",
+                fontSize: 10,
+                lineHeight: 1.2,
+              }}
             >
               <LocalizedText text={sidebarCopy.search.title} />
             </p>
@@ -748,7 +801,9 @@ function SidebarNavContent({
               justifyContent: compact ? "center" : "flex-start",
               justifySelf: compact ? "center" : "stretch",
               gap: compact ? 0 : 10,
-              boxShadow: searchFocused ? `0 0 0 4px ${palette.accentSoft}` : "none",
+              boxShadow: searchFocused
+                ? `0 0 0 4px ${palette.accentSoft}`
+                : "none",
               transition: "border-color 180ms ease, box-shadow 180ms ease",
             }}
           >
@@ -782,17 +837,30 @@ function SidebarNavContent({
         {navigationGroups.map((group) => (
           <div className="grid gap-1.5" key={group.key}>
             {showLabels ? (
-              <div className="grid pl-2.5" style={{ gap: group.key === "workspace" ? 4 : 0 }}>
+              <div
+                className="grid pl-2.5"
+                style={{ gap: group.key === "workspace" ? 4 : 0 }}
+              >
                 <p
                   className="type-caption m-0 uppercase"
-                  style={{ color: palette.muted, letterSpacing: "0.08em", fontSize: 10, lineHeight: 1.2 }}
+                  style={{
+                    color: palette.muted,
+                    letterSpacing: "0.08em",
+                    fontSize: 10,
+                    lineHeight: 1.2,
+                  }}
                 >
                   <LocalizedText text={group.section} />
                 </p>
                 {group.key === "workspace" ? (
                   <p
                     className="type-body-sm m-0 pl-px"
-                    style={{ color: palette.mutedStrong, fontSize: 12, lineHeight: 1.35, letterSpacing: 0 }}
+                    style={{
+                      color: palette.mutedStrong,
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      letterSpacing: 0,
+                    }}
                   >
                     <LocalizedText text={workspaceName} />
                   </p>
@@ -836,7 +904,9 @@ function SidebarNavContent({
                       cursor: isDisabled ? "not-allowed" : "default",
                       pointerEvents: isDisabled ? "none" : "auto",
                     }}
-                    onMouseEnter={() => (isDisabled ? null : onNavHover(itemKey))}
+                    onMouseEnter={() =>
+                      isDisabled ? null : onNavHover(itemKey)
+                    }
                     onMouseLeave={() => onNavHover(null)}
                   >
                     <Icon size={16} strokeWidth={2} />
@@ -1067,7 +1137,9 @@ function SidebarProfileSection({
             onMouseLeave={() => onAccountButtonHover(false)}
             style={{
               border: `1px solid ${
-                accountButtonHover || accountMenuOpen ? palette.accent : "transparent"
+                accountButtonHover || accountMenuOpen
+                  ? palette.accent
+                  : "transparent"
               }`,
               background:
                 accountButtonHover || accountMenuOpen
@@ -1080,7 +1152,9 @@ function SidebarProfileSection({
               justifySelf: compact ? "center" : "end",
               transition:
                 "background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease",
-              transform: accountButtonHover ? "translateY(-1px)" : "translateY(0)",
+              transform: accountButtonHover
+                ? "translateY(-1px)"
+                : "translateY(0)",
             }}
           >
             <MoreHorizontal size={18} />
@@ -1093,7 +1167,11 @@ function SidebarProfileSection({
             className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto"
             style={{
               position: isCompactSidebar ? "fixed" : "absolute",
-              bottom: isMobile ? "calc(100% + 14px)" : isCompactSidebar ? 20 : 0,
+              bottom: isMobile
+                ? "calc(100% + 14px)"
+                : isCompactSidebar
+                  ? 20
+                  : 0,
               left: isMobile
                 ? "auto"
                 : isCompactSidebar
@@ -1198,12 +1276,21 @@ function SidebarProfileSection({
                     style={accountActionStyle("profile")}
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <span style={{ ...preferenceIconStyle(menuHover === "profile"), flexShrink: 0 }}>
+                      <span
+                        style={{
+                          ...preferenceIconStyle(menuHover === "profile"),
+                          flexShrink: 0,
+                        }}
+                      >
                         <UserRound size={14} />
                       </span>
                       <span
                         className="type-body-strong"
-                        style={{ color: palette.text, fontSize: compact ? 13 : 14, lineHeight: 1 }}
+                        style={{
+                          color: palette.text,
+                          fontSize: compact ? 13 : 14,
+                          lineHeight: 1,
+                        }}
                       >
                         <LocalizedText text={sidebarCopy.account.profile} />
                       </span>
@@ -1219,12 +1306,21 @@ function SidebarProfileSection({
                     style={accountActionStyle("settings")}
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <span style={{ ...preferenceIconStyle(menuHover === "settings"), flexShrink: 0 }}>
+                      <span
+                        style={{
+                          ...preferenceIconStyle(menuHover === "settings"),
+                          flexShrink: 0,
+                        }}
+                      >
                         <Settings size={14} />
                       </span>
                       <span
                         className="type-body-strong"
-                        style={{ color: palette.text, fontSize: compact ? 13 : 14, lineHeight: 1 }}
+                        style={{
+                          color: palette.text,
+                          fontSize: compact ? 13 : 14,
+                          lineHeight: 1,
+                        }}
                       >
                         <LocalizedText text={sidebarCopy.account.settings} />
                       </span>
@@ -1232,25 +1328,43 @@ function SidebarProfileSection({
                     <Settings size={14} color={palette.muted} />
                   </Link>
 
-                  <div className="h-px" style={{ background: palette.borderSoft, margin: "0 4px" }} />
+                  <div
+                    className="h-px"
+                    style={{ background: palette.borderSoft, margin: "0 4px" }}
+                  />
 
                   {/* Theme + language prefs */}
-                  <div className="grid gap-2.5" style={{ padding: compact ? "0 1px 1px" : "2px 2px 2px" }}>
+                  <div
+                    className="grid gap-2.5"
+                    style={{ padding: compact ? "0 1px 1px" : "2px 2px 2px" }}
+                  >
                     {/* Theme */}
                     <div className="grid gap-2">
                       <div className="flex items-center justify-between gap-3">
                         <span
                           className="type-body-sm weight-semibold"
-                          style={{ color: palette.mutedStrong, letterSpacing: "0.01em", fontSize: compact ? 11 : 12 }}
+                          style={{
+                            color: palette.mutedStrong,
+                            letterSpacing: "0.01em",
+                            fontSize: compact ? 11 : 12,
+                          }}
                         >
                           <LocalizedText text={sidebarCopy.account.theme} />
                         </span>
                         <span
                           className="type-caption normal-case"
-                          style={{ color: palette.muted, letterSpacing: 0, fontSize: compact ? 10 : 11 }}
+                          style={{
+                            color: palette.muted,
+                            letterSpacing: 0,
+                            fontSize: compact ? 10 : 11,
+                          }}
                         >
                           <LocalizedText
-                            text={theme === "dark" ? sidebarCopy.account.darkMode : sidebarCopy.account.lightMode}
+                            text={
+                              theme === "dark"
+                                ? sidebarCopy.account.darkMode
+                                : sidebarCopy.account.lightMode
+                            }
                           />
                         </span>
                       </div>
@@ -1261,19 +1375,48 @@ function SidebarProfileSection({
                           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                           gap: compact ? 6 : 8,
                           padding: compact ? 3 : 4,
-                          background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                           border: `1px solid ${palette.border}`,
                         }}
                       >
-                        <button type="button" onClick={() => onThemeChange("light")} style={preferenceChipStyle(theme === "light")}>
-                          <span style={preferenceIconStyle(theme === "light")}><SunMedium size={13} /></span>
-                          <span className="justify-self-center text-center" style={{ color: theme === "light" ? palette.accent : palette.text }}>
+                        <button
+                          type="button"
+                          onClick={() => onThemeChange("light")}
+                          style={preferenceChipStyle(theme === "light")}
+                        >
+                          <span style={preferenceIconStyle(theme === "light")}>
+                            <SunMedium size={13} />
+                          </span>
+                          <span
+                            className="justify-self-center text-center"
+                            style={{
+                              color:
+                                theme === "light"
+                                  ? palette.accent
+                                  : palette.text,
+                            }}
+                          >
                             <LocalizedText text={sidebarCopy.account.light} />
                           </span>
                         </button>
-                        <button type="button" onClick={() => onThemeChange("dark")} style={preferenceChipStyle(theme === "dark")}>
-                          <span style={preferenceIconStyle(theme === "dark")}><MoonStar size={13} /></span>
-                          <span className="justify-self-center text-center" style={{ color: theme === "dark" ? palette.accent : palette.text }}>
+                        <button
+                          type="button"
+                          onClick={() => onThemeChange("dark")}
+                          style={preferenceChipStyle(theme === "dark")}
+                        >
+                          <span style={preferenceIconStyle(theme === "dark")}>
+                            <MoonStar size={13} />
+                          </span>
+                          <span
+                            className="justify-self-center text-center"
+                            style={{
+                              color:
+                                theme === "dark"
+                                  ? palette.accent
+                                  : palette.text,
+                            }}
+                          >
                             <LocalizedText text={sidebarCopy.account.dark} />
                           </span>
                         </button>
@@ -1285,15 +1428,29 @@ function SidebarProfileSection({
                       <div className="flex items-center justify-between gap-3">
                         <span
                           className="type-body-sm weight-semibold"
-                          style={{ color: palette.mutedStrong, letterSpacing: "0.01em", fontSize: compact ? 11 : 12 }}
+                          style={{
+                            color: palette.mutedStrong,
+                            letterSpacing: "0.01em",
+                            fontSize: compact ? 11 : 12,
+                          }}
                         >
                           <LocalizedText text={sidebarCopy.account.language} />
                         </span>
                         <span
                           className="type-caption normal-case"
-                          style={{ color: palette.muted, letterSpacing: 0, fontSize: compact ? 10 : 11 }}
+                          style={{
+                            color: palette.muted,
+                            letterSpacing: 0,
+                            fontSize: compact ? 10 : 11,
+                          }}
                         >
-                          <LocalizedText text={locale === "EN" ? sidebarCopy.account.english : sidebarCopy.account.khmer} />
+                          <LocalizedText
+                            text={
+                              locale === "EN"
+                                ? sidebarCopy.account.english
+                                : sidebarCopy.account.khmer
+                            }
+                          />
                         </span>
                       </div>
                       <div
@@ -1303,19 +1460,44 @@ function SidebarProfileSection({
                           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                           gap: compact ? 6 : 8,
                           padding: compact ? 3 : 4,
-                          background: "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
+                          background:
+                            "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
                           border: `1px solid ${palette.border}`,
                         }}
                       >
-                        <button type="button" onClick={() => onLocaleChange("EN")} style={preferenceChipStyle(locale === "EN")}>
-                          <span style={preferenceIconStyle(locale === "EN")}><Languages size={13} /></span>
-                          <span className="justify-self-center text-center" style={{ color: locale === "EN" ? palette.accent : palette.text }}>
+                        <button
+                          type="button"
+                          onClick={() => onLocaleChange("EN")}
+                          style={preferenceChipStyle(locale === "EN")}
+                        >
+                          <span style={preferenceIconStyle(locale === "EN")}>
+                            <Languages size={13} />
+                          </span>
+                          <span
+                            className="justify-self-center text-center"
+                            style={{
+                              color:
+                                locale === "EN" ? palette.accent : palette.text,
+                            }}
+                          >
                             <LocalizedText text={sidebarCopy.account.english} />
                           </span>
                         </button>
-                        <button type="button" onClick={() => onLocaleChange("KH")} style={preferenceChipStyle(locale === "KH")}>
-                          <span style={preferenceIconStyle(locale === "KH")}><Languages size={13} /></span>
-                          <span className="justify-self-center text-center" style={{ color: locale === "KH" ? palette.accent : palette.text }}>
+                        <button
+                          type="button"
+                          onClick={() => onLocaleChange("KH")}
+                          style={preferenceChipStyle(locale === "KH")}
+                        >
+                          <span style={preferenceIconStyle(locale === "KH")}>
+                            <Languages size={13} />
+                          </span>
+                          <span
+                            className="justify-self-center text-center"
+                            style={{
+                              color:
+                                locale === "KH" ? palette.accent : palette.text,
+                            }}
+                          >
                             <LocalizedText text={sidebarCopy.account.khmer} />
                           </span>
                         </button>
@@ -1347,11 +1529,15 @@ function SidebarProfileSection({
                       : palette.panel,
                     color: palette.text,
                     cursor: isSigningOut ? "wait" : "pointer",
-                    boxShadow: signOutHover ? `0 5px 12px ${palette.shadow}` : "none",
+                    boxShadow: signOutHover
+                      ? `0 5px 12px ${palette.shadow}`
+                      : "none",
                     fontSize: compact ? 13 : 14,
                     transition:
                       "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease",
-                    transform: signOutHover ? "translateY(-1px)" : "translateY(0)",
+                    transform: signOutHover
+                      ? "translateY(-1px)"
+                      : "translateY(0)",
                   }}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -1359,14 +1545,20 @@ function SidebarProfileSection({
                       style={{
                         ...preferenceIconStyle(signOutHover),
                         flexShrink: 0,
-                        color: signOutHover ? palette.accent : palette.mutedStrong,
+                        color: signOutHover
+                          ? palette.accent
+                          : palette.mutedStrong,
                       }}
                     >
                       <LogOut size={14} />
                     </span>
                     <span>
                       <LocalizedText
-                        text={isSigningOut ? sidebarCopy.account.signingOut : sidebarCopy.account.signOut}
+                        text={
+                          isSigningOut
+                            ? sidebarCopy.account.signingOut
+                            : sidebarCopy.account.signOut
+                        }
                       />
                     </span>
                   </span>
@@ -1419,6 +1611,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [menuHover, setMenuHover] = useState<string | null>(null);
   const [signOutHover, setSignOutHover] = useState(false);
   const [hamburgerHovered, setHamburgerHovered] = useState(false);
+  const [currentApplicationProjectKind, setCurrentApplicationProjectKind] =
+    useState<"monolith" | "microservices" | null>(null);
   const [isSigningOut, startSignOutTransition] = useTransition();
   const accountMenuOpen =
     accountMenuState.open && accountMenuState.pathname === pathname;
@@ -1434,15 +1628,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   );
   const toggleAccountMenu = useCallback(
     () =>
-    setAccountMenuState((current) => {
-      const isCurrentlyOpen =
-        current.open && current.pathname === pathname;
+      setAccountMenuState((current) => {
+        const isCurrentlyOpen = current.open && current.pathname === pathname;
 
-      return {
-        open: !isCurrentlyOpen,
-        pathname,
-      };
-    }),
+        return {
+          open: !isCurrentlyOpen,
+          pathname,
+        };
+      }),
     [pathname],
   );
   const closeDrawer = useCallback(
@@ -1470,7 +1663,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       return;
     }
 
-    const hasAttemptedNetwork = networkFetchAttemptedRef.current === sessionUserId;
+    const hasAttemptedNetwork =
+      networkFetchAttemptedRef.current === sessionUserId;
 
     if (!hasLoadedProfile || cachedProfileUserId !== sessionUserId) {
       const cachedProfile = readCachedProfileSnapshot(sessionUserId);
@@ -1502,12 +1696,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     loadingProfile,
     user.id,
   ]);
-  
+
   useEffect(() => {
     dispatch(startGlobalStatusPolling());
-    dispatch(startGlobalDatabaseStatusPolling());
   }, [dispatch]);
-
 
   useEffect(() => {
     const syncViewport = () => {
@@ -1605,15 +1797,54 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const isSingleDatabaseProject =
     currentProjectId != null &&
     !applicationProjectIdPattern.test(currentProjectId.trim());
-  const currentProjectContext =
-    currentProjectId && !isProjectCreationFlow
-      ? {
-          id: currentProjectId,
-          name:
-            currentProject?.name ??
-            formatProjectRouteLabel(currentProjectId),
-        }
+  const currentProjectContext = useMemo(
+    () =>
+      currentProjectId && !isProjectCreationFlow
+        ? {
+            id: currentProjectId,
+            name:
+              currentProject?.name ?? formatProjectRouteLabel(currentProjectId),
+          }
+        : null,
+    [currentProject?.name, currentProjectId, isProjectCreationFlow],
+  );
+  const currentApplicationProjectId =
+    currentProjectContext &&
+    !isSingleDatabaseProject &&
+    applicationProjectIdPattern.test(currentProjectContext.id.trim())
+      ? currentProjectContext.id
       : null;
+  useEffect(() => {
+    if (!currentApplicationProjectId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCurrentApplicationProjectKind = async () => {
+      const result = await fetchLiveApplicationProjectDetail(
+        currentApplicationProjectId,
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok || !result.data) {
+        setCurrentApplicationProjectKind(null);
+        return;
+      }
+
+      setCurrentApplicationProjectKind(result.data.kind);
+    };
+
+    void loadCurrentApplicationProjectKind();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentApplicationProjectId]);
+
   const isProjectScoped = Boolean(currentProjectContext);
   const activeProjectTab = getProjectDetailTab(
     searchParams.get(projectDetailTabParam),
@@ -1646,14 +1877,33 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
 
+  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
+  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
+  const currentProjectDatabase =
+    isSingleDatabaseProject && currentDatabaseProjectId
+      ? databaseDeployments.find(
+          (d) => toProjectSlug(d.projectName) === currentDatabaseProjectId,
+        )
+      : null;
+  const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
+
   const navigationGroups =
     isProjectScoped && currentProjectContext
       ? isSingleDatabaseProject
         ? getDatabaseProjectNavigation(
             currentProjectContext.id,
             sidebarCopy.navigation,
+            databaseReady,
           )
-        : getProjectNavigation(currentProjectContext.id, sidebarCopy.navigation)
+        : getProjectNavigation(
+            currentProjectContext.id,
+            sidebarCopy.navigation,
+            {
+              showArchitecture:
+                currentApplicationProjectId != null &&
+                currentApplicationProjectKind === "microservices",
+            },
+          )
       : getDashboardNavigation(sidebarCopy.navigation);
   const dashboardUserName = getDashboardProfileName(
     user,
@@ -1666,7 +1916,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       user.email.trim() ||
       sidebarCopy.common.signedInUser
     : user.email || sidebarCopy.common.signedInUser;
-  const dashboardUserImage = avatarPreviewImage || (hasLoadedProfile ? profileImage : user.image);
+  const dashboardUserImage =
+    avatarPreviewImage || (hasLoadedProfile ? profileImage : user.image);
   const workspaceName = dashboardUserName.trim()
     ? `${dashboardUserName.trim()} ${sidebarCopy.common.workspaceSuffix}`
     : `A8S ${sidebarCopy.common.workspaceSuffix}`;
@@ -1754,7 +2005,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         background: palette.page,
         color: palette.text,
         colorScheme: theme,
-        transition: "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        transition:
+          "grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
     >
       {/* ─── Desktop / Tablet sidebar ─── */}
@@ -1790,7 +2042,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 style={{
                   justifyContent: isCompactSidebar ? "center" : "flex-start",
                   gap: showBrandText ? 10 : 0,
-                  transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
+                  transform: brandHovered
+                    ? "translateY(-1px)"
+                    : "translateY(0)",
                   opacity: brandHovered ? 0.92 : 1,
                   transition:
                     "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
@@ -1805,7 +2059,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 {showBrandText ? (
                   <span
                     className="type-body-strong weight-semibold"
-                    style={{ color: palette.text, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" }}
+                    style={{
+                      color: palette.text,
+                      fontSize: 16,
+                      lineHeight: 1,
+                      whiteSpace: "nowrap",
+                    }}
                   >
                     {sidebarCopy.common.back}
                   </span>
@@ -1818,7 +2077,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 style={{
                   justifyContent: isCompactSidebar ? "center" : "flex-start",
                   gap: showBrandText ? 12 : 0,
-                  transform: brandHovered ? "translateY(-1px)" : "translateY(0)",
+                  transform: brandHovered
+                    ? "translateY(-1px)"
+                    : "translateY(0)",
                   opacity: brandHovered ? 0.92 : 1,
                   transition:
                     "transform 180ms ease, opacity 180ms ease, gap 220ms ease",
@@ -1885,7 +2146,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 size={13}
                 strokeWidth={2.2}
                 style={{
-                  transform: sidebarCollapsed ? "rotate(180deg)" : "rotate(0deg)",
+                  transform: sidebarCollapsed
+                    ? "rotate(180deg)"
+                    : "rotate(0deg)",
                   transition: "transform 220ms ease",
                 }}
               />
@@ -1914,7 +2177,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   gap: showSidebarLabels ? 10 : 0,
                 }}
               >
-                <span className="w-6 h-4 grid" style={{ placeItems: "center", flexShrink: 0 }}>
+                <span
+                  className="w-6 h-4 grid"
+                  style={{ placeItems: "center", flexShrink: 0 }}
+                >
                   <Image
                     className="object-contain"
                     src={getPublicAssetUrl("/logo/Logo.svg")}
@@ -1937,7 +2203,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     >
                       <LocalizedText text={currentProjectContext.name} />
                     </span>
-                    <span className="type-body-sm" style={{ color: palette.muted }}>
+                    <span
+                      className="type-body-sm"
+                      style={{ color: palette.muted }}
+                    >
                       <LocalizedText text={pageMeta.title} />
                     </span>
                   </div>
@@ -2020,7 +2289,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 onClick={closeDrawer}
               >
                 <ChevronLeft size={18} strokeWidth={2.2} />
-                <span className="type-body-strong weight-semibold" style={{ fontSize: 15, lineHeight: 1 }}>
+                <span
+                  className="type-body-strong weight-semibold"
+                  style={{ fontSize: 15, lineHeight: 1 }}
+                >
                   {sidebarCopy.common.back}
                 </span>
               </Link>
@@ -2043,7 +2315,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 />
                 <span
                   className="type-body-strong weight-bold"
-                  style={{ color: palette.accent, fontSize: 17, lineHeight: 1, letterSpacing: "0.01em" }}
+                  style={{
+                    color: palette.accent,
+                    fontSize: 17,
+                    lineHeight: 1,
+                    letterSpacing: "0.01em",
+                  }}
                 >
                   Autonomous
                 </span>
@@ -2112,7 +2389,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 >
                   <LocalizedText text={currentProjectContext.name} />
                 </span>
-                <span className="type-body-sm" style={{ color: palette.muted, fontSize: 11 }}>
+                <span
+                  className="type-body-sm"
+                  style={{ color: palette.muted, fontSize: 11 }}
+                >
                   <LocalizedText text={pageMeta.title} />
                 </span>
               </div>
@@ -2216,7 +2496,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 />
                 <span
                   className="type-body-strong weight-bold"
-                  style={{ color: palette.accent, fontSize: 17, lineHeight: 1, letterSpacing: "0.01em" }}
+                  style={{
+                    color: palette.accent,
+                    fontSize: 17,
+                    lineHeight: 1,
+                    letterSpacing: "0.01em",
+                  }}
                 >
                   Autonomous
                 </span>
@@ -2224,7 +2509,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             )}
 
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <DashboardAvatar image={dashboardUserImage} name={dashboardUserName} size="sm" />
+              <DashboardAvatar
+                image={dashboardUserImage}
+                name={dashboardUserName}
+                size="sm"
+              />
               <button
                 type="button"
                 aria-label={sidebarCopy.aria.openSidebar}
@@ -2237,8 +2526,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   height: 36,
                   borderRadius: borderRadius.sm,
                   border: `1px solid ${hamburgerHovered ? palette.accent : palette.border}`,
-                  background: hamburgerHovered ? palette.accentSoft : palette.panel,
-                  color: hamburgerHovered ? palette.accent : palette.mutedStrong,
+                  background: hamburgerHovered
+                    ? palette.accentSoft
+                    : palette.panel,
+                  color: hamburgerHovered
+                    ? palette.accent
+                    : palette.mutedStrong,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -2299,13 +2592,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
+<<<<<<< HEAD
       <GlobalBackupWatcher />
       <WorkspaceProvisioningOverlay />
 
+=======
+>>>>>>> origin
     </div>
   );
-
-
-
-
 }

@@ -318,7 +318,7 @@ export function LiveProjectsDashboardContent() {
 
   if (isLoading && projects.length === 0 && !projectError) {
     return (
-      <div className="flex min-h-[400px] w-full items-center justify-center">
+      <div className="flex min-h-100 w-full items-center justify-center">
         <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground/40" />
       </div>
     );

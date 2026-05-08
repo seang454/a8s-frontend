@@ -105,7 +105,25 @@ pipeline {
                     yq -i ".readinessProbe.timeoutSeconds=5" values.yaml
                     yq -i ".readinessProbe.failureThreshold=5" values.yaml
 
-                    yq -i '.envSecretName="a8s-frontend-secret"' values.yaml
+                    yq -i '.envSecretName = ""' values.yaml
+
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject" = "true"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
+
+                    cat >/tmp/vault-template.txt <<'EOF'
+                    {{- with secret "secret/data/a8s/frontend" -}}
+                    {{- range $k, $v := .Data.data }}
+                    {{ $k }}="{{ $v }}"
+                    {{- end }}
+                    {{- end }}
+                    EOF
+
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-template-app.env" = load_str("/tmp/vault-template.txt")' values.yaml
+
+                    yq -i '.serviceAccount.create = true' values.yaml
+                    yq -i '.serviceAccount.automount = true' values.yaml
+                    yq -i '.serviceAccount.name = "a8s-frontend"' values.yaml
 
                     yq -i '.ingress.enabled=true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
