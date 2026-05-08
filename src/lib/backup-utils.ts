@@ -144,6 +144,8 @@ export function describeBackupSchedule(
   switch (parsed.mode) {
     case "manual":
       return "Manual only";
+    case "minutely":
+      return `Every ${parsed.interval} ${parsed.interval === "1" ? "minute" : "minutes"}`;
     case "hourly":
       return `Every ${parsed.interval} ${parsed.interval === "1" ? "hour" : "hours"}`;
     case "daily":

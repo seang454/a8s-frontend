@@ -557,8 +557,10 @@ export function DatabaseBackupCard({
 
   const showBackupProgress = pendingRun || hasRunningBackup;
 
+  const isStarting = nextScheduledCountdown === "Starting...";
+
   useEffect(() => {
-    if (!deploymentId || (!hasRunningBackup && !hasRunningRestore && !isTriggering)) {
+    if (!deploymentId || (!hasRunningBackup && !hasRunningRestore && !isTriggering && !isStarting)) {
       return;
     }
 
@@ -569,7 +571,7 @@ export function DatabaseBackupCard({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [deploymentId, hasRunningBackup, hasRunningRestore, isTriggering, loadSettings]);
+  }, [deploymentId, hasRunningBackup, hasRunningRestore, isTriggering, isStarting, loadSettings]);
 
   useEffect(() => {
     if (!showSettingsSummary || !settings?.enabled || !nextScheduledAt) {

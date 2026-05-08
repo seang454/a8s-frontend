@@ -1,39 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { useAppSelector } from "@/hooks/useAppSelector";
+import { useProjects } from "@/hooks/use-projects";
 import {
-  loadLiveProjects,
-  deleteProject,
-} from "@/store/slices/live-projects-slice";
+  deleteLiveApplicationProject,
+  getLiveMonolithProjectStatusPalette,
+} from "@/lib/live-project-client";
+import { deleteClusterDeployment } from "@/lib/cluster-deployment-client";
 import {
   formatDeploymentAge,
-
   formatDeploymentTimestamp,
   getDatabaseDeploymentStatusPalette,
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
-import {
-  getLiveMonolithProjectStatusPalette,
-} from "@/lib/live-project-client";
-
-
-
 
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 
 type DashboardProjectRecord = LiveProjectListItemRecord;
-
 
 type LiveWorkspaceProjectListItem = DashboardProjectRecord & {
   href: string;
@@ -60,7 +52,6 @@ type PendingProjectRemoval = {
   description: string;
   namespace?: string | null;
 };
-
 
 function formatRepoProviderLabel(value: string | null | undefined) {
   switch ((value || "").trim().toLowerCase()) {
@@ -111,9 +102,6 @@ function buildMicroserviceMeta(
   return segments.join(" · ");
 }
 
-
-
-
 function EmptyProjectsState() {
   return (
     <div
@@ -148,19 +136,26 @@ function EmptyProjectsState() {
   );
 }
 
+// Helper for deletion logic (similar to what was in the thunk)
+async function performProjectDeletion(project: LiveProjectListItemRecord) {
+  if (project.kind === "dbcluster") {
+    return await deleteClusterDeployment(project.id, project.namespace || "default");
+  } else if (project.kind === "monolith" || project.kind === "microservices") {
+    return await deleteLiveApplicationProject(project.id);
+  } else if (project.kind === "database") {
+    // Note: We'd need to import and handle database deletion if needed
+    return { ok: false, message: "Database deletion should be handled via database-deployments slice." };
+  }
+  return { ok: false, message: "Manual deletion not implemented for this type." };
+}
+
 export function LiveProjectsDashboardContent() {
-  const dispatch = useAppDispatch();
-  const { projects, loading: loadingProjects, error: loadError } = useAppSelector(state => state.liveProjects);
+  const { projects, isLoading, error: loadError, mutate } = useProjects();
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
-
-  useEffect(() => {
-    dispatch(loadLiveProjects());
-  }, [dispatch]);
-
 
   const projectCards = useMemo<LiveWorkspaceProjectListItem[]>(() =>
     projects.map((project) => {
@@ -287,7 +282,6 @@ export function LiveProjectsDashboardContent() {
     setDeletingProjectId(projectId);
     setActionError(null);
 
-    // Find the project object to pass to the thunk
     const projectToLink = projects.find(p => p.id === projectId);
     if (!projectToLink) {
       setActionError("Could not find project to remove.");
@@ -295,15 +289,25 @@ export function LiveProjectsDashboardContent() {
       return;
     }
 
+    // Optimistic UI update: remove the project from the local cache immediately
+    const updatedProjects = projects.filter(p => p.id !== projectId);
+    
     try {
-      const result = await dispatch(deleteProject(projectToLink));
-      if (!result.ok) {
-        setActionError(result.message || "Could not remove the project.");
-      } else {
-        setPendingProjectRemoval(null);
-      }
-    } catch {
-      setActionError("An unexpected error occurred while removing the project.");
+      // We use mutate to update the local data instantly, while the promise executes
+      await mutate(performProjectDeletion(projectToLink).then(res => {
+        if (!res.ok) throw new Error(res.message || "Failed to delete");
+        return updatedProjects;
+      }), {
+        optimisticData: updatedProjects,
+        rollbackOnError: true,
+        populateCache: true,
+        revalidate: true
+      });
+      
+      setPendingProjectRemoval(null);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred while removing the project.";
+      setActionError(errorMessage);
     }
 
     setDeletingProjectId(null);
@@ -312,7 +316,7 @@ export function LiveProjectsDashboardContent() {
 
   const projectError = actionError || loadError;
 
-  if (loadingProjects && projects.length === 0 && !projectError) {
+  if (isLoading && projects.length === 0 && !projectError) {
     return (
       <div className="flex min-h-[400px] w-full items-center justify-center">
         <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground/40" />
@@ -384,9 +388,9 @@ export function LiveProjectsDashboardContent() {
         </div>
       ) : null}
 
-      {!loadingProjects && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
+      {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
-      {!loadingProjects && !projectError && projectCards.length > 0 ? (
+      {!isLoading && !projectError && projectCards.length > 0 ? (
         <section className="grid gap-3.5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="grid gap-1.25">

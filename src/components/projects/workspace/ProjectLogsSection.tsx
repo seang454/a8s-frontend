@@ -386,12 +386,20 @@ export function ProjectLogsSection({
       key: "",
       entries: [],
     });
+  const [databaseStreamState, setDatabaseStreamState] =
+    useState<EntryState>({
+      templateSignature: "",
+      entries: [],
+    });
+
   const isDatabaseProject = databaseDeployments.length > 0;
-  const entries = isDatabaseProject ? seedEntries : (
-    entryState.templateSignature === templateSignature
-      ? entryState.entries
-      : seedEntries
-  );
+
+  const databaseLogKey = useMemo(() => {
+    if (!isDatabaseProject) return "";
+    const latest = databaseDeployments[0];
+    return `${latest.id}|${latest.updatedAt}`;
+  }, [databaseDeployments, isDatabaseProject]);
+
   const microserviceLogKey = useMemo(() => {
     if (!microserviceProject?.id || !microserviceProject.workspaceNamespace) {
       return "";
@@ -404,9 +412,11 @@ export function ProjectLogsSection({
       microserviceProject.services.map((service) => service.name).join(","),
     ].join("|");
   }, [microserviceProject]);
+
   const shouldUseKubernetesLogs = Boolean(
     microserviceProject?.workspaceNamespace && microserviceProject.services.length > 0,
   );
+
   const podTargets = useMemo(
     () =>
       podDiscoveryState.key === microserviceLogKey
@@ -414,15 +424,34 @@ export function ProjectLogsSection({
         : [],
     [microserviceLogKey, podDiscoveryState.key, podDiscoveryState.targets],
   );
+
   const kubernetesError =
     podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.error : null;
+
   const kubernetesLoading =
     shouldUseKubernetesLogs && podDiscoveryState.key !== microserviceLogKey;
-  const kubernetesEntries =
-    kubernetesEntryState.key === microserviceLogKey
-      ? kubernetesEntryState.entries
-      : [];
-  const activeEntries = shouldUseKubernetesLogs ? kubernetesEntries : entries;
+
+
+  const entries: LogEntry[] = isDatabaseProject ? seedEntries : (
+    entryState.templateSignature === templateSignature
+      ? entryState.entries
+      : seedEntries
+  );
+
+  const activeEntries = useMemo<LogEntry[]>(() => {
+    if (shouldUseKubernetesLogs) {
+      return kubernetesEntryState.key === microserviceLogKey
+        ? kubernetesEntryState.entries
+        : [];
+    }
+    if (isDatabaseProject) {
+      if (databaseStreamState.entries.length > 0) {
+        return databaseStreamState.entries;
+      }
+      return seedEntries;
+    }
+    return entries;
+  }, [shouldUseKubernetesLogs, kubernetesEntryState, microserviceLogKey, isDatabaseProject, databaseStreamState.entries, seedEntries, entries]);
   const streamSummaryLabel = shouldUseKubernetesLogs
     ? streaming
       ? podTargets.length > 0
@@ -585,6 +614,82 @@ export function ProjectLogsSection({
     shouldUseKubernetesLogs,
     streaming,
   ]);
+
+  // Effect for Unified Database Deployment Stream
+  useEffect(() => {
+    if (!isDatabaseProject || !streaming) return;
+    const latest = databaseDeployments[0];
+    if (!latest.namespace || !latest.releaseName) return;
+
+    const streamUrl = new URL(
+      `/api/kubernetes/namespaces/${encodeURIComponent(latest.namespace)}/releases/${encodeURIComponent(latest.releaseName)}/deployment-stream`,
+      window.location.origin
+    );
+
+    const eventSource = new EventSource(streamUrl.toString());
+
+    eventSource.addEventListener("deployment-event", (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const nextEntry: LogEntry = {
+          id: `db-event-${Date.now()}-${Math.random()}`,
+          timestamp: new Date(data.timestamp).toLocaleTimeString(),
+          source: "platform",
+          level: data.type === "Warning" ? "warn" : "info",
+          message: `[${data.reason}] ${data.message}`,
+        };
+
+        setDatabaseStreamState(prev => ({
+          templateSignature: databaseLogKey,
+          entries: [...prev.entries.slice(-299), nextEntry]
+        }));
+      } catch (e) {
+        console.error("Failed to parse deployment event", e);
+      }
+    });
+
+    eventSource.addEventListener("pod-log", (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const nextEntry: LogEntry = {
+          id: `db-pod-log-${Date.now()}-${Math.random()}`,
+          timestamp: new Date().toLocaleTimeString(),
+          source: data.pod,
+          level: inferLogLevel(data.content),
+          message: data.content,
+        };
+
+        setDatabaseStreamState(prev => ({
+          templateSignature: databaseLogKey,
+          entries: [...prev.entries.slice(-299), nextEntry]
+        }));
+      } catch (e) {
+        console.error("Failed to parse pod log", e);
+      }
+    });
+
+    eventSource.addEventListener("console-log", (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const nextEntry: LogEntry = {
+          id: `db-console-${Date.now()}-${Math.random()}`,
+          timestamp: new Date().toLocaleTimeString(),
+          source: "engine",
+          level: inferLogLevel(data.content),
+          message: data.content,
+        };
+
+        setDatabaseStreamState(prev => ({
+          templateSignature: databaseLogKey,
+          entries: [...prev.entries.slice(-299), nextEntry]
+        }));
+      } catch (e) {
+        console.error("Failed to parse console log", e);
+      }
+    });
+
+    return () => eventSource.close();
+  }, [isDatabaseProject, databaseDeployments, databaseLogKey, streaming]);
 
   const lastEntryId = activeEntries[activeEntries.length - 1]?.id;
 

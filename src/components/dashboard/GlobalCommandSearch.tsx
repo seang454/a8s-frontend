@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, FolderKanban, Settings, User, BookOpen, Command } from "lucide-react";
-import { useAppSelector } from "@/hooks/useAppSelector";
+import { useProjects } from "@/hooks/use-projects";
 import { borderRadius } from "@/styles/border";
 
 export function GlobalCommandSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
-  const projects = useAppSelector((state) => state.liveProjects.projects);
+  const { projects } = useProjects();
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

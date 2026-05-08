@@ -90,6 +90,10 @@ async function proxyRequest(request: Request, { params }: { params: Promise<{ pa
       });
     }
 
+    if (backendResponse.status === 204) {
+      return new NextResponse(null, { status: 204 });
+    }
+
     const backendPayload = await parsePayload(backendResponse);
     return NextResponse.json(backendPayload, { status: backendResponse.status });
   } catch (error) {

@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
-import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
+import { loadDatabaseBackupSettings, backupRunDeleted, backupRunStatusUpdated } from "@/store/slices/database-backups-slice";
 import { toast } from "sonner";
 import { Database } from "lucide-react";
 
@@ -19,9 +19,20 @@ export function GlobalBackupWatcher() {
     if (notification.type === "BACKUP_UPDATE") {
       const deploymentId = notification.data.deploymentId as string;
       const status = notification.data.status as string;
+      const runId = notification.data.runId as string;
       const deployment = deployments.find(d => d.id === deploymentId);
       const projectName = deployment?.projectName || "Database";
       const databaseName = deployment?.databaseName || "";
+
+      // Real-time store update
+      if (runId) {
+        dispatch(backupRunStatusUpdated({ 
+          deploymentId, 
+          runId, 
+          status, 
+          message: notification.message 
+        }));
+      }
 
       const existingTid = activeToastIdsRef.current[deploymentId];
 
@@ -57,6 +68,11 @@ export function GlobalBackupWatcher() {
         if (deployment) {
            const targetType = deployment.deploymentMode === "cluster" ? "CLUSTER" : "SINGLE";
            void dispatch(loadDatabaseBackupSettings(deploymentId, { silent: true, force: true, targetType }));
+        }
+      } else if (status.toUpperCase() === "DELETED") {
+        const runId = notification.data.runId as string;
+        if (runId) {
+          dispatch(backupRunDeleted({ deploymentId, runId }));
         }
       }
     }
