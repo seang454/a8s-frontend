@@ -12,6 +12,9 @@ export type ClusterConfigRecord = {
   namespace: string;
   targetClusterName: string;
   status: string;
+  statusMessage?: string | null;
+  readyPods?: number | null;
+  totalPods?: number | null;
   version?: string;
   storage?: string;
   storageType?: string;
@@ -30,6 +33,14 @@ export type ClusterConfigRecord = {
 export type KubernetesDeploymentResult = {
   releaseName: string;
   namespace: string;
+  clusterId?: string;
+  name?: string;
+  targetClusterName?: string;
+  engine?: DatabaseEngineId;
+  status?: string;
+  statusMessage?: string | null;
+  readyPods?: number | null;
+  totalPods?: number | null;
   command: string[];
   exitCode: number;
   successful: boolean;

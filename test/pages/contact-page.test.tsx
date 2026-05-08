@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import ContactPage from "@/app/(marketing)/contact/page";
 
-jest.mock("@/components/contact", () => ({
+jest.mock("@/components/contact/ContactPageContent", () => ({
   ContactPageContent: () => (
     <main data-testid="contact-page-content">mocked contact page content</main>
   ),

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 BUILD_LOG=""
+LINT_LOG=""
 
 pause_before_exit() {
   if [ -r /dev/tty ]; then
@@ -16,14 +17,16 @@ pause_before_exit() {
 cleanup() {
   status=$?
 
-  if [ -n "$BUILD_LOG" ] && [ -f "$BUILD_LOG" ]; then
-    if [ "$status" -eq 0 ]; then
-      rm -f "$BUILD_LOG"
-    else
-      echo
-      echo "Build log saved at: $BUILD_LOG"
+  for log in "$LINT_LOG" "$BUILD_LOG"; do
+    if [ -n "$log" ] && [ -f "$log" ]; then
+      if [ "$status" -eq 0 ]; then
+        rm -f "$log"
+      else
+        echo
+        echo "Log saved at: $log"
+      fi
     fi
-  fi
+  done
 
   if [ "$status" -ne 0 ]; then
     pause_before_exit
@@ -44,6 +47,26 @@ auto_push_main() {
   COMMIT_MESSAGE=${1:-"auto update: $(date '+%Y-%m-%d %H:%M:%S')"}
 
   echo "Current branch: $CURRENT_BRANCH"
+
+  # -------- LINT STEP --------
+  echo "Running lint..."
+
+  LINT_LOG=$(mktemp -t auto-push-lint.XXXXXX.log)
+
+  if ! npm run lint >"$LINT_LOG" 2>&1; then
+    echo "Lint failed"
+    echo "----- Lint error log -----"
+    cat "$LINT_LOG"
+    return 1
+  fi
+
+  cat "$LINT_LOG"
+  rm -f "$LINT_LOG"
+  LINT_LOG=""
+
+  echo "Lint success"
+
+  # -------- BUILD STEP --------
   echo "Running build..."
 
   BUILD_LOG=$(mktemp -t auto-push-build.XXXXXX.log)
@@ -61,6 +84,7 @@ auto_push_main() {
 
   echo "Build success"
 
+  # -------- GIT STEP --------
   git add .
 
   if git diff --cached --quiet; then

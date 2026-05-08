@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import AboutPage from "@/app/(marketing)/about/page";
 
-jest.mock("@/components/about", () => ({
+jest.mock("@/components/about/AboutPageContent", () => ({
   AboutPageContent: () => (
     <main data-testid="about-page-content">mocked about page content</main>
   ),

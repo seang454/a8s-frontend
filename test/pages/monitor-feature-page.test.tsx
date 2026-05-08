@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import MonitorFeaturePage from "@/app/(marketing)/features/monitor-features/page";
 
-jest.mock("@/components/features", () => ({
+jest.mock("@/components/features/MonitorFeaturePageContent", () => ({
   MonitorFeaturePageContent: () => (
     <main data-testid="monitor-feature-page-content">
       mocked monitor feature page content
