@@ -285,10 +285,11 @@ export async function deleteDatabaseDeploymentById(deploymentId: string) {
 }
 
 export async function fetchDatabaseDeploymentBackupSettings(
-  deploymentId: string,
+  id: string,
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE",
 ) {
   const response = await fetch(
-    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup`,
+    `/api/backups/settings/${targetType}/${encodeURIComponent(id)}`,
     {
       method: "GET",
       cache: "no-store",
@@ -328,9 +329,9 @@ export async function updateDatabaseDeploymentBackupSettings(
   );
 }
 
-export async function triggerDatabaseDeploymentBackup(deploymentId: string) {
+export async function triggerDatabaseDeploymentBackup(id: string, targetType: "SINGLE" | "CLUSTER" = "SINGLE") {
   const response = await fetch(
-    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/run`,
+    `/api/backups/trigger/${targetType}/${encodeURIComponent(id)}`,
     {
       method: "POST",
     },
@@ -343,11 +344,12 @@ export async function triggerDatabaseDeploymentBackup(deploymentId: string) {
 }
 
 export async function restoreDatabaseDeploymentBackupRun(
-  deploymentId: string,
+  id: string,
   runId: string,
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE"
 ) {
   const response = await fetch(
-    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}/restore`,
+    `/api/backups/restore/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`,
     {
       method: "POST",
     },
@@ -360,11 +362,12 @@ export async function restoreDatabaseDeploymentBackupRun(
 }
 
 export async function deleteDatabaseDeploymentBackupRun(
-  deploymentId: string,
+  id: string,
   runId: string,
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE"
 ) {
   const response = await fetch(
-    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}`,
+    `/api/backups/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`,
     {
       method: "DELETE",
     },
@@ -386,10 +389,11 @@ export async function deleteDatabaseDeploymentBackupRun(
 }
 
 export function buildDatabaseDeploymentBackupDownloadPath(
-  deploymentId: string,
+  id: string,
   runId: string,
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE"
 ) {
-  return `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup/runs/${encodeURIComponent(runId)}/download`;
+  return `/api/backups/download/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`;
 }
 
 export type { ClientDatabaseDeploymentResult };

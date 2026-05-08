@@ -10,12 +10,19 @@ import {
 } from "@/data/projects/project-architecture";
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography } from "@/styles/typography";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { resetProjectSetupState } from "@/store/slices/project-setup-slice";
 
 export function NewProjectPageContent() {
+  const dispatch = useAppDispatch();
   const [architecture, setArchitecture] =
     useState<ArchitectureId>("microservice");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+
+  useEffect(() => {
+    dispatch(resetProjectSetupState());
+  }, [dispatch]);
   const nextStepHref =
     architecture === "monolith"
       ? "/project/new/import?architecture=monolith"

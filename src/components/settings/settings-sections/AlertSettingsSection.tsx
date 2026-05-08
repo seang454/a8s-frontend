@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type AlertConfigRow,
   AlertChannelCard,
@@ -11,12 +11,25 @@ import {
   createTelegramAlertRow,
   radius,
 } from "@/components/settings/settings-sections/SettingsShared";
-import { type AlertChannel, type ProjectAlertConfig } from "@/lib/alerts-client";
+import {
+  type AlertChannel,
+  type ProjectAlertConfig,
+} from "@/lib/alerts-client";
 import { toast } from "sonner";
-import { FolderOpen, Mail, MessageCircleMore, Sparkles, ToggleLeft, ToggleRight } from "lucide-react";
+import {
+  FolderOpen,
+  Mail,
+  MessageCircleMore,
+  Sparkles,
+  ToggleLeft,
+  ToggleRight,
+} from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
+import {
+  fetchAlertSettings,
+  updateProjectAlertConfig,
+} from "@/store/slices/alerts-slice";
 
 type AlertSettingsSectionProps = {
   baseUserId: string;
@@ -28,8 +41,8 @@ export function AlertSettingsSection({
   projectOptions,
 }: AlertSettingsSectionProps) {
   const dispatch = useAppDispatch();
-  const { channels, projectConfigs } = useAppSelector(state => state.alerts);
-  
+  const { channels, projectConfigs } = useAppSelector((state) => state.alerts);
+
   const [googleAlerts, setGoogleAlerts] = useState<AlertConfigRow[]>([]);
   const [telegramAlerts, setTelegramAlerts] = useState<AlertConfigRow[]>([]);
   const [isAlertEditing, setIsAlertEditing] = useState(false);
@@ -41,23 +54,27 @@ export function AlertSettingsSection({
   useEffect(() => {
     // Only sync from Redux if we are NOT in the middle of editing
     if (!isAlertEditing) {
-      const google = channels.filter((c: AlertChannel) => c.type === 'GOOGLE').map((c: AlertChannel) => ({
-        id: c.id!,
-        userId: baseUserId,
-        name: c.name,
-        credential: c.credential,
-        project: c.targetProject || ""
-      }));
-      
-      const telegram = channels.filter((c: AlertChannel) => c.type === 'TELEGRAM').map((c: AlertChannel) => ({
-        id: c.id!,
-        userId: baseUserId,
-        name: c.name,
-        credential: c.credential,
-        secondaryCredential: c.secondaryCredential,
-        project: c.targetProject || ""
-      }));
-      
+      const google = channels
+        .filter((c: AlertChannel) => c.type === "GOOGLE")
+        .map((c: AlertChannel) => ({
+          id: c.id!,
+          userId: baseUserId,
+          name: c.name,
+          credential: c.credential,
+          project: c.targetProject || "",
+        }));
+
+      const telegram = channels
+        .filter((c: AlertChannel) => c.type === "TELEGRAM")
+        .map((c: AlertChannel) => ({
+          id: c.id!,
+          userId: baseUserId,
+          name: c.name,
+          credential: c.credential,
+          secondaryCredential: c.secondaryCredential,
+          project: c.targetProject || "",
+        }));
+
       queueMicrotask(() => {
         setGoogleAlerts(google);
         setTelegramAlerts(telegram);
@@ -76,7 +93,7 @@ export function AlertSettingsSection({
       // But let's just save the current state.
       // Since our API is simple, we'll just save new ones.
       // In a real app, we'd have a sync endpoint.
-      
+
       // For now, let's just toggle the edit mode and show a toast.
       // In this demo, we'll assume the rows are already saved or we'd add individual save buttons.
       toast.success("Settings saved successfully");
@@ -86,9 +103,15 @@ export function AlertSettingsSection({
     }
   };
 
-  const handleToggleProject = async (id: string, field: keyof ProjectAlertConfig, value: boolean) => {
+  const handleToggleProject = async (
+    id: string,
+    field: keyof ProjectAlertConfig,
+    value: boolean,
+  ) => {
     try {
-      await dispatch(updateProjectAlertConfig({ id, updates: { [field]: value } })).unwrap();
+      await dispatch(
+        updateProjectAlertConfig({ id, updates: { [field]: value } }),
+      ).unwrap();
     } catch {
       toast.error("Failed to update project notification settings");
     }
@@ -155,7 +178,9 @@ export function AlertSettingsSection({
                 onCredentialChange={(value) => {
                   setGoogleAlerts((current) =>
                     current.map((item) =>
-                      item.id === alert.id ? { ...item, credential: value } : item,
+                      item.id === alert.id
+                        ? { ...item, credential: value }
+                        : item,
                     ),
                   );
                 }}
@@ -217,7 +242,9 @@ export function AlertSettingsSection({
                 onCredentialChange={(value) => {
                   setTelegramAlerts((current) =>
                     current.map((item) =>
-                      item.id === alert.id ? { ...item, credential: value } : item,
+                      item.id === alert.id
+                        ? { ...item, credential: value }
+                        : item,
                     ),
                   );
                 }}
@@ -253,60 +280,94 @@ export function AlertSettingsSection({
             marginTop: "12px",
             padding: "20px",
             borderRadius: radius.control,
-            background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+            background:
+              "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
             border: "1px solid var(--dashboard-border)",
           }}
         >
           <div className="flex items-center justify-between mb-2">
             <h4 className="type-body-strong">Project Notifications Sync</h4>
-            <span className="type-body-xs text-dashboard-muted">Real-time Project Toggles</span>
+            <span className="type-body-xs text-dashboard-muted">
+              Real-time Project Toggles
+            </span>
           </div>
-          
+
           <div className="grid gap-2">
-            {projectConfigs.map(config => (
-              <div 
+            {projectConfigs.map((config) => (
+              <div
                 key={config.projectId || config.projectName}
                 className="flex items-center justify-between p-3.5"
                 style={{
                   borderRadius: radius.control,
-                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
                 }}
               >
                 <div className="flex items-center gap-3">
-                  <div 
+                  <div
                     className="w-8 h-8 rounded-lg grid place-items-center"
-                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
+                    style={{
+                      background:
+                        "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
+                      color: "var(--dashboard-accent)",
+                    }}
                   >
                     <FolderOpen size={16} />
                   </div>
-                  <span className="type-body-sm font-medium">{config.projectName || "Unnamed Project"}</span>
+                  <span className="type-body-sm font-medium">
+                    {config.projectName || "Unnamed Project"}
+                  </span>
                 </div>
-                
+
                 <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
                     <span className="type-body-xs">Telegram</span>
-                    <button 
-                      onClick={() => handleToggleProject(config.projectId || config.projectName!, 'telegramEnabled', !config.telegramEnabled)}
+                    <button
+                      onClick={() =>
+                        handleToggleProject(
+                          config.projectId || config.projectName!,
+                          "telegramEnabled",
+                          !config.telegramEnabled,
+                        )
+                      }
                       className="cursor-pointer"
                     >
                       {config.telegramEnabled ? (
-                        <ToggleRight className="text-dashboard-accent" size={24} />
+                        <ToggleRight
+                          className="text-dashboard-accent"
+                          size={24}
+                        />
                       ) : (
-                        <ToggleLeft className="text-dashboard-muted" size={24} />
+                        <ToggleLeft
+                          className="text-dashboard-muted"
+                          size={24}
+                        />
                       )}
                     </button>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     <span className="type-body-xs">Backups</span>
-                    <button 
-                      onClick={() => handleToggleProject(config.projectId || config.projectName!, 'backupAlertsEnabled', !config.backupAlertsEnabled)}
+                    <button
+                      onClick={() =>
+                        handleToggleProject(
+                          config.projectId || config.projectName!,
+                          "backupAlertsEnabled",
+                          !config.backupAlertsEnabled,
+                        )
+                      }
                       className="cursor-pointer"
                     >
                       {config.backupAlertsEnabled ? (
-                        <ToggleRight className="text-dashboard-accent" size={24} />
+                        <ToggleRight
+                          className="text-dashboard-accent"
+                          size={24}
+                        />
                       ) : (
-                        <ToggleLeft className="text-dashboard-muted" size={24} />
+                        <ToggleLeft
+                          className="text-dashboard-muted"
+                          size={24}
+                        />
                       )}
                     </button>
                   </div>

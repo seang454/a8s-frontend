@@ -1,46 +1,66 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
+import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
 import { toast } from "sonner";
 import { Database } from "lucide-react";
 
-export function GlobalBackupWatcher({ userId }: { userId: string }) {
+import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
+
+export function GlobalBackupWatcher() {
   const deployments = useAppSelector(selectDatabaseDeployments);
-  const prevStatusesRef = useRef<Record<string, string>>({});
-  const isMountedRef = useRef(false);
+  const dispatch = useAppDispatch();
+  const activeToastIdsRef = useRef<Record<string, string | number>>({});
 
-  useEffect(() => {
-    if (!isMountedRef.current) {
-      // On first mount, just record current statuses
-      deployments.forEach((d) => {
-        prevStatusesRef.current[d.id] = d.status;
-      });
-      isMountedRef.current = true;
-      return;
-    }
+  useWebSocketNotifications((notification) => {
+    if (notification.type === "BACKUP_UPDATE") {
+      const deploymentId = notification.data.deploymentId as string;
+      const status = notification.data.status as string;
+      const deployment = deployments.find(d => d.id === deploymentId);
+      const projectName = deployment?.projectName || "Database";
+      const databaseName = deployment?.databaseName || "";
 
-    deployments.forEach((deployment) => {
-      const prevStatus = prevStatusesRef.current[deployment.id];
-      const currentStatus = deployment.status;
+      const existingTid = activeToastIdsRef.current[deploymentId];
 
-      if (currentStatus === "BACKUP_IN_PROGRESS" && prevStatus !== "BACKUP_IN_PROGRESS") {
-        // Show UI Toast
-        toast.info(`Backup started for ${deployment.projectName}`, {
-          description: `The scheduled backup for ${deployment.databaseName} is now running.`,
-          icon: <Database className="w-4 h-4 text-accent" />,
-          duration: 5000,
+      if (["RUNNING", "STARTING", "PENDING"].includes(status.toUpperCase())) {
+        if (!existingTid) {
+          const tid = toast.loading(`Backup starting for ${projectName}`, {
+            description: `Preparing the autonomous backup for ${databaseName}...`,
+            icon: <Database className="w-4 h-4 text-accent" />,
+          });
+          activeToastIdsRef.current[deploymentId] = tid;
+        }
+      } else if (["SUCCEEDED", "COMPLETED"].includes(status.toUpperCase())) {
+        toast.success(`Backup successful for ${projectName}`, {
+          id: existingTid,
+          description: notification.message || `The autonomous backup was completed successfully.`,
+          icon: <Database className="w-4 h-4 text-green-500" />,
+          duration: 8000,
         });
-
-        // NOTE: Telegram alerts are now handled by the backend event listener
-        // for better reliability and cross-device consistency.
+        delete activeToastIdsRef.current[deploymentId];
+        // Trigger a refresh of the backup settings to update the history list
+        if (deployment) {
+           const targetType = deployment.deploymentMode === "cluster" ? "CLUSTER" : "SINGLE";
+           void dispatch(loadDatabaseBackupSettings(deploymentId, { silent: true, force: true, targetType }));
+        }
+      } else if (["FAILED", "ERROR"].includes(status.toUpperCase())) {
+        toast.error(`Backup failed for ${projectName}`, {
+          id: existingTid,
+          description: notification.message || `The autonomous backup encountered an error.`,
+          icon: <Database className="w-4 h-4 text-red-500" />,
+          duration: 10000,
+        });
+        delete activeToastIdsRef.current[deploymentId];
+        if (deployment) {
+           const targetType = deployment.deploymentMode === "cluster" ? "CLUSTER" : "SINGLE";
+           void dispatch(loadDatabaseBackupSettings(deploymentId, { silent: true, force: true, targetType }));
+        }
       }
-
-      // Update ref for next comparison
-      prevStatusesRef.current[deployment.id] = currentStatus;
-    });
-  }, [deployments, userId]);
+    }
+  });
 
   return null;
 }

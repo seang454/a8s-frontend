@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-// import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -131,18 +130,20 @@ export function NewProjectSetupPageContent({
     dispatch(setProjectSetupArchitecture(initialArchitecture));
   }, [dispatch, initialArchitecture]);
 
+  const effectiveArchitecture = architecture === initialArchitecture ? architecture : initialArchitecture;
+
   const selectedArchitecture = useMemo(
-    () => architectureOptions.find((option) => option.id === architecture) ?? architectureOptions[1],
-    [architecture],
+    () => architectureOptions.find((option) => option.id === effectiveArchitecture) ?? architectureOptions[1],
+    [effectiveArchitecture],
   );
 
-  if (architecture === "monolith") {
+  if (effectiveArchitecture === "monolith") {
     return <MonolithProjectConfigPageContent />;
   }
-  if (architecture === "microservice") {
+  if (effectiveArchitecture === "microservice") {
     return <MicroserviceRepositorySelectionPageContent />;
   }
-  if (architecture === "database") {
+  if (effectiveArchitecture === "database") {
     return <DatabaseProjectSetupContent />;
   }
 

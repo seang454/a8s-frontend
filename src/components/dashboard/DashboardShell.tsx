@@ -2298,7 +2298,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
-      <GlobalBackupWatcher userId={user.id} />
+      <GlobalBackupWatcher />
 
     </div>
   );
