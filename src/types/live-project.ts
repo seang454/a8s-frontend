@@ -1,4 +1,10 @@
-type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE";
+type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE" | "POLLING";
+
+type GitRepositoryBranchRecord = {
+  name: string;
+  commitSha: string | null;
+  protectedBranch: boolean;
+};
 
 type DomainRecordTargetRecord = {
   recordType: string | null;
@@ -338,6 +344,7 @@ type MicroserviceWebhookUpdate = {
 
 export type {
   DomainRecordTargetRecord,
+  GitRepositoryBranchRecord,
   MonolithAutoDeployTrigger,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,

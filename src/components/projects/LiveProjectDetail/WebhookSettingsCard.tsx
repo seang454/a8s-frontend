@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { 
   ShieldCheck, 
   Settings2, 
@@ -13,17 +13,29 @@ import {
   Eye,
   EyeOff,
   Zap,
+  GitBranch,
+  Tag,
+  Power,
 } from "lucide-react";
 import { toast } from "sonner";
-import { configureLiveMonolithWebhook } from "@/lib/live-project-client";
+import {
+  configureLiveMicroserviceWebhook,
+  configureLiveMonolithWebhook,
+  fetchLiveMonolithRepositoryBranches,
+  updateLiveMonolithAutoDeploy,
+} from "@/lib/live-project-client";
 import { borderRadius } from "@/styles/border";
 
 import type {
+  GitRepositoryBranchRecord,
   LiveMonolithWebhookRecord,
   MonolithAutoDeployTrigger,
 } from "@/types/live-project";
 
+type WebhookProjectKind = "monolith" | "microservices";
+
 type WebhookSettingsCardProps = {
+  kind?: WebhookProjectKind;
   projectId: string;
   projectName: string;
   webhook: LiveMonolithWebhookRecord | null;
@@ -35,6 +47,7 @@ type WebhookSettingsCardProps = {
 };
 
 export function WebhookSettingsCard({
+  kind = "monolith",
   projectId,
   projectName,
   webhook,
@@ -48,6 +61,94 @@ export function WebhookSettingsCard({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [buttonHovered, setButtonHovered] = useState(false);
+  const [selectedTrigger, setSelectedTrigger] = useState<MonolithAutoDeployTrigger>(
+    autoDeployTrigger || "BRANCH",
+  );
+  const [branchValue, setBranchValue] = useState(autoDeployBranch || "main");
+  const [branchOptions, setBranchOptions] = useState<GitRepositoryBranchRecord[]>([]);
+  const [branchesLoading, setBranchesLoading] = useState(false);
+  const [branchesError, setBranchesError] = useState<string | null>(null);
+  const [tagPatternValue, setTagPatternValue] = useState(releaseTagPattern || "");
+
+  const isMonolith = kind === "monolith";
+
+  useEffect(() => {
+    setSelectedTrigger(isMonolith ? webhook?.autoDeployTrigger || autoDeployTrigger || "BRANCH" : "BRANCH");
+    setBranchValue(webhook?.branch || autoDeployBranch || "main");
+    setTagPatternValue(webhook?.releaseTagPattern || releaseTagPattern || "");
+  }, [
+    autoDeployBranch,
+    autoDeployTrigger,
+    isMonolith,
+    releaseTagPattern,
+    webhook,
+  ]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!isMonolith) {
+      setBranchOptions([]);
+      setBranchesLoading(false);
+      setBranchesError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setBranchOptions([]);
+    setBranchesLoading(true);
+    setBranchesError(null);
+
+    fetchLiveMonolithRepositoryBranches(projectId)
+      .then((result) => {
+        if (cancelled) {
+          return;
+        }
+
+        if (result.ok && result.data) {
+          const branches = result.data;
+          setBranchOptions(branches);
+          setBranchValue((current) => {
+            const cleanCurrent = current.trim();
+            if (branches.some((branch) => branch.name === cleanCurrent)) {
+              return cleanCurrent;
+            }
+
+            const preferredBranch = webhook?.branch || autoDeployBranch;
+            if (branches.some((branch) => branch.name === preferredBranch)) {
+              return preferredBranch;
+            }
+
+            return branches[0]?.name || cleanCurrent || "main";
+          });
+          return;
+        }
+
+        setBranchOptions([]);
+        setBranchesError(result.message || "Could not load repository branches.");
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBranchOptions([]);
+          setBranchesError("Could not load repository branches.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setBranchesLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    autoDeployBranch,
+    isMonolith,
+    projectId,
+    webhook?.branch,
+  ]);
 
   const handleCopy = async (value: string, field: string) => {
     try {
@@ -60,18 +161,44 @@ export function WebhookSettingsCard({
   };
 
   const handleConfigure = async () => {
+    const cleanBranch = branchValue.trim();
+    if (!cleanBranch) {
+      toast.error("Branch is required");
+      return;
+    }
+
     setConfiguring(true);
     try {
-      const result = await configureLiveMonolithWebhook(projectId, {
-        name: `${projectName}-webhook`,
-        branch: autoDeployBranch,
-        autoDeployEnabled,
-        autoDeployTrigger: autoDeployTrigger || "BRANCH",
-        releaseTagPattern,
-      });
+      const result = isMonolith && selectedTrigger === "POLLING"
+        ? await updateLiveMonolithAutoDeploy(projectId, {
+            enabled: true,
+            branch: cleanBranch,
+            autoDeployTrigger: "POLLING",
+            releaseTagPattern: "",
+          })
+        : isMonolith
+        ? await configureLiveMonolithWebhook(projectId, {
+            name: `${projectName}-webhook`,
+            branch: cleanBranch,
+            autoDeployEnabled: true,
+            autoDeployTrigger: selectedTrigger,
+            releaseTagPattern:
+              selectedTrigger === "RELEASE" ? tagPatternValue.trim() : "",
+          })
+        : await configureLiveMicroserviceWebhook(projectId, {
+            name: `${projectName}-webhook`,
+            branch: cleanBranch,
+            autoDeployEnabled: true,
+          });
 
       if (result.ok) {
-        toast.success("Webhook configured successfully");
+        toast.success(
+          selectedTrigger === "POLLING"
+            ? "Auto deploy polling enabled"
+            : selectedTrigger === "RELEASE"
+            ? "Release webhook configured successfully"
+            : "Branch webhook configured successfully",
+        );
         onRefresh();
       } else {
         toast.error(result.message || "Failed to configure webhook");
@@ -83,10 +210,62 @@ export function WebhookSettingsCard({
     }
   };
 
-  const webhookUrl = webhook?.webhook?.url || "Not configured";
-  const webhookSecret = webhook?.webhook?.secret || "Unavailable";
-  const webhookEvents = webhook?.webhook?.events || "push, release";
-  const isConfigured = webhook?.webhookConfigured;
+  const webhookUrl = selectedTrigger === "POLLING"
+    ? "Not required"
+    : webhook?.webhook?.url || "Not configured";
+  const webhookSecret = selectedTrigger === "POLLING"
+    ? "Not required"
+    : webhook?.webhook?.secret || "Unavailable";
+  const expectedEvents = selectedTrigger === "POLLING"
+    ? "Every 5 minutes"
+    : selectedTrigger === "RELEASE"
+      ? webhook?.repoProvider === "gitlab"
+        ? "release, tag_push"
+        : "release"
+      : "push";
+  const webhookEvents =
+    webhook?.autoDeployTrigger === selectedTrigger && webhook?.webhook?.events
+      ? webhook.webhook.events
+      : expectedEvents;
+  const isConfigured = Boolean(webhook?.webhookConfigured);
+  const currentAutoDeployEnabled = webhook?.autoDeployEnabled ?? autoDeployEnabled;
+  const isActive = currentAutoDeployEnabled
+    && (selectedTrigger === "POLLING" || isConfigured);
+  const actionLabel =
+    selectedTrigger === "POLLING"
+      ? currentAutoDeployEnabled && webhook?.autoDeployTrigger === "POLLING"
+        ? "Update Auto Deploy"
+        : "Enable Auto Deploy"
+      : selectedTrigger === "RELEASE"
+      ? isConfigured
+        ? "Update Release Webhook"
+        : "Create Release Webhook"
+      : isConfigured
+        ? "Update Branch Webhook"
+        : "Create Branch Webhook";
+  const cleanBranchValue = branchValue.trim();
+  const branchSelectOptions = branchOptions.length > 0
+    ? branchOptions
+    : cleanBranchValue
+      ? [
+          {
+            name: cleanBranchValue,
+            commitSha: null,
+            protectedBranch: false,
+          },
+        ]
+      : [];
+  const selectedBranchOptionValue = branchSelectOptions.some((branch) => branch.name === branchValue)
+    ? branchValue
+    : branchSelectOptions[0]?.name || branchValue;
+  const shouldShowBranchSelect = isMonolith && (branchesLoading || branchSelectOptions.length > 0);
+  const branchStatusMessage = branchesLoading
+    ? "Loading branches..."
+    : branchesError
+      ? branchSelectOptions.length > 0
+        ? "Showing saved branch only because the branch list is unavailable."
+        : "Could not load repository branches."
+      : null;
 
   return (
     <div className="grid gap-6" style={{ minWidth: 0 }}>
@@ -132,7 +311,7 @@ export function WebhookSettingsCard({
                 style={{
                   fontSize: 17,
                   color: "var(--dashboard-text)",
-                  letterSpacing: "-0.01em",
+                  letterSpacing: 0,
                 }}
               >
                 Webhook Integration
@@ -145,7 +324,7 @@ export function WebhookSettingsCard({
               </span>
             </div>
           </div>
-          {isConfigured && (
+          {isActive && (
             <span
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
               style={{
@@ -161,6 +340,128 @@ export function WebhookSettingsCard({
               <Radio size={10} strokeWidth={3} />
               Active
             </span>
+          )}
+        </div>
+
+        {/* Controls area */}
+        <div
+          className="grid gap-4"
+          style={{
+            padding: "18px 24px",
+            borderBottom: "1px solid var(--dashboard-border-soft)",
+          }}
+        >
+          {isMonolith && (
+            <div
+              className="grid gap-2"
+              style={{
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              }}
+            >
+              <WebhookModeButton
+                active={selectedTrigger === "BRANCH"}
+                icon={<GitBranch size={15} />}
+                label="Branch"
+                onClick={() => setSelectedTrigger("BRANCH")}
+              />
+              <WebhookModeButton
+                active={selectedTrigger === "RELEASE"}
+                icon={<Tag size={15} />}
+                label="Release"
+                onClick={() => setSelectedTrigger("RELEASE")}
+              />
+              <WebhookModeButton
+                active={selectedTrigger === "POLLING"}
+                icon={<Power size={15} />}
+                label="Auto Deploy"
+                onClick={() => setSelectedTrigger("POLLING")}
+              />
+            </div>
+          )}
+
+          <label className="grid gap-1.5">
+            <span
+              className="text-[11px] font-bold uppercase"
+              style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
+            >
+              {selectedTrigger === "POLLING"
+                ? "Branch to Poll"
+                : selectedTrigger === "RELEASE"
+                  ? "Default Branch"
+                  : "Branch"}
+            </span>
+            {shouldShowBranchSelect ? (
+              <select
+                value={selectedBranchOptionValue}
+                onChange={(event) => setBranchValue(event.target.value)}
+                disabled={branchesLoading && branchSelectOptions.length === 0}
+                className="w-full rounded-lg border px-3 text-sm outline-none disabled:opacity-60"
+                style={{
+                  height: 40,
+                  borderColor: "var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                {branchesLoading && branchSelectOptions.length === 0 && (
+                  <option value={branchValue}>Loading branches...</option>
+                )}
+                {branchSelectOptions.map((branch) => (
+                  <option key={branch.name} value={branch.name}>
+                    {branch.protectedBranch ? `${branch.name} (protected)` : branch.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={branchValue}
+                onChange={(event) => setBranchValue(event.target.value)}
+                className="w-full rounded-lg border px-3 text-sm outline-none"
+                style={{
+                  height: 40,
+                  borderColor: "var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-text)",
+                }}
+              />
+            )}
+            {isMonolith && branchStatusMessage && (
+              <span
+                className="text-xs"
+                style={{
+                  color:
+                    branchesError && branchSelectOptions.length === 0
+                      ? "#f87171"
+                      : "var(--dashboard-muted)",
+                  letterSpacing: 0,
+                }}
+              >
+                {branchStatusMessage}
+              </span>
+            )}
+          </label>
+
+          {isMonolith && selectedTrigger === "RELEASE" && (
+            <label className="grid gap-1.5">
+              <span
+                className="text-[11px] font-bold uppercase"
+                style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
+              >
+                Release Tag Pattern
+              </span>
+              <input
+                value={tagPatternValue}
+              onChange={(event) => setTagPatternValue(event.target.value)}
+              placeholder="v*"
+              className="w-full rounded-lg border px-3 text-sm outline-none"
+                style={{
+                  height: 40,
+                  borderColor: "var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-text)",
+                }}
+              />
+            </label>
           )}
         </div>
 
@@ -191,16 +492,16 @@ export function WebhookSettingsCard({
             value={webhookSecret}
             icon={<ShieldCheck size={15} strokeWidth={2} />}
             iconColor="#34d399"
-            secret
+            secret={selectedTrigger !== "POLLING"}
             revealed={secretRevealed}
             onToggleSecret={() => setSecretRevealed(!secretRevealed)}
-            onCopy={() => handleCopy(webhookSecret, "secret")}
+            onCopy={selectedTrigger === "POLLING" ? undefined : () => handleCopy(webhookSecret, "secret")}
             copied={copiedField === "secret"}
           />
         </div>
 
         {/* Action button */}
-        <div style={{ padding: "16px 24px 20px" }}>
+        <div className="grid gap-2" style={{ padding: "16px 24px 20px" }}>
           <button
             onClick={handleConfigure}
             disabled={configuring}
@@ -228,14 +529,51 @@ export function WebhookSettingsCard({
           >
             {configuring ? (
               <LoaderCircle size={17} className="animate-spin" />
+            ) : selectedTrigger === "POLLING" ? (
+              <Power size={17} strokeWidth={2} />
             ) : (
               <Settings2 size={17} strokeWidth={2} />
             )}
-            {isConfigured ? "Update Webhook" : "Configure Webhook"}
+            {configuring ? "Saving..." : actionLabel}
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+function WebhookModeButton({
+  active,
+  icon,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+      style={{
+        height: 40,
+        borderColor: active
+          ? "color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
+          : "var(--dashboard-border)",
+        background: active
+          ? "color-mix(in srgb, var(--dashboard-accent) 14%, var(--dashboard-panel) 86%)"
+          : "var(--dashboard-panel-soft)",
+        color: active ? "var(--dashboard-accent)" : "var(--dashboard-text)",
+        cursor: "pointer",
+        transition: "background 180ms ease, border-color 180ms ease, color 180ms ease",
+      }}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
 

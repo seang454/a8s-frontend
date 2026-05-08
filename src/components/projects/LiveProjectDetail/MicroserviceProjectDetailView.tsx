@@ -500,6 +500,7 @@ export function MicroserviceProjectDetailView({
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
           <WebhookSettingsCard
+            kind="microservices"
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}

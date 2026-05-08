@@ -320,6 +320,7 @@ export function MonolithProjectDetailView({
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
           <WebhookSettingsCard 
+            kind="monolith"
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}
