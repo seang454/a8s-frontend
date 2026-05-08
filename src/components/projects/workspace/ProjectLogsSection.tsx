@@ -600,14 +600,6 @@ export function ProjectLogsSection({
       entries: [],
     });
 
-  const isDatabaseProject = databaseDeployments.length > 0;
-
-  const databaseLogKey = useMemo(() => {
-    if (!isDatabaseProject) return "";
-    const latest = databaseDeployments[0];
-    return `${latest.id}|${latest.updatedAt}`;
-  }, [databaseDeployments, isDatabaseProject]);
-
   const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>({
     buildNumber: null,
     done: false,
@@ -618,6 +610,14 @@ export function ProjectLogsSection({
     queueItemId: null,
     status: "Waiting for Jenkins",
   });
+  const isDatabaseProject = databaseDeployments.length > 0;
+
+  const databaseLogKey = useMemo(() => {
+    if (!isDatabaseProject) return "";
+    const latest = databaseDeployments[0];
+    return `${latest.id}|${latest.updatedAt}`;
+  }, [databaseDeployments, isDatabaseProject]);
+
   const entries: LogEntry[] = isDatabaseProject
     ? seedEntries
     : entryState.templateSignature === templateSignature
@@ -692,7 +692,6 @@ export function ProjectLogsSection({
   const shouldUseKubernetesLogs = Boolean(
     microserviceProject?.workspaceNamespace && microserviceProject.services.length > 0,
   );
-
   const shouldUseJenkinsLogs =
     !isDatabaseProject && !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
   const podTargets = useMemo(
