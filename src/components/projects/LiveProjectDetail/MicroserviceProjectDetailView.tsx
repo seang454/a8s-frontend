@@ -10,10 +10,10 @@ import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
+import { MicroserviceWebhookSettingsCard } from "@/components/projects/LiveProjectDetail/MicroserviceWebhookSettingsCard";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/WebhookSettingsCard";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -499,15 +499,12 @@ export function MicroserviceProjectDetailView({
 
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
-          <WebhookSettingsCard
-            kind="microservices"
+          <MicroserviceWebhookSettingsCard
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}
             autoDeployEnabled={project.autoDeployEnabled}
             autoDeployBranch={project.branch || "main"}
-            autoDeployTrigger="BRANCH"
-            releaseTagPattern=""
             onRefresh={fetchWebhook}
           />
         </div>

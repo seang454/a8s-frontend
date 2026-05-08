@@ -1,4 +1,5 @@
 type MonolithAutoDeployTrigger = "BRANCH" | "RELEASE" | "POLLING";
+type MicroserviceReleaseTriggerMode = "PUBLISHED_RELEASE" | "TAG_PUSH" | "BOTH";
 
 type GitRepositoryBranchRecord = {
   name: string;
@@ -265,6 +266,7 @@ type LiveMonolithWebhookRecord = {
   autoDeployEnabled: boolean;
   autoDeployTrigger: MonolithAutoDeployTrigger;
   releaseTagPattern: string | null;
+  releaseTriggerMode: MicroserviceReleaseTriggerMode | null;
   webhookConfigured: boolean;
   webhookProviderId: string | null;
   webhookAutoCreated: boolean;
@@ -340,12 +342,16 @@ type MicroserviceWebhookUpdate = {
   name: string;
   branch?: string;
   autoDeployEnabled?: boolean;
+  autoDeployTrigger?: MonolithAutoDeployTrigger;
+  releaseTagPattern?: string;
+  releaseTriggerMode?: MicroserviceReleaseTriggerMode;
 };
 
 export type {
   DomainRecordTargetRecord,
   GitRepositoryBranchRecord,
   MonolithAutoDeployTrigger,
+  MicroserviceReleaseTriggerMode,
   MonolithAutoDeployUpdate,
   MonolithWebhookUpdate,
   MicroserviceWebhookUpdate,

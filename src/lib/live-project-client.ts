@@ -122,6 +122,35 @@ function readAutoDeployTrigger(value: unknown): MonolithAutoDeployTrigger {
   return "BRANCH";
 }
 
+function readMicroserviceReleaseTriggerMode(value: unknown) {
+  const normalizedValue = readTrimmedString(value)?.toUpperCase().replaceAll("-", "_");
+  if (
+    normalizedValue === "PUBLISHED_RELEASE"
+    || normalizedValue === "RELEASE_PUBLISHED"
+    || normalizedValue === "PUBLISHED"
+    || normalizedValue === "RELEASE_ONLY"
+  ) {
+    return "PUBLISHED_RELEASE" as const;
+  }
+  if (
+    normalizedValue === "TAG_PUSH"
+    || normalizedValue === "RELEASE_TAG_PUSH"
+    || normalizedValue === "TAG"
+    || normalizedValue === "TAGS"
+    || normalizedValue === "VERSION_TAG"
+  ) {
+    return "TAG_PUSH" as const;
+  }
+  if (
+    normalizedValue === "BOTH"
+    || normalizedValue === "RELEASE_BOTH"
+    || normalizedValue === "RELEASE"
+  ) {
+    return "BOTH" as const;
+  }
+  return null;
+}
+
 function readInteger(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return Math.trunc(value);
@@ -761,6 +790,9 @@ function normalizeLiveMonolithWebhookRecord(
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
     autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
     releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
+    releaseTriggerMode: readMicroserviceReleaseTriggerMode(
+      payload.releaseTriggerMode,
+    ),
     webhookConfigured: readBoolean(payload.webhookConfigured),
     webhookProviderId: readTrimmedString(payload.webhookProviderId),
     webhookAutoCreated: readBoolean(payload.webhookAutoCreated),
