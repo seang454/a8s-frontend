@@ -2592,12 +2592,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
-<<<<<<< HEAD
       <GlobalBackupWatcher />
       <WorkspaceProvisioningOverlay />
 
-=======
->>>>>>> origin
     </div>
   );
 }
