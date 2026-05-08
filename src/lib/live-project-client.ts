@@ -2,6 +2,7 @@
 
 import type {
   DomainRecordTargetRecord,
+  GitRepositoryBranchRecord,
   LiveApplicationProjectDetailRecord,
   LiveMicroserviceProjectRollbackOptionRecord,
   LiveMicroserviceProjectRollbackServiceVersionRecord,
@@ -105,9 +106,20 @@ function readBoolean(value: unknown) {
 
 function readAutoDeployTrigger(value: unknown): MonolithAutoDeployTrigger {
   const normalizedValue = readTrimmedString(value)?.toUpperCase().replaceAll("-", "_");
-  return normalizedValue === "RELEASE" || normalizedValue === "TAG_PUSH" || normalizedValue === "TAG"
-    ? "RELEASE"
-    : "BRANCH";
+  if (normalizedValue === "RELEASE" || normalizedValue === "TAG_PUSH" || normalizedValue === "TAG") {
+    return "RELEASE";
+  }
+  if (
+    normalizedValue === "POLL"
+    || normalizedValue === "POLLING"
+    || normalizedValue === "SCHEDULE"
+    || normalizedValue === "SCHEDULED"
+    || normalizedValue === "AUTO"
+    || normalizedValue === "AUTO_DEPLOY"
+  ) {
+    return "POLLING";
+  }
+  return "BRANCH";
 }
 
 function readInteger(value: unknown) {
@@ -763,6 +775,37 @@ function normalizeLiveMonolithWebhookRecord(
   };
 }
 
+function normalizeGitRepositoryBranchRecord(
+  payload: unknown,
+): GitRepositoryBranchRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const name = readRequiredString(payload.name);
+  if (!name) {
+    return null;
+  }
+
+  return {
+    name,
+    commitSha: readTrimmedString(payload.commitSha),
+    protectedBranch: readBoolean(payload.protectedBranch),
+  };
+}
+
+function normalizeGitRepositoryBranchList(
+  payload: unknown,
+): GitRepositoryBranchRecord[] | null {
+  if (!Array.isArray(payload)) {
+    return null;
+  }
+
+  return payload
+    .map((item) => normalizeGitRepositoryBranchRecord(item))
+    .filter((item): item is GitRepositoryBranchRecord => item !== null);
+}
+
 function normalizeSonarQubeCondition(
   payload: unknown,
 ): LiveSonarQubeQualityGateConditionRecord | null {
@@ -1123,6 +1166,28 @@ export async function fetchLiveMicroserviceWebhook(projectId: string) {
   );
 }
 
+export async function fetchLiveMonolithRepositoryBranches(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<GitRepositoryBranchRecord[]>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/branches`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<GitRepositoryBranchRecord[]>(
+    response,
+    "Could not load monolith repository branches.",
+    normalizeGitRepositoryBranchList,
+  );
+}
+
 export async function fetchLiveSonarQubeProjectSummary(projectId: string) {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult<LiveSonarQubeProjectSummaryRecord>(
@@ -1321,7 +1386,7 @@ export async function configureLiveMicroserviceWebhook(
 
 export async function rollbackLiveMonolithRelease(projectId: string, releaseId: string) {
   if (!isUuidString(projectId) || !isUuidString(releaseId)) {
-    return createInvalidIdentifierResult<unknown>("Project link is invalid.");
+    return createInvalidIdentifierResult<Record<string, unknown>>("Project link is invalid.");
   }
 
   const response = await fetch(
@@ -1332,10 +1397,10 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
     },
   );
 
-  return createClientResult<unknown>(
+  return createClientResult<Record<string, unknown>>(
     response,
     "Could not trigger rollback for this release.",
-    (payload) => payload,
+    (payload) => (isRecord(payload) ? payload : null),
   );
 }
 

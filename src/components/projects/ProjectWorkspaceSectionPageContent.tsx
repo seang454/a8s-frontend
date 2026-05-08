@@ -5,8 +5,8 @@ import { ProjectAnalyticsSection } from "@/components/projects/workspace/Project
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectEnvironmentVariablesSection } from "@/components/projects/workspace/ProjectEnvironmentVariablesSection";
-import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
 import { MicroserviceProjectLogsSection } from "@/components/projects/workspace/MicroserviceProjectLogsSection";
+import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import {
   WorkspaceErrorState,
@@ -80,18 +80,16 @@ export function ProjectWorkspaceSectionPageContent({
       );
       break;
     case "logs":
-      sectionContent = (
-        microserviceProject ? (
-          <MicroserviceProjectLogsSection
-            microserviceProject={microserviceProject}
-          />
-        ) : (
-          <ProjectLogsSection
-            databaseDeployments={databaseDeployments}
-            monolithDetail={monolithDetail}
-            microserviceProject={microserviceProject}
-          />
-        )
+      sectionContent = microserviceProject ? (
+        <MicroserviceProjectLogsSection
+          microserviceProject={microserviceProject}
+        />
+      ) : (
+        <ProjectLogsSection
+          databaseDeployments={databaseDeployments}
+          monolithDetail={monolithDetail}
+          microserviceProject={microserviceProject}
+        />
       );
       break;
     case "analytics":
@@ -150,11 +148,7 @@ export function ProjectWorkspaceSectionPageContent({
 
       {!error && notFound ? <WorkspaceNotFoundState /> : null}
 
-      {!error && !notFound ? (
-        <>
-          {sectionContent}
-        </>
-      ) : null}
+      {!error && !notFound ? <>{sectionContent}</> : null}
     </div>
   );
 }

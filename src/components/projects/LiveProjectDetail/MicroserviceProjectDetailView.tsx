@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { GitBranch, Globe, Rocket, RotateCcw, Server } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
+import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
@@ -33,7 +34,6 @@ import type {
   LiveMonolithWebhookRecord,
   LiveMicroserviceProjectServiceRecord,
 } from "@/types/live-project";
-import { MicroserviceCanvasPageContent } from "../MicroserviceCanvasPageContent";
 
 type MicroserviceProjectDetailViewProps = {
   project: LiveMicroserviceProjectRecord;
@@ -41,17 +41,25 @@ type MicroserviceProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "architecture" | "webhook" | "domains" | "settings";
+type ActiveTab =
+  | "overview"
+  | "versions"
+  | "architecture"
+  | "webhook"
+  | "domains"
+  | "settings";
 
 function resolveActiveTab(value: string | null): ActiveTab {
-  return (
-    value === "overview"
-    || value === "versions"
-    || value === "architecture"
-    || value === "webhook"
-    || value === "domains"
-    || value === "settings"
-  )
+  if (value === "canvas") {
+    return "architecture";
+  }
+
+  return value === "overview" ||
+    value === "versions" ||
+    value === "architecture" ||
+    value === "webhook" ||
+    value === "domains" ||
+    value === "settings"
     ? value
     : "overview";
 }
@@ -481,9 +489,10 @@ export function MicroserviceProjectDetailView({
         </div>
       )}
 
-       {activeTab === "architecture" && (
+      {activeTab === "architecture" && (
         <MicroserviceCanvasPageContent
           embedded
+          initialProject={project}
           projectIdOverride={projectId}
         />
       )}
@@ -491,6 +500,7 @@ export function MicroserviceProjectDetailView({
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
           <WebhookSettingsCard
+            kind="microservices"
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}
