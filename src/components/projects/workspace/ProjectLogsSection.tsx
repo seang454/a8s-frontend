@@ -661,23 +661,10 @@ export function ProjectLogsSection({
       key: "",
       entries: [],
     });
-<<<<<<< HEAD
   const [databaseStreamState, setDatabaseStreamState] = useState<EntryState>({
     templateSignature: "",
-=======
-  const [databaseStreamState, setDatabaseStreamState] =
-    useState<EntryState>({
-      templateSignature: "",
-      entries: [],
-    });
-
-  const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>({
-    buildNumber: null,
-    done: false,
->>>>>>> e12c224 (resolve conflict for prod)
     entries: [],
   });
-<<<<<<< HEAD
 
   const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>(
     {
@@ -691,8 +678,6 @@ export function ProjectLogsSection({
       status: "Waiting for Jenkins",
     },
   );
-=======
->>>>>>> e12c224 (resolve conflict for prod)
   const isDatabaseProject = databaseDeployments.length > 0;
 
   const databaseLogKey = useMemo(() => {
@@ -710,13 +695,10 @@ export function ProjectLogsSection({
     () => resolveMonolithJenkinsLogTarget(monolithDetail),
     [monolithDetail],
   );
-<<<<<<< HEAD
   // const monolithJenkinsLogTarget = useMemo(
   //   () => resolveMonolithJenkinsLogTarget(monolithDetail),
   //   [monolithDetail],
   // );
-=======
->>>>>>> e12c224 (resolve conflict for prod)
   const jenkinsLogKey = useMemo(
     () => buildJenkinsLogTargetKey(monolithJenkinsLogTarget),
     [monolithJenkinsLogTarget],
@@ -783,15 +765,10 @@ export function ProjectLogsSection({
     microserviceProject?.workspaceNamespace &&
     microserviceProject.services.length > 0,
   );
-<<<<<<< HEAD
   // const shouldUseJenkinsLogs =
   //   !isDatabaseProject && !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
   const shouldUseJenkinsLogs =
     !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
-=======
-  const shouldUseJenkinsLogs =
-    !isDatabaseProject && !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
->>>>>>> e12c224 (resolve conflict for prod)
   const podTargets = useMemo(
     () =>
       podDiscoveryState.key === microserviceLogKey
@@ -827,15 +804,9 @@ export function ProjectLogsSection({
       ? databaseStreamState.entries.length > 0
         ? databaseStreamState.entries
         : seedEntries
-<<<<<<< HEAD
-      : shouldUseJenkinsLogs
-        ? jenkinsEntries
-        : entries;
-=======
     : shouldUseJenkinsLogs
       ? jenkinsEntries
       : entries;
->>>>>>> e12c224 (resolve conflict for prod)
   const streamSummaryLabel = shouldUseKubernetesLogs
     ? streaming
       ? podTargets.length > 0
