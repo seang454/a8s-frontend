@@ -91,7 +91,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     const toastId = toast.loading("Initiating cluster backup...");
     
     // Note: Clusters use the same backup API as single DBs but with clusterId
-    const result = await triggerDatabaseDeploymentBackup(project.clusterId);
+    const result = await triggerDatabaseDeploymentBackup(project.clusterId, "CLUSTER");
     if (result.ok) {
       toast.success("Backup initiated successfully.", { id: toastId });
       
@@ -114,7 +114,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   }
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-[1200px]">
+    <div className="flex flex-col gap-8 w-full max-w-300">
       <ProjectDetailHeader
         projectId={projectId}
         projectName={project.name}
@@ -207,7 +207,8 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           />
 
           <DatabaseBackupCard 
-            deploymentId={project.clusterId} 
+            deploymentId={project.clusterId}
+            targetType="CLUSTER"
             onTriggerBackup={handleBackup}
             isTriggering={triggeringBackup}
           />

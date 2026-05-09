@@ -480,6 +480,14 @@ export async function POST(
               : null,
           engine:
             "engine" in matchedCluster ? matchedCluster.engine : payloadEngine,
+          status:
+            "status" in matchedCluster ? matchedCluster.status : "INSTALLING",
+          statusMessage:
+            "statusMessage" in matchedCluster ? matchedCluster.statusMessage : null,
+          readyPods:
+            "readyPods" in matchedCluster ? matchedCluster.readyPods : null,
+          totalPods:
+            "totalPods" in matchedCluster ? matchedCluster.totalPods : null,
         };
       }
     }

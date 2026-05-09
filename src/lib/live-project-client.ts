@@ -63,6 +63,10 @@ function readTrimmedString(value: unknown) {
     : null;
 }
 
+function readOptionalText(value: unknown) {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
 function readTimestampString(value: unknown) {
   const directString = readTrimmedString(value);
   if (directString) {
@@ -1002,6 +1006,9 @@ function normalizeLiveMonolithProjectReleaseRecord(
     status,
     statusMessage: readTrimmedString(payload.statusMessage),
     buildNumber: readInteger(payload.buildNumber),
+    queueItemId: readTrimmedString(payload.queueItemId),
+    jenkinsJobName: readTrimmedString(payload.jenkinsJobName),
+    logText: readOptionalText(payload.logText),
     createdAt,
     updatedAt,
     deployedAt: readTrimmedString(payload.deployedAt),

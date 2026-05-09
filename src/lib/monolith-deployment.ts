@@ -43,6 +43,13 @@ function buildJenkinsSseUrl(jobName: string, buildNumber: number) {
   return endpoint.toString();
 }
 
+function buildJenkinsQueueSseUrl(jobName: string, queueItemId: number) {
+  const endpoint = new URL("/api/jenkins/logs", window.location.origin);
+  endpoint.searchParams.set("job", jobName);
+  endpoint.searchParams.set("queueItem", String(queueItemId));
+  return endpoint.toString();
+}
+
 function parseStreamMessage(payload: string) {
   try {
     return JSON.parse(payload) as JenkinsStreamMessage;
@@ -130,6 +137,7 @@ function normalizeMonolithDeployResponse(payload: unknown) {
 
 export {
   buildJenkinsQueueWsUrl,
+  buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
   normalizeMonolithDeployResponse,
   parsePositiveInteger,

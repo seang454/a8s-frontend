@@ -1,21 +1,5 @@
-import dynamic from "next/dynamic";
-import { RouteLoader } from "@/components/loading/RouteLoader";
+import { NewProjectSetupPageContent } from "@/components/projects/NewProjectSetupPageContent";
 import type { ArchitectureId } from "@/data/projects/project-architecture";
-
-const NewProjectSetupPageContent = dynamic(
-  () =>
-    import("@/components/projects/NewProjectSetupPageContent").then(
-      (mod) => mod.NewProjectSetupPageContent,
-    ),
-  {
-    loading: () => (
-      <RouteLoader
-        title="project setup"
-        description="Preparing the project setup workspace."
-      />
-    ),
-  },
-);
 
 const validArchitectures: ArchitectureId[] = ["monolith", "microservice", "database"];
 

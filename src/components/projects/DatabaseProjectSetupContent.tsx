@@ -486,6 +486,94 @@ function parseDeploymentLogLines(statusLog: string | null | undefined) {
     .filter((line) => line.length > 0);
 }
 
+function timestampDeploymentLogLine(message: string) {
+  return `[${new Date().toLocaleTimeString()}] ${message}`;
+}
+
+function appendUniqueDeploymentLogLines(
+  currentLog: string | null | undefined,
+  nextLines: Array<string | null | undefined>,
+) {
+  const lines = parseDeploymentLogLines(currentLog);
+  const normalizeLine = (line: string) =>
+    line.replace(/^\[[^\]]+\]\s*/, "").trim();
+  const seen = new Set(lines.map(normalizeLine));
+
+  for (const line of nextLines) {
+    const trimmedLine = line?.trim();
+    const lineKey = trimmedLine ? normalizeLine(trimmedLine) : "";
+    if (!trimmedLine || seen.has(lineKey)) {
+      continue;
+    }
+
+    lines.push(trimmedLine);
+    seen.add(lineKey);
+  }
+
+  return lines.join("\n");
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildClusterDeploymentLogUpdate(previous: any | null | undefined, next: any) {
+  const nextStatus = typeof next?.status === "string" ? next.status : null;
+  const readyPods =
+    typeof next?.readyPods === "number" ? next.readyPods : null;
+  const totalPods =
+    typeof next?.totalPods === "number" ? next.totalPods : null;
+  const readinessLine =
+    readyPods !== null && totalPods !== null
+      ? `Kubernetes readiness: ${readyPods}/${totalPods} database pods are Running/Ready.`
+      : null;
+
+  return {
+    ...(previous && typeof previous === "object" ? previous : {}),
+    ...(next && typeof next === "object" ? next : {}),
+    statusLog: appendUniqueDeploymentLogLines(
+      previous?.statusLog,
+      [
+        next?.stdout ? timestampDeploymentLogLine(next.stdout) : null,
+        next?.stderr ? timestampDeploymentLogLine(next.stderr) : null,
+        nextStatus ? timestampDeploymentLogLine(`Cluster status: ${nextStatus}`) : null,
+        next?.statusMessage ? timestampDeploymentLogLine(next.statusMessage) : null,
+        readinessLine ? timestampDeploymentLogLine(readinessLine) : null,
+      ],
+    ),
+  };
+}
+
+function extractSseDeploymentLogLine(
+  eventName: string,
+  eventData: string | null | undefined,
+) {
+  if (!eventData) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(eventData) as Record<string, unknown>;
+    if (eventName === "deployment-event") {
+      const reason = typeof payload.reason === "string" ? payload.reason : "Event";
+      const message = typeof payload.message === "string" ? payload.message : "";
+      return message ? `[${reason}] ${message}` : null;
+    }
+
+    if (eventName === "pod-log") {
+      const pod = typeof payload.pod === "string" ? payload.pod : "pod";
+      const content = typeof payload.content === "string" ? payload.content : "";
+      return content ? `${pod}: ${content}` : null;
+    }
+
+    if (eventName === "console-log") {
+      const content = typeof payload.content === "string" ? payload.content : "";
+      return content || null;
+    }
+  } catch {
+    return eventData.trim();
+  }
+
+  return null;
+}
+
 function renderDeploymentLogLine(
   line: string,
   index: number,
@@ -2346,6 +2434,11 @@ export function DatabaseProjectSetupContent() {
     },
     [dispatch],
   );
+  const deployResponseRef = useRef<unknown | null>(deployResponse);
+
+  useEffect(() => {
+    deployResponseRef.current = deployResponse;
+  }, [deployResponse]);
 
   const setProjectName = (name: string) => {
     dispatch(setProjectSetupProjectName(name));
@@ -2554,11 +2647,19 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
-      updateDatabaseSetup({ deployResponse: createResult.data });
+      updateDatabaseSetup({
+        deployResponse: isCluster
+          ? buildClusterDeploymentLogUpdate(null, createResult.data)
+          : createResult.data,
+      });
 
       const clusterDeployResponse =
         isCluster && createResult.data && typeof createResult.data === "object"
-          ? (createResult.data as { successful?: boolean; stderr?: string })
+          ? (createResult.data as {
+              successful?: boolean;
+              stderr?: string;
+              status?: string;
+            })
           : null;
       const singleDeployResponse =
         !isCluster && createResult.data && typeof createResult.data === "object"
@@ -2582,7 +2683,7 @@ export function DatabaseProjectSetupContent() {
 
       updateDatabaseSetup({
         deployStatus:
-          (isCluster && createResult.ok) ||
+          (isCluster && clusterDeployResponse?.status === "DEPLOYED") ||
           (!isCluster && singleDeployResponse?.status === "DEPLOYED")
             ? "success"
             : "loading",
@@ -2608,6 +2709,99 @@ export function DatabaseProjectSetupContent() {
     void dispatch(loadDatabaseDeployments());
     void dispatch(loadClusterDeployments());
   }, [dispatch]);
+
+  const clusterStreamResponse =
+    deploymentMode === "cluster"
+      ? (deployResponse as
+          | {
+              namespace?: string;
+              releaseName?: string;
+              targetClusterName?: string;
+            }
+          | null
+          | undefined)
+      : null;
+  const clusterStreamNamespace = clusterStreamResponse?.namespace?.trim() || "";
+  const clusterStreamReleaseName =
+    clusterStreamResponse?.releaseName?.trim() || "";
+  const clusterStreamTargetClusterName =
+    clusterStreamResponse?.targetClusterName?.trim() || "";
+
+  useEffect(() => {
+    if (deploymentMode !== "cluster" || deployStatus !== "loading") {
+      return;
+    }
+
+    const namespace = clusterStreamNamespace;
+    const releaseName = clusterStreamReleaseName;
+    const targetClusterName = clusterStreamTargetClusterName;
+
+    if (!namespace || !releaseName) {
+      return;
+    }
+
+    const streamUrl = new URL(
+      `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/releases/${encodeURIComponent(releaseName)}/deployment-stream`,
+      window.location.origin,
+    );
+
+    if (targetClusterName) {
+      streamUrl.searchParams.set("targetClusterName", targetClusterName);
+    }
+
+    const eventSource = new EventSource(streamUrl.toString());
+    const appendStreamLine = (eventName: string, event: MessageEvent<string>) => {
+      const line = extractSseDeploymentLogLine(eventName, event.data);
+      if (!line) {
+        return;
+      }
+
+      const previousResponse = deployResponseRef.current;
+      const nextResponse = buildClusterDeploymentLogUpdate(previousResponse, {
+        statusMessage: line,
+      });
+      deployResponseRef.current = nextResponse;
+      updateDatabaseSetup({ deployResponse: nextResponse });
+    };
+
+    eventSource.addEventListener("open", () => {
+      const previousResponse = deployResponseRef.current;
+      const nextResponse = buildClusterDeploymentLogUpdate(previousResponse, {
+        statusMessage: "Connected to realtime database deployment stream.",
+      });
+      deployResponseRef.current = nextResponse;
+      updateDatabaseSetup({ deployResponse: nextResponse });
+    });
+    eventSource.addEventListener("deployment-event", (event) =>
+      appendStreamLine("deployment-event", event as MessageEvent<string>),
+    );
+    eventSource.addEventListener("pod-log", (event) =>
+      appendStreamLine("pod-log", event as MessageEvent<string>),
+    );
+    eventSource.addEventListener("console-log", (event) =>
+      appendStreamLine("console-log", event as MessageEvent<string>),
+    );
+    eventSource.onerror = () => {
+      const previousResponse = deployResponseRef.current;
+      const nextResponse = buildClusterDeploymentLogUpdate(previousResponse, {
+        statusMessage:
+          "Realtime deployment stream paused. Continuing readiness checks.",
+      });
+      deployResponseRef.current = nextResponse;
+      updateDatabaseSetup({ deployResponse: nextResponse });
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [
+    clusterStreamNamespace,
+    clusterStreamReleaseName,
+    clusterStreamTargetClusterName,
+    deployStatus,
+    deploymentMode,
+    updateDatabaseSetup,
+  ]);
 
   useEffect(() => {
     const isCluster = deploymentMode === "cluster";
@@ -2674,13 +2868,17 @@ export function DatabaseProjectSetupContent() {
           return;
         }
 
-        updateDatabaseSetup({ deployResponse: deploymentResult.data });
+        const nextDeployResponse = isCluster
+          ? buildClusterDeploymentLogUpdate(deployResponse, deploymentResult.data)
+          : deploymentResult.data;
+
+        updateDatabaseSetup({ deployResponse: nextDeployResponse });
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const anyData = deploymentResult.data as any;
+        const anyData = nextDeployResponse as any;
 
         if (
-          (isCluster && deploymentResult.ok) ||
+          (isCluster && anyData?.status === "DEPLOYED") ||
           (!isCluster && anyData?.status === "DEPLOYED")
         ) {
           updateDatabaseSetup({
@@ -2691,7 +2889,7 @@ export function DatabaseProjectSetupContent() {
         }
 
         if (
-          (isCluster && !deploymentResult.ok) ||
+          (isCluster && anyData?.status === "FAILED") ||
           (!isCluster && anyData?.status === "FAILED")
         ) {
           applyDeployFailureState(

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { callBackendWorkspaceBootstrap } from "@/lib/keycloak-onboarding-sync";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { setWorkspaceState, ProvisioningStatus } from "@/store/slices/workspace-slice";
 
 type DashboardOnboardingConsoleLoggerProps = {
   keycloakUserId: string | null;
@@ -12,6 +14,7 @@ export function DashboardOnboardingConsoleLogger({
   keycloakUserId,
 }: DashboardOnboardingConsoleLoggerProps) {
   const pathname = usePathname();
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
     const prefix = "[A8S onboarding]";
@@ -65,6 +68,23 @@ export function DashboardOnboardingConsoleLogger({
           && typeof payload.onboarded === "boolean"
             ? payload.onboarded
             : null;
+        
+        const provisioningStatus = 
+          payload
+          && typeof payload === "object"
+          && "provisioningStatus" in payload
+          && typeof payload.provisioningStatus === "string"
+            ? payload.provisioningStatus as ProvisioningStatus
+            : null;
+
+        const workspaceId = 
+          payload
+          && typeof payload === "object"
+          && "workspaceId" in payload
+          && typeof payload.workspaceId === "string"
+            ? payload.workspaceId
+            : null;
+
         const emailVerified =
           payload
           && typeof payload === "object"
@@ -79,6 +99,15 @@ export function DashboardOnboardingConsoleLogger({
           && typeof payload.namespace === "string"
             ? payload.namespace.trim()
             : "";
+        
+        // Update Redux state
+        if (provisioningStatus || workspaceId) {
+          dispatch(setWorkspaceState({
+            workspaceId,
+            provisioningStatus,
+            namespace
+          }));
+        }
 
         if (cancelled) {
           return;
@@ -134,7 +163,7 @@ export function DashboardOnboardingConsoleLogger({
         clearTimeout(retryTimer);
       }
     };
-  }, [keycloakUserId, pathname]);
+  }, [keycloakUserId, pathname, dispatch]);
 
   return null;
 }

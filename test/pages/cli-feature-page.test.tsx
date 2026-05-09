@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import CliFeaturePage from "@/app/(marketing)/features/cli-features/page";
 
-jest.mock("@/components/features", () => ({
+jest.mock("@/components/features/CliFeaturePageContent", () => ({
   CliFeaturePageContent: () => (
     <main data-testid="cli-feature-page-content">
       mocked cli feature page content
