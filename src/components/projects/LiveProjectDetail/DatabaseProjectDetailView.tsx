@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { 
   Database, 
   Rocket, 
@@ -23,7 +24,8 @@ import {
 } from "@/lib/database-deployment-client";
 import { 
   loadDatabaseDeployment,
-  loadDatabaseDeploymentCredentials 
+  loadDatabaseDeploymentCredentials,
+  deleteDatabaseProjectDeployments,
 } from "@/store/slices/database-deployments-slice";
 import { 
   backupStarted,
@@ -47,17 +49,21 @@ import { typography } from "@/styles/typography";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 import type { DatabaseProjectSummary } from "@/types/database-deployment";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
 type DatabaseProjectDetailViewProps = {
   project: DatabaseProjectSummary;
   projectId: string;
+  deployments: DatabaseDeploymentRecord[];
 };
 
-export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {
+export function DatabaseProjectDetailView({ project, projectId, deployments }: DatabaseProjectDetailViewProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
@@ -146,6 +152,38 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     }
 
     setRedeploying(false);
+  }
+
+  async function handleRemoveProject() {
+    if (removing) return;
+
+    const deploymentIds = deployments
+      .filter((deployment) => deployment.projectName === project.projectName)
+      .map((deployment) => deployment.id);
+
+    if (deploymentIds.length === 0 && latestDeployment?.id) {
+      deploymentIds.push(latestDeployment.id);
+    }
+
+    if (deploymentIds.length === 0) {
+      toast.error("Could not find a deployment to remove for this project.");
+      return;
+    }
+
+    setRemoving(true);
+    const toastId = toast.loading("Removing project...");
+    const result = await dispatch(deleteDatabaseProjectDeployments(deploymentIds));
+
+    if (result.ok) {
+      toast.success("Project removed.", { id: toastId });
+      setRemovalModalOpen(false);
+      router.push("/dashboard");
+      router.refresh();
+    } else {
+      toast.error(result.message || "Could not remove this project.", { id: toastId });
+    }
+
+    setRemoving(false);
   }
 
   return (
@@ -261,10 +299,9 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           open={true}
           projectName={project.projectName}
           description="This will permanently delete your database and all its data."
+          loading={removing}
           onCancel={() => setRemovalModalOpen(false)}
-          onConfirm={() => {
-            setRemovalModalOpen(false);
-          }}
+          onConfirm={handleRemoveProject}
         />
       )}
     </div>

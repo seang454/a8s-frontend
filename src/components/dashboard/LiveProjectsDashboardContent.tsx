@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban, LoaderCircle } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
@@ -150,7 +150,13 @@ async function performProjectDeletion(project: LiveProjectListItemRecord) {
 }
 
 export function LiveProjectsDashboardContent() {
-  const { projects, isLoading, error: loadError, mutate } = useProjects();
+  const {
+    projects,
+    isLoading,
+    isRefreshing,
+    error: loadError,
+    mutate,
+  } = useProjects();
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -316,15 +322,6 @@ export function LiveProjectsDashboardContent() {
 
   const projectError = actionError || loadError;
 
-  if (isLoading && projects.length === 0 && !projectError) {
-    return (
-      <div className="flex min-h-100 w-full items-center justify-center">
-        <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground/40" />
-      </div>
-    );
-  }
-
-
   return (
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -344,12 +341,17 @@ export function LiveProjectsDashboardContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created.
+            {isLoading
+              ? "Refreshing your live projects..."
+              : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap justify-end">
-          <DashboardMetricChip label="projects" value={String(projectCards.length)} />
+          {isRefreshing && !isLoading ? (
+            <DashboardMetricChip label="sync" value="refreshing" />
+          ) : null}
+          <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
           <DashboardMetricChip label="db deployments" value={String(totalDatabaseDeployments)} />
           <DashboardMetricChip label="db clusters" value={String(totalDbClusters)} />
           <DashboardMetricChip label="monolith apps" value={String(totalMonolithApps)} />
@@ -388,7 +390,7 @@ export function LiveProjectsDashboardContent() {
         </div>
       ) : null}
 
-      {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
+      {!projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
       {!isLoading && !projectError && projectCards.length > 0 ? (
         <section className="grid gap-3.5">

@@ -20,6 +20,7 @@ import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
+  deleteLiveApplicationProject,
   redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
 } from "@/lib/live-project-client";
@@ -77,6 +78,7 @@ export function MicroserviceProjectDetailView({
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(
     null,
   );
+  const [removing, setRemoving] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
   const [redeployConfirmOpen, setRedeployConfirmOpen] = useState(false);
   const [rollbackModalOpen, setRollbackModalOpen] = useState(false);
@@ -236,6 +238,27 @@ export function MicroserviceProjectDetailView({
     }
 
     setRedeploying(false);
+  };
+
+  const handleRemoveProject = async () => {
+    if (removing) {
+      return;
+    }
+
+    setRemoving(true);
+    const toastId = toast.loading("Removing project...");
+    const result = await deleteLiveApplicationProject(projectId);
+
+    if (result.ok) {
+      toast.success("Project removed.", { id: toastId });
+      setRemovalModalOpen(false);
+      router.push("/dashboard");
+      router.refresh();
+    } else {
+      toast.error(result.message || "Could not remove this project.", { id: toastId });
+    }
+
+    setRemoving(false);
   };
 
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
@@ -537,11 +560,9 @@ export function MicroserviceProjectDetailView({
           open={true}
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
+          loading={removing}
           onCancel={() => setRemovalModalOpen(false)}
-          onConfirm={() => {
-            setRemovalModalOpen(false);
-            // Delete logic would go here
-          }}
+          onConfirm={handleRemoveProject}
         />
       )}
 

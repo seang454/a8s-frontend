@@ -1,36 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchLiveProjects } from "@/lib/live-project-client";
-import type { LiveProjectListItemRecord } from "@/types/live-project";
+import { fetchMonitoringOverview } from "@/lib/monitoring-client";
+import type { MonitoringOverviewRecord } from "@/types/monitoring";
 import {
+  MonitoringClusterList,
+  MonitoringNamespaceSummary,
   MonitoringOverviewCards,
-  MonitoringStatusList,
+  MonitoringProjectList,
 } from "@/components/dashboard/workspace-pages/MonitoringSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 
 export function MonitoringPageContent() {
-  const [projects, setProjects] = useState<LiveProjectListItemRecord[]>([]);
+  const [overview, setOverview] = useState<MonitoringOverviewRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadProjects() {
-      const result = await fetchLiveProjects();
+    async function loadMonitoring() {
+      const result = await fetchMonitoringOverview();
       if (cancelled) {
         return;
       }
 
       if (result.ok && result.data) {
-        setProjects(result.data);
+        setOverview(result.data);
+        setError(null);
       } else {
-        setProjects([]);
+        setOverview(null);
+        setError(result.message || "Could not load monitoring metrics.");
       }
       setLoading(false);
     }
 
-    void loadProjects();
+    void loadMonitoring();
 
     return () => {
       cancelled = true;
@@ -41,11 +46,13 @@ export function MonitoringPageContent() {
     <section className="grid gap-6 w-full">
       <WorkspacePageHeader
         title="Monitoring Overview"
-        description="Watch deployment readiness, scan project status at a glance, and keep an eye on unhealthy workloads before they become incidents."
+        description="Live namespace and project metrics from Thanos across the main and database clusters."
       />
 
-      <MonitoringOverviewCards projects={projects} />
-      <MonitoringStatusList projects={projects} loading={loading} />
+      <MonitoringOverviewCards overview={overview} loading={loading} />
+      <MonitoringClusterList overview={overview} loading={loading} error={error} />
+      <MonitoringNamespaceSummary overview={overview} loading={loading} />
+      <MonitoringProjectList overview={overview} loading={loading} />
     </section>
   );
 }

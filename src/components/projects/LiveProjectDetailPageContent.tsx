@@ -22,6 +22,7 @@ export function LiveProjectDetailPageContent({
     error,
     notFound,
     databaseProject,
+    databaseDeployments,
     clusterProject,
     monolithDetail,
     microserviceProject,
@@ -32,7 +33,13 @@ export function LiveProjectDetailPageContent({
   }
 
   if (kind === "database" && databaseProject) {
-    return <DatabaseProjectDetailView project={databaseProject} projectId={projectId} />;
+    return (
+      <DatabaseProjectDetailView
+        project={databaseProject}
+        projectId={projectId}
+        deployments={databaseDeployments}
+      />
+    );
   }
 
   if (kind === "dbcluster" && clusterProject) {
