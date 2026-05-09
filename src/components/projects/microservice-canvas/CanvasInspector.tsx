@@ -208,6 +208,7 @@ type CanvasInspectorProps = {
   onDeleteSelectedEdge: () => void;
   onSelectedEdgeKindChange: (value: string) => void;
   onEnvChange: (envId: string, field: "name" | "value", value: string) => void;
+  onEnvSecretChange: (envId: string, value: boolean) => void;
   onInspectorFieldChange: (
     field: keyof Pick<
       ServiceCanvasNodeData,
@@ -239,6 +240,7 @@ export function CanvasInspector({
   onDeleteSelectedEdge,
   onSelectedEdgeKindChange,
   onEnvChange,
+  onEnvSecretChange,
   onInspectorFieldChange,
   onPortChange,
   onRemoveEnv,
@@ -502,9 +504,9 @@ export function CanvasInspector({
               </div>
             ) : null}
 
-            {selectedNode.data.env.map((entry: CanvasEnvVar) => (
+            {selectedNode.data.env.map((entry: CanvasEnvVar, index) => (
               <div
-                key={entry.id}
+                key={entry.id ?? index}
                 className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
               >
                 <input
@@ -523,6 +525,15 @@ export function CanvasInspector({
                   placeholder="postgres.default.svc.cluster.local"
                   className={inputClassName}
                 />
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_78%,transparent)] px-3 py-2">
+                  <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                    Store as secret
+                  </span>
+                  <ToggleCheckbox
+                    checked={Boolean(entry.secret)}
+                    onChange={(nextValue) => onEnvSecretChange(entry.id, nextValue)}
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() => onRemoveEnv(entry.id)}

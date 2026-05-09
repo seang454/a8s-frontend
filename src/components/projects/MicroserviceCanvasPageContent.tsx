@@ -117,11 +117,12 @@ function createEmptyEnvVar(): CanvasEnvVar {
     id: crypto.randomUUID(),
     name: "",
     value: "",
+    secret: false,
   };
 }
 
 function parseCanvasEnvFile(fileContents: string) {
-  const importedEntries: Array<{ name: string; value: string }> = [];
+  const importedEntries: Array<{ name: string; value: string; secret: boolean }> = [];
 
   for (const rawLine of fileContents.split(/\r?\n/)) {
     const trimmedLine = rawLine.trim();
@@ -151,7 +152,17 @@ function parseCanvasEnvFile(fileContents: string) {
       value = value.slice(1, -1);
     }
 
-    importedEntries.push({ name, value });
+    const normalizedName = name.toLowerCase();
+    const secret = normalizedName.includes("secret")
+      || normalizedName.includes("password")
+      || normalizedName.includes("token")
+      || normalizedName.includes("apikey")
+      || normalizedName.includes("api_key")
+      || normalizedName.endsWith("_key")
+      || normalizedName.includes("privatekey")
+      || normalizedName.includes("private_key");
+
+    importedEntries.push({ name, value, secret });
   }
 
   return importedEntries;
@@ -403,6 +414,7 @@ function buildDeployPayload({
           .map((entry) => ({
             name: entry.name.trim(),
             value: entry.value,
+            secret: Boolean(entry.secret),
           })),
         relationships: outgoingEdges
           .map((edge) => {
@@ -494,10 +506,12 @@ function toCanvasImportedServiceFromLiveService(
     exposePublic: service.exposePublic,
     primaryPublic: service.primaryPublic,
     repoCredentialsId: service.repoCredentialsId?.trim() || "",
+    runtimeConfigFile: null,
     env: service.env.map((entry) => ({
       id: crypto.randomUUID(),
       name: entry.name,
       value: entry.value || "",
+      secret: Boolean(entry.secret),
     })),
     relationships: service.relationships.map((entry) => ({
       id: crypto.randomUUID(),
@@ -1227,6 +1241,7 @@ export function MicroserviceCanvasPageContent({
               id: crypto.randomUUID(),
               name: template.name,
               value: template.value,
+              secret: false,
             },
           ],
         },
@@ -1270,6 +1285,7 @@ export function MicroserviceCanvasPageContent({
             id: existingEntry?.id || crypto.randomUUID(),
             name: entry.name,
             value: entry.value,
+            secret: entry.secret,
           });
         }
 
@@ -1286,6 +1302,18 @@ export function MicroserviceCanvasPageContent({
     } catch {
       toast.error("Could not read that environment file.");
     }
+  };
+
+  const handleEnvSecretChange = (envId: string, value: boolean) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        env: node.data.env.map((entry) =>
+          entry.id === envId ? { ...entry, secret: value } : entry,
+        ),
+      },
+    }));
   };
 
   const handleDeleteSelectedNodes = (nodeIds?: string[]) => {
@@ -1535,6 +1563,78 @@ export function MicroserviceCanvasPageContent({
     setDeployStatus("loading");
     deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
 
+    const redirectToDeploymentLogs = (
+      projectId: string,
+      projectName: string,
+      queueItemId: string | number,
+      jenkinsJobName: string | null | undefined,
+    ) => {
+      const parsedQueueItemId = parsePositiveInteger(queueItemId);
+      if (!parsedQueueItemId) {
+        return false;
+      }
+
+      const nextUrl = new URL("/project/new/deploy", window.location.origin);
+      nextUrl.searchParams.set("architecture", "microservices");
+      nextUrl.searchParams.set("projectId", projectId);
+      nextUrl.searchParams.set("projectName", projectName);
+      nextUrl.searchParams.set("queueItemId", String(parsedQueueItemId));
+      nextUrl.searchParams.set(
+        "jenkinsJobName",
+        resolveJenkinsJobName(jenkinsJobName || undefined),
+      );
+      if (resolvedRepositories.length > 0) {
+        const repositoryLabel =
+          resolvedRepositories.length === 1
+            ? resolvedRepositories[0]?.fullName || resolvedRepositories[0]?.name || ""
+            : `${resolvedRepositories.length} repositories`;
+        if (repositoryLabel.trim()) {
+          nextUrl.searchParams.set("repository", repositoryLabel.trim());
+        }
+      }
+
+      router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+      return true;
+    };
+
+    const waitForQueuedProjectRedirect = async (projectId: string) => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const latestProjectResult = await fetchLiveApplicationProjectDetail(projectId);
+        const latestProject = latestProjectResult.ok ? latestProjectResult.data : null;
+        const latestMicroserviceProject =
+          latestProject && latestProject.kind === "microservices"
+            ? latestProject.project
+            : null;
+
+        if (!latestMicroserviceProject) {
+          break;
+        }
+
+        const latestStatus = latestMicroserviceProject.status?.trim().toUpperCase() || "";
+        const latestQueueItemId = latestMicroserviceProject.queueItemId?.trim() || "";
+
+        if (
+          (latestStatus === "BUILDING" || latestStatus === "DEPLOYING" || latestQueueItemId.length > 0)
+          && redirectToDeploymentLogs(
+            latestMicroserviceProject.id,
+            latestMicroserviceProject.name,
+            latestQueueItemId,
+            latestMicroserviceProject.jenkinsJobName,
+          )
+        ) {
+          return true;
+        }
+
+        if (latestStatus !== "BUILDING" && latestStatus !== "DEPLOYING") {
+          break;
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+      }
+
+      return false;
+    };
+
     try {
       const response = await fetch("/api/project-canvas/deploy", {
         method: "POST",
@@ -1558,6 +1658,21 @@ export function MicroserviceCanvasPageContent({
         | null;
 
       if (!response.ok || !payload || !("projectId" in payload)) {
+        if (embedded && editingProjectId) {
+          try {
+            if (await waitForQueuedProjectRedirect(editingProjectId)) {
+              setDeployStatus("success");
+              toast.success("Redeploy queued.", {
+                id: deployToastIdRef.current ?? undefined,
+              });
+              deployToastIdRef.current = null;
+              return;
+            }
+          } catch {
+            // Fall through to the original error toast if the recovery check also fails.
+          }
+        }
+
         setDeployStatus("error");
         toast.error(
           payload && "message" in payload && typeof payload.message === "string"
@@ -1573,6 +1688,17 @@ export function MicroserviceCanvasPageContent({
 
       const queueItemId = parsePositiveInteger(payload.queueItemId);
       if (!queueItemId) {
+        if (embedded && payload.projectId) {
+          if (await waitForQueuedProjectRedirect(payload.projectId)) {
+            setDeployStatus("success");
+            toast.success(`Redeploy queued for ${payload.name}.`, {
+              id: deployToastIdRef.current ?? undefined,
+            });
+            deployToastIdRef.current = null;
+            return;
+          }
+        }
+
         setDeployStatus("error");
         toast.error("Deployment started, but the Jenkins queue item is missing.", {
           id: deployToastIdRef.current ?? undefined,
@@ -1591,32 +1717,17 @@ export function MicroserviceCanvasPageContent({
         },
       );
       deployToastIdRef.current = null;
-
-      if (embedded) {
-        router.refresh();
+      if (
+        redirectToDeploymentLogs(
+          payload.projectId,
+          payload.name,
+          queueItemId,
+          payload.jenkinsJobName,
+        )
+      ) {
         return;
       }
-
-      const nextUrl = new URL("/project/new/deploy", window.location.origin);
-      nextUrl.searchParams.set("architecture", "microservices");
-      nextUrl.searchParams.set("projectId", payload.projectId);
-      nextUrl.searchParams.set("projectName", payload.name);
-      nextUrl.searchParams.set("queueItemId", String(queueItemId));
-      nextUrl.searchParams.set(
-        "jenkinsJobName",
-        resolveJenkinsJobName(payload.jenkinsJobName),
-      );
-      if (resolvedRepositories.length > 0) {
-        const repositoryLabel =
-          resolvedRepositories.length === 1
-            ? resolvedRepositories[0]?.fullName || resolvedRepositories[0]?.name || ""
-            : `${resolvedRepositories.length} repositories`;
-        if (repositoryLabel.trim()) {
-          nextUrl.searchParams.set("repository", repositoryLabel.trim());
-        }
-      }
-
-      router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+      router.refresh();
     } catch {
       setDeployStatus("error");
       toast.error("The deployment request could not reach the backend.", {
@@ -1890,6 +2001,7 @@ export function MicroserviceCanvasPageContent({
                 onDeleteSelectedEdge={handleDeleteSelectedEdge}
                 onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
                 onEnvChange={handleEnvChange}
+                onEnvSecretChange={handleEnvSecretChange}
                 onInspectorFieldChange={handleInspectorFieldChange}
                 onPortChange={handlePortChange}
                 onRemoveEnv={handleRemoveEnv}
@@ -2055,6 +2167,7 @@ export function MicroserviceCanvasPageContent({
               onDeleteSelectedEdge={handleDeleteSelectedEdge}
               onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
               onEnvChange={handleEnvChange}
+              onEnvSecretChange={handleEnvSecretChange}
               onInspectorFieldChange={handleInspectorFieldChange}
               onPortChange={handlePortChange}
               onRemoveEnv={handleRemoveEnv}

@@ -221,7 +221,7 @@ function normalizeStringArray(value: unknown) {
 
 function normalizeEnvironmentVariables(value: unknown) {
   if (!Array.isArray(value)) {
-    return [];
+    return [] as Array<{ name: string; value: string | null; secret?: boolean | null }>;
   }
 
   return value
@@ -238,9 +238,14 @@ function normalizeEnvironmentVariables(value: unknown) {
       return {
         name: envName,
         value: readTrimmedString(entry.value),
+        secret: readBoolean(entry.secret),
       };
     })
-    .filter((entry): entry is { name: string; value: string | null } => entry !== null);
+    .filter((entry) => entry !== null) as Array<{
+      name: string;
+      value: string | null;
+      secret?: boolean | null;
+    }>;
 }
 
 async function parseClientPayload(response: Response) {
@@ -437,23 +442,17 @@ function normalizeLiveMicroserviceProjectServiceRecord(
       typeof payload.canvasPositionY === "number" && Number.isFinite(payload.canvasPositionY)
         ? payload.canvasPositionY
         : null,
-    env: Array.isArray(payload.env)
-      ? payload.env
-          .map((entry) => {
-            if (!isRecord(entry)) {
-              return null;
-            }
-            const envName = readRequiredString(entry.name);
-            if (!envName) {
-              return null;
-            }
-            return {
-              name: envName,
-              value: readTrimmedString(entry.value),
-            };
-          })
-          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
-      : [],
+    env: normalizeEnvironmentVariables(payload.env),
+    runtimeConfigFile:
+      isRecord(payload.runtimeConfigFile)
+        && readRequiredString(payload.runtimeConfigFile.fileName)
+        && typeof payload.runtimeConfigFile.content === "string"
+        ? {
+            fileName: readRequiredString(payload.runtimeConfigFile.fileName) as string,
+            content: payload.runtimeConfigFile.content,
+            mountPath: readTrimmedString(payload.runtimeConfigFile.mountPath),
+          }
+        : null,
     relationships: Array.isArray(payload.relationships)
       ? payload.relationships
           .map((entry) => {
@@ -638,6 +637,16 @@ function normalizeLiveMicroserviceServiceEnvironmentRecord(
     serviceId,
     serviceName,
     envVars: normalizeEnvironmentVariables(payload.envVars),
+    runtimeConfigFile:
+      isRecord(payload.runtimeConfigFile)
+        && readRequiredString(payload.runtimeConfigFile.fileName)
+        && typeof payload.runtimeConfigFile.content === "string"
+        ? {
+            fileName: readRequiredString(payload.runtimeConfigFile.fileName) as string,
+            content: payload.runtimeConfigFile.content,
+            mountPath: readTrimmedString(payload.runtimeConfigFile.mountPath),
+          }
+        : null,
   };
 }
 
@@ -1651,7 +1660,13 @@ export async function fetchLiveMicroserviceProjectRuntimePods(projectId: string)
 export async function updateLiveMicroserviceServiceEnvironment(
   projectId: string,
   serviceId: string,
-  envVars: Array<{ name: string; value: string }>,
+  payload: {
+    envVars: Array<{ name: string; value: string; secret?: boolean }>;
+    runtimeConfigFile?: {
+      fileName: string;
+      content: string;
+    } | null;
+  },
 ) {
   if (!isUuidString(projectId) || !isUuidString(serviceId)) {
     return createInvalidIdentifierResult<LiveMicroserviceServiceEnvironmentRecord>(
@@ -1666,7 +1681,7 @@ export async function updateLiveMicroserviceServiceEnvironment(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ envVars }),
+      body: JSON.stringify(payload),
       cache: "no-store",
     },
   );

@@ -127,7 +127,13 @@ type LiveMicroserviceProjectServiceRecord = {
   env: Array<{
     name: string;
     value: string | null;
+    secret?: boolean | null;
   }>;
+  runtimeConfigFile: {
+    fileName: string;
+    content: string;
+    mountPath: string | null;
+  } | null;
   relationships: Array<{
     name: string;
     value: string | null;
@@ -207,7 +213,13 @@ type LiveMicroserviceServiceEnvironmentRecord = {
   envVars: Array<{
     name: string;
     value: string | null;
+    secret?: boolean | null;
   }>;
+  runtimeConfigFile: {
+    fileName: string;
+    content: string;
+    mountPath: string | null;
+  } | null;
 };
 
 type LiveMonolithProjectEnvironmentRecord = {
@@ -216,6 +228,7 @@ type LiveMonolithProjectEnvironmentRecord = {
   envVars: Array<{
     name: string;
     value: string | null;
+    secret?: boolean | null;
   }>;
   envJson: string;
 };

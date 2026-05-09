@@ -9,6 +9,34 @@ type BackendProfilePayload = {
   userId?: string | null;
 };
 
+function normalizeBackendDeployResponse(payload: unknown) {
+  if (!payload || typeof payload !== "object") {
+    return payload;
+  }
+
+  if ("projectId" in payload && typeof payload.projectId === "string") {
+    return payload;
+  }
+
+  if ("id" in payload && typeof payload.id === "string") {
+    const record = payload as Record<string, unknown>;
+    return {
+      ...record,
+      projectId: record.id,
+      queueUrl:
+        typeof record.queueUrl === "string" && record.queueUrl.trim().length > 0
+          ? record.queueUrl.trim()
+          : null,
+      webhook:
+        record.webhook && typeof record.webhook === "object"
+          ? record.webhook
+          : null,
+    };
+  }
+
+  return payload;
+}
+
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -140,6 +168,7 @@ function normalizeServicePayloads(payload: CanvasDeployPayload) {
         .map((entry) => ({
           name: entry.name.trim(),
           value: entry.value,
+          secret: Boolean(entry.secret),
         })),
       relationships: service.relationships
         .filter(
@@ -336,7 +365,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(backendPayload, {
+    return NextResponse.json(normalizeBackendDeployResponse(backendPayload), {
       status: backendResponse.status,
     });
   } catch {

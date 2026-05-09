@@ -8,6 +8,13 @@ type EnvironmentRow = {
   id: string;
   name: string;
   value: string;
+  secret?: boolean;
+};
+
+type SuggestedTemplate = {
+  helper?: string;
+  name: string;
+  value: string;
 };
 
 type MicroserviceServiceEnvironmentModalProps = {
@@ -25,7 +32,10 @@ type MicroserviceServiceEnvironmentModalProps = {
   onAddRow: () => void;
   onRemoveRow: (id: string) => void;
   onChangeRow: (id: string, field: "name" | "value", value: string) => void;
+  onChangeRowSecret?: (id: string, value: boolean) => void;
   onImport: (file: File) => void;
+  suggestedTemplates?: SuggestedTemplate[];
+  onAddSuggestedTemplate?: (template: SuggestedTemplate) => void;
   onClear: () => void;
   onSave: () => void;
   onSaveAndRedeploy?: () => void;
@@ -46,7 +56,10 @@ export function MicroserviceServiceEnvironmentModal({
   onAddRow,
   onRemoveRow,
   onChangeRow,
+  onChangeRowSecret,
   onImport,
+  suggestedTemplates = [],
+  onAddSuggestedTemplate,
   onClear,
   onSave,
 }: MicroserviceServiceEnvironmentModalProps) {
@@ -199,6 +212,46 @@ export function MicroserviceServiceEnvironmentModal({
           </span>
         </div>
 
+        {suggestedTemplates.length > 0 ? (
+          <div
+            className="grid gap-2 rounded-4"
+            style={{
+              padding: "14px",
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+            }}
+          >
+            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+              Common variables
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {suggestedTemplates.map((template) => (
+                <button
+                  key={template.name}
+                  type="button"
+                  disabled={busy || !onAddSuggestedTemplate}
+                  onClick={() => onAddSuggestedTemplate?.(template)}
+                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                  style={{
+                    padding: "0 12px",
+                    borderRadius: borderRadius.lg,
+                    background: "var(--dashboard-panel)",
+                    border: "1px solid var(--dashboard-border)",
+                    color: "var(--dashboard-text)",
+                    cursor: busy ? "not-allowed" : "pointer",
+                    ...typography.bodySm,
+                    fontWeight: 600,
+                  }}
+                >
+                  {template.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         <div
           className="grid gap-3 overflow-y-auto pr-1"
           style={{
@@ -239,7 +292,7 @@ export function MicroserviceServiceEnvironmentModal({
                 <div
                   className="grid gap-3"
                   style={{
-                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.25fr) auto",
+                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.1fr) minmax(140px, 0.7fr) auto",
                     alignItems: "end",
                   }}
                 >
@@ -299,6 +352,36 @@ export function MicroserviceServiceEnvironmentModal({
                         ...typography.bodySm,
                       }}
                     />
+                  </label>
+
+                  <label className="grid gap-1.5 min-w-0">
+                    <span
+                      style={{
+                        ...typography.caption,
+                        color: "var(--dashboard-muted)",
+                      }}
+                    >
+                      Secret
+                    </span>
+                    <label
+                      className="inline-flex min-h-[46px] items-center gap-2"
+                      style={{
+                        padding: "0 14px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        ...typography.bodySm,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(row.secret)}
+                        disabled={busy || !onChangeRowSecret}
+                        onChange={(event) => onChangeRowSecret?.(row.id, event.target.checked)}
+                      />
+                      Store in Secret
+                    </label>
                   </label>
 
                   <button
@@ -408,7 +491,7 @@ export function MicroserviceServiceEnvironmentModal({
               {saving ? (
                 <LoaderCircle size={16} className="animate-spin" />
               ) : null}
-              Save variables
+              Save environment
             </button>
           </div>
         </div>

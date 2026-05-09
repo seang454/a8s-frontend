@@ -907,7 +907,7 @@ export function MicroserviceDeploymentLoadingPageContent({
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Link
-            href="/project/new/canvas"
+            href="/project"
             className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
             style={{
               padding: "0 14px",
@@ -919,7 +919,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             }}
           >
             <ArrowLeft size={16} />
-            Back to canvas
+            Back to dahboard
           </Link>
 
           <span
