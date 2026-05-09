@@ -23,6 +23,7 @@ import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 import { 
   getLiveMonolithProjectStatusPalette,
+  deleteLiveApplicationProject,
   fetchLiveMonolithWebhook,
   redeployLiveMonolithProject,
   rollbackLiveMonolithRelease,
@@ -75,6 +76,7 @@ export function MonolithProjectDetailView({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
   const [redeploying, setRedeploying] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMonolithWebhook(projectId);
@@ -176,6 +178,25 @@ export function MonolithProjectDetailView({
     }
 
     setRedeploying(false);
+  };
+
+  const handleRemoveProject = async () => {
+    if (removingProject) {
+      return;
+    }
+
+    setRemovingProject(true);
+    const result = await deleteLiveApplicationProject(projectId);
+
+    if (result.ok) {
+      toast.success("Project removed.");
+      setRemovalModalOpen(false);
+      router.replace("/project");
+      return;
+    }
+
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
   };
 
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
@@ -371,11 +392,9 @@ export function MonolithProjectDetailView({
           open={true}
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
-          onConfirm={() => {
-            setRemovalModalOpen(false);
-            // Delete logic would go here
-          }}
+          onConfirm={handleRemoveProject}
         />
       )}
     </div>

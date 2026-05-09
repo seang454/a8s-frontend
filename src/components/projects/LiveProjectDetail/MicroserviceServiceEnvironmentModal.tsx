@@ -364,7 +364,7 @@ export function MicroserviceServiceEnvironmentModal({
                       Secret
                     </span>
                     <label
-                      className="inline-flex min-h-[46px] items-center gap-2"
+                      className="inline-flex min-h-11.5 items-center gap-2"
                       style={{
                         padding: "0 14px",
                         borderRadius: borderRadius.lg,

@@ -4,6 +4,17 @@ import type {
 } from "@/types/monolith-deployment";
 import type { RepositoryListItem } from "@/store/slices/repo-import-slice";
 
+const JENKINS_CONSOLE_NOTE_PATTERN = /\u001B\[8m[\s\S]*?\u001B\[0m/g;
+const ANSI_ESCAPE_PATTERN =
+  /(?:\u001B\][^\u0007]*(?:\u0007|\u001B\\))|(?:\u001B\[[0-?]*[ -/]*[@-~])/g;
+
+function sanitizeJenkinsConsoleText(value: string) {
+  return value
+    .replace(JENKINS_CONSOLE_NOTE_PATTERN, "")
+    .replace(ANSI_ESCAPE_PATTERN, "")
+    .replace(/\r(?!\n)/g, "\n");
+}
+
 function parsePositiveInteger(value: unknown) {
   if (typeof value === "number" && Number.isInteger(value) && value > 0) {
     return value;
@@ -52,7 +63,35 @@ function buildJenkinsQueueSseUrl(jobName: string, queueItemId: number) {
 
 function parseStreamMessage(payload: string) {
   try {
-    return JSON.parse(payload) as JenkinsStreamMessage;
+    const message = JSON.parse(payload) as JenkinsStreamMessage;
+    return {
+      ...message,
+      chunk:
+        typeof message.chunk === "string"
+          ? sanitizeJenkinsConsoleText(message.chunk)
+          : message.chunk,
+      detail:
+        typeof message.detail === "string"
+          ? sanitizeJenkinsConsoleText(message.detail)
+          : message.detail,
+      job:
+        typeof message.job === "string"
+          ? sanitizeJenkinsConsoleText(message.job)
+          : message.job,
+      message:
+        typeof message.message === "string"
+          ? sanitizeJenkinsConsoleText(message.message)
+          : message.message,
+      result:
+        typeof message.result === "string"
+          ? sanitizeJenkinsConsoleText(message.result)
+          : message.result,
+      timestamp:
+        typeof message.timestamp === "string"
+          ? sanitizeJenkinsConsoleText(message.timestamp)
+          : message.timestamp,
+      type: message.type,
+    } satisfies JenkinsStreamMessage;
   } catch {
     return null;
   }
@@ -143,5 +182,6 @@ export {
   parsePositiveInteger,
   parseStreamMessage,
   resolveJenkinsJobName,
+  sanitizeJenkinsConsoleText,
   suggestProjectName,
 };

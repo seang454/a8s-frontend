@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -22,6 +22,9 @@ export function ProjectRemovalConfirmModal({
   onCancel,
   onConfirm,
 }: ProjectRemovalConfirmModalProps) {
+  const [confirmationName, setConfirmationName] = useState("");
+  const confirmationMatches = confirmationName.trim() === projectName.trim();
+
   useEffect(() => {
     if (!open) {
       return;
@@ -107,23 +110,67 @@ export function ProjectRemovalConfirmModal({
             >
               {description}
             </p>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              Type <strong style={{ color: "var(--dashboard-text)" }}>{projectName}</strong> to confirm removal.
+            </p>
           </div>
         </div>
 
-        <div
-          style={{
-            ...typography.bodySm,
-            padding: "12px 14px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {projectName}
-        </div>
+        <label className="grid gap-2">
+          <span
+            style={{
+              ...typography.bodySm,
+              color: "var(--dashboard-text)",
+              fontWeight: 600,
+            }}
+          >
+            Project name
+          </span>
+          <input
+            type="text"
+            value={confirmationName}
+            onChange={(event) => setConfirmationName(event.target.value)}
+            disabled={loading}
+            autoFocus
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            placeholder={projectName}
+            aria-label="Type the project name to confirm removal"
+            style={{
+              minHeight: 46,
+              padding: "0 14px",
+              borderRadius: borderRadius.lg,
+              border: `1px solid ${
+                confirmationName.length === 0
+                  ? "var(--dashboard-border)"
+                  : confirmationMatches
+                    ? "color-mix(in srgb, #22c55e 35%, var(--dashboard-border) 65%)"
+                    : "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+              }`,
+              background: "var(--dashboard-panel)",
+              color: "var(--dashboard-text)",
+              outline: "none",
+              ...typography.bodySm,
+            }}
+          />
+          {confirmationName.length > 0 && !confirmationMatches ? (
+            <span
+              style={{
+                ...typography.bodySm,
+                color: "#f87171",
+              }}
+            >
+              The typed name must match exactly before removal is enabled.
+            </span>
+          ) : null}
+        </label>
 
         <div className="flex items-center justify-end gap-2.5 flex-wrap">
           <button
@@ -148,8 +195,12 @@ export function ProjectRemovalConfirmModal({
 
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={loading}
+            onClick={() => {
+              if (confirmationMatches) {
+                onConfirm();
+              }
+            }}
+            disabled={loading || !confirmationMatches}
             className="inline-flex items-center justify-center gap-2"
             style={{
               minHeight: 42,
@@ -158,8 +209,8 @@ export function ProjectRemovalConfirmModal({
               border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
               background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
               color: "#fff",
-              cursor: loading ? "not-allowed" : "pointer",
-              opacity: loading ? 0.8 : 1,
+              cursor: loading || !confirmationMatches ? "not-allowed" : "pointer",
+              opacity: loading || !confirmationMatches ? 0.8 : 1,
               ...typography.bodySm,
             }}
           >

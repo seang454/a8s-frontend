@@ -1382,6 +1382,7 @@ export function ProjectLogsSection({
                 type="button"
                 onClick={() => setFollowLogs((current) => !current)}
                 style={actionButtonStyle(followLogs ? "accent" : "default")}
+                className="text-white"
               >
                 {followLogs ? <Play size={14} /> : <Pause size={14} />}
                 {followLogs ? "Following" : "Follow"}
@@ -1390,6 +1391,7 @@ export function ProjectLogsSection({
                 type="button"
                 onClick={() => setStreaming((current) => !current)}
                 style={actionButtonStyle(streaming ? "accent" : "default")}
+                className="text-white"
               >
                 {streaming ? <Pause size={14} /> : <Play size={14} />}
                 {streaming ? "Pause" : "Resume"}

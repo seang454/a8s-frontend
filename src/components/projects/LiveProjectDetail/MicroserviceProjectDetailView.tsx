@@ -18,6 +18,7 @@ import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectS
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { 
+  deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
   redeployLiveMicroserviceProject,
@@ -84,6 +85,7 @@ export function MicroserviceProjectDetailView({
     string | null
   >(null);
   const [rollbacking, setRollbacking] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMicroserviceWebhook(projectId);
@@ -238,6 +240,25 @@ export function MicroserviceProjectDetailView({
     setRedeploying(false);
   };
 
+  const handleRemoveProject = async () => {
+    if (removingProject) {
+      return;
+    }
+
+    setRemovingProject(true);
+    const result = await deleteLiveApplicationProject(projectId);
+
+    if (result.ok) {
+      toast.success("Project removed.");
+      setRemovalModalOpen(false);
+      router.replace("/project");
+      return;
+    }
+
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
+  };
+
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
   const publicEntries = project.publicUrls || [];
 
@@ -336,7 +357,7 @@ export function MicroserviceProjectDetailView({
                         </span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-white"}`}
                       >
                         {service.exposePublic ? "Public" : "Internal"}
                       </span>
@@ -472,7 +493,7 @@ export function MicroserviceProjectDetailView({
                   <button
                     type="button"
                     onClick={() => handleMicroserviceRollbackClick()}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white hover:opacity-90 transition-opacity font-medium"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Choose rollback target
@@ -534,11 +555,9 @@ export function MicroserviceProjectDetailView({
           open={true}
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
-          onConfirm={() => {
-            setRemovalModalOpen(false);
-            // Delete logic would go here
-          }}
+          onConfirm={handleRemoveProject}
         />
       )}
 

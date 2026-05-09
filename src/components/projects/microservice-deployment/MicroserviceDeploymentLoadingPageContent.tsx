@@ -15,6 +15,7 @@ import {
   buildJenkinsSseUrl,
   parseStreamMessage,
   resolveJenkinsJobName,
+  sanitizeJenkinsConsoleText,
 } from "@/lib/monolith-deployment";
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
@@ -532,8 +533,9 @@ export function MicroserviceDeploymentLoadingPageContent({
         ) as JenkinsStreamMessage | null;
 
         if (!message) {
-          notePotentialBuildFailure(event.data);
-          setStreamOutput((current) => current + event.data);
+          const sanitizedChunk = sanitizeJenkinsConsoleText(event.data);
+          notePotentialBuildFailure(sanitizedChunk);
+          setStreamOutput((current) => current + sanitizedChunk);
           return;
         }
 

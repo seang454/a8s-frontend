@@ -27,7 +27,7 @@ type MetricBoxProps = {
 function MetricBox({ label, value, icon }: MetricBoxProps) {
   return (
     <div 
-      className="flex flex-col gap-1 p-3 transition-all hover:bg-white/[0.04]"
+      className="flex flex-col gap-1 p-3 transition-all hover:bg-white/4"
       style={{
         borderRadius: borderRadius.lg,
         border: "1px solid rgba(255, 255, 255, 0.05)",
@@ -84,12 +84,11 @@ export function DatabaseProjectOverviewCard({
 
   return (
     <div 
-      className="p-5 flex flex-col gap-5"
+      className="p-5 flex flex-col gap-5 shadow-md"
       style={{
         borderRadius: borderRadius.xl,
         border: "1px solid rgba(255, 255, 255, 0.08)",
         background: "linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)",
-        boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
         backdropFilter: "blur(12px)",
       }}
     >

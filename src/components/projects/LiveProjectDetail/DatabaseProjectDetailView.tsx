@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { 
   Database, 
   Rocket, 
@@ -17,6 +18,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 import { 
+  deleteDatabaseDeploymentById,
   restartDatabaseDeployment, 
   triggerDatabaseDeploymentBackup,
   updateDatabaseDeployment 
@@ -55,10 +57,12 @@ type DatabaseProjectDetailViewProps = {
 
 export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const credentials = useAppSelector(state => state.databaseDeployments.credentialsById[project.latestDeployment?.id || ""]);
@@ -148,8 +152,27 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     setRedeploying(false);
   }
 
+  async function handleRemoveProject() {
+    if (!latestDeployment?.id || removingProject) {
+      return;
+    }
+
+    setRemovingProject(true);
+    const result = await deleteDatabaseDeploymentById(latestDeployment.id);
+
+    if (result.ok) {
+      toast.success("Project removed.");
+      setRemovalModalOpen(false);
+      router.replace("/project");
+      return;
+    }
+
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
+  }
+
   return (
-    <div className="flex flex-col gap-8 w-full max-w-[1200px]">
+    <div className="flex flex-col gap-8 w-full max-w-300">
       <ProjectDetailHeader
         projectId={projectId}
         projectName={project.projectName}
@@ -177,7 +200,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
             {actionsMenuOpen && (
               <div 
-                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl z-50 flex flex-col gap-0.5"
+                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-background shadow-2xl z-50 flex flex-col gap-0.5"
                 style={{ backdropFilter: "blur(20px)" }}
               >
                 <button
@@ -261,10 +284,9 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           open={true}
           projectName={project.projectName}
           description="This will permanently delete your database and all its data."
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
-          onConfirm={() => {
-            setRemovalModalOpen(false);
-          }}
+          onConfirm={handleRemoveProject}
         />
       )}
     </div>
