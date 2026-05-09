@@ -34,6 +34,16 @@ function extractErrorMessage(payload: unknown, fallback: string) {
     return payload.message.trim();
   }
 
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    typeof payload.error === "string" &&
+    payload.error.trim().length > 0
+  ) {
+    return payload.error.trim();
+  }
+
   if (typeof payload === "string" && payload.trim().length > 0) {
     return payload.trim();
   }
