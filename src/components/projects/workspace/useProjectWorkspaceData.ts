@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { 
@@ -8,12 +9,16 @@ import {
   selectClusterDeploymentsLoading,
   selectClusterDeploymentsLoaded
 } from "@/store/selectors/cluster-deployments-selectors";
+
+
 import { 
   selectDatabaseDeployments, 
   selectDatabaseDeploymentsLoading, 
   selectDatabaseDeploymentsError,
   selectDatabaseDeploymentsLoaded
 } from "@/store/selectors/database-deployments-selectors";
+
+
 import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 
@@ -21,7 +26,7 @@ import {
   groupDeploymentsByProject,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
-import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
+
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
   DatabaseDeploymentRecord,
@@ -72,6 +77,8 @@ function buildMonolithDetail(
   } satisfies LiveMonolithProjectDetailRecord;
 }
 
+import { useProject } from "@/hooks/useProject";
+
 export function useProjectWorkspaceData(
   projectId: string,
   refreshNonce = 0,
@@ -87,10 +94,14 @@ export function useProjectWorkspaceData(
   const databaseError = useAppSelector(selectDatabaseDeploymentsError);
   const databaseLoaded = useAppSelector(selectDatabaseDeploymentsLoaded);
 
-  const [applicationDetail, setApplicationDetail] =
-    useState<LiveApplicationProjectDetailRecord | null>(null);
-  const [applicationLoading, setApplicationLoading] = useState(false);
-  const [applicationError, setApplicationError] = useState<string | null>(null);
+
+  // Use SWR for project details and global sync
+  const { 
+    applicationDetail, 
+    applicationLoading, 
+    applicationError 
+  } = useProject(projectId);
+
   const [
     lastResolvedDatabaseContext,
   ] = useState<{
@@ -103,86 +114,13 @@ export function useProjectWorkspaceData(
     deployments: [],
   });
 
-  const databaseDeploymentsRef = useRef<DatabaseDeploymentRecord[]>([]);
-  const applicationDetailRef =
-    useRef<LiveApplicationProjectDetailRecord | null>(null);
   const isApplicationProjectId = projectIdPattern.test(projectId);
-
-  useEffect(() => {
-    databaseDeploymentsRef.current = databaseDeployments;
-  }, [databaseDeployments]);
-
-  useEffect(() => {
-    applicationDetailRef.current = applicationDetail;
-  }, [applicationDetail]);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(false));
     void dispatch(loadClusterDeployments(false));
   }, [dispatch, refreshNonce]);
 
-  useEffect(() => {
-    if (!isApplicationProjectId) {
-      queueMicrotask(() => {
-        setApplicationDetail(null);
-        setApplicationError(null);
-        setApplicationLoading(false);
-      });
-      return;
-    }
-
-    let cancelled = false;
-
-    async function loadApplicationProjectState() {
-      if (cancelled) return;
-      
-      const currentApplicationDetail = applicationDetailRef.current;
-      if (!currentApplicationDetail) {
-        setApplicationLoading(true);
-      }
-      setApplicationError(null);
-
-      const result = await fetchLiveApplicationProjectDetail(projectId);
-      if (cancelled) return;
-
-      if (!result.ok || !result.data) {
-        if (!currentApplicationDetail) {
-          setApplicationDetail(null);
-          setApplicationError(result.message || "Could not load the project.");
-        }
-        setApplicationLoading(false);
-        return;
-      }
-
-      setApplicationDetail(result.data);
-      setApplicationError(null);
-      setApplicationLoading(false);
-    }
-
-    void loadApplicationProjectState();
-    
-    const pollingTimer = window.setInterval(() => {
-      void loadApplicationProjectState();
-    }, 15000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(pollingTimer);
-    };
-  }, [projectId, isApplicationProjectId, refreshNonce]);
-
-  // General poll for database and cluster deployments to keep status in sync
-  useEffect(() => {
-    const pollInterval = window.setInterval(() => {
-      // Only poll if we are not already loading
-      if (!databaseLoading && !clusterLoading) {
-        void dispatch(loadDatabaseDeployments(true));
-        void dispatch(loadClusterDeployments(true));
-      }
-    }, 5000);
-
-    return () => window.clearInterval(pollInterval);
-  }, [dispatch, databaseLoading, clusterLoading]);
 
 
   const groupedDatabaseProjects = useMemo(
@@ -254,7 +192,7 @@ export function useProjectWorkspaceData(
   ]);
 
   const effectiveApplicationDetail = isApplicationProjectId
-    ? applicationDetail
+    ? (applicationDetail ?? null)
     : null;
   const monolithDetail = buildMonolithDetail(effectiveApplicationDetail);
   const microserviceProject =
@@ -262,7 +200,7 @@ export function useProjectWorkspaceData(
       ? effectiveApplicationDetail.project
       : null;
 
-  const loading = isApplicationProjectId
+  const isLoading = isApplicationProjectId
     ? (applicationLoading && !applicationDetail) || (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0)
     : (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
 
@@ -274,6 +212,7 @@ export function useProjectWorkspaceData(
       ? applicationError
       : null) ||
     (!databaseLoading &&
+    !clusterLoading &&
     !currentClusterProject &&
     !databaseProject &&
     !effectiveApplicationDetail &&
@@ -309,7 +248,7 @@ export function useProjectWorkspaceData(
             : null;
 
   const notFound =
-    !loading &&
+    !isLoading &&
     !error &&
     !currentClusterProject &&
     !databaseProject &&
@@ -321,7 +260,7 @@ export function useProjectWorkspaceData(
       projectId,
       projectName,
       kind,
-      loading,
+      loading: isLoading,
       error,
       notFound,
       databaseProject,
@@ -335,7 +274,7 @@ export function useProjectWorkspaceData(
       projectId,
       projectName,
       kind,
-      loading,
+      isLoading,
       error,
       notFound,
       databaseProject,

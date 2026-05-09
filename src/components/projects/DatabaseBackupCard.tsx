@@ -17,6 +17,7 @@ import {
 import {
   describeBackupSchedule,
   formatCountdown,
+  parseCron,
 } from "@/lib/backup-utils";
 import { DatabaseBackupRestoreConfirmModal } from "@/components/projects/DatabaseBackupRestoreConfirmModal";
 import { borderRadius } from "@/styles/border";
@@ -26,7 +27,11 @@ import type {
 } from "@/types/database-deployment";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
+import { 
+  loadDatabaseBackupSettings,
+  backupSettingsLoadSucceeded,
+  backupRunDeleted
+} from "@/store/slices/database-backups-slice";
 
 type DatabaseBackupCardProps = {
   deploymentId: string | null;
@@ -34,6 +39,7 @@ type DatabaseBackupCardProps = {
   pendingRun?: boolean;
   showSettingsSummary?: boolean;
   pageMode?: boolean;
+  targetType?: "SINGLE" | "CLUSTER";
   onTriggerBackup?: () => void;
   isTriggering?: boolean;
 };
@@ -132,6 +138,7 @@ function BackupRunRow({
   removing,
   onRestore,
   onRemove,
+  targetType,
 }: {
   deploymentId: string;
   run: DatabaseDeploymentBackupRunRecord;
@@ -139,6 +146,7 @@ function BackupRunRow({
   removing: boolean;
   onRestore: () => void;
   onRemove: () => void;
+  targetType: "SINGLE" | "CLUSTER";
 }) {
   const statusTone = normalizeStatusTone(run.status);
   const restoreStatus = (run.restoreStatus || "").trim().toUpperCase();
@@ -194,7 +202,7 @@ function BackupRunRow({
 
   return (
     <div
-      className="grid gap-2 transition-all hover:bg-white/[0.03]"
+      className="grid gap-2 transition-all hover:bg-white/3"
       style={{
         padding: "12px",
         ...metricSurface,
@@ -342,7 +350,7 @@ function BackupRunRow({
                 }}
               >
                 <a
-                  href={buildDatabaseDeploymentBackupDownloadPath(deploymentId, run.id)}
+                  href={buildDatabaseDeploymentBackupDownloadPath(deploymentId, run.id, targetType)}
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
                   style={{
@@ -422,6 +430,7 @@ export function DatabaseBackupCard({
   pendingRun = false,
   showSettingsSummary = false,
   pageMode = false,
+  targetType = "SINGLE",
   onTriggerBackup,
   isTriggering = false,
 }: DatabaseBackupCardProps) {
@@ -458,12 +467,32 @@ export function DatabaseBackupCard({
     [settings?.enabled, settings?.schedule],
   );
 
-  const nextScheduledCountdown = useMemo(
+  const hasRunningBackup = useMemo(
     () =>
-      settings?.enabled && nextScheduledAt
-        ? formatCountdown(nextScheduledAt, now)
-        : null,
-    [nextScheduledAt, now, settings?.enabled],
+      settings?.recentBackups.some(
+        (run) => ["RUNNING", "PENDING", "STARTING"].includes(run.status.trim().toUpperCase()),
+      ) ?? false,
+    [settings],
+  );
+
+  const hasRunningRestore = useMemo(
+    () =>
+      settings?.recentBackups.some(
+        (run) => (run.restoreStatus || "").trim().toUpperCase() === "RUNNING",
+      ) ?? false,
+    [settings],
+  );
+
+  const nextScheduledCountdown = useMemo(
+    () => {
+      const parsed = parseCron(settings?.schedule);
+      // Hide countdown if already running OR if manual
+      if (hasRunningBackup || parsed.mode === "manual" || !settings?.enabled || !nextScheduledAt) {
+        return null;
+      }
+      return formatCountdown(nextScheduledAt, now);
+    },
+    [nextScheduledAt, now, settings?.enabled, settings?.schedule, hasRunningBackup],
   );
 
   const retentionSummary = useMemo(() => {
@@ -490,7 +519,8 @@ export function DatabaseBackupCard({
     ) => {
       const result = await dispatch(loadDatabaseBackupSettings(activeDeploymentId, { 
         force: options?.force, 
-        silent: options?.silent 
+        silent: options?.silent,
+        targetType: targetType
       }));
       
       if (!result.ok) {
@@ -502,7 +532,7 @@ export function DatabaseBackupCard({
       
       return result.data;
     },
-    [dispatch],
+    [dispatch, targetType],
   );
 
   useEffect(() => {
@@ -519,21 +549,6 @@ export function DatabaseBackupCard({
     return () => window.clearTimeout(handle);
   }, [deploymentId, refreshNonce, dispatch, loadSettings]);
 
-  const hasRunningBackup = useMemo(
-    () =>
-      settings?.recentBackups.some(
-        (run) => run.status.trim().toUpperCase() === "RUNNING",
-      ) ?? false,
-    [settings],
-  );
-
-  const hasRunningRestore = useMemo(
-    () =>
-      settings?.recentBackups.some(
-        (run) => (run.restoreStatus || "").trim().toUpperCase() === "RUNNING",
-      ) ?? false,
-    [settings],
-  );
 
   const visibleBackups = useMemo(
     () => (settings?.recentBackups || []).slice(0, pageMode ? 100 : 5),
@@ -542,8 +557,10 @@ export function DatabaseBackupCard({
 
   const showBackupProgress = pendingRun || hasRunningBackup;
 
+  const isStarting = nextScheduledCountdown === "Starting...";
+
   useEffect(() => {
-    if (!deploymentId || (!hasRunningBackup && !hasRunningRestore)) {
+    if (!deploymentId || (!hasRunningBackup && !hasRunningRestore && !isTriggering && !isStarting)) {
       return;
     }
 
@@ -554,7 +571,7 @@ export function DatabaseBackupCard({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [deploymentId, hasRunningBackup, hasRunningRestore, loadSettings]);
+  }, [deploymentId, hasRunningBackup, hasRunningRestore, isTriggering, isStarting, loadSettings]);
 
   useEffect(() => {
     if (!showSettingsSummary || !settings?.enabled || !nextScheduledAt) {
@@ -647,7 +664,7 @@ export function DatabaseBackupCard({
         return;
       }
 
-      const result = await restoreDatabaseDeploymentBackupRun(deploymentId, runId);
+      const result = await restoreDatabaseDeploymentBackupRun(deploymentId, runId, targetType);
 
       if (!result.ok || !result.data) {
         if (
@@ -700,15 +717,29 @@ export function DatabaseBackupCard({
     setRemovingRunId(runId);
     const toastId = toast.loading("Removing backup...");
 
+    // Optimistic update
+    const previousSettings = settings;
+    dispatch(backupRunDeleted({ deploymentId, runId }));
+
     try {
-      const result = await deleteDatabaseDeploymentBackupRun(deploymentId, runId);
+      const result = await deleteDatabaseDeploymentBackupRun(deploymentId, runId, targetType);
       if (!result.ok) {
         toast.error(result.message || "Could not remove this backup.", { id: toastId });
+        // Rollback on error
+        if (previousSettings) {
+          dispatch(backupSettingsLoadSucceeded({ deploymentId, settings: previousSettings }));
+        }
         return;
       }
 
       toast.success("Backup removed.", { id: toastId });
+      // Full refresh just in case
       await loadSettings(deploymentId, { silent: true, force: true });
+    } catch {
+       toast.error("An error occurred while removing the backup.", { id: toastId });
+       if (previousSettings) {
+         dispatch(backupSettingsLoadSucceeded({ deploymentId, settings: previousSettings }));
+       }
     } finally {
       setRemovingRunId(null);
     }
@@ -796,16 +827,32 @@ export function DatabaseBackupCard({
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="grid gap-1">
-          <h3
-            className="type-body-strong m-0"
-            style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.8 }}
-          >
-            Backup history
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3
+              className="type-body-strong m-0"
+              style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.8 }}
+            >
+              Backup history
+            </h3>
+            {showBackupProgress && (
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/10 border border-accent/20">
+                <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-accent">
+                  Live
+                </span>
+              </div>
+            )}
+          </div>
         </div>
         {onTriggerBackup && (
           <button 
-            onClick={onTriggerBackup}
+            onClick={() => {
+              if (!settings?.enabled) {
+                toast.error("Backups are not enabled for this deployment. Please enable them in the settings panel below.");
+                return;
+              }
+              onTriggerBackup?.();
+            }}
             disabled={isTriggering || pendingRun}
             className="inline-flex h-9 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
             style={{ ...typography.caption, fontSize: 12 }}
@@ -959,6 +1006,7 @@ export function DatabaseBackupCard({
                   key={run.id}
                   deploymentId={deploymentId}
                   run={run}
+                  targetType={targetType}
                   restoring={restoringRunId === run.id}
                   removing={removingRunId === run.id}
                   onRestore={() => handleRequestRestore(run)}

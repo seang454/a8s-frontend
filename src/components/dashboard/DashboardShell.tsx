@@ -67,6 +67,8 @@ import {
 import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
 
 import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
+import { GlobalBackupWatcher } from "@/components/dashboard/GlobalBackupWatcher";
+import { WorkspaceProvisioningOverlay } from "@/components/dashboard/WorkspaceProvisioningOverlay";
 
 import { borderRadius } from "@/styles/border";
 
@@ -2589,6 +2591,9 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         </main>
       </div>
       <GlobalCommandSearch />
+      <GlobalBackupWatcher />
+      <WorkspaceProvisioningOverlay />
+
     </div>
   );
 }

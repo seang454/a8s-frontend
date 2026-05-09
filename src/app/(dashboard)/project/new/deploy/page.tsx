@@ -1,7 +1,11 @@
-import { DatabaseDeploymentLoadingPageContent } from "@/components/projects/DatabaseDeploymentLoadingPageContent";
-import { MonolithDeploymentLoadingPageContent } from "@/components/projects/MonolithDeploymentLoadingPageContent";
-import { MicroserviceDeploymentLoadingPageContent } from "@/components/projects/microservice-deployment";
-import { parsePositiveInteger } from "@/lib/monolith-deployment";
+function parsePositiveInteger(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  const parsed = Number.parseInt(value.trim(), 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
 
 export default async function ProjectDeployPage({
   searchParams,
@@ -27,10 +31,30 @@ export default async function ProjectDeployPage({
   } = await searchParams;
 
   if (architecture === "monolith") {
-    return <MonolithDeploymentLoadingPageContent />;
+    const { MonolithDeploymentLoadingPageContent } = await import(
+      "@/components/projects/MonolithDeploymentLoadingPageContent"
+    );
+
+    return (
+      <MonolithDeploymentLoadingPageContent
+        jenkinsJobName={typeof jenkinsJobName === "string" ? jenkinsJobName : null}
+        projectId={typeof projectId === "string" ? projectId : null}
+        projectName={typeof projectName === "string" ? projectName : null}
+        queueItemId={
+          typeof queueItemId === "string"
+            ? parsePositiveInteger(queueItemId)
+            : null
+        }
+        repositoryLabel={typeof repository === "string" ? repository : null}
+      />
+    );
   }
 
   if (architecture === "microservices") {
+    const { MicroserviceDeploymentLoadingPageContent } = await import(
+      "@/components/projects/microservice-deployment"
+    );
+
     return (
       <MicroserviceDeploymentLoadingPageContent
         jenkinsJobName={typeof jenkinsJobName === "string" ? jenkinsJobName : null}
@@ -45,6 +69,10 @@ export default async function ProjectDeployPage({
       />
     );
   }
+
+  const { DatabaseDeploymentLoadingPageContent } = await import(
+    "@/components/projects/DatabaseDeploymentLoadingPageContent"
+  );
 
   return (
     <DatabaseDeploymentLoadingPageContent

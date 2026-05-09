@@ -1,4 +1,4 @@
-type ScheduleMode = "manual" | "hourly" | "daily" | "weekly";
+type ScheduleMode = "manual" | "minutely" | "hourly" | "daily" | "weekly";
 
 const weekdayLabels = [
   "Sunday",
@@ -21,7 +21,17 @@ export function parseCron(cron: string | null | undefined) {
     };
   }
 
-  const hourly = /^0\s+0\s+\*\/(\d+)\s+\*\s+\*\s+\*$/i.exec(value);
+  const minutely = /^\*\/(\d+)\s+\*\s+\*\s+\*\s+\*$/i.exec(value);
+  if (minutely) {
+    return {
+      mode: "minutely" as ScheduleMode,
+      interval: minutely[1],
+      time: "02:00",
+      weekday: "1",
+    };
+  }
+
+  const hourly = /^0\s+\*\/(\d+)\s+\*\s+\*\s+\*$/i.exec(value);
   if (hourly) {
     return {
       mode: "hourly" as ScheduleMode,
@@ -31,7 +41,7 @@ export function parseCron(cron: string | null | undefined) {
     };
   }
 
-  const daily = /^0\s+(\d{1,2})\s+(\d{1,2})\s+\*\/(\d+)\s+\*\s+\*$/i.exec(value);
+  const daily = /^(\d{1,2})\s+(\d{1,2})\s+\*\/(\d+)\s+\*\s+\*$/i.exec(value);
   if (daily) {
     return {
       mode: "daily" as ScheduleMode,
@@ -41,7 +51,7 @@ export function parseCron(cron: string | null | undefined) {
     };
   }
 
-  const weekly = /^0\s+(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+(\d)$/i.exec(value);
+  const weekly = /^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+(\d)$/i.exec(value);
   if (weekly) {
     return {
       mode: "weekly" as ScheduleMode,
@@ -72,7 +82,12 @@ export function calculateNextRun(
   const [hour, minute] = time.split(":").map(Number);
   const intervalNum = Number(interval) || 1;
 
-  if (mode === "hourly") {
+  if (mode === "minutely") {
+    next.setSeconds(0, 0);
+    const minutesToAdd = intervalNum - (next.getMinutes() % intervalNum);
+    next.setMinutes(next.getMinutes() + minutesToAdd);
+    if (next <= now) next.setMinutes(next.getMinutes() + intervalNum);
+  } else if (mode === "hourly") {
     next.setMinutes(0, 0, 0);
     next.setHours(next.getHours() + (intervalNum - (next.getHours() % intervalNum)));
     if (next <= now) next.setHours(next.getHours() + intervalNum);
@@ -129,6 +144,8 @@ export function describeBackupSchedule(
   switch (parsed.mode) {
     case "manual":
       return "Manual only";
+    case "minutely":
+      return `Every ${parsed.interval} ${parsed.interval === "1" ? "minute" : "minutes"}`;
     case "hourly":
       return `Every ${parsed.interval} ${parsed.interval === "1" ? "hour" : "hours"}`;
     case "daily":

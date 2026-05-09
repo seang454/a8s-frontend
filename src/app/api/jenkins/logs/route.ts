@@ -25,10 +25,11 @@ function normalizeOptionalText(value: string | null) {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const build = parsePositiveInteger(requestUrl.searchParams.get("build"));
+  const queueItem = parsePositiveInteger(requestUrl.searchParams.get("queueItem"));
   const job = normalizeOptionalText(requestUrl.searchParams.get("job"));
 
-  if (!build) {
-    return new Response("The build query parameter must be a positive integer.", {
+  if (!build && !queueItem) {
+    return new Response("The build or queueItem query parameter must be a positive integer.", {
       status: 400,
     });
   }
@@ -52,7 +53,11 @@ export async function GET(request: Request) {
   }
 
   const streamUrl = new URL("/api/v1/jenkins/logs/stream", getBackendApiBaseUrl());
-  streamUrl.searchParams.set("build", String(build));
+  if (build) {
+    streamUrl.searchParams.set("build", String(build));
+  } else if (queueItem) {
+    streamUrl.searchParams.set("queueItem", String(queueItem));
+  }
   if (job) {
     streamUrl.searchParams.set("job", job);
   }

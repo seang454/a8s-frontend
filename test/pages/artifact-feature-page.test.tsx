@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import ArtifactFeaturePage from "@/app/(marketing)/features/artifact-features/page";
 
-jest.mock("@/components/features", () => ({
+jest.mock("@/components/features/ArtifactFeaturePageContent", () => ({
   ArtifactFeaturePageContent: () => (
     <main data-testid="artifact-feature-page-content">
       mocked artifact feature page content

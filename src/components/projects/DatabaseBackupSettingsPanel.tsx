@@ -21,7 +21,10 @@ import {
 } from "@/lib/backup-utils";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
+import { 
+  loadDatabaseBackupSettings,
+  backupSettingsLoadSucceeded
+} from "@/store/slices/database-backups-slice";
 import { toast } from "sonner";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -57,15 +60,19 @@ function buildCron({
   const safeInterval = Math.min(31, Math.max(1, Number(interval) || 1));
   const safeWeekday = Math.min(6, Math.max(0, Number(weekday) || 0));
 
+  if (mode === "minutely") {
+    return `*/${safeInterval} * * * *`;
+  }
+
   if (mode === "hourly") {
-    return `0 0 */${safeInterval} * * *`;
+    return `0 */${safeInterval} * * *`;
   }
 
   if (mode === "daily") {
-    return `0 ${minute} ${hour} */${safeInterval} * *`;
+    return `${minute} ${hour} */${safeInterval} * *`;
   }
 
-  return `0 ${minute} ${hour} * * ${safeWeekday}`;
+  return `${minute} ${hour} * * ${safeWeekday}`;
 }
 
 const weekdayOptions = [
@@ -215,8 +222,11 @@ export function DatabaseBackupSettingsPanel({
 
     toast.success("Backup settings saved.");
     
-    // Refresh Redux store to update the 'Next Scheduled At' time for the countdown
-    dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true }));
+    // Update Redux store immediately with the result from the backend
+    dispatch(backupSettingsLoadSucceeded({ 
+      deploymentId, 
+      settings: result.data 
+    }));
 
     const data = result.data;
     const parsed = parseCron(data.schedule);
@@ -358,21 +368,22 @@ export function DatabaseBackupSettingsPanel({
                 style={fieldStyle()}
               >
                 <option value="manual">Manual only</option>
+                <option value="minutely">Every N minutes</option>
                 <option value="hourly">Every N hours</option>
                 <option value="daily">Every N days</option>
                 <option value="weekly">Every week</option>
               </select>
             </label>
 
-            {(scheduleMode === "hourly" || scheduleMode === "daily") ? (
+            {(scheduleMode === "minutely" || scheduleMode === "hourly" || scheduleMode === "daily") ? (
               <label className="grid gap-1.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  {scheduleMode === "hourly" ? "Run every N hours" : "Run every N days"}
+                  {scheduleMode === "minutely" ? "Run every N minutes" : scheduleMode === "hourly" ? "Run every N hours" : "Run every N days"}
                 </span>
                 <input
                   type="number"
                   min={1}
-                  max={scheduleMode === "hourly" ? 24 : 31}
+                  max={scheduleMode === "minutely" ? 59 : scheduleMode === "hourly" ? 23 : 31}
                   value={scheduleInterval}
                   onChange={(event) => setScheduleInterval(event.target.value)}
                   style={fieldStyle()}

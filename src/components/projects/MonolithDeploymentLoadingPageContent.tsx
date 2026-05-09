@@ -118,7 +118,52 @@ function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
   };
 }
 
-export function MonolithDeploymentLoadingPageContent() {
+function normalizeJenkinsBuildResult(result: string | null | undefined) {
+  const normalized = result?.trim().toUpperCase() || "";
+  return normalized || "UNKNOWN";
+}
+
+function detectJenkinsBuildFailure(chunk: string | null | undefined) {
+  const content = chunk?.trim();
+  if (!content) {
+    return null;
+  }
+
+  const finishedMatch = content.match(
+    /Finished:\s*(FAILURE|ABORTED|UNSTABLE|NOT_BUILT)/i,
+  );
+  if (finishedMatch) {
+    return `Jenkins finished with ${finishedMatch[1].toUpperCase()}.`;
+  }
+
+  if (/NoSuchMethodError/i.test(content)) {
+    return "Jenkins pipeline failed with a NoSuchMethodError.";
+  }
+
+  if (/Pipeline error/i.test(content)) {
+    return "Jenkins reported a pipeline error.";
+  }
+
+  if (/script returned exit code\s+\d+/i.test(content)) {
+    return "Jenkins pipeline exited with a non-zero status.";
+  }
+
+  return null;
+}
+
+export function MonolithDeploymentLoadingPageContent({
+  jenkinsJobName,
+  projectId: queuedProjectId,
+  projectName: queuedProjectName,
+  queueItemId,
+  repositoryLabel: queuedRepositoryLabel,
+}: {
+  jenkinsJobName: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  queueItemId: number | null;
+  repositoryLabel: string | null;
+}) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
@@ -133,13 +178,21 @@ export function MonolithDeploymentLoadingPageContent() {
   const streamDoneRef = useRef(false);
   const sseFallbackStartedRef = useRef(false);
   const submitStartedRef = useRef(false);
+  const streamFailureHintRef = useRef<string | null>(null);
 
-  const repositoryLabel =
+  const selectedRepositoryLabel =
     selectedRepository?.fullName || selectedRepository?.name || null;
+  const repositoryLabel = queuedRepositoryLabel?.trim() || selectedRepositoryLabel;
   const repositoryUrl = selectedRepository?.htmlUrl || selectedRepository?.cloneUrl || null;
   const defaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
   const branchValue = monolithBranch.trim() || defaultBranch;
+  const normalizedQueuedProjectName = queuedProjectName?.trim() || null;
+  const normalizedQueuedJobName = resolveJenkinsJobName(jenkinsJobName);
+  const hasQueuedDeploymentContext = Boolean(
+    queuedProjectId?.trim() && normalizedQueuedProjectName && queueItemId !== null,
+  );
   const resolvedProjectName =
+    normalizedQueuedProjectName ||
     projectName.trim() ||
     (selectedRepository ? suggestProjectName(selectedRepository) : "");
 
@@ -166,10 +219,10 @@ export function MonolithDeploymentLoadingPageContent() {
   }, []);
 
   useEffect(() => {
-    if (!selectedRepository || !repositoryLabel || !repositoryUrl) {
+    if (!hasQueuedDeploymentContext && (!selectedRepository || !repositoryLabel || !repositoryUrl)) {
       router.replace("/project/new/import?architecture=monolith");
     }
-  }, [repositoryLabel, repositoryUrl, router, selectedRepository]);
+  }, [hasQueuedDeploymentContext, repositoryLabel, repositoryUrl, router, selectedRepository]);
 
   useEffect(() => {
     if (!deployment.response || deployment.phase !== "success") {
@@ -189,9 +242,10 @@ export function MonolithDeploymentLoadingPageContent() {
 
   useEffect(() => {
     if (
-      !selectedRepository ||
-      !repositoryLabel ||
-      !repositoryUrl ||
+      (
+        !hasQueuedDeploymentContext &&
+        (!selectedRepository || !repositoryLabel || !repositoryUrl)
+      ) ||
       submitStartedRef.current ||
       deployment.phase === "queued" ||
       deployment.phase === "streaming" ||
@@ -201,20 +255,39 @@ export function MonolithDeploymentLoadingPageContent() {
     }
 
     submitStartedRef.current = true;
-    dispatch(
-      updateProjectSetupMonolithDeployment({
-        currentBuildNumber: null,
-        currentQueueItem: null,
-        currentStreamJobName: null,
-        isStreamingLogs: false,
-        message: null,
-        phase: "submitting",
-        response: null,
-        streamError: null,
-        streamOutput: "",
-        streamStatus: "Starting deployment...",
-      }),
-    );
+    const queuedDeploymentResponse: MonolithDeployResponse | null =
+      hasQueuedDeploymentContext && queuedProjectId && normalizedQueuedProjectName && queueItemId !== null
+        ? {
+            autoDeployEnabled: false,
+            deployUrl: null,
+            envCount: null,
+            jenkinsJobName: normalizedQueuedJobName,
+            name: normalizedQueuedProjectName,
+            projectId: queuedProjectId,
+            queueItemId,
+            queueUrl: null,
+            repoProvider: null,
+            status: "PENDING",
+            webhook: null,
+          }
+        : null;
+
+    if (!queuedDeploymentResponse) {
+      dispatch(
+        updateProjectSetupMonolithDeployment({
+          currentBuildNumber: null,
+          currentQueueItem: null,
+          currentStreamJobName: null,
+          isStreamingLogs: false,
+          message: null,
+          phase: "submitting",
+          response: null,
+          streamError: null,
+          streamOutput: "",
+          streamStatus: "Starting deployment...",
+        }),
+      );
+    }
 
     function closeActiveLogStreams() {
       if (wsStreamRef.current) {
@@ -259,7 +332,53 @@ export function MonolithDeploymentLoadingPageContent() {
       dispatch(updateProjectSetupMonolithDeployment(payload));
     }
 
-    function startSseFallbackStream(jobName: string, buildNumber: number) {
+    function notePotentialBuildFailure(chunk: string | null | undefined) {
+      const hint = detectJenkinsBuildFailure(chunk);
+      if (hint && !streamFailureHintRef.current) {
+        streamFailureHintRef.current = hint;
+      }
+    }
+
+    function handleBuildStreamDone(
+      message: JenkinsStreamMessage | null,
+      responsePayload: MonolithDeployResponse,
+    ) {
+      if (typeof message?.build === "number") {
+        updateStreamState({ currentBuildNumber: message.build });
+      }
+
+      streamDoneRef.current = true;
+      const buildResult = normalizeJenkinsBuildResult(message?.result);
+      const failureHint = streamFailureHintRef.current;
+      const buildFailed =
+        buildResult !== "SUCCESS" &&
+        (buildResult !== "UNKNOWN" || Boolean(failureHint));
+
+      if (buildFailed) {
+        updateStreamState({
+          isStreamingLogs: false,
+          message: `Deployment failed for ${responsePayload.name}.`,
+          phase: "error",
+          streamError: failureHint || `Jenkins finished with ${buildResult}.`,
+          streamStatus: "Build failed.",
+        });
+        return;
+      }
+
+      updateStreamState({
+        isStreamingLogs: false,
+        message: "Deployment completed successfully.",
+        phase: "success",
+        streamError: null,
+        streamStatus: "Build completed.",
+      });
+    }
+
+    function startSseFallbackStream(
+      jobName: string,
+      buildNumber: number,
+      responsePayload: MonolithDeployResponse,
+    ) {
       if (typeof window === "undefined" || sseStreamRef.current) {
         return;
       }
@@ -290,6 +409,7 @@ export function MonolithDeploymentLoadingPageContent() {
           (event as MessageEvent<string>).data || "",
         );
         if (message?.chunk) {
+          notePotentialBuildFailure(message.chunk);
           dispatch(appendProjectSetupMonolithStreamOutput(message.chunk));
         }
       });
@@ -310,17 +430,7 @@ export function MonolithDeploymentLoadingPageContent() {
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
-        if (typeof message?.build === "number") {
-          updateStreamState({ currentBuildNumber: message.build });
-        }
-        streamDoneRef.current = true;
-        updateStreamState({
-          isStreamingLogs: false,
-          message: "Deployment completed successfully.",
-          phase: "success",
-          streamError: null,
-          streamStatus: "Build completed.",
-        });
+        handleBuildStreamDone(message, responsePayload);
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
           sseStreamRef.current = null;
@@ -339,16 +449,21 @@ export function MonolithDeploymentLoadingPageContent() {
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
+        const failedBuild = /jenkins build failed/i.test(
+          [message?.message, message?.detail].filter(Boolean).join(" "),
+        );
 
         updateStreamState({
           isStreamingLogs: false,
-          message: message?.message || "Live Jenkins streaming failed.",
+          message: failedBuild
+            ? `Deployment failed for ${responsePayload.name}.`
+            : message?.message || "Live Jenkins streaming failed.",
           phase: "error",
           streamError:
             message?.detail ||
             message?.message ||
             "SSE stream failed. Please run deployment again.",
-          streamStatus: "Stream failed.",
+          streamStatus: failedBuild ? "Build failed." : "Stream failed.",
         });
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
@@ -364,6 +479,7 @@ export function MonolithDeploymentLoadingPageContent() {
       const normalizedJobName = resolveJenkinsJobName(responsePayload.jenkinsJobName);
       closeActiveLogStreams();
       streamDoneRef.current = false;
+      streamFailureHintRef.current = null;
       sseFallbackStartedRef.current = false;
       updateStreamState({
         currentBuildNumber: null,
@@ -372,6 +488,7 @@ export function MonolithDeploymentLoadingPageContent() {
         isStreamingLogs: true,
         message: `Deployment queued for ${responsePayload.name}.`,
         phase: "queued",
+        response: responsePayload,
         streamError: null,
         streamOutput: "",
         streamStatus: `Deployment queued (#${queueItemId}). Waiting for Jenkins build...`,
@@ -438,6 +555,7 @@ export function MonolithDeploymentLoadingPageContent() {
             return;
           case "log":
             if (message.chunk) {
+              notePotentialBuildFailure(message.chunk);
               dispatch(appendProjectSetupMonolithStreamOutput(message.chunk));
             }
             return;
@@ -450,14 +568,7 @@ export function MonolithDeploymentLoadingPageContent() {
             });
             return;
           case "done":
-            streamDoneRef.current = true;
-            updateStreamState({
-              isStreamingLogs: false,
-              message: `Deployment completed for ${responsePayload.name}.`,
-              phase: "success",
-              streamError: null,
-              streamStatus: "Build completed.",
-            });
+            handleBuildStreamDone(message, responsePayload);
             if (wsStreamRef.current === socket) {
               wsStreamRef.current = null;
             }
@@ -465,13 +576,18 @@ export function MonolithDeploymentLoadingPageContent() {
             return;
           case "error":
             streamDoneRef.current = true;
+            const failedBuild = /jenkins build failed/i.test(
+              [message.message, message.detail].filter(Boolean).join(" "),
+            );
             updateStreamState({
               isStreamingLogs: false,
-              message: "Live Jenkins streaming failed.",
+              message: failedBuild
+                ? `Deployment failed for ${responsePayload.name}.`
+                : "Live Jenkins streaming failed.",
               phase: "error",
               streamError:
                 message.detail || message.message || "WebSocket stream failed.",
-              streamStatus: "Stream failed.",
+              streamStatus: failedBuild ? "Build failed." : "Stream failed.",
             });
             if (wsStreamRef.current === socket) {
               wsStreamRef.current = null;
@@ -490,7 +606,11 @@ export function MonolithDeploymentLoadingPageContent() {
 
         if (activeBuildNumber && !sseFallbackStartedRef.current) {
           sseFallbackStartedRef.current = true;
-          startSseFallbackStream(normalizedJobName, activeBuildNumber);
+          startSseFallbackStream(
+            normalizedJobName,
+            activeBuildNumber,
+            responsePayload,
+          );
           return;
         }
 
@@ -515,7 +635,11 @@ export function MonolithDeploymentLoadingPageContent() {
 
         if (activeBuildNumber && !sseFallbackStartedRef.current) {
           sseFallbackStartedRef.current = true;
-          startSseFallbackStream(normalizedJobName, activeBuildNumber);
+          startSseFallbackStream(
+            normalizedJobName,
+            activeBuildNumber,
+            responsePayload,
+          );
           return;
         }
 
@@ -588,6 +712,20 @@ export function MonolithDeploymentLoadingPageContent() {
         });
 
         if (normalizedResponse.queueItemId) {
+          const nextUrl = new URL("/project/new/deploy", window.location.origin);
+          nextUrl.searchParams.set("architecture", "monolith");
+          nextUrl.searchParams.set("projectId", normalizedResponse.projectId);
+          nextUrl.searchParams.set("projectName", normalizedResponse.name);
+          nextUrl.searchParams.set("queueItemId", String(normalizedResponse.queueItemId));
+          nextUrl.searchParams.set(
+            "jenkinsJobName",
+            resolveJenkinsJobName(normalizedResponse.jenkinsJobName),
+          );
+          if (repositoryLabel) {
+            nextUrl.searchParams.set("repository", repositoryLabel);
+          }
+          router.replace(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+
           void startQueueLogStreaming(
             normalizedResponse,
             normalizedResponse.queueItemId,
@@ -616,6 +754,14 @@ export function MonolithDeploymentLoadingPageContent() {
       }
     }
 
+    if (queuedDeploymentResponse && queuedDeploymentResponse.queueItemId) {
+      void startQueueLogStreaming(
+        queuedDeploymentResponse,
+        queuedDeploymentResponse.queueItemId,
+      );
+      return;
+    }
+
     void deployMonolith();
   }, [
     branchValue,
@@ -623,7 +769,12 @@ export function MonolithDeploymentLoadingPageContent() {
     dispatch,
     envFileContent,
     envVars,
+    hasQueuedDeploymentContext,
+    normalizedQueuedJobName,
+    normalizedQueuedProjectName,
     projectName,
+    queueItemId,
+    queuedProjectId,
     resolvedProjectName,
     repositoryLabel,
     repositoryUrl,
