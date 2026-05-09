@@ -38,7 +38,10 @@ pipeline {
                     sh '''
                     echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                    docker buildx create --use --name jenkins-builder || true
+                    docker buildx inspect jenkins-builder >/dev/null 2>&1 || \
+                    docker buildx create --use --name jenkins-builder
+
+                    docker buildx use jenkins-builder
 
                     docker buildx build \
                     --push \
@@ -78,7 +81,11 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                    set -e
                     cd helm_repo
+                    yq '.image.tag' values.yaml
+                    git status
+                    git diff
 
                     export PROXY_BUFFERING="on"
                     export PROXY_BUFFERS_NUMBER="16"
@@ -141,6 +148,9 @@ pipeline {
                     yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
                     yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
                     yq -i ".image.tag=\\"$TAG\\"" values.yaml
+
+                    echo "Updated image:"
+                    yq '.image.repository, .image.tag' values.yaml
                     '''
                 }
             }
@@ -154,9 +164,14 @@ pipeline {
                 git config user.email "chengdevith5@gmail.com"
                 git config user.name "chengdevith"
 
-                git add .
-                git commit -m "update helm to use image $TAG" || echo "No changes to commit"
-                git push
+                git add values.yaml
+
+                if git diff --cached --quiet; then
+                    echo "No Helm changes to commit"
+                else
+                    git commit -m "update frontend image to $TAG"
+                    git push
+                fi
                 '''
             }
         }
