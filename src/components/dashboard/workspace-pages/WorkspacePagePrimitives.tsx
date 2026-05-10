@@ -54,18 +54,20 @@ export function WorkspaceMetricCard({
   value,
   tone,
   icon: Icon,
+  compact = false,
 }: {
   label: string;
   value: ReactNode;
   tone: string;
   icon?: LucideIcon;
+  compact?: boolean;
 }) {
   return (
     <div
       className="grid gap-2"
       style={{
         ...workspaceSurfaceStyle(),
-        padding: "16px 18px",
+        padding: compact ? "12px 14px" : "16px 18px",
       }}
     >
       {Icon ? (
@@ -79,7 +81,7 @@ export function WorkspaceMetricCard({
             color: tone,
           }}
         >
-          <Icon size={16} />
+          <Icon size={compact ? 14 : 16} />
         </span>
       ) : null}
       <span
@@ -95,9 +97,9 @@ export function WorkspaceMetricCard({
         className="type-title"
         style={{
           color: tone,
-          fontSize: 34,
+          fontSize: compact ? 22 : 34,
           lineHeight: 1,
-          letterSpacing: "-0.03em",
+          letterSpacing: 0,
         }}
       >
         {value}

@@ -14,10 +14,10 @@ import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { getPublicAssetUrl } from "@/lib/assets";
 
-const BRAND_LOGO_SRC = "/logo/Logo.svg";
-const BRAND_LOGO_FALLBACK = "/logo/Logo.svg";
+const BRAND_LOGO_SRC = "/logo/a8s-logo.png";
+const BRAND_LOGO_FALLBACK = "/logo/a8s-logo.png";
 const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.svg";
-const BRAND_LOGO_RATIO = 1375 / 654;
+const BRAND_LOGO_RATIO = 1;
 const SCHOOL_LOGO_RATIO = 191 / 66;
 
 export function Footer() {
@@ -35,7 +35,7 @@ export function Footer() {
     : isTablet
       ? "52px 28px 26px"
       : "56px 36px 28px";
-  const brandLogoWidth = isMobile ? 92 : 112;
+  const brandLogoWidth = isMobile ? 70 : 82;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const schoolLogoWidth = isMobile ? 136 : isTablet ? 156 : 176;
   const schoolLogoHeight = Math.round(schoolLogoWidth / SCHOOL_LOGO_RATIO);

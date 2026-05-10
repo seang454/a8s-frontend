@@ -137,7 +137,7 @@ function getOrganizationSchema() {
     name: BRAND_NAME,
     alternateName: SITE_NAME,
     url: SITE_URL.origin,
-    logo: new URL("/logo/Logo.svg", SITE_URL).toString(),
+    logo: new URL("/logo/a8s-logo.png", SITE_URL).toString(),
     email: "autonomous.istad@gmail.com",
     telephone: "+85512740222",
     description: DEFAULT_DESCRIPTION,

@@ -52,8 +52,8 @@ import {
 } from "@/styles/colors";
 import { fontWeights, typography } from "@/styles/typography";
 
-const BRAND_LOGO_SRC = "/logo/Logo.svg";
-const BRAND_LOGO_RATIO = 1375 / 654;
+const BRAND_LOGO_SRC = "/logo/a8s-logo.png";
+const BRAND_LOGO_RATIO = 1;
 
 const featureMenuIconMap = {
   deployment: Rocket,
@@ -256,7 +256,7 @@ export function Navbar({
   const isDockedNavbar = scrolled;
   const useDockedVisualStyle = preferDockedStyle || scrolled;
   const navbarControlSize = useMobileMenu ? 36 : 38;
-  const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 58 : 66) : useCompactNavbar ? 70 : 76;
+  const brandLogoWidth = useMobileMenu ? (useTinyNavbar ? 34 : 38) : useCompactNavbar ? 40 : 42;
   const brandLogoHeight = Math.round(brandLogoWidth / BRAND_LOGO_RATIO);
   const sidebarCopy = getSidebarCopy(locale);
   const isLightTheme = theme === "light";

@@ -8,7 +8,6 @@ import {
   MonitoringOverviewCards,
   MonitoringProjectList,
 } from "@/components/dashboard/workspace-pages/MonitoringSections";
-import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 
 export function MonitoringPageContent() {
   const [overview, setOverview] = useState<MonitoringOverviewRecord | null>(null);
@@ -23,6 +22,7 @@ export function MonitoringPageContent() {
       const result = await fetchMonitoringOverview({
         includeSeries: false,
         includeProjects: false,
+        includeNamespaceDetails: false,
       });
       if (cancelled) {
         return;
@@ -37,6 +37,7 @@ export function MonitoringPageContent() {
         const detailResult = await fetchMonitoringOverview({
           includeSeries: true,
           includeProjects: true,
+          includeNamespaceDetails: true,
         });
         if (cancelled) {
           return;
@@ -66,13 +67,21 @@ export function MonitoringPageContent() {
   }, []);
 
   return (
-    <section className="grid gap-6 w-full">
-      <WorkspacePageHeader
-        title="Monitoring Overview"
-        description="Live namespace and project metrics from Thanos across the main and database clusters."
-      />
+    <section className="grid gap-5 w-full">
+      <div className="grid gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground m-0">
+          Workspace Monitoring
+        </h1>
+        <p className="text-sm text-muted-foreground m-0">
+          Live health, resource usage, and project metrics for your workspace.
+        </p>
+      </div>
 
-      <MonitoringOverviewCards overview={overview} loading={loading} />
+      <MonitoringOverviewCards
+        overview={overview}
+        loading={loading}
+        detailsLoading={detailsLoading}
+      />
       {error ? (
         <div
           className="type-body-sm"
@@ -87,7 +96,11 @@ export function MonitoringPageContent() {
           {error}
         </div>
       ) : null}
-      <MonitoringNamespaceSummary overview={overview} loading={loading} />
+      <MonitoringNamespaceSummary
+        overview={overview}
+        loading={loading}
+        detailsLoading={detailsLoading}
+      />
       <MonitoringProjectList overview={overview} loading={loading || detailsLoading} />
     </section>
   );

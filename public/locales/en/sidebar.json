@@ -41,7 +41,7 @@
       "connection": "Connection",
       "backups": "Backups",
       "operations": "Operations",
-      "metrics": "Metrics",
+      "metrics": "Analytics",
       "deployments": "Deployments",
       "versions": "Versions",
       "architecture": "Architecture",
@@ -112,8 +112,8 @@
     },
     "projectMetrics": {
       "eyebrow": "Project",
-      "title": "Metrics",
-      "description": "Pod state, requested resources, and namespace quota usage for the live database deployment."
+      "title": "Analytics",
+      "description": "Pod state, requested resources, and quota usage for the live database deployment."
     },
     "projectLogs": {
       "eyebrow": "Project",
