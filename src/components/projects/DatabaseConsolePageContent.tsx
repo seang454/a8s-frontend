@@ -117,6 +117,10 @@ const MANUAL_DATA_SOURCE_ENGINES: ManualDataSourceEngine[] = [
   "mongodb",
 ];
 
+function isConsoleReadyDeployment(status: string | null | undefined) {
+  return status?.trim().toUpperCase() === "DEPLOYED";
+}
+
 function defaultPortForManualDataSource(engine: ManualDataSourceEngine) {
   switch (engine) {
     case "postgresql":
@@ -833,7 +837,9 @@ export function DatabaseConsolePageContent({
         return;
       }
 
-      const nextDeployments = deploymentsResult.data;
+      const nextDeployments = deploymentsResult.data.filter((item) =>
+        isConsoleReadyDeployment(item.status),
+      );
       setAvailableDeployments(nextDeployments);
       setActiveDeploymentId((current) => {
         if (current && nextDeployments.some((item) => item.id === current)) {
@@ -889,11 +895,7 @@ export function DatabaseConsolePageContent({
       setActiveQueryTabId("console-1");
       nextQueryTabNumberRef.current = 2;
 
-      const [deploymentResult, credentialsResult] =
-        await Promise.all([
-          fetchDatabaseDeploymentById(activeDeploymentId),
-          fetchDatabaseDeploymentCredentials(activeDeploymentId),
-        ]);
+      const deploymentResult = await fetchDatabaseDeploymentById(activeDeploymentId);
 
       if (cancelled) {
         return;
@@ -905,13 +907,27 @@ export function DatabaseConsolePageContent({
         return;
       }
 
+      const loadedDeployment = deploymentResult.data;
+      if (!isConsoleReadyDeployment(loadedDeployment.status)) {
+        setDeployment(null);
+        setCredentials(null);
+        setError("Database console is available after the database deploys successfully.");
+        setLoading(false);
+        return;
+      }
+
+      const credentialsResult = await fetchDatabaseDeploymentCredentials(activeDeploymentId);
+
+      if (cancelled) {
+        return;
+      }
+
       if (!credentialsResult.ok || !credentialsResult.data) {
         setError(credentialsResult.message || "Could not load deployment credentials.");
         setLoading(false);
         return;
       }
 
-      const loadedDeployment = deploymentResult.data;
       const loadedCredentials = credentialsResult.data;
 
       setDeployment(loadedDeployment);
@@ -1115,7 +1131,7 @@ export function DatabaseConsolePageContent({
   const deploymentOptions =
     availableDeployments.length > 0
       ? availableDeployments
-      : deployment
+      : deployment && isConsoleReadyDeployment(deployment.status)
         ? [deployment]
         : [];
   const activeDeploymentOption =

@@ -423,9 +423,12 @@ function getDatabaseProjectNavigation(
   projectId: string,
   copy: SidebarCopy["navigation"],
   isReady: boolean,
+  projectKind: "database" | "dbcluster" = "database",
 ): NavigationGroup[] {
   void isReady;
-  const overviewHref = `/project/${projectId}`;
+  const kindQuery = `kind=${encodeURIComponent(projectKind)}`;
+  const withKind = (href: string) => `${href}?${kindQuery}`;
+  const overviewHref = withKind(`/project/${projectId}`);
 
   return [
     {
@@ -443,35 +446,35 @@ function getDatabaseProjectNavigation(
           key: "backups",
           label: copy.projectItems.backups,
           icon: Archive,
-          href: `/project/${projectId}/backups`,
+          href: withKind(`/project/${projectId}/backups`),
           match: "prefix",
         },
         {
           key: "operations",
           label: copy.projectItems.operations,
           icon: Settings,
-          href: `/project/${projectId}/operations`,
+          href: withKind(`/project/${projectId}/operations`),
           match: "prefix",
         },
         {
           key: "analytics",
           label: copy.projectItems.analytics,
           icon: BarChart3,
-          href: `/project/${projectId}/metrics`,
+          href: withKind(`/project/${projectId}/metrics`),
           match: "prefix",
         },
         {
           key: "logs",
           label: copy.projectItems.logs,
           icon: FileText,
-          href: `/project/${projectId}/logs`,
+          href: withKind(`/project/${projectId}/logs`),
           match: "prefix",
         },
         {
           key: "console",
           label: copy.projectItems.console,
           icon: Server,
-          href: `/project/${projectId}/console`,
+          href: withKind(`/project/${projectId}/console`),
           match: "prefix",
         },
       ],
@@ -484,7 +487,7 @@ function getDatabaseProjectNavigation(
           key: "settings",
           label: copy.projectItems.settings,
           icon: Settings,
-          href: `/project/${projectId}/settings`,
+          href: withKind(`/project/${projectId}/settings`),
           match: "prefix",
         },
       ],
@@ -1788,9 +1791,14 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const currentProject = currentProjectId
     ? getProjectById(currentProjectId)
     : undefined;
-  const isSingleDatabaseProject =
+  const currentProjectKind = searchParams.get("kind")?.trim().toLowerCase();
+  const isDatabaseLikeProject =
     currentProjectId != null &&
-    !applicationProjectIdPattern.test(currentProjectId.trim());
+    (currentProjectKind === "database" ||
+      currentProjectKind === "dbcluster" ||
+      !applicationProjectIdPattern.test(currentProjectId.trim()));
+  const databaseNavigationKind =
+    currentProjectKind === "dbcluster" ? "dbcluster" : "database";
   const currentProjectContext = useMemo(
     () =>
       currentProjectId && !isProjectCreationFlow
@@ -1804,7 +1812,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   );
   const currentApplicationProjectId =
     currentProjectContext &&
-    !isSingleDatabaseProject &&
+    !isDatabaseLikeProject &&
     applicationProjectIdPattern.test(currentProjectContext.id.trim())
       ? currentProjectContext.id
       : null;
@@ -1874,20 +1882,23 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const databaseDeployments = useAppSelector(selectDatabaseDeployments);
   const currentDatabaseProjectId = currentProjectContext?.id ?? null;
   const currentProjectDatabase =
-    isSingleDatabaseProject && currentDatabaseProjectId
+    isDatabaseLikeProject && currentDatabaseProjectId
       ? databaseDeployments.find(
-          (d) => toProjectSlug(d.projectName) === currentDatabaseProjectId,
+          (d) =>
+            d.id === currentDatabaseProjectId ||
+            toProjectSlug(d.projectName) === currentDatabaseProjectId,
         )
       : null;
   const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
 
   const navigationGroups =
     isProjectScoped && currentProjectContext
-      ? isSingleDatabaseProject
+      ? isDatabaseLikeProject
         ? getDatabaseProjectNavigation(
             currentProjectContext.id,
             sidebarCopy.navigation,
             databaseReady,
+            databaseNavigationKind,
           )
         : getProjectNavigation(
             currentProjectContext.id,
