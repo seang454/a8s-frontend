@@ -27,6 +27,13 @@ async function parseClientPayload(response: Response) {
 
 function extractClientMessage(payload: unknown, fallback: string) {
   if (
+    typeof payload === "string" &&
+    /<html[\s>]|<!doctype html/i.test(payload)
+  ) {
+    return fallback;
+  }
+
+  if (
     payload &&
     typeof payload === "object" &&
     "message" in payload &&
