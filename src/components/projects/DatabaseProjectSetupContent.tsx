@@ -27,6 +27,11 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import {
+  getClusterResourceProfile,
+  getClusterResourceProfiles,
+  getClusterResourceProfileSummary,
+} from "@/lib/cluster-deployment-resources";
 import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import {
   DATABASE_ENGINE_OPTIONS,
@@ -1370,6 +1375,13 @@ function ConfigureStagePanel({
     Object.keys(fieldErrors).length === 0 && !duplicateProjectName;
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
+  const clusterResourceOptions =
+    deploymentMode === "cluster" ? getClusterResourceProfiles(engine) : [];
+  const selectedResourceSummary = selectedSizeOption
+    ? deploymentMode === "cluster"
+      ? getClusterResourceProfileSummary(engine, selectedSizeOption)
+      : getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)
+    : "";
 
   useEffect(() => {
     if (!versionMenuOpen) {
@@ -1703,7 +1715,10 @@ function ConfigureStagePanel({
                     }}
                   >
                     {selectedSizeOption
-                      ? getDatabaseDeploymentSizeLabel(selectedSizeOption)
+                      ? deploymentMode === "cluster"
+                        ? getClusterResourceProfile(engine, selectedSizeOption)
+                            .label
+                        : getDatabaseDeploymentSizeLabel(selectedSizeOption)
                       : "Select resources"}
                   </span>
                   {selectedSizeOption && (
@@ -1713,10 +1728,7 @@ function ConfigureStagePanel({
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {getDatabaseDeploymentPresetStorage(
-                        engine,
-                        selectedSizeOption,
-                      )}
+                      {selectedResourceSummary}
                     </span>
                   )}
                 </div>
@@ -1731,47 +1743,75 @@ function ConfigureStagePanel({
                     borderColor: "var(--dashboard-border)",
                   }}
                 >
-                  {deploymentSizeOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        onSizeProfileChange(option);
-                        setSizeMenuOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
-                      style={{
-                        borderRadius: borderRadius.md,
-                        background:
-                          option === sizeProfile
-                            ? "var(--dashboard-accent-soft)"
-                            : "transparent",
-                      }}
-                    >
-                      <div className="grid gap-0.5">
-                        <span
-                          style={{
-                            ...typography.bodyStrong,
-                            color: "var(--dashboard-text)",
-                            fontSize: 14,
-                          }}
-                        >
-                          {getDatabaseDeploymentSizeLabel(option)}
-                        </span>
-                        <span
-                          style={{
-                            ...typography.caption,
-                            color: "var(--dashboard-muted)",
-                          }}
-                        >
-                          {getDatabaseDeploymentPresetStorage(engine, option)}
-                        </span>
-                      </div>
-                      {option === sizeProfile && (
-                        <Check size={14} color="var(--dashboard-accent)" />
-                      )}
-                    </button>
-                  ))}
+                  {(deploymentMode === "cluster"
+                    ? clusterResourceOptions
+                    : deploymentSizeOptions
+                  ).map((option) => {
+                    const optionId =
+                      typeof option === "string" ? option : option.id;
+                    const optionLabel =
+                      typeof option === "string"
+                        ? getDatabaseDeploymentSizeLabel(option)
+                        : option.label;
+                    const optionSummary =
+                      typeof option === "string"
+                        ? getDatabaseDeploymentPresetStorage(engine, option)
+                        : `${option.storageSize}/node, ${option.cpuRequest}-${option.cpuLimit} CPU, ${option.memRequest}-${option.memLimit} RAM`;
+                    const optionHelper =
+                      typeof option === "string" ? null : option.helper;
+
+                    return (
+                      <button
+                        key={optionId}
+                        type="button"
+                        onClick={() => {
+                          onSizeProfileChange(optionId);
+                          setSizeMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                        style={{
+                          borderRadius: borderRadius.md,
+                          background:
+                            optionId === sizeProfile
+                              ? "var(--dashboard-accent-soft)"
+                              : "transparent",
+                        }}
+                      >
+                        <div className="grid gap-0.5">
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              color: "var(--dashboard-text)",
+                              fontSize: 14,
+                            }}
+                          >
+                            {optionLabel}
+                          </span>
+                          <span
+                            style={{
+                              ...typography.caption,
+                              color: "var(--dashboard-muted)",
+                            }}
+                          >
+                            {optionSummary}
+                          </span>
+                          {optionHelper ? (
+                            <span
+                              style={{
+                                ...typography.caption,
+                                color: "var(--dashboard-muted-strong)",
+                              }}
+                            >
+                              {optionHelper}
+                            </span>
+                          ) : null}
+                        </div>
+                        {optionId === sizeProfile && (
+                          <Check size={14} color="var(--dashboard-accent)" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </ConfigField>
@@ -1871,7 +1911,9 @@ function ReviewStagePanel({
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
   const selectedSizeSummary = selectedSizeOption
-    ? `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
+    ? deploymentMode === "cluster"
+      ? `${getClusterResourceProfile(engine, selectedSizeOption).label} · ${getClusterResourceProfileSummary(engine, selectedSizeOption)}`
+      : `${getDatabaseDeploymentSizeLabel(selectedSizeOption)} · ${getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)}`
     : "";
 
   const configurationItems = [
