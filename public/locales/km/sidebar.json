@@ -41,7 +41,7 @@
       "connection": "Connection",
       "backups": "Backups",
       "operations": "Operations",
-      "metrics": "Metrics",
+      "metrics": "Analytics",
       "deployments": "Deployments",
       "versions": "Versions",
       "architecture": "Architecture",
@@ -112,8 +112,8 @@
     },
     "projectMetrics": {
       "eyebrow": "Project",
-      "title": "Metrics",
-      "description": "ស្ថានភាព pod, requested resources និង namespace quota usage សម្រាប់ database deployment បច្ចុប្បន្ន។"
+      "title": "Analytics",
+      "description": "ស្ថានភាព pod, requested resources និង quota usage សម្រាប់ database deployment បច្ចុប្បន្ន។"
     },
     "projectLogs": {
       "eyebrow": "Project",

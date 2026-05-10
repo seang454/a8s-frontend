@@ -5,6 +5,7 @@ import { RouteLoader } from "@/components/loading/RouteLoader";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseMetricsCard } from "@/components/projects/DatabaseMetricsCard";
 import { DatabaseOperationsPanel } from "@/components/projects/DatabaseOperationsPanel";
+import { ProjectMonitoringCard } from "@/components/projects/ProjectMonitoringCard";
 import {
   EmptySection,
   WorkspaceErrorState,
@@ -28,7 +29,7 @@ export type DatabaseProjectSectionId =
 const sectionLabels: Record<DatabaseProjectSectionId, string> = {
   backups: "Backups",
   operations: "Operations",
-  metrics: "Metrics",
+  metrics: "Analytics",
 };
 
 export function DatabaseProjectSectionPageContent({
@@ -120,11 +121,17 @@ export function DatabaseProjectSectionPageContent({
       break;
     case "metrics":
       sectionContent = (
-        <DatabaseMetricsCard
-          deploymentId={latestDeploymentId}
-          refreshNonce={refreshNonce}
-          pageMode
-        />
+        <div className="grid gap-4">
+          <ProjectMonitoringCard
+            projectIds={[latestDeploymentId, projectId]}
+            projectName={projectName}
+          />
+          <DatabaseMetricsCard
+            deploymentId={latestDeploymentId}
+            refreshNonce={refreshNonce}
+            pageMode
+          />
+        </div>
       );
       break;
   }

@@ -40,7 +40,7 @@ export function ProjectRemovalConfirmModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [loading, onCancel, open]);
+  }, [onCancel, loading, open]);
 
   if (!open) {
     return null;

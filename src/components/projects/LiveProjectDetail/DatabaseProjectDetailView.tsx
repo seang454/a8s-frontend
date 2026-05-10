@@ -25,7 +25,7 @@ import {
 } from "@/lib/database-deployment-client";
 import { 
   loadDatabaseDeployment,
-  loadDatabaseDeploymentCredentials 
+  loadDatabaseDeploymentCredentials,
 } from "@/store/slices/database-deployments-slice";
 import { 
   backupStarted,
@@ -49,10 +49,12 @@ import { typography } from "@/styles/typography";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 import type { DatabaseProjectSummary } from "@/types/database-deployment";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
 type DatabaseProjectDetailViewProps = {
   project: DatabaseProjectSummary;
   projectId: string;
+  deployments: DatabaseDeploymentRecord[];
 };
 
 export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {

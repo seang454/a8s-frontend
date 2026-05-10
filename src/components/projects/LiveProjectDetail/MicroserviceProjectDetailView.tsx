@@ -18,9 +18,9 @@ import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectS
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { 
-  deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
+  deleteLiveApplicationProject,
   redeployLiveMicroserviceProject,
   rollbackLiveMicroserviceProject,
 } from "@/lib/live-project-client";

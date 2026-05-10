@@ -67,7 +67,6 @@ import {
 } from "@/store/slices/ui-slice";
 import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch";
 
-import { startGlobalStatusPolling } from "@/store/slices/project-status-slice";
 import { GlobalBackupWatcher } from "@/components/dashboard/GlobalBackupWatcher";
 import { WorkspaceProvisioningOverlay } from "@/components/dashboard/WorkspaceProvisioningOverlay";
 
@@ -456,9 +455,9 @@ function getDatabaseProjectNavigation(
           match: "prefix",
         },
         {
-          key: "metrics",
-          label: copy.projectItems.metrics,
-          icon: Gauge,
+          key: "analytics",
+          label: copy.projectItems.analytics,
+          icon: BarChart3,
           href: `/project/${projectId}/metrics`,
           match: "prefix",
         },
@@ -1698,10 +1697,6 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   ]);
 
   useEffect(() => {
-    dispatch(startGlobalStatusPolling());
-  }, [dispatch]);
-
-  useEffect(() => {
     const syncViewport = () => {
       const nextWidth = window.innerWidth;
       setViewportWidth((currentWidth) =>
@@ -2091,11 +2086,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               >
                 <Image
                   className="block h-auto object-contain"
-                  src={getPublicAssetUrl("/logo/Logo.svg")}
+                  src={getPublicAssetUrl("/logo/a8s-logo.png")}
                   alt="A8S logo"
-                  width={isCompactSidebar ? 52 : 76}
-                  height={isCompactSidebar ? 24 : 34}
-                  sizes={isCompactSidebar ? "52px" : "76px"}
+                  width={isCompactSidebar ? 34 : 40}
+                  height={isCompactSidebar ? 34 : 40}
+                  sizes={isCompactSidebar ? "34px" : "40px"}
                   priority
                   unoptimized
                 />
@@ -2178,15 +2173,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 }}
               >
                 <span
-                  className="w-6 h-4 grid"
+                  className="w-6 h-6 grid"
                   style={{ placeItems: "center", flexShrink: 0 }}
                 >
                   <Image
                     className="object-contain"
-                    src={getPublicAssetUrl("/logo/Logo.svg")}
+                    src={getPublicAssetUrl("/logo/a8s-logo.png")}
                     alt="Project logo"
                     width={24}
-                    height={16}
+                    height={24}
                     sizes="24px"
                   />
                 </span>
@@ -2305,11 +2300,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               >
                 <Image
                   className="block h-auto object-contain"
-                  src={getPublicAssetUrl("/logo/Logo.svg")}
+                  src={getPublicAssetUrl("/logo/a8s-logo.png")}
                   alt="A8S logo"
-                  width={52}
-                  height={24}
-                  sizes="52px"
+                  width={40}
+                  height={40}
+                  sizes="40px"
                   priority
                   unoptimized
                 />
@@ -2369,10 +2364,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             >
               <Image
                 className="object-contain"
-                src={getPublicAssetUrl("/logo/Logo.svg")}
+                src={getPublicAssetUrl("/logo/a8s-logo.png")}
                 alt="Project logo"
                 width={20}
-                height={14}
+                height={20}
                 sizes="20px"
                 style={{ flexShrink: 0 }}
               />
@@ -2486,11 +2481,11 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               >
                 <Image
                   className="block h-auto object-contain"
-                  src={getPublicAssetUrl("/logo/Logo.svg")}
+                  src={getPublicAssetUrl("/logo/a8s-logo.png")}
                   alt="A8S logo"
-                  width={44}
-                  height={20}
-                  sizes="44px"
+                  width={34}
+                  height={34}
+                  sizes="34px"
                   priority
                   unoptimized
                 />

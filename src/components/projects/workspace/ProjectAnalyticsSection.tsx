@@ -23,6 +23,7 @@ import {
   WorkspaceSurface,
   actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { ProjectMonitoringCard } from "@/components/projects/ProjectMonitoringCard";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -521,6 +522,16 @@ export function ProjectAnalyticsSection({
           />
         ))}
       </div>
+
+      <ProjectMonitoringCard
+        projectIds={[
+          projectId,
+          monolithDetail?.project.id,
+          microserviceProject?.id,
+          latestDatabaseDeployment?.id,
+        ]}
+        projectName={projectName}
+      />
 
       {shouldLoadSonarQube ? (
         <WorkspaceSurface className="grid gap-4" padding="16px">

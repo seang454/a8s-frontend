@@ -149,6 +149,9 @@ export async function callBackendProfileDelete(
 
 export async function callBackendProfileAccountStatus(
   keycloakAccessToken: string,
+  options?: {
+    signal?: AbortSignal;
+  },
 ) {
   const response = await fetch(buildBackendProfileUrl("/account-status"), {
     method: "GET",
@@ -157,6 +160,7 @@ export async function callBackendProfileAccountStatus(
       Authorization: `Bearer ${keycloakAccessToken}`,
     },
     cache: "no-store",
+    signal: options?.signal,
   });
 
   return createBackendCallResult(

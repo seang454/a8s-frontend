@@ -23,8 +23,8 @@ import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 
 import { 
   getLiveMonolithProjectStatusPalette,
-  deleteLiveApplicationProject,
   fetchLiveMonolithWebhook,
+  deleteLiveApplicationProject,
   redeployLiveMonolithProject,
   rollbackLiveMonolithRelease,
 } from "@/lib/live-project-client";
