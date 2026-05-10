@@ -44,6 +44,10 @@ function isKubernetesPodSummaryRecord(
 
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
 
+function isConsoleReadyDatabaseDeployment(status: string | null | undefined) {
+  return status?.trim().toUpperCase() === "DEPLOYED";
+}
+
 export function ProjectConsoleRedirectPageContent({
   projectId,
 }: {
@@ -62,26 +66,36 @@ export function ProjectConsoleRedirectPageContent({
   const [podSummary, setPodSummary] = useState<KubernetesPodSummaryRecord | null>(null);
   const [podsRefreshNonce, setPodsRefreshNonce] = useState(0);
   const [clusterProjectState, setClusterProjectState] = useState<ClusterConsoleProject | null>(null);
+  const [databaseConsoleError, setDatabaseConsoleError] = useState<string | null>(null);
 
   useEffect(() => {
     if (workspaceLoading) return;
 
     if (databaseProject) {
-      const preferredDeployment = databaseProject.latestDeployment;
+      const preferredDeployment = isConsoleReadyDatabaseDeployment(databaseProject.latestDeployment.status)
+        ? databaseProject.latestDeployment
+        : null;
       if (preferredDeployment) {
         router.replace(`/database-deployments/${preferredDeployment.id}/console`);
+        return;
       }
+      queueMicrotask(() => setDatabaseConsoleError(
+        "Database console is available after the database deploys successfully.",
+      ));
       return;
     }
 
     if (matchingCluster) {
-      queueMicrotask(() => setClusterProjectState({
-        name: matchingCluster.name,
-        namespace: matchingCluster.namespace,
-        releaseName: matchingCluster.releaseName,
-        targetClusterName: matchingCluster.targetClusterName,
-        engine: matchingCluster.engine,
-      }));
+      queueMicrotask(() => {
+        setClusterProjectState({
+          name: matchingCluster.name,
+          namespace: matchingCluster.namespace,
+          releaseName: matchingCluster.releaseName,
+          targetClusterName: matchingCluster.targetClusterName,
+          engine: matchingCluster.engine,
+        });
+        setDatabaseConsoleError(null);
+      });
       return;
     }
   }, [databaseProject, matchingCluster, workspaceLoading, router]);
@@ -489,6 +503,83 @@ export function ProjectConsoleRedirectPageContent({
               }}
             >
               {workspaceError}
+            </p>
+          </div>
+          <div className="flex justify-center">
+            <Link
+              href={`/project/${projectId}`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
+              style={{
+                padding: "0 16px",
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                color: "var(--dashboard-text)",
+                ...typography.button,
+              }}
+            >
+              <FolderKanban size={16} />
+              Back to Project
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (databaseConsoleError) {
+    return (
+      <section
+        className="grid place-items-center"
+        style={{
+          minHeight: "calc(100vh - 180px)",
+          padding: "20px 0 36px",
+        }}
+      >
+        <div
+          className="grid gap-4"
+          style={{
+            width: "min(100%, 620px)",
+            padding: "24px",
+            borderRadius: borderRadius.xl,
+            border: "1px solid var(--dashboard-border)",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+            textAlign: "center",
+          }}
+        >
+          <div
+            className="inline-flex items-center justify-center"
+            style={{
+              width: 52,
+              height: 52,
+              margin: "0 auto",
+              borderRadius: borderRadius.circle,
+              background: "var(--dashboard-accent-soft)",
+              color: "var(--dashboard-accent)",
+            }}
+          >
+            <Server size={20} />
+          </div>
+          <div className="grid gap-1.5">
+            <h1
+              style={{
+                ...typography.subtitle,
+                margin: 0,
+                color: "var(--dashboard-text)",
+              }}
+            >
+              Console is not ready yet
+            </h1>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {databaseConsoleError}
             </p>
           </div>
           <div className="flex justify-center">

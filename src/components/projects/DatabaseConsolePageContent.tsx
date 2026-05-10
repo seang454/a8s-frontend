@@ -117,6 +117,10 @@ const MANUAL_DATA_SOURCE_ENGINES: ManualDataSourceEngine[] = [
   "mongodb",
 ];
 
+function isConsoleReadyDeployment(status: string | null | undefined) {
+  return status?.trim().toUpperCase() === "DEPLOYED";
+}
+
 function defaultPortForManualDataSource(engine: ManualDataSourceEngine) {
   switch (engine) {
     case "postgresql":
@@ -350,7 +354,8 @@ function engineSupportsSqlRunner(engine: string | null | undefined) {
     normalized === "postgresql" ||
     normalized === "mysql" ||
     normalized === "sqlserver" ||
-    normalized === "oracle"
+    normalized === "oracle" ||
+    normalized === "mongodb"
   );
 }
 
@@ -833,7 +838,9 @@ export function DatabaseConsolePageContent({
         return;
       }
 
-      const nextDeployments = deploymentsResult.data;
+      const nextDeployments = deploymentsResult.data.filter((item) =>
+        isConsoleReadyDeployment(item.status),
+      );
       setAvailableDeployments(nextDeployments);
       setActiveDeploymentId((current) => {
         if (current && nextDeployments.some((item) => item.id === current)) {
@@ -889,11 +896,7 @@ export function DatabaseConsolePageContent({
       setActiveQueryTabId("console-1");
       nextQueryTabNumberRef.current = 2;
 
-      const [deploymentResult, credentialsResult] =
-        await Promise.all([
-          fetchDatabaseDeploymentById(activeDeploymentId),
-          fetchDatabaseDeploymentCredentials(activeDeploymentId),
-        ]);
+      const deploymentResult = await fetchDatabaseDeploymentById(activeDeploymentId);
 
       if (cancelled) {
         return;
@@ -905,13 +908,27 @@ export function DatabaseConsolePageContent({
         return;
       }
 
+      const loadedDeployment = deploymentResult.data;
+      if (!isConsoleReadyDeployment(loadedDeployment.status)) {
+        setDeployment(null);
+        setCredentials(null);
+        setError("Database console is available after the database deploys successfully.");
+        setLoading(false);
+        return;
+      }
+
+      const credentialsResult = await fetchDatabaseDeploymentCredentials(activeDeploymentId);
+
+      if (cancelled) {
+        return;
+      }
+
       if (!credentialsResult.ok || !credentialsResult.data) {
         setError(credentialsResult.message || "Could not load deployment credentials.");
         setLoading(false);
         return;
       }
 
-      const loadedDeployment = deploymentResult.data;
       const loadedCredentials = credentialsResult.data;
 
       setDeployment(loadedDeployment);
@@ -1115,7 +1132,7 @@ export function DatabaseConsolePageContent({
   const deploymentOptions =
     availableDeployments.length > 0
       ? availableDeployments
-      : deployment
+      : deployment && isConsoleReadyDeployment(deployment.status)
         ? [deployment]
         : [];
   const activeDeploymentOption =
@@ -1414,6 +1431,17 @@ export function DatabaseConsolePageContent({
   };
 
   const createQueryTemplate = () => {
+    if (normalizeDatabaseEngineId(resolvedEngine) === "mongodb") {
+      if (activeObject) {
+        const collectionRef = /^[A-Za-z0-9_$-]+$/.test(activeObject)
+          ? `db.${activeObject}`
+          : `db.getCollection(${JSON.stringify(activeObject)})`;
+        return `${collectionRef}.find({}).limit(${DEFAULT_PAGE_SIZE});`;
+      }
+
+      return `db.createCollection("items");\n\ndb.items.insertOne({ "name": "demo", "createdAt": { "$date": "${new Date().toISOString()}" } });\n\ndb.items.find({}).limit(${DEFAULT_PAGE_SIZE});`;
+    }
+
     if (!activeObject) {
       return "";
     }
@@ -3005,7 +3033,9 @@ export function DatabaseConsolePageContent({
                               maxWidth: 520,
                             }}
                           >
-                            {`Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
+                            {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
+                              ? `Write MongoDB script in ${activeQueryTab.title}. Example: db.items.insertOne({ "name": "demo" });`
+                              : `Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
                           </div>
                         ) : null}
 
@@ -3107,7 +3137,9 @@ export function DatabaseConsolePageContent({
                               color: CONSOLE_COLORS.muted,
                             }}
                           >
-                            Open a new console to write and run SQL for this database.
+                            {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
+                              ? "Open a new console to write and run MongoDB scripts for this database."
+                              : "Open a new console to write and run SQL for this database."}
                           </span>
                         </div>
                         <button

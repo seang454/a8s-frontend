@@ -20,6 +20,7 @@ import {
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
+import { deleteDatabaseDeploymentById } from "@/lib/database-deployment-client";
 
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -143,8 +144,23 @@ async function performProjectDeletion(project: LiveProjectListItemRecord) {
   } else if (project.kind === "monolith" || project.kind === "microservices") {
     return await deleteLiveApplicationProject(project.id);
   } else if (project.kind === "database") {
-    // Note: We'd need to import and handle database deletion if needed
-    return { ok: false, message: "Database deletion should be handled via database-deployments slice." };
+    const deploymentIds = project.databaseDeploymentIds.length > 0
+      ? project.databaseDeploymentIds
+      : [project.id];
+    const results = await Promise.all(
+      deploymentIds.map((deploymentId) => deleteDatabaseDeploymentById(deploymentId)),
+    );
+    const failedResult = results.find((result) => !result.ok);
+    if (failedResult) {
+      return {
+        ok: false,
+        message: failedResult.message || "Could not remove the database project.",
+      };
+    }
+    return {
+      ok: true,
+      message: null,
+    };
   }
   return { ok: false, message: "Manual deletion not implemented for this type." };
 }
