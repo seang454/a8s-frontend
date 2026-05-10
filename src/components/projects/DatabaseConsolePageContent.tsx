@@ -1930,8 +1930,6 @@ export function DatabaseConsolePageContent({
         height: "100vh",
         padding: "18px",
         overflow: "hidden",
-        background:
-          "radial-gradient(circle at top, rgba(78,161,255,0.08), transparent 24%), #101215",
       }}
     >
       <div
@@ -2771,12 +2769,11 @@ export function DatabaseConsolePageContent({
                     void handleRunQuery();
                   }}
                   disabled={queryLoading}
-                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0 text-white"
                   style={{
                     padding: "0 10px",
                     borderRadius: 10,
                     background: CONSOLE_COLORS.accent,
-                    color: "#08111d",
                     cursor: queryLoading ? "wait" : "pointer",
                     ...typography.caption,
                     fontWeight: 700,

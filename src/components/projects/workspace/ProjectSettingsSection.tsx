@@ -296,6 +296,7 @@ export function ProjectSettingsSection({
                 type="button"
                 onClick={handleSave}
                 style={actionButtonStyle("accent")}
+                className="text-white!"
               >
                 <Save size={14} />
                 Save

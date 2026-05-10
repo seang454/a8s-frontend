@@ -18,6 +18,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 import { 
+  deleteDatabaseDeploymentById,
   restartDatabaseDeployment, 
   triggerDatabaseDeploymentBackup,
   updateDatabaseDeployment 
@@ -25,7 +26,6 @@ import {
 import { 
   loadDatabaseDeployment,
   loadDatabaseDeploymentCredentials,
-  deleteDatabaseProjectDeployments,
 } from "@/store/slices/database-deployments-slice";
 import { 
   backupStarted,
@@ -57,14 +57,14 @@ type DatabaseProjectDetailViewProps = {
   deployments: DatabaseDeploymentRecord[];
 };
 
-export function DatabaseProjectDetailView({ project, projectId, deployments }: DatabaseProjectDetailViewProps) {
+export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const credentials = useAppSelector(state => state.databaseDeployments.credentialsById[project.latestDeployment?.id || ""]);
@@ -155,39 +155,26 @@ export function DatabaseProjectDetailView({ project, projectId, deployments }: D
   }
 
   async function handleRemoveProject() {
-    if (removing) return;
-
-    const deploymentIds = deployments
-      .filter((deployment) => deployment.projectName === project.projectName)
-      .map((deployment) => deployment.id);
-
-    if (deploymentIds.length === 0 && latestDeployment?.id) {
-      deploymentIds.push(latestDeployment.id);
-    }
-
-    if (deploymentIds.length === 0) {
-      toast.error("Could not find a deployment to remove for this project.");
+    if (!latestDeployment?.id || removingProject) {
       return;
     }
 
-    setRemoving(true);
-    const toastId = toast.loading("Removing project...");
-    const result = await dispatch(deleteDatabaseProjectDeployments(deploymentIds));
+    setRemovingProject(true);
+    const result = await deleteDatabaseDeploymentById(latestDeployment.id);
 
     if (result.ok) {
-      toast.success("Project removed.", { id: toastId });
+      toast.success("Project removed.");
       setRemovalModalOpen(false);
-      router.push("/dashboard");
-      router.refresh();
-    } else {
-      toast.error(result.message || "Could not remove this project.", { id: toastId });
+      router.replace("/project");
+      return;
     }
 
-    setRemoving(false);
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
   }
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-[1200px]">
+    <div className="flex flex-col gap-8 w-full max-w-300">
       <ProjectDetailHeader
         projectId={projectId}
         projectName={project.projectName}
@@ -215,7 +202,7 @@ export function DatabaseProjectDetailView({ project, projectId, deployments }: D
 
             {actionsMenuOpen && (
               <div 
-                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl z-50 flex flex-col gap-0.5"
+                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-background shadow-2xl z-50 flex flex-col gap-0.5"
                 style={{ backdropFilter: "blur(20px)" }}
               >
                 <button
@@ -299,7 +286,7 @@ export function DatabaseProjectDetailView({ project, projectId, deployments }: D
           open={true}
           projectName={project.projectName}
           description="This will permanently delete your database and all its data."
-          loading={removing}
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

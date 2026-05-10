@@ -15,6 +15,7 @@ import {
   buildJenkinsSseUrl,
   parseStreamMessage,
   resolveJenkinsJobName,
+  sanitizeJenkinsConsoleText,
 } from "@/lib/monolith-deployment";
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
@@ -532,8 +533,9 @@ export function MicroserviceDeploymentLoadingPageContent({
         ) as JenkinsStreamMessage | null;
 
         if (!message) {
-          notePotentialBuildFailure(event.data);
-          setStreamOutput((current) => current + event.data);
+          const sanitizedChunk = sanitizeJenkinsConsoleText(event.data);
+          notePotentialBuildFailure(sanitizedChunk);
+          setStreamOutput((current) => current + sanitizedChunk);
           return;
         }
 
@@ -907,7 +909,7 @@ export function MicroserviceDeploymentLoadingPageContent({
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Link
-            href="/project/new/canvas"
+            href="/project"
             className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
             style={{
               padding: "0 14px",
@@ -919,7 +921,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             }}
           >
             <ArrowLeft size={16} />
-            Back to canvas
+            Back to dahboard
           </Link>
 
           <span

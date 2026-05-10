@@ -38,18 +38,58 @@ type EnvironmentDraftRow = {
   id: string;
   name: string;
   value: string;
+  secret?: boolean;
 };
 
 type EnvironmentVariable = {
   name: string;
   value: string | null;
+  secret?: boolean | null;
 };
+
+type SuggestedTemplate = {
+  helper?: string;
+  name: string;
+  value: string;
+};
+
+function buildSuggestedTemplates(
+  service: LiveMicroserviceProjectServiceRecord | null,
+): SuggestedTemplate[] {
+  if (!service) {
+    return [];
+  }
+
+  const serviceType = service.serviceType?.trim().toLowerCase() || "internal";
+  const framework = service.framework?.trim().toLowerCase() || "";
+
+  if (serviceType === "frontend" || framework.includes("next")) {
+    return [
+      { name: "NEXT_PUBLIC_API_BASE_URL", value: "https://api.example.com" },
+      { name: "NEXT_PUBLIC_AUTH_BASE_URL", value: "https://auth.example.com" },
+    ];
+  }
+
+  if (serviceType === "gateway") {
+    return [
+      { name: "ROUTE_PREFIX", value: "/api" },
+      { name: "UPSTREAM_BASE_URL", value: "http://backend:8080" },
+    ];
+  }
+
+  return [
+    { name: "SPRING_PROFILES_ACTIVE", value: "prod" },
+    { name: "HEALTH_PATH", value: "/actuator/health" },
+    { name: "SERVER_PORT", value: String(service.appPort || 8080) },
+  ];
+}
 
 function buildDraftRows(envVars: EnvironmentVariable[]): EnvironmentDraftRow[] {
   return envVars.map((entry, index) => ({
     id: `${entry.name || "env"}-${index}-${Math.random().toString(36).slice(2, 8)}`,
     name: entry.name,
     value: entry.value || "",
+    secret: Boolean(entry.secret),
   }));
 }
 
@@ -58,6 +98,7 @@ function buildEnvVarsFromDraftRows(rows: EnvironmentDraftRow[]) {
     .map((row) => ({
       name: row.name.trim(),
       value: row.value.trim(),
+      secret: Boolean(row.secret),
     }))
     .filter((row) => row.name.length > 0);
 }
@@ -415,6 +456,7 @@ export function ProjectEnvironmentVariablesSection({
         id: `env-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         name: "",
         value: "",
+        secret: false,
       },
     ]);
   }
@@ -433,6 +475,33 @@ export function ProjectEnvironmentVariablesSection({
     );
   }
 
+  function handleChangeRowSecret(rowId: string, value: boolean) {
+    setDraftRows((current) =>
+      current.map((row) => (row.id === rowId ? { ...row, secret: value } : row)),
+    );
+  }
+
+  function handleAddSuggestedTemplate(template: SuggestedTemplate) {
+    setDraftRows((current) => {
+      const existingIndex = current.findIndex((row) => row.name === template.name);
+      if (existingIndex >= 0) {
+        return current.map((row, index) =>
+          index === existingIndex ? { ...row, value: template.value } : row,
+        );
+      }
+
+      return [
+        ...current,
+        {
+          id: `env-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: template.name,
+          value: template.value,
+          secret: false,
+        },
+      ];
+    });
+  }
+
   async function handleSave(redeployAfterSave = false) {
     if (microserviceProject && selectedMicroserviceService) {
       setSavingEnvironment(true);
@@ -442,7 +511,9 @@ export function ProjectEnvironmentVariablesSection({
         const result = await updateLiveMicroserviceServiceEnvironment(
           microserviceProject.id,
           selectedMicroserviceService.id,
-          buildEnvVarsFromDraftRows(draftRows),
+          {
+            envVars: buildEnvVarsFromDraftRows(draftRows),
+          },
         );
 
         if (!result.ok || !result.data) {
@@ -453,7 +524,12 @@ export function ProjectEnvironmentVariablesSection({
         setEnvVars(result.data.envVars);
         setDraftRows(buildDraftRows(result.data.envVars));
         setSelectedMicroserviceService((current) =>
-          current ? { ...current, env: result.data!.envVars } : current,
+          current
+            ? {
+                ...current,
+                env: result.data!.envVars,
+              }
+            : current,
         );
 
         if (redeployAfterSave) {
@@ -582,7 +658,12 @@ export function ProjectEnvironmentVariablesSection({
         setEnvVars(result.data.envVars);
         setDraftRows(buildDraftRows(result.data.envVars));
         setSelectedMicroserviceService((current) =>
-          current ? { ...current, env: result.data!.envVars } : current,
+          current
+            ? {
+                ...current,
+                env: result.data!.envVars,
+              }
+            : current,
         );
         toast.success("Service environment imported.");
         return;
@@ -627,17 +708,24 @@ export function ProjectEnvironmentVariablesSection({
         />
 
         <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))" }}>
-          {microserviceProject.services.map((service) => (
-            <EnvironmentSummaryCard
-              key={service.id}
-              title={service.name}
-              envVars={service.env}
-              loading={loadingEnvironment && activeMicroserviceServiceId === service.id}
-              copiedField={copiedField}
-              onCopy={handleCopy}
-              onManage={() => handleOpenMicroserviceEnvironment(service)}
-            />
-          ))}
+          {microserviceProject.services.map((service) => {
+            const displayService =
+              selectedMicroserviceService?.id === service.id
+                ? selectedMicroserviceService
+                : service;
+
+            return (
+              <EnvironmentSummaryCard
+                key={service.id}
+                title={displayService.name}
+                envVars={displayService.env}
+                loading={loadingEnvironment && activeMicroserviceServiceId === service.id}
+                copiedField={copiedField}
+                onCopy={handleCopy}
+                onManage={() => handleOpenMicroserviceEnvironment(displayService)}
+              />
+            );
+          })}
         </div>
 
         <MicroserviceServiceEnvironmentModal
@@ -653,7 +741,10 @@ export function ProjectEnvironmentVariablesSection({
           onAddRow={handleAddRow}
           onRemoveRow={handleRemoveRow}
           onChangeRow={handleChangeRow}
+          onChangeRowSecret={handleChangeRowSecret}
           onImport={(file) => void handleImport(file)}
+          suggestedTemplates={buildSuggestedTemplates(selectedMicroserviceService)}
+          onAddSuggestedTemplate={handleAddSuggestedTemplate}
           onClear={() => void handleClear()}
           onSave={() => void handleSave(false)}
           onSaveAndRedeploy={() => void handleSave(true)}

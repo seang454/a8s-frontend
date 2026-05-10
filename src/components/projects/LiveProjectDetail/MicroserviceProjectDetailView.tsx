@@ -10,10 +10,10 @@ import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
+import { MicroserviceWebhookSettingsCard } from "@/components/projects/LiveProjectDetail/MicroserviceWebhookSettingsCard";
 import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/WebhookSettingsCard";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -78,7 +78,6 @@ export function MicroserviceProjectDetailView({
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(
     null,
   );
-  const [removing, setRemoving] = useState(false);
   const [redeploying, setRedeploying] = useState(false);
   const [redeployConfirmOpen, setRedeployConfirmOpen] = useState(false);
   const [rollbackModalOpen, setRollbackModalOpen] = useState(false);
@@ -86,6 +85,7 @@ export function MicroserviceProjectDetailView({
     string | null
   >(null);
   const [rollbacking, setRollbacking] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMicroserviceWebhook(projectId);
@@ -241,24 +241,22 @@ export function MicroserviceProjectDetailView({
   };
 
   const handleRemoveProject = async () => {
-    if (removing) {
+    if (removingProject) {
       return;
     }
 
-    setRemoving(true);
-    const toastId = toast.loading("Removing project...");
+    setRemovingProject(true);
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
-      toast.success("Project removed.", { id: toastId });
+      toast.success("Project removed.");
       setRemovalModalOpen(false);
-      router.push("/dashboard");
-      router.refresh();
-    } else {
-      toast.error(result.message || "Could not remove this project.", { id: toastId });
+      router.replace("/project");
+      return;
     }
 
-    setRemoving(false);
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
   };
 
   const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
@@ -287,7 +285,7 @@ export function MicroserviceProjectDetailView({
             className="grid gap-5"
             style={{
               gridTemplateColumns:
-                "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+                "repeat(auto-fill, minmax(min(340px, 100%), 1fr))",
             }}
           >
             <ProjectLinkMetric
@@ -359,7 +357,7 @@ export function MicroserviceProjectDetailView({
                         </span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-white"}`}
                       >
                         {service.exposePublic ? "Public" : "Internal"}
                       </span>
@@ -495,7 +493,7 @@ export function MicroserviceProjectDetailView({
                   <button
                     type="button"
                     onClick={() => handleMicroserviceRollbackClick()}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white hover:opacity-90 transition-opacity font-medium"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Choose rollback target
@@ -522,15 +520,12 @@ export function MicroserviceProjectDetailView({
 
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
-          <WebhookSettingsCard
-            kind="microservices"
+          <MicroserviceWebhookSettingsCard
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}
             autoDeployEnabled={project.autoDeployEnabled}
             autoDeployBranch={project.branch || "main"}
-            autoDeployTrigger="BRANCH"
-            releaseTagPattern=""
             onRefresh={fetchWebhook}
           />
         </div>
@@ -560,7 +555,7 @@ export function MicroserviceProjectDetailView({
           open={true}
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
-          loading={removing}
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

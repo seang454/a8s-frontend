@@ -1021,7 +1021,7 @@ export function ImageScannerPageContent() {
 
   return (
     <section
-      className="grid gap-6 w-full max-w-[1120px] mx-auto"
+      className="grid gap-6 w-full max-w-280 mx-auto"
       style={{
         paddingBottom: 18,
       }}
@@ -1124,7 +1124,7 @@ export function ImageScannerPageContent() {
             {state.activeSource === "harbor" ? (
               <div className="grid gap-5">
                 <div className="flex items-center gap-3 flex-wrap">
-                  <div className="relative min-w-[280px] flex-1">
+                  <div className="relative min-w-70 flex-1">
                     <input
                       value={harborQuery}
                       onChange={(event) => setHarborQuery(event.target.value)}
@@ -1735,7 +1735,7 @@ export function ImageScannerPageContent() {
             padding: "18px 0 28px",
           }}
         >
-          <div className="grid gap-7 justify-items-center max-w-[640px] text-center">
+          <div className="grid gap-7 justify-items-center max-w-160 text-center">
             <span
               className="inline-flex items-center justify-center"
               style={{

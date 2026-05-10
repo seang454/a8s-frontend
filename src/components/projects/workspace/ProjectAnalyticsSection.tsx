@@ -630,6 +630,7 @@ export function ProjectAnalyticsSection({
                 setLastRefreshedAt(new Date());
               }}
               style={actionButtonStyle("accent")}
+              className="text-white!"
             >
               <RotateCcw size={14} />
               Refresh panels
