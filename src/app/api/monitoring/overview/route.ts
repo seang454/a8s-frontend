@@ -51,7 +51,7 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({
     headers: requestHeaders,
@@ -80,8 +80,19 @@ export async function GET() {
   }
 
   try {
-    const backendResponse = await fetch(
+    const requestUrl = new URL(request.url);
+    const backendUrl = new URL(
       `${getBackendApiBaseUrl()}/api/v1/monitoring/overview`,
+    );
+    for (const key of ["includeSeries", "includeProjects"]) {
+      const value = requestUrl.searchParams.get(key);
+      if (value !== null) {
+        backendUrl.searchParams.set(key, value);
+      }
+    }
+
+    const backendResponse = await fetch(
+      backendUrl,
       {
         method: "GET",
         headers: {

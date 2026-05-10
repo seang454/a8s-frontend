@@ -9,6 +9,11 @@ type ClientMonitoringResult<TData> = {
   status: number;
 };
 
+type FetchMonitoringOverviewOptions = {
+  includeSeries?: boolean;
+  includeProjects?: boolean;
+};
+
 async function parseClientPayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -37,13 +42,27 @@ function extractClientMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-export async function fetchMonitoringOverview(): Promise<
+export async function fetchMonitoringOverview(
+  options: FetchMonitoringOverviewOptions = {},
+): Promise<
   ClientMonitoringResult<MonitoringOverviewRecord>
 > {
-  const response = await fetch("/api/monitoring/overview", {
+  const searchParams = new URLSearchParams();
+  if (typeof options.includeSeries === "boolean") {
+    searchParams.set("includeSeries", String(options.includeSeries));
+  }
+  if (typeof options.includeProjects === "boolean") {
+    searchParams.set("includeProjects", String(options.includeProjects));
+  }
+
+  const queryString = searchParams.toString();
+  const response = await fetch(
+    `/api/monitoring/overview${queryString ? `?${queryString}` : ""}`,
+    {
     method: "GET",
     cache: "no-store",
-  });
+    },
+  );
   const payload = await parseClientPayload(response);
 
   if (!response.ok) {

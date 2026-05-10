@@ -16,6 +16,18 @@ type MonitoringNamespaceMetrics = {
   networkTransmitBytesPerSecond: number;
 };
 
+type MonitoringMetricPoint = {
+  timestamp: string;
+  value: number;
+};
+
+type MonitoringMetricSeries = {
+  key: string;
+  label: string;
+  unit: string;
+  points: MonitoringMetricPoint[];
+};
+
 type MonitoringProjectMetrics = {
   id: string;
   name: string;
@@ -36,11 +48,14 @@ type MonitoringOverviewRecord = {
   generatedAt: string;
   clusters: MonitoringClusterMetric[];
   namespaceMetrics: MonitoringNamespaceMetrics;
+  namespaceSeries: MonitoringMetricSeries[];
   projects: MonitoringProjectMetrics[];
 };
 
 export type {
   MonitoringClusterMetric,
+  MonitoringMetricPoint,
+  MonitoringMetricSeries,
   MonitoringNamespaceMetrics,
   MonitoringProjectMetrics,
   MonitoringOverviewRecord,

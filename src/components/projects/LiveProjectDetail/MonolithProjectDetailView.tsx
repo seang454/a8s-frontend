@@ -157,7 +157,21 @@ export function MonolithProjectDetailView({
     const result = await redeployLiveMonolithProject(projectId);
 
     if (result.ok) {
-      toast.success("Redeploy queued");
+      const queueItemId = parsePositiveInteger(result.data?.queueItemId);
+      const jenkinsJobName = resolveJenkinsJobName(
+        typeof result.data?.jenkinsJobName === "string"
+          ? result.data.jenkinsJobName
+          : null,
+      );
+      const queueText = queueItemId ? ` Queue #${queueItemId} on ${jenkinsJobName}.` : "";
+      toast.success(`Redeploy queued.${queueText}`);
+
+      if (queueItemId) {
+        router.push(`/project/${projectId}/logs`);
+        setRedeploying(false);
+        return;
+      }
+
       router.refresh();
     } else {
       toast.error(result.message || "Redeploy failed");

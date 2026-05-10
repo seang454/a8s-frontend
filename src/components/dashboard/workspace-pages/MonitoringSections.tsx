@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import type {
+  MonitoringMetricPoint,
   MonitoringNamespaceMetrics,
   MonitoringOverviewRecord,
   MonitoringProjectMetrics,
@@ -52,6 +53,41 @@ function formatBytes(value: number | null | undefined) {
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+function namespaceSeries(
+  overview: MonitoringOverviewRecord | null,
+  key: string,
+) {
+  return overview?.namespaceSeries?.find((series) => series.key === key)?.points ?? [];
+}
+
+function graphPath(points: MonitoringMetricPoint[], width: number, height: number) {
+  if (points.length === 0) {
+    return {
+      line: `M 0 ${height - 8} L ${width} ${height - 8}`,
+      area: `M 0 ${height - 8} L ${width} ${height - 8} L ${width} ${height} L 0 ${height} Z`,
+    };
+  }
+
+  const values = points.map((point) => safeNumber(point.value));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = Math.max(max - min, 0.000001);
+  const coordinates = values.map((value, index) => {
+    const x = points.length === 1 ? width : (index / (points.length - 1)) * width;
+    const normalized = (value - min) / range;
+    const y = height - 8 - normalized * (height - 16);
+    return `${x.toFixed(2)} ${y.toFixed(2)}`;
+  });
+  const line = `M ${coordinates.join(" L ")}`;
+  const first = coordinates[0];
+  const last = coordinates[coordinates.length - 1];
+  const areaLine = coordinates.length > 1 ? coordinates.slice(1).join(" L ") : first;
+  return {
+    line,
+    area: `M ${first} L ${areaLine} L ${last.split(" ")[0]} ${height} L 0 ${height} Z`,
+  };
 }
 
 function statusTone(project: MonitoringProjectMetrics) {
@@ -255,45 +291,88 @@ export function MonitoringNamespaceSummary({
         </span>
       </div>
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))" }}>
-        <MetricTile icon={Database} label="Total pods" value={loading ? "..." : compactNumber(metrics?.totalPods)} />
-        <MetricTile icon={ShieldCheck} label="Running" value={loading ? "..." : compactNumber(metrics?.runningPods)} tone="#3d9e58" />
-        <MetricTile icon={MemoryStick} label="Memory" value={loading ? "..." : formatBytes(metrics?.memoryBytes)} />
-        <MetricTile icon={RotateCcw} label="Restarts 1h" value={loading ? "..." : compactNumber(metrics?.restartsLastHour, 1)} tone={safeNumber(metrics?.restartsLastHour) > 0 ? "#dc4b24" : "var(--dashboard-text)"} />
-        <MetricTile icon={Network} label="Network in" value={loading ? "..." : `${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`} />
-        <MetricTile icon={HardDrive} label="Network out" value={loading ? "..." : `${formatBytes(metrics?.networkTransmitBytesPerSecond)}/s`} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <MetricGraphPanel icon={Database} label="Total pods" value={loading ? "..." : compactNumber(metrics?.totalPods)} points={namespaceSeries(overview, "totalPods")} />
+        <MetricGraphPanel icon={ShieldCheck} label="Running" value={loading ? "..." : compactNumber(metrics?.runningPods)} points={namespaceSeries(overview, "runningPods")} tone="#3d9e58" />
+        <MetricGraphPanel icon={MemoryStick} label="Memory" value={loading ? "..." : formatBytes(metrics?.memoryBytes)} points={namespaceSeries(overview, "memoryBytes")} />
+        <MetricGraphPanel icon={RotateCcw} label="Restarts 1h" value={loading ? "..." : compactNumber(metrics?.restartsLastHour, 1)} points={namespaceSeries(overview, "restartsLastHour")} tone={safeNumber(metrics?.restartsLastHour) > 0 ? "#dc4b24" : "var(--dashboard-text)"} />
+        <MetricGraphPanel icon={Network} label="Network in" value={loading ? "..." : `${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkReceiveBytesPerSecond")} />
+        <MetricGraphPanel icon={HardDrive} label="Network out" value={loading ? "..." : `${formatBytes(metrics?.networkTransmitBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkTransmitBytesPerSecond")} />
       </div>
     </WorkspaceSurface>
   );
 }
 
-function MetricTile({
+function MetricGraphPanel({
   icon: Icon,
   label,
   value,
+  points,
   tone = "var(--dashboard-text)",
 }: {
   icon: typeof Activity;
   label: string;
   value: string;
+  points: MonitoringMetricPoint[];
   tone?: string;
 }) {
+  const chart = graphPath(points, 180, 56);
+
   return (
     <div
-      className="grid gap-2"
+      className="grid gap-3 overflow-hidden"
       style={{
-        padding: "14px",
+        padding: "14px 14px 10px",
         borderRadius: borderRadius.lg,
         border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
+        background:
+          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
       }}
     >
-      <Icon size={16} style={{ color: tone }} />
-      <span className="type-caption uppercase" style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}>
-        {label}
-      </span>
-      <span className="type-body-strong" style={{ color: tone, fontSize: 18 }}>
-        {value}
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <span className="type-caption uppercase" style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}>
+            {label}
+          </span>
+          <span className="type-body-strong" style={{ color: tone, fontSize: 24, lineHeight: 1 }}>
+            {value}
+          </span>
+        </div>
+        <span
+          className="inline-flex items-center justify-center"
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: borderRadius.md,
+            border: "1px solid var(--dashboard-border)",
+            background: "var(--dashboard-panel)",
+            color: tone,
+          }}
+        >
+          <Icon size={15} />
+        </span>
+      </div>
+
+      <svg
+        viewBox="0 0 180 56"
+        role="img"
+        aria-label={`${label} trend over the last 30 minutes`}
+        preserveAspectRatio="none"
+        style={{ width: "100%", height: 64, display: "block" }}
+      >
+        <defs>
+          <linearGradient id={`metric-area-${label.replace(/\s+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={tone} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={tone} stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d={chart.area} fill={`url(#metric-area-${label.replace(/\s+/g, "-")})`} />
+        <path d={chart.line} fill="none" stroke={tone} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <line x1="0" y1="55" x2="180" y2="55" stroke="var(--dashboard-border)" strokeOpacity="0.7" />
+      </svg>
+
+      <span className="type-caption" style={{ color: "var(--dashboard-muted)" }}>
+        Last 30 minutes
       </span>
     </div>
   );

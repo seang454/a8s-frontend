@@ -1,12 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { FileText, Pause, Play, RotateCcw, Search } from "lucide-react";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
   LiveMonolithProjectDetailRecord,
+  LiveMonolithProjectReleaseRecord,
 } from "@/types/live-project";
+import {
+  buildJenkinsQueueSseUrl,
+  buildJenkinsSseUrl,
+  parsePositiveInteger,
+  parseStreamMessage,
+  resolveJenkinsJobName,
+} from "@/lib/monolith-deployment";
 import {
   EmptySection,
   WorkspaceStat,
@@ -59,16 +74,38 @@ type KubernetesEntryState = {
   entries: LogEntry[];
 };
 
+type JenkinsLogTarget = {
+  buildNumber: number | null;
+  jobName: string;
+  queueItemId: number | null;
+  release: LiveMonolithProjectReleaseRecord;
+};
+
+type JenkinsEntryState = {
+  buildNumber: number | null;
+  done: boolean;
+  entries: LogEntry[];
+  error: string | null;
+  jobName: string | null;
+  key: string;
+  queueItemId: number | null;
+  status: string;
+};
+
+const MONOLITH_RELEASE_LOG_STORAGE_PREFIX = "a8s:monolith-release-log:";
+const MONOLITH_RELEASE_LOG_STORAGE_EVENT = "a8s:monolith-release-log-storage";
+const MAX_BROWSER_STORED_LOG_LENGTH = 1_000_000;
+
 function isKubernetesPodSummaryRecord(
   value: KubernetesPodSummaryRecord | { message?: string } | null,
 ): value is KubernetesPodSummaryRecord {
   return Boolean(
-    value
-      && typeof value === "object"
-      && "namespace" in value
-      && "total" in value
-      && "pods" in value
-      && Array.isArray(value.pods),
+    value &&
+    typeof value === "object" &&
+    "namespace" in value &&
+    "total" in value &&
+    "pods" in value &&
+    Array.isArray(value.pods),
   );
 }
 
@@ -98,7 +135,6 @@ function levelLabel(level: LogEntry["level"]) {
   }
 }
 
-
 function slugifyLogToken(value: string | null | undefined) {
   return (value || "")
     .trim()
@@ -117,7 +153,10 @@ function truncateHostLabel(value: string, maxLength: number) {
   return value.slice(0, maxLength).replace(/-+$/g, "");
 }
 
-function buildRuntimeServiceNameCandidates(projectName: string, serviceName: string) {
+function buildRuntimeServiceNameCandidates(
+  projectName: string,
+  serviceName: string,
+) {
   const serviceSlug = slugifyLogToken(serviceName);
   const projectSlug = slugifyLogToken(projectName);
   const candidates = new Set<string>();
@@ -137,33 +176,33 @@ function inferLogLevel(message: string): LogEntry["level"] {
   const normalizedMessage = message.trim().toLowerCase();
 
   if (
-    normalizedMessage.includes(" error")
-    || normalizedMessage.startsWith("error")
-    || normalizedMessage.includes(" exception")
-    || normalizedMessage.includes(" failed")
-    || normalizedMessage.includes(" failure")
-    || normalizedMessage.includes("refused")
-    || normalizedMessage.includes("unhealthy")
+    normalizedMessage.includes(" error") ||
+    normalizedMessage.startsWith("error") ||
+    normalizedMessage.includes(" exception") ||
+    normalizedMessage.includes(" failed") ||
+    normalizedMessage.includes(" failure") ||
+    normalizedMessage.includes("refused") ||
+    normalizedMessage.includes("unhealthy")
   ) {
     return "error";
   }
 
   if (
-    normalizedMessage.includes(" warn")
-    || normalizedMessage.startsWith("warn")
-    || normalizedMessage.includes(" waiting")
-    || normalizedMessage.includes("retry")
+    normalizedMessage.includes(" warn") ||
+    normalizedMessage.startsWith("warn") ||
+    normalizedMessage.includes(" waiting") ||
+    normalizedMessage.includes("retry")
   ) {
     return "warn";
   }
 
   if (
-    normalizedMessage.includes(" started")
-    || normalizedMessage.includes(" ready")
-    || normalizedMessage.includes("registered")
-    || normalizedMessage.includes("success")
-    || normalizedMessage.includes(" 200 ")
-    || normalizedMessage.includes(" up")
+    normalizedMessage.includes(" started") ||
+    normalizedMessage.includes(" ready") ||
+    normalizedMessage.includes("registered") ||
+    normalizedMessage.includes("success") ||
+    normalizedMessage.includes(" 200 ") ||
+    normalizedMessage.includes(" up")
   ) {
     return "success";
   }
@@ -232,7 +271,9 @@ async function fetchNamespacePods(
       return {
         ok: false as const,
         message:
-          (payload && "message" in payload && typeof payload.message === "string"
+          (payload &&
+          "message" in payload &&
+          typeof payload.message === "string"
             ? payload.message
             : null) || "Could not load Kubernetes pods for this project.",
       };
@@ -262,32 +303,72 @@ function buildLogTemplates({
   if (databaseDeployments.length > 0) {
     const latest = databaseDeployments[0];
     return [
-      ["proxy", "info", `Accepted connection for ${latest.databaseName} on ${latest.serviceHost || "pending-host"}:${latest.servicePort || "pending-port"}`],
-      ["sql", "success", `SELECT count(*) FROM ${latest.databaseName}.health_checks completed in 12ms`],
+      [
+        "proxy",
+        "info",
+        `Accepted connection for ${latest.databaseName} on ${latest.serviceHost || "pending-host"}:${latest.servicePort || "pending-port"}`,
+      ],
+      [
+        "sql",
+        "success",
+        `SELECT count(*) FROM ${latest.databaseName}.health_checks completed in 12ms`,
+      ],
       ["driver", "info", `Client authenticated as ${latest.username}`],
       ["audit", "warn", `Credential fetch requested for ${latest.releaseName}`],
       ["query", "success", `INSERT batch committed on ${latest.releaseName}`],
-      ["policy", "info", `Network policy ${latest.networkPolicyEnabled ? "verified" : "not enabled"} for namespace ${latest.namespace}`],
+      [
+        "policy",
+        "info",
+        `Network policy ${latest.networkPolicyEnabled ? "verified" : "not enabled"} for namespace ${latest.namespace}`,
+      ],
     ] as const;
   }
 
   if (monolithDetail) {
     const latestRelease = monolithDetail.releases[0] || null;
     return [
-      ["ingress", "info", `Traffic routed to ${monolithDetail.project.deployUrl || "pending-url"}`],
-      ["build", "success", `Release ${latestRelease?.versionTag || latestRelease?.versionName || latestRelease?.appName || "pending"} passed smoke checks`],
-      ["webhook", "info", `Webhook trigger received for branch ${monolithDetail.project.branch || "main"}`],
-      ["deploy", "warn", `Rollout status ${latestRelease?.status || "PENDING"} on port ${latestRelease?.appPort || monolithDetail.project.appPort || "pending"}`],
+      [
+        "ingress",
+        "info",
+        `Traffic routed to ${monolithDetail.project.deployUrl || "pending-url"}`,
+      ],
+      [
+        "build",
+        "success",
+        `Release ${latestRelease?.versionTag || latestRelease?.versionName || latestRelease?.appName || "pending"} passed smoke checks`,
+      ],
+      [
+        "webhook",
+        "info",
+        `Webhook trigger received for branch ${monolithDetail.project.branch || "main"}`,
+      ],
+      [
+        "deploy",
+        "warn",
+        `Rollout status ${latestRelease?.status || "PENDING"} on port ${latestRelease?.appPort || monolithDetail.project.appPort || "pending"}`,
+      ],
       ["runtime", "success", "Application health endpoint returned 200 OK"],
-      ["release", "info", `Auto deploy ${monolithDetail.project.autoDeployEnabled ? "enabled" : "disabled"}`],
+      [
+        "release",
+        "info",
+        `Auto deploy ${monolithDetail.project.autoDeployEnabled ? "enabled" : "disabled"}`,
+      ],
     ] as const;
   }
 
   if (microserviceProject) {
     return microserviceProject.services.flatMap((service) => [
       [service.name, "info", `Dispatching request to ${service.name}`],
-      [service.name, "success", `Service ${service.name} responded in ${12 + service.name.length}ms`],
-      [service.name, "warn", `Dependency graph includes ${service.dependsOn.length} linked service(s)`],
+      [
+        service.name,
+        "success",
+        `Service ${service.name} responded in ${12 + service.name.length}ms`,
+      ],
+      [
+        service.name,
+        "warn",
+        `Dependency graph includes ${service.dependsOn.length} linked service(s)`,
+      ],
     ]) as ReadonlyArray<readonly [string, LogEntry["level"], string]>;
   }
 
@@ -297,18 +378,20 @@ function buildLogTemplates({
 function buildSeedEntries(
   templates: ReadonlyArray<readonly [string, LogEntry["level"], string]>,
 ) {
-  return templates.slice(0, Math.min(templates.length, 4)).map(
-    ([source, level, message], idx) => ({
+  return templates
+    .slice(0, Math.min(templates.length, 4))
+    .map(([source, level, message], idx) => ({
       id: `seed-${idx}`,
       timestamp: new Date(Date.now() - (4 - idx) * 15000).toLocaleTimeString(),
       source,
       level,
       message,
-    }),
-  );
+    }));
 }
 
-function parseDatabaseStatusLogs(statusLog: string | null | undefined): LogEntry[] {
+function parseDatabaseStatusLogs(
+  statusLog: string | null | undefined,
+): LogEntry[] {
   if (!statusLog) return [];
 
   return statusLog
@@ -319,7 +402,7 @@ function parseDatabaseStatusLogs(statusLog: string | null | undefined): LogEntry
       const match = line.match(/^\[([\d:]+)\]\s*(.*)$/);
       const timestamp = match ? match[1] : new Date().toLocaleTimeString();
       const message = match ? match[2] : line;
-      
+
       return {
         // Use a more stable ID than index to prevent flickering on re-renders
         id: `db-log-${timestamp}-${message.slice(0, 20)}`,
@@ -329,6 +412,190 @@ function parseDatabaseStatusLogs(statusLog: string | null | undefined): LogEntry
         message,
       };
     });
+}
+
+function resolveMonolithJenkinsLogTarget(
+  monolithDetail: LiveMonolithProjectDetailRecord | null,
+): JenkinsLogTarget | null {
+  if (!monolithDetail) {
+    return null;
+  }
+
+  for (const release of monolithDetail.releases) {
+    const buildNumber = parsePositiveInteger(release.buildNumber);
+    const queueItemId = parsePositiveInteger(release.queueItemId);
+
+    if (!buildNumber && !queueItemId) {
+      continue;
+    }
+
+    return {
+      buildNumber,
+      jobName: resolveJenkinsJobName(release.jenkinsJobName),
+      queueItemId,
+      release,
+    };
+  }
+
+  return null;
+}
+
+function buildJenkinsLogTargetKey(target: JenkinsLogTarget | null) {
+  if (!target) {
+    return "";
+  }
+
+  return [
+    target.release.id,
+    target.jobName,
+    target.buildNumber || "",
+    target.queueItemId || "",
+    target.release.updatedAt,
+  ].join("|");
+}
+
+function createJenkinsLogEntries(
+  chunk: string,
+  release: LiveMonolithProjectReleaseRecord,
+  nextSequence: () => number,
+) {
+  return chunk
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const sequence = nextSequence();
+      return {
+        id: `jenkins-${release.id}-${sequence}`,
+        timestamp: new Date().toLocaleTimeString(),
+        source: "jenkins",
+        level: inferLogLevel(line),
+        message: line,
+      } satisfies LogEntry;
+    });
+}
+
+function createStoredJenkinsLogEntries(
+  logText: string | null,
+  release: LiveMonolithProjectReleaseRecord,
+) {
+  if (!logText) {
+    return [];
+  }
+
+  const storedTimestamp = formatStoredLogTimestamp(
+    release.deployedAt || release.updatedAt || release.createdAt,
+  );
+
+  return logText
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map(
+      (line, index) =>
+        ({
+          id: `jenkins-stored-${release.id}-${index}`,
+          timestamp: storedTimestamp,
+          source: "jenkins",
+          level: inferLogLevel(line),
+          message: line,
+        }) satisfies LogEntry,
+    );
+}
+
+function formatStoredLogTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return "stored";
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return "stored";
+  }
+
+  return parsed.toLocaleTimeString();
+}
+
+function getBrowserStoredReleaseLog(releaseId: string | null | undefined) {
+  if (typeof window === "undefined" || !releaseId) {
+    return null;
+  }
+
+  try {
+    return window.localStorage.getItem(
+      `${MONOLITH_RELEASE_LOG_STORAGE_PREFIX}${releaseId}`,
+    );
+  } catch {
+    return null;
+  }
+}
+
+function subscribeBrowserStoredReleaseLog(
+  releaseId: string | null | undefined,
+  onStoreChange: () => void,
+) {
+  if (typeof window === "undefined" || !releaseId) {
+    return () => {};
+  }
+
+  const storageKey = `${MONOLITH_RELEASE_LOG_STORAGE_PREFIX}${releaseId}`;
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === storageKey) {
+      onStoreChange();
+    }
+  };
+  const handleLocalWrite = () => {
+    onStoreChange();
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(MONOLITH_RELEASE_LOG_STORAGE_EVENT, handleLocalWrite);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(
+      MONOLITH_RELEASE_LOG_STORAGE_EVENT,
+      handleLocalWrite,
+    );
+  };
+}
+
+function writeBrowserStoredReleaseLog(
+  releaseId: string | null | undefined,
+  logText: string,
+) {
+  if (typeof window === "undefined" || !releaseId || !logText) {
+    return;
+  }
+
+  const normalizedLog =
+    logText.length <= MAX_BROWSER_STORED_LOG_LENGTH
+      ? logText
+      : logText.slice(-MAX_BROWSER_STORED_LOG_LENGTH);
+  try {
+    window.localStorage.setItem(
+      `${MONOLITH_RELEASE_LOG_STORAGE_PREFIX}${releaseId}`,
+      normalizedLog,
+    );
+    window.dispatchEvent(new Event(MONOLITH_RELEASE_LOG_STORAGE_EVENT));
+  } catch {
+    // Browser storage is a convenience cache; Jenkins/backend replay remains the source of truth.
+  }
+}
+
+function appendBrowserStoredReleaseLog(
+  releaseId: string | null | undefined,
+  chunk: string,
+) {
+  if (!chunk) {
+    return;
+  }
+
+  const currentLog = getBrowserStoredReleaseLog(releaseId) || "";
+  writeBrowserStoredReleaseLog(releaseId, `${currentLog}${chunk}`);
+}
+
+function isTerminalReleaseStatus(status: string | null | undefined) {
+  const normalizedStatus = status?.trim().toUpperCase();
+  return normalizedStatus === "DEPLOYED" || normalizedStatus === "FAILED";
 }
 
 export function ProjectLogsSection({
@@ -352,7 +619,10 @@ export function ProjectLogsSection({
   const templateSignature = useMemo(
     () =>
       templates
-        .map(([source, level, message]) => `${source}\u001f${level}\u001f${message}`)
+        .map(
+          ([source, level, message]) =>
+            `${source}\u001f${level}\u001f${message}`,
+        )
         .join("\u001e"),
     [templates],
   );
@@ -372,26 +642,42 @@ export function ProjectLogsSection({
   const [followLogs, setFollowLogs] = useState(true);
   const [filter, setFilter] = useState("");
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
+  const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
   const counterRef = useRef(0);
   const logViewportRef = useRef<HTMLDivElement | null>(null);
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
+  const jenkinsEventSourceRef = useRef<EventSource | null>(null);
   const logSequenceRef = useRef(0);
-  const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>({
-    key: "",
-    targets: [],
-    error: null,
-  });
+  const jenkinsSequenceRef = useRef(0);
+  const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>(
+    {
+      key: "",
+      targets: [],
+      error: null,
+    },
+  );
   const [kubernetesEntryState, setKubernetesEntryState] =
     useState<KubernetesEntryState>({
       key: "",
       entries: [],
     });
-  const [databaseStreamState, setDatabaseStreamState] =
-    useState<EntryState>({
-      templateSignature: "",
-      entries: [],
-    });
+  const [databaseStreamState, setDatabaseStreamState] = useState<EntryState>({
+    templateSignature: "",
+    entries: [],
+  });
 
+  const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>(
+    {
+      buildNumber: null,
+      done: false,
+      entries: [],
+      error: null,
+      jobName: null,
+      key: "",
+      queueItemId: null,
+      status: "Waiting for Jenkins",
+    },
+  );
   const isDatabaseProject = databaseDeployments.length > 0;
 
   const databaseLogKey = useMemo(() => {
@@ -400,6 +686,68 @@ export function ProjectLogsSection({
     return `${latest.id}|${latest.updatedAt}`;
   }, [databaseDeployments, isDatabaseProject]);
 
+  const entries: LogEntry[] = isDatabaseProject
+    ? seedEntries
+    : entryState.templateSignature === templateSignature
+      ? entryState.entries
+      : seedEntries;
+  const monolithJenkinsLogTarget = useMemo(
+    () => resolveMonolithJenkinsLogTarget(monolithDetail),
+    [monolithDetail],
+  );
+  // const monolithJenkinsLogTarget = useMemo(
+  //   () => resolveMonolithJenkinsLogTarget(monolithDetail),
+  //   [monolithDetail],
+  // );
+  const jenkinsLogKey = useMemo(
+    () => buildJenkinsLogTargetKey(monolithJenkinsLogTarget),
+    [monolithJenkinsLogTarget],
+  );
+  const monolithReleaseId = monolithJenkinsLogTarget?.release.id;
+  const subscribeBrowserStoredJenkinsLog = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeBrowserStoredReleaseLog(monolithReleaseId, onStoreChange),
+    [monolithReleaseId],
+  );
+  const getBrowserStoredJenkinsLogSnapshot = useCallback(
+    () => getBrowserStoredReleaseLog(monolithReleaseId),
+    [monolithReleaseId],
+  );
+  const browserStoredJenkinsLogText = useSyncExternalStore(
+    subscribeBrowserStoredJenkinsLog,
+    getBrowserStoredJenkinsLogSnapshot,
+    () => null,
+  );
+  const storedJenkinsLogText =
+    monolithJenkinsLogTarget?.release.logText || browserStoredJenkinsLogText;
+  const storedJenkinsEntries = useMemo(
+    () =>
+      monolithJenkinsLogTarget
+        ? createStoredJenkinsLogEntries(
+            storedJenkinsLogText,
+            monolithJenkinsLogTarget.release,
+          )
+        : [],
+    [monolithJenkinsLogTarget, storedJenkinsLogText],
+  );
+  const isShowingStoredJenkinsLog = Boolean(
+    monolithJenkinsLogTarget &&
+    storedJenkinsEntries.length > 0 &&
+    isTerminalReleaseStatus(monolithJenkinsLogTarget.release.status),
+  );
+  const currentJenkinsEntryState =
+    jenkinsEntryState.key === jenkinsLogKey ? jenkinsEntryState : null;
+  const fallbackJenkinsStatus = monolithJenkinsLogTarget
+    ? isShowingStoredJenkinsLog
+      ? "Stored Jenkins log"
+      : streaming
+        ? monolithJenkinsLogTarget.buildNumber
+          ? `Opening Jenkins build #${monolithJenkinsLogTarget.buildNumber}`
+          : `Waiting for Jenkins queue #${monolithJenkinsLogTarget.queueItemId}`
+        : "Jenkins stream paused"
+    : "Waiting for Jenkins";
+  const liveJenkinsEntryState =
+    streaming && !isShowingStoredJenkinsLog ? currentJenkinsEntryState : null;
   const microserviceLogKey = useMemo(() => {
     if (!microserviceProject?.id || !microserviceProject.workspaceNamespace) {
       return "";
@@ -414,9 +762,13 @@ export function ProjectLogsSection({
   }, [microserviceProject]);
 
   const shouldUseKubernetesLogs = Boolean(
-    microserviceProject?.workspaceNamespace && microserviceProject.services.length > 0,
+    microserviceProject?.workspaceNamespace &&
+    microserviceProject.services.length > 0,
   );
-
+  // const shouldUseJenkinsLogs =
+  //   !isDatabaseProject && !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
+  const shouldUseJenkinsLogs =
+    !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
   const podTargets = useMemo(
     () =>
       podDiscoveryState.key === microserviceLogKey
@@ -426,53 +778,76 @@ export function ProjectLogsSection({
   );
 
   const kubernetesError =
-    podDiscoveryState.key === microserviceLogKey ? podDiscoveryState.error : null;
+    podDiscoveryState.key === microserviceLogKey
+      ? podDiscoveryState.error
+      : null;
 
   const kubernetesLoading =
     shouldUseKubernetesLogs && podDiscoveryState.key !== microserviceLogKey;
 
-
-  const entries: LogEntry[] = isDatabaseProject ? seedEntries : (
-    entryState.templateSignature === templateSignature
-      ? entryState.entries
-      : seedEntries
-  );
-
-  const activeEntries = useMemo<LogEntry[]>(() => {
-    if (shouldUseKubernetesLogs) {
-      return kubernetesEntryState.key === microserviceLogKey
-        ? kubernetesEntryState.entries
-        : [];
-    }
-    if (isDatabaseProject) {
-      if (databaseStreamState.entries.length > 0) {
-        return databaseStreamState.entries;
-      }
-      return seedEntries;
-    }
-    return entries;
-  }, [shouldUseKubernetesLogs, kubernetesEntryState, microserviceLogKey, isDatabaseProject, databaseStreamState.entries, seedEntries, entries]);
+  const kubernetesEntries =
+    kubernetesEntryState.key === microserviceLogKey
+      ? kubernetesEntryState.entries
+      : [];
+  const jenkinsEntries = liveJenkinsEntryState
+    ? liveJenkinsEntryState.entries
+    : storedJenkinsEntries;
+  const jenkinsStatus = liveJenkinsEntryState
+    ? liveJenkinsEntryState.status
+    : fallbackJenkinsStatus;
+  const jenkinsError = liveJenkinsEntryState
+    ? liveJenkinsEntryState.error
+    : null;
+  const activeEntries = shouldUseKubernetesLogs
+    ? kubernetesEntries
+    : isDatabaseProject
+      ? databaseStreamState.entries.length > 0
+        ? databaseStreamState.entries
+        : seedEntries
+    : shouldUseJenkinsLogs
+      ? jenkinsEntries
+      : entries;
   const streamSummaryLabel = shouldUseKubernetesLogs
     ? streaming
       ? podTargets.length > 0
         ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
         : "Watching for pods"
       : "Pod stream paused"
-    : streaming
-      ? "Preview stream live"
-      : "Preview stream paused";
+    : shouldUseJenkinsLogs
+      ? isShowingStoredJenkinsLog
+        ? "Stored Jenkins log"
+        : streaming
+          ? jenkinsStatus
+          : "Jenkins stream paused"
+      : streaming
+        ? "Preview stream live"
+        : "Preview stream paused";
   const sourceSummaryLabel = shouldUseKubernetesLogs
     ? podTargets.length > 0
       ? `${podTargets.length} active source${podTargets.length === 1 ? "" : "s"}`
       : "No runtime sources yet"
-    : `${templates.length} preview template${templates.length === 1 ? "" : "s"}`;
+    : shouldUseJenkinsLogs && monolithJenkinsLogTarget
+      ? monolithJenkinsLogTarget.buildNumber
+        ? `Build #${monolithJenkinsLogTarget.buildNumber} on ${monolithJenkinsLogTarget.jobName}`
+        : `Queue #${monolithJenkinsLogTarget.queueItemId} on ${monolithJenkinsLogTarget.jobName}`
+      : `${templates.length} preview template${templates.length === 1 ? "" : "s"}`;
+  const streamHealthy =
+    streaming &&
+    !kubernetesError &&
+    !jenkinsError &&
+    !isShowingStoredJenkinsLog;
 
   useEffect(() => {
     counterRef.current = entries.length;
   }, [entries.length]);
 
   useEffect(() => {
-    if (shouldUseKubernetesLogs || !streaming || templates.length === 0) {
+    if (
+      shouldUseKubernetesLogs ||
+      shouldUseJenkinsLogs ||
+      !streaming ||
+      templates.length === 0
+    ) {
       return;
     }
 
@@ -504,7 +879,15 @@ export function ProjectLogsSection({
     }, 1800);
 
     return () => window.clearInterval(timer);
-  }, [databaseDeployments, seedEntries, shouldUseKubernetesLogs, streaming, templateSignature, templates]);
+  }, [
+    databaseDeployments,
+    seedEntries,
+    shouldUseJenkinsLogs,
+    shouldUseKubernetesLogs,
+    streaming,
+    templateSignature,
+    templates,
+  ]);
 
   useEffect(() => {
     const activeProject = microserviceProject;
@@ -551,14 +934,16 @@ export function ProjectLogsSection({
   }, [microserviceLogKey, microserviceProject, shouldUseKubernetesLogs]);
 
   useEffect(() => {
-    kubernetesEventSourcesRef.current.forEach((eventSource) => eventSource.close());
+    kubernetesEventSourcesRef.current.forEach((eventSource) =>
+      eventSource.close(),
+    );
     kubernetesEventSourcesRef.current = [];
 
     if (
-      !shouldUseKubernetesLogs
-      || !streaming
-      || !microserviceProject?.workspaceNamespace
-      || podTargets.length === 0
+      !shouldUseKubernetesLogs ||
+      !streaming ||
+      !microserviceProject?.workspaceNamespace ||
+      podTargets.length === 0
     ) {
       return;
     }
@@ -623,7 +1008,7 @@ export function ProjectLogsSection({
 
     const streamUrl = new URL(
       `/api/kubernetes/namespaces/${encodeURIComponent(latest.namespace)}/releases/${encodeURIComponent(latest.releaseName)}/deployment-stream`,
-      window.location.origin
+      window.location.origin,
     );
 
     const eventSource = new EventSource(streamUrl.toString());
@@ -639,9 +1024,9 @@ export function ProjectLogsSection({
           message: `[${data.reason}] ${data.message}`,
         };
 
-        setDatabaseStreamState(prev => ({
+        setDatabaseStreamState((prev) => ({
           templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry]
+          entries: [...prev.entries.slice(-299), nextEntry],
         }));
       } catch (e) {
         console.error("Failed to parse deployment event", e);
@@ -659,9 +1044,9 @@ export function ProjectLogsSection({
           message: data.content,
         };
 
-        setDatabaseStreamState(prev => ({
+        setDatabaseStreamState((prev) => ({
           templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry]
+          entries: [...prev.entries.slice(-299), nextEntry],
         }));
       } catch (e) {
         console.error("Failed to parse pod log", e);
@@ -679,9 +1064,9 @@ export function ProjectLogsSection({
           message: data.content,
         };
 
-        setDatabaseStreamState(prev => ({
+        setDatabaseStreamState((prev) => ({
           templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry]
+          entries: [...prev.entries.slice(-299), nextEntry],
         }));
       } catch (e) {
         console.error("Failed to parse console log", e);
@@ -690,6 +1075,200 @@ export function ProjectLogsSection({
 
     return () => eventSource.close();
   }, [isDatabaseProject, databaseDeployments, databaseLogKey, streaming]);
+  useEffect(() => {
+    if (jenkinsEventSourceRef.current) {
+      jenkinsEventSourceRef.current.close();
+      jenkinsEventSourceRef.current = null;
+    }
+
+    if (!shouldUseJenkinsLogs || !monolithJenkinsLogTarget) {
+      return;
+    }
+
+    const target = monolithJenkinsLogTarget;
+    const currentKey = jenkinsLogKey;
+    const hasStoredTerminalLog =
+      storedJenkinsEntries.length > 0 &&
+      isTerminalReleaseStatus(target.release.status);
+
+    if (!streaming || hasStoredTerminalLog) {
+      return;
+    }
+
+    const streamUrl = target.buildNumber
+      ? buildJenkinsSseUrl(target.jobName, target.buildNumber)
+      : target.queueItemId
+        ? buildJenkinsQueueSseUrl(target.jobName, target.queueItemId)
+        : null;
+
+    if (!streamUrl) {
+      return;
+    }
+
+    jenkinsSequenceRef.current = storedJenkinsEntries.length;
+
+    const eventSource = new EventSource(streamUrl);
+    jenkinsEventSourceRef.current = eventSource;
+    let streamDone = false;
+    let receivedFirstLogChunk = false;
+
+    eventSource.addEventListener("queued", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        key: currentKey,
+        queueItemId:
+          typeof message?.queueItemId === "number"
+            ? message.queueItemId
+            : currentState.queueItemId,
+        status:
+          message?.message ||
+          `Waiting for Jenkins queue #${target.queueItemId}`,
+      }));
+    });
+
+    eventSource.addEventListener("open", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      if (!message) {
+        return;
+      }
+
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        buildNumber:
+          typeof message.build === "number"
+            ? message.build
+            : currentState.buildNumber,
+        jobName:
+          typeof message.job === "string" && message.job.trim()
+            ? message.job.trim()
+            : currentState.jobName,
+        key: currentKey,
+        status:
+          typeof message.build === "number"
+            ? `Streaming Jenkins build #${message.build}`
+            : "Streaming Jenkins logs",
+      }));
+    });
+
+    eventSource.addEventListener("log", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      const chunk = message?.chunk || "";
+      if (!chunk) {
+        return;
+      }
+      appendBrowserStoredReleaseLog(target.release.id, chunk);
+
+      const nextEntries = createJenkinsLogEntries(chunk, target.release, () => {
+        jenkinsSequenceRef.current += 1;
+        return jenkinsSequenceRef.current;
+      });
+
+      if (nextEntries.length === 0) {
+        return;
+      }
+
+      setJenkinsEntryState((currentState) => {
+        const currentEntries =
+          currentState.key === currentKey && receivedFirstLogChunk
+            ? currentState.entries
+            : [];
+        receivedFirstLogChunk = true;
+        return {
+          ...currentState,
+          buildNumber:
+            typeof message?.build === "number"
+              ? message.build
+              : currentState.buildNumber,
+          entries: [...currentEntries, ...nextEntries].slice(-500),
+          key: currentKey,
+          status:
+            typeof message?.build === "number"
+              ? `Streaming Jenkins build #${message.build}`
+              : currentState.status,
+        };
+      });
+    });
+
+    eventSource.addEventListener("heartbeat", () => {
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        key: currentKey,
+        status: currentState.buildNumber
+          ? `Streaming Jenkins build #${currentState.buildNumber}`
+          : currentState.status,
+      }));
+    });
+
+    eventSource.addEventListener("done", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      streamDone = true;
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        buildNumber:
+          typeof message?.build === "number"
+            ? message.build
+            : currentState.buildNumber,
+        done: true,
+        error: null,
+        key: currentKey,
+        status: "Jenkins build completed",
+      }));
+      if (jenkinsEventSourceRef.current === eventSource) {
+        eventSource.close();
+        jenkinsEventSourceRef.current = null;
+      }
+    });
+
+    eventSource.addEventListener("error", (event: Event) => {
+      if (streamDone) {
+        return;
+      }
+
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      const detail =
+        message?.detail ||
+        message?.message ||
+        "The Jenkins log stream closed before completion.";
+
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        done: true,
+        error: detail,
+        key: currentKey,
+        status: "Jenkins stream failed",
+      }));
+      if (jenkinsEventSourceRef.current === eventSource) {
+        eventSource.close();
+        jenkinsEventSourceRef.current = null;
+      }
+    });
+
+    return () => {
+      streamDone = true;
+      if (jenkinsEventSourceRef.current === eventSource) {
+        jenkinsEventSourceRef.current = null;
+      }
+      eventSource.close();
+    };
+  }, [
+    jenkinsLogKey,
+    jenkinsStreamResetKey,
+    monolithJenkinsLogTarget,
+    shouldUseJenkinsLogs,
+    storedJenkinsEntries,
+    streaming,
+  ]);
 
   const lastEntryId = activeEntries[activeEntries.length - 1]?.id;
 
@@ -720,21 +1299,29 @@ export function ProjectLogsSection({
   }, [activeEntries, filter]);
   const hasFilter = filter.trim().length > 0;
   const showEmptyBufferedState =
-    !kubernetesLoading
-    && !kubernetesError
-    && (!shouldUseKubernetesLogs || podTargets.length > 0)
-    && activeEntries.length === 0;
+    !kubernetesLoading &&
+    !kubernetesError &&
+    !jenkinsError &&
+    (!shouldUseKubernetesLogs || podTargets.length > 0) &&
+    activeEntries.length === 0;
   const showEmptyFilteredState =
-    !kubernetesLoading
-    && !kubernetesError
-    && (!shouldUseKubernetesLogs || podTargets.length > 0)
-    && activeEntries.length > 0
-    && filteredEntries.length === 0;
+    !kubernetesLoading &&
+    !kubernetesError &&
+    !jenkinsError &&
+    (!shouldUseKubernetesLogs || podTargets.length > 0) &&
+    activeEntries.length > 0 &&
+    filteredEntries.length === 0;
   const showRuntimePlaceholder =
-    shouldUseKubernetesLogs
-    && (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
+    shouldUseKubernetesLogs &&
+    (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
+  const showJenkinsErrorPlaceholder =
+    shouldUseJenkinsLogs && Boolean(jenkinsError) && activeEntries.length === 0;
 
-  if (!shouldUseKubernetesLogs && templates.length === 0) {
+  if (
+    !shouldUseKubernetesLogs &&
+    !shouldUseJenkinsLogs &&
+    templates.length === 0
+  ) {
     return (
       <EmptySection
         title="No live logs available"
@@ -748,7 +1335,8 @@ export function ProjectLogsSection({
       <div
         className="grid gap-4"
         style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
         }}
       >
         <WorkspaceStat
@@ -762,7 +1350,9 @@ export function ProjectLogsSection({
           description={
             shouldUseKubernetesLogs
               ? "Realtime Kubernetes pod stream status"
-              : "Preview feed status"
+              : shouldUseJenkinsLogs
+                ? "Replayable Jenkins deployment stream"
+                : "Preview feed status"
           }
         />
         <WorkspaceStat
@@ -774,11 +1364,17 @@ export function ProjectLogsSection({
 
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
-          title="Live request and platform log stream"
+          title={
+            shouldUseJenkinsLogs
+              ? "Jenkins deployment log stream"
+              : "Live request and platform log stream"
+          }
           description={
             shouldUseKubernetesLogs
               ? "Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase."
-              : "Realtime request, deployment, and health events for this project. Backend streaming is still using preview log templates for this project type."
+              : shouldUseJenkinsLogs
+                ? "Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number."
+                : "Realtime request, deployment, and health events for this project. Backend streaming is still using preview log templates for this project type."
           }
           actions={
             <div className="flex items-center gap-2 flex-wrap">
@@ -809,10 +1405,23 @@ export function ProjectLogsSection({
                         });
                         setKubernetesStreamResetKey((current) => current + 1);
                       })()
-                    : setEntryState({
-                        templateSignature,
-                        entries: [],
-                      })
+                    : shouldUseJenkinsLogs
+                      ? (() => {
+                          setJenkinsEntryState((currentState) => ({
+                            ...currentState,
+                            entries: [],
+                            error: null,
+                            key: jenkinsLogKey,
+                            status: streaming
+                              ? "Reconnecting to Jenkins"
+                              : "Jenkins stream paused",
+                          }));
+                          setJenkinsStreamResetKey((current) => current + 1);
+                        })()
+                      : setEntryState({
+                          templateSignature,
+                          entries: [],
+                        })
                 }
                 style={actionButtonStyle()}
               >
@@ -830,7 +1439,6 @@ export function ProjectLogsSection({
             gridTemplateRows: "auto minmax(0, 1fr)",
           }}
         >
-
           <div
             className="grid gap-2.5"
             style={{
@@ -841,7 +1449,6 @@ export function ProjectLogsSection({
                 "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
             }}
           >
-
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
                 <span
@@ -851,10 +1458,10 @@ export function ProjectLogsSection({
                     padding: "0 11px",
                     borderRadius: borderRadius.pill,
                     border: "1px solid var(--dashboard-border)",
-                    background: streaming
+                    background: streamHealthy
                       ? "color-mix(in srgb, #45d0bd 10%, transparent)"
                       : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                    color: streaming ? "#45d0bd" : "var(--dashboard-muted)",
+                    color: streamHealthy ? "#45d0bd" : "var(--dashboard-muted)",
                     ...typography.caption,
                   }}
                 >
@@ -863,8 +1470,10 @@ export function ProjectLogsSection({
                       width: 8,
                       height: 8,
                       borderRadius: "999px",
-                      background: streaming ? "#45d0bd" : "var(--dashboard-muted)",
-                      boxShadow: streaming
+                      background: streamHealthy
+                        ? "#45d0bd"
+                        : "var(--dashboard-muted)",
+                      boxShadow: streamHealthy
                         ? "0 0 0 4px color-mix(in srgb, #45d0bd 16%, transparent)"
                         : "none",
                       flexShrink: 0,
@@ -924,7 +1533,8 @@ export function ProjectLogsSection({
                   color: "var(--dashboard-text)",
                   outline: "none",
                   fontSize: 14,
-                  boxShadow: "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
+                  boxShadow:
+                    "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
                 }}
               />
             </div>
@@ -941,12 +1551,12 @@ export function ProjectLogsSection({
               padding: "10px",
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, #090909 0%, #060606 100%)",
+              background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
               alignContent:
-                showRuntimePlaceholder
-                || showEmptyBufferedState
-                || showEmptyFilteredState
+                showRuntimePlaceholder ||
+                showJenkinsErrorPlaceholder ||
+                showEmptyBufferedState ||
+                showEmptyFilteredState
                   ? "stretch"
                   : "start",
               boxShadow:
@@ -970,10 +1580,14 @@ export function ProjectLogsSection({
                 <strong style={{ color: "var(--dashboard-text)" }}>
                   Resolving runtime pods
                 </strong>
-                <span>Looking for live Kubernetes workloads for this project.</span>
+                <span>
+                  Looking for live Kubernetes workloads for this project.
+                </span>
               </div>
             ) : null}
-            {shouldUseKubernetesLogs && !kubernetesLoading && kubernetesError ? (
+            {shouldUseKubernetesLogs &&
+            !kubernetesLoading &&
+            kubernetesError ? (
               <div
                 className="grid gap-2 place-items-center text-center"
                 style={{
@@ -982,7 +1596,8 @@ export function ProjectLogsSection({
                   alignContent: "center",
                   padding: "18px",
                   borderRadius: borderRadius.lg,
-                  border: "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
+                  border:
+                    "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
                   background:
                     "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
                   color: "var(--dashboard-muted)",
@@ -994,10 +1609,10 @@ export function ProjectLogsSection({
                 <span>{kubernetesError}</span>
               </div>
             ) : null}
-            {shouldUseKubernetesLogs
-            && !kubernetesLoading
-            && !kubernetesError
-            && podTargets.length === 0 ? (
+            {shouldUseKubernetesLogs &&
+            !kubernetesLoading &&
+            !kubernetesError &&
+            podTargets.length === 0 ? (
               <div
                 className="grid gap-2 place-items-center text-center"
                 style={{
@@ -1015,8 +1630,31 @@ export function ProjectLogsSection({
                   Waiting for matching pods
                 </strong>
                 <span>
-                  The deployment exists, but this view has not found the service pods yet.
+                  The deployment exists, but this view has not found the service
+                  pods yet.
                 </span>
+              </div>
+            ) : null}
+            {showJenkinsErrorPlaceholder ? (
+              <div
+                className="grid gap-2 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "18px",
+                  borderRadius: borderRadius.lg,
+                  border:
+                    "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                <strong style={{ color: "var(--dashboard-text)" }}>
+                  Could not replay Jenkins logs
+                </strong>
+                <span>{jenkinsError}</span>
               </div>
             ) : null}
             {filteredEntries.map((entry) => (
@@ -1027,7 +1665,10 @@ export function ProjectLogsSection({
                   padding: "12px 14px",
                   borderRadius: borderRadius.md,
                   border: `1px solid ${entry.level !== "info" ? `color-mix(in srgb, ${levelTone(entry.level)} 16%, #ffffff08)` : "#ffffff08"}`,
-                  background: entry.level !== "info" ? `color-mix(in srgb, ${levelTone(entry.level)} 6%, #ffffff05)` : "#ffffff05",
+                  background:
+                    entry.level !== "info"
+                      ? `color-mix(in srgb, ${levelTone(entry.level)} 6%, #ffffff05)`
+                      : "#ffffff05",
                   minWidth: 0,
                 }}
               >
@@ -1089,7 +1730,14 @@ export function ProjectLogsSection({
                 </div>
                 <span
                   style={{
-                    color: entry.level === "error" ? "#ff8c8c" : entry.level === "warn" ? "#ffe0a3" : entry.level === "success" ? "#a3f0e5" : "#e0e0e0",
+                    color:
+                      entry.level === "error"
+                        ? "#ff8c8c"
+                        : entry.level === "warn"
+                          ? "#ffe0a3"
+                          : entry.level === "success"
+                            ? "#a3f0e5"
+                            : "#e0e0e0",
                     fontFamily:
                       'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
                     fontSize: 13,
@@ -1155,7 +1803,9 @@ export function ProjectLogsSection({
                         ? "The current filter hides every buffered line. Clear the search or try a broader term."
                         : shouldUseKubernetesLogs
                           ? "The pod stream is connected, but no runtime lines have been buffered yet. New log output will appear here automatically."
-                          : "This stream has not buffered any preview lines yet. Resume the stream or wait for new activity."
+                          : shouldUseJenkinsLogs
+                            ? "Connected to Jenkins and waiting for log output. The full build log will replay here when Jenkins returns chunks."
+                            : "This stream has not buffered any preview lines yet. Resume the stream or wait for new activity."
                       : "The current filter hides every buffered line. Clear the search or try a broader term."}
                   </span>
                 </div>
