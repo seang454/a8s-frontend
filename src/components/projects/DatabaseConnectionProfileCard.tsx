@@ -158,14 +158,13 @@ export function DatabaseConnectionProfileCard({
 
   return (
     <article
-      className="grid gap-5 p-5"
+      className="grid gap-5 p-5 shadow-md"
       style={{
         height: "100%",
         alignContent: "start",
         borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
+        border: "1px solid rgba(255, 255, 255, 0.08)",
         background: "linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
-        boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
       }}
     >
 

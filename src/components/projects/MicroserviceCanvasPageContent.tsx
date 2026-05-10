@@ -117,7 +117,55 @@ function createEmptyEnvVar(): CanvasEnvVar {
     id: crypto.randomUUID(),
     name: "",
     value: "",
+    secret: false,
   };
+}
+
+function parseCanvasEnvFile(fileContents: string) {
+  const importedEntries: Array<{ name: string; value: string; secret: boolean }> = [];
+
+  for (const rawLine of fileContents.split(/\r?\n/)) {
+    const trimmedLine = rawLine.trim();
+    if (!trimmedLine || trimmedLine.startsWith("#")) {
+      continue;
+    }
+
+    const normalizedLine = trimmedLine.startsWith("export ")
+      ? trimmedLine.slice("export ".length).trim()
+      : trimmedLine;
+    const separatorIndex = normalizedLine.indexOf("=");
+
+    if (separatorIndex <= 0) {
+      continue;
+    }
+
+    const name = normalizedLine.slice(0, separatorIndex).trim();
+    if (!name) {
+      continue;
+    }
+
+    let value = normalizedLine.slice(separatorIndex + 1).trim();
+    if (
+      value.length >= 2
+      && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    const normalizedName = name.toLowerCase();
+    const secret = normalizedName.includes("secret")
+      || normalizedName.includes("password")
+      || normalizedName.includes("token")
+      || normalizedName.includes("apikey")
+      || normalizedName.includes("api_key")
+      || normalizedName.endsWith("_key")
+      || normalizedName.includes("privatekey")
+      || normalizedName.includes("private_key");
+
+    importedEntries.push({ name, value, secret });
+  }
+
+  return importedEntries;
 }
 
 function dedupeImportedServices(services: CanvasImportedService[]) {
@@ -366,6 +414,7 @@ function buildDeployPayload({
           .map((entry) => ({
             name: entry.name.trim(),
             value: entry.value,
+            secret: Boolean(entry.secret),
           })),
         relationships: outgoingEdges
           .map((edge) => {
@@ -457,10 +506,12 @@ function toCanvasImportedServiceFromLiveService(
     exposePublic: service.exposePublic,
     primaryPublic: service.primaryPublic,
     repoCredentialsId: service.repoCredentialsId?.trim() || "",
+    runtimeConfigFile: null,
     env: service.env.map((entry) => ({
       id: crypto.randomUUID(),
       name: entry.name,
       value: entry.value || "",
+      secret: Boolean(entry.secret),
     })),
     relationships: service.relationships.map((entry) => ({
       id: crypto.randomUUID(),
@@ -785,9 +836,19 @@ export function MicroserviceCanvasPageContent({
     [nodes, selectedNodeId],
   );
 
+  const selectedNodeIds = useMemo(
+    () => nodes.filter((node) => node.selected).map((node) => node.id),
+    [nodes],
+  );
+
   const selectedEdge = useMemo(
     () => edges.find((edge) => edge.id === selectedEdgeId) ?? edges.find((edge) => edge.selected) ?? null,
     [edges, selectedEdgeId],
+  );
+
+  const selectedEdgeIds = useMemo(
+    () => edges.filter((edge) => edge.selected).map((edge) => edge.id),
+    [edges],
   );
 
   const selectedOutgoingEdges = useMemo(
@@ -810,7 +871,12 @@ export function MicroserviceCanvasPageContent({
   const currentScannedAt = embedded
     ? persistedCanvasDraft.scannedAt
     : (scannedAt || persistedCanvasDraft.scannedAt);
-  const hasSelection = Boolean(selectedNode || selectedEdge);
+  const hasSelection = Boolean(
+    selectedNode
+    || selectedEdge
+    || selectedNodeIds.length > 0
+    || selectedEdgeIds.length > 0,
+  );
   const showPalette = isDesktop ? showDesktopPalette : showMobilePalette;
   const showMiniMap = isDesktop ? showDesktopMiniMap : showMobileMiniMap;
   const canDeploy =
@@ -1175,6 +1241,7 @@ export function MicroserviceCanvasPageContent({
               id: crypto.randomUUID(),
               name: template.name,
               value: template.value,
+              secret: false,
             },
           ],
         },
@@ -1192,28 +1259,107 @@ export function MicroserviceCanvasPageContent({
     }));
   };
 
-  const handleDeleteSelectedNode = () => {
-    const targetNodeId = selectedNode?.id ?? nodes.find((node) => node.selected)?.id ?? null;
-    if (!targetNodeId) {
+  const handleImportEnvFile = async (file: File) => {
+    if (!selectedNode) {
       return;
     }
 
-    setNodes((currentNodes) => currentNodes.filter((node) => node.id !== targetNodeId));
+    try {
+      const importedEntries = parseCanvasEnvFile(await file.text());
+      if (importedEntries.length === 0) {
+        toast.error("No valid environment variables were found in that file.");
+        return;
+      }
+
+      updateSelectedNode((node) => {
+        const mergedEntries = new Map(
+          node.data.env.map((entry) => [
+            entry.name,
+            { ...entry },
+          ]),
+        );
+
+        for (const entry of importedEntries) {
+          const existingEntry = mergedEntries.get(entry.name);
+          mergedEntries.set(entry.name, {
+            id: existingEntry?.id || crypto.randomUUID(),
+            name: entry.name,
+            value: entry.value,
+            secret: entry.secret,
+          });
+        }
+
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            env: Array.from(mergedEntries.values()),
+          },
+        };
+      });
+
+      toast.success(`Imported ${importedEntries.length} environment variable${importedEntries.length === 1 ? "" : "s"}.`);
+    } catch {
+      toast.error("Could not read that environment file.");
+    }
+  };
+
+  const handleEnvSecretChange = (envId: string, value: boolean) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      data: {
+        ...node.data,
+        env: node.data.env.map((entry) =>
+          entry.id === envId ? { ...entry, secret: value } : entry,
+        ),
+      },
+    }));
+  };
+
+  const handleDeleteSelectedNodes = (nodeIds?: string[]) => {
+    const fallbackSelectedNodeId = nodes.find((node) => node.selected)?.id ?? null;
+    const targetNodeIds = new Set(
+      nodeIds && nodeIds.length > 0
+        ? nodeIds
+        : selectedNodeIds.length > 0
+          ? selectedNodeIds
+          : selectedNode
+            ? [selectedNode.id]
+            : fallbackSelectedNodeId
+              ? [fallbackSelectedNodeId]
+              : [],
+    );
+
+    if (targetNodeIds.size === 0) {
+      return;
+    }
+
+    setNodes((currentNodes) => currentNodes.filter((node) => !targetNodeIds.has(node.id)));
     setEdges((currentEdges) =>
       currentEdges.filter(
-        (edge) => edge.source !== targetNodeId && edge.target !== targetNodeId,
+        (edge) => !targetNodeIds.has(edge.source) && !targetNodeIds.has(edge.target),
       ),
     );
     clearSelection();
   };
 
   const handleDeleteSelectedEdge = () => {
-    const targetEdgeId = selectedEdge?.id ?? edges.find((edge) => edge.selected)?.id ?? null;
-    if (!targetEdgeId) {
+    const fallbackSelectedEdgeId = edges.find((edge) => edge.selected)?.id ?? null;
+    const targetEdgeIds = new Set(
+      selectedEdgeIds.length > 0
+        ? selectedEdgeIds
+        : selectedEdge
+          ? [selectedEdge.id]
+          : fallbackSelectedEdgeId
+            ? [fallbackSelectedEdgeId]
+            : [],
+    );
+
+    if (targetEdgeIds.size === 0) {
       return;
     }
 
-    setEdges((currentEdges) => currentEdges.filter((edge) => edge.id !== targetEdgeId));
+    setEdges((currentEdges) => currentEdges.filter((edge) => !targetEdgeIds.has(edge.id)));
     setSelectedEdgeId(null);
   };
 
@@ -1240,15 +1386,94 @@ export function MicroserviceCanvasPageContent({
   };
 
   const handleDeleteSelected = () => {
-    if (selectedNode) {
-      handleDeleteSelectedNode();
+    if (selectedNodeIds.length > 0 || selectedNode) {
+      handleDeleteSelectedNodes();
       return;
     }
 
-    if (selectedEdge) {
+    if (selectedEdgeIds.length > 0 || selectedEdge) {
       handleDeleteSelectedEdge();
     }
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      if (event.key !== "Delete" && event.key !== "Backspace") {
+        return;
+      }
+
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement
+        || (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0 && !selectedNode && !selectedEdge) {
+        return;
+      }
+
+      event.preventDefault();
+      if (selectedNodeIds.length > 0 || selectedNode) {
+        const fallbackSelectedNodeId = nodes.find((node) => node.selected)?.id ?? null;
+        const targetNodeIds = new Set(
+          selectedNodeIds.length > 0
+            ? selectedNodeIds
+            : selectedNode
+              ? [selectedNode.id]
+              : fallbackSelectedNodeId
+                ? [fallbackSelectedNodeId]
+                : [],
+        );
+
+        if (targetNodeIds.size === 0) {
+          return;
+        }
+
+        setNodes((currentNodes) => currentNodes.filter((node) => !targetNodeIds.has(node.id)));
+        setEdges((currentEdges) =>
+          currentEdges.filter(
+            (edge) => !targetNodeIds.has(edge.source) && !targetNodeIds.has(edge.target),
+          ),
+        );
+        clearSelection();
+        return;
+      }
+
+      if (selectedEdgeIds.length > 0 || selectedEdge) {
+        const fallbackSelectedEdgeId = edges.find((edge) => edge.selected)?.id ?? null;
+        const targetEdgeIds = new Set(
+          selectedEdgeIds.length > 0
+            ? selectedEdgeIds
+            : selectedEdge
+              ? [selectedEdge.id]
+              : fallbackSelectedEdgeId
+                ? [fallbackSelectedEdgeId]
+                : [],
+        );
+
+        if (targetEdgeIds.size === 0) {
+          return;
+        }
+
+        setEdges((currentEdges) => currentEdges.filter((edge) => !targetEdgeIds.has(edge.id)));
+        setSelectedEdgeId(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [edges, nodes, selectedEdge, selectedEdgeIds, selectedNode, selectedNodeIds]);
 
   const handleAutoLayout = () => {
     setNodes((currentNodes) =>
@@ -1338,6 +1563,78 @@ export function MicroserviceCanvasPageContent({
     setDeployStatus("loading");
     deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
 
+    const redirectToDeploymentLogs = (
+      projectId: string,
+      projectName: string,
+      queueItemId: string | number,
+      jenkinsJobName: string | null | undefined,
+    ) => {
+      const parsedQueueItemId = parsePositiveInteger(queueItemId);
+      if (!parsedQueueItemId) {
+        return false;
+      }
+
+      const nextUrl = new URL("/project/new/deploy", window.location.origin);
+      nextUrl.searchParams.set("architecture", "microservices");
+      nextUrl.searchParams.set("projectId", projectId);
+      nextUrl.searchParams.set("projectName", projectName);
+      nextUrl.searchParams.set("queueItemId", String(parsedQueueItemId));
+      nextUrl.searchParams.set(
+        "jenkinsJobName",
+        resolveJenkinsJobName(jenkinsJobName || undefined),
+      );
+      if (resolvedRepositories.length > 0) {
+        const repositoryLabel =
+          resolvedRepositories.length === 1
+            ? resolvedRepositories[0]?.fullName || resolvedRepositories[0]?.name || ""
+            : `${resolvedRepositories.length} repositories`;
+        if (repositoryLabel.trim()) {
+          nextUrl.searchParams.set("repository", repositoryLabel.trim());
+        }
+      }
+
+      router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+      return true;
+    };
+
+    const waitForQueuedProjectRedirect = async (projectId: string) => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const latestProjectResult = await fetchLiveApplicationProjectDetail(projectId);
+        const latestProject = latestProjectResult.ok ? latestProjectResult.data : null;
+        const latestMicroserviceProject =
+          latestProject && latestProject.kind === "microservices"
+            ? latestProject.project
+            : null;
+
+        if (!latestMicroserviceProject) {
+          break;
+        }
+
+        const latestStatus = latestMicroserviceProject.status?.trim().toUpperCase() || "";
+        const latestQueueItemId = latestMicroserviceProject.queueItemId?.trim() || "";
+
+        if (
+          (latestStatus === "BUILDING" || latestStatus === "DEPLOYING" || latestQueueItemId.length > 0)
+          && redirectToDeploymentLogs(
+            latestMicroserviceProject.id,
+            latestMicroserviceProject.name,
+            latestQueueItemId,
+            latestMicroserviceProject.jenkinsJobName,
+          )
+        ) {
+          return true;
+        }
+
+        if (latestStatus !== "BUILDING" && latestStatus !== "DEPLOYING") {
+          break;
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+      }
+
+      return false;
+    };
+
     try {
       const response = await fetch("/api/project-canvas/deploy", {
         method: "POST",
@@ -1361,6 +1658,21 @@ export function MicroserviceCanvasPageContent({
         | null;
 
       if (!response.ok || !payload || !("projectId" in payload)) {
+        if (embedded && editingProjectId) {
+          try {
+            if (await waitForQueuedProjectRedirect(editingProjectId)) {
+              setDeployStatus("success");
+              toast.success("Redeploy queued.", {
+                id: deployToastIdRef.current ?? undefined,
+              });
+              deployToastIdRef.current = null;
+              return;
+            }
+          } catch {
+            // Fall through to the original error toast if the recovery check also fails.
+          }
+        }
+
         setDeployStatus("error");
         toast.error(
           payload && "message" in payload && typeof payload.message === "string"
@@ -1376,6 +1688,17 @@ export function MicroserviceCanvasPageContent({
 
       const queueItemId = parsePositiveInteger(payload.queueItemId);
       if (!queueItemId) {
+        if (embedded && payload.projectId) {
+          if (await waitForQueuedProjectRedirect(payload.projectId)) {
+            setDeployStatus("success");
+            toast.success(`Redeploy queued for ${payload.name}.`, {
+              id: deployToastIdRef.current ?? undefined,
+            });
+            deployToastIdRef.current = null;
+            return;
+          }
+        }
+
         setDeployStatus("error");
         toast.error("Deployment started, but the Jenkins queue item is missing.", {
           id: deployToastIdRef.current ?? undefined,
@@ -1394,32 +1717,17 @@ export function MicroserviceCanvasPageContent({
         },
       );
       deployToastIdRef.current = null;
-
-      if (embedded) {
-        router.refresh();
+      if (
+        redirectToDeploymentLogs(
+          payload.projectId,
+          payload.name,
+          queueItemId,
+          payload.jenkinsJobName,
+        )
+      ) {
         return;
       }
-
-      const nextUrl = new URL("/project/new/deploy", window.location.origin);
-      nextUrl.searchParams.set("architecture", "microservices");
-      nextUrl.searchParams.set("projectId", payload.projectId);
-      nextUrl.searchParams.set("projectName", payload.name);
-      nextUrl.searchParams.set("queueItemId", String(queueItemId));
-      nextUrl.searchParams.set(
-        "jenkinsJobName",
-        resolveJenkinsJobName(payload.jenkinsJobName),
-      );
-      if (resolvedRepositories.length > 0) {
-        const repositoryLabel =
-          resolvedRepositories.length === 1
-            ? resolvedRepositories[0]?.fullName || resolvedRepositories[0]?.name || ""
-            : `${resolvedRepositories.length} repositories`;
-        if (repositoryLabel.trim()) {
-          nextUrl.searchParams.set("repository", repositoryLabel.trim());
-        }
-      }
-
-      router.push(`${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+      router.refresh();
     } catch {
       setDeployStatus("error");
       toast.error("The deployment request could not reach the backend.", {
@@ -1649,7 +1957,12 @@ export function MicroserviceCanvasPageContent({
             : "rounded-4xl shadow-[0_24px_48px_var(--dashboard-shadow)]"
         }`}>
           <CanvasToolbar
-            canDeleteSelected={Boolean(selectedNode || selectedEdge)}
+            canDeleteSelected={Boolean(
+              selectedNode
+              || selectedEdge
+              || selectedNodeIds.length > 0
+              || selectedEdgeIds.length > 0,
+            )}
             className=""
             onAutoLayout={handleAutoLayout}
             onClearCanvas={handleClearCanvas}
@@ -1682,11 +1995,13 @@ export function MicroserviceCanvasPageContent({
                 nodes={nodes}
                 onClose={clearSelection}
                 onAddEnv={handleAddEnv}
+                onImportEnvFile={handleImportEnvFile}
                 onAddEnvTemplate={handleAddEnvTemplate}
                 onExposureChange={handleExposureChange}
                 onDeleteSelectedEdge={handleDeleteSelectedEdge}
                 onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
                 onEnvChange={handleEnvChange}
+                onEnvSecretChange={handleEnvSecretChange}
                 onInspectorFieldChange={handleInspectorFieldChange}
                 onPortChange={handlePortChange}
                 onRemoveEnv={handleRemoveEnv}
@@ -1846,11 +2161,13 @@ export function MicroserviceCanvasPageContent({
               nodes={nodes}
               onClose={clearSelection}
               onAddEnv={handleAddEnv}
+              onImportEnvFile={handleImportEnvFile}
               onAddEnvTemplate={handleAddEnvTemplate}
               onExposureChange={handleExposureChange}
               onDeleteSelectedEdge={handleDeleteSelectedEdge}
               onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
               onEnvChange={handleEnvChange}
+              onEnvSecretChange={handleEnvSecretChange}
               onInspectorFieldChange={handleInspectorFieldChange}
               onPortChange={handlePortChange}
               onRemoveEnv={handleRemoveEnv}

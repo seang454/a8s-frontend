@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -22,12 +22,8 @@ export function ProjectRemovalConfirmModal({
   onCancel,
   onConfirm,
 }: ProjectRemovalConfirmModalProps) {
-  const [confirmationText, setConfirmationText] = useState("");
-  const projectNameMatches = confirmationText === projectName;
-  const handleCancel = useCallback(() => {
-    setConfirmationText("");
-    onCancel();
-  }, [onCancel]);
+  const [confirmationName, setConfirmationName] = useState("");
+  const confirmationMatches = confirmationName.trim() === projectName.trim();
 
   useEffect(() => {
     if (!open) {
@@ -36,7 +32,7 @@ export function ProjectRemovalConfirmModal({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !loading) {
-        handleCancel();
+        onCancel();
       }
     }
 
@@ -44,7 +40,7 @@ export function ProjectRemovalConfirmModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [handleCancel, loading, open]);
+  }, [onCancel, loading, open]);
 
   if (!open) {
     return null;
@@ -58,7 +54,7 @@ export function ProjectRemovalConfirmModal({
       aria-labelledby="project-removal-title"
       onClick={() => {
         if (!loading) {
-          handleCancel();
+          onCancel();
         }
       }}
       style={{
@@ -114,60 +110,72 @@ export function ProjectRemovalConfirmModal({
             >
               {description}
             </p>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              Type <strong style={{ color: "var(--dashboard-text)" }}>{projectName}</strong> to confirm removal.
+            </p>
           </div>
         </div>
 
-        <label className="grid gap-2" htmlFor="project-removal-confirm-name">
+        <label className="grid gap-2">
           <span
             style={{
               ...typography.bodySm,
-              color: "var(--dashboard-muted)",
+              color: "var(--dashboard-text)",
+              fontWeight: 600,
             }}
           >
-            Please insert the project name{" "}
-            <strong style={{ color: "var(--dashboard-text)", fontWeight: 700 }}>
-              {projectName}
-            </strong>{" "}
-            to remove this project.
-          </span>
-          <span
-            style={{
-              ...typography.caption,
-              color: "color-mix(in srgb, #fca5a5 72%, var(--dashboard-muted) 28%)",
-            }}
-          >
-            {description}
+            Project name
           </span>
           <input
-            id="project-removal-confirm-name"
             type="text"
-            value={confirmationText}
-            onChange={(event) => setConfirmationText(event.target.value)}
+            value={confirmationName}
+            onChange={(event) => setConfirmationName(event.target.value)}
             disabled={loading}
-            autoComplete="off"
             autoFocus
-            placeholder="Project name"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            placeholder={projectName}
+            aria-label="Type the project name to confirm removal"
             style={{
-              minHeight: 42,
-              width: "100%",
-              padding: "0 12px",
+              minHeight: 46,
+              padding: "0 14px",
               borderRadius: borderRadius.lg,
-              border: projectNameMatches
-                ? "1px solid color-mix(in srgb, #22c55e 34%, var(--dashboard-border) 66%)"
-                : "1px solid var(--dashboard-border)",
-              outline: "none",
+              border: `1px solid ${
+                confirmationName.length === 0
+                  ? "var(--dashboard-border)"
+                  : confirmationMatches
+                    ? "color-mix(in srgb, #22c55e 35%, var(--dashboard-border) 65%)"
+                    : "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+              }`,
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
-              opacity: loading ? 0.65 : 1,
+              outline: "none",
               ...typography.bodySm,
             }}
           />
+          {confirmationName.length > 0 && !confirmationMatches ? (
+            <span
+              style={{
+                ...typography.bodySm,
+                color: "#f87171",
+              }}
+            >
+              The typed name must match exactly before removal is enabled.
+            </span>
+          ) : null}
         </label>
 
         <div className="flex items-center justify-end gap-2.5 flex-wrap">
           <button
             type="button"
-            onClick={handleCancel}
+            onClick={onCancel}
             disabled={loading}
             className="inline-flex items-center justify-center"
             style={{
@@ -188,11 +196,11 @@ export function ProjectRemovalConfirmModal({
           <button
             type="button"
             onClick={() => {
-              if (projectNameMatches && !loading) {
+              if (confirmationMatches) {
                 onConfirm();
               }
             }}
-            disabled={loading || !projectNameMatches}
+            disabled={loading || !confirmationMatches}
             className="inline-flex items-center justify-center gap-2"
             style={{
               minHeight: 42,
@@ -201,8 +209,8 @@ export function ProjectRemovalConfirmModal({
               border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
               background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
               color: "#fff",
-              cursor: loading || !projectNameMatches ? "not-allowed" : "pointer",
-              opacity: loading || !projectNameMatches ? 0.55 : 1,
+              cursor: loading || !confirmationMatches ? "not-allowed" : "pointer",
+              opacity: loading || !confirmationMatches ? 0.8 : 1,
               ...typography.bodySm,
             }}
           >

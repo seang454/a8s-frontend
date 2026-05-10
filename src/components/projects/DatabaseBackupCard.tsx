@@ -49,7 +49,7 @@ const cardSurface = {
   borderRadius: borderRadius.xl,
   border: "1px solid var(--dashboard-border)",
   background: "linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
-  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
+  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
 } as const;
 
 
@@ -822,6 +822,7 @@ export function DatabaseBackupCard({
           ? {}
           : cardSurface),
         alignContent: "start",
+        border: "1px solid rgba(255, 255, 255, 0.08)",
       }}
     >
 

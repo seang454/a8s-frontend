@@ -16,10 +16,13 @@ import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
-import { updateClusterDeployment } from "@/lib/cluster-deployment-client";
+import {
+  deleteClusterDeployment,
+  updateClusterDeployment,
+} from "@/lib/cluster-deployment-client";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { deleteClusterDeployment, loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
+import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
 import { 
   loadDatabaseBackupSettings,
   backupStarted 
@@ -36,6 +39,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
+  const [removingProject, setRemovingProject] = useState(false);
   const quickAccess = useMemo(() => {
     if (typeof window === "undefined") return null;
     const raw = window.sessionStorage.getItem(`a8s-dbcluster-success:${project.clusterId}`);
@@ -51,7 +55,6 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
 
   const [redeploying, setRedeploying] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -117,24 +120,25 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   }
 
   async function handleRemoveProject() {
-    if (removing) return;
+    if (removingProject) {
+      return;
+    }
 
-    setRemoving(true);
-    const toastId = toast.loading("Removing project...");
-    const result = await dispatch(
-      deleteClusterDeployment(project.clusterId, project.namespace || "default"),
+    setRemovingProject(true);
+    const result = await deleteClusterDeployment(
+      project.clusterId,
+      project.namespace || "default",
     );
 
     if (result.ok) {
-      toast.success("Project removed.", { id: toastId });
+      toast.success("Project removed.");
       setRemovalModalOpen(false);
-      router.push("/dashboard");
-      router.refresh();
-    } else {
-      toast.error(result.message || "Could not remove this project.", { id: toastId });
+      router.replace("/project");
+      return;
     }
 
-    setRemoving(false);
+    toast.error(result.message || "Could not remove the project.");
+    setRemovingProject(false);
   }
 
   return (
@@ -244,7 +248,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           open={true}
           projectName={project.name}
           description="This will permanently delete your database cluster. This action cannot be undone."
-          loading={removing}
+          loading={removingProject}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

@@ -20,6 +20,7 @@ import {
   normalizeMonolithDeployResponse,
   parseStreamMessage,
   resolveJenkinsJobName,
+  sanitizeJenkinsConsoleText,
   suggestProjectName,
 } from "@/lib/monolith-deployment";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
@@ -524,7 +525,11 @@ export function MonolithDeploymentLoadingPageContent({
         const message = parseStreamMessage(event.data) as JenkinsStreamMessage | null;
 
         if (!message) {
-          dispatch(appendProjectSetupMonolithStreamOutput(event.data));
+          dispatch(
+            appendProjectSetupMonolithStreamOutput(
+              sanitizeJenkinsConsoleText(event.data),
+            ),
+          );
           return;
         }
 

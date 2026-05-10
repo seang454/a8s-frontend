@@ -126,6 +126,35 @@ function readAutoDeployTrigger(value: unknown): MonolithAutoDeployTrigger {
   return "BRANCH";
 }
 
+function readMicroserviceReleaseTriggerMode(value: unknown) {
+  const normalizedValue = readTrimmedString(value)?.toUpperCase().replaceAll("-", "_");
+  if (
+    normalizedValue === "PUBLISHED_RELEASE"
+    || normalizedValue === "RELEASE_PUBLISHED"
+    || normalizedValue === "PUBLISHED"
+    || normalizedValue === "RELEASE_ONLY"
+  ) {
+    return "PUBLISHED_RELEASE" as const;
+  }
+  if (
+    normalizedValue === "TAG_PUSH"
+    || normalizedValue === "RELEASE_TAG_PUSH"
+    || normalizedValue === "TAG"
+    || normalizedValue === "TAGS"
+    || normalizedValue === "VERSION_TAG"
+  ) {
+    return "TAG_PUSH" as const;
+  }
+  if (
+    normalizedValue === "BOTH"
+    || normalizedValue === "RELEASE_BOTH"
+    || normalizedValue === "RELEASE"
+  ) {
+    return "BOTH" as const;
+  }
+  return null;
+}
+
 function readInteger(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return Math.trunc(value);
@@ -196,7 +225,7 @@ function normalizeStringArray(value: unknown) {
 
 function normalizeEnvironmentVariables(value: unknown) {
   if (!Array.isArray(value)) {
-    return [];
+    return [] as Array<{ name: string; value: string | null; secret?: boolean | null }>;
   }
 
   return value
@@ -213,9 +242,14 @@ function normalizeEnvironmentVariables(value: unknown) {
       return {
         name: envName,
         value: readTrimmedString(entry.value),
+        secret: readBoolean(entry.secret),
       };
     })
-    .filter((entry): entry is { name: string; value: string | null } => entry !== null);
+    .filter((entry) => entry !== null) as Array<{
+      name: string;
+      value: string | null;
+      secret?: boolean | null;
+    }>;
 }
 
 async function parseClientPayload(response: Response) {
@@ -412,23 +446,17 @@ function normalizeLiveMicroserviceProjectServiceRecord(
       typeof payload.canvasPositionY === "number" && Number.isFinite(payload.canvasPositionY)
         ? payload.canvasPositionY
         : null,
-    env: Array.isArray(payload.env)
-      ? payload.env
-          .map((entry) => {
-            if (!isRecord(entry)) {
-              return null;
-            }
-            const envName = readRequiredString(entry.name);
-            if (!envName) {
-              return null;
-            }
-            return {
-              name: envName,
-              value: readTrimmedString(entry.value),
-            };
-          })
-          .filter((entry): entry is { name: string; value: string | null } => entry !== null)
-      : [],
+    env: normalizeEnvironmentVariables(payload.env),
+    runtimeConfigFile:
+      isRecord(payload.runtimeConfigFile)
+        && readRequiredString(payload.runtimeConfigFile.fileName)
+        && typeof payload.runtimeConfigFile.content === "string"
+        ? {
+            fileName: readRequiredString(payload.runtimeConfigFile.fileName) as string,
+            content: payload.runtimeConfigFile.content,
+            mountPath: readTrimmedString(payload.runtimeConfigFile.mountPath),
+          }
+        : null,
     relationships: Array.isArray(payload.relationships)
       ? payload.relationships
           .map((entry) => {
@@ -613,6 +641,16 @@ function normalizeLiveMicroserviceServiceEnvironmentRecord(
     serviceId,
     serviceName,
     envVars: normalizeEnvironmentVariables(payload.envVars),
+    runtimeConfigFile:
+      isRecord(payload.runtimeConfigFile)
+        && readRequiredString(payload.runtimeConfigFile.fileName)
+        && typeof payload.runtimeConfigFile.content === "string"
+        ? {
+            fileName: readRequiredString(payload.runtimeConfigFile.fileName) as string,
+            content: payload.runtimeConfigFile.content,
+            mountPath: readTrimmedString(payload.runtimeConfigFile.mountPath),
+          }
+        : null,
   };
 }
 
@@ -765,6 +803,9 @@ function normalizeLiveMonolithWebhookRecord(
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
     autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
     releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
+    releaseTriggerMode: readMicroserviceReleaseTriggerMode(
+      payload.releaseTriggerMode,
+    ),
     webhookConfigured: readBoolean(payload.webhookConfigured),
     webhookProviderId: readTrimmedString(payload.webhookProviderId),
     webhookAutoCreated: readBoolean(payload.webhookAutoCreated),
@@ -1626,7 +1667,13 @@ export async function fetchLiveMicroserviceProjectRuntimePods(projectId: string)
 export async function updateLiveMicroserviceServiceEnvironment(
   projectId: string,
   serviceId: string,
-  envVars: Array<{ name: string; value: string }>,
+  payload: {
+    envVars: Array<{ name: string; value: string; secret?: boolean }>;
+    runtimeConfigFile?: {
+      fileName: string;
+      content: string;
+    } | null;
+  },
 ) {
   if (!isUuidString(projectId) || !isUuidString(serviceId)) {
     return createInvalidIdentifierResult<LiveMicroserviceServiceEnvironmentRecord>(
@@ -1641,7 +1688,7 @@ export async function updateLiveMicroserviceServiceEnvironment(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ envVars }),
+      body: JSON.stringify(payload),
       cache: "no-store",
     },
   );

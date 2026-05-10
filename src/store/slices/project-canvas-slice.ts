@@ -21,6 +21,9 @@ function cloneService(service: CanvasImportedService) {
   return {
     ...service,
     env: service.env.map((entry) => ({ ...entry })),
+    runtimeConfigFile: service.runtimeConfigFile
+      ? { ...service.runtimeConfigFile }
+      : null,
     relationships: service.relationships.map((entry) => ({ ...entry })),
     dependsOn: [...service.dependsOn],
   };

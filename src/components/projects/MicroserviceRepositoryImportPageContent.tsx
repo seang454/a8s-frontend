@@ -845,7 +845,7 @@ export function MicroserviceRepositoryImportPageContent() {
           </div>
         </section>
 
-        <section className="grid  gap-5 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
+        <section className="grid gap-5 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-2">
               <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
@@ -926,7 +926,7 @@ export function MicroserviceRepositoryImportPageContent() {
                   </div>
                 </div>
               ) : (
-                <div className="grid min-h-0 gap-4 overflow-y-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden xl:max-h-[calc(135vh-18rem)]">
+                <div className="grid min-h-0 gap-4 overflow-y-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   {previewServices.map((service, index) => (
                     <div
                       key={`${service.repoFullName}:${service.path}:${service.name}`}

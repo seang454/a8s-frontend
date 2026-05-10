@@ -6,6 +6,13 @@ export type CanvasEnvVar = {
   id: string;
   name: string;
   value: string;
+  secret?: boolean;
+};
+
+export type CanvasRuntimeConfigFile = {
+  fileName: string;
+  content: string;
+  mountPath?: string | null;
 };
 
 export type CanvasRelationship = {
@@ -29,6 +36,7 @@ export type CanvasImportedService = {
   primaryPublic: boolean;
   repoCredentialsId: string;
   env: CanvasEnvVar[];
+  runtimeConfigFile: CanvasRuntimeConfigFile | null;
   relationships: CanvasRelationship[];
   dependsOn: string[];
 };
@@ -84,7 +92,12 @@ export type CanvasDeployServicePayload = {
   env: Array<{
     name: string;
     value: string;
+    secret?: boolean;
   }>;
+  runtimeConfigFile?: {
+    fileName: string;
+    content: string;
+  } | null;
   relationships: Array<{
     name: string;
     value: string;
@@ -106,15 +119,15 @@ export type CanvasDeployResponse = {
   architectureType: string;
   status: string;
   autoDeployEnabled: boolean;
-  deployUrl: string;
-  queueUrl: string;
+  deployUrl: string | null;
+  queueUrl?: string | null;
   queueItemId: string;
   jenkinsJobName: string;
-  webhook: {
+  webhook?: {
     url: string;
     events: string;
     secret: string;
-  };
+  } | null;
   publicUrls: Array<{
     serviceName: string;
     serviceType: string;
