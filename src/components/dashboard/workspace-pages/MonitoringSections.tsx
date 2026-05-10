@@ -167,13 +167,21 @@ function PodBar({ project }: { project: MonitoringProjectMetrics }) {
 export function MonitoringOverviewCards({
   overview,
   loading,
+  detailsLoading = false,
 }: {
   overview: MonitoringOverviewRecord | null;
   loading: boolean;
+  detailsLoading?: boolean;
 }) {
   const metrics = overview?.namespaceMetrics;
   const projectCount = overview?.projects.length ?? 0;
-  const clusterCount = overview?.clusters.length ?? 0;
+  const totalPods = safeNumber(metrics?.totalPods);
+  const runningPods = safeNumber(metrics?.runningPods);
+  const healthLabel = totalPods <= 0
+    ? "No workloads"
+    : runningPods >= totalPods
+      ? "Healthy"
+      : "Attention";
 
   return (
     <div
@@ -183,28 +191,32 @@ export function MonitoringOverviewCards({
       }}
     >
       <WorkspaceMetricCard
-        label="Clusters"
-        value={loading ? "..." : clusterCount}
-        tone="var(--dashboard-text)"
+        label="Health"
+        value={loading ? "..." : healthLabel}
+        tone={healthLabel === "Attention" ? "#dc4b24" : "#3d9e58"}
         icon={Server}
+        compact
       />
       <WorkspaceMetricCard
         label="Projects"
-        value={loading ? "..." : projectCount}
+        value={loading || detailsLoading ? "..." : projectCount}
         tone="var(--dashboard-text)"
         icon={Boxes}
+        compact
       />
       <WorkspaceMetricCard
         label="Running pods"
         value={loading ? "..." : compactNumber(metrics?.runningPods)}
         tone="#3d9e58"
         icon={ShieldCheck}
+        compact
       />
       <WorkspaceMetricCard
         label="CPU"
         value={loading ? "..." : formatCpu(metrics?.cpuCores)}
         tone="var(--dashboard-accent)"
         icon={Cpu}
+        compact
       />
     </div>
   );
@@ -274,30 +286,32 @@ export function MonitoringClusterList({
 export function MonitoringNamespaceSummary({
   overview,
   loading,
+  detailsLoading = false,
 }: {
   overview: MonitoringOverviewRecord | null;
   loading: boolean;
+  detailsLoading?: boolean;
 }) {
   const metrics: MonitoringNamespaceMetrics | null = overview?.namespaceMetrics ?? null;
 
   return (
-    <WorkspaceSurface className="grid gap-4" padding="16px">
+    <WorkspaceSurface className="grid gap-4" padding="14px">
       <div className="grid gap-1">
-        <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 18 }}>
-          Workspace namespace
+        <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 16 }}>
+          Namespace Monitoring
         </span>
         <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-          {overview?.namespace ?? "Loading namespace metrics"}
+          Grafana-style workload signals from Thanos over the last 30 minutes.
         </span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <MetricGraphPanel icon={Database} label="Total pods" value={loading ? "..." : compactNumber(metrics?.totalPods)} points={namespaceSeries(overview, "totalPods")} />
         <MetricGraphPanel icon={ShieldCheck} label="Running" value={loading ? "..." : compactNumber(metrics?.runningPods)} points={namespaceSeries(overview, "runningPods")} tone="#3d9e58" />
-        <MetricGraphPanel icon={MemoryStick} label="Memory" value={loading ? "..." : formatBytes(metrics?.memoryBytes)} points={namespaceSeries(overview, "memoryBytes")} />
-        <MetricGraphPanel icon={RotateCcw} label="Restarts 1h" value={loading ? "..." : compactNumber(metrics?.restartsLastHour, 1)} points={namespaceSeries(overview, "restartsLastHour")} tone={safeNumber(metrics?.restartsLastHour) > 0 ? "#dc4b24" : "var(--dashboard-text)"} />
-        <MetricGraphPanel icon={Network} label="Network in" value={loading ? "..." : `${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkReceiveBytesPerSecond")} />
-        <MetricGraphPanel icon={HardDrive} label="Network out" value={loading ? "..." : `${formatBytes(metrics?.networkTransmitBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkTransmitBytesPerSecond")} />
+        <MetricGraphPanel icon={MemoryStick} label="Memory" value={loading || detailsLoading ? "..." : formatBytes(metrics?.memoryBytes)} points={namespaceSeries(overview, "memoryBytes")} />
+        <MetricGraphPanel icon={RotateCcw} label="Restarts 1h" value={loading || detailsLoading ? "..." : compactNumber(metrics?.restartsLastHour, 1)} points={namespaceSeries(overview, "restartsLastHour")} tone={safeNumber(metrics?.restartsLastHour) > 0 ? "#dc4b24" : "var(--dashboard-text)"} />
+        <MetricGraphPanel icon={Network} label="Network in" value={loading || detailsLoading ? "..." : `${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkReceiveBytesPerSecond")} />
+        <MetricGraphPanel icon={HardDrive} label="Network out" value={loading || detailsLoading ? "..." : `${formatBytes(metrics?.networkTransmitBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkTransmitBytesPerSecond")} />
       </div>
     </WorkspaceSurface>
   );
@@ -322,11 +336,11 @@ function MetricGraphPanel({
     <div
       className="grid gap-3 overflow-hidden"
       style={{
-        padding: "14px 14px 10px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+        minHeight: 168,
+        padding: "12px",
+        borderRadius: borderRadius.md,
+        border: "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)",
+        background: "color-mix(in srgb, var(--dashboard-panel) 94%, black 6%)",
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -341,15 +355,15 @@ function MetricGraphPanel({
         <span
           className="inline-flex items-center justify-center"
           style={{
-            width: 30,
-            height: 30,
+            width: 28,
+            height: 28,
             borderRadius: borderRadius.md,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel)",
             color: tone,
           }}
         >
-          <Icon size={15} />
+          <Icon size={14} />
         </span>
       </div>
 
@@ -358,7 +372,7 @@ function MetricGraphPanel({
         role="img"
         aria-label={`${label} trend over the last 30 minutes`}
         preserveAspectRatio="none"
-        style={{ width: "100%", height: 64, display: "block" }}
+        style={{ width: "100%", height: 66, display: "block" }}
       >
         <defs>
           <linearGradient id={`metric-area-${label.replace(/\s+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
@@ -366,6 +380,12 @@ function MetricGraphPanel({
             <stop offset="100%" stopColor={tone} stopOpacity="0.02" />
           </linearGradient>
         </defs>
+        {[12, 26, 40, 54].map((lineY) => (
+          <line key={lineY} x1="0" y1={lineY} x2="180" y2={lineY} stroke="var(--dashboard-border)" strokeOpacity="0.52" />
+        ))}
+        {[45, 90, 135].map((lineX) => (
+          <line key={lineX} x1={lineX} y1="0" x2={lineX} y2="56" stroke="var(--dashboard-border)" strokeOpacity="0.35" />
+        ))}
         <path d={chart.area} fill={`url(#metric-area-${label.replace(/\s+/g, "-")})`} />
         <path d={chart.line} fill="none" stroke={tone} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         <line x1="0" y1="55" x2="180" y2="55" stroke="var(--dashboard-border)" strokeOpacity="0.7" />
@@ -392,10 +412,10 @@ export function MonitoringProjectList({
   });
 
   return (
-    <WorkspaceSurface className="grid gap-4" padding="16px">
+    <WorkspaceSurface className="grid gap-4" padding="14px">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="grid gap-1">
-          <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 18 }}>
+          <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 16 }}>
             Project metrics
           </span>
           <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>

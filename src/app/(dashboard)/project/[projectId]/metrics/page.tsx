@@ -10,7 +10,7 @@ const DatabaseProjectSectionPageContent = dynamic(
     loading: () => (
       <RouteLoader
         title="project metrics"
-        description="Preparing the database metrics workspace."
+        description="Preparing the database analytics workspace."
       />
     ),
   },

@@ -4,6 +4,8 @@ import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 import { callBackendProfileAccountStatus } from "@/lib/profile-api";
 import type { AccountLifecycleStatus } from "@/types/profile";
 
+const DEFAULT_ACCOUNT_LIFECYCLE_TIMEOUT_MS = 1800;
+
 export function createSignInRedirectPath(redirectTo = "/dashboard") {
   const params = new URLSearchParams({
     redirectTo,
@@ -34,6 +36,7 @@ export async function getServerSession() {
 async function resolveAccountLifecycleFromHeaders(
   requestHeaders: Headers,
   userId?: string | null,
+  timeoutMs = DEFAULT_ACCOUNT_LIFECYCLE_TIMEOUT_MS,
 ) {
   let keycloakAccessToken: string | null = null;
 
@@ -52,12 +55,25 @@ async function resolveAccountLifecycleFromHeaders(
   }
 
   let backendResult;
+  const abortController = new AbortController();
+  const timeout = setTimeout(() => abortController.abort(), timeoutMs);
 
   try {
-    backendResult = await callBackendProfileAccountStatus(keycloakAccessToken);
+    backendResult = await callBackendProfileAccountStatus(
+      keycloakAccessToken,
+      { signal: abortController.signal },
+    );
   } catch (error) {
+    if (abortController.signal.aborted) {
+      console.warn(
+        `Skipped backend account lifecycle check after ${timeoutMs}ms timeout.`,
+      );
+      return null;
+    }
     console.error("Failed to load backend account lifecycle", error);
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 
   if (!backendResult.response.ok || !backendResult.payload) {
@@ -101,6 +117,7 @@ export async function requireSession(
   redirectTo = "/dashboard",
   options?: {
     allowDeactivated?: boolean;
+    accountLifecycleTimeoutMs?: number;
   },
 ) {
   const requestHeaders = new Headers(await headers());
@@ -114,6 +131,7 @@ export async function requireSession(
     const accountLifecycle = await resolveAccountLifecycleFromHeaders(
       requestHeaders,
       session.user.id,
+      options?.accountLifecycleTimeoutMs,
     );
 
     if (accountLifecycle?.deactivated) {

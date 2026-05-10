@@ -170,6 +170,7 @@ type DatabaseDeploymentMetricsRecord = {
   servicePort: number | null;
   podName: string;
   podPhase: string;
+  containerName: string;
   restartCount: number | null;
   readyReplicas: number | null;
   replicas: number | null;
