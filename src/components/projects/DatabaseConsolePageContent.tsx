@@ -354,7 +354,8 @@ function engineSupportsSqlRunner(engine: string | null | undefined) {
     normalized === "postgresql" ||
     normalized === "mysql" ||
     normalized === "sqlserver" ||
-    normalized === "oracle"
+    normalized === "oracle" ||
+    normalized === "mongodb"
   );
 }
 
@@ -1430,6 +1431,17 @@ export function DatabaseConsolePageContent({
   };
 
   const createQueryTemplate = () => {
+    if (normalizeDatabaseEngineId(resolvedEngine) === "mongodb") {
+      if (activeObject) {
+        const collectionRef = /^[A-Za-z0-9_$-]+$/.test(activeObject)
+          ? `db.${activeObject}`
+          : `db.getCollection(${JSON.stringify(activeObject)})`;
+        return `${collectionRef}.find({}).limit(${DEFAULT_PAGE_SIZE});`;
+      }
+
+      return `db.createCollection("items");\n\ndb.items.insertOne({ "name": "demo", "createdAt": { "$date": "${new Date().toISOString()}" } });\n\ndb.items.find({}).limit(${DEFAULT_PAGE_SIZE});`;
+    }
+
     if (!activeObject) {
       return "";
     }
@@ -3021,7 +3033,9 @@ export function DatabaseConsolePageContent({
                               maxWidth: 520,
                             }}
                           >
-                            {`Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
+                            {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
+                              ? `Write MongoDB script in ${activeQueryTab.title}. Example: db.items.insertOne({ "name": "demo" });`
+                              : `Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
                           </div>
                         ) : null}
 
@@ -3123,7 +3137,9 @@ export function DatabaseConsolePageContent({
                               color: CONSOLE_COLORS.muted,
                             }}
                           >
-                            Open a new console to write and run SQL for this database.
+                            {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
+                              ? "Open a new console to write and run MongoDB scripts for this database."
+                              : "Open a new console to write and run SQL for this database."}
                           </span>
                         </div>
                         <button
