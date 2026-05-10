@@ -83,7 +83,9 @@ pipeline {
                     sh '''
                     set -e
                     cd helm_repo
-                    yq '.image.tag' values.yaml
+
+                    echo "TAG from Jenkins: $TAG"
+
                     git status
                     git diff
 
@@ -145,9 +147,20 @@ pipeline {
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-read-timeout" = strenv(PROXY_READ_TIMEOUT)' values.yaml
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-connect-timeout" = strenv(PROXY_CONNECT_TIMEOUT)' values.yaml
 
-                    yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
+                    echo "Before:"
+                    yq '.image.repository, .image.tag' values.yaml
+
+                    export IMAGE_REPO="$DOCKER_USER/$DOCKER_IMAGE_NAME"
+
+                    yq -i '.image.repository = strenv(IMAGE_REPO)' values.yaml
+                    yq -i '.image.tag = strenv(TAG)' values.yaml
+
+                    echo "After:"
+                    yq '.image.repository, .image.tag' values.yaml
+
+                    git diff values.yaml
+
                     yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
-                    yq -i ".image.tag=\\"$TAG\\"" values.yaml
 
                     echo "Updated image:"
                     yq '.image.repository, .image.tag' values.yaml
@@ -170,7 +183,7 @@ pipeline {
                     echo "No Helm changes to commit"
                 else
                     git commit -m "update frontend image to $TAG"
-                    git push
+                    git push origin main
                 fi
                 '''
             }
