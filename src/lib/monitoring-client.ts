@@ -12,6 +12,7 @@ type ClientMonitoringResult<TData> = {
 type FetchMonitoringOverviewOptions = {
   includeSeries?: boolean;
   includeProjects?: boolean;
+  includeNamespaceDetails?: boolean;
 };
 
 async function parseClientPayload(response: Response) {
@@ -53,6 +54,9 @@ export async function fetchMonitoringOverview(
   }
   if (typeof options.includeProjects === "boolean") {
     searchParams.set("includeProjects", String(options.includeProjects));
+  }
+  if (typeof options.includeNamespaceDetails === "boolean") {
+    searchParams.set("includeNamespaceDetails", String(options.includeNamespaceDetails));
   }
 
   const queryString = searchParams.toString();

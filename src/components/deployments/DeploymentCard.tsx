@@ -119,7 +119,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
-            className="w-5.5 h-3.5 grid"
+            className="w-5.5 h-5.5 grid"
             style={{
               placeItems: "center",
               flexShrink: 0,
@@ -127,10 +127,10 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           >
             <Image
               className="object-contain"
-              src={getPublicAssetUrl("/logo/Logo.svg")}
+              src={getPublicAssetUrl("/logo/a8s-logo.png")}
               alt="A8S"
               width={22}
-              height={14}
+              height={22}
               sizes="22px"
             />
           </span>
