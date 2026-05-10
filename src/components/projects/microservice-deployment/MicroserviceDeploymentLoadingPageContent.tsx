@@ -171,7 +171,8 @@ function renderLogLine(line: string, index: number) {
           ? "#16fa69"
           : kind === "stage"
             ? "#4697f2"
-            : "var(--dashboard-text)";
+            // : "var(--dashboard-text)";
+            : "#ffffff";
 
   return (
     <div
@@ -874,15 +875,15 @@ export function MicroserviceDeploymentLoadingPageContent({
 
           <div
             ref={streamLogContainerRef}
-            className="overflow-y-auto rounded-lg border border-(--dashboard-border)"
+            className="overflow-y-auto rounded-lg border border-(--dashboard-border) bg-black!"
             style={{
               minHeight: 280,
               maxHeight: 380,
               height: 360,
               margin: 0,
               padding: "14px 16px",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 92%, #020617 8%)",
+              // background:
+              //   "color-mix(in srgb, var(--dashboard-panel) 92%, #020617 8%)",
               boxShadow:
                 "inset 0 1px 0 color-mix(in srgb, white 5%, transparent)",
             }}
@@ -916,7 +917,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
+              // color: "var(--dashboard-text)",
               ...typography.bodySm,
             }}
           >

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArchitectureSupportMatrix } from "@/components/projects/ArchitectureSupportMatrix";
 import {
   architectureOptions,
   type ArchitectureId,
@@ -256,6 +257,8 @@ export function NewProjectPageContent() {
           <ArrowRight size={16} />
         </Link>
       </div>
+
+      <ArchitectureSupportMatrix architecture={architecture} />
     </section>
   );
 }
