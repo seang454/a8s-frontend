@@ -4,6 +4,7 @@ import type {
   DomainRecordTargetRecord,
   GitRepositoryBranchRecord,
   LiveApplicationProjectDetailRecord,
+  LiveMicroserviceDeploymentHistoryRecord,
   LiveMicroserviceProjectRollbackOptionRecord,
   LiveMicroserviceProjectRollbackServiceVersionRecord,
   LiveMicroserviceProjectPublicUrlRecord,
@@ -724,6 +725,32 @@ function normalizeLiveMicroserviceProjectRollbackOptionRecord(
   };
 }
 
+function normalizeLiveMicroserviceDeploymentHistory(
+  payload: unknown,
+): LiveMicroserviceDeploymentHistoryRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    history: Array.isArray(payload.history)
+      ? payload.history
+          .map((item) => normalizeLiveMicroserviceProjectRollbackOptionRecord(item))
+          .filter(
+            (
+              item,
+            ): item is LiveMicroserviceProjectRollbackOptionRecord => item !== null,
+          )
+      : [],
+  };
+}
+
 function normalizeLiveMicroserviceProjectRecord(
   payload: unknown,
 ): LiveMicroserviceProjectRecord | null {
@@ -1157,6 +1184,28 @@ export async function fetchLiveApplicationProjectDetail(projectId: string) {
   );
 }
 
+export async function fetchLiveMicroserviceDeploymentHistory(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveMicroserviceDeploymentHistoryRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/history`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveMicroserviceDeploymentHistoryRecord>(
+    response,
+    "Could not load the microservice deployment history.",
+    normalizeLiveMicroserviceDeploymentHistory,
+  );
+}
+
 export async function deleteLiveApplicationProject(projectId: string) {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult<null>("Project link is invalid.");
@@ -1452,6 +1501,26 @@ export async function rollbackLiveMonolithRelease(projectId: string, releaseId: 
   );
 }
 
+export async function deleteLiveMonolithRelease(projectId: string, releaseId: string) {
+  if (!isUuidString(projectId) || !isUuidString(releaseId)) {
+    return createInvalidIdentifierResult<Record<string, unknown>>("Project link is invalid.");
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/releases/${encodeURIComponent(releaseId)}`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<Record<string, unknown>>(
+    response,
+    "Could not delete this deployment.",
+    (payload) => (isRecord(payload) ? payload : null),
+  );
+}
+
 export async function updateLiveMicroserviceDomains(
   projectId: string,
   services: Array<{ serviceId: string; customDomain: string | null; platformSubdomain: string | null }>,
@@ -1511,6 +1580,37 @@ export async function rollbackLiveMicroserviceProject(
     response,
     "Could not trigger rollback for this microservice project.",
     normalizeLiveApplicationProjectDetail,
+  );
+}
+
+export async function deleteLiveMicroserviceDeploymentHistory(
+  projectId: string,
+  snapshotId: string,
+) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<null>(
+      "Project link is invalid.",
+    );
+  }
+
+  if (!snapshotId.trim()) {
+    return createInvalidIdentifierResult<null>(
+      "Deployment snapshot is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/history/${encodeURIComponent(snapshotId)}`,
+    {
+      method: "DELETE",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<null>(
+    response,
+    "Could not delete this deployment.",
+    () => null,
   );
 }
 

@@ -209,6 +209,11 @@ type LiveMicroserviceProjectRollbackOptionRecord = {
   serviceVersions: LiveMicroserviceProjectRollbackServiceVersionRecord[];
 };
 
+type LiveMicroserviceDeploymentHistoryRecord = {
+  projectId: string;
+  history: LiveMicroserviceProjectRollbackOptionRecord[];
+};
+
 type LiveMicroserviceServiceEnvironmentRecord = {
   projectId: string;
   serviceId: string;
@@ -384,6 +389,7 @@ export type {
   LiveSonarQubeProjectSummaryRecord,
   LiveSonarQubeQualityGateConditionRecord,
   LiveMicroserviceProjectRecord,
+  LiveMicroserviceDeploymentHistoryRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceProjectRollbackOptionRecord,
   LiveMicroserviceProjectRollbackServiceVersionRecord,

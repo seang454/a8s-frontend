@@ -64,7 +64,6 @@ export function useHomeGuide(enabled = true) {
       guideSectionRef.current = "hero";
       stageWidthRef.current = 0;
       lastViewportProbeRef.current = 0;
-      setActiveGuideSection("hero");
       return;
     }
 
@@ -325,7 +324,7 @@ export function useHomeGuide(enabled = true) {
   }, [enabled]);
 
   return {
-    activeGuideSection,
+    activeGuideSection: enabled ? activeGuideSection : "hero",
     guideTrackRef,
     setFeaturesAnchorRef,
     setServicesAnchorRef,

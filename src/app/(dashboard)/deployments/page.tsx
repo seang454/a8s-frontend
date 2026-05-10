@@ -1,21 +1,21 @@
 import dynamic from "next/dynamic";
 import { RouteLoader } from "@/components/loading/RouteLoader";
 
-const LiveDatabaseDeploymentsPageContent = dynamic(
+const LiveDeploymentsPageContent = dynamic(
   () =>
-    import("@/components/deployments/LiveDatabaseDeploymentsPageContent").then(
-      (mod) => mod.LiveDatabaseDeploymentsPageContent,
+    import("@/components/deployments/LiveDeploymentDetail/LiveDeploymentsPageContent").then(
+      (mod) => mod.LiveDeploymentsPageContent,
     ),
   {
     loading: () => (
       <RouteLoader
         title="deployments"
-        description="Preparing your database deployment overview."
+        description="Preparing your deployment overview."
       />
     ),
   },
 );
 
 export default function DeploymentsPage() {
-  return <LiveDatabaseDeploymentsPageContent />;
+  return <LiveDeploymentsPageContent />;
 }
