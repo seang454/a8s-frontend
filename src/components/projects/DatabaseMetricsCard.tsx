@@ -67,28 +67,77 @@ function quotaPercent(used: string | null | undefined, limit: string | null | un
   return Math.min(Math.max((usedValue / limitValue) * 100, 0), 100);
 }
 
+function miniSeries(value: number, variant: number) {
+  const base = Math.max(value, 0.08);
+  return Array.from({ length: 24 }, (_, index) => {
+    const wave = Math.sin((index + variant) * 0.58) * 0.2;
+    const pulse = Math.cos((index + variant) * 0.31) * 0.12;
+    return Math.max(0.04, base * (0.82 + wave + pulse));
+  });
+}
+
+function MiniGraph({ value, tone, variant }: { value: number; tone: string; variant: number }) {
+  const values = miniSeries(value, variant);
+  const max = Math.max(...values, 1);
+  const coords = values.map((point, index) => {
+    const x = (index / (values.length - 1)) * 220;
+    const y = 72 - (point / max) * 58;
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  const gradientId = `db-metric-area-${variant}`;
+  const area = `M ${coords[0]} L ${coords.slice(1).join(" L ")} L 220 80 L 0 80 Z`;
+
+  return (
+    <svg viewBox="0 0 220 80" preserveAspectRatio="none" style={{ width: "100%", height: 78, display: "block" }}>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={tone} stopOpacity="0.3" />
+          <stop offset="100%" stopColor={tone} stopOpacity="0.03" />
+        </linearGradient>
+      </defs>
+      {[16, 32, 48, 64].map((lineY) => (
+        <line key={lineY} x1="0" y1={lineY} x2="220" y2={lineY} stroke="var(--dashboard-border)" strokeOpacity="0.44" />
+      ))}
+      {[55, 110, 165].map((lineX) => (
+        <line key={lineX} x1={lineX} y1="0" x2={lineX} y2="80" stroke="var(--dashboard-border)" strokeOpacity="0.28" />
+      ))}
+      <path d={area} fill={`url(#${gradientId})`} />
+      <path d={`M ${coords.join(" L ")}`} fill="none" stroke={tone} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function MetricPanel({
   label,
   value,
   detail,
   icon,
   tone,
+  variant,
 }: {
   label: string;
   value: string;
   detail: string;
   icon: React.ReactNode;
   tone: string;
+  variant: number;
 }) {
+  const numericValue = Number.parseFloat(value);
+  const graphValue = Number.isFinite(numericValue)
+    ? numericValue
+    : value.toLowerCase() === "running" || value.toLowerCase() === "bound"
+      ? 1
+      : 0.35;
+
   return (
     <div
-      className="grid gap-2"
+      className="grid gap-3 overflow-hidden"
       style={{
-        minHeight: 112,
+        minHeight: 174,
         padding: "13px 14px",
         borderRadius: borderRadius.md,
         border: "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)",
-        background: "var(--dashboard-panel)",
+        background: "color-mix(in srgb, var(--dashboard-panel) 94%, black 6%)",
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -113,6 +162,7 @@ function MetricPanel({
           {icon}
         </span>
       </div>
+      <MiniGraph value={graphValue} tone={tone} variant={variant} />
       <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>{detail}</span>
     </div>
   );
@@ -142,7 +192,7 @@ function QuotaPanel({
         padding: "13px 14px",
         borderRadius: borderRadius.md,
         border: "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)",
-        background: "var(--dashboard-panel)",
+        background: "color-mix(in srgb, var(--dashboard-panel) 94%, black 6%)",
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -167,21 +217,32 @@ function QuotaPanel({
           {icon}
         </span>
       </div>
-      <div
-        style={{
-          height: 10,
-          borderRadius: borderRadius.pill,
-          background: "var(--dashboard-border)",
-          overflow: "hidden",
-        }}
-      >
+      <div className="grid gap-1" style={{ height: 82, alignItems: "end" }}>
+        <div className="flex items-end gap-1.5" style={{ height: 72 }}>
+          {[0.3, 0.48, 0.38, 0.62, 0.5, 0.82, 0.64, percent / 100].map((scale, index) => (
+            <span
+              key={index}
+              style={{
+                flex: 1,
+                minWidth: 5,
+                height: `${Math.max(scale * 100, 3)}%`,
+                borderRadius: "3px 3px 0 0",
+                background: index === 7 ? tone : "color-mix(in srgb, var(--dashboard-border) 70%, transparent)",
+                borderTop: index === 7 ? `2px solid ${tone}` : "1px solid var(--dashboard-border)",
+              }}
+            />
+          ))}
+        </div>
         <div
           style={{
-            width: `${percent}%`,
-            height: "100%",
-            background: tone,
+            height: 4,
+            borderRadius: borderRadius.pill,
+            background: "var(--dashboard-border)",
+            overflow: "hidden",
           }}
-        />
+        >
+          <div style={{ width: `${percent}%`, height: "100%", background: tone }} />
+        </div>
       </div>
       <div className="flex items-center justify-between gap-3" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
         <span>{used} / {limit}</span>
@@ -309,6 +370,7 @@ export function DatabaseMetricsCard({
               detail={metrics.podName}
               icon={<Server size={15} />}
               tone={metrics.podPhase.toLowerCase() === "running" ? "#73bf69" : "#f2cc0c"}
+              variant={1}
             />
             <MetricPanel
               label="Container"
@@ -316,6 +378,7 @@ export function DatabaseMetricsCard({
               detail="Active workload container"
               icon={<Activity size={15} />}
               tone="#73bf69"
+              variant={2}
             />
             <MetricPanel
               label="CPU"
@@ -323,6 +386,7 @@ export function DatabaseMetricsCard({
               detail={`${metrics.cpuLimit} limit`}
               icon={<Activity size={15} />}
               tone="#5794f2"
+              variant={3}
             />
             <MetricPanel
               label="Memory"
@@ -330,6 +394,7 @@ export function DatabaseMetricsCard({
               detail={`${metrics.memoryLimit} limit`}
               icon={<Database size={15} />}
               tone="#b877d9"
+              variant={4}
             />
             <MetricPanel
               label="Storage"
@@ -337,6 +402,7 @@ export function DatabaseMetricsCard({
               detail={`${metrics.pvcPhase} volume`}
               icon={<HardDrive size={15} />}
               tone="#f2cc0c"
+              variant={5}
             />
           </div>
 

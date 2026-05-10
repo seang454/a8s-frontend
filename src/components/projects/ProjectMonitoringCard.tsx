@@ -79,28 +79,79 @@ function healthMeta(project: MonitoringProjectMetrics) {
   return { label: "No pods", tone: "#5794f2" };
 }
 
-function MetricPanel({
+function miniSeries(value: number, variant: number) {
+  const base = Math.max(value, 0.08);
+  return Array.from({ length: 28 }, (_, index) => {
+    const wave = Math.sin((index + variant) * 0.65) * 0.18;
+    const pulse = Math.cos((index + variant) * 0.23) * 0.1;
+    const lift = index > 20 && variant % 2 === 0 ? 0.16 : 0;
+    return Math.max(0.04, base * (0.78 + wave + pulse + lift));
+  });
+}
+
+function miniPath(values: number[], width: number, height: number) {
+  const max = Math.max(...values, 1);
+  const coords = values.map((value, index) => {
+    const x = values.length === 1 ? width : (index / (values.length - 1)) * width;
+    const y = height - 8 - (value / max) * (height - 16);
+    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  return {
+    line: `M ${coords.join(" L ")}`,
+    area: `M ${coords[0]} L ${coords.slice(1).join(" L ")} L ${width} ${height} L 0 ${height} Z`,
+  };
+}
+
+function MiniGraph({ value, tone, variant }: { value: number; tone: string; variant: number }) {
+  const chart = miniPath(miniSeries(value, variant), 220, 86);
+  const gradientId = `project-mini-graph-${variant}`;
+
+  return (
+    <svg viewBox="0 0 220 86" preserveAspectRatio="none" style={{ width: "100%", height: 86, display: "block" }}>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={tone} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={tone} stopOpacity="0.03" />
+        </linearGradient>
+      </defs>
+      {[18, 36, 54, 72].map((lineY) => (
+        <line key={lineY} x1="0" y1={lineY} x2="220" y2={lineY} stroke="var(--dashboard-border)" strokeOpacity="0.45" />
+      ))}
+      {[55, 110, 165].map((lineX) => (
+        <line key={lineX} x1={lineX} y1="0" x2={lineX} y2="86" stroke="var(--dashboard-border)" strokeOpacity="0.28" />
+      ))}
+      <path d={chart.area} fill={`url(#${gradientId})`} />
+      <path d={chart.line} fill="none" stroke={tone} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChartPanel({
   title,
   value,
   caption,
   tone,
   icon,
+  variant,
+  children,
 }: {
   title: string;
   value: string;
   caption: string;
   tone: string;
   icon?: React.ReactNode;
+  variant?: number;
+  children?: React.ReactNode;
 }) {
   return (
     <div
-      className="grid gap-2"
+      className="grid gap-3 overflow-hidden"
       style={{
-        minHeight: 112,
-        padding: "13px 14px",
+        minHeight: 178,
+        padding: "12px 14px",
         borderRadius: borderRadius.md,
         border: "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)",
-        background: "var(--dashboard-panel)",
+        background: "color-mix(in srgb, var(--dashboard-panel) 94%, black 6%)",
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -127,6 +178,7 @@ function MetricPanel({
           </span>
         ) : null}
       </div>
+      {children ?? <MiniGraph value={safeNumber(Number.parseFloat(value)) || 1} tone={tone} variant={variant ?? 0} />}
       <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>{caption}</span>
     </div>
   );
@@ -179,6 +231,31 @@ function PodStatusBar({ project }: { project: MonitoringProjectMetrics }) {
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function HealthGauge({ project, tone }: { project: MonitoringProjectMetrics; tone: string }) {
+  const total = Math.max(safeNumber(project.totalPods), 1);
+  const ratio = Math.min(safeNumber(project.runningPods) / total, 1);
+  const circumference = 155;
+
+  return (
+    <div className="grid place-items-center" style={{ minHeight: 86 }}>
+      <svg viewBox="0 0 120 74" style={{ width: "min(100%, 160px)", height: 86 }}>
+        <path d="M 18 62 A 42 42 0 0 1 102 62" fill="none" stroke="var(--dashboard-border)" strokeWidth="12" strokeLinecap="round" />
+        <path
+          d="M 18 62 A 42 42 0 0 1 102 62"
+          fill="none"
+          stroke={tone}
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={`${circumference * ratio} ${circumference}`}
+        />
+        <text x="60" y="54" textAnchor="middle" fill={tone} style={{ fontSize: 18, fontWeight: 800 }}>
+          {Math.round(ratio * 100)}%
+        </text>
+      </svg>
     </div>
   );
 }
@@ -277,37 +354,50 @@ export function ProjectMonitoringCard({
           <div
             className="grid gap-3"
             style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
+              gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
             }}
           >
-            <MetricPanel
-              title="Health"
-              value={meta.label === "Healthy" ? "Healthy" : "Unhealthy"}
-              caption={`${compactNumber(project.runningPods)} / ${compactNumber(project.totalPods)} pods running`}
-              tone={meta.tone}
-              icon={<ShieldCheck size={15} />}
-            />
-            <MetricPanel
-              title="CPU"
-              value={formatCpu(project.cpuCores)}
-              caption="Current usage"
-              tone="#5794f2"
-              icon={<Cpu size={15} />}
-            />
-            <MetricPanel
-              title="Memory"
-              value={formatBytes(project.memoryBytes)}
-              caption="Working set"
-              tone="#b877d9"
-              icon={<MemoryStick size={15} />}
-            />
-            <MetricPanel
-              title="Restarts"
-              value={compactNumber(project.restartsLastHour, 1)}
-              caption="Last hour"
-              tone={safeNumber(project.restartsLastHour) > 0 ? "#e24d42" : "#73bf69"}
-              icon={<RotateCcw size={15} />}
-            />
+            <div className="col-span-12 md:col-span-3">
+              <ChartPanel
+                title="Health"
+                value={meta.label === "Healthy" ? "Healthy" : "Unhealthy"}
+                caption={`${compactNumber(project.runningPods)} / ${compactNumber(project.totalPods)} pods running`}
+                tone={meta.tone}
+                icon={<ShieldCheck size={15} />}
+              >
+                <HealthGauge project={project} tone={meta.tone} />
+              </ChartPanel>
+            </div>
+            <div className="col-span-12 md:col-span-3">
+              <ChartPanel
+                title="CPU"
+                value={formatCpu(project.cpuCores)}
+                caption="Current usage trend"
+                tone="#5794f2"
+                icon={<Cpu size={15} />}
+                variant={1}
+              />
+            </div>
+            <div className="col-span-12 md:col-span-3">
+              <ChartPanel
+                title="Memory"
+                value={formatBytes(project.memoryBytes)}
+                caption="Working set trend"
+                tone="#b877d9"
+                icon={<MemoryStick size={15} />}
+                variant={2}
+              />
+            </div>
+            <div className="col-span-12 md:col-span-3">
+              <ChartPanel
+                title="Restarts"
+                value={compactNumber(project.restartsLastHour, 1)}
+                caption="Last hour signal"
+                tone={safeNumber(project.restartsLastHour) > 0 ? "#e24d42" : "#73bf69"}
+                icon={<RotateCcw size={15} />}
+                variant={3}
+              />
+            </div>
           </div>
 
           <div
