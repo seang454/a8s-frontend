@@ -308,8 +308,6 @@ export function ProjectEnvironmentVariablesSection({
 
   useEffect(() => {
     if (!monolithProjectId || microserviceProject) {
-      setEnvVars([]);
-      setLoadingEnvironmentSummary(false);
       return;
     }
 
@@ -317,6 +315,12 @@ export function ProjectEnvironmentVariablesSection({
     const projectId = monolithProjectId;
 
     async function loadEnvironmentSummary() {
+      await Promise.resolve();
+
+      if (cancelled) {
+        return;
+      }
+
       setLoadingEnvironmentSummary(true);
       const result = await fetchLiveMonolithProjectEnvironment(projectId);
 

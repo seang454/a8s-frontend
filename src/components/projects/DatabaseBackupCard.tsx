@@ -453,14 +453,16 @@ export function DatabaseBackupCard({
   const [now, setNow] = useState(() => new Date());
   const restoreLockRef = useRef(false);
 
+  const nextScheduledAtValue = settings?.nextScheduledAt ?? null;
+
   const nextScheduledAt = useMemo(() => {
-    if (!settings?.nextScheduledAt) {
+    if (!nextScheduledAtValue) {
       return null;
     }
 
-    const parsed = new Date(settings.nextScheduledAt);
+    const parsed = new Date(nextScheduledAtValue);
     return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }, [settings?.nextScheduledAt]);
+  }, [nextScheduledAtValue]);
 
   const scheduleSummary = useMemo(
     () => describeBackupSchedule(settings?.schedule, Boolean(settings?.enabled)),
