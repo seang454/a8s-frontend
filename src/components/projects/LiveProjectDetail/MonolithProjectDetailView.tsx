@@ -355,6 +355,13 @@ export function MonolithProjectDetailView({
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
           <WebhookSettingsCard 
+            key={[
+              projectId,
+              webhook?.autoDeployTrigger || project.autoDeployTrigger || "BRANCH",
+              webhook?.branch || project.branch || "main",
+              webhook?.releaseTagPattern || project.releaseTagPattern || "",
+              String(webhook?.autoDeployEnabled ?? project.autoDeployEnabled),
+            ].join(":")}
             kind="monolith"
             projectId={projectId}
             projectName={project.name}

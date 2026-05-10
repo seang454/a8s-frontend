@@ -9,6 +9,8 @@ type ProjectRemovalConfirmModalProps = {
   open: boolean;
   projectName: string;
   description: string;
+  actionLabel?: string;
+  subjectLabel?: string;
   loading?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -18,6 +20,8 @@ export function ProjectRemovalConfirmModal({
   open,
   projectName,
   description,
+  actionLabel = "Remove project",
+  subjectLabel = "project",
   loading = false,
   onCancel,
   onConfirm,
@@ -99,7 +103,7 @@ export function ProjectRemovalConfirmModal({
                 fontSize: 18,
               }}
             >
-              Remove project
+              {actionLabel}
             </h2>
             <p
               style={{
@@ -117,7 +121,7 @@ export function ProjectRemovalConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Type <strong style={{ color: "var(--dashboard-text)" }}>{projectName}</strong> to confirm removal.
+              Type <strong style={{ color: "var(--dashboard-text)" }}>{projectName}</strong> to confirm {subjectLabel} removal.
             </p>
           </div>
         </div>
@@ -130,7 +134,7 @@ export function ProjectRemovalConfirmModal({
               fontWeight: 600,
             }}
           >
-            Project name
+            {subjectLabel === "project" ? "Project name" : "Confirmation name"}
           </span>
           <input
             type="text"
@@ -142,7 +146,7 @@ export function ProjectRemovalConfirmModal({
             autoCapitalize="off"
             autoCorrect="off"
             placeholder={projectName}
-            aria-label="Type the project name to confirm removal"
+            aria-label={`Type the ${subjectLabel} name to confirm removal`}
             style={{
               minHeight: 46,
               padding: "0 14px",
@@ -215,7 +219,7 @@ export function ProjectRemovalConfirmModal({
             }}
           >
             {loading ? <LoaderCircle size={16} className="animate-spin" /> : null}
-            {loading ? "Removing..." : "Remove project"}
+            {loading ? "Working..." : actionLabel}
           </button>
         </div>
       </div>

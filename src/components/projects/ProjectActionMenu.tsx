@@ -26,12 +26,14 @@ export function ProjectActionMenu({
   ariaLabel = "Project actions",
   actionLabel = "Remove project",
   items = [],
+  showRemoveAction = true,
 }: {
   onRemove: () => void | Promise<void>;
   removing?: boolean;
   ariaLabel?: string;
   actionLabel?: string;
   items?: ProjectActionMenuItem[];
+  showRemoveAction?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -69,6 +71,7 @@ export function ProjectActionMenu({
       style={{
         position: "relative",
         flexShrink: 0,
+        zIndex: isOpen ? 50 : "auto",
       }}
     >
       <button
@@ -109,7 +112,7 @@ export function ProjectActionMenu({
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
             boxShadow: "0 8px 20px color-mix(in srgb, var(--dashboard-shadow) 54%, transparent)",
-            zIndex: 10,
+            zIndex: 80,
           }}
         >
           {items.map((item) => {
@@ -146,29 +149,31 @@ export function ProjectActionMenu({
             );
           })}
 
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              void onRemove();
-            }}
-            className="inline-flex items-center gap-2.5"
-            style={{
-              minHeight: 38,
-              padding: "0 12px",
-              borderRadius: borderRadius.lg,
-              border: "none",
-              background: "transparent",
-              color: "#ff8e74",
-              cursor: removing ? "wait" : "pointer",
-              whiteSpace: "nowrap",
-              ...typography.bodySm,
-            }}
-            disabled={removing}
-          >
-            <Trash2 size={15} />
-            {actionLabel}
-          </button>
+          {showRemoveAction ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                void onRemove();
+              }}
+              className="inline-flex items-center gap-2.5"
+              style={{
+                minHeight: 38,
+                padding: "0 12px",
+                borderRadius: borderRadius.lg,
+                border: "none",
+                background: "transparent",
+                color: "#ff8e74",
+                cursor: removing ? "wait" : "pointer",
+                whiteSpace: "nowrap",
+                ...typography.bodySm,
+              }}
+              disabled={removing}
+            >
+              <Trash2 size={15} />
+              {actionLabel}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

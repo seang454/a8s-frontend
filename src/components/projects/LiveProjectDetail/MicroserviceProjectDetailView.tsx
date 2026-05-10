@@ -521,6 +521,14 @@ export function MicroserviceProjectDetailView({
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
           <MicroserviceWebhookSettingsCard
+            key={[
+              projectId,
+              webhook?.autoDeployTrigger || "BRANCH",
+              webhook?.branch || project.branch || "main",
+              webhook?.releaseTagPattern || "",
+              webhook?.releaseTriggerMode || "BOTH",
+              String(webhook?.autoDeployEnabled ?? project.autoDeployEnabled),
+            ].join(":")}
             projectId={projectId}
             projectName={project.name}
             webhook={webhook}

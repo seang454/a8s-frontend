@@ -348,26 +348,6 @@ export function Navbar({
     : `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.18)} 52%, ${withBrandOpacity("secondary", 0.12)} 100%)`;
   const profileChipBorder = withBrandOpacity("primary", isLightTheme ? 0.28 : 0.22);
 
-  const openMenu = (label: string) => {
-    if (closeDropdownTimerRef.current !== null) {
-      window.clearTimeout(closeDropdownTimerRef.current);
-      closeDropdownTimerRef.current = null;
-    }
-
-    setOpenDropdown(label);
-  };
-
-  const closeMenu = () => {
-    if (closeDropdownTimerRef.current !== null) {
-      window.clearTimeout(closeDropdownTimerRef.current);
-    }
-
-    closeDropdownTimerRef.current = window.setTimeout(() => {
-      setOpenDropdown(null);
-      closeDropdownTimerRef.current = null;
-    }, 120);
-  };
-
   const baseNavLinkStyle = {
     display: "inline-flex",
     alignItems: "center",
@@ -574,11 +554,21 @@ export function Navbar({
               key={item.label}
               onMouseEnter={() => {
                 setHoveredNavItem(item.label);
-                openMenu(item.label);
+                if (closeDropdownTimerRef.current !== null) {
+                  window.clearTimeout(closeDropdownTimerRef.current);
+                  closeDropdownTimerRef.current = null;
+                }
+                setOpenDropdown(item.label);
               }}
               onMouseLeave={() => {
                 setHoveredNavItem(null);
-                closeMenu();
+                if (closeDropdownTimerRef.current !== null) {
+                  window.clearTimeout(closeDropdownTimerRef.current);
+                }
+                closeDropdownTimerRef.current = window.setTimeout(() => {
+                  setOpenDropdown(null);
+                  closeDropdownTimerRef.current = null;
+                }, 120);
               }}
             >
               <button className="cursor-default"
@@ -597,7 +587,11 @@ export function Navbar({
                 }}
                 onMouseEnter={() => {
                   setHoveredNavItem(item.label);
-                  openMenu(item.label);
+                  if (closeDropdownTimerRef.current !== null) {
+                    window.clearTimeout(closeDropdownTimerRef.current);
+                    closeDropdownTimerRef.current = null;
+                  }
+                  setOpenDropdown(item.label);
                 }}
                 onMouseLeave={() => {
                   if (!isOpen) {
@@ -608,13 +602,23 @@ export function Navbar({
                 }}
                 onFocus={() => {
                   setHoveredNavItem(item.label);
-                  openMenu(item.label);
+                  if (closeDropdownTimerRef.current !== null) {
+                    window.clearTimeout(closeDropdownTimerRef.current);
+                    closeDropdownTimerRef.current = null;
+                  }
+                  setOpenDropdown(item.label);
                 }}
                 onBlur={() => {
                   setHoveredNavItem((current) =>
                     current === item.label ? null : current,
                   );
-                  closeMenu();
+                  if (closeDropdownTimerRef.current !== null) {
+                    window.clearTimeout(closeDropdownTimerRef.current);
+                  }
+                  closeDropdownTimerRef.current = window.setTimeout(() => {
+                    setOpenDropdown(null);
+                    closeDropdownTimerRef.current = null;
+                  }, 120);
                 }}
               >
                 <span className="absolute bottom-1.25 rounded-full bg-brand-gradient"
