@@ -1,3 +1,4 @@
+import { createSelector } from "@reduxjs/toolkit";
 import type { RootState } from "@/store";
 import { collectDatabaseDeploymentProjectSlugs } from "@/store/slices/database-deployments-slice";
 
@@ -25,8 +26,10 @@ export const selectDatabaseDeploymentCreateError = (state: RootState) =>
 export const selectDatabaseDeploymentActiveId = (state: RootState) =>
   state.databaseDeployments.activeDeploymentId;
 
-export const selectDatabaseDeploymentProjectSlugs = (state: RootState) =>
-  collectDatabaseDeploymentProjectSlugs(state.databaseDeployments.items);
+export const selectDatabaseDeploymentProjectSlugs = createSelector(
+  [selectDatabaseDeployments],
+  collectDatabaseDeploymentProjectSlugs,
+);
 
 export const selectDatabaseDeploymentById = (
   state: RootState,

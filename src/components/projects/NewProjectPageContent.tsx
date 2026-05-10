@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import {
   architectureOptions,
   type ArchitectureId,
@@ -17,8 +16,6 @@ export function NewProjectPageContent() {
   const dispatch = useAppDispatch();
   const [architecture, setArchitecture] =
     useState<ArchitectureId>("microservice");
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
 
   useEffect(() => {
     dispatch(resetProjectSetupState());
@@ -34,10 +31,6 @@ export function NewProjectPageContent() {
       architectureOptions[1],
     [architecture],
   );
-
-  useEffect(() => {
-    router.prefetch(nextStepHref);
-  }, [nextStepHref, router]);
 
   return (
     <section className="grid gap-7 w-full">
@@ -245,15 +238,10 @@ export function NewProjectPageContent() {
           </span>
         </div>
 
-        <button
+        <Link
           className="min-h-11.5 inline-flex items-center justify-center gap-2.5 no-underline cursor-pointer type-button"
-          type="button"
-          disabled={isPending}
-          onClick={() => {
-            startTransition(() => {
-              router.push(nextStepHref);
-            });
-          }}
+          href={nextStepHref}
+          prefetch={false}
           style={{
             padding: "0 18px",
             borderRadius: borderRadius.lg,
@@ -262,21 +250,11 @@ export function NewProjectPageContent() {
             backgroundImage:
               "linear-gradient(135deg, var(--primary), var(--secondary))",
             boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-            opacity: isPending ? 0.8 : 1,
           }}
         >
-          {isPending ? (
-            <>
-              <LoaderCircle size={16} className="animate-spin" />
-              Routing...
-            </>
-          ) : (
-            <>
-              Next
-              <ArrowRight size={16} />
-            </>
-          )}
-        </button>
+          Next
+          <ArrowRight size={16} />
+        </Link>
       </div>
     </section>
   );
