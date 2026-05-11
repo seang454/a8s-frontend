@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- Hero Section -->
-<img src="./public/logo/Logo.svg" alt="A8S Platform" width="220" />
+<img src="./public/logo/a8s-logo.png" alt="A8S Platform" width="220" />
 
 # 🚀 A8S Frontend
 
