@@ -202,10 +202,12 @@ function BackupRunRow({
 
   return (
     <div
-      className="grid gap-2 transition-all hover:bg-white/3"
+      className="grid gap-2 transition-all hover:bg-[var(--dashboard-panel-soft)]"
       style={{
         padding: "12px",
-        ...metricSurface,
+        borderRadius: borderRadius.lg,
+        border: "1px solid var(--dashboard-border-soft)",
+        background: "var(--dashboard-panel)",
       }}
     >
 
@@ -313,13 +315,13 @@ function BackupRunRow({
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
               disabled={restoring || removing}
-              className="inline-flex items-center justify-center transition-all hover:bg-white/10"
+              className="inline-flex items-center justify-center transition-all hover:bg-[var(--dashboard-panel-soft)]"
               style={{
                 width: 32,
                 height: 32,
                 borderRadius: borderRadius.lg,
                 border: "1px solid var(--dashboard-border)",
-                background: "rgba(255, 255, 255, 0.05)",
+                background: "var(--dashboard-panel-soft)",
                 color: "var(--dashboard-text)",
                 cursor: restoring || removing ? "wait" : "pointer",
                 opacity: restoring || removing ? 0.7 : 1,
@@ -344,15 +346,15 @@ function BackupRunRow({
                   gap: 2,
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "rgb(30, 30, 30)",
-                  boxShadow: "0 10px 24px rgba(0, 0, 0, 0.5)",
+                  background: "var(--dashboard-panel)",
+                  boxShadow: "0 10px 24px var(--dashboard-shadow)",
                   zIndex: 50,
                 }}
               >
                 <a
                   href={buildDatabaseDeploymentBackupDownloadPath(deploymentId, run.id, targetType)}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                   style={{
                     ...typography.bodySm,
                     fontSize: 13,
@@ -374,7 +376,7 @@ function BackupRunRow({
                     onRestore();
                   }}
                   disabled={!canRestore}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                   style={{
                     ...typography.bodySm,
                     fontSize: 13,
@@ -398,7 +400,7 @@ function BackupRunRow({
                     onRemove();
                   }}
                   disabled={!canRemove}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-white/5"
+                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                   style={{
                     ...typography.bodySm,
                     fontSize: 13,
