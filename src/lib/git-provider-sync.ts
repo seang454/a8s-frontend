@@ -122,6 +122,8 @@ export async function callBackendGitProviderConnect(
   provider: SupportedGitProvider,
   keycloakAccessToken: string,
   providerAccessToken: string,
+  accessLevel: "public" | "private" = "public",
+  grantedScopes?: string | null,
 ): Promise<BackendCallResult> {
   const response = await fetch(buildBackendGitIntegrationUrl(provider, "/connect"), {
     method: "POST",
@@ -132,6 +134,8 @@ export async function callBackendGitProviderConnect(
     },
     body: JSON.stringify({
       accessToken: providerAccessToken,
+      accessLevel,
+      grantedScopes: grantedScopes || undefined,
     }),
     cache: "no-store",
   });

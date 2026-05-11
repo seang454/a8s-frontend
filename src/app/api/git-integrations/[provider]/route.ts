@@ -36,6 +36,8 @@ type RepositoryListStateResponse = {
   redirectUrl?: string;
   totalCount?: number;
   hasMore?: boolean;
+  accessLevel?: "public" | "private";
+  privateAccessAvailable?: boolean;
 };
 
 type DirectGitHubRepository = {
@@ -107,6 +109,55 @@ function parseRepositoryQuery(request: Request) {
   return query.toLowerCase();
 }
 
+function parseRequestedAccessLevel(request: Request) {
+  const requestUrl = new URL(request.url);
+  return requestUrl.searchParams.get("access") === "private"
+    ? "private"
+    : "public";
+}
+
+function parseMetadataOnly(request: Request) {
+  const requestUrl = new URL(request.url);
+  return requestUrl.searchParams.get("metadataOnly") === "1";
+}
+
+function hasPrivateAccessScope(provider: SupportedGitProvider, scope: string | null | undefined) {
+  const scopes = scope?.toLowerCase().split(/[\s,]+/).filter(Boolean) ?? [];
+
+  if (provider === "github") {
+    return scopes.includes("repo");
+  }
+
+  return scopes.includes("api")
+    || scopes.includes("read_api")
+    || scopes.includes("read_repository");
+}
+
+async function resolveStoredProviderAccessLevel(
+  request: Request,
+  provider: SupportedGitProvider,
+) {
+  const auth = getAuth();
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user?.id) {
+    return "public" as const;
+  }
+
+  const authContext = await auth.$context;
+  const accounts = await authContext.internalAdapter.findAccounts(session.user.id);
+  const providerAccounts = accounts
+    .filter((account) => account.providerId === provider)
+    .sort((left, right) => {
+      const leftTime = new Date(left.updatedAt ?? 0).getTime();
+      const rightTime = new Date(right.updatedAt ?? 0).getTime();
+      return rightTime - leftTime;
+    });
+
+  return providerAccounts.some((account) => hasPrivateAccessScope(provider, account.scope))
+    ? "private" as const
+    : "public" as const;
+}
+
 function filterRepositories(repositories: unknown[], query: string) {
   if (!query) {
     return repositories;
@@ -135,8 +186,18 @@ function shapeReadyRepositoriesResponse(
   query: string,
   upstreamTotalCount?: number,
   upstreamHasMore?: boolean,
+  accessLevel: "public" | "private" = "public",
 ): RepositoryListStateResponse {
-  const filteredRepositories = filterRepositories(repositories, query);
+  const accessFilteredRepositories = accessLevel === "private"
+    ? repositories
+    : repositories.filter((repository) => {
+      if (!repository || typeof repository !== "object") {
+        return true;
+      }
+
+      return !(repository as { privateRepo?: boolean | null }).privateRepo;
+    });
+  const filteredRepositories = filterRepositories(accessFilteredRepositories, query);
   const limitedRepositories = limit === null
     ? filteredRepositories
     : filteredRepositories.slice(0, limit);
@@ -156,6 +217,8 @@ function shapeReadyRepositoriesResponse(
     repositories: limitedRepositories,
     totalCount,
     hasMore,
+    accessLevel,
+    privateAccessAvailable: accessLevel === "private",
   };
 }
 
@@ -198,9 +261,11 @@ function resolveProviderLinkReturnPath(request: Request) {
 function buildProviderLinkSyncUrl(
   request: Request,
   provider: SupportedGitProvider,
+  accessLevel: "public" | "private",
 ) {
   const url = buildAppUrl("/api/auth/provider-link-sync", request);
   url.searchParams.set("provider", provider);
+  url.searchParams.set("access", accessLevel);
   url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request));
   return url.toString();
 }
@@ -349,9 +414,17 @@ async function listRepositoriesDirectly(
 async function createProviderLinkResponse(
   request: Request,
   provider: SupportedGitProvider,
+  accessLevel: "public" | "private" = "public",
 ) {
   const auth = getAuth();
-  const syncCallbackUrl = buildProviderLinkSyncUrl(request, provider);
+  const syncCallbackUrl = buildProviderLinkSyncUrl(request, provider, accessLevel);
+  const scopes = accessLevel === "private"
+    ? provider === "github"
+      ? ["repo", "read:user", "user:email"]
+      : ["read_user", "read_api", "read_repository"]
+    : provider === "github"
+      ? ["read:user", "user:email"]
+      : ["read_user"];
 
   return auth.api.linkSocialAccount({
     body: {
@@ -359,6 +432,7 @@ async function createProviderLinkResponse(
       callbackURL: syncCallbackUrl,
       errorCallbackURL: syncCallbackUrl,
       disableRedirect: true,
+      scopes,
     },
     headers: request.headers,
     asResponse: true,
@@ -368,6 +442,7 @@ async function createProviderLinkResponse(
 async function resolveAutoConnectState(
   request: Request,
   provider: SupportedGitProvider,
+  accessLevel: "public" | "private" = "public",
 ): Promise<RepositoryListStateResponse> {
   if (!providerIsConfigured(provider)) {
     return {
@@ -377,7 +452,7 @@ async function resolveAutoConnectState(
     };
   }
 
-  const linkResponse = await createProviderLinkResponse(request, provider);
+  const linkResponse = await createProviderLinkResponse(request, provider, accessLevel);
   const payload = await linkResponse.json().catch(() => null);
 
   if (!linkResponse.ok) {
@@ -421,6 +496,7 @@ async function trySyncLinkedProviderIntoBackend(
   keycloakAccessToken: string,
   limit: number | null,
   query: string,
+  accessLevel: "public" | "private",
 ) {
   const syncResult = await connectBetterAuthGitProviderToBackend(
     request.headers,
@@ -455,6 +531,7 @@ async function trySyncLinkedProviderIntoBackend(
       query,
       repositoryState.totalCount,
       repositoryState.hasMore,
+      accessLevel,
     );
   }
 
@@ -466,6 +543,7 @@ async function trySyncBrokeredProviderIntoBackendViaKeycloak(
   keycloakAccessToken: string,
   limit: number | null,
   query: string,
+  accessLevel: "public" | "private",
 ) {
   const syncResult = await callBackendGitProviderKeycloakSync(
     provider,
@@ -500,6 +578,7 @@ async function trySyncBrokeredProviderIntoBackendViaKeycloak(
       query,
       repositoryState.totalCount,
       repositoryState.hasMore,
+      accessLevel,
     );
   }
 
@@ -512,6 +591,7 @@ async function tryRepairBrokeredProviderIntoBackend(
   keycloakAccessToken: string,
   limit: number | null,
   query: string,
+  accessLevel: "public" | "private",
 ) {
   const brokeredAccountUpsertResult = await upsertBrokeredGitProviderAccountFromKeycloak(
     request.headers,
@@ -528,6 +608,7 @@ async function tryRepairBrokeredProviderIntoBackend(
     keycloakAccessToken,
     limit,
     query,
+    accessLevel,
   );
 }
 
@@ -544,6 +625,29 @@ export async function GET(
   const normalizedProvider = normalizeGitProvider(provider);
   const limit = parseRepositoryLimit(request);
   const query = parseRepositoryQuery(request);
+  const metadataOnly = parseMetadataOnly(request);
+  const requestedAccessLevel = parseRequestedAccessLevel(request);
+  const storedAccessLevel = await resolveStoredProviderAccessLevel(request, normalizedProvider);
+  const accessLevel = requestedAccessLevel === "private" || storedAccessLevel === "private"
+    ? storedAccessLevel
+    : "public";
+  const linkedProviders = await resolveLinkedGitProvidersForSession(request.headers)
+    .catch((): SupportedGitProvider[] => []);
+
+  if (metadataOnly) {
+    const linked = linkedProviders.includes(normalizedProvider);
+
+    return listStateResponse({
+      status: linked ? "ready" : "connect-required",
+      repositories: [],
+      message: linked ? undefined : buildGitConnectRequiredMessage(normalizedProvider),
+      totalCount: 0,
+      hasMore: false,
+      accessLevel,
+      privateAccessAvailable: accessLevel === "private",
+    });
+  }
+
   const keycloakTokenResult = await resolveFreshOAuthAccessToken(
     request.headers,
     "keycloak",
@@ -567,6 +671,7 @@ export async function GET(
           query,
           repositories.length,
           false,
+          accessLevel,
         ),
       );
     } catch (error) {
@@ -638,6 +743,7 @@ export async function GET(
             query,
             repositoryState.totalCount,
             repositoryState.hasMore,
+            accessLevel,
           ),
         );
       }
@@ -653,6 +759,7 @@ export async function GET(
             keycloakTokenResult.accessToken,
             limit,
             query,
+            accessLevel,
           );
 
           if (syncedBrokeredState) {
@@ -671,6 +778,7 @@ export async function GET(
             keycloakTokenResult.accessToken,
             limit,
             query,
+            accessLevel,
           );
 
           if (syncedState) {
@@ -684,6 +792,7 @@ export async function GET(
           keycloakTokenResult.accessToken,
           limit,
           query,
+          accessLevel,
         );
 
         if (repairedState) {
@@ -691,7 +800,7 @@ export async function GET(
         }
 
         return listStateResponse(
-          await resolveAutoConnectState(request, normalizedProvider),
+          await resolveAutoConnectState(request, normalizedProvider, requestedAccessLevel),
         );
       }
 
@@ -706,6 +815,7 @@ export async function GET(
             keycloakTokenResult.accessToken,
             limit,
             query,
+            accessLevel,
           );
 
           if (syncedBrokeredState) {
@@ -718,6 +828,7 @@ export async function GET(
             keycloakTokenResult.accessToken,
             limit,
             query,
+            accessLevel,
           );
 
           if (repairedState) {
@@ -725,7 +836,7 @@ export async function GET(
           }
 
           return listStateResponse(
-            await resolveAutoConnectState(request, normalizedProvider),
+            await resolveAutoConnectState(request, normalizedProvider, requestedAccessLevel),
           );
         }
 
@@ -740,6 +851,7 @@ export async function GET(
             keycloakTokenResult.accessToken,
             limit,
             query,
+            accessLevel,
           );
 
           if (syncedState) {
@@ -747,7 +859,7 @@ export async function GET(
           }
 
           return listStateResponse(
-            await resolveAutoConnectState(request, normalizedProvider),
+            await resolveAutoConnectState(request, normalizedProvider, requestedAccessLevel),
           );
         }
       }
@@ -797,7 +909,16 @@ export async function POST(
     );
   }
 
-  return createProviderLinkResponse(request, normalizedProvider);
+  const payload = await request.json().catch(() => null);
+  const accessLevel =
+    payload
+    && typeof payload === "object"
+    && "accessLevel" in payload
+    && payload.accessLevel === "private"
+      ? "private"
+      : "public";
+
+  return createProviderLinkResponse(request, normalizedProvider, accessLevel);
 }
 
 export async function DELETE(

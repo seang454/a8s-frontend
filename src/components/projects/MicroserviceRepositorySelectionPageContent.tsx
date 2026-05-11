@@ -219,6 +219,8 @@ export function MicroserviceRepositorySelectionPageContent() {
               typeof payload.totalCount === "number"
                 ? payload.totalCount
                 : payload.repositories.length,
+            accessLevel: payload.accessLevel === "private" ? "private" : "public",
+            privateAccessAvailable: Boolean(payload.privateAccessAvailable),
           });
           setIsLoadingMoreRepositories(false);
           return;
@@ -465,7 +467,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     applySelectionPlan(importMode, nextSelections);
   };
 
-  const handleConnectProvider = async () => {
+  const handleConnectProvider = async (accessLevel: "public" | "private" = "public") => {
     persistRepositoryProviderPreference(provider);
     setActiveState((current) => ({
       ...current,
@@ -476,6 +478,10 @@ export function MicroserviceRepositorySelectionPageContent() {
     try {
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ accessLevel }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { message?: string; url?: string }

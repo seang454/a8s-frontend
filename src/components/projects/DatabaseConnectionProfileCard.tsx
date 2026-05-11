@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Database,
-  Eye,
-  EyeOff,
   Globe,
   Server,
   ShieldCheck,
@@ -34,7 +32,6 @@ function ConnectionMetric({
   revealSecret = false,
   fullWidth = false,
   monospace = false,
-  onToggleSecret,
 }: {
   label: string;
   value: string;
@@ -43,7 +40,6 @@ function ConnectionMetric({
   revealSecret?: boolean;
   fullWidth?: boolean;
   monospace?: boolean;
-  onToggleSecret?: () => void;
 }) {
   const displayedValue =
     secret && !revealSecret
@@ -86,23 +82,6 @@ function ConnectionMetric({
         >
           {displayedValue}
         </span>
-        {secret && onToggleSecret ? (
-          <button
-            type="button"
-            onClick={onToggleSecret}
-            className="inline-flex h-8 w-8 items-center justify-center border-0"
-            style={{
-              borderRadius: borderRadius.lg,
-              background: "rgba(255, 255, 255, 0.05)",
-              color: "var(--dashboard-muted)",
-              cursor: "pointer",
-              flexShrink: 0,
-            }}
-            aria-label={revealSecret ? "Hide password" : "Show password"}
-          >
-            {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        ) : null}
       </div>
     </div>
   );
@@ -129,13 +108,11 @@ export function DatabaseConnectionProfileCard({
   credentialsError = null,
   consoleHref,
 }: DatabaseConnectionProfileCardProps) {
-  const [revealPassword, setRevealPassword] = useState(false);
-
   const usernameValue =
     credentials?.username || deployment?.username || "Pending";
   const passwordValue = credentialsLoading
     ? "Loading..."
-    : credentials?.password || "Unavailable";
+    : "•".repeat(12);
 
   const connectionProfile = useMemo(() => {
     if (!deployment && !credentials) {
@@ -236,15 +213,6 @@ export function DatabaseConnectionProfileCard({
         <ConnectionMetric
           label="Password"
           value={passwordValue}
-          secret={
-            passwordValue !== "Unavailable" && passwordValue !== "Loading..."
-          }
-          revealSecret={revealPassword}
-          onToggleSecret={
-            passwordValue !== "Unavailable" && passwordValue !== "Loading..."
-              ? () => setRevealPassword((current) => !current)
-              : undefined
-          }
           icon={<ShieldCheck size={14} />}
         />
         {connectionProfile?.secondaryFields

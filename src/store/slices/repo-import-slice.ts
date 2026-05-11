@@ -30,6 +30,8 @@ type ProviderImportState = {
   requestQuery: string;
   requestLimit: number | null;
   resolvedAt: number | null;
+  accessLevel: "public" | "private";
+  privateAccessAvailable: boolean;
 };
 
 type PendingRepositoryAction = "initial" | "search" | "more" | "provider" | null;
@@ -82,6 +84,8 @@ function createLoadingProviderState(): ProviderImportState {
     requestQuery: "",
     requestLimit: null,
     resolvedAt: null,
+    accessLevel: "public",
+    privateAccessAvailable: false,
   };
 }
 
