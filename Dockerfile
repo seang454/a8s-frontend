@@ -55,4 +55,4 @@ USER nextjs
 
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "set -a && . /vault/secrets/app.env && set +a && node server.js"]
