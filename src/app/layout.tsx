@@ -9,6 +9,7 @@ import { AppProviders } from "@/components/providers";
 import {
   getBaseMetadata,
   getOrganizationSchema,
+  getSoftwareApplicationSchema,
   getWebsiteSchema,
 } from "@/lib/seo";
 import {
@@ -55,7 +56,11 @@ export default async function RootLayout({
   const themeCookie = cookieStore.get(THEME_COOKIE_KEY)?.value;
   const initialLocale = isAppLocale(localeCookie) ? localeCookie : "EN";
   const initialTheme = isThemeMode(themeCookie) ? themeCookie : "dark";
-  const rootStructuredData = [getOrganizationSchema(), getWebsiteSchema()];
+  const rootStructuredData = [
+    getOrganizationSchema(),
+    getWebsiteSchema(),
+    getSoftwareApplicationSchema(),
+  ];
 
   return (
     <html
@@ -83,4 +88,3 @@ export default async function RootLayout({
     </html>
   );
 }
-
