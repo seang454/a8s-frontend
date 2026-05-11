@@ -34,7 +34,7 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
           { name: "React.js", subtitle: "Frontend app", logoSrc: "/React-logo.svg" },
           { name: "FastAPI", subtitle: "Python API", logoSrc: "/deploy_icon/fastapi.svg" },
           { name: "Flask", subtitle: "Python web", logoSrc: "/Flask-logo.svg" },
-          { name: "PHP", subtitle: "Server-side runtime", logoSrc: "/PHP-logo.svg" },
+          { name: "PHP", subtitle: "Server-side runtime", logoSrc: "/Php-logo.svg" },
           { name: "Laravel", subtitle: "PHP framework", logoSrc: "/deploy_icon/laravel.svg" },
           { name: "Spring Boot", subtitle: "Gradle", logoSrc: "/deploy_icon/spring.svg" },
           { name: "Spring Boot", subtitle: "Maven", logoSrc: "/deploy_icon/spring.svg" },

@@ -211,7 +211,28 @@ export function DatabaseDeploymentSuccessPageContent({
   );
   const [revealPassword, setRevealPassword] = useState(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [oneTimePassword, setOneTimePassword] = useState<string | null>(null);
+  const [oneTimePassword, ] = useState<string | null>(() => {
+    if (!deploymentId || typeof window === "undefined") {
+      return null;
+    }
+
+    const storageKey = `a8s-singledb-success:${deploymentId}`;
+    const rawPayload = window.sessionStorage.getItem(storageKey);
+    if (!rawPayload) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(rawPayload) as { password?: unknown };
+      return typeof parsed.password === "string" && parsed.password.length > 0
+        ? parsed.password
+        : null;
+    } catch {
+      return null;
+    } finally {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  });
 
   useEffect(() => {
     if (!deploymentId) {
@@ -221,31 +242,6 @@ export function DatabaseDeploymentSuccessPageContent({
     void dispatch(loadDatabaseDeployment(deploymentId));
     void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
   }, [deploymentId, dispatch]);
-
-  useEffect(() => {
-    if (!deploymentId || typeof window === "undefined") {
-      return;
-    }
-
-    const storageKey = `a8s-singledb-success:${deploymentId}`;
-    const rawPayload = window.sessionStorage.getItem(storageKey);
-    if (!rawPayload) {
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(rawPayload) as { password?: unknown };
-      setOneTimePassword(
-        typeof parsed.password === "string" && parsed.password.length > 0
-          ? parsed.password
-          : null,
-      );
-    } catch {
-      setOneTimePassword(null);
-    } finally {
-      window.sessionStorage.removeItem(storageKey);
-    }
-  }, [deploymentId]);
 
   const loading =
     Boolean(deploymentId) &&
@@ -524,13 +520,17 @@ export function DatabaseDeploymentSuccessPageContent({
               <div
                 className="absolute inset-0 flex items-center justify-center z-10"
                 style={{
-                  background: "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
                   backdropFilter: "blur(2px)",
                   borderRadius: borderRadius.xl,
                 }}
               >
                 <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) shadow-lg">
-                  <LoaderCircle size={16} className="animate-spin text-(--dashboard-accent)" />
+                  <LoaderCircle
+                    size={16}
+                    className="animate-spin text-(--dashboard-accent)"
+                  />
                   <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
                     Updating Credentials
                   </span>
@@ -579,12 +579,12 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  After you leave this page, the dashboard can only verify or rotate the password.
+                  After you leave this page, the dashboard can only verify or
+                  rotate the password.
                 </p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-
               <ReadonlyField
                 label="Username"
                 value={credentials?.username || deployment.username}
