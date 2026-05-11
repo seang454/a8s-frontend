@@ -1,5 +1,6 @@
 import net, { type Socket } from "node:net";
 import tls, { type TLSSocket } from "node:tls";
+import { Resend } from "resend";
 import { CONTACT_EMAIL } from "@/data/contactDetails";
 
 type ContactEmailPayload = {
@@ -31,7 +32,6 @@ type ContactEmailTemplateConfig = {
 
 type ResendContactEmailConfig = ContactEmailTemplateConfig & {
   apiKey: string;
-  apiUrl: string;
   from: string;
   recipientEmail: string;
 };
@@ -218,31 +218,8 @@ function readResendContactEmailConfig(): ResendContactEmailConfig {
     "CONTACT_EMAIL_TO",
     "CONTACT_RECIPIENT_EMAIL",
   ) || CONTACT_EMAIL;
-  const apiUrl =
-    process.env.CONTACT_RESEND_API_URL?.trim()
-    || "https://api.resend.com/emails";
-
-  if (!apiKey) {
-    throw new ContactEmailConfigurationError(
-      "Contact email delivery is not configured yet. Add RESEND_API_KEY on the server.",
-    );
-  }
-
-  if (!from.includes("@")) {
-    throw new ContactEmailConfigurationError(
-      'CONTACT_EMAIL_FROM must be a valid sender, for example "A8S <contact@autonomous-istad.com>".',
-    );
-  }
-
-  if (!recipientEmail.includes("@")) {
-    throw new ContactEmailConfigurationError(
-      "CONTACT_EMAIL_TO must be a valid recipient email address.",
-    );
-  }
-
   return {
     apiKey,
-    apiUrl,
     from,
     fromName,
     recipientEmail,
@@ -767,74 +744,40 @@ async function sendSmtpEmail(config: ContactEmailConfig, payload: ContactEmailPa
   }
 }
 
-async function parseResendError(response: Response) {
-  const contentType = response.headers.get("content-type") || "";
-
-  if (contentType.includes("application/json")) {
-    const body = await response.json().catch(() => null) as
-      | { message?: unknown; name?: unknown }
-      | null;
-    const message =
-      typeof body?.message === "string"
-        ? body.message
-        : typeof body?.name === "string"
-          ? body.name
-          : "";
-
-    return message || response.statusText;
-  }
-
-  return (await response.text().catch(() => "")).trim() || response.statusText;
-}
-
 async function sendResendEmail(
   config: ResendContactEmailConfig,
   payload: ContactEmailPayload,
 ) {
+  const resend = new Resend(config.apiKey);
   const fullName = [payload.firstName, payload.lastName]
     .filter(Boolean)
     .join(" ")
     .trim();
-  const response = await fetch(config.apiUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: config.from,
-      to: [config.recipientEmail],
-      reply_to: payload.email,
-      subject: createContactEmailSubject(payload),
-      text: createPlainTextBody(payload),
-      html: createHtmlBody(config, payload),
-      tags: [
-        {
-          name: "source",
-          value: "a8s-contact-form",
-        },
-      ],
-      headers: {
-        "X-A8S-Contact-Name": sanitizeHeaderValue(fullName || payload.email),
+  const subject = createContactEmailSubject(payload);
+
+  const { error } = await resend.emails.send({
+    from: config.from,
+    to: [config.recipientEmail],
+    replyTo: formatMailbox(fullName || payload.email, payload.email),
+    subject: subject,
+    text: createPlainTextBody(payload),
+    html: createHtmlBody(config, payload),
+    tags: [
+      {
+        name: "source",
+        value: "a8s-contact-form",
       },
-    }),
+    ],
+    headers: {
+      "X-A8S-Contact-Name": sanitizeHeaderValue(fullName || payload.email),
+    },
   });
 
-  if (response.ok) {
-    return;
-  }
-
-  const errorMessage = await parseResendError(response);
-
-  if (response.status === 401 || response.status === 403) {
-    throw new ContactEmailAuthenticationError(
-      `Resend rejected the contact email request. Check RESEND_API_KEY and verified sender domain. ${errorMessage}`,
+  if (error) {
+    throw new ContactEmailDeliveryError(
+      error.message || "Failed to deliver email through Resend."
     );
   }
-
-  throw new ContactEmailDeliveryError(
-    `Resend could not send the contact email (${response.status}). ${errorMessage}`,
-  );
 }
 
 async function sendContactEmail(payload: ContactEmailPayload) {

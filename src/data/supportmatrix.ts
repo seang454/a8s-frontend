@@ -21,8 +21,7 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
   monolith: {
     kicker: "Application support",
     title: "Supported monolithic stacks",
-    description:
-      "Monolithic projects can start from frontend-first, backend-first, or full-stack runtimes in one deployable app.",
+    description: "",
     icon: Blocks,
     groups: [
       {
@@ -47,8 +46,7 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
   microservice: {
     kicker: "Service support",
     title: "Supported microservice stacks",
-    description:
-      "Microservice projects currently focus on Spring Boot services with either Gradle or Maven build pipelines.",
+    description: "",
     icon: Workflow,
     groups: [
       {
@@ -64,8 +62,7 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
   database: {
     kicker: "Data layer support",
     title: "Supported database engines",
-    description:
-      "Database projects support both single-instance provisioning and clustered database deployments.",
+    description: "",
     icon: Database,
     groups: [
       {
