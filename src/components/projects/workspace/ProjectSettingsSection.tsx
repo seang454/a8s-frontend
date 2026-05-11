@@ -399,7 +399,7 @@ export function ProjectSettingsSection({
                           style={inputStyle}
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="grid gap-1.5">
                           <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                             Chat ID
@@ -450,10 +450,7 @@ export function ProjectSettingsSection({
         </div>
 
         <div
-          className="grid gap-4"
-          style={{
-            gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 0.95fr)",
-          }}
+          className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-4"
         >
           <div className="grid gap-3">
             <div style={fieldContainerStyle}>

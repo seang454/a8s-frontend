@@ -695,10 +695,7 @@ export function ProjectAnalyticsSection({
           </div>
 
           <div
-            className="grid gap-4"
-            style={{
-              gridTemplateColumns: "minmax(0, 1.4fr) minmax(280px, 0.9fr)",
-            }}
+            className="grid grid-cols-1 lg:grid-cols-[1.4fr_0.9fr] gap-4"
           >
             <div
               className="grid gap-3"
