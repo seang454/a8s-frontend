@@ -574,6 +574,39 @@ function extractSseDeploymentLogLine(
   return null;
 }
 
+function classifyLogLine(line: string) {
+  const lowered = line.toLowerCase();
+
+  // FailedScheduling is often transient while PVCs bind, so treat as warn
+  if (lowered.includes("failedscheduling")) {
+    return "warn";
+  }
+
+  if (
+    lowered.includes(" error ") ||
+    lowered.startsWith("error") ||
+    lowered.includes(" failed") ||
+    lowered.includes("exception")
+  ) {
+    return "error";
+  }
+  if (lowered.includes(" warn ") || lowered.startsWith("warn")) {
+    return "warn";
+  }
+  if (
+    lowered.includes(" success") ||
+    lowered.includes(" completed") ||
+    lowered.includes(" finished") ||
+    lowered.includes("ready")
+  ) {
+    return "success";
+  }
+  if (lowered.includes("stage") || lowered.includes("[pipeline]")) {
+    return "stage";
+  }
+  return "default";
+}
+
 function renderDeploymentLogLine(
   line: string,
   index: number,
@@ -582,6 +615,20 @@ function renderDeploymentLogLine(
   const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
   const timestamp = timestampMatch?.[1] ?? null;
   const message = timestampMatch?.[2] ?? line;
+
+  const kind = classifyLogLine(message);
+  const contentColor =
+    kind === "error"
+      ? "#fca5a5"
+      : kind === "warn"
+        ? "#fcd34d"
+        : kind === "success"
+          ? "#6ee7b7"
+          : kind === "stage"
+            ? "#93c5fd"
+            : isLatest
+              ? "#f8fafc"
+              : "#e2e8f0";
 
   return (
     <div
@@ -613,7 +660,10 @@ function renderDeploymentLogLine(
       <span
         style={{
           minWidth: 0,
-          color: isLatest ? "#f8fafc" : "#e2e8f0",
+          color: contentColor,
+          fontFamily:
+            'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+          fontSize: 12,
         }}
       >
         {message}

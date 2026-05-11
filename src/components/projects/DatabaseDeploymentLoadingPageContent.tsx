@@ -37,6 +37,12 @@ function splitLogLines(output: string | null | undefined) {
 
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
+
+  // FailedScheduling is often transient while PVCs bind, so treat as warn
+  if (lowered.includes("failedscheduling")) {
+    return "warn";
+  }
+
   if (
     lowered.includes(" error ") ||
     lowered.startsWith("error") ||
