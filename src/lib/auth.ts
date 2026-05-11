@@ -80,6 +80,21 @@ function isKeycloakAccountProvider(providerId: string | null | undefined) {
   return providerId === "keycloak";
 }
 
+function resolveGitProviderAccessLevelFromScopes(
+  provider: SupportedGitProvider,
+  scope: string | null | undefined,
+): "public" | "private" {
+  const scopes = scope?.toLowerCase() ?? "";
+
+  if (provider === "github") {
+    return scopes.split(/[\s,]+/).includes("repo") ? "private" : "public";
+  }
+
+  return scopes.includes("api") || scopes.includes("read_repository")
+    ? "private"
+    : "public";
+}
+
 function createGithubProvider(authEnv: ReturnType<typeof getAuthEnv>) {
   if (!(authEnv.githubClientId && authEnv.githubClientSecret)) {
     return null;
@@ -98,7 +113,7 @@ function createGithubProvider(authEnv: ReturnType<typeof getAuthEnv>) {
   return {
     clientId: authEnv.githubClientId,
     clientSecret: authEnv.githubClientSecret,
-    scope: ["repo"],
+    scope: ["read:user", "user:email"],
   };
 }
 
@@ -113,9 +128,7 @@ function createSocialProviders(authEnv: ReturnType<typeof getAuthEnv>) {
           clientId: authEnv.gitlabClientId,
           clientSecret: authEnv.gitlabClientSecret,
           issuer: authEnv.gitlabOAuthBaseUrl,
-          // GitLab's standard OAuth applications commonly rely on `api`.
-          // Better Auth's GitLab provider already adds `read_user` by default.
-          scope: ["api"],
+          scope: ["read_user"],
         },
       }
       : {}),
@@ -925,10 +938,16 @@ async function syncGitProviderAccountToBackend(
       return;
     }
 
+    const accessLevel = resolveGitProviderAccessLevelFromScopes(
+      account.providerId,
+      account.scope,
+    );
     const connectResult = await callBackendGitProviderConnect(
       account.providerId,
       keycloakTokenResult.accessToken,
       providerTokenResult.accessToken,
+      accessLevel,
+      account.scope || null,
     );
 
     if (!connectResult.response.ok) {
@@ -1195,10 +1214,17 @@ export async function connectBetterAuthGitProviderToBackend(
   provider: SupportedGitProvider,
   userId?: string | null,
 ): Promise<KeycloakPostLoginSyncResult> {
+  const auth = getAuth();
+  let resolvedUserId = userId ?? null;
+  if (!resolvedUserId) {
+    const session = await auth.api.getSession({ headers });
+    resolvedUserId = session?.user?.id ?? null;
+  }
+
   const keycloakTokenResult = await resolveBetterAuthAccessToken(
     headers,
     "keycloak",
-    userId,
+    resolvedUserId,
   );
 
   if (!keycloakTokenResult.accessToken) {
@@ -1212,7 +1238,7 @@ export async function connectBetterAuthGitProviderToBackend(
   const providerTokenResult = await resolveBetterAuthAccessToken(
     headers,
     provider,
-    userId,
+    resolvedUserId,
   );
 
   if (!providerTokenResult.accessToken) {
@@ -1223,10 +1249,20 @@ export async function connectBetterAuthGitProviderToBackend(
     };
   }
 
+  const providerAccount = resolvedUserId
+    ? await findFreshestProviderAccount(resolvedUserId, provider)
+    : null;
+  const accessLevel = resolveGitProviderAccessLevelFromScopes(
+    provider,
+    providerAccount?.scope,
+  );
+
   const connectResult = await callBackendGitProviderConnect(
     provider,
     keycloakTokenResult.accessToken,
     providerTokenResult.accessToken,
+    accessLevel,
+    providerAccount?.scope || null,
   );
 
   if (connectResult.response.ok) {

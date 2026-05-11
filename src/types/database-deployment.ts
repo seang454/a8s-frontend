@@ -86,6 +86,10 @@ type RotateDatabaseDeploymentPasswordInput = {
   password?: string;
 };
 
+type VerifyDatabaseDeploymentPasswordInput = {
+  password: string;
+};
+
 type CloneDatabaseDeploymentFromBackupInput = {
   sourceDeploymentId: string;
   backupRunId: string;
@@ -108,7 +112,7 @@ type DatabaseDeploymentCredentialsRecord = {
   engine: string;
   databaseName: string;
   username: string;
-  password: string;
+  password: string | null;
   serviceName: string | null;
   connectionServiceName: string | null;
   serviceHost: string | null;
@@ -201,6 +205,13 @@ type DatabaseDeploymentPasswordRotationRecord = {
   message: string;
 };
 
+type DatabaseDeploymentPasswordVerificationRecord = {
+  deploymentId: string;
+  matches: boolean;
+  status: string;
+  message: string;
+};
+
 type DatabaseSetupStage = "database" | "configure" | "review" | "done";
 type DatabaseDeploymentSizeSelection = DatabaseDeploymentSizeProfile | "";
 
@@ -218,6 +229,7 @@ export type {
   UpdateDatabaseDeploymentInput,
   UpgradeDatabaseDeploymentVersionInput,
   RotateDatabaseDeploymentPasswordInput,
+  VerifyDatabaseDeploymentPasswordInput,
   CloneDatabaseDeploymentFromBackupInput,
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentBackupRunRecord,
@@ -226,4 +238,5 @@ export type {
   DatabaseDeploymentBackupRestoreRecord,
   DatabaseDeploymentMetricsRecord,
   DatabaseDeploymentPasswordRotationRecord,
+  DatabaseDeploymentPasswordVerificationRecord,
 };

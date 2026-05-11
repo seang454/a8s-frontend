@@ -9,10 +9,12 @@ import type {
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentMetricsRecord,
   DatabaseDeploymentPasswordRotationRecord,
+  DatabaseDeploymentPasswordVerificationRecord,
   DatabaseDeploymentRecord,
   RotateDatabaseDeploymentPasswordInput,
   UpdateDatabaseDeploymentInput,
   UpgradeDatabaseDeploymentVersionInput,
+  VerifyDatabaseDeploymentPasswordInput,
 } from "@/types/database-deployment";
 
 type ClientDatabaseDeploymentResult<TData> = {
@@ -258,6 +260,27 @@ export async function rotateDatabaseDeploymentPassword(
   return createClientResult<DatabaseDeploymentPasswordRotationRecord>(
     response,
     "Could not rotate the database password.",
+  );
+}
+
+export async function verifyDatabaseDeploymentPassword(
+  deploymentId: string,
+  input: VerifyDatabaseDeploymentPasswordInput,
+) {
+  const response = await fetch(
+    `/api/database-deployments/${encodeURIComponent(deploymentId)}/verify-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentPasswordVerificationRecord>(
+    response,
+    "Could not verify the database password.",
   );
 }
 

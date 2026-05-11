@@ -12,6 +12,10 @@ const SITE_URL = new URL(SITE_ORIGIN);
 const DEFAULT_TITLE = `${PRODUCT_NAME} by ${BRAND_NAME}`;
 const DEFAULT_DESCRIPTION =
   `Autonomous builds ${PRODUCT_NAME}, a deployment automation platform that helps teams build, deploy, monitor, and manage production with GitOps workflows and production-grade release tooling.`;
+const DEFAULT_SOCIAL_IMAGE = "/logo/a8s-opengraph.png";
+const DEFAULT_SOCIAL_IMAGE_WIDTH = 1731;
+const DEFAULT_SOCIAL_IMAGE_HEIGHT = 909;
+const DEFAULT_SOCIAL_IMAGE_ALT = "A8S deployment automation platform";
 const BRAND_SEARCH_TERMS = [
   "Autonomous",
   "Autonomous ISTAD",
@@ -70,11 +74,20 @@ function buildPageMetadata({
       description,
       siteName: BRAND_NAME,
       locale: "en_US",
+      images: [
+        {
+          url: DEFAULT_SOCIAL_IMAGE,
+          width: DEFAULT_SOCIAL_IMAGE_WIDTH,
+          height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
+          alt: DEFAULT_SOCIAL_IMAGE_ALT,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: fullTitle,
       description,
+      images: [DEFAULT_SOCIAL_IMAGE],
     },
   };
 }
@@ -116,11 +129,20 @@ function getBaseMetadata(): Metadata {
       description: DEFAULT_DESCRIPTION,
       siteName: BRAND_NAME,
       locale: "en_US",
+      images: [
+        {
+          url: DEFAULT_SOCIAL_IMAGE,
+          width: DEFAULT_SOCIAL_IMAGE_WIDTH,
+          height: DEFAULT_SOCIAL_IMAGE_HEIGHT,
+          alt: DEFAULT_SOCIAL_IMAGE_ALT,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: buildFullTitle(DEFAULT_TITLE),
       description: DEFAULT_DESCRIPTION,
+      images: [DEFAULT_SOCIAL_IMAGE],
     },
     verification: googleVerification
       ? {
