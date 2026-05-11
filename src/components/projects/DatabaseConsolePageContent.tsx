@@ -713,8 +713,7 @@ function ResultTable({
                         overflowWrap: "anywhere",
                         color: CONSOLE_COLORS.text,
                         ...typography.bodySm,
-                        fontFamily:
-                          'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                        fontFamily: "var(--font-jetbrains-mono)",
                         fontSize: 12.5,
                         lineHeight: 1.55,
                       }}
@@ -805,16 +804,17 @@ export function DatabaseConsolePageContent({
   const [deploymentSwitcherLoading, setDeploymentSwitcherLoading] =
     useState(false);
   const [isDeploymentMenuOpen, setIsDeploymentMenuOpen] = useState(false);
-  const [workspaceTab, setWorkspaceTab] = useState<"preview" | "query">("preview");
+  const [workspaceTab, setWorkspaceTab] = useState<"preview" | "query" | "fields">("preview");
   const [reloadToken, setReloadToken] = useState(0);
-  const [resultsPaneHeight, setResultsPaneHeight] = useState(300);
+  const [resultsPaneHeight, setResultsPaneHeight] = useState(44);
   const [isExplorerVisible, setIsExplorerVisible] = useState(true);
-  const [isResultsPaneVisible, setIsResultsPaneVisible] = useState(false);
+  const [isResultsPaneVisible, setIsResultsPaneVisible] = useState(true);
   const [expandedDeploymentIds, setExpandedDeploymentIds] = useState<
     Record<string, boolean>
   >({});
   const [expandedNamespaceIds, setExpandedNamespaceIds] = useState<Record<string, boolean>>({});
   const [isResizingResultsPane, setIsResizingResultsPane] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const workspacePaneRef = useRef<HTMLDivElement | null>(null);
   const editorTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightedEditorRef = useRef<HTMLPreElement | null>(null);
@@ -1098,15 +1098,11 @@ export function DatabaseConsolePageContent({
     }
 
     const handleMouseMove = (event: MouseEvent) => {
-      const workspacePane = workspacePaneRef.current;
-      if (!workspacePane) {
-        return;
-      }
-
-      const rect = workspacePane.getBoundingClientRect();
-      const nextHeight = rect.bottom - event.clientY;
-      const minHeight = 180;
-      const maxHeight = Math.max(rect.height - 220, minHeight);
+      if (!isResizingResultsPane) return;
+      
+      const nextHeight = window.innerHeight - event.clientY;
+      const minHeight = 44;
+      const maxHeight = window.innerHeight - 240; // Leave space for headers
 
       setResultsPaneHeight(Math.min(Math.max(nextHeight, minHeight), maxHeight));
     };
@@ -1832,7 +1828,17 @@ export function DatabaseConsolePageContent({
       queryResult: null,
     }));
     setWorkspaceTab("query");
-    const result = await runDatabaseConsoleQuery(activeDeploymentId, queryText);
+    
+    let queryToRun = queryText;
+    const textarea = editorTextareaRef.current;
+    if (textarea) {
+      const selection = queryText.substring(textarea.selectionStart, textarea.selectionEnd);
+      if (selection.trim()) {
+        queryToRun = selection;
+      }
+    }
+
+    const result = await runDatabaseConsoleQuery(activeDeploymentId, queryToRun);
     if (!result.ok || !result.data) {
       updateQueryTab(activeQueryTabId, (tab) => ({
         ...tab,
@@ -1852,6 +1858,33 @@ export function DatabaseConsolePageContent({
 
     if (!result.data.resultSet) {
       void refreshExplorerAndPreview();
+    }
+  };
+
+  const handleEditorKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      void handleRunQuery();
+    }
+
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const textarea = event.currentTarget;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const value = textarea.value;
+
+      const nextValue = value.substring(0, start) + "  " + value.substring(end);
+      if (activeQueryTabId) {
+        updateQueryTab(activeQueryTabId, (tab) => ({
+          ...tab,
+          queryText: nextValue,
+        }));
+      }
+
+      setTimeout(() => {
+        textarea.selectionStart = textarea.selectionEnd = start + 2;
+      }, 0);
     }
   };
 
@@ -1937,32 +1970,39 @@ export function DatabaseConsolePageContent({
 
   return (
     <section
-      className="grid gap-4 w-full"
+      ref={sectionRef}
+      className="w-full"
       style={{
         height: "100vh",
-        padding: "18px",
+        padding: 0,
         overflow: "hidden",
+        background: CONSOLE_COLORS.panel,
       }}
     >
+      <style jsx global>{`
+        .console-editor-textarea::selection {
+          background: rgba(59, 130, 246, 0.24) !important;
+          color: inherit !important;
+        }
+        .console-editor-textarea::-moz-selection {
+          background: rgba(59, 130, 246, 0.24) !important;
+          color: inherit !important;
+        }
+      `}</style>
       <div
-        className="grid gap-4"
         style={{
-          maxWidth: 1600,
           width: "100%",
-          margin: "0 auto",
-          height: "calc(100vh - 36px)",
+          height: "100vh",
           minHeight: 0,
-          gridTemplateRows: "minmax(0, 1fr)",
+          display: "grid",
+          gridTemplateRows: "1fr",
         }}
       >
       <div
-        className="grid gap-4"
+        className={isExplorerVisible ? "grid grid-cols-1 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]" : "grid grid-cols-1"}
         style={{
           height: "100%",
           minHeight: 0,
-          gridTemplateColumns: isExplorerVisible
-            ? "minmax(280px, 340px) minmax(0, 1fr)"
-            : "minmax(0, 1fr)",
         }}
       >
         {isExplorerVisible ? (
@@ -1970,8 +2010,7 @@ export function DatabaseConsolePageContent({
           className="grid content-start overflow-hidden"
           style={{
             minHeight: 0,
-            borderRadius: 18,
-            border: `1px solid ${CONSOLE_COLORS.border}`,
+            borderRight: `1px solid ${CONSOLE_COLORS.border}`,
             background: CONSOLE_COLORS.panel,
           }}
         >
@@ -2475,12 +2514,15 @@ export function DatabaseConsolePageContent({
         ) : null}
 
         <div
-          className="grid gap-3"
+          className="flex flex-col"
           style={{
+            height: "100vh",
             minHeight: 0,
-            gridTemplateRows: "auto auto auto minmax(0, 1fr)",
+            overflow: "hidden",
           }}
         >
+          {/* Header area with gap */}
+          <div className="flex-none grid gap-3" style={{ paddingBottom: 12 }}>
           <div
             className="flex items-center justify-between gap-2 flex-wrap"
             style={{
@@ -2799,24 +2841,6 @@ export function DatabaseConsolePageContent({
                   Run
                 </button>
               ) : null}
-              {hasResultContent ? (
-                <button
-                  type="button"
-                  onClick={() => setIsResultsPaneVisible((current) => !current)}
-                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-                  style={{
-                    padding: "0 10px",
-                    borderRadius: 10,
-                    background: showResultPane ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
-                    color: CONSOLE_COLORS.text,
-                    cursor: "pointer",
-                    ...typography.caption,
-                  }}
-                >
-                  {showResultPane ? <EyeOff size={14} /> : <Eye size={14} />}
-                  Results
-                </button>
-              ) : null}
               <div
                 className="inline-flex items-center gap-2"
                 style={{
@@ -2843,27 +2867,23 @@ export function DatabaseConsolePageContent({
               {activeObject ? ` / ${activeObject}` : ""}
             </div>
           </div>
+        </div>
 
-          <div
-            ref={workspacePaneRef}
-            className="grid"
+        <div
+          ref={workspacePaneRef}
+          className="flex-1"
+          style={{ minHeight: 0 }}
+        >
+          <article
+            className="grid overflow-hidden"
             style={{
               minHeight: 0,
-              gridTemplateRows: showResultPane
-                ? `minmax(220px, 1fr) 10px ${resultsPaneHeight}px`
-                : "minmax(0, 1fr)",
+              height: "100%",
+              borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
+              background: CONSOLE_COLORS.panel,
+              gridTemplateRows: sqlRunnerEnabled ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)",
             }}
           >
-            <article
-              className="grid overflow-hidden"
-              style={{
-                minHeight: 0,
-                borderRadius: showResultPane ? "18px 18px 0 0" : 18,
-                border: `1px solid ${CONSOLE_COLORS.border}`,
-                background: CONSOLE_COLORS.panel,
-                gridTemplateRows: sqlRunnerEnabled ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)",
-              }}
-            >
               {sqlRunnerEnabled ? (
                 <>
                   <div
@@ -3001,8 +3021,7 @@ export function DatabaseConsolePageContent({
                               textAlign: "right",
                               color: CONSOLE_COLORS.muted,
                               ...typography.caption,
-                              fontFamily:
-                                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                              fontFamily: "var(--font-jetbrains-mono)",
                             }}
                           >
                             {lineNumber}
@@ -3026,8 +3045,7 @@ export function DatabaseConsolePageContent({
                               left: 16,
                               pointerEvents: "none",
                               color: CONSOLE_COLORS.muted,
-                              fontFamily:
-                                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                              fontFamily: "var(--font-jetbrains-mono)",
                               fontSize: 13,
                               lineHeight: "24px",
                               maxWidth: 520,
@@ -3052,8 +3070,7 @@ export function DatabaseConsolePageContent({
                             overflowWrap: "anywhere",
                             pointerEvents: "none",
                             background: CONSOLE_COLORS.panel,
-                            fontFamily:
-                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                            fontFamily: "var(--font-jetbrains-mono)",
                             fontSize: 13,
                             lineHeight: "24px",
                           }}
@@ -3063,16 +3080,22 @@ export function DatabaseConsolePageContent({
                         <textarea
                           ref={editorTextareaRef}
                           value={queryText}
-                          onChange={(event) =>
-                            activeQueryTabId
-                              ? updateQueryTab(activeQueryTabId, (tab) => ({
-                                  ...tab,
-                                  queryText: event.target.value,
-                                }))
-                              : undefined
-                          }
-                          onScroll={syncEditorScroll}
+                          onChange={(event) => {
+                            const val = event.target.value;
+                            if (activeQueryTabId) {
+                              updateQueryTab(activeQueryTabId, (tab) => ({
+                                ...tab,
+                                queryText: val,
+                              }));
+                            }
+                          }}
+                          onKeyDown={handleEditorKeyDown}
                           spellCheck={false}
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          autoCorrect="off"
+                          onScroll={syncEditorScroll}
+                          className="console-editor-textarea absolute inset-0 w-full h-full resize-none border-0 p-0 m-0 outline-none"
                           style={{
                             position: "relative",
                             zIndex: 1,
@@ -3086,8 +3109,7 @@ export function DatabaseConsolePageContent({
                             caretColor: CONSOLE_COLORS.text,
                             padding: "12px 16px",
                             outline: "none",
-                            fontFamily:
-                              'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                            fontFamily: "var(--font-jetbrains-mono)",
                             fontSize: 13,
                             lineHeight: "24px",
                           }}
@@ -3175,249 +3197,277 @@ export function DatabaseConsolePageContent({
                 </div>
               )}
             </article>
+        </div>
 
-            {showResultPane ? (
-              <>
-                <div
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    setIsResizingResultsPane(true);
-                  }}
-                  role="separator"
-                  aria-orientation="horizontal"
-                  className="grid place-items-center"
-                  style={{ cursor: "row-resize" }}
-                >
-                  <div
-                    style={{
-                      width: 64,
-                      height: 4,
-                      borderRadius: 999,
-                      background: CONSOLE_COLORS.border,
-                    }}
-                  />
-                </div>
+        <div
+          className="flex-none flex flex-col"
+          style={{
+            height: resultsPaneHeight + 12,
+            background: CONSOLE_COLORS.panel,
+            borderTop: `1px solid ${CONSOLE_COLORS.border}`,
+          }}
+        >
+          <div
+            onMouseDown={(event) => {
+              event.preventDefault();
+              setIsResizingResultsPane(true);
+            }}
+            role="separator"
+            aria-orientation="horizontal"
+            className="grid place-items-center"
+            style={{ cursor: "row-resize", height: 24, marginTop: -12, zIndex: 10 }}
+          >
+            <div
+              style={{
+                width: 64,
+                height: 4,
+                borderRadius: 999,
+                background: CONSOLE_COLORS.border,
+              }}
+            />
+          </div>
 
-                <article
-                  className="grid gap-4 overflow-hidden"
-                  style={{
-                    minHeight: 0,
-                    height: resultsPaneHeight,
-                    padding: "14px",
-                    borderRadius: 18,
-                    border: `1px solid ${CONSOLE_COLORS.border}`,
-                    background: CONSOLE_COLORS.panel,
-                    gridTemplateRows: "auto auto minmax(0, 1fr) auto",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {[
-                        { id: "preview", label: "Preview" },
-                        { id: "query", label: "Query Result" },
-                      ].map((tab) => {
-                        const active = workspaceTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setWorkspaceTab(tab.id as "preview" | "query")}
-                            className="inline-flex min-h-9 items-center justify-center border-0"
-                            style={{
-                              padding: "0 12px",
-                              borderRadius: 10,
-                              background: active ? CONSOLE_COLORS.panelSoft : "transparent",
-                              color: active ? CONSOLE_COLORS.text : CONSOLE_COLORS.muted,
-                              cursor: "pointer",
-                              ...typography.caption,
-                              fontWeight: active ? 700 : 500,
-                            }}
-                          >
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {resultsColumns.length > 0 ? (
-                      <label
-                        className="inline-flex items-center gap-2"
+          <article
+            className="flex-1 grid gap-4 overflow-hidden"
+            style={{
+              minHeight: 0,
+              height: resultsPaneHeight,
+              padding: resultsPaneHeight > 60 ? "14px" : "4px 14px",
+              background: CONSOLE_COLORS.panel,
+              gridTemplateRows: "auto auto minmax(0, 1fr) auto",
+            }}
+          >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {[
+                    { id: "preview", label: "Preview" },
+                    { id: "fields", label: "Fields" },
+                    { id: "query", label: "Query Result" },
+                  ].map((tab) => {
+                    const active = workspaceTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setWorkspaceTab(tab.id as "preview" | "fields" | "query")}
+                        className="inline-flex min-h-9 items-center justify-center border-0"
                         style={{
-                          minHeight: 36,
-                          padding: "0 10px",
+                          padding: "0 12px",
                           borderRadius: 10,
-                          border: `1px solid ${CONSOLE_COLORS.border}`,
-                          background: CONSOLE_COLORS.panelSoft,
+                          background: active ? CONSOLE_COLORS.panelSoft : "transparent",
+                          color: active ? CONSOLE_COLORS.text : CONSOLE_COLORS.muted,
+                          cursor: "pointer",
+                          ...typography.caption,
+                          fontWeight: active ? 700 : 500,
                         }}
                       >
-                        <Search size={14} style={{ color: CONSOLE_COLORS.muted }} />
-                        <input
-                          value={filterText}
-                          onChange={(event) => setFilterText(event.target.value)}
-                          placeholder="Filter rows"
-                          style={{
-                            border: "none",
-                            outline: "none",
-                            background: "transparent",
-                            color: CONSOLE_COLORS.text,
-                            minWidth: 140,
-                            ...typography.bodySm,
-                          }}
-                        />
-                      </label>
-                    ) : null}
-                  </div>
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  {workspaceTab === "query" && queryError ? (
-                    <div
+                  {resultsColumns.length > 0 ? (
+                    <label
+                      className="inline-flex items-center gap-2"
                       style={{
-                        padding: "12px 14px",
-                        borderRadius: 12,
+                        minHeight: 36,
+                        padding: "0 10px",
+                        borderRadius: 10,
                         border: `1px solid ${CONSOLE_COLORS.border}`,
-                        background: "rgba(239,68,68,0.12)",
-                        color: CONSOLE_COLORS.text,
-                        ...typography.bodySm,
+                        background: CONSOLE_COLORS.panelSoft,
                       }}
                     >
-                      {queryError}
-                    </div>
+                      <Search size={14} style={{ color: CONSOLE_COLORS.muted }} />
+                      <input
+                        value={filterText}
+                        onChange={(event) => setFilterText(event.target.value)}
+                        placeholder="Filter rows"
+                        style={{
+                          border: "none",
+                          outline: "none",
+                          background: "transparent",
+                          color: CONSOLE_COLORS.text,
+                          minWidth: 140,
+                          ...typography.bodySm,
+                        }}
+                      />
+                    </label>
                   ) : null}
+                </div>
 
-                  {workspaceTab === "query" && queryResult ? (
+                {workspaceTab === "query" && queryError ? (
+                  <div
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      border: `1px solid ${CONSOLE_COLORS.border}`,
+                      background: "rgba(239,68,68,0.12)",
+                      color: CONSOLE_COLORS.text,
+                      ...typography.bodySm,
+                    }}
+                  >
+                    {queryError}
+                  </div>
+                ) : null}
+
+                {workspaceTab === "query" && queryResult ? (
+                  <div
+                    className="flex items-center gap-2 flex-wrap"
+                    style={{
+                      minHeight: 38,
+                      padding: "0 12px",
+                      borderRadius: 12,
+                      border: `1px solid ${CONSOLE_COLORS.border}`,
+                      background: CONSOLE_COLORS.panelSoft,
+                      color: CONSOLE_COLORS.text,
+                      ...typography.bodySm,
+                    }}
+                  >
+                    <ShieldCheck size={14} />
+                    {queryResult.message || "Statement completed."}
+                  </div>
+                ) : workspaceTab === "query" && queryLoading ? (
+                  <div
+                    className="inline-flex items-center gap-2"
+                    style={{ color: CONSOLE_COLORS.muted }}
+                  >
+                    <LoaderCircle size={16} className="animate-spin" />
+                    Running query…
+                  </div>
+                ) : workspaceTab === "preview" && dataLoading ? (
+                  <div
+                    className="inline-flex items-center gap-2"
+                    style={{ color: CONSOLE_COLORS.muted }}
+                  >
+                    <LoaderCircle size={16} className="animate-spin" />
+                    Loading preview…
+                  </div>
+                ) : null}
+
+                <div style={{ minHeight: 0, overflow: "hidden" }}>
+                  {resultsColumns.length > 0 ? (
+                    <ResultTable
+                      columns={resultsColumns}
+                      rows={resultsRows}
+                      filterText={filterText}
+                    />
+                  ) : workspaceTab === "query" && queryResult && !queryResult.resultSet ? (
                     <div
-                      className="flex items-center gap-2 flex-wrap"
                       style={{
-                        minHeight: 38,
-                        padding: "0 12px",
+                        height: "100%",
+                        padding: "20px 16px",
                         borderRadius: 12,
                         border: `1px solid ${CONSOLE_COLORS.border}`,
                         background: CONSOLE_COLORS.panelSoft,
-                        color: CONSOLE_COLORS.text,
+                        color: CONSOLE_COLORS.muted,
                         ...typography.bodySm,
                       }}
                     >
-                      <ShieldCheck size={14} />
-                      {queryResult.message || "Statement completed."}
+                      This statement completed without a result grid.
                     </div>
-                  ) : workspaceTab === "query" && queryLoading ? (
+                  ) : workspaceTab === "preview" && dataPreview ? (
                     <div
-                      className="inline-flex items-center gap-2"
-                      style={{ color: CONSOLE_COLORS.muted }}
+                      style={{
+                        height: "100%",
+                        padding: "20px 16px",
+                        borderRadius: 12,
+                        border: `1px solid ${CONSOLE_COLORS.border}`,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.muted,
+                        ...typography.bodySm,
+                      }}
                     >
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Running query…
+                      No preview rows are available for this object yet.
                     </div>
-                  ) : workspaceTab === "preview" && dataLoading ? (
-                    <div
-                      className="inline-flex items-center gap-2"
-                      style={{ color: CONSOLE_COLORS.muted }}
-                    >
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Loading preview…
-                    </div>
-                  ) : null}
-
-                  <div style={{ minHeight: 0, overflow: "hidden" }}>
-                    {resultsColumns.length > 0 ? (
+                  ) : workspaceTab === "fields" ? (
+                    <div style={{ minHeight: 0, overflow: "hidden" }}>
                       <ResultTable
-                        columns={resultsColumns}
-                        rows={resultsRows}
+                        columns={[
+                          { id: "name", label: "Name", type: "string" },
+                          { id: "type", label: "Type", type: "string" },
+                          { id: "nullable", label: "Nullable", type: "boolean" },
+                        ]}
+                        rows={(activeObject ? objectColumnCache[activeObject] || [] : []).map((col) => ({
+                          name: col.label,
+                          type: col.type,
+                          nullable: "Unknown",
+                        }))}
                         filterText={filterText}
                       />
-                    ) : workspaceTab === "query" && queryResult && !queryResult.resultSet ? (
-                      <div
-                        style={{
-                          height: "100%",
-                          padding: "20px 16px",
-                          borderRadius: 12,
-                          border: `1px solid ${CONSOLE_COLORS.border}`,
-                          background: CONSOLE_COLORS.panelSoft,
-                          color: CONSOLE_COLORS.muted,
-                          ...typography.bodySm,
-                        }}
-                      >
-                        This statement completed without a result grid.
-                      </div>
-                    ) : workspaceTab === "preview" && dataPreview ? (
-                      <div
-                        style={{
-                          height: "100%",
-                          padding: "20px 16px",
-                          borderRadius: 12,
-                          border: `1px solid ${CONSOLE_COLORS.border}`,
-                          background: CONSOLE_COLORS.panelSoft,
-                          color: CONSOLE_COLORS.muted,
-                          ...typography.bodySm,
-                        }}
-                      >
-                        No preview rows are available for this object yet.
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {workspaceTab === "preview" && dataPreview ? (
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.muted }}>
-                        {dataPreview.objectName || "Object"} · {resultsRows.length} row(s)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handlePreviousPage}
-                          disabled={cursorHistory.length === 0}
-                          className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-                          style={{
-                            padding: "0 10px",
-                            borderRadius: 10,
-                            background: CONSOLE_COLORS.panelSoft,
-                            color: CONSOLE_COLORS.text,
-                            cursor: cursorHistory.length === 0 ? "not-allowed" : "pointer",
-                            opacity: cursorHistory.length === 0 ? 0.55 : 1,
-                            ...typography.caption,
-                          }}
-                        >
-                          <ChevronLeft size={14} />
-                          Previous
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleNextPage}
-                          disabled={!dataPreview.hasMore || !dataPreview.nextCursor}
-                          className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-                          style={{
-                            padding: "0 10px",
-                            borderRadius: 10,
-                            background: CONSOLE_COLORS.panelSoft,
-                            color: CONSOLE_COLORS.text,
-                            cursor:
-                              dataPreview.hasMore && dataPreview.nextCursor
-                                ? "pointer"
-                                : "not-allowed",
-                            opacity:
-                              dataPreview.hasMore && dataPreview.nextCursor ? 1 : 0.55,
-                            ...typography.caption,
-                          }}
-                        >
-                          Next
-                          <ChevronRight size={14} />
-                        </button>
-                      </div>
                     </div>
                   ) : null}
-                </article>
-              </>
-            ) : null}
+                </div>
+
+              </article>
+
+              {workspaceTab === "preview" && dataPreview ? (
+                <div
+                  className="flex-none flex items-center justify-between gap-3 flex-wrap"
+                  style={{
+                    padding: "10px 14px",
+                    background: CONSOLE_COLORS.panel,
+                    borderTop: `1px solid ${CONSOLE_COLORS.borderSoft}`,
+                  }}
+                >
+                  <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.muted }}>
+                    {dataPreview.objectName || "Object"} · {resultsRows.length} row(s)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePreviousPage}
+                      disabled={cursorHistory.length === 0}
+                      className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                      style={{
+                        padding: "0 10px",
+                        borderRadius: 10,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.text,
+                        cursor: cursorHistory.length === 0 ? "not-allowed" : "pointer",
+                        opacity: cursorHistory.length === 0 ? 0.55 : 1,
+                        ...typography.caption,
+                      }}
+                    >
+                      <ChevronLeft size={14} />
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextPage}
+                      disabled={!dataPreview.hasMore || !dataPreview.nextCursor}
+                      className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
+                      style={{
+                        padding: "0 10px",
+                        borderRadius: 10,
+                        background: CONSOLE_COLORS.panelSoft,
+                        color: CONSOLE_COLORS.text,
+                        cursor:
+                          dataPreview.hasMore && dataPreview.nextCursor
+                            ? "pointer"
+                            : "not-allowed",
+                        opacity:
+                          dataPreview.hasMore && dataPreview.nextCursor ? 1 : 0.55,
+                        ...typography.caption,
+                      }}
+                    >
+                      Next
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
           </div>
         </div>
-      </div>
-      </div>
       {createMenu ? (
         <>
           <div
             style={{
               position: "fixed",
-              top: createMenu.y,
-              left: createMenu.x,
+              top: createMenu?.y,
+              left: createMenu?.x,
               zIndex: 50,
               minWidth: 220,
               padding: 8,
@@ -3476,8 +3526,8 @@ export function DatabaseConsolePageContent({
             <div
               style={{
                 position: "fixed",
-                top: createMenu.y,
-                left: createMenu.x + 232,
+                top: createMenu?.y,
+                left: (createMenu?.x || 0) + 232,
                 zIndex: 51,
                 minWidth: 260,
                 maxHeight: 340,
