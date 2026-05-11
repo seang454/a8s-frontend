@@ -387,7 +387,7 @@ export function MicroserviceProjectLogsSection({
 
     const nextSources = podTargets.map((target) => {
       const streamUrl = new URL(
-        `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(target.podName)}/logs`,
+        `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
         window.location.origin,
       );
       streamUrl.searchParams.set("tailLines", "40");

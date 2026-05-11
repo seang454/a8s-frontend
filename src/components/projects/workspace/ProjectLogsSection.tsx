@@ -1099,7 +1099,7 @@ export function ProjectLogsSection({
       const streamUrl = new URL(
         `/api/kubernetes/namespaces/${encodeURIComponent(
           microserviceProject.workspaceNamespace!,
-        )}/pods/${encodeURIComponent(target.podName)}/logs`,
+        )}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
         window.location.origin,
       );
       streamUrl.searchParams.set("tailLines", "40");
@@ -1161,7 +1161,7 @@ export function ProjectLogsSection({
       const streamUrl = new URL(
         `/api/kubernetes/namespaces/${encodeURIComponent(
           namespace,
-        )}/pods/${encodeURIComponent(target.podName)}/logs`,
+        )}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
         window.location.origin,
       );
       streamUrl.searchParams.set("tailLines", "80");

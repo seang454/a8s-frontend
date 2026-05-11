@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban, ChevronRight } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useProjects } from "@/hooks/use-projects";
+import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import {
   deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
@@ -341,37 +342,22 @@ export function LiveProjectsDashboardContent() {
   return (
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="grid gap-2">
-          <h2
-            className="type-body-strong m-0"
-            style={{
-              color: "var(--dashboard-text)",
-              fontSize: 22,
-            }}
-          >
-            Project workspace
-          </h2>
-          <p
-            className="type-body-sm m-0"
-            style={{
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            {isLoading
-              ? "Refreshing your live projects..."
-              : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
-          </p>
-        </div>
+        <WorkspacePageHeader
+          title="Project workspace"
+          description={isLoading
+            ? "Refreshing your live projects..."
+            : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
+        />
 
         <div className="flex items-center gap-2.5 flex-wrap justify-end">
           {isRefreshing && !isLoading ? (
             <DashboardMetricChip label="sync" value="refreshing" />
           ) : null}
           <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
-          <DashboardMetricChip label="db deployments" value={String(totalDatabaseDeployments)} />
-          <DashboardMetricChip label="db clusters" value={String(totalDbClusters)} />
-          <DashboardMetricChip label="monolith apps" value={String(totalMonolithApps)} />
-          <DashboardMetricChip label="microservices" value={String(totalMicroserviceProjects)} />
+          <DashboardMetricChip label="single database" value={String(totalDatabaseDeployments)} />
+          <DashboardMetricChip label="cluster database" value={String(totalDbClusters)} />
+          <DashboardMetricChip label="monolith" value={String(totalMonolithApps)} />
+          <DashboardMetricChip label="microservice" value={String(totalMicroserviceProjects)} />
           <Link
             className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
             href="/project/new"
@@ -445,118 +431,113 @@ export function LiveProjectsDashboardContent() {
               </span>
             </div>
 
-          <div className="grid gap-3">
+          <div className="grid gap-2.5">
             {projectCards.map((project) => {
               return (
                 <article
                   key={`${project.kind}:${project.id}`}
-                  className="relative"
+                  className="relative transition-all duration-200"
                   style={{
                     borderRadius: borderRadius.xl,
-                    padding: "12px 14px",
                     border: "1px solid var(--dashboard-border)",
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-                    boxShadow:
-                      "0 3px 10px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
+                    background: "var(--dashboard-panel)",
+                    overflow: "hidden",
                   }}
                 >
                   <Link
                     href={project.href}
-                    className="grid gap-2.5 no-underline min-w-0"
+                    className="grid no-underline group hover:bg-(--dashboard-panel-soft)"
                     style={{
-                      paddingRight: project.deletable ? 46 : 0,
+                      padding: "14px 18px",
+                      display: "grid",
+                      gridTemplateColumns: "36px 1fr auto",
+                      alignItems: "center",
+                      gap: "16px",
                     }}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <span
-                          className="inline-flex items-center justify-center"
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: borderRadius.lg,
-                            border: "1px solid var(--dashboard-border)",
-                            background:
-                              "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                            flexShrink: 0,
-                          }}
-                        >
-                          {project.kind === "database" ? (
-                            project.engineLogoSrc ? (
-                              <Image
-                                src={project.engineLogoSrc}
-                                alt={`${project.title} logo`}
-                                width={18}
-                                height={18}
-                                style={{ width: 18, height: 18, objectFit: "contain" }}
-                              />
-                            ) : (
-                              <Database size={16} color="var(--dashboard-muted)" />
-                            )
-                          ) : project.kind === "microservices" ? (
-                            <Boxes size={16} color="var(--dashboard-muted)" />
-                          ) : project.kind === "dbcluster" ? (
-                            <Boxes size={16} color="var(--dashboard-muted)" />
-                          ) : (
-                            <FolderGit2 size={16} color="var(--dashboard-muted)" />
-                          )}
-                        </span>
-
-                        <div className="grid gap-1 min-w-0">
-                          <h2
-                            className="type-body-strong m-0 overflow-hidden"
-                            style={{
-                              color: "var(--dashboard-text)",
-                              fontSize: 16,
-                              whiteSpace: "nowrap",
-                              textOverflow: "ellipsis",
-                            }}
-                          >
-                            {project.title}
-                          </h2>
-                          <span
-                            className="inline-flex items-center gap-2 min-w-0 type-body-sm"
-                            style={{ color: "var(--dashboard-muted)", fontSize: 12.5 }}
-                          >
-                            {project.subtitle}
-                          </span>
-                        </div>
-                      </div>
-
-                      <span
-                        className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
-                        style={{
-                          padding: "0 12px",
-                          border: `1px solid ${project.statusPalette.border}`,
-                          background: project.statusPalette.background,
-                          color: project.statusPalette.text,
-                          lineHeight: 1,
-                          flexShrink: 0,
-                          fontSize: 11,
-                        }}
-                      >
-                        {project.statusPalette.label}
-                      </span>
-                    </div>
-
-                    <div
-                      className="flex items-center gap-3 flex-wrap"
+                    <span
+                      className="inline-flex items-center justify-center"
                       style={{
-                        ...typography.bodySm,
-                        color: "var(--dashboard-muted)",
-                        fontSize: 12.5,
+                        width: 36,
+                        height: 36,
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel-soft)",
+                        flexShrink: 0,
                       }}
                     >
-                      <span>{project.meta}</span>
-                      <span
-                        style={{
-                          marginLeft: "auto",
-                          textAlign: "right",
-                        }}
-                      >
-                        {project.timestamp}
-                      </span>
+                      {project.kind === "database" ? (
+                        project.engineLogoSrc ? (
+                          <Image
+                            src={project.engineLogoSrc}
+                            alt={`${project.title} logo`}
+                            width={18}
+                            height={18}
+                            style={{ width: 18, height: 18, objectFit: "contain" }}
+                          />
+                        ) : (
+                          <Database size={16} color="var(--dashboard-muted)" />
+                        )
+                      ) : project.kind === "microservices" || project.kind === "dbcluster" ? (
+                        <Boxes size={16} color="var(--dashboard-muted)" />
+                      ) : (
+                        <FolderGit2 size={16} color="var(--dashboard-muted)" />
+                      )}
+                    </span>
+
+                    <div className="grid gap-0.5 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h2
+                          className="type-body-strong m-0 truncate"
+                          style={{
+                            color: "var(--dashboard-text)",
+                            fontSize: 15,
+                          }}
+                        >
+                          {project.title}
+                        </h2>
+                        <span
+                          className="type-caption px-1.25 py-0.5 rounded uppercase tracking-wider font-bold"
+                          style={{
+                            fontSize: 9,
+                            background: "var(--dashboard-panel-soft)",
+                            color: "var(--dashboard-muted-strong)",
+                            border: "1px solid var(--dashboard-border)",
+                          }}
+                        >
+                          {project.kind === "dbcluster" ? "cluster" : project.kind}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-(--dashboard-muted) truncate">
+                        <span>{project.subtitle}</span>
+                        <span className="opacity-30">|</span>
+                        <span>{project.meta}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-6">
+                      <div className="text-right hidden md:grid gap-0.5">
+                        <span className="text-[9px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">
+                          Last Activity
+                        </span>
+                        <span className="text-[11px] text-(--dashboard-muted)">
+                          {project.timestamp.includes("·") ? project.timestamp.split("·")[1].trim() : project.timestamp}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="min-h-6.5 px-3 rounded-full inline-flex items-center justify-center text-[10px] font-bold"
+                          style={{
+                            border: `1px solid ${project.statusPalette.border}`,
+                            background: project.statusPalette.background,
+                            color: project.statusPalette.text,
+                          }}
+                        >
+                          {project.statusPalette.label}
+                        </span>
+                        <ChevronRight size={14} className="text-(--dashboard-muted) opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
                     </div>
                   </Link>
 
@@ -564,8 +545,9 @@ export function LiveProjectsDashboardContent() {
                     <div
                       style={{
                         position: "absolute",
-                        top: 12,
-                        right: 14,
+                        right: 48,
+                        top: "50%",
+                        transform: "translateY(-50%)",
                       }}
                     >
                       <ProjectActionMenu
@@ -580,7 +562,6 @@ export function LiveProjectsDashboardContent() {
                             project.kind,
                             project.namespace,
                           )
-
                         }
                       />
                     </div>

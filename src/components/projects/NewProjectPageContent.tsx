@@ -110,18 +110,19 @@ export function NewProjectPageContent() {
                 setArchitecture(option.id);
               }}
               style={{
-                padding: "22px 20px",
-                borderRadius: borderRadius.lg,
+                padding: "24px",
+                borderRadius: borderRadius.xl,
                 border: `1px solid ${
                   active
-                    ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
+                    ? "var(--dashboard-accent)"
                     : "var(--dashboard-border)"
                 }`,
                 background: active
-                  ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, var(--dashboard-panel) 22%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
-                  : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
+                  ? "color-mix(in srgb, var(--dashboard-accent) 4%, var(--dashboard-panel))"
+                  : "var(--dashboard-panel)",
+                transition: "all 0.2s ease",
                 boxShadow: active
-                  ? "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)"
+                  ? "0 8px 24px -8px var(--dashboard-shadow)"
                   : "none",
               }}
             >
@@ -148,17 +149,17 @@ export function NewProjectPageContent() {
 
                 {active ? (
                   <span
-                    className="min-h-7 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
+                    className="min-h-6 inline-flex items-center justify-center gap-1.5 type-caption weight-black uppercase tracking-wider"
                     style={{
-                      padding: "0 10px",
-                      borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-accent)",
-                      lineHeight: 1,
+                      padding: "0 8px",
+                      borderRadius: borderRadius.md,
+                      background: "var(--dashboard-accent)",
+                      color: "white",
+                      fontSize: 9,
                     }}
                   >
-                    <Check size={12} />
-                    Selected
+                    <Check size={10} />
+                    Active
                   </span>
                 ) : null}
               </div>
@@ -203,11 +204,10 @@ export function NewProjectPageContent() {
       <div
         className="flex items-center justify-between gap-4.5 flex-wrap"
         style={{
-          padding: "18px 20px",
-          borderRadius: borderRadius.lg,
+          padding: "24px 28px",
+          borderRadius: borderRadius.xl,
           border: "1px solid var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
+          background: "var(--dashboard-panel)",
         }}
       >
         <div className="grid gap-1.5 min-w-0">

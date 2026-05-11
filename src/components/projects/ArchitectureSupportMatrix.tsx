@@ -1,11 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  Braces,
-  Layers3,
-  ServerCog,
-} from "lucide-react";
+
 import type { ArchitectureId } from "@/data/projects/project-architecture";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -23,76 +19,70 @@ function SupportBadge({
 }: {
   item: SupportItem;
 }) {
-  const fallbackLetter = item.name.charAt(0).toUpperCase();
-
   return (
     <div
-      className="grid gap-3"
+      className="flex items-center gap-3 transition-colors group"
       style={{
-        padding: "14px 14px 13px",
+        padding: "10px 12px",
         borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+        border: "1px solid transparent",
       }}
     >
-      <div className="flex items-center gap-3 min-w-0">
-        <span
-          className="inline-flex items-center justify-center shrink-0"
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: borderRadius.lg,
-            border: "1px solid color-mix(in srgb, var(--dashboard-border) 76%, transparent)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-            color: item.accent || "var(--dashboard-accent)",
-            overflow: "hidden",
-          }}
-        >
-          {item.logoSrc ? (
-            <Image
-              src={item.logoSrc}
-              alt={`${item.name} logo`}
-              width={22}
-              height={22}
-              style={{ width: 22, height: 22, objectFit: "contain" }}
-            />
-          ) : (
-            <span
-              style={{
-                ...typography.bodyStrong,
-                fontSize: 16,
-                color: item.accent || "var(--dashboard-accent)",
-              }}
-            >
-              {fallbackLetter}
-            </span>
-          )}
-        </span>
-
-        <div className="grid gap-0.5 min-w-0">
+      <div 
+        className="flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: borderRadius.md,
+          background: "rgba(255, 255, 255, 0.03)",
+          border: "1px solid var(--dashboard-border-soft)",
+          overflow: "hidden",
+        }}
+      >
+        {item.logoSrc ? (
+          <Image
+            src={item.logoSrc}
+            alt={`${item.name} logo`}
+            width={18}
+            height={18}
+            style={{ width: 18, height: 18, objectFit: "contain" }}
+          />
+        ) : (
           <span
-            className="type-body-strong"
             style={{
-              color: "var(--dashboard-text)",
-              fontSize: 14,
-              overflowWrap: "anywhere",
+              ...typography.bodyStrong,
+              fontSize: 12,
+              color: item.accent || "var(--dashboard-accent)",
             }}
           >
-            {item.name}
+            {item.name.charAt(0).toUpperCase()}
           </span>
-          {item.subtitle ? (
-            <span
-              className="type-caption"
-              style={{
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              {item.subtitle}
-            </span>
-          ) : null}
-        </div>
+        )}
+      </div>
+
+      <div className="grid gap-0 min-w-0">
+        <span
+          className="type-body-strong truncate"
+          style={{
+            color: "var(--dashboard-text)",
+            fontSize: 13,
+            lineHeight: 1.2,
+          }}
+        >
+          {item.name}
+        </span>
+        {item.subtitle ? (
+          <span
+            className="type-caption truncate"
+            style={{
+              color: "var(--dashboard-muted)",
+              fontSize: 10,
+              opacity: 0.8,
+            }}
+          >
+            {item.subtitle}
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -108,176 +98,91 @@ export function ArchitectureSupportMatrix({
 
   return (
     <section
-      className="grid gap-4"
+      className="grid gap-6"
       style={{
-        padding: "24px 22px",
+        padding: "32px 28px",
         borderRadius: borderRadius.xl,
         border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 97%, transparent) 100%)",
-        boxShadow:
-          "0 16px 36px color-mix(in srgb, var(--dashboard-shadow) 18%, transparent)",
+        background: "var(--dashboard-panel)",
       }}
     >
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-start gap-3 min-w-0">
-          <span
-            className="inline-flex items-center justify-center shrink-0"
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2.5">
+          <div 
+            className="flex items-center justify-center"
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: borderRadius.lg,
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
-              background:
-                "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+              width: 32,
+              height: 32,
+              borderRadius: borderRadius.md,
+              background: "var(--dashboard-accent-soft)",
               color: "var(--dashboard-accent)",
+              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 20%, transparent)",
             }}
           >
-            <Icon size={20} />
-          </span>
-
-          <div className="grid gap-1.5 min-w-0">
-            <span
-              className="type-caption uppercase"
-              style={{
-                color: "var(--dashboard-muted)",
-                letterSpacing: "0.08em",
-              }}
-            >
-              {content.kicker}
-            </span>
-
-            <h2
-              className="type-body-strong m-0"
-              style={{
-                color: "var(--dashboard-text)",
-                fontSize: 24,
-              }}
-            >
-              {content.title}
-            </h2>
-
-            <p
-              className="type-body-sm m-0 max-w-180"
-              style={{
-                color: "var(--dashboard-muted-strong)",
-              }}
-            >
-              {content.description}
-            </p>
+            <Icon size={16} />
           </div>
+          <span
+            className="type-caption uppercase tracking-[0.1em] font-bold"
+            style={{ color: "var(--dashboard-muted)", fontSize: 10 }}
+          >
+            {content.kicker}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {architecture === "microservice" ? (
-            <span
-              className="inline-flex min-h-8 items-center justify-center gap-2"
-              style={{
-                padding: "0 10px",
-                borderRadius: borderRadius.pill,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-muted-strong)",
-                ...typography.caption,
-                lineHeight: 1,
-              }}
-            >
-              <Layers3 size={13} />
-              Service-by-service deploys
-            </span>
-          ) : null}
-
-          {architecture === "database" ? (
-            <span
-              className="inline-flex min-h-8 items-center justify-center gap-2"
-              style={{
-                padding: "0 10px",
-                borderRadius: borderRadius.pill,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-muted-strong)",
-                ...typography.caption,
-                lineHeight: 1,
-              }}
-            >
-              <ServerCog size={13} />
-              Single + Cluster
-            </span>
-          ) : null}
-
-          {architecture === "monolith" ? (
-            <span
-              className="inline-flex min-h-8 items-center justify-center gap-2"
-              style={{
-                padding: "0 10px",
-                borderRadius: borderRadius.pill,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-muted-strong)",
-                ...typography.caption,
-                lineHeight: 1,
-              }}
-            >
-              <Braces size={13} />
-              Frontend + Backend
-            </span>
-          ) : null}
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h2
+            className="type-title m-0"
+            style={{
+              color: "var(--dashboard-text)",
+              fontSize: 28,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            {content.title}
+          </h2>
+          
+          <p
+            className="type-body-sm m-0 max-w-140"
+            style={{
+              color: "var(--dashboard-muted)",
+              lineHeight: 1.5,
+              opacity: 0.8,
+            }}
+          >
+            {content.description}
+          </p>
         </div>
       </div>
 
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns:
-            content.groups.length > 1
-              ? "repeat(auto-fit, minmax(min(100%, 320px), 1fr))"
-              : "minmax(0, 1fr)",
-        }}
-      >
+      <div className="grid gap-10">
         {content.groups.map((group) => (
-          <article
-            className="grid gap-4"
-            key={group.title}
-            style={{
-              padding: "18px 18px 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-            }}
-          >
-            <div className="grid gap-1">
+          <div className="grid gap-6" key={group.title}>
+            <div className="flex items-center gap-4">
               <h3
-                className="type-body-strong m-0"
+                className="type-caption uppercase tracking-[0.2em] font-black"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 18,
+                  fontSize: 10,
+                  opacity: 0.5,
+                  whiteSpace: "nowrap",
                 }}
               >
                 {group.title}
               </h3>
-              <p
-                className="type-body-sm m-0"
-                style={{
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                {group.description}
-              </p>
+              <div className="h-px flex-1 bg-(--dashboard-border) opacity-30" />
             </div>
 
             <div
-              className="grid gap-3"
+              className="grid gap-x-3 gap-y-2"
               style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
               }}
             >
               {group.items.map((item) => (
                 <SupportBadge key={`${group.title}-${item.name}-${item.subtitle || ""}`} item={item} />
               ))}
             </div>
-          </article>
+          </div>
         ))}
       </div>
     </section>

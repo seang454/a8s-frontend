@@ -679,7 +679,7 @@ export function NamespaceLogsWorkspace({
       const streamUrl = new URL(
         `/api/kubernetes/namespaces/${encodeURIComponent(
           namespace,
-        )}/pods/${encodeURIComponent(pod.name)}/logs`,
+        )}/pods/${encodeURIComponent(pod.name)}/logs/stream`,
         window.location.origin,
       );
       streamUrl.searchParams.set("tailLines", "160");
@@ -765,6 +765,23 @@ export function NamespaceLogsWorkspace({
                     {selectedProjectOption?.project.name ?? "Select Project"}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPodsLoading(true);
+                    setResetKey((prev) => prev + 1);
+                  }}
+                  className="inline-flex items-center justify-center hover:bg-white/10 transition-colors"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: borderRadius.md,
+                    color: "var(--dashboard-muted)",
+                  }}
+                  title="Refresh pods and restart stream"
+                >
+                  <RotateCcw size={14} className={podsLoading ? "animate-spin" : ""} />
+                </button>
               </div>
               
               <div className="flex items-center gap-2">

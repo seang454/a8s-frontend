@@ -1,31 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
-  Boxes,
   Check,
   CheckCircle2,
-  Database,
-  FolderGit2,
+  FolderKanban,
   Globe2,
   Search,
-  Server,
   Trash2,
 } from "lucide-react";
-import { RouteLoader } from "@/components/loading/RouteLoader";
-import { DeploymentRemovalConfirmModal } from "@/components/deployments/LiveDeploymentDetail/DeploymentRemovalConfirmModal";
-import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useProjects } from "@/hooks/use-projects";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { deleteClusterDeployment } from "@/lib/cluster-deployment-client";
-import { deleteDatabaseDeploymentById } from "@/lib/database-deployment-client";
 import {
-  formatDeploymentAge,
 } from "@/lib/database-deployment-ui";
 import {
   deleteLiveMicroserviceDeploymentHistory,
@@ -44,12 +34,42 @@ import {
   selectDatabaseDeploymentsLoading,
 } from "@/store/selectors/database-deployments-selectors";
 import { borderRadius } from "@/styles/border";
-import { fontWeights, typography } from "@/styles/typography";
+import { typography } from "@/styles/typography";
 import { DeploymentActionMenu } from "./DeploymentActionMenu";
 import { FilterDropdown } from "./FilterDropdown";
 import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, PendingProjectRemoval, StatusFilter } from "@/types/live-deployment";
 import { KIND_FILTER_OPTIONS, STATUS_FILTER_OPTIONS } from "@/data/deployments/live-deployment-data";
 import { buildDatabaseHistoryItem, buildDeploymentListItem, buildMicroserviceSnapshotHistoryItem, buildMonolithReleaseHistoryItem } from "@/lib/live-deployment/builder";
+import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+import { DeploymentRemovalConfirmModal } from "./DeploymentRemovalConfirmModal";
+import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
+import { LiveMonolithProjectReleaseRecord, LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
+
+function SummaryPill({ label, value }: { label: string; value: string }) {
+  return (
+    <span
+      className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
+      style={{
+        padding: "0 10px",
+        border: "1px solid var(--dashboard-border)",
+        background: "var(--dashboard-panel)",
+        color: "var(--dashboard-muted-strong)",
+        lineHeight: 1,
+        fontSize: 11,
+      }}
+    >
+      <strong
+        style={{
+          color: "var(--dashboard-text)",
+          fontWeight: 700,
+        }}
+      >
+        {value}
+      </strong>
+      {label}
+    </span>
+  );
+}
 
 function EmptyDeploymentsState() {
   return (
@@ -71,290 +91,94 @@ function EmptyDeploymentsState() {
           color: "var(--dashboard-accent)",
         }}
       >
-        <Server size={20} />
+        <FolderKanban size={20} />
       </span>
       <div className="grid gap-1.5">
-        <h3
-          style={{
-            ...typography.bodyStrong,
-            margin: 0,
-            color: "var(--dashboard-text)",
-          }}
-        >
+        <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
           No deployments yet
         </h3>
-        <p
-          style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          Live database, monolith, microservice, and cluster deployments will
-          appear here once projects are provisioned.
+        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
+          Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
         </p>
       </div>
-      <div>
-        <Link
-          href="/project/new"
-          className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
-          style={{
-            padding: "0 16px",
-            borderRadius: borderRadius.lg,
-            color: "#fff7ed",
-            backgroundImage:
-              "linear-gradient(135deg, var(--primary), var(--secondary))",
-            ...typography.button,
-          }}
-        >
-          Create your first project
-        </Link>
-      </div>
     </div>
-  );
-}
-
-
-function iconForDeployment(item: DeploymentListItem) {
-  if (item.iconLogoSrc) {
-    return (
-      <Image
-        src={item.iconLogoSrc}
-        alt={`${item.title} logo`}
-        width={18}
-        height={18}
-        style={{ width: 18, height: 18, objectFit: "contain" }}
-      />
-    );
-  }
-
-  if (item.iconType === "microservices") {
-    return <Boxes size={16} color="var(--dashboard-muted)" />;
-  }
-
-  if (item.iconType === "monolith") {
-    return <FolderGit2 size={16} color="var(--dashboard-muted)" />;
-  }
-
-  return <Database size={16} color="var(--dashboard-muted)" />;
-}
-
-
-function SummaryPill({ label, value }: { label: string; value: string }) {
-  return (
-    <span
-      className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
-      style={{
-        padding: "0 10px",
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-        color: "var(--dashboard-muted-strong)",
-        lineHeight: 1,
-      }}
-    >
-      <strong
-        className="weight-bold"
-        style={{
-          color: "var(--dashboard-text)",
-        }}
-      >
-        {value}
-      </strong>
-      {label}
-    </span>
   );
 }
 
 function NoMatchState() {
   return (
-    <div
-      className="grid gap-1.5 rounded-lg"
-      style={{
-        padding: "28px 18px",
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow:
-          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
-      }}
-    >
-      <strong
-        className="type-body-strong"
-        style={{
-          color: "var(--dashboard-text)",
-        }}
-      >
-        No deployments match the current filters.
-      </strong>
-      <p
-        className="type-body-sm m-0"
-        style={{
-          color: "var(--dashboard-muted)",
-        }}
-      >
-        Try widening the status filter or clearing the search term.
-      </p>
+    <div className="py-12 text-center text-(--dashboard-muted)">
+      <p className="type-body-sm mb-1">No deployments match your current filters.</p>
+      <p className="text-[11px] opacity-60">Try adjusting your search query or filters.</p>
     </div>
-  );
-}
-
-function shouldSuppressHistoryFailure(status: string) {
-  const normalized = status.trim().toUpperCase();
-
-  return (
-    normalized === "BUILDING" ||
-    normalized === "DEPLOYING" ||
-    normalized === "QUEUED" ||
-    normalized === "PENDING" ||
-    normalized === "FAILED" ||
-    normalized === "ERROR"
   );
 }
 
 export function LiveDeploymentsPageContent() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { projects, isLoading, error: loadError, mutate } = useProjects();
+  const { projects, isLoading: projectsLoading, error: projectsError } = useProjects();
+
   const databaseDeployments = useAppSelector(selectDatabaseDeployments);
   const databaseLoading = useAppSelector(selectDatabaseDeploymentsLoading);
-  const databaseLoadError = useAppSelector(selectDatabaseDeploymentsError);
-  const filtersRef = useRef<HTMLDivElement | null>(null);
+  const databaseError = useAppSelector(selectDatabaseDeploymentsError);
 
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
-    null,
-  );
-  const [pendingDeploymentRemoval, setPendingDeploymentRemoval] =
-    useState<PendingDeploymentRemoval | null>(null);
-  const [pendingProjectRemoval, setPendingProjectRemoval] =
-    useState<PendingProjectRemoval | null>(null);
+  const [historyRows, setHistoryRows] = useState<DeploymentListItem[]>([]);
+  const [historyHydrated, setHistoryHydrated] = useState(false);
+
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKind, setSelectedKind] = useState<DeploymentKindFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
-  const [historyRows, setHistoryRows] = useState<DeploymentListItem[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [historyHydrated, setHistoryHydrated] = useState(false);
-  const [historyReloadToken, setHistoryReloadToken] = useState(0);
+  const filtersRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target;
-
-      if (!(target instanceof Node)) {
-        return;
-      }
-
-      if (!filtersRef.current?.contains(target)) {
-        setOpenFilter(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, []);
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [pendingDeploymentRemoval, setPendingDeploymentRemoval] = useState<PendingDeploymentRemoval | null>(null);
+  const [pendingProjectRemoval, setPendingProjectRemoval] = useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
   }, [dispatch]);
 
   useEffect(() => {
-    const appProjects = projects.filter(
-      (project) =>
-        project.kind === "monolith" || project.kind === "microservices",
-    );
+    if (projectsLoading || projects.length === 0) return;
 
     let cancelled = false;
-
     async function loadHistory() {
-      await Promise.resolve();
-
-      if (appProjects.length === 0) {
-        setHistoryRows([]);
-        setHistoryError(null);
-        setHistoryLoading(false);
-        setHistoryHydrated(true);
-        return;
-      }
-
-      setHistoryLoading(true);
-      setHistoryError(null);
-      setHistoryHydrated(false);
-
-      const results = await Promise.allSettled(
-        appProjects.map(async (project) => {
+      try {
+        const historyPromises = projects.map(async (project) => {
           if (project.kind === "monolith") {
-            const result = await fetchLiveMonolithProjectDetail(project.id);
-            return {
-              project,
-              result,
-              type: "monolith" as const,
-            };
+            const detail = await fetchLiveMonolithProjectDetail(project.id);
+            if (detail.ok && detail.data && detail.data.releases) {
+              return detail.data.releases.map((release: LiveMonolithProjectReleaseRecord) =>
+                buildMonolithReleaseHistoryItem(project, release),
+              );
+            }
+          } else if (project.kind === "microservices") {
+            const history = await fetchLiveMicroserviceDeploymentHistory(project.id);
+            if (history.ok && history.data && history.data.history) {
+              return history.data.history.map((snapshot: LiveMicroserviceProjectRollbackOptionRecord) =>
+                buildMicroserviceSnapshotHistoryItem(project, snapshot),
+              );
+            }
           }
+          return [];
+        });
 
-          const result = await fetchLiveMicroserviceDeploymentHistory(
-            project.id,
-          );
-          return {
-            project,
-            result,
-            type: "microservices" as const,
-          };
-        }),
-      );
-
-      if (cancelled) {
-        return;
+        const results = await Promise.all(historyPromises);
+        if (!cancelled) {
+          setHistoryRows(results.flat());
+          setHistoryHydrated(true);
+        }
+      } catch (err) {
+        console.error("Failed to load history", err);
       }
-
-      const nextRows: DeploymentListItem[] = [];
-      let hadError = false;
-
-      for (const settled of results) {
-        if (settled.status !== "fulfilled") {
-          hadError = true;
-          continue;
-        }
-
-        const { project, result, type } = settled.value;
-        if (!result.ok || !result.data) {
-          if (!shouldSuppressHistoryFailure(project.status)) {
-            hadError = true;
-          }
-          continue;
-        }
-
-        if (type === "monolith") {
-          for (const release of result.data.releases) {
-            nextRows.push(buildMonolithReleaseHistoryItem(project, release));
-          }
-          continue;
-        }
-
-        for (const snapshot of result.data.history) {
-          nextRows.push(
-            buildMicroserviceSnapshotHistoryItem(project, snapshot),
-          );
-        }
-      }
-
-      setHistoryRows(nextRows);
-      setHistoryError(
-        hadError
-          ? "Some application deployment history could not be loaded yet."
-          : null,
-      );
-      setHistoryLoading(false);
-      setHistoryHydrated(true);
     }
 
     void loadHistory();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [projects, historyReloadToken]);
+    return () => { cancelled = true; };
+  }, [projects, projectsLoading]);
 
   const deploymentItems = useMemo(() => {
     const databaseProjectByName = new Map(
@@ -362,10 +186,6 @@ export function LiveDeploymentsPageContent() {
         .filter((project) => project.kind === "database")
         .map((project) => [project.name.trim().toLowerCase(), project]),
     );
-
-    const baseRows = projects
-      .filter((project) => project.kind === "dbcluster")
-      .map(buildDeploymentListItem);
 
     const databaseRows = databaseDeployments.map((deployment) =>
       buildDatabaseHistoryItem(
@@ -376,23 +196,17 @@ export function LiveDeploymentsPageContent() {
       ),
     );
 
+    const baseRows = projects
+      .filter((project) => project.kind === "dbcluster")
+      .map(buildDeploymentListItem);
+
     const projectsWithHistory = new Set<string>(
       [...databaseRows, ...historyRows].map((item) => item.project.id),
     );
 
     const fallbackCurrentRows = projects
       .filter((project) => {
-        if (project.kind === "dbcluster") {
-          return true;
-        }
-
-        if (
-          !historyHydrated &&
-          (project.kind === "monolith" || project.kind === "microservices")
-        ) {
-          return false;
-        }
-
+        if (project.kind === "dbcluster") return false;
         return !projectsWithHistory.has(project.id);
       })
       .map(buildDeploymentListItem);
@@ -404,8 +218,12 @@ export function LiveDeploymentsPageContent() {
       ...fallbackCurrentRows,
     ]
       .filter((item, index, items) => {
+        const compositeKey = `${item.kind}:${item.title.toLowerCase()}:${item.subtitle.toLowerCase()}`;
         return (
-          items.findIndex((candidate) => candidate.id === item.id) === index
+          items.findIndex((candidate) => {
+            const candidateKey = `${candidate.kind}:${candidate.title.toLowerCase()}:${candidate.subtitle.toLowerCase()}`;
+            return candidateKey === compositeKey;
+          }) === index
         );
       })
       .sort(
@@ -413,291 +231,124 @@ export function LiveDeploymentsPageContent() {
           new Date(right.projectUpdatedAt).getTime() -
           new Date(left.projectUpdatedAt).getTime(),
       );
-  }, [databaseDeployments, historyHydrated, historyRows, projects]);
+  }, [databaseDeployments, historyRows, projects]);
 
   const filteredItems = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-
     return deploymentItems.filter((item) => {
-      if (selectedKind !== "all" && item.kind !== selectedKind) {
-        return false;
-      }
+      const matchesSearch =
+        !searchQuery.trim() ||
+        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.meta.toLowerCase().includes(searchQuery.toLowerCase());
 
-      if (selectedStatus !== "all" && item.statusGroup !== selectedStatus) {
-        return false;
-      }
+      const matchesKind = selectedKind === "all" || item.kind === selectedKind;
+      const matchesStatus =
+        selectedStatus === "all" || item.statusGroup === selectedStatus;
 
-      if (!normalizedQuery) {
-        return true;
-      }
-
-      const haystack = [
-        item.title,
-        item.subtitle,
-        item.kindLabel,
-        item.meta,
-        item.runtimeLabel,
-        item.project.branch,
-        item.project.framework,
-        item.project.namespace,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(normalizedQuery);
+      return matchesSearch && matchesKind && matchesStatus;
     });
   }, [deploymentItems, searchQuery, selectedKind, selectedStatus]);
 
-  const totalDeploymentUnits = deploymentItems.length;
+  const readyCount = deploymentItems.filter((i) => i.statusGroup === "ready").length;
+  const activeCount = deploymentItems.filter((i) => i.statusGroup === "building").length;
 
-  const readyCount = useMemo(
-    () => filteredItems.filter((item) => item.statusGroup === "ready").length,
-    [filteredItems],
-  );
-
-  const activeCount = useMemo(
-    () =>
-      filteredItems.filter((item) => item.statusGroup === "building").length,
-    [filteredItems],
-  );
-
-  const failedCount = useMemo(
-    () => filteredItems.filter((item) => item.statusGroup === "failed").length,
-    [filteredItems],
-  );
-
-  const handleDeleteItemRequest = (item: DeploymentListItem) => {
-    if (!item.deleteAction) {
-      return;
-    }
-
-    setPendingDeploymentRemoval({ item });
-  };
+  const isLoading = projectsLoading || databaseLoading || (!historyHydrated && projects.length > 0);
+  const pageError = projectsError || databaseError;
 
   const handleRemoveProjectRequest = (item: DeploymentListItem) => {
-    if (!item.removeAction) {
-      return;
-    }
+    if (item.removeAction) setPendingProjectRemoval({ item });
+  };
 
-    setPendingProjectRemoval({ item });
+  const handleDeleteItemRequest = (item: DeploymentListItem) => {
+    if (item.deleteAction) setPendingDeploymentRemoval({ item });
   };
 
   const handleDeleteDeploymentConfirm = async () => {
-    if (!pendingDeploymentRemoval) {
-      return;
-    }
-
+    if (!pendingDeploymentRemoval) return;
     const { item } = pendingDeploymentRemoval;
-    const deleteAction = item.deleteAction;
-    if (!deleteAction) {
-      setPendingDeploymentRemoval(null);
-      return;
-    }
+    const action = item.deleteAction;
+    if (!action) return;
 
     setDeletingProjectId(item.id);
-    setActionError(null);
 
-    let result:
-      | { ok: true; message: null | string }
-      | { ok: false; message: null | string };
-
-    switch (deleteAction.kind) {
-      case "databaseDeployment": {
-        const deleteResult = await deleteDatabaseDeploymentById(
-          deleteAction.deploymentId,
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
-      case "monolithRelease": {
-        const deleteResult = await deleteLiveMonolithRelease(
-          deleteAction.projectId,
-          deleteAction.releaseId,
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
-      case "microserviceHistory": {
-        const deleteResult = await deleteLiveMicroserviceDeploymentHistory(
-          deleteAction.projectId,
-          deleteAction.snapshotId,
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
+    let success = false;
+    if (action.kind === "databaseDeployment") {
+      const res = await dispatch(deleteDatabaseProjectDeployments([action.deploymentId]));
+      success = res.ok;
+    } else if (action.kind === "monolithRelease") {
+      const res = await deleteLiveMonolithRelease(action.projectId, action.releaseId);
+      success = res.ok;
+    } else if (action.kind === "microserviceHistory") {
+      const res = await deleteLiveMicroserviceDeploymentHistory(action.projectId, action.snapshotId);
+      success = res.ok;
     }
 
-    if (!result.ok) {
-      setActionError(result.message || "Could not remove the deployment.");
-      setDeletingProjectId(null);
-      return;
-    }
-
-    if (
-      deleteAction.kind === "monolithRelease" ||
-      deleteAction.kind === "microserviceHistory"
-    ) {
-      setHistoryRows((current) => current.filter((row) => row.id !== item.id));
-      setHistoryReloadToken((current) => current + 1);
-    }
-
-    await mutate();
-    await dispatch(loadDatabaseDeployments());
-    setPendingDeploymentRemoval(null);
     setDeletingProjectId(null);
+    if (success) {
+      setPendingDeploymentRemoval(null);
+      if (action.kind === "databaseDeployment") void dispatch(loadDatabaseDeployments());
+      else {
+        setHistoryHydrated(false);
+      }
+    }
   };
 
   const handleRemoveProjectConfirm = async () => {
-    if (!pendingProjectRemoval) {
-      return;
-    }
-
+    if (!pendingProjectRemoval) return;
     const { item } = pendingProjectRemoval;
-    const removeAction = item.removeAction;
-    if (!removeAction) {
-      setPendingProjectRemoval(null);
-      return;
-    }
+    const action = item.removeAction;
+    if (!action) return;
 
     setDeletingProjectId(item.id);
-    setActionError(null);
 
-    let result:
-      | { ok: true; message: null | string }
-      | { ok: false; message: null | string };
-
-    switch (removeAction.kind) {
-      case "databaseProject": {
-        const deleteResult = await dispatch(
-          deleteDatabaseProjectDeployments(removeAction.deploymentIds),
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
-      case "dbcluster": {
-        const deleteResult = await deleteClusterDeployment(
-          removeAction.projectId,
-          removeAction.namespace || "default",
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
-      case "applicationProject": {
-        const deleteResult = await deleteLiveApplicationProject(
-          removeAction.projectId,
-        );
-        result = {
-          ok: deleteResult.ok,
-          message: deleteResult.message,
-        };
-        break;
-      }
+    let success = false;
+    if (action.kind === "databaseProject") {
+      const res = await dispatch(deleteDatabaseProjectDeployments(action.deploymentIds));
+      success = res.ok;
+    } else {
+      const res = await deleteLiveApplicationProject(action.projectId);
+      success = res.ok;
     }
 
-    if (!result.ok) {
-      setActionError(result.message || "Could not remove the project.");
-      setDeletingProjectId(null);
-      return;
-    }
-
-    await mutate();
-    await dispatch(loadDatabaseDeployments());
-    setPendingProjectRemoval(null);
     setDeletingProjectId(null);
+    if (success) {
+      setPendingProjectRemoval(null);
+      void router.refresh();
+    }
   };
 
-  const pageError = actionError || loadError || databaseLoadError;
-
-  if (
-    (isLoading || databaseLoading || historyLoading) &&
-    deploymentItems.length === 0 &&
-    !pageError
-  ) {
-    return (
-      <RouteLoader
-        title="deployments"
-        description="Preparing your live deployment history."
-      />
-    );
-  }
-
   return (
-    <section className="grid gap-4 w-full">
-      <div className="grid gap-2">
-        <h2
-          className="type-body-strong m-0"
-          style={{
-            color: "var(--dashboard-text)",
-            fontSize: 22,
-          }}
-        >
-          Deployments
-        </h2>
-        <p
-          className="type-body-sm m-0"
-          style={{
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          Track every live rollout across database, monolith, microservice, and
-          cluster projects in one place.
-        </p>
-      </div>
+    <section className="grid gap-5 w-full">
+      <WorkspacePageHeader
+        title="Deployments"
+        description="Track every live rollout across database, monolith, microservice, and cluster projects in one place."
+      />
 
-      <div
-        className="grid gap-3"
-        style={{
-          padding: "16px",
-          borderRadius: borderRadius.xl,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow:
-            "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
-        }}
-      >
-        <div
-          className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(180px,0.7fr)_minmax(180px,0.7fr)]"
-          ref={filtersRef}
-        >
+      <div className="grid gap-4" ref={filtersRef}>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1fr_200px_200px]">
           <div
-            className="flex items-center gap-2"
+            className="flex items-center gap-3"
             style={{
-              minHeight: 44,
+              minHeight: 40,
               padding: "0 14px",
               borderRadius: borderRadius.lg,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
             }}
           >
-            <Search size={16} color="var(--dashboard-muted)" />
+            <Search size={15} color="var(--dashboard-muted)" />
             <input
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search deployments, projects, branches, runtimes..."
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter deployments..."
               style={{
                 width: "100%",
                 border: "none",
                 outline: "none",
                 background: "transparent",
                 color: "var(--dashboard-text)",
-                ...typography.bodySm,
+                fontSize: 13,
+                fontWeight: 500,
               }}
             />
           </div>
@@ -705,15 +356,9 @@ export function LiveDeploymentsPageContent() {
           <FilterDropdown
             id="kind"
             icon={Globe2}
-            value={
-              KIND_FILTER_OPTIONS.find(
-                (option) => option.value === selectedKind,
-              )?.label || "All types"
-            }
+            value={KIND_FILTER_OPTIONS.find(o => o.value === selectedKind)?.label || "All types"}
             isOpen={openFilter === "kind"}
-            onToggle={(id) =>
-              setOpenFilter((current) => (current === id ? null : id))
-            }
+            onToggle={(id) => setOpenFilter(current => (current === id ? null : id))}
           >
             <div className="grid gap-1.5">
               {KIND_FILTER_OPTIONS.map((option) => {
@@ -722,27 +367,17 @@ export function LiveDeploymentsPageContent() {
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => {
-                      setSelectedKind(option.value);
-                      setOpenFilter(null);
-                    }}
-                    className="min-h-9.5 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm rounded-md"
+                    onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
+                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
                     style={{
                       padding: "0 12px",
                       border: "1px solid var(--dashboard-border)",
-                      background: isActive
-                        ? "var(--dashboard-accent-soft)"
-                        : "var(--dashboard-panel)",
-                      color: isActive
-                        ? "var(--dashboard-accent)"
-                        : "var(--dashboard-text)",
-                      fontWeight: isActive
-                        ? fontWeights.bold
-                        : fontWeights.medium,
+                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
                     {option.label}
-                    {isActive ? <Check size={15} /> : null}
+                    {isActive ? <Check size={14} /> : null}
                   </button>
                 );
               })}
@@ -752,62 +387,32 @@ export function LiveDeploymentsPageContent() {
           <FilterDropdown
             id="status"
             icon={CheckCircle2}
-            value={
-              STATUS_FILTER_OPTIONS.find(
-                (option) => option.value === selectedStatus,
-              )?.label || "All statuses"
-            }
+            value={STATUS_FILTER_OPTIONS.find(o => o.value === selectedStatus)?.label || "All statuses"}
             badge={`${filteredItems.length}/${deploymentItems.length}`}
             isOpen={openFilter === "status"}
-            onToggle={(id) =>
-              setOpenFilter((current) => (current === id ? null : id))
-            }
+            onToggle={(id) => setOpenFilter(current => (current === id ? null : id))}
           >
             <div className="grid gap-1.5">
               {STATUS_FILTER_OPTIONS.map((option) => {
                 const isActive = selectedStatus === option.value;
-                const matchCount =
-                  option.value === "all"
-                    ? deploymentItems.length
-                    : deploymentItems.filter(
-                        (item) => item.statusGroup === option.value,
-                      ).length;
-
+                const matchCount = option.value === "all" ? deploymentItems.length : deploymentItems.filter(i => i.statusGroup === option.value).length;
                 return (
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => {
-                      setSelectedStatus(option.value);
-                      setOpenFilter(null);
-                    }}
-                    className="min-h-9.5 rounded-3 flex items-center justify-between gap-3 cursor-pointer type-body-sm rounded-md"
+                    onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
+                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
                     style={{
                       padding: "0 12px",
                       border: "1px solid var(--dashboard-border)",
-                      background: isActive
-                        ? "var(--dashboard-accent-soft)"
-                        : "var(--dashboard-panel)",
-                      color: isActive
-                        ? "var(--dashboard-accent)"
-                        : "var(--dashboard-text)",
-                      fontWeight: isActive
-                        ? fontWeights.bold
-                        : fontWeights.medium,
+                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
                     <span>{option.label}</span>
                     <span className="inline-flex items-center gap-2">
-                      <span
-                        style={{
-                          color: isActive
-                            ? "var(--dashboard-accent)"
-                            : "var(--dashboard-muted)",
-                        }}
-                      >
-                        {matchCount}
-                      </span>
-                      {isActive ? <Check size={15} /> : null}
+                      <span style={{ color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-muted)" }}>{matchCount}</span>
+                      {isActive ? <Check size={14} /> : null}
                     </span>
                   </button>
                 );
@@ -816,384 +421,183 @@ export function LiveDeploymentsPageContent() {
           </FilterDropdown>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <SummaryPill label="projects" value={String(projects.length)} />
-          <SummaryPill
-            label="deployment units"
-            value={String(totalDeploymentUnits)}
-          />
-          <SummaryPill label="visible" value={String(filteredItems.length)} />
-          <SummaryPill label="ready" value={String(readyCount)} />
-          <SummaryPill label="active" value={String(activeCount)} />
-          <SummaryPill label="failed" value={String(failedCount)} />
+        <div className="flex items-center gap-3 flex-wrap">
+          <SummaryPill label="Projects" value={String(projects.length)} />
+          <SummaryPill label="Ready" value={String(readyCount)} />
+          <SummaryPill label="Active" value={String(activeCount)} />
         </div>
       </div>
 
-      {pageError ? (
-        <div
-          className="rounded-xl border border-(--dashboard-border)"
-          style={{
-            padding: "18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-          }}
-        >
-          <strong style={{ display: "block", marginBottom: 6 }}>
-            Could not load deployments
-          </strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{pageError}</span>
-        </div>
-      ) : null}
-
-      {!pageError && historyError ? (
-        <div
-          className="rounded-xl border border-(--dashboard-border)"
-          style={{
-            padding: "14px 16px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-          }}
-        >
-          <span style={{ color: "var(--dashboard-muted)" }}>{historyError}</span>
-        </div>
-      ) : null}
-
-      {!isLoading && !pageError && deploymentItems.length === 0 ? (
-        <EmptyDeploymentsState />
-      ) : null}
-
-      {!isLoading && !pageError && deploymentItems.length > 0 ? (
-        <div
-          style={{
-            borderRadius: borderRadius.xl,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-            overflow: "visible",
-          }}
-        >
-          <div
-            className="hidden lg:grid"
-            style={{
-              gridTemplateColumns:
-                "minmax(280px, 2.1fr) minmax(170px, 1fr) minmax(220px, 1.05fr) minmax(150px, 0.9fr) 76px",
-              padding: "12px 16px",
-              borderBottom: "1px solid var(--dashboard-border)",
-              color: "var(--dashboard-muted)",
-              ...typography.caption,
-              letterSpacing: "0.02em",
-              textTransform: "uppercase",
-              fontSize: 11,
-            }}
-          >
-            <span>Deployment</span>
-            <span>Status</span>
-            <span>Runtime</span>
-            <span>Updated</span>
-            <span style={{ textAlign: "right" }}>Actions</span>
-          </div>
-
-          {filteredItems.length > 0 ? (
-            filteredItems.map((item) => (
-              <article
-                key={item.id}
-                className="grid items-center gap-3"
-                style={{
-                  gridTemplateColumns: "minmax(0, 1fr)",
-                  padding: "14px 16px",
-                  borderTop:
-                    "1px solid color-mix(in srgb, var(--dashboard-border) 78%, transparent)",
-                }}
-              >
-                <div
-                  className="grid gap-3 lg:items-center"
+      {!isLoading && !pageError ? (
+        deploymentItems.length > 0 ? (
+          <div className="grid gap-3">
+            {filteredItems.length > 0 ? (
+              filteredItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="group relative transition-all"
                   style={{
-                    gridTemplateColumns: "minmax(0, 1fr)",
+                    borderRadius: borderRadius.xl,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel)",
+                    overflow: "hidden",
                   }}
                 >
-                  <div
-                    className="grid gap-3 lg:items-center lg:grid-cols-[minmax(280px,2.1fr)_minmax(170px,1fr)_minmax(220px,1.05fr)_minmax(150px,0.9fr)_76px]"
-                    style={{ gap: 12 }}
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-4">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <span
                         className="inline-flex items-center justify-center shrink-0"
                         style={{
-                          width: 34,
-                          height: 34,
+                          width: 36,
+                          height: 36,
                           borderRadius: borderRadius.lg,
                           border: "1px solid var(--dashboard-border)",
-                          background:
-                            "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+                          background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
                         }}
                       >
-                        {iconForDeployment(item)}
+                        {item.iconLogoSrc ? (
+                          <img src={item.iconLogoSrc} alt="" style={{ width: 20, height: 20 }} />
+                        ) : (
+                          <Globe2 size={20} className="text-(--dashboard-muted)" />
+                        )}
                       </span>
 
                       <div className="grid gap-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Link
                             href={item.href}
+                            className="group-hover:text-(--dashboard-accent) transition-colors"
                             style={{
                               ...typography.bodyStrong,
                               margin: 0,
                               color: "var(--dashboard-text)",
-                              fontSize: 15,
+                              fontSize: 14.5,
                               textDecoration: "none",
+                              fontWeight: 700,
                             }}
                           >
                             {item.title}
                           </Link>
                           <span
-                            className="inline-flex items-center justify-center"
+                            className="inline-flex items-center justify-center font-bold"
                             style={{
-                              minHeight: 22,
-                              padding: "0 8px",
-                              borderRadius: borderRadius.pill,
+                              minHeight: 18,
+                              padding: "0 6px",
+                              borderRadius: borderRadius.sm,
                               border: "1px solid var(--dashboard-border)",
-                              background: "var(--dashboard-panel)",
+                              background: "var(--dashboard-panel-soft)",
                               color: "var(--dashboard-muted-strong)",
                               ...typography.caption,
-                              fontSize: 10.5,
+                              fontSize: 9,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.02em",
                             }}
                           >
                             {item.kindLabel}
                           </span>
                         </div>
-                        <span
-                          style={{
-                            ...typography.bodySm,
-                            color: "var(--dashboard-muted)",
-                            fontSize: 12.5,
-                          }}
-                        >
+                        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)", fontSize: 12 }}>
                           {item.subtitle}
-                        </span>
-                        <span
-                          className="lg:hidden"
-                          style={{
-                            ...typography.bodySm,
-                            color: "var(--dashboard-muted)",
-                            fontSize: 12,
-                          }}
-                        >
-                          {item.meta}
                         </span>
                       </div>
                     </div>
 
-                    <div className="grid gap-1">
-                      <span
-                        className="lg:hidden"
+                    <div className="flex items-center gap-6">
+                      <div
+                        className="inline-flex items-center justify-center font-bold px-3 py-1.25"
                         style={{
-                          ...typography.caption,
-                          color: "var(--dashboard-muted)",
-                          fontSize: 10.5,
-                          letterSpacing: "0.02em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Status
-                      </span>
-                      <span
-                        className="inline-flex items-center justify-center w-fit"
-                        style={{
-                          minHeight: 28,
-                          padding: "0 10px",
                           borderRadius: borderRadius.pill,
                           border: `1px solid ${item.statusPalette.border}`,
                           background: item.statusPalette.background,
                           color: item.statusPalette.text,
-                          ...typography.caption,
-                          fontSize: 11,
+                          fontSize: 10,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.05em",
                         }}
                       >
                         {item.statusPalette.label}
-                      </span>
-                    </div>
+                      </div>
 
-                    <div className="grid gap-1">
-                      <span
-                        className="lg:hidden"
-                        style={{
-                          ...typography.caption,
-                          color: "var(--dashboard-muted)",
-                          fontSize: 10.5,
-                          letterSpacing: "0.02em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Runtime
-                      </span>
-                      <div
-                        style={{
-                          ...typography.bodySm,
-                          color: "var(--dashboard-text)",
-                          fontWeight: 600,
-                          fontSize: 12.5,
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        {item.runtimeLabel}
+                      <div className="hidden lg:grid gap-0.5 min-w-40 text-right">
+                        <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
+                        <span className="text-[12px] text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
+                      </div>
+
+                      <div className="hidden lg:grid gap-0.5 min-w-32 text-right">
+                        <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
+                        <span className="text-[12px] text-(--dashboard-muted) font-medium">{item.timestamp}</span>
+                      </div>
+
+                      <div className="flex justify-end min-w-10">
+                        <DeploymentActionMenu
+                          removing={deletingProjectId === item.id}
+                          onRemove={() => handleRemoveProjectRequest(item)}
+                          items={[
+                            {
+                              key: "open",
+                              label: "Open project",
+                              icon: ArrowUpRight,
+                              onSelect: () => router.push(item.href),
+                            },
+                            ...(item.deleteAction
+                              ? [
+                                  {
+                                    key: "delete",
+                                    label: item.deleteAction.label,
+                                    icon: Trash2,
+                                    tone: "danger" as const,
+                                    onSelect: () => handleDeleteItemRequest(item),
+                                  },
+                                ]
+                              : []),
+                            ...(item.removeAction
+                              ? [
+                                  {
+                                    key: "remove",
+                                    label: item.removeAction.label,
+                                    icon: Trash2,
+                                    tone: "danger" as const,
+                                    onSelect: () => handleRemoveProjectRequest(item),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
                       </div>
                     </div>
-
-                    <div
-                      className="grid gap-1"
-                      style={{
-                        ...typography.bodySm,
-                        color: "var(--dashboard-muted)",
-                        fontSize: 12.5,
-                      }}
-                    >
-                      <span
-                        className="lg:hidden"
-                        style={{
-                          ...typography.caption,
-                          color: "var(--dashboard-muted)",
-                          fontSize: 10.5,
-                          letterSpacing: "0.02em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Updated
-                      </span>
-                      <div>{item.timestamp}</div>
-                      <div>{formatDeploymentAge(item.projectUpdatedAt)}</div>
-                    </div>
-
-                    <div className="grid gap-1 lg:justify-items-end">
-                      <span
-                        className="lg:hidden"
-                        style={{
-                          ...typography.caption,
-                          color: "var(--dashboard-muted)",
-                          fontSize: 10.5,
-                          letterSpacing: "0.02em",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Actions
-                      </span>
-                      {item.deleteAction || item.removeAction ? (
-                        <div className="w-fit lg:ml-auto lg:self-start">
-                          <DeploymentActionMenu
-                            ariaLabel={`Actions for ${item.title}`}
-                            removing={deletingProjectId === item.id}
-                            showRemoveAction={Boolean(item.removeAction)}
-                            actionLabel={
-                              item.removeAction?.label || "Remove project"
-                            }
-                            onRemove={() => handleRemoveProjectRequest(item)}
-                            items={[
-                              {
-                                key: "open-project",
-                                label: "Open project",
-                                icon: ArrowUpRight,
-                                onSelect: () => {
-                                  router.push(item.href);
-                                },
-                              },
-                              ...(item.deleteAction
-                                ? [
-                                    {
-                                      key: "delete-deployment",
-                                      label: item.deleteAction.label,
-                                      icon: Trash2,
-                                      tone: "danger" as const,
-                                      onSelect: () => {
-                                        handleDeleteItemRequest(item);
-                                      },
-                                    },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        </div>
-                      ) : (
-                        <span
-                          className="hidden lg:block"
-                          style={{
-                            ...typography.bodySm,
-                            color: "var(--dashboard-muted)",
-                            fontSize: 12,
-                            textAlign: "right",
-                          }}
-                        >
-                          -
-                        </span>
-                      )}
-                    </div>
                   </div>
-                </div>
-              </article>
-            ))
-          ) : (
-            <div style={{ padding: 16 }}>
+                </article>
+              ))
+            ) : (
               <NoMatchState />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        ) : (
+          <EmptyDeploymentsState />
+        )
       ) : null}
 
-      <p
-        className="type-body-sm m-0"
-        style={{
-          color: "var(--dashboard-muted)",
-        }}
-      >
-        Search, type filter, and status filter update the deployment feed
-        instantly so it feels closer to an operations list than a project card
-        gallery.
-      </p>
-
-      {pendingDeploymentRemoval ? (
+      {pendingDeploymentRemoval && (
         <DeploymentRemovalConfirmModal
           open={true}
-          deploymentName={
-            pendingDeploymentRemoval.item.deleteAction?.confirmName ||
-            pendingDeploymentRemoval.item.title
-          }
-          description={
-            pendingDeploymentRemoval.item.deleteAction?.description ||
-            "This action cannot be undone."
-          }
+          deploymentName={pendingDeploymentRemoval.item.title}
+          description={pendingDeploymentRemoval.item.deleteAction?.description || "This action cannot be undone."}
           loading={deletingProjectId === pendingDeploymentRemoval.item.id}
-          onCancel={() => {
-            if (!deletingProjectId) {
-              setPendingDeploymentRemoval(null);
-            }
-          }}
+          onCancel={() => setPendingDeploymentRemoval(null)}
           onConfirm={handleDeleteDeploymentConfirm}
         />
-      ) : null}
+      )}
 
-      {pendingProjectRemoval ? (
+      {pendingProjectRemoval && (
         <ProjectRemovalConfirmModal
           open={true}
-          projectName={
-            pendingProjectRemoval.item.removeAction?.confirmName ||
-            pendingProjectRemoval.item.title
-          }
-          description={
-            pendingProjectRemoval.item.removeAction?.description ||
-            "This action cannot be undone."
-          }
-          actionLabel={
-            pendingProjectRemoval.item.removeAction?.label || "Remove project"
-          }
-          subjectLabel="project"
+          projectName={pendingProjectRemoval.item.title}
+          description={pendingProjectRemoval.item.removeAction?.description || "This action cannot be undone."}
           loading={deletingProjectId === pendingProjectRemoval.item.id}
-          onCancel={() => {
-            if (!deletingProjectId) {
-              setPendingProjectRemoval(null);
-            }
-          }}
+          onCancel={() => setPendingProjectRemoval(null)}
           onConfirm={handleRemoveProjectConfirm}
         />
-      ) : null}
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import type { DeploymentProject } from "@/data/deployments/deployment-types";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectRowCard } from "@/components/dashboard/ProjectRowCard";
@@ -17,26 +18,10 @@ export function ProjectsDashboardContent({
   return (
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="grid gap-2">
-          <h2
-            className="type-body-strong m-0"
-            style={{
-              color: "var(--dashboard-text)",
-              fontSize: 22,
-            }}
-          >
-            Project workspace
-          </h2>
-          <p
-            className="type-body-sm m-0"
-            style={{
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            Open active projects here, then import repositories from the
-            create-project flow when you start a new deployment.
-          </p>
-        </div>
+        <WorkspacePageHeader
+          title="Project workspace"
+          description="Open active projects here, then import repositories from the create-project flow when you start a new deployment."
+        />
 
         <div className="flex items-center gap-2.5 flex-wrap justify-end">
           <DashboardMetricChip
