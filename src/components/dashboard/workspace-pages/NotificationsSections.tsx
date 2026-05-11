@@ -1,8 +1,8 @@
 "use client";
 
-import { Bell, CheckCircle2, ShieldAlert } from "lucide-react";
+import { Bell } from "lucide-react";
 import { borderRadius } from "@/styles/border";
-import { WorkspaceSurface } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+
 
 export type NotificationPreferenceState = {
   buildFailures: boolean;
@@ -169,7 +169,7 @@ export function NotificationActivityFeed({
             <div className="grid gap-8">
               {items.map((entry) => {
                 const isAlert = entry.tone === "alert";
-                const [_, type] = entry.when.split(' · ');
+                const type = entry.when.split(' · ')[1];
 
                 return (
                   <div key={entry.id} className="grid gap-1.5 relative pl-4">

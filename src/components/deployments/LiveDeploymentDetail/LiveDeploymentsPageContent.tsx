@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -456,7 +457,7 @@ export function LiveDeploymentsPageContent() {
                         }}
                       >
                         {item.iconLogoSrc ? (
-                          <img src={item.iconLogoSrc} alt="" style={{ width: 20, height: 20 }} />
+                          <Image src={item.iconLogoSrc} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />
                         ) : (
                           <Globe2 size={20} className="text-(--dashboard-muted)" />
                         )}

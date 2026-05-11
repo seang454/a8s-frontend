@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { deploymentRows } from "@/data/deployments/deployment-data";
 import type {
   NotificationFeedEntry,
   NotificationPreferenceState,
@@ -11,7 +10,7 @@ import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/Work
 import { useNotifications } from "@/hooks/use-notifications";
 import { authClient } from "@/lib/auth-client";
 
-const STORAGE_KEY = "a8s:notification-preferences:v1";
+
 
 const defaultPreferences: NotificationPreferenceState = {
   buildFailures: true,
@@ -24,7 +23,6 @@ export function NotificationsPageContent() {
   const [preferences, setPreferences] = useState<NotificationPreferenceState>(
     defaultPreferences,
   );
-  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     async function loadPreferences() {
@@ -40,7 +38,6 @@ export function NotificationsPageContent() {
       } catch (err) {
         console.error("Failed to load preferences", err);
       }
-      setHydrated(true);
     }
     loadPreferences();
   }, []);
