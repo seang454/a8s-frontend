@@ -4,32 +4,42 @@ const CORE_BRAND_NAME = "Autonomous";
 const BRAND_NAME = "Autonomous ISTAD";
 const PRODUCT_NAME = "A8S";
 const SITE_NAME = `${CORE_BRAND_NAME} ${PRODUCT_NAME}`;
+const SEARCH_BRAND_NAME = `${PRODUCT_NAME} ${CORE_BRAND_NAME}`;
 const SITE_ORIGIN =
   process.env.NEXT_PUBLIC_SITE_URL?.trim()
   || process.env.SITE_URL?.trim()
   || "https://autonomous-istad.com";
 const SITE_URL = new URL(SITE_ORIGIN);
-const DEFAULT_TITLE = `${PRODUCT_NAME} by ${BRAND_NAME}`;
+const DEFAULT_TITLE = `${PRODUCT_NAME} - ${CORE_BRAND_NAME} Deployment and Monitoring Platform`;
 const DEFAULT_DESCRIPTION =
-  `Autonomous builds ${PRODUCT_NAME}, a deployment automation platform that helps teams build, deploy, monitor, and manage production with GitOps workflows and production-grade release tooling.`;
-const DEFAULT_SOCIAL_IMAGE = "/logo/a8s-opengraph.png";
-const DEFAULT_SOCIAL_IMAGE_WIDTH = 1731;
-const DEFAULT_SOCIAL_IMAGE_HEIGHT = 909;
-const DEFAULT_SOCIAL_IMAGE_ALT = "A8S deployment automation platform";
+  `${PRODUCT_NAME}, also known as ${CORE_BRAND_NAME}, helps teams deploy, monitor, and manage Kubernetes apps with GitOps workflows.`;
+const DEFAULT_SOCIAL_IMAGE = "/logo/a8s-opengraph.jpg";
+const DEFAULT_SOCIAL_IMAGE_WIDTH = 1200;
+const DEFAULT_SOCIAL_IMAGE_HEIGHT = 630;
+const DEFAULT_SOCIAL_IMAGE_ALT = "A8S deployment platform with Start deploying call to action";
 const BRAND_SEARCH_TERMS = [
+  "A8S",
   "Autonomous",
+  "A8S Autonomous",
+  "Autonomous A8S",
+  "A8S deployment",
+  "A8S platform",
+  "A8S DevOps",
+  "A8S Kubernetes",
+  "Autonomous deployment",
+  "Autonomous platform",
+  "Autonomous DevOps",
+  "Autonomous Kubernetes",
   "Autonomous ISTAD",
   "ISTAD Autonomous",
-  "A8S",
   "A8S ISTAD",
   "ISTAD A8S",
-  "Autonomous A8S",
-  "A8S Autonomous",
   "Autonomous deployment platform",
   "A8S deployment platform",
 ] as const;
 const DEFAULT_KEYWORDS = [
-  ...BRAND_SEARCH_TERMS,
+  ...new Set([
+    ...BRAND_SEARCH_TERMS,
   "DevOps automation",
   "deployment platform",
   "GitOps",
@@ -37,6 +47,7 @@ const DEFAULT_KEYWORDS = [
   "CI/CD",
   "release automation",
   "cloud-native delivery",
+  ]),
 ] as const;
 
 type SeoPageConfig = {
@@ -48,7 +59,7 @@ type SeoPageConfig = {
 };
 
 function buildFullTitle(title: string) {
-  return `${title} | ${BRAND_NAME}`;
+  return `${title} | ${SEARCH_BRAND_NAME}`;
 }
 
 function buildPageMetadata({
@@ -72,7 +83,7 @@ function buildPageMetadata({
       url: path,
       title: fullTitle,
       description,
-      siteName: BRAND_NAME,
+      siteName: PRODUCT_NAME,
       locale: "en_US",
       images: [
         {
@@ -101,13 +112,13 @@ function getBaseMetadata(): Metadata {
     metadataBase: SITE_URL,
     title: {
       default: buildFullTitle(DEFAULT_TITLE),
-      template: `%s | ${SITE_NAME}`,
+      template: `%s | ${SEARCH_BRAND_NAME}`,
     },
     description: DEFAULT_DESCRIPTION,
-    applicationName: SITE_NAME,
-    authors: [{ name: BRAND_NAME }],
-    creator: BRAND_NAME,
-    publisher: BRAND_NAME,
+    applicationName: PRODUCT_NAME,
+    authors: [{ name: CORE_BRAND_NAME }, { name: BRAND_NAME }],
+    creator: CORE_BRAND_NAME,
+    publisher: CORE_BRAND_NAME,
     category: "technology",
     referrer: "origin-when-cross-origin",
     keywords: [...DEFAULT_KEYWORDS],
@@ -127,7 +138,7 @@ function getBaseMetadata(): Metadata {
       url: "/home",
       title: buildFullTitle(DEFAULT_TITLE),
       description: DEFAULT_DESCRIPTION,
-      siteName: BRAND_NAME,
+      siteName: PRODUCT_NAME,
       locale: "en_US",
       images: [
         {
@@ -156,8 +167,15 @@ function getOrganizationSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: BRAND_NAME,
-    alternateName: SITE_NAME,
+    name: CORE_BRAND_NAME,
+    alternateName: [
+      PRODUCT_NAME,
+      SITE_NAME,
+      SEARCH_BRAND_NAME,
+      BRAND_NAME,
+      "A8S ISTAD",
+      "Autonomous ISTAD",
+    ],
     url: SITE_URL.origin,
     logo: new URL("/logo/a8s-logo.png", SITE_URL).toString(),
     email: "autonomous.istad@gmail.com",
@@ -177,12 +195,52 @@ function getWebsiteSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: SITE_NAME,
-    alternateName: BRAND_NAME,
+    name: PRODUCT_NAME,
+    alternateName: [
+      CORE_BRAND_NAME,
+      SITE_NAME,
+      SEARCH_BRAND_NAME,
+      BRAND_NAME,
+      "A8S ISTAD",
+      "Autonomous ISTAD",
+    ],
     url: SITE_URL.origin,
     description: DEFAULT_DESCRIPTION,
     keywords: BRAND_SEARCH_TERMS.join(", "),
     inLanguage: ["en", "km"],
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${SITE_URL.origin}/home?search={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+function getSoftwareApplicationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: PRODUCT_NAME,
+    alternateName: [
+      CORE_BRAND_NAME,
+      SITE_NAME,
+      SEARCH_BRAND_NAME,
+      BRAND_NAME,
+      "A8S deployment platform",
+      "Autonomous deployment platform",
+    ],
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Web",
+    url: SITE_URL.origin,
+    image: new URL(DEFAULT_SOCIAL_IMAGE, SITE_URL).toString(),
+    description: DEFAULT_DESCRIPTION,
+    keywords: BRAND_SEARCH_TERMS.join(", "),
+    publisher: {
+      "@type": "Organization",
+      name: CORE_BRAND_NAME,
+      alternateName: BRAND_NAME,
+      url: SITE_URL.origin,
+    },
   };
 }
 
@@ -196,8 +254,10 @@ export {
   DEFAULT_TITLE,
   getBaseMetadata,
   getOrganizationSchema,
+  getSoftwareApplicationSchema,
   getWebsiteSchema,
   PRODUCT_NAME,
+  SEARCH_BRAND_NAME,
   SITE_NAME,
   SITE_ORIGIN,
   SITE_URL,
