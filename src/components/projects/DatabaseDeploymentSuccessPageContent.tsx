@@ -11,6 +11,7 @@ import {
   FolderKanban,
   LoaderCircle,
   Server,
+  ShieldCheck,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -208,8 +209,9 @@ export function DatabaseDeploymentSuccessPageContent({
       ? selectDatabaseDeploymentCredentialsError(state, deploymentId)
       : null,
   );
-  const [revealPassword, setRevealPassword] = useState(false);
+  const [revealPassword, setRevealPassword] = useState(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [oneTimePassword, setOneTimePassword] = useState<string | null>(null);
 
   useEffect(() => {
     if (!deploymentId) {
@@ -219,6 +221,31 @@ export function DatabaseDeploymentSuccessPageContent({
     void dispatch(loadDatabaseDeployment(deploymentId));
     void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
   }, [deploymentId, dispatch]);
+
+  useEffect(() => {
+    if (!deploymentId || typeof window === "undefined") {
+      return;
+    }
+
+    const storageKey = `a8s-singledb-success:${deploymentId}`;
+    const rawPayload = window.sessionStorage.getItem(storageKey);
+    if (!rawPayload) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawPayload) as { password?: unknown };
+      setOneTimePassword(
+        typeof parsed.password === "string" && parsed.password.length > 0
+          ? parsed.password
+          : null,
+      );
+    } catch {
+      setOneTimePassword(null);
+    } finally {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  }, [deploymentId]);
 
   const loading =
     Boolean(deploymentId) &&
@@ -510,6 +537,52 @@ export function DatabaseDeploymentSuccessPageContent({
                 </div>
               </div>
             ) : null}
+            <div
+              className="flex items-start gap-3"
+              style={{
+                gridColumn: "1 / -1",
+                padding: "14px 15px",
+                borderRadius: borderRadius.xl,
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-warning, #f59e0b) 40%, var(--dashboard-border))",
+                background:
+                  "color-mix(in srgb, var(--dashboard-warning, #f59e0b) 10%, var(--dashboard-panel))",
+              }}
+            >
+              <span
+                className="inline-flex shrink-0 items-center justify-center"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: borderRadius.circle,
+                  color: "var(--dashboard-warning, #f59e0b)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-warning, #f59e0b) 14%, transparent)",
+                }}
+              >
+                <ShieldCheck size={17} />
+              </span>
+              <div className="grid gap-1">
+                <p
+                  className="m-0"
+                  style={{
+                    ...typography.bodyStrong,
+                    color: "var(--dashboard-text)",
+                  }}
+                >
+                  Copy this password now. You will not be able to see it again.
+                </p>
+                <p
+                  className="m-0"
+                  style={{
+                    ...typography.bodySm,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  After you leave this page, the dashboard can only verify or rotate the password.
+                </p>
+              </div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
 
               <ReadonlyField
@@ -526,13 +599,20 @@ export function DatabaseDeploymentSuccessPageContent({
 
               <ReadonlyField
                 label="Password"
-                value={credentials?.password}
+                value={oneTimePassword}
                 secret
                 revealSecret={revealPassword}
-                onToggleSecret={() =>
-                  setRevealPassword((current) => !current)
+                placeholder="Unavailable after leaving success page"
+                onToggleSecret={
+                  oneTimePassword
+                    ? () => setRevealPassword((current) => !current)
+                    : undefined
                 }
-                onCopy={() => handleCopy("password", credentials?.password)}
+                onCopy={
+                  oneTimePassword
+                    ? () => handleCopy("password", oneTimePassword)
+                    : undefined
+                }
                 copyState={copiedField === "password" ? "copied" : "idle"}
               />
 

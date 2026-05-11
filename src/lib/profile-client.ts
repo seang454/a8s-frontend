@@ -168,15 +168,37 @@ export async function deleteCurrentAvatar() {
   );
 }
 
-export async function beginCurrentProfileProviderLink(provider: ProfileProvider) {
+export async function beginCurrentProfileProviderLink(
+  provider: ProfileProvider,
+  accessLevel: "public" | "private" = "public",
+) {
   const response = await fetch(`/api/git-integrations/${provider}`, {
     method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ accessLevel }),
     cache: "no-store",
   });
 
   return createClientResult<{ url?: string | null }>(
     response,
     `Failed to connect ${provider === "gitlab" ? "GitLab" : "GitHub"}.`,
+  );
+}
+
+export async function getCurrentProfileProviderAccess(provider: ProfileProvider) {
+  const response = await fetch(`/api/git-integrations/${provider}?metadataOnly=1`, {
+    cache: "no-store",
+  });
+
+  return createClientResult<{
+    status?: string;
+    accessLevel?: "public" | "private";
+    privateAccessAvailable?: boolean;
+  }>(
+    response,
+    `Failed to load ${provider === "gitlab" ? "GitLab" : "GitHub"} access.`,
   );
 }
 

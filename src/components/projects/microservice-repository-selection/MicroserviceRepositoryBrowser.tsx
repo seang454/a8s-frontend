@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowUpRight, Check, FolderGit2, GitBranch, LoaderCircle } from "lucide-react";
+import { useState } from "react";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
+import { PrivateRepositoryAccessModal } from "@/components/projects/PrivateRepositoryAccessModal";
 import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
@@ -29,7 +31,7 @@ type Props = {
   pendingImportRepositoryKey?: string | null;
   provider: ProviderKey;
   selectedRepositoryKeys: Set<string>;
-  onConnectProvider: () => void;
+  onConnectProvider: (accessLevel?: "public" | "private") => void;
   onLoadMore: () => void;
   onRepositoryAction: (repository: RepositoryListItem) => void;
 };
@@ -50,6 +52,8 @@ export function MicroserviceRepositoryBrowser({
   onRepositoryAction,
 }: Props) {
   const activeRepositories = activeState.repositories;
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const providerLabel = getRepositoryProviderLabel(provider);
 
   return (
     <div className="grid gap-3">
@@ -71,6 +75,34 @@ export function MicroserviceRepositoryBrowser({
 
       {activeState.status === "ready" && activeRepositories.length > 0 ? (
         <>
+          {!activeState.privateAccessAvailable ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_84%,transparent)] px-3.5 py-3">
+              <span className="text-[13px] leading-5 text-(--dashboard-muted)">
+                Showing public repositories only.
+              </span>
+              <button
+                type="button"
+                onClick={() => setAccessModalOpen(true)}
+                className="inline-flex min-h-8 items-center justify-center rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-bold text-(--dashboard-text)"
+              >
+                Allow private repositories
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_84%,transparent)] px-3.5 py-3">
+              <span className="text-[13px] leading-5 text-(--dashboard-muted)">
+                Private repositories are allowed for this provider.
+              </span>
+              <button
+                type="button"
+                onClick={() => setAccessModalOpen(true)}
+                className="inline-flex min-h-8 items-center justify-center rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-bold text-(--dashboard-text)"
+              >
+                Change access
+              </button>
+            </div>
+          )}
+
           <div
             className={`grid content-start gap-2.5 overflow-y-auto pr-2.5 ${listClassName ?? "max-h-[clamp(460px,62vh,470px)]"}`}
           >
@@ -236,13 +268,13 @@ export function MicroserviceRepositoryBrowser({
             </span>
             <div className="grid gap-1.5">
               <strong className="text-[15px] font-semibold text-(--dashboard-text)">
-                Connect {getRepositoryProviderLabel(provider)}
+                Connect {providerLabel}
               </strong>
               <span className="text-[14px] leading-6 text-(--dashboard-muted)">
                 {activeState.status === "connecting"
-                  ? `Connecting ${getRepositoryProviderLabel(provider)} for this workspace.`
+                  ? `Connecting ${providerLabel} for this workspace.`
                   : activeState.message
-                    || `Connect ${getRepositoryProviderLabel(provider)} first, then we'll load repositories here automatically.`}
+                    || `Connect ${providerLabel} first, then we'll load repositories here automatically.`}
               </span>
             </div>
           </div>
@@ -250,7 +282,7 @@ export function MicroserviceRepositoryBrowser({
           <div className="flex justify-start">
             <button
               type="button"
-              onClick={onConnectProvider}
+              onClick={() => setAccessModalOpen(true)}
               disabled={activeState.status === "connecting"}
               className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] px-4 text-[14px] font-bold ${
                 activeState.status === "connecting"
@@ -280,6 +312,17 @@ export function MicroserviceRepositoryBrowser({
           </span>
         </div>
       ) : null}
+      <PrivateRepositoryAccessModal
+        open={accessModalOpen}
+        providerLabel={providerLabel}
+        busy={activeState.status === "connecting"}
+        mode={activeState.privateAccessAvailable ? "change" : "connect"}
+        onClose={() => setAccessModalOpen(false)}
+        onConfirm={(accessLevel) => {
+          setAccessModalOpen(false);
+          onConnectProvider(accessLevel);
+        }}
+      />
     </div>
   );
 }

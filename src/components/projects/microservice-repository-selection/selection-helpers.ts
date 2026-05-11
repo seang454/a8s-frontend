@@ -22,6 +22,8 @@ export type ActiveProviderState = {
   repositories: RepositoryListItem[];
   status: RepositoryImportRouteStatus | "loading" | "connecting";
   totalCount: number;
+  accessLevel: "public" | "private";
+  privateAccessAvailable: boolean;
 };
 
 export const emptyProviderState: ActiveProviderState = {
@@ -31,6 +33,8 @@ export const emptyProviderState: ActiveProviderState = {
   repositories: [],
   status: "loading",
   totalCount: 0,
+  accessLevel: "public",
+  privateAccessAvailable: false,
 };
 
 export function extractErrorMessage(payload: unknown, fallback: string) {

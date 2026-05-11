@@ -231,6 +231,8 @@ export function CanvasAddServicesDialog({
               typeof payload.totalCount === "number"
                 ? payload.totalCount
                 : payload.repositories.length,
+            accessLevel: payload.accessLevel === "private" ? "private" : "public",
+            privateAccessAvailable: Boolean(payload.privateAccessAvailable),
           });
           setIsLoadingMoreRepositories(false);
           return;
@@ -336,7 +338,7 @@ export function CanvasAddServicesDialog({
     setMessage(null);
   };
 
-  const handleConnectProvider = async () => {
+  const handleConnectProvider = async (accessLevel: "public" | "private" = "public") => {
     persistRepositoryProviderPreference(provider);
     setActiveState((current) => ({
       ...current,
@@ -347,6 +349,10 @@ export function CanvasAddServicesDialog({
     try {
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ accessLevel }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { message?: string; url?: string }

@@ -83,9 +83,20 @@ pipeline {
                     sh '''
                     set -e
                     cd helm_repo
-                    yq '.image.tag' values.yaml
-                    git status
-                    git diff
+
+                    echo "TAG from Jenkins: $TAG"
+
+                    export IMAGE_REPO="$DOCKER_USER/$DOCKER_IMAGE_NAME"
+
+                    echo "Before:"
+                    yq '.image.repository, .image.tag' values.yaml
+
+                    yq -i '.image.repository = strenv(IMAGE_REPO)' values.yaml
+                    yq -i '.image.tag = strenv(TAG)' values.yaml
+                    yq -i '.ingress.hosts[0].paths[0].pathType = "Prefix"' values.yaml
+
+                    echo "After:"
+                    yq '.image.repository, .image.tag' values.yaml
 
                     export PROXY_BUFFERING="on"
                     export PROXY_BUFFERS_NUMBER="16"
@@ -95,7 +106,6 @@ pipeline {
                     export PROXY_CONNECT_TIMEOUT="300"
 
                     yq -i ".replicaCount=$REPLICAS" values.yaml
-                    
                     yq -i ".service.port=3000" values.yaml
 
                     yq -i '.livenessProbe.httpGet.path = "/"' values.yaml
@@ -132,11 +142,11 @@ pipeline {
                     yq -i '.serviceAccount.automount = true' values.yaml
                     yq -i '.serviceAccount.name = "a8s-frontend"' values.yaml
 
-                    yq -i '.ingress.enabled=true' values.yaml
+                    yq -i '.ingress.enabled = true' values.yaml
                     yq -i '.ingress.annotations."cert-manager.io/cluster-issuer" = "letsencrypt-prod"' values.yaml
                     yq -i '.ingress.className = "nginx"' values.yaml
-                    yq -i ".ingress.hosts[0].host=\\"$DOMAIN\\"" values.yaml
-                    yq -i ".ingress.tls=[{\\"secretName\\": \\"$DOCKER_IMAGE_NAME-tls\\", \\"hosts\\": [\\"$DOMAIN\\"]}]" values.yaml
+                    yq -i '.ingress.hosts[0].host = strenv(DOMAIN)' values.yaml
+                    yq -i '.ingress.tls = [{"secretName": strenv(DOCKER_IMAGE_NAME) + "-tls", "hosts": [strenv(DOMAIN)]}]' values.yaml
 
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffering" = strenv(PROXY_BUFFERING)' values.yaml
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-buffers-number" = strenv(PROXY_BUFFERS_NUMBER)' values.yaml
@@ -145,12 +155,10 @@ pipeline {
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-read-timeout" = strenv(PROXY_READ_TIMEOUT)' values.yaml
                     yq -i '.ingress.annotations."nginx.ingress.kubernetes.io/proxy-connect-timeout" = strenv(PROXY_CONNECT_TIMEOUT)' values.yaml
 
-                    yq -i ".image.repository=\\"$DOCKER_USER/$DOCKER_IMAGE_NAME\\"" values.yaml
-                    yq -i '.ingress.hosts[0].paths[0].pathType="Prefix"' values.yaml
-                    yq -i ".image.tag=\\"$TAG\\"" values.yaml
-
-                    echo "Updated image:"
+                    echo "Final image:"
                     yq '.image.repository, .image.tag' values.yaml
+
+                    git diff values.yaml
                     '''
                 }
             }
@@ -170,7 +178,7 @@ pipeline {
                     echo "No Helm changes to commit"
                 else
                     git commit -m "update frontend image to $TAG"
-                    git push
+                    git push origin main
                 fi
                 '''
             }
