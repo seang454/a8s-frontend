@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Check,
   Copy,
@@ -46,23 +46,21 @@ export function MicroserviceWebhookSettingsCard({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [selectedTrigger, setSelectedTrigger] =
-    useState<MonolithAutoDeployTrigger>("BRANCH");
-  const [branchValue, setBranchValue] = useState(autoDeployBranch || "main");
-  const [tagPatternValue, setTagPatternValue] = useState("");
+    useState<MonolithAutoDeployTrigger>(
+      webhook?.autoDeployTrigger === "RELEASE" ? "RELEASE" : "BRANCH",
+    );
+  const [branchValue, setBranchValue] = useState(
+    webhook?.branch || autoDeployBranch || "main",
+  );
+  const [tagPatternValue, setTagPatternValue] = useState(
+    webhook?.releaseTagPattern || "",
+  );
   const [autoDeployEnabledValue, setAutoDeployEnabledValue] =
-    useState(autoDeployEnabled);
+    useState(webhook?.autoDeployEnabled ?? autoDeployEnabled);
   const [releaseTriggerMode, setReleaseTriggerMode] =
-    useState<MicroserviceReleaseTriggerMode>("BOTH");
-
-  useEffect(() => {
-    const nextTrigger =
-      webhook?.autoDeployTrigger === "RELEASE" ? "RELEASE" : "BRANCH";
-    setSelectedTrigger(nextTrigger);
-    setBranchValue(webhook?.branch || autoDeployBranch || "main");
-    setTagPatternValue(webhook?.releaseTagPattern || "");
-    setAutoDeployEnabledValue(webhook?.autoDeployEnabled ?? autoDeployEnabled);
-    setReleaseTriggerMode(webhook?.releaseTriggerMode || "BOTH");
-  }, [autoDeployBranch, autoDeployEnabled, webhook]);
+    useState<MicroserviceReleaseTriggerMode>(
+      webhook?.releaseTriggerMode || "BOTH",
+    );
 
   const handleCopy = async (value: string, field: string) => {
     try {

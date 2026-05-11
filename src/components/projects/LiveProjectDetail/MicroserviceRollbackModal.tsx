@@ -78,7 +78,7 @@ export function MicroserviceRollbackModal({
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 760px)",
-          // height: "min(88vh, 880px)",
+          height: "min(88vh, 880px)",
           padding: "22px",
           overflow: "hidden",
           borderRadius: borderRadius.xl,
