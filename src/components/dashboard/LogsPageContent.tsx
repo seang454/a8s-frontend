@@ -1,63 +1,53 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { deploymentRows } from "@/data/deployments/deployment-data";
-import {
-  LogsDetail,
-  LogsOverviewCards,
-  LogsSidebar,
-} from "@/components/dashboard/workspace-pages/LogsSections";
+import { useEffect, useState } from "react";
+import { NamespaceLogsWorkspace } from "@/components/dashboard/workspace-pages/LogsSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import {
+  readCachedWorkspaceNamespace,
+  resolveWorkspaceNamespace,
+} from "@/lib/workspace-namespace-client";
 
 export function LogsPageContent() {
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>(deploymentRows[0]?.id ?? "");
+  const workspaceNamespace = useAppSelector((state) => state.workspace.namespace);
+  const [fetchedNamespace, setFetchedNamespace] = useState<string | null>(() =>
+    readCachedWorkspaceNamespace(),
+  );
+  const resolvedNamespace = workspaceNamespace || fetchedNamespace;
 
-  const filteredRows = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return deploymentRows;
+  useEffect(() => {
+    if (workspaceNamespace) {
+      return;
     }
 
-    return deploymentRows.filter((row) =>
-      [
-        row.projectName,
-        row.repo,
-        row.branch,
-        row.environment,
-        row.commit,
-        row.message,
-      ].some((value) => value.toLowerCase().includes(normalizedQuery)),
-    );
-  }, [query]);
+    let cancelled = false;
 
-  const selectedDeployment =
-    filteredRows.find((row) => row.id === selectedId) ?? filteredRows[0] ?? null;
+    void resolveWorkspaceNamespace("")
+      .then((namespace) => {
+        if (!cancelled) {
+          setFetchedNamespace(namespace || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedNamespace(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceNamespace]);
 
   return (
-    <section className="grid gap-6 w-full">
+    <section className="grid gap-5 w-full">
       <WorkspacePageHeader
         title="Workspace Logs"
-        description="Review recent deployment output, inspect branch activity, and jump to the linked deployment when you need deeper build context."
+        description="Live Kubernetes logs from every pod in your workspace namespace."
       />
 
-      <LogsOverviewCards />
-
-      <div
-        className="grid gap-5 min-w-0"
-        style={{
-          gridTemplateColumns: "minmax(280px, 360px) minmax(0, 1fr)",
-        }}
-      >
-        <LogsSidebar
-          query={query}
-          onQueryChange={setQuery}
-          rows={filteredRows}
-          selectedDeploymentId={selectedDeployment?.id ?? null}
-          onSelect={setSelectedId}
-        />
-        <LogsDetail deployment={selectedDeployment} />
-      </div>
+      <NamespaceLogsWorkspace namespace={resolvedNamespace} />
     </section>
   );
 }

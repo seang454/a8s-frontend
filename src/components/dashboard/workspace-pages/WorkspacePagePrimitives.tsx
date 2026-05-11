@@ -18,9 +18,9 @@ export function workspaceSurfaceStyle(): CSSProperties {
 export function workspacePageTitleStyle(): CSSProperties {
   return {
     color: "var(--dashboard-text)",
-    fontSize: "clamp(22px, 3vw, 30px)",
-    lineHeight: 1.08,
-    letterSpacing: "-0.03em",
+    fontSize: 22,
+    fontWeight: "var(--font-weight-bold)",
+    lineHeight: 1.45,
   };
 }
 
@@ -32,8 +32,8 @@ export function WorkspacePageHeader({
   description: string;
 }) {
   return (
-    <div className="grid gap-2">
-      <h2 className="type-title m-0" style={workspacePageTitleStyle()}>
+    <div className="grid gap-2" style={{ marginTop: "20px" }}>
+      <h2 className="type-body-strong m-0" style={workspacePageTitleStyle()}>
         {title}
       </h2>
       <p

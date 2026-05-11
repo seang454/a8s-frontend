@@ -808,7 +808,6 @@ export function DatabaseConsolePageContent({
   const [reloadToken, setReloadToken] = useState(0);
   const [resultsPaneHeight, setResultsPaneHeight] = useState(44);
   const [isExplorerVisible, setIsExplorerVisible] = useState(true);
-  const [isResultsPaneVisible, setIsResultsPaneVisible] = useState(true);
   const [expandedDeploymentIds, setExpandedDeploymentIds] = useState<
     Record<string, boolean>
   >({});
@@ -818,7 +817,6 @@ export function DatabaseConsolePageContent({
   const workspacePaneRef = useRef<HTMLDivElement | null>(null);
   const editorTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightedEditorRef = useRef<HTMLPreElement | null>(null);
-  const previousHasResultContentRef = useRef(false);
   const nextQueryTabNumberRef = useRef(2);
 
   useEffect(() => {
@@ -1170,11 +1168,6 @@ export function DatabaseConsolePageContent({
         ? queryResult.rows
         : []
       : dataPreview?.rows || [];
-  const hasResultContent =
-    workspaceTab === "query"
-      ? Boolean(queryLoading || queryResult || queryError)
-      : Boolean(dataPreview);
-  const showResultPane = hasResultContent && isResultsPaneVisible;
   const highlightedSqlMarkup = useMemo(
     () => highlightSqlToHtml(queryText || " "),
     [queryText],
@@ -1190,23 +1183,6 @@ export function DatabaseConsolePageContent({
     highlighted.scrollLeft = textarea.scrollLeft;
   };
 
-  useEffect(() => {
-    let timeoutId: number | null = null;
-
-    if (hasResultContent && !previousHasResultContentRef.current) {
-      timeoutId = window.setTimeout(() => {
-        setIsResultsPaneVisible(true);
-      }, 0);
-    }
-
-    previousHasResultContentRef.current = hasResultContent;
-
-    return () => {
-      if (timeoutId !== null) {
-        window.clearTimeout(timeoutId);
-      }
-    };
-  }, [hasResultContent]);
 
   useEffect(() => {
     if (
@@ -1464,7 +1440,6 @@ export function DatabaseConsolePageContent({
   const handleOpenNewQuery = () => {
     if (!sqlRunnerEnabled) {
       setWorkspaceTab("preview");
-      setIsResultsPaneVisible(Boolean(dataPreview));
       return;
     }
 
@@ -1491,9 +1466,8 @@ export function DatabaseConsolePageContent({
   };
 
   const handleShowPreview = () => {
-    setWorkspaceTab("preview");
     if (activeObject) {
-      setIsResultsPaneVisible(true);
+      setWorkspaceTab("preview");
       if (!dataPreview || dataPreview.objectName !== activeObject) {
         void fetchObjectPreview(activeNamespace, activeObject, null);
       }

@@ -248,6 +248,34 @@ function matchProjectPods(
   return matches;
 }
 
+function matchDatabaseDeploymentPods(
+  deployment: DatabaseDeploymentRecord,
+  pods: KubernetesPodRecord[],
+) {
+  const candidates = new Set(
+    [
+      deployment.releaseName,
+      deployment.serviceName,
+      deployment.connectionServiceName,
+    ]
+      .map((value) => value?.trim())
+      .filter((value): value is string => Boolean(value)),
+  );
+
+  return pods
+    .filter((pod) =>
+      Array.from(candidates).some(
+        (candidate) =>
+          pod.name === candidate || pod.name.startsWith(`${candidate}-`),
+      ),
+    )
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .map((pod) => ({
+      podName: pod.name,
+      sourceLabel: deployment.engine || deployment.releaseName || "database",
+    }));
+}
+
 async function fetchNamespacePods(
   namespace: string,
 ): Promise<
@@ -682,6 +710,12 @@ export function ProjectLogsSection({
       error: null,
     },
   );
+  const [databasePodDiscoveryState, setDatabasePodDiscoveryState] =
+    useState<PodDiscoveryState>({
+      key: "",
+      targets: [],
+      error: null,
+    });
   const [kubernetesEntryState, setKubernetesEntryState] =
     useState<KubernetesEntryState>({
       key: "",
@@ -705,6 +739,9 @@ export function ProjectLogsSection({
     },
   );
   const isDatabaseProject = databaseDeployments.length > 0;
+  const latestDatabaseDeployment = isDatabaseProject
+    ? databaseDeployments[0]
+    : null;
 
   const databaseLogKey = useMemo(() => {
     if (!isDatabaseProject) return "";
@@ -791,10 +828,16 @@ export function ProjectLogsSection({
     microserviceProject?.workspaceNamespace &&
     microserviceProject.services.length > 0,
   );
+  const shouldUseDatabasePodLogs = Boolean(
+    latestDatabaseDeployment?.namespace &&
+    latestDatabaseDeployment.releaseName,
+  );
   // const shouldUseJenkinsLogs =
   //   !isDatabaseProject && !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
   const shouldUseJenkinsLogs =
-    !shouldUseKubernetesLogs && Boolean(monolithJenkinsLogTarget);
+    !shouldUseDatabasePodLogs &&
+    !shouldUseKubernetesLogs &&
+    Boolean(monolithJenkinsLogTarget);
   const podTargets = useMemo(
     () =>
       podDiscoveryState.key === microserviceLogKey
@@ -807,13 +850,31 @@ export function ProjectLogsSection({
     podDiscoveryState.key === microserviceLogKey
       ? podDiscoveryState.error
       : null;
+  const databasePodTargets = useMemo(
+    () =>
+      databasePodDiscoveryState.key === databaseLogKey
+        ? databasePodDiscoveryState.targets
+        : [],
+    [
+      databaseLogKey,
+      databasePodDiscoveryState.key,
+      databasePodDiscoveryState.targets,
+    ],
+  );
 
   const kubernetesLoading =
     shouldUseKubernetesLogs && podDiscoveryState.key !== microserviceLogKey;
+  const databaseKubernetesLoading =
+    shouldUseDatabasePodLogs &&
+    databasePodDiscoveryState.key !== databaseLogKey;
 
   const kubernetesEntries =
     kubernetesEntryState.key === microserviceLogKey
       ? kubernetesEntryState.entries
+      : [];
+  const databaseEntries =
+    databaseStreamState.templateSignature === databaseLogKey
+      ? databaseStreamState.entries
       : [];
   const jenkinsEntries = liveJenkinsEntryState
     ? liveJenkinsEntryState.entries
@@ -827,8 +888,8 @@ export function ProjectLogsSection({
   const activeEntries = shouldUseKubernetesLogs
     ? kubernetesEntries
     : isDatabaseProject
-      ? databaseStreamState.entries.length > 0
-        ? databaseStreamState.entries
+      ? databaseEntries.length > 0
+        ? databaseEntries
         : seedEntries
     : shouldUseJenkinsLogs
       ? jenkinsEntries
@@ -839,6 +900,12 @@ export function ProjectLogsSection({
         ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
         : "Watching for pods"
       : "Pod stream paused"
+    : shouldUseDatabasePodLogs
+      ? streaming
+        ? databasePodTargets.length > 0
+          ? `Streaming ${databasePodTargets.length} database pod${databasePodTargets.length === 1 ? "" : "s"}`
+          : "Watching for database pod"
+        : "Database stream paused"
     : shouldUseJenkinsLogs
       ? isShowingStoredJenkinsLog
         ? "Stored Jenkins log"
@@ -852,6 +919,10 @@ export function ProjectLogsSection({
     ? podTargets.length > 0
       ? `${podTargets.length} active source${podTargets.length === 1 ? "" : "s"}`
       : "No runtime sources yet"
+    : shouldUseDatabasePodLogs && latestDatabaseDeployment
+      ? databasePodTargets.length > 0
+        ? `${latestDatabaseDeployment.releaseName} runtime source`
+        : `${latestDatabaseDeployment.releaseName} awaiting pod`
     : shouldUseJenkinsLogs && monolithJenkinsLogTarget
       ? monolithJenkinsLogTarget.buildNumber
         ? `Build #${monolithJenkinsLogTarget.buildNumber} on ${monolithJenkinsLogTarget.jobName}`
@@ -861,7 +932,8 @@ export function ProjectLogsSection({
     streaming &&
     !kubernetesError &&
     !jenkinsError &&
-    !isShowingStoredJenkinsLog;
+    !isShowingStoredJenkinsLog &&
+    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0);
 
   useEffect(() => {
     counterRef.current = entries.length;
@@ -960,6 +1032,55 @@ export function ProjectLogsSection({
   }, [microserviceLogKey, microserviceProject, shouldUseKubernetesLogs]);
 
   useEffect(() => {
+    const deployment = latestDatabaseDeployment;
+    const namespace = deployment?.namespace?.trim() || "";
+
+    if (!shouldUseDatabasePodLogs || !deployment || !namespace) {
+      return;
+    }
+
+    const resolvedDeployment = deployment;
+    let cancelled = false;
+
+    async function loadDatabasePods() {
+      const result = await fetchNamespacePods(namespace);
+      if (cancelled) {
+        return;
+      }
+
+      if (!result.ok) {
+        setDatabasePodDiscoveryState({
+          key: databaseLogKey,
+          targets: [],
+          error: result.message,
+        });
+        return;
+      }
+
+      setDatabasePodDiscoveryState({
+        key: databaseLogKey,
+        targets: matchDatabaseDeploymentPods(
+          resolvedDeployment,
+          result.data.pods,
+        ),
+        error: null,
+      });
+    }
+
+    void loadDatabasePods();
+    const timer = window.setInterval(loadDatabasePods, 10000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [
+    databaseLogKey,
+    latestDatabaseDeployment,
+    shouldUseDatabasePodLogs,
+  ]);
+
+  useEffect(() => {
     kubernetesEventSourcesRef.current.forEach((eventSource) =>
       eventSource.close(),
     );
@@ -978,7 +1099,7 @@ export function ProjectLogsSection({
       const streamUrl = new URL(
         `/api/kubernetes/namespaces/${encodeURIComponent(
           microserviceProject.workspaceNamespace!,
-        )}/pods/${encodeURIComponent(target.podName)}/logs`,
+        )}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
         window.location.origin,
       );
       streamUrl.searchParams.set("tailLines", "40");
@@ -1026,81 +1147,65 @@ export function ProjectLogsSection({
     streaming,
   ]);
 
-  // Effect for Unified Database Deployment Stream
   useEffect(() => {
-    if (!isDatabaseProject || !streaming) return;
-    const latest = databaseDeployments[0];
-    if (!latest.namespace || !latest.releaseName) return;
+    if (!shouldUseDatabasePodLogs || !streaming || !latestDatabaseDeployment) {
+      return;
+    }
 
-    const streamUrl = new URL(
-      `/api/kubernetes/namespaces/${encodeURIComponent(latest.namespace)}/releases/${encodeURIComponent(latest.releaseName)}/deployment-stream`,
-      window.location.origin,
-    );
+    const namespace = latestDatabaseDeployment.namespace?.trim();
+    if (!namespace || databasePodTargets.length === 0) {
+      return;
+    }
 
-    const eventSource = new EventSource(streamUrl.toString());
+    const nextSources = databasePodTargets.map((target) => {
+      const streamUrl = new URL(
+        `/api/kubernetes/namespaces/${encodeURIComponent(
+          namespace,
+        )}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
+        window.location.origin,
+      );
+      streamUrl.searchParams.set("tailLines", "80");
 
-    eventSource.addEventListener("deployment-event", (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        const nextEntry: LogEntry = {
-          id: `db-event-${Date.now()}-${Math.random()}`,
-          timestamp: new Date(data.timestamp).toLocaleTimeString(),
-          source: "platform",
-          level: data.type === "Warning" ? "warn" : "info",
-          message: `[${data.reason}] ${data.message}`,
-        };
+      const eventSource = new EventSource(streamUrl.toString());
+      eventSource.addEventListener("log", (event) => {
+        const message =
+          typeof event.data === "string" ? event.data.trimEnd() : "";
+        if (!message) {
+          return;
+        }
 
-        setDatabaseStreamState((prev) => ({
-          templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry],
-        }));
-      } catch (e) {
-        console.error("Failed to parse deployment event", e);
-      }
+        setDatabaseStreamState((currentState) => {
+          const currentEntries =
+            currentState.templateSignature === databaseLogKey
+              ? currentState.entries
+              : [];
+          logSequenceRef.current += 1;
+          const nextEntry: LogEntry = {
+            id: `database-pod-${logSequenceRef.current}`,
+            timestamp: new Date().toLocaleTimeString(),
+            source: target.sourceLabel,
+            level: inferLogLevel(message),
+            message,
+          };
+          return {
+            templateSignature: databaseLogKey,
+            entries: [...currentEntries.slice(-299), nextEntry],
+          };
+        });
+      });
+      return eventSource;
     });
 
-    eventSource.addEventListener("pod-log", (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        const nextEntry: LogEntry = {
-          id: `db-pod-log-${Date.now()}-${Math.random()}`,
-          timestamp: new Date().toLocaleTimeString(),
-          source: data.pod,
-          level: inferLogLevel(data.content),
-          message: data.content,
-        };
-
-        setDatabaseStreamState((prev) => ({
-          templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry],
-        }));
-      } catch (e) {
-        console.error("Failed to parse pod log", e);
-      }
-    });
-
-    eventSource.addEventListener("console-log", (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        const nextEntry: LogEntry = {
-          id: `db-console-${Date.now()}-${Math.random()}`,
-          timestamp: new Date().toLocaleTimeString(),
-          source: "engine",
-          level: inferLogLevel(data.content),
-          message: data.content,
-        };
-
-        setDatabaseStreamState((prev) => ({
-          templateSignature: databaseLogKey,
-          entries: [...prev.entries.slice(-299), nextEntry],
-        }));
-      } catch (e) {
-        console.error("Failed to parse console log", e);
-      }
-    });
-
-    return () => eventSource.close();
-  }, [isDatabaseProject, databaseDeployments, databaseLogKey, streaming]);
+    return () => {
+      nextSources.forEach((eventSource) => eventSource.close());
+    };
+  }, [
+    databaseLogKey,
+    databasePodTargets,
+    latestDatabaseDeployment,
+    shouldUseDatabasePodLogs,
+    streaming,
+  ]);
   useEffect(() => {
     if (jenkinsEventSourceRef.current) {
       jenkinsEventSourceRef.current.close();
@@ -1326,17 +1431,23 @@ export function ProjectLogsSection({
     !kubernetesError &&
     !jenkinsError &&
     (!shouldUseKubernetesLogs || podTargets.length > 0) &&
+    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0) &&
     activeEntries.length === 0;
   const showEmptyFilteredState =
     !kubernetesLoading &&
     !kubernetesError &&
     !jenkinsError &&
     (!shouldUseKubernetesLogs || podTargets.length > 0) &&
+    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0) &&
     activeEntries.length > 0 &&
     filteredEntries.length === 0;
   const showRuntimePlaceholder =
     shouldUseKubernetesLogs &&
     (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
+  const showDatabaseRuntimePlaceholder =
+    shouldUseDatabasePodLogs &&
+    activeEntries.length === 0 &&
+    databasePodTargets.length === 0;
   const showJenkinsErrorPlaceholder =
     shouldUseJenkinsLogs && Boolean(jenkinsError) && activeEntries.length === 0;
 
@@ -1388,12 +1499,16 @@ export function ProjectLogsSection({
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
           title={
-            shouldUseJenkinsLogs
+            isDatabaseProject
+              ? "Database runtime logs"
+              : shouldUseJenkinsLogs
               ? "Jenkins deployment log stream"
               : "Live request and platform log stream"
           }
           description={
-            shouldUseKubernetesLogs
+            isDatabaseProject
+              ? "Streaming Kubernetes logs from the single database pod. This follows the actual runtime container output for the selected deployment."
+              : shouldUseKubernetesLogs
               ? "Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase."
               : shouldUseJenkinsLogs
                 ? "Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number."
@@ -1447,7 +1562,12 @@ export function ProjectLogsSection({
                   <button
                     type="button"
                     onClick={() => {
-                      if (shouldUseKubernetesLogs) {
+                      if (shouldUseDatabasePodLogs) {
+                        setDatabaseStreamState({
+                          templateSignature: databaseLogKey,
+                          entries: [],
+                        });
+                      } else if (shouldUseKubernetesLogs) {
                         setKubernetesEntryState({
                           key: microserviceLogKey,
                           entries: [],
@@ -1714,6 +1834,7 @@ export function ProjectLogsSection({
               background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
               alignContent:
                 showRuntimePlaceholder ||
+                showDatabaseRuntimePlaceholder ||
                 showJenkinsErrorPlaceholder ||
                 showEmptyBufferedState ||
                 showEmptyFilteredState
@@ -1742,6 +1863,31 @@ export function ProjectLogsSection({
                 </strong>
                 <span>
                   Looking for live Kubernetes workloads for this project.
+                </span>
+              </div>
+            ) : null}
+            {shouldUseDatabasePodLogs &&
+            !databaseKubernetesLoading &&
+            databasePodTargets.length === 0 ? (
+              <div
+                className="grid gap-2 place-items-center text-center"
+                style={{
+                  minHeight: "100%",
+                  height: "100%",
+                  alignContent: "center",
+                  padding: "18px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px dashed var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                <strong style={{ color: "var(--dashboard-text)" }}>
+                  Waiting for database pod
+                </strong>
+                <span>
+                  The deployment exists, but this view has not found the
+                  matching pod yet.
                 </span>
               </div>
             ) : null}
