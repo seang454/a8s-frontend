@@ -87,7 +87,7 @@ function renderLogLine(line: string, index: number) {
       style={{
         color: contentColor,
         fontFamily:
-          'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+          'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
         fontSize: 12,
         lineHeight: 1.6,
         whiteSpace: "pre-wrap",

@@ -1557,7 +1557,7 @@ export function ProjectLogsSection({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
                 <Search
                   size={16}
@@ -1598,6 +1598,7 @@ export function ProjectLogsSection({
                     ...actionButtonStyle(selectedLevels.size < 4 ? "accent" : "default"),
                     minHeight: 42,
                     padding: "0 14px",
+                    flex: 1,
                   }}
                 >
                   <Filter size={16} />
@@ -1666,6 +1667,7 @@ export function ProjectLogsSection({
                     ...actionButtonStyle(),
                     minHeight: 42,
                     padding: "0 14px",
+                    flex: 1,
                   }}
                 >
                   <Settings2 size={16} />
@@ -1821,7 +1823,7 @@ export function ProjectLogsSection({
                 className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/[0.04]"
                 style={{
                   fontFamily:
-                    'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                    'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
                   fontSize: 13,
                   lineHeight: 1.5,
                   minWidth: 0,

@@ -596,10 +596,10 @@ export function MicroserviceProjectLogsSection({
         />
 
         <div
-          className="grid gap-4"
-          style={{ gridTemplateColumns: "minmax(220px, 280px) minmax(0, 1fr)" }}
+          className="flex flex-col lg:flex-row gap-4"
+          style={{ minHeight: 0 }}
         >
-          <div className="grid gap-3" style={{ alignContent: "start" }}>
+          <div className="w-full lg:w-[280px] shrink-0 grid gap-3" style={{ alignContent: "start" }}>
             {microserviceProject.services.map((service) => {
               const matchedPods = targetsByServiceId[service.id] || [];
               const isActive = service.id === selectedService?.id;
@@ -648,7 +648,8 @@ export function MicroserviceProjectLogsSection({
             })}
           </div>
 
-          <div className="grid gap-3" style={{ minWidth: 0 }}>
+          {/* Log Main View */}
+          <div className="flex-1 min-w-0 grid gap-3">
             <div
               className="grid gap-2.5"
               style={{
@@ -760,6 +761,7 @@ export function MicroserviceProjectLogsSection({
                       ...actionButtonStyle(selectedLevels.size < 4 ? "accent" : "default"),
                       minHeight: 42,
                       padding: "0 14px",
+                      flex: 1,
                     }}
                   >
                     <Filter size={16} />
@@ -828,6 +830,7 @@ export function MicroserviceProjectLogsSection({
                       ...actionButtonStyle(),
                       minHeight: 42,
                       padding: "0 14px",
+                      flex: 1,
                     }}
                   >
                     <Settings2 size={16} />
@@ -949,7 +952,7 @@ export function MicroserviceProjectLogsSection({
                   className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/[0.04]"
                   style={{
                     fontFamily:
-                      'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+                      'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
                     fontSize: 13,
                     lineHeight: 1.5,
                     minWidth: 0,
