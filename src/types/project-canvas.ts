@@ -24,6 +24,8 @@ export type CanvasRelationship = {
 export type CanvasImportedService = {
   id: string;
   name: string;
+  hasDockerfile?: boolean;
+  dockerfilePath?: string;
   path: string;
   manifest: string;
   repoUrl: string;

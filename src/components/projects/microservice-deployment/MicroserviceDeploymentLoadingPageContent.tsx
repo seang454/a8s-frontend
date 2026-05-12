@@ -239,7 +239,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   );
   const [streamStatus, setStreamStatus] = useState(
     resolvedQueueItemId
-      ? `Deployment queued (#${resolvedQueueItemId}). Waiting for the build to start...`
+      ? `Deployment queued. Waiting for the build to start...`
       : "Waiting for the deployment queue item...",
   );
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -501,7 +501,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       setStreamOutput("");
       streamFailureHintRef.current = null;
       setStreamStatus(
-        `Deployment queued (#${queueId}). Waiting for the build to start...`,
+        `Deployment queued. Waiting for the build to start...`,
       );
 
       let streamToken: string;
@@ -820,7 +820,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               ...typography.bodySm,
             }}
           >
-            <span>{resolvedProjectName}</span>
+            {/* <span>{resolvedProjectName}</span> */}
             {repositoryLabel ? (
               <>
                 <span>·</span>

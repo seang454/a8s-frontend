@@ -495,6 +495,8 @@ function toCanvasImportedServiceFromLiveService(
   return {
     id: service.id,
     name: service.name,
+    hasDockerfile: false,
+    dockerfilePath: "",
     path: service.path?.trim() || service.name,
     manifest: service.manifest?.trim() || "",
     repoUrl: service.repoUrl?.trim() || "",
