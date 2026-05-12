@@ -17,17 +17,108 @@ import {
   resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
 import {
+  selectClusterDeployments,
+  selectClusterDeploymentsError,
+  selectClusterDeploymentsLoading,
+} from "@/store/selectors/cluster-deployments-selectors";
+import {
   selectDatabaseDeployments,
   selectDatabaseDeploymentsError,
   selectDatabaseDeploymentsLoading,
 } from "@/store/selectors/database-deployments-selectors";
+import {
+  deleteClusterDeployment,
+  loadClusterDeployments,
+} from "@/store/slices/cluster-deployments-slice";
 import {
   deleteDatabaseDeployment,
   loadDatabaseDeployments,
 } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+
+type DeploymentListItem = {
+  kind: "database" | "dbcluster";
+  id: string;
+  name: string;
+  engine: string | null;
+  subtitle: string;
+  meta: string;
+  serviceLabel: string;
+  storageLabel: string | null;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  href: string;
+  raw: DatabaseDeploymentRecord | ClusterConfigRecord;
+};
+
+function safeTimestamp(value: string | null | undefined) {
+  return value && value.trim().length > 0 ? value : new Date().toISOString();
+}
+
+function toDatabaseDeploymentListItem(
+  deployment: DatabaseDeploymentRecord,
+): DeploymentListItem {
+  return {
+    kind: "database",
+    id: deployment.id,
+    name: deployment.projectName,
+    engine: deployment.engine,
+    subtitle: `${normalizeDatabaseEngineLabel(deployment.engine)} - ${
+      deployment.databaseName || "Database"
+    }`,
+    meta: `${deployment.deploymentMode || "single-instance"} - Version ${
+      deployment.version || "-"
+    }`,
+    serviceLabel:
+      deployment.serviceHost && deployment.servicePort
+        ? `${deployment.serviceHost}:${deployment.servicePort}`
+        : "Service not ready yet",
+    storageLabel: deployment.storageClassName
+      ? `${deployment.storageSize} - ${deployment.storageClassName}`
+      : deployment.storageSize,
+    status: deployment.status || "PENDING",
+    createdAt: safeTimestamp(deployment.createdAt),
+    updatedAt: safeTimestamp(deployment.updatedAt || deployment.createdAt),
+    href: `/project/${deployment.id}`,
+    raw: deployment,
+  };
+}
+
+function toClusterDeploymentListItem(
+  cluster: ClusterConfigRecord,
+): DeploymentListItem {
+  const host = cluster.publicHostnames?.[0] || cluster.serviceHost || null;
+  const port = cluster.servicePort || cluster.port || null;
+  const instances = cluster.instances || 1;
+
+  return {
+    kind: "dbcluster",
+    id: cluster.clusterId,
+    name: cluster.name || cluster.releaseName || cluster.clusterId,
+    engine: cluster.engine,
+    subtitle: `${normalizeDatabaseEngineLabel(cluster.engine)} - ${
+      cluster.releaseName || "Cluster release"
+    }`,
+    meta: `Database cluster - ${instances} instance${
+      instances === 1 ? "" : "s"
+    }`,
+    serviceLabel: host
+      ? `${host}${port ? `:${port}` : ""}`
+      : "Service not ready yet",
+    storageLabel: cluster.storageType
+      ? `${cluster.storage || "Managed storage"} - ${cluster.storageType}`
+      : cluster.storage || "Managed storage",
+    status: cluster.status || "PENDING",
+    createdAt: safeTimestamp(cluster.createdAt || cluster.updatedAt),
+    updatedAt: safeTimestamp(cluster.updatedAt || cluster.createdAt),
+    href: `/project/${cluster.clusterId}`,
+    raw: cluster,
+  };
+}
 
 function EmptyDeploymentsState() {
   return (
@@ -52,11 +143,24 @@ function EmptyDeploymentsState() {
         <Database size={20} />
       </span>
       <div className="grid gap-1.5">
-        <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
+        <h3
+          style={{
+            ...typography.bodyStrong,
+            margin: 0,
+            color: "var(--dashboard-text)",
+          }}
+        >
           No deployments yet
         </h3>
-        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-          Your real single-database releases will appear here after the first successful request.
+        <p
+          style={{
+            ...typography.bodySm,
+            margin: 0,
+            color: "var(--dashboard-muted)",
+          }}
+        >
+          Your single-database and database-cluster releases will appear here
+          after the first successful request.
         </p>
       </div>
       <div>
@@ -67,7 +171,8 @@ function EmptyDeploymentsState() {
             padding: "0 16px",
             borderRadius: borderRadius.lg,
             color: "#fff7ed",
-            backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
+            backgroundImage:
+              "linear-gradient(135deg, var(--primary), var(--secondary))",
             ...typography.button,
           }}
         >
@@ -81,16 +186,24 @@ function EmptyDeploymentsState() {
 export function LiveDatabaseDeploymentsPageContent() {
   const dispatch = useAppDispatch();
   const deployments = useAppSelector(selectDatabaseDeployments);
+  const clusterDeployments = useAppSelector(selectClusterDeployments);
   const loading = useAppSelector(selectDatabaseDeploymentsLoading);
+  const clusterLoading = useAppSelector(selectClusterDeploymentsLoading);
   const loadError = useAppSelector(selectDatabaseDeploymentsError);
-  const [deletingDeploymentId, setDeletingDeploymentId] = useState<string | null>(null);
+  const clusterLoadError = useAppSelector(selectClusterDeploymentsError);
+  const [deletingDeploymentId, setDeletingDeploymentId] = useState<
+    string | null
+  >(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
+    void dispatch(loadClusterDeployments());
   }, [dispatch]);
 
-  const handleDeleteDeployment = async (deployment: DatabaseDeploymentRecord) => {
+  const handleDeleteDeployment = async (
+    deployment: DatabaseDeploymentRecord,
+  ) => {
     const confirmed = window.confirm(
       `Remove deployment "${deployment.projectName}"? This will uninstall the release and delete its database PVCs.`,
     );
@@ -112,16 +225,46 @@ export function LiveDatabaseDeploymentsPageContent() {
     setDeletingDeploymentId(null);
   };
 
-  const projectCount = useMemo(
-    () => groupDeploymentsByProject(deployments).length,
-    [deployments],
-  );
-  const sortedDeployments = useMemo(
-    () => [...deployments].sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
-    [deployments],
-  );
+  const handleDeleteCluster = async (cluster: ClusterConfigRecord) => {
+    const confirmed = window.confirm(
+      `Remove database cluster "${cluster.name}"? This will uninstall the release and delete its database resources.`,
+    );
+    if (!confirmed) {
+      return;
+    }
 
-  if (loading && deployments.length === 0 && !loadError && !actionError) {
+    setDeletingDeploymentId(cluster.clusterId);
+    setActionError(null);
+
+    const deleteResult = await dispatch(
+      deleteClusterDeployment(cluster.clusterId, cluster.namespace || "default"),
+    );
+
+    if (!deleteResult.ok) {
+      setActionError(
+        deleteResult.message || "Could not remove the database cluster.",
+      );
+    }
+
+    setDeletingDeploymentId(null);
+  };
+
+  const sortedDeployments = useMemo(
+    () =>
+      [
+        ...deployments.map(toDatabaseDeploymentListItem),
+        ...clusterDeployments.map(toClusterDeploymentListItem),
+      ].sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    [clusterDeployments, deployments],
+  );
+  const projectCount = useMemo(
+    () => groupDeploymentsByProject(deployments).length + clusterDeployments.length,
+    [clusterDeployments.length, deployments],
+  );
+  const loadingAny = loading || clusterLoading;
+  const visibleError = actionError || loadError || clusterLoadError;
+
+  if (loadingAny && sortedDeployments.length === 0 && !visibleError) {
     return (
       <RouteLoader
         title="deployments"
@@ -149,7 +292,8 @@ export function LiveDatabaseDeploymentsPageContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Live database deployment records from the backend, without the old static sample data.
+            Live single-database and database-cluster deployment records from
+            the backend.
           </p>
         </div>
 
@@ -176,12 +320,12 @@ export function LiveDatabaseDeploymentsPageContent() {
               ...typography.caption,
             }}
           >
-            {deployments.length} deployments
+            {sortedDeployments.length} deployments
           </span>
         </div>
       </div>
 
-      {loadError || actionError ? (
+      {visibleError ? (
         <div
           className="rounded-xl border border-(--dashboard-border)"
           style={{
@@ -191,34 +335,31 @@ export function LiveDatabaseDeploymentsPageContent() {
             color: "var(--dashboard-text)",
           }}
         >
-          <strong style={{ display: "block", marginBottom: 6 }}>Could not load deployments</strong>
+          <strong style={{ display: "block", marginBottom: 6 }}>
+            Could not load deployments
+          </strong>
           <span style={{ color: "var(--dashboard-muted)" }}>
-            {actionError || loadError}
+            {visibleError}
           </span>
         </div>
       ) : null}
 
-      {!loading && !loadError && !actionError && sortedDeployments.length === 0 ? (
+      {!loadingAny && !visibleError && sortedDeployments.length === 0 ? (
         <EmptyDeploymentsState />
       ) : null}
 
-      {!loading && !loadError && sortedDeployments.length > 0 ? (
+      {!loadingAny && !visibleError && sortedDeployments.length > 0 ? (
         <div className="grid gap-3">
           {sortedDeployments.map((deployment) => {
             const status = getDatabaseDeploymentStatusPalette(deployment.status);
-            const engineLogoSrc = resolveDatabaseEngineLogoSrc(deployment.engine);
+            const engineLogoSrc = resolveDatabaseEngineLogoSrc(
+              deployment.engine,
+            );
             const engineLabel = normalizeDatabaseEngineLabel(deployment.engine);
-            const serviceLabel =
-              deployment.serviceHost && deployment.servicePort
-                ? `${deployment.serviceHost}:${deployment.servicePort}`
-                : "Service not ready yet";
-            const storageLabel = deployment.storageClassName
-              ? `${deployment.storageSize} · ${deployment.storageClassName}`
-              : deployment.storageSize;
 
             return (
               <article
-                key={deployment.id}
+                key={`${deployment.kind}:${deployment.id}`}
                 className="relative grid gap-2.5"
                 style={{
                   borderRadius: borderRadius.xl,
@@ -230,8 +371,9 @@ export function LiveDatabaseDeploymentsPageContent() {
                     "0 3px 10px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
                 }}
               >
-                <div
-                  className="grid gap-2.5"
+                <Link
+                  href={deployment.href}
+                  className="grid gap-2.5 no-underline"
                   style={{
                     paddingRight: 46,
                   }}
@@ -256,7 +398,11 @@ export function LiveDatabaseDeploymentsPageContent() {
                             alt={`${engineLabel} logo`}
                             width={18}
                             height={18}
-                            style={{ width: 18, height: 18, objectFit: "contain" }}
+                            style={{
+                              width: 18,
+                              height: 18,
+                              objectFit: "contain",
+                            }}
                           />
                         ) : (
                           <Database size={16} color="var(--dashboard-muted)" />
@@ -275,7 +421,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                             overflow: "hidden",
                           }}
                         >
-                          {deployment.projectName}
+                          {deployment.name}
                         </h3>
                         <span
                           style={{
@@ -284,7 +430,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                             fontSize: 12.5,
                           }}
                         >
-                          {engineLabel} · {deployment.databaseName}
+                          {deployment.subtitle}
                         </span>
                       </div>
                     </div>
@@ -315,11 +461,10 @@ export function LiveDatabaseDeploymentsPageContent() {
                       fontSize: 12.5,
                     }}
                   >
-                    <span>
-                      {deployment.deploymentMode} · Version {deployment.version}
-                    </span>
+                    <span>{deployment.meta}</span>
                     <span style={{ marginLeft: "auto", textAlign: "right" }}>
-                      {formatDeploymentTimestamp(deployment.createdAt)} · {formatDeploymentAge(deployment.updatedAt)}
+                      {formatDeploymentTimestamp(deployment.createdAt)} -{" "}
+                      {formatDeploymentAge(deployment.updatedAt)}
                     </span>
                   </div>
 
@@ -331,12 +476,12 @@ export function LiveDatabaseDeploymentsPageContent() {
                       fontSize: 12.5,
                     }}
                   >
-                    <span>{serviceLabel}</span>
+                    <span>{deployment.serviceLabel}</span>
                     <span style={{ marginLeft: "auto", textAlign: "right" }}>
-                      {storageLabel}
+                      {deployment.storageLabel}
                     </span>
                   </div>
-                </div>
+                </Link>
 
                 <div
                   style={{
@@ -346,10 +491,22 @@ export function LiveDatabaseDeploymentsPageContent() {
                   }}
                 >
                   <ProjectActionMenu
-                    ariaLabel={`Deployment actions for ${deployment.projectName}`}
-                    actionLabel="Remove deployment"
+                    ariaLabel={`Deployment actions for ${deployment.name}`}
+                    actionLabel={
+                      deployment.kind === "dbcluster"
+                        ? "Remove cluster"
+                        : "Remove deployment"
+                    }
                     removing={deletingDeploymentId === deployment.id}
-                    onRemove={() => void handleDeleteDeployment(deployment)}
+                    onRemove={() =>
+                      deployment.kind === "dbcluster"
+                        ? void handleDeleteCluster(
+                            deployment.raw as ClusterConfigRecord,
+                          )
+                        : void handleDeleteDeployment(
+                            deployment.raw as DatabaseDeploymentRecord,
+                          )
+                    }
                   />
                 </div>
               </article>

@@ -1,25 +1,88 @@
 import useSWR, { mutate } from "swr";
 import { fetchLiveProjects } from "@/lib/live-project-client";
+import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 import { useState } from "react";
 
 const PROJECTS_CACHE_KEY = "a8s.cache.projects";
 
+function safeTimestamp(value: string | null | undefined) {
+  return value && value.trim().length > 0 ? value : new Date().toISOString();
+}
+
+function mapClusterToProject(
+  cluster: ClusterConfigRecord,
+): LiveProjectListItemRecord {
+  const createdAt = safeTimestamp(cluster.createdAt || cluster.updatedAt);
+  const updatedAt = safeTimestamp(cluster.updatedAt || cluster.createdAt);
+
+  return {
+    kind: "dbcluster",
+    id: cluster.clusterId,
+    name: cluster.name || cluster.releaseName || cluster.clusterId,
+    status: cluster.status || "PENDING",
+    createdAt,
+    updatedAt,
+    engine: cluster.engine || null,
+    deploymentMode: "cluster",
+    version: cluster.version || null,
+    projectName: cluster.name || null,
+    databaseName: cluster.releaseName || null,
+    namespace: cluster.namespace || null,
+    deploymentCount: 1,
+    databaseDeploymentIds: [cluster.clusterId],
+    architectureType: "database-cluster",
+    repoUrl: null,
+    repoFullName: null,
+    repoProvider: null,
+    branch: null,
+    framework: null,
+    appPort: null,
+    deployUrl: cluster.publicHostnames?.[0] || null,
+    currentReleaseId: cluster.releaseName || null,
+    autoDeployEnabled: false,
+    autoDeployTrigger: "BRANCH",
+    releaseTagPattern: null,
+    deletable: true,
+    clusterReleaseName: cluster.releaseName || null,
+    targetClusterName: cluster.targetClusterName || null,
+  };
+}
+
 /**
  * Fetcher for SWR that uses our existing client library
  */
 const projectsFetcher = async () => {
-  const result = await fetchLiveProjects();
-  if (!result.ok || !result.data) {
-    throw new Error(result.message || "Failed to fetch projects");
+  const [projectsResult, clustersResult] = await Promise.all([
+    fetchLiveProjects(),
+    fetchClusterDeployments("default"),
+  ]);
+
+  if (!projectsResult.ok || !projectsResult.data) {
+    throw new Error(projectsResult.message || "Failed to fetch projects");
   }
+
+  const clusterProjects = clustersResult.ok
+    ? (clustersResult.data || []).map(mapClusterToProject)
+    : [];
+  const clusterProjectIds = new Set(
+    clusterProjects.map((project) => project.id),
+  );
+  const combinedProjects = [
+    ...projectsResult.data.filter(
+      (project) =>
+        project.kind !== "dbcluster" || !clusterProjectIds.has(project.id),
+    ),
+    ...clusterProjects,
+  ].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   
   // Persist to localStorage for "instant" subsequent loads
   if (typeof window !== "undefined") {
-    localStorage.setItem(PROJECTS_CACHE_KEY, JSON.stringify(result.data));
+    localStorage.setItem(PROJECTS_CACHE_KEY, JSON.stringify(combinedProjects));
   }
   
-  return result.data;
+  return combinedProjects;
 };
 
 const TRANSITIONAL_STATUSES = [

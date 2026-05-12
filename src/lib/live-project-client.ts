@@ -356,7 +356,7 @@ function normalizeLiveProjectListItem(
     return null;
   }
 
-  const kind = readTrimmedString(payload.kind);
+  const kind = readTrimmedString(payload.kind)?.toLowerCase();
   const id = readRequiredString(payload.id);
   const name = readRequiredString(payload.name);
   const status = readRequiredString(payload.status);
@@ -364,8 +364,11 @@ function normalizeLiveProjectListItem(
   const updatedAt = readTimestampString(payload.updatedAt);
 
   if (
-    (kind !== "database" && kind !== "monolith" && kind !== "microservices")
-    || !id
+    (kind !== "database" &&
+      kind !== "monolith" &&
+      kind !== "microservices" &&
+      kind !== "dbcluster") ||
+    !id
     || !name
     || !status
     || !createdAt

@@ -75,6 +75,7 @@ export type CreateClusterDeploymentInput = {
   sharedGatewayEnabled?: boolean;
   backupEnabled?: boolean;
   backupSchedule?: string;
+  backupCredentialSecret?: string;
   backupRetentionPolicy?: string;
 };
 

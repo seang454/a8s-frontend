@@ -114,11 +114,191 @@ type ConfigureFieldErrors = Partial<
   >
 >;
 
+type BackupSchedulePreset =
+  | "every-minute"
+  | "every-5-minutes"
+  | "every-15-minutes"
+  | "every-30-minutes"
+  | "hourly"
+  | "daily"
+  | "weekly"
+  | "monthly"
+  | "yearly";
+
+const backupScheduleOptions: Array<{
+  id: BackupSchedulePreset;
+  label: string;
+  helper: string;
+}> = [
+  {
+    id: "every-minute",
+    label: "Every minute",
+    helper: "Useful for testing only.",
+  },
+  {
+    id: "every-5-minutes",
+    label: "Every 5 minutes",
+    helper: "Short interval testing.",
+  },
+  {
+    id: "every-15-minutes",
+    label: "Every 15 minutes",
+    helper: "Frequent backup window.",
+  },
+  {
+    id: "every-30-minutes",
+    label: "Every 30 minutes",
+    helper: "Twice per hour.",
+  },
+  {
+    id: "hourly",
+    label: "Every hour",
+    helper: "Runs at the selected minute.",
+  },
+  {
+    id: "daily",
+    label: "Every day",
+    helper: "Choose a daily backup time.",
+  },
+  {
+    id: "weekly",
+    label: "Every week",
+    helper: "Runs every Monday at the selected time.",
+  },
+  {
+    id: "monthly",
+    label: "Every month",
+    helper: "Runs on day 1 at the selected time.",
+  },
+  {
+    id: "yearly",
+    label: "Every year",
+    helper: "Runs every January 1 at the selected time.",
+  },
+];
+
+const backupHourOptions = Array.from({ length: 12 }, (_, index) =>
+  String(index + 1).padStart(2, "0"),
+);
+const backupMinuteOptions = Array.from({ length: 60 }, (_, index) =>
+  String(index).padStart(2, "0"),
+);
+const backupDayOfWeekOptions = [
+  { value: "0", label: "Sunday" },
+  { value: "1", label: "Monday" },
+  { value: "2", label: "Tuesday" },
+  { value: "3", label: "Wednesday" },
+  { value: "4", label: "Thursday" },
+  { value: "5", label: "Friday" },
+  { value: "6", label: "Saturday" },
+];
+const backupDayOfMonthOptions = Array.from({ length: 31 }, (_, index) => ({
+  value: String(index + 1),
+  label: `Day ${index + 1}`,
+}));
+const backupMonthOptions = [
+  { value: "1", label: "January" },
+  { value: "2", label: "February" },
+  { value: "3", label: "March" },
+  { value: "4", label: "April" },
+  { value: "5", label: "May" },
+  { value: "6", label: "June" },
+  { value: "7", label: "July" },
+  { value: "8", label: "August" },
+  { value: "9", label: "September" },
+  { value: "10", label: "October" },
+  { value: "11", label: "November" },
+  { value: "12", label: "December" },
+];
+
 const configureErrorBorderColor =
   "color-mix(in srgb, #f87171 14%, var(--dashboard-border) 86%)";
 const configureErrorTextColor =
   "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
 const clusterDefaultTargetName = "k8s-cluster2";
+
+function getClusterPortHint(engine: DatabaseEngineId) {
+  switch (engine) {
+    case "mysql":
+      return "13306 external -> 3306 internal";
+    case "mongodb":
+      return "17017 external -> 27017 internal";
+    case "redis":
+      return "16379 external -> 6379 internal";
+    case "cassandra":
+      return "19042 external -> 9042 internal";
+    case "postgresql":
+    default:
+      return "15432 external -> 5432 internal";
+  }
+}
+
+function toTwentyFourHour(hour: string, meridiem: "AM" | "PM") {
+  const parsedHour = Number.parseInt(hour, 10);
+  if (!Number.isFinite(parsedHour)) {
+    return 3;
+  }
+  if (meridiem === "AM") {
+    return parsedHour === 12 ? 0 : parsedHour;
+  }
+  return parsedHour === 12 ? 12 : parsedHour + 12;
+}
+
+function buildSpringBackupCron(
+  preset: string,
+  hour: string,
+  minute: string,
+  meridiem: "AM" | "PM",
+  dayOfWeek = "1",
+  dayOfMonth = "1",
+  month = "1",
+) {
+  const selectedMinute = Number.parseInt(minute, 10);
+  const safeMinute = Number.isFinite(selectedMinute) ? selectedMinute : 0;
+  const selectedHour = toTwentyFourHour(hour, meridiem);
+  const safeDayOfWeek = backupDayOfWeekOptions.some(
+    (option) => option.value === dayOfWeek,
+  )
+    ? dayOfWeek
+    : "1";
+  const safeDayOfMonth = backupDayOfMonthOptions.some(
+    (option) => option.value === dayOfMonth,
+  )
+    ? dayOfMonth
+    : "1";
+  const safeMonth = backupMonthOptions.some((option) => option.value === month)
+    ? month
+    : "1";
+
+  switch (preset) {
+    case "every-minute":
+      return "* * * * *";
+    case "every-5-minutes":
+      return "*/5 * * * *";
+    case "every-15-minutes":
+      return "*/15 * * * *";
+    case "every-30-minutes":
+      return "*/30 * * * *";
+    case "hourly":
+      return `${safeMinute} * * * *`;
+    case "weekly":
+      return `${safeMinute} ${selectedHour} * * ${safeDayOfWeek}`;
+    case "monthly":
+      return `${safeMinute} ${selectedHour} ${safeDayOfMonth} * *`;
+    case "yearly":
+      return `${safeMinute} ${selectedHour} ${safeDayOfMonth} ${safeMonth} *`;
+    case "daily":
+    default:
+      return `${safeMinute} ${selectedHour} * * *`;
+  }
+}
+
+function getBackupScheduleHelper(preset: string) {
+  return (
+    backupScheduleOptions.find((option) => option.id === preset)?.helper ||
+    "Choose a backup schedule."
+  );
+}
 
 function ValidationMessage({ message }: { message?: string | null }) {
   if (!message) return null;
@@ -142,6 +322,7 @@ function ValidationMessage({ message }: { message?: string | null }) {
 function ConfigField({
   label,
   error,
+  helper,
   children,
   className,
   style,
@@ -159,6 +340,16 @@ function ConfigField({
       <div className="grid gap-2">
         {children}
         <ValidationMessage message={error} />
+        {helper && !error ? (
+          <span
+            style={{
+              ...typography.caption,
+              color: "var(--dashboard-muted-strong)",
+            }}
+          >
+            {helper}
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -579,6 +770,33 @@ function extractSseDeploymentLogLine(
   return null;
 }
 
+function isClusterDeploymentStreamSuccessLine(line: string | null | undefined) {
+  const normalizedLine = line?.trim() ?? "";
+  if (!normalizedLine) {
+    return false;
+  }
+
+  if (normalizedLine.includes("Deployment stream completed.")) {
+    return true;
+  }
+
+  const readinessMatch = normalizedLine.match(
+    /Release pod readiness:\s*(\d+)\/(\d+)\s+ready,\s*(\d+)\/(\d+)\s+running/i,
+  );
+  if (!readinessMatch) {
+    return false;
+  }
+
+  const [, readyPods, totalReadyPods, runningPods, totalRunningPods] =
+    readinessMatch.map(Number);
+  return (
+    totalReadyPods > 0 &&
+    readyPods === totalReadyPods &&
+    runningPods === totalRunningPods &&
+    totalReadyPods === totalRunningPods
+  );
+}
+
 function renderDeploymentLogLine(
   line: string,
   index: number,
@@ -675,6 +893,159 @@ const controlSurfaceStyle: CSSProperties = {
   boxSizing: "border-box",
   ...typography.body,
 };
+
+type ThemedSelectOption = {
+  value: string;
+  label: string;
+  helper?: string;
+};
+
+function ThemedSelect({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  width = 120,
+}: {
+  value: string;
+  options: ThemedSelectOption[];
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  width?: CSSProperties["width"];
+}) {
+  const [open, setOpen] = useState(false);
+  const selectRef = useRef<HTMLDivElement | null>(null);
+  const selectedOption =
+    options.find((option) => option.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!selectRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={selectRef}
+      className="relative"
+      style={{
+        width,
+        maxWidth: "100%",
+      }}
+    >
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        style={{
+          ...controlSurfaceStyle,
+          minHeight: 56,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
+        <span className="min-w-0 truncate">{selectedOption?.label}</span>
+        <ChevronDown
+          size={16}
+          style={{
+            flex: "0 0 auto",
+            color: "var(--dashboard-muted-strong)",
+          }}
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          className="absolute left-0 right-0 grid overflow-auto"
+          style={{
+            top: "calc(100% + 8px)",
+            zIndex: 80,
+            maxHeight: 280,
+            padding: 6,
+            borderRadius: borderRadius.lg,
+            border: "1px solid var(--dashboard-border)",
+            background: "var(--dashboard-panel)",
+            boxShadow:
+              "0 22px 60px color-mix(in srgb, var(--dashboard-bg) 64%, transparent)",
+          }}
+        >
+          {options.map((option) => {
+            const selected = option.value === value;
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className="grid gap-1"
+                style={{
+                  padding: "11px 12px",
+                  border: 0,
+                  borderRadius: borderRadius.md,
+                  background: selected
+                    ? "var(--dashboard-accent-soft)"
+                    : "transparent",
+                  color: selected
+                    ? "var(--dashboard-text)"
+                    : "var(--dashboard-muted-strong)",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  ...typography.bodySm,
+                  fontWeight: selected ? 700 : 500,
+                }}
+              >
+                <span>{option.label}</span>
+                {option.helper ? (
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: selected
+                        ? "var(--dashboard-text)"
+                        : "var(--dashboard-muted)",
+                    }}
+                  >
+                    {option.helper}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 const fieldLabelStyle: CSSProperties = {
   ...typography.caption,
@@ -1313,6 +1684,26 @@ function ConfigureStagePanel({
   onDatabaseUsernameChange,
   databasePassword,
   onDatabasePasswordChange,
+  backupEnabled,
+  onBackupEnabledChange,
+  backupSchedulePreset,
+  onBackupSchedulePresetChange,
+  backupHour,
+  onBackupHourChange,
+  backupMinute,
+  onBackupMinuteChange,
+  backupMeridiem,
+  onBackupMeridiemChange,
+  backupDayOfWeek,
+  onBackupDayOfWeekChange,
+  backupDayOfMonth,
+  onBackupDayOfMonthChange,
+  backupMonth,
+  onBackupMonthChange,
+  backupCredentialSecret,
+  onBackupCredentialSecretChange,
+  backupRetentionPolicy,
+  onBackupRetentionPolicyChange,
   version,
   onVersionChange,
   sizeProfile,
@@ -1333,6 +1724,26 @@ function ConfigureStagePanel({
   onDatabaseUsernameChange: (value: string) => void;
   databasePassword: string;
   onDatabasePasswordChange: (value: string) => void;
+  backupEnabled: boolean;
+  onBackupEnabledChange: (value: boolean) => void;
+  backupSchedulePreset: string;
+  onBackupSchedulePresetChange: (value: string) => void;
+  backupHour: string;
+  onBackupHourChange: (value: string) => void;
+  backupMinute: string;
+  onBackupMinuteChange: (value: string) => void;
+  backupMeridiem: "AM" | "PM";
+  onBackupMeridiemChange: (value: "AM" | "PM") => void;
+  backupDayOfWeek: string;
+  onBackupDayOfWeekChange: (value: string) => void;
+  backupDayOfMonth: string;
+  onBackupDayOfMonthChange: (value: string) => void;
+  backupMonth: string;
+  onBackupMonthChange: (value: string) => void;
+  backupCredentialSecret: string;
+  onBackupCredentialSecretChange: (value: string) => void;
+  backupRetentionPolicy: string;
+  onBackupRetentionPolicyChange: (value: string) => void;
   version: string;
   onVersionChange: (value: string) => void;
   sizeProfile: DatabaseDeploymentSizeSelection;
@@ -1382,6 +1793,16 @@ function ConfigureStagePanel({
       ? getClusterResourceProfileSummary(engine, selectedSizeOption)
       : getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)
     : "";
+  const selectedBackupCron = buildSpringBackupCron(
+    backupSchedulePreset,
+    backupHour,
+    backupMinute,
+    backupMeridiem,
+    backupDayOfWeek,
+    backupDayOfMonth,
+    backupMonth,
+  );
+  const selectedBackupHelper = getBackupScheduleHelper(backupSchedulePreset);
 
   useEffect(() => {
     if (!versionMenuOpen) {
@@ -1485,6 +1906,23 @@ function ConfigureStagePanel({
               </span>
             </div>
           </div>
+          {deploymentMode === "cluster" ? (
+            <span
+              className="inline-flex min-h-8 items-center justify-center"
+              style={{
+                padding: "0 14px",
+                borderRadius: borderRadius.pill,
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)",
+                background: "var(--dashboard-accent-soft)",
+                color: "var(--dashboard-accent)",
+                ...typography.caption,
+                fontWeight: 800,
+              }}
+            >
+              {getClusterPortHint(engine)}
+            </span>
+          ) : null}
         </div>
 
         <div
@@ -1502,7 +1940,9 @@ function ConfigureStagePanel({
                 ? "Checking existing project names..."
                 : duplicateProjectName
                   ? undefined
-                  : "This becomes your main project label."
+                  : deploymentMode === "cluster"
+                    ? "Spring uses this name to generate a short release name."
+                    : "This becomes your main project label."
             }
           >
             <input
@@ -1548,6 +1988,39 @@ function ConfigureStagePanel({
               </div>
             ) : null}
           </ConfigField>
+
+          {deploymentMode === "cluster" ? (
+            <div
+              className="md:col-span-2 rounded-2xl border"
+              style={{
+                padding: "16px 18px",
+                borderColor: "var(--dashboard-border)",
+                background:
+                  "color-mix(in srgb, var(--dashboard-card) 76%, transparent)",
+              }}
+            >
+              <p
+                className="m-0 uppercase tracking-[0.22em]"
+                style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
+              >
+                Public hostname
+              </p>
+              <p
+                className="m-0 mt-2"
+                style={{ ...typography.body, color: "var(--dashboard-text)" }}
+              >
+                Generated automatically from the project name and wildcard DNS.
+              </p>
+              <p
+                className="m-0 mt-1"
+                style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
+              >
+                Spring will create the cluster request without manual hostnames. The
+                backend fills the wildcard-covered hostnames before GitOps and
+                Traefik routing.
+              </p>
+            </div>
+          ) : null}
 
           {requireIdentity ? (
             <>
@@ -1818,6 +2291,201 @@ function ConfigureStagePanel({
           </div>
         </div>
       </div>
+
+      {deploymentMode === "cluster" ? (
+        <section
+          className="grid gap-5 rounded-xl border border-(--dashboard-border)"
+          style={{
+            padding: "22px",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 54%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+          }}
+        >
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={backupEnabled}
+              onChange={(event) =>
+                onBackupEnabledChange(event.target.checked)
+              }
+              style={{
+                width: 18,
+                height: 18,
+                marginTop: 4,
+                accentColor: "var(--dashboard-accent)",
+              }}
+            />
+            <span className="grid gap-1">
+              <strong
+                style={{
+                  ...typography.bodyStrong,
+                  color: "var(--dashboard-text)",
+                  fontSize: 18,
+                }}
+              >
+                Enable Spring-managed backup
+              </strong>
+              <span
+                style={{
+                  ...typography.bodySm,
+                  color: "var(--dashboard-muted-strong)",
+                }}
+              >
+                This only configures the Spring scheduler backup policy. It
+                does not turn Helm chart backup resources back on.
+              </span>
+            </span>
+          </label>
+
+          {backupEnabled ? (
+            <div
+              className="grid gap-x-10 gap-y-5"
+              style={{
+                gridTemplateColumns:
+                  "minmax(0, 1.45fr) minmax(min(100%, 260px), 0.7fr)",
+              }}
+            >
+              <div className="grid gap-4">
+                <ConfigField label="Schedule">
+                  <div className="grid gap-3">
+                    <div className="flex flex-wrap gap-3">
+                      <ThemedSelect
+                        ariaLabel="Backup schedule"
+                        value={backupSchedulePreset}
+                        onChange={onBackupSchedulePresetChange}
+                        width="min(100%, 324px)"
+                        options={backupScheduleOptions.map((option) => ({
+                          value: option.id,
+                          label: option.label,
+                          helper: option.helper,
+                        }))}
+                      />
+                      <ThemedSelect
+                        ariaLabel="Backup hour"
+                        value={backupHour}
+                        onChange={onBackupHourChange}
+                        width={100}
+                        options={backupHourOptions.map((option) => ({
+                          value: option,
+                          label: option,
+                        }))}
+                      />
+                      <ThemedSelect
+                        ariaLabel="Backup minute"
+                        value={backupMinute}
+                        onChange={onBackupMinuteChange}
+                        width={100}
+                        options={backupMinuteOptions.map((option) => ({
+                          value: option,
+                          label: option,
+                        }))}
+                      />
+                      <ThemedSelect
+                        ariaLabel="Backup AM or PM"
+                        value={backupMeridiem}
+                        onChange={(value) =>
+                          onBackupMeridiemChange(
+                            value === "PM" ? "PM" : "AM",
+                          )
+                        }
+                        width={90}
+                        options={[
+                          { value: "AM", label: "AM" },
+                          { value: "PM", label: "PM" },
+                        ]}
+                      />
+                      {backupSchedulePreset === "weekly" ? (
+                        <ThemedSelect
+                          ariaLabel="Backup day of week"
+                          value={backupDayOfWeek}
+                          onChange={onBackupDayOfWeekChange}
+                          width={170}
+                          options={backupDayOfWeekOptions}
+                        />
+                      ) : null}
+                      {backupSchedulePreset === "monthly" ||
+                      backupSchedulePreset === "yearly" ? (
+                        <ThemedSelect
+                          ariaLabel="Backup day of month"
+                          value={backupDayOfMonth}
+                          onChange={onBackupDayOfMonthChange}
+                          width={130}
+                          options={backupDayOfMonthOptions}
+                        />
+                      ) : null}
+                      {backupSchedulePreset === "yearly" ? (
+                        <ThemedSelect
+                          ariaLabel="Backup month"
+                          value={backupMonth}
+                          onChange={onBackupMonthChange}
+                          width={170}
+                          options={backupMonthOptions}
+                        />
+                      ) : null}
+                    </div>
+
+                    <div
+                      className="grid gap-1 rounded-lg border border-(--dashboard-border)"
+                      style={{
+                        padding: "13px 16px",
+                        background: "var(--dashboard-panel)",
+                      }}
+                    >
+                      <span
+                        style={{
+                          ...typography.bodySm,
+                          color: "var(--dashboard-text)",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {selectedBackupHelper}
+                      </span>
+                      <span
+                        style={{
+                          ...typography.bodySm,
+                          color: "var(--dashboard-muted-strong)",
+                        }}
+                      >
+                        Spring cron: {selectedBackupCron}
+                      </span>
+                    </div>
+                  </div>
+                </ConfigField>
+
+                <ConfigField label="Retention">
+                  <input
+                    type="number"
+                    min={1}
+                    value={backupRetentionPolicy}
+                    onChange={(event) =>
+                      onBackupRetentionPolicyChange(event.target.value)
+                    }
+                    style={{
+                      ...controlSurfaceStyle,
+                      width: "min(100%, 310px)",
+                    }}
+                  />
+                </ConfigField>
+              </div>
+
+              <ConfigField label="Credential secret">
+                <input
+                  type="text"
+                  value={backupCredentialSecret}
+                  onChange={(event) =>
+                    onBackupCredentialSecretChange(event.target.value)
+                  }
+                  placeholder="minio-backup-credentials"
+                  style={{
+                    ...controlSurfaceStyle,
+                    minHeight: 90,
+                  }}
+                />
+              </ConfigField>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
@@ -2457,6 +3125,16 @@ export function DatabaseProjectSetupContent() {
     databaseName,
     databaseUsername,
     databasePassword,
+    backupEnabled,
+    backupSchedulePreset,
+    backupHour,
+    backupMinute,
+    backupMeridiem,
+    backupDayOfWeek,
+    backupDayOfMonth,
+    backupMonth,
+    backupCredentialSecret,
+    backupRetentionPolicy,
     usernameTouched,
     version,
     sizeProfile,
@@ -2653,6 +3331,15 @@ export function DatabaseProjectSetupContent() {
       }
 
       const isCluster = deploymentMode === "cluster";
+      const clusterBackupSchedule = buildSpringBackupCron(
+        backupSchedulePreset,
+        backupHour,
+        backupMinute,
+        backupMeridiem,
+        backupDayOfWeek,
+        backupDayOfMonth,
+        backupMonth,
+      );
 
       const createResult = isCluster
         ? await dispatch(
@@ -2666,6 +3353,14 @@ export function DatabaseProjectSetupContent() {
               sizeProfile: normalizedSizeProfile,
               sharedGatewayEnabled,
               targetClusterName: clusterDefaultTargetName,
+              backupEnabled,
+              backupSchedule: backupEnabled ? clusterBackupSchedule : undefined,
+              backupCredentialSecret: backupEnabled
+                ? backupCredentialSecret.trim() || undefined
+                : undefined,
+              backupRetentionPolicy: backupEnabled
+                ? backupRetentionPolicy.trim() || undefined
+                : undefined,
             }),
           )
         : await dispatch(
@@ -2792,6 +3487,7 @@ export function DatabaseProjectSetupContent() {
     }
 
     const eventSource = new EventSource(streamUrl.toString());
+    let streamCompleted = false;
     const appendStreamLine = (eventName: string, event: MessageEvent<string>) => {
       const line = extractSseDeploymentLogLine(eventName, event.data);
       if (!line) {
@@ -2804,6 +3500,15 @@ export function DatabaseProjectSetupContent() {
       });
       deployResponseRef.current = nextResponse;
       updateDatabaseSetup({ deployResponse: nextResponse });
+
+      if (isClusterDeploymentStreamSuccessLine(line)) {
+        streamCompleted = true;
+        eventSource.close();
+        updateDatabaseSetup({
+          deployStatus: "success",
+          deployErrorMessage: null,
+        });
+      }
     };
 
     eventSource.addEventListener("open", () => {
@@ -2824,6 +3529,10 @@ export function DatabaseProjectSetupContent() {
       appendStreamLine("console-log", event as MessageEvent<string>),
     );
     eventSource.onerror = () => {
+      if (streamCompleted) {
+        return;
+      }
+
       const previousResponse = deployResponseRef.current;
       const nextResponse = buildClusterDeploymentLogUpdate(previousResponse, {
         statusMessage:
@@ -3133,6 +3842,46 @@ export function DatabaseProjectSetupContent() {
               databasePassword={databasePassword}
               onDatabasePasswordChange={(value) =>
                 updateDatabaseSetup({ databasePassword: value })
+              }
+              backupEnabled={backupEnabled}
+              onBackupEnabledChange={(value) =>
+                updateDatabaseSetup({ backupEnabled: value })
+              }
+              backupSchedulePreset={backupSchedulePreset}
+              onBackupSchedulePresetChange={(value) =>
+                updateDatabaseSetup({ backupSchedulePreset: value })
+              }
+              backupHour={backupHour}
+              onBackupHourChange={(value) =>
+                updateDatabaseSetup({ backupHour: value })
+              }
+              backupMinute={backupMinute}
+              onBackupMinuteChange={(value) =>
+                updateDatabaseSetup({ backupMinute: value })
+              }
+              backupMeridiem={backupMeridiem}
+              onBackupMeridiemChange={(value) =>
+                updateDatabaseSetup({ backupMeridiem: value })
+              }
+              backupDayOfWeek={backupDayOfWeek}
+              onBackupDayOfWeekChange={(value) =>
+                updateDatabaseSetup({ backupDayOfWeek: value })
+              }
+              backupDayOfMonth={backupDayOfMonth}
+              onBackupDayOfMonthChange={(value) =>
+                updateDatabaseSetup({ backupDayOfMonth: value })
+              }
+              backupMonth={backupMonth}
+              onBackupMonthChange={(value) =>
+                updateDatabaseSetup({ backupMonth: value })
+              }
+              backupCredentialSecret={backupCredentialSecret}
+              onBackupCredentialSecretChange={(value) =>
+                updateDatabaseSetup({ backupCredentialSecret: value })
+              }
+              backupRetentionPolicy={backupRetentionPolicy}
+              onBackupRetentionPolicyChange={(value) =>
+                updateDatabaseSetup({ backupRetentionPolicy: value })
               }
               version={version}
               onVersionChange={(value) =>

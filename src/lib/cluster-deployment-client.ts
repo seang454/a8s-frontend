@@ -265,7 +265,7 @@ export type { ClientClusterDeploymentResult };
 
 export async function deleteClusterDeployment(clusterId: string, namespace: string = "default") {
   const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(`/api/v1/cluster/namespaces/${encodeURIComponent(resolvedNamespace)}/clusters/${encodeURIComponent(clusterId)}`, {
+  const response = await fetch(`/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`, {
     method: "DELETE",
   });
 

@@ -257,7 +257,7 @@ function buildSimpleClusterDeploymentPayload(
       storageSize,
       storageClass: toOptionalTrimmedString(rawPayload.storageClassName),
       port: requestedExternalPort,
-      publicHostnames,
+      publicHostnames: publicHostnames.length > 0 ? publicHostnames : undefined,
       monitoringEnabled:
         typeof rawPayload.monitoringEnabled === "boolean"
           ? rawPayload.monitoringEnabled
@@ -282,7 +282,8 @@ function buildSimpleClusterDeploymentPayload(
       mongo:
         engine === "MONGODB"
           ? {
-              replicaSetHorizonsEnabled: publicHostnames.length >= 3,
+              replicaSetHorizonsEnabled:
+                publicHostnames.length > 0 ? publicHostnames.length >= 3 : undefined,
               clusterServiceDNSSuffix:
                 toOptionalTrimmedString(rawPayload.clusterServiceDNSSuffix) ||
                 toOptionalTrimmedString(rawPayload.targetClusterName),
