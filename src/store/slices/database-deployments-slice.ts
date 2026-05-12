@@ -66,6 +66,55 @@ function upsertDeploymentRecord(
   return sortDeployments(nextDeployments);
 }
 
+function shouldRecoverTimedOutCreate(status: number, message: string | null) {
+  const normalizedMessage = (message || "").toLowerCase();
+  return (
+    status === 502 ||
+    status === 504 ||
+    normalizedMessage.includes("timeout") ||
+    normalizedMessage.includes("timed out") ||
+    normalizedMessage.includes("socket") ||
+    normalizedMessage.includes("gateway")
+  );
+}
+
+function delay(milliseconds: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, milliseconds);
+  });
+}
+
+async function findRecentlyCreatedDeployment(input: CreateDatabaseDeploymentInput) {
+  const projectName = input.projectName || "";
+  const normalizedProjectSlug = toProjectSlug(projectName);
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt > 0) {
+      await delay(1000);
+    }
+
+    const listResult = await fetchDatabaseDeployments();
+    const matched = listResult.data?.find((deployment) => {
+      const sameProject =
+        deployment.projectName === projectName ||
+        toProjectSlug(deployment.projectName) === normalizedProjectSlug;
+      const sameEngine = deployment.engine === input.engine;
+      const sameDatabase =
+        !input.databaseName ||
+        deployment.databaseName === input.databaseName ||
+        toProjectSlug(deployment.databaseName) === toProjectSlug(input.databaseName);
+
+      return sameProject && sameEngine && sameDatabase;
+    });
+
+    if (matched) {
+      return matched;
+    }
+  }
+
+  return null;
+}
+
 const initialState: DatabaseDeploymentsState = {
   items: [],
   loadingList: false,
@@ -282,17 +331,10 @@ export function createNewDatabaseDeployment(input: CreateDatabaseDeploymentInput
     const result = await createDatabaseDeployment(input);
 
     if (!result.ok || !result.data) {
-      // 504 Gateway Timeout usually means the request is still processing in the background.
-      // We try to recover by checking if the deployment appeared in the list.
-      if (result.status === 504) {
-        const listResult = await fetchDatabaseDeployments();
-        const projectName = input.projectName || "";
-        const matched = listResult.data?.find(
-          (d) =>
-            d.projectName === projectName ||
-            toProjectSlug(d.projectName) === toProjectSlug(projectName),
-        );
-
+      // Timeout/gateway errors can happen after the backend accepted the request.
+      // Recover by checking whether the deployment record was already created.
+      if (shouldRecoverTimedOutCreate(result.status, result.message)) {
+        const matched = await findRecentlyCreatedDeployment(input);
         if (matched) {
           dispatch(databaseDeploymentCreateSucceeded(matched));
           return {
@@ -303,10 +345,14 @@ export function createNewDatabaseDeployment(input: CreateDatabaseDeploymentInput
         }
       }
 
-      dispatch(databaseDeploymentCreateFailed(result.message));
+      const message = shouldRecoverTimedOutCreate(result.status, result.message)
+        ? "The deployment request is taking longer than expected. Please check the deployment list for the latest status."
+        : result.message;
+
+      dispatch(databaseDeploymentCreateFailed(message));
       return {
         ok: false,
-        message: result.message,
+        message,
       };
     }
 
