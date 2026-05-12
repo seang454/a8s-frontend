@@ -19,7 +19,6 @@ import {
 import {
   deleteLiveMicroserviceDeploymentHistory,
   deleteLiveMonolithRelease,
-  deleteLiveApplicationProject,
   fetchLiveMicroserviceDeploymentHistory,
   fetchLiveMonolithProjectDetail,
 } from "@/lib/live-project-client";
@@ -36,12 +35,11 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { DeploymentActionMenu } from "./DeploymentActionMenu";
 import { FilterDropdown } from "./FilterDropdown";
-import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, PendingProjectRemoval, StatusFilter } from "@/types/live-deployment";
+import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, StatusFilter } from "@/types/live-deployment";
 import { KIND_FILTER_OPTIONS, STATUS_FILTER_OPTIONS } from "@/data/deployments/live-deployment-data";
 import { buildDatabaseHistoryItem, buildDeploymentListItem, buildMicroserviceSnapshotHistoryItem, buildMonolithReleaseHistoryItem } from "@/lib/live-deployment/builder";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { DeploymentRemovalConfirmModal } from "./DeploymentRemovalConfirmModal";
-import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { LiveMonolithProjectReleaseRecord, LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
@@ -130,11 +128,11 @@ export function LiveDeploymentsPageContent() {
   const [selectedKind, setSelectedKind] = useState<DeploymentKindFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [pendingDeploymentRemoval, setPendingDeploymentRemoval] = useState<PendingDeploymentRemoval | null>(null);
-  const [pendingProjectRemoval, setPendingProjectRemoval] = useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
@@ -254,10 +252,6 @@ export function LiveDeploymentsPageContent() {
   const isLoading = projectsLoading || databaseLoading || (!historyHydrated && projects.length > 0);
   const pageError = projectsError || databaseError;
 
-  const handleRemoveProjectRequest = (item: DeploymentListItem) => {
-    if (item.removeAction) setPendingProjectRemoval({ item });
-  };
-
   const handleDeleteItemRequest = (item: DeploymentListItem) => {
     if (item.deleteAction) setPendingDeploymentRemoval({ item });
   };
@@ -292,29 +286,6 @@ export function LiveDeploymentsPageContent() {
     }
   };
 
-  const handleRemoveProjectConfirm = async () => {
-    if (!pendingProjectRemoval) return;
-    const { item } = pendingProjectRemoval;
-    const action = item.removeAction;
-    if (!action) return;
-
-    setDeletingProjectId(item.id);
-
-    let success = false;
-    if (action.kind === "databaseProject") {
-      const res = await dispatch(deleteDatabaseProjectDeployments(action.deploymentIds));
-      success = res.ok;
-    } else {
-      const res = await deleteLiveApplicationProject(action.projectId);
-      success = res.ok;
-    }
-
-    setDeletingProjectId(null);
-    if (success) {
-      setPendingProjectRemoval(null);
-      void router.refresh();
-    }
-  };
 
   return (
     <section className="grid gap-5 w-full">
@@ -440,6 +411,7 @@ export function LiveDeploymentsPageContent() {
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
                     overflow: "visible",
+                    zIndex: openMenuId === item.id ? 20 : 1,
                   }}
                 >
                   <div
@@ -548,7 +520,7 @@ export function LiveDeploymentsPageContent() {
                       >
                         <DeploymentActionMenu
                           removing={deletingProjectId === item.id}
-                          onRemove={() => handleRemoveProjectRequest(item)}
+                          onOpenChange={(isOpen) => setOpenMenuId(isOpen ? item.id : null)}
                           items={[
                             ...(item.deleteAction
                               ? [
@@ -558,17 +530,6 @@ export function LiveDeploymentsPageContent() {
                                     icon: Trash2,
                                     tone: "danger" as const,
                                     onSelect: () => handleDeleteItemRequest(item),
-                                  },
-                                ]
-                              : []),
-                            ...(item.removeAction
-                              ? [
-                                  {
-                                    key: "remove",
-                                    label: item.removeAction.label,
-                                    icon: Trash2,
-                                    tone: "danger" as const,
-                                    onSelect: () => handleRemoveProjectRequest(item),
                                   },
                                 ]
                               : []),
@@ -599,16 +560,6 @@ export function LiveDeploymentsPageContent() {
         />
       )}
 
-      {pendingProjectRemoval && (
-        <ProjectRemovalConfirmModal
-          open={true}
-          projectName={pendingProjectRemoval.item.title}
-          description={pendingProjectRemoval.item.removeAction?.description || "This action cannot be undone."}
-          loading={deletingProjectId === pendingProjectRemoval.item.id}
-          onCancel={() => setPendingProjectRemoval(null)}
-          onConfirm={handleRemoveProjectConfirm}
-        />
-      )}
     </section>
   );
 }
