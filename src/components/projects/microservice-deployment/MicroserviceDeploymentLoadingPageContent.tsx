@@ -424,7 +424,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       setPhase("streaming");
       setStreamError(null);
       setStreamStatus(
-        `Connection interrupted. Continuing with fallback streaming for build #${buildNumber}...`,
+        `Connection interrupted. Continuing with fallback streaming for build...`,
       );
 
       eventSource.addEventListener("open", (event: Event) => {
@@ -555,7 +555,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               activeBuildNumber = message.build;
               setCurrentBuildNumber(message.build);
               setPhase("streaming");
-              setStreamStatus(`Streaming build #${message.build}...`);
+              setStreamStatus(`Streaming build...`);
             } else {
               setPhase("streaming");
               setStreamStatus("Streaming deployment logs...");
@@ -574,7 +574,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             setPhase("streaming");
             setStreamStatus(
               activeBuildNumber
-                ? `Streaming build #${activeBuildNumber}...`
+                ? `Streaming build...`
                 : "Streaming deployment logs...",
             );
             return;
