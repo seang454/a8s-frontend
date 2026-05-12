@@ -8,7 +8,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
 type DeploymentActionMenuItem = {
   key: string;
@@ -100,9 +99,9 @@ export function DeploymentActionMenu({
             position: "absolute",
             top: "calc(100% + 8px)",
             right: 0,
-            minWidth: 176,
-            padding: 8,
-            gap: 4,
+            minWidth: 148,
+            padding: 6,
+            gap: 2,
             borderRadius: borderRadius.lg,
             border: "1px solid var(--dashboard-border)",
             background:
@@ -121,11 +120,15 @@ export function DeploymentActionMenu({
                   setOpen(false);
                   void item.onSelect();
                 }}
-                className="inline-flex items-center gap-2.5"
+                className={`inline-flex items-center gap-2 transition-colors focus-visible:outline-none ${
+                  item.tone === "danger"
+                    ? "hover:bg-red-500/[0.10] focus-visible:bg-red-500/[0.10]"
+                    : "hover:bg-white/[0.06] focus-visible:bg-white/[0.06]"
+                }`}
                 style={{
-                  minHeight: 38,
-                  padding: "0 12px",
-                  borderRadius: borderRadius.lg,
+                  minHeight: 32,
+                  padding: "0 10px",
+                  borderRadius: borderRadius.md,
                   border: "none",
                   background: "transparent",
                   color:
@@ -135,11 +138,12 @@ export function DeploymentActionMenu({
                   cursor: item.disabled ? "not-allowed" : "pointer",
                   whiteSpace: "nowrap",
                   opacity: item.disabled ? 0.55 : 1,
-                  ...typography.bodySm,
+                  fontSize: 12,
+                  fontWeight: 600,
                 }}
                 disabled={item.disabled}
               >
-                <Icon size={15} />
+                <Icon size={14} />
                 {item.label}
               </button>
             );

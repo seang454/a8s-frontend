@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUpRight,
   Check,
   CheckCircle2,
   FolderKanban,
@@ -441,10 +439,25 @@ export function LiveDeploymentsPageContent() {
                     borderRadius: borderRadius.xl,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
-                    overflow: "hidden",
+                    overflow: "visible",
                   }}
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center gap-4 p-4">
+                  <div
+                    className="flex flex-col lg:flex-row lg:items-center gap-4 p-4"
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => router.push(item.href)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        router.push(item.href);
+                      }
+                    }}
+                    style={{
+                      borderRadius: borderRadius.xl,
+                      cursor: "pointer",
+                    }}
+                  >
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <span
                         className="inline-flex items-center justify-center shrink-0"
@@ -465,8 +478,7 @@ export function LiveDeploymentsPageContent() {
 
                       <div className="grid gap-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Link
-                            href={item.href}
+                          <span
                             className="group-hover:text-(--dashboard-accent) transition-colors"
                             style={{
                               ...typography.bodyStrong,
@@ -478,7 +490,7 @@ export function LiveDeploymentsPageContent() {
                             }}
                           >
                             {item.title}
-                          </Link>
+                          </span>
                           <span
                             className="inline-flex items-center justify-center font-bold"
                             style={{
@@ -529,17 +541,15 @@ export function LiveDeploymentsPageContent() {
                         <span className="text-[12px] text-(--dashboard-muted) font-medium">{item.timestamp}</span>
                       </div>
 
-                      <div className="flex justify-end min-w-10">
+                      <div
+                        className="flex justify-end min-w-10"
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
                         <DeploymentActionMenu
                           removing={deletingProjectId === item.id}
                           onRemove={() => handleRemoveProjectRequest(item)}
                           items={[
-                            {
-                              key: "open",
-                              label: "Open project",
-                              icon: ArrowUpRight,
-                              onSelect: () => router.push(item.href),
-                            },
                             ...(item.deleteAction
                               ? [
                                   {
