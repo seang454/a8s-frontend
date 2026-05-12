@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban, ChevronRight } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
@@ -441,18 +441,21 @@ export function LiveProjectsDashboardContent() {
                     borderRadius: borderRadius.xl,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
-                    overflow: "hidden",
+                    overflow: "visible",
                   }}
                 >
                   <Link
                     href={project.href}
                     className="grid no-underline group hover:bg-(--dashboard-panel-soft)"
                     style={{
-                      padding: "14px 18px",
+                      padding: project.deletable
+                        ? "14px 76px 14px 18px"
+                        : "14px 18px",
                       display: "grid",
                       gridTemplateColumns: "36px 1fr auto",
                       alignItems: "center",
                       gap: "16px",
+                      borderRadius: borderRadius.xl,
                     }}
                   >
                     <span
@@ -515,7 +518,7 @@ export function LiveProjectsDashboardContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-4 min-w-0">
                       <div className="text-right hidden md:grid gap-0.5">
                         <span className="text-[9px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">
                           Last Activity
@@ -527,7 +530,7 @@ export function LiveProjectsDashboardContent() {
 
                       <div className="flex items-center gap-3">
                         <span
-                          className="min-h-6.5 px-3 rounded-full inline-flex items-center justify-center text-[10px] font-bold"
+                          className="min-h-6.5 px-3 rounded-full inline-flex items-center justify-center text-[10px] font-bold whitespace-nowrap"
                           style={{
                             border: `1px solid ${project.statusPalette.border}`,
                             background: project.statusPalette.background,
@@ -536,7 +539,6 @@ export function LiveProjectsDashboardContent() {
                         >
                           {project.statusPalette.label}
                         </span>
-                        <ChevronRight size={14} className="text-(--dashboard-muted) opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     </div>
                   </Link>
@@ -545,7 +547,7 @@ export function LiveProjectsDashboardContent() {
                     <div
                       style={{
                         position: "absolute",
-                        right: 48,
+                        right: 16,
                         top: "50%",
                         transform: "translateY(-50%)",
                       }}
