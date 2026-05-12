@@ -11,6 +11,7 @@ import {
   FolderKanban,
   LoaderCircle,
   Server,
+  ShieldCheck,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -208,8 +209,30 @@ export function DatabaseDeploymentSuccessPageContent({
       ? selectDatabaseDeploymentCredentialsError(state, deploymentId)
       : null,
   );
-  const [revealPassword, setRevealPassword] = useState(false);
+  const [revealPassword, setRevealPassword] = useState(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [oneTimePassword, ] = useState<string | null>(() => {
+    if (!deploymentId || typeof window === "undefined") {
+      return null;
+    }
+
+    const storageKey = `a8s-singledb-success:${deploymentId}`;
+    const rawPayload = window.sessionStorage.getItem(storageKey);
+    if (!rawPayload) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(rawPayload) as { password?: unknown };
+      return typeof parsed.password === "string" && parsed.password.length > 0
+        ? parsed.password
+        : null;
+    } catch {
+      return null;
+    } finally {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  });
 
   useEffect(() => {
     if (!deploymentId) {
@@ -497,21 +520,71 @@ export function DatabaseDeploymentSuccessPageContent({
               <div
                 className="absolute inset-0 flex items-center justify-center z-10"
                 style={{
-                  background: "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
                   backdropFilter: "blur(2px)",
                   borderRadius: borderRadius.xl,
                 }}
               >
                 <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) shadow-lg">
-                  <LoaderCircle size={16} className="animate-spin text-(--dashboard-accent)" />
+                  <LoaderCircle
+                    size={16}
+                    className="animate-spin text-(--dashboard-accent)"
+                  />
                   <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
                     Updating Credentials
                   </span>
                 </div>
               </div>
             ) : null}
+            <div
+              className="flex items-start gap-3"
+              style={{
+                gridColumn: "1 / -1",
+                padding: "14px 15px",
+                borderRadius: borderRadius.xl,
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-warning, #f59e0b) 40%, var(--dashboard-border))",
+                background:
+                  "color-mix(in srgb, var(--dashboard-warning, #f59e0b) 10%, var(--dashboard-panel))",
+              }}
+            >
+              <span
+                className="inline-flex shrink-0 items-center justify-center"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: borderRadius.circle,
+                  color: "var(--dashboard-warning, #f59e0b)",
+                  background:
+                    "color-mix(in srgb, var(--dashboard-warning, #f59e0b) 14%, transparent)",
+                }}
+              >
+                <ShieldCheck size={17} />
+              </span>
+              <div className="grid gap-1">
+                <p
+                  className="m-0"
+                  style={{
+                    ...typography.bodyStrong,
+                    color: "var(--dashboard-text)",
+                  }}
+                >
+                  Copy this password now. You will not be able to see it again.
+                </p>
+                <p
+                  className="m-0"
+                  style={{
+                    ...typography.bodySm,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  After you leave this page, the dashboard can only verify or
+                  rotate the password.
+                </p>
+              </div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-
               <ReadonlyField
                 label="Username"
                 value={credentials?.username || deployment.username}
@@ -526,13 +599,20 @@ export function DatabaseDeploymentSuccessPageContent({
 
               <ReadonlyField
                 label="Password"
-                value={credentials?.password}
+                value={oneTimePassword}
                 secret
                 revealSecret={revealPassword}
-                onToggleSecret={() =>
-                  setRevealPassword((current) => !current)
+                placeholder="Unavailable after leaving success page"
+                onToggleSecret={
+                  oneTimePassword
+                    ? () => setRevealPassword((current) => !current)
+                    : undefined
                 }
-                onCopy={() => handleCopy("password", credentials?.password)}
+                onCopy={
+                  oneTimePassword
+                    ? () => handleCopy("password", oneTimePassword)
+                    : undefined
+                }
                 copyState={copiedField === "password" ? "copied" : "idle"}
               />
 

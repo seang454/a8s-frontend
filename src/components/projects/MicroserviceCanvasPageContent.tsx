@@ -1737,69 +1737,66 @@ export function MicroserviceCanvasPageContent({
     }
   };
 
-  const handleImportMoreServices = (
-    payload: CanvasImportResponse,
-    repository: CanvasSelectedRepository,
-  ) => {
-    const nextRepositories = dedupeSelectedRepositories([
-      ...resolvedRepositories,
-      repository,
-    ]);
-    const nextServices = dedupeImportedServices([
-      ...availableServices,
-      ...payload.services,
-    ]);
-    const nextImportMode: CanvasImportMode =
-      nextRepositories.length > 1 ? "multi-repo" : persistedCanvasDraft.importMode;
-    const nextScannedAt = Date.now();
+const handleImportMoreServices = (
+  payload: CanvasImportResponse,
+  repository: CanvasSelectedRepository,
+) => {
+  const nextRepositories = dedupeSelectedRepositories([
+    ...resolvedRepositories,
+    repository,
+  ]);
+  const nextServices = dedupeImportedServices([
+    ...availableServices,
+    ...payload.services,
+  ]);
+  const nextImportMode: CanvasImportMode =
+    nextRepositories.length > 1 ? "multi-repo" : persistedCanvasDraft.importMode;
+  const nextScannedAt = Date.now();
 
-    dispatch(
-      appendProjectCanvasServices({
-        repository,
-        services: payload.services,
-      }),
-    );
-    dispatch(
-      setProjectCanvasDraft({
-        branch: currentBranch,
-        importMode: nextImportMode,
-        projectName: currentProjectName,
-        repoFullName: currentRepoFullName,
-        repoUrl: currentRepoUrl,
-        repositories: nextRepositories,
-        userId: resolvedUserId || "",
-      }),
-    );
-    setPersistedCanvasDraft((current) => ({
-      ...current,
+  dispatch(
+    appendProjectCanvasServices({
+      repository,
+      services: payload.services,
+    }),
+  );
+  dispatch(
+    setProjectCanvasDraft({
+      branch: currentBranch,
       importMode: nextImportMode,
+      projectName: currentProjectName,
+      repoFullName: currentRepoFullName,
+      repoUrl: currentRepoUrl,
+      repositories: nextRepositories,
+      userId: resolvedUserId || "",
+    }),
+  );
+  setPersistedCanvasDraft((current) => ({
+    ...current,
+    importMode: nextImportMode,
+    repositories: nextRepositories,
+    scannedAt: nextScannedAt,
+    services: nextServices,
+  }));
+
+  if (!embedded) {
+    saveProjectCanvasDraftStorage({
+      branch: currentBranch,
+      importMode: nextImportMode,
+      projectName: currentProjectName,
+      repoFullName: currentRepoFullName,
+      repoUrl: currentRepoUrl,
       repositories: nextRepositories,
       scannedAt: nextScannedAt,
       services: nextServices,
-    }));
-    if (embedded) {
-      return;
-    }
+      userId: resolvedUserId || "",
+    });
+  }
 
-    if (!embedded) {
-      saveProjectCanvasDraftStorage({
-        branch: currentBranch,
-        importMode: nextImportMode,
-        projectName: currentProjectName,
-        repoFullName: currentRepoFullName,
-        repoUrl: currentRepoUrl,
-        repositories: nextRepositories,
-        scannedAt: nextScannedAt,
-        services: nextServices,
-        userId: resolvedUserId || "",
-      });
-    }
-
-    toast.success(
-      `Added ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} from ${payload.repository.fullName}.`,
-    );
-    setDeployStatus("idle");
-  };
+  toast.success(
+    `Added ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} from ${payload.repository.fullName}.`,
+  );
+  setDeployStatus("idle");
+};
 
   useEffect(() => {
     if (!hydrated) {

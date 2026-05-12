@@ -1,5 +1,6 @@
 import net, { type Socket } from "node:net";
 import tls, { type TLSSocket } from "node:tls";
+import { Resend } from "resend";
 import { CONTACT_EMAIL } from "@/data/contactDetails";
 
 type ContactEmailPayload = {
@@ -23,6 +24,16 @@ type ContactEmailConfig = {
   secure: boolean;
   allowInsecurePlainAuth: boolean;
   allowUnauthenticated: boolean;
+};
+
+type ContactEmailTemplateConfig = {
+  fromName: string;
+};
+
+type ResendContactEmailConfig = ContactEmailTemplateConfig & {
+  apiKey: string;
+  from: string;
+  recipientEmail: string;
 };
 
 type SmtpSocket = Socket | TLSSocket;
@@ -58,6 +69,34 @@ function readBooleanEnv(name: string, fallback: boolean) {
   }
 
   return value === "1" || value === "true" || value === "yes";
+}
+
+function readOptionalEnv(...names: string[]) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+
+    if (value) {
+      return value;
+    }
+  }
+
+  return "";
+}
+
+function resolveContactEmailProvider() {
+  const provider = process.env.CONTACT_EMAIL_PROVIDER?.trim().toLowerCase();
+
+  if (provider === "resend" || provider === "smtp") {
+    return provider;
+  }
+
+  if (provider) {
+    throw new ContactEmailConfigurationError(
+      "CONTACT_EMAIL_PROVIDER must be either resend or smtp.",
+    );
+  }
+
+  return process.env.RESEND_API_KEY?.trim() ? "resend" : "smtp";
 }
 
 function extractHostname(value: string | null | undefined) {
@@ -163,6 +202,30 @@ function readContactEmailConfig(): ContactEmailConfig {
   };
 }
 
+function readResendContactEmailConfig(): ResendContactEmailConfig {
+  const apiKey = process.env.RESEND_API_KEY?.trim() || "";
+  const fromName = readOptionalEnv(
+    "CONTACT_EMAIL_FROM_NAME",
+    "CONTACT_SMTP_FROM_NAME",
+  ) || "A8S Contact Form";
+  const fallbackFromAddress = readOptionalEnv(
+    "CONTACT_EMAIL_FROM_ADDRESS",
+    "CONTACT_SMTP_FROM",
+  ) || "contact@autonomous-istad.com";
+  const from = readOptionalEnv("CONTACT_EMAIL_FROM")
+    || formatMailbox(fromName, fallbackFromAddress);
+  const recipientEmail = readOptionalEnv(
+    "CONTACT_EMAIL_TO",
+    "CONTACT_RECIPIENT_EMAIL",
+  ) || CONTACT_EMAIL;
+  return {
+    apiKey,
+    from,
+    fromName,
+    recipientEmail,
+  };
+}
+
 function sanitizeHeaderValue(value: string) {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
@@ -231,7 +294,10 @@ function nl2br(value: string) {
   return escapeHtml(value).replace(/\r?\n/g, "<br />");
 }
 
-function createHtmlBody(config: ContactEmailConfig, payload: ContactEmailPayload) {
+function createHtmlBody(
+  config: ContactEmailTemplateConfig,
+  payload: ContactEmailPayload,
+) {
   const fullName = [payload.firstName, payload.lastName]
     .filter(Boolean)
     .join(" ")
@@ -304,14 +370,23 @@ function createHtmlBody(config: ContactEmailConfig, payload: ContactEmailPayload
   ].join("\r\n");
 }
 
+function createContactEmailSubject(payload: ContactEmailPayload) {
+  const fullName = [payload.firstName, payload.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return fullName
+    ? `A8S Contact Request - ${fullName}`
+    : "A8S Contact Request";
+}
+
 function createEmailMessage(config: ContactEmailConfig, payload: ContactEmailPayload) {
   const fullName = [payload.firstName, payload.lastName]
     .filter(Boolean)
     .join(" ")
     .trim();
-  const subject = fullName
-    ? `A8S Contact Request - ${fullName}`
-    : "A8S Contact Request";
+  const subject = createContactEmailSubject(payload);
   const boundary = `a8s-contact-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const headers = [
     `Date: ${new Date().toUTCString()}`,
@@ -669,7 +744,51 @@ async function sendSmtpEmail(config: ContactEmailConfig, payload: ContactEmailPa
   }
 }
 
+async function sendResendEmail(
+  config: ResendContactEmailConfig,
+  payload: ContactEmailPayload,
+) {
+  const resend = new Resend(config.apiKey);
+  const fullName = [payload.firstName, payload.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const subject = createContactEmailSubject(payload);
+
+  const { error } = await resend.emails.send({
+    from: config.from,
+    to: [config.recipientEmail],
+    replyTo: formatMailbox(fullName || payload.email, payload.email),
+    subject: subject,
+    text: createPlainTextBody(payload),
+    html: createHtmlBody(config, payload),
+    tags: [
+      {
+        name: "source",
+        value: "a8s-contact-form",
+      },
+    ],
+    headers: {
+      "X-A8S-Contact-Name": sanitizeHeaderValue(fullName || payload.email),
+    },
+  });
+
+  if (error) {
+    throw new ContactEmailDeliveryError(
+      error.message || "Failed to deliver email through Resend."
+    );
+  }
+}
+
 async function sendContactEmail(payload: ContactEmailPayload) {
+  const provider = resolveContactEmailProvider();
+
+  if (provider === "resend") {
+    const config = readResendContactEmailConfig();
+    await sendResendEmail(config, payload);
+    return;
+  }
+
   const config = readContactEmailConfig();
   await sendSmtpEmail(config, payload);
 }

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { getResponsiveTitleTypography } from "@/styles/typography";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
+import { PrivateRepositoryAccessModal } from "@/components/projects/PrivateRepositoryAccessModal";
 import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
@@ -172,6 +173,8 @@ async function loadProviderState(
               ? normalizedPayload.totalCount
               : normalizedPayload.repositories.length,
           hasMore: Boolean(normalizedPayload.hasMore),
+          accessLevel: normalizedPayload.accessLevel === "private" ? "private" : "public",
+          privateAccessAvailable: Boolean(normalizedPayload.privateAccessAvailable),
           requestQuery: normalizedQuery,
           requestLimit: limit,
           resolvedAt: Date.now(),
@@ -190,6 +193,8 @@ async function loadProviderState(
         redirectUrl: null,
         totalCount: 0,
         hasMore: false,
+        accessLevel: "public",
+        privateAccessAvailable: false,
         requestQuery: normalizedQuery,
         requestLimit: limit,
         resolvedAt: Date.now(),
@@ -202,6 +207,8 @@ async function loadProviderState(
         redirectUrl: null,
         totalCount: 0,
         hasMore: false,
+        accessLevel: "public",
+        privateAccessAvailable: false,
         requestQuery: normalizedQuery,
         requestLimit: limit,
         resolvedAt: Date.now(),
@@ -474,6 +481,7 @@ function MonolithProjectSetupContent() {
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [monolithBranch, setMonolithBranch] = useState("");
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [deployMessage, setDeployMessage] = useState<string | null>(null);
@@ -1186,7 +1194,7 @@ function MonolithProjectSetupContent() {
     }
   }, [autoConnectProvider, dispatch, providerStates]);
 
-  async function handleConnectProvider() {
+  async function handleConnectProvider(accessLevel: "public" | "private" = "public") {
     persistPreferredProvider(provider);
     clearProviderImportRedirectCache(provider);
     dispatch(clearRepoImportProviderCache(provider));
@@ -1205,6 +1213,10 @@ function MonolithProjectSetupContent() {
     try {
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ accessLevel }),
       });
       const payload = await response.json().catch(() => null);
 
@@ -1901,6 +1913,76 @@ function MonolithProjectSetupContent() {
             activeState.status === "ready" &&
             activeRepositories.length > 0 ? (
               <>
+                {!activeState.privateAccessAvailable ? (
+                  <div
+                    className="flex items-center justify-between gap-3 flex-wrap"
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                    }}
+                  >
+                    <span
+                      className="type-body-sm"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      Showing public repositories only.
+                    </span>
+                    <button
+                      className="min-h-8.5 inline-flex items-center justify-center gap-2 type-button"
+                      type="button"
+                      onClick={() => {
+                        setAccessModalOpen(true);
+                      }}
+                      style={{
+                        padding: "0 12px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        fontSize: 12,
+                      }}
+                    >
+                      Allow private repositories
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-3"
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                    }}
+                  >
+                    <span
+                      className="type-body-sm"
+                      style={{ color: "var(--dashboard-muted)" }}
+                    >
+                      Private repositories are allowed for this provider.
+                    </span>
+                    <button
+                      className="min-h-8.5 inline-flex items-center justify-center gap-2 type-button"
+                      type="button"
+                      onClick={() => setAccessModalOpen(true)}
+                      style={{
+                        padding: "0 12px",
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        fontSize: 12,
+                      }}
+                    >
+                      Change access
+                    </button>
+                  </div>
+                )}
+
                 <div
                   className="grid gap-2.5 content-start box-border"
                   style={{
@@ -2206,7 +2288,7 @@ function MonolithProjectSetupContent() {
                   className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
                   type="button"
                   onClick={() => {
-                    void handleConnectProvider();
+                    setAccessModalOpen(true);
                   }}
                   disabled={isProviderConnecting}
                   style={{
@@ -2231,6 +2313,17 @@ function MonolithProjectSetupContent() {
                 </button>
               </div>
             ) : null}
+            <PrivateRepositoryAccessModal
+              open={accessModalOpen}
+              providerLabel={getRepositoryProviderLabel(provider)}
+              busy={isProviderConnecting}
+              mode={activeState.privateAccessAvailable ? "change" : "connect"}
+              onClose={() => setAccessModalOpen(false)}
+              onConfirm={(accessLevel) => {
+                setAccessModalOpen(false);
+                void handleConnectProvider(accessLevel);
+              }}
+            />
 
             {!isInitialLoading && activeState.status === "error" ? (
               <div

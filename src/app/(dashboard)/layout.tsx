@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { DashboardOnboardingConsoleLogger } from "@/components/dashboard/DashboardOnboardingConsoleLogger";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { findFreshestProviderAccountId } from "@/lib/auth";
 import { requireSession } from "@/lib/auth-session";
 
 export default async function DashboardLayout({
@@ -10,10 +8,6 @@ export default async function DashboardLayout({
   children: ReactNode;
 }>) {
   const session = await requireSession("/dashboard");
-  const keycloakUserId = await findFreshestProviderAccountId(
-    session.user.id,
-    "keycloak",
-  );
 
   return (
     <DashboardShell
@@ -25,9 +19,6 @@ export default async function DashboardLayout({
         image: session.user.image,
       }}
     >
-      <DashboardOnboardingConsoleLogger
-        keycloakUserId={keycloakUserId}
-      />
       {children}
     </DashboardShell>
   );

@@ -15,6 +15,8 @@ type RepositoryImportRouteResponse = {
   redirectUrl?: string;
   totalCount?: number;
   hasMore?: boolean;
+  accessLevel?: "public" | "private";
+  privateAccessAvailable?: boolean;
 };
 
 type RepositoryProviderPreferenceResponse = {

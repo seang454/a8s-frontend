@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
+import { PrivateRepositoryAccessModal } from "@/components/projects/PrivateRepositoryAccessModal";
 
 import { LocalizedText } from "@/components/LocalizedText";
 
@@ -39,6 +40,7 @@ import {
   beginCurrentProfileProviderLink,
   deactivateCurrentProfileAccount,
   disconnectCurrentProfileProvider,
+  getCurrentProfileProviderAccess,
   isProfileSessionExpiredResult,
 } from "@/lib/profile-client";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
@@ -70,6 +72,7 @@ type ConnectedAccount = {
   helper: string;
   connected: boolean;
   actionLabel: string;
+  accessLevel: "public" | "private";
 };
 
 type FeedbackState = {
@@ -216,7 +219,10 @@ function formatMemberSince(createdAt: string | null) {
   }).format(date);
 }
 
-function buildConnectedAccounts(linkedProviders: ProfileProvider[]) {
+function buildConnectedAccounts(
+  linkedProviders: ProfileProvider[],
+  accessLevels: Record<ProfileProvider, "public" | "private">,
+) {
   return (
     [
       {
@@ -224,12 +230,14 @@ function buildConnectedAccounts(linkedProviders: ProfileProvider[]) {
         label: "GitHub",
         subtitle: "Repository access and deployment sync",
         connected: linkedProviders.includes("github"),
+        accessLevel: accessLevels.github,
       },
       {
         id: "gitlab",
         label: "GitLab",
         subtitle: "Mirror pipelines and fallback repository sync",
         connected: linkedProviders.includes("gitlab"),
+        accessLevel: accessLevels.gitlab,
       },
     ] as const
   ).map((account) => ({
@@ -786,11 +794,13 @@ function ConnectedAccountRow({
   account,
   busy,
   disabled,
+  onAccess,
   onAction,
 }: {
   account: ConnectedAccount;
   busy: boolean;
   disabled?: boolean;
+  onAccess: (provider: ProfileProvider) => void;
   onAction: (provider: ProfileProvider) => void;
 }) {
   return (
@@ -844,6 +854,13 @@ function ConnectedAccountRow({
               label={account.connected ? "Connected" : "Available"}
               tone={account.connected ? "success" : "default"}
             />
+            {account.connected ? (
+              <SoftPill
+                icon={ShieldCheck}
+                label={account.accessLevel === "private" ? "Private allowed" : "Public only"}
+                tone={account.accessLevel === "private" ? "success" : "default"}
+              />
+            ) : null}
           </div>
           <span
             className="type-body-sm"
@@ -864,26 +881,42 @@ function ConnectedAccountRow({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onAction(account.id)}
-        disabled={busy || disabled}
-        style={{
-          ...(account.connected
-            ? dashboardSecondaryButtonStyle
-            : dashboardPrimaryButtonStyle),
-          opacity: busy || disabled ? 0.7 : 1,
-          cursor: busy || disabled ? "wait" : "pointer",
-        }}
-      >
-        {renderLocalizedNode(
-          busy
-            ? account.connected
-              ? "Disconnecting..."
-              : "Connecting..."
-            : account.actionLabel,
-        )}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        {account.connected ? (
+          <button
+            type="button"
+            onClick={() => onAccess(account.id)}
+            disabled={busy || disabled}
+            style={{
+              ...dashboardSecondaryButtonStyle,
+              opacity: busy || disabled ? 0.7 : 1,
+              cursor: busy || disabled ? "wait" : "pointer",
+            }}
+          >
+            {renderLocalizedNode("Repository access")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onAction(account.id)}
+          disabled={busy || disabled}
+          style={{
+            ...(account.connected
+              ? dashboardSecondaryButtonStyle
+              : dashboardPrimaryButtonStyle),
+            opacity: busy || disabled ? 0.7 : 1,
+            cursor: busy || disabled ? "wait" : "pointer",
+          }}
+        >
+          {renderLocalizedNode(
+            busy
+              ? account.connected
+                ? "Disconnecting..."
+                : "Connecting..."
+              : account.actionLabel,
+          )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -929,6 +962,11 @@ export function ProfilePageContent() {
   } = useAppSelector(selectProfileState);
   const [activeProviderAction, setActiveProviderAction] =
     useState<ProfileProvider | null>(null);
+  const [providerAccessLevels, setProviderAccessLevels] = useState<Record<ProfileProvider, "public" | "private">>({
+    github: "public",
+    gitlab: "public",
+  });
+  const [accessModalProvider, setAccessModalProvider] = useState<ProfileProvider | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteDialogError, setDeleteDialogError] = useState<string | null>(
@@ -958,7 +996,7 @@ export function ProfilePageContent() {
     JSON.stringify(personal) !== JSON.stringify(savedPersonal);
   const localeDirty =
     JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
-  const accounts = buildConnectedAccounts(linkedProviders);
+  const accounts = buildConnectedAccounts(linkedProviders, providerAccessLevels);
   const connectedCount = accounts.filter((account) => account.connected).length;
   const displayProfileName =
     personal.displayName.trim() ||
@@ -1116,6 +1154,42 @@ export function ProfilePageContent() {
     requiresReauth,
     showFeedback,
   ]);
+
+  useEffect(() => {
+    let active = true;
+    const providers: ProfileProvider[] = ["github", "gitlab"];
+
+    async function loadProviderAccess() {
+      const entries = await Promise.all(
+        providers.map(async (provider) => {
+          if (!linkedProviders.includes(provider)) {
+            return [provider, "public"] as const;
+          }
+
+          const result = await getCurrentProfileProviderAccess(provider);
+          return [
+            provider,
+            result.ok && result.data?.accessLevel === "private" ? "private" : "public",
+          ] as const;
+        }),
+      );
+
+      if (!active) {
+        return;
+      }
+
+      setProviderAccessLevels({
+        github: entries.find(([provider]) => provider === "github")?.[1] ?? "public",
+        gitlab: entries.find(([provider]) => provider === "gitlab")?.[1] ?? "public",
+      });
+    }
+
+    void loadProviderAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [linkedProviders]);
 
   useEffect(() => {
     if (!previewHighlighted) {
@@ -1368,7 +1442,7 @@ export function ProfilePageContent() {
     });
   }
 
-  async function handleProviderAction(provider: ProfileProvider) {
+  async function handleProviderLink(provider: ProfileProvider, accessLevel: "public" | "private") {
     setActiveProviderAction(provider);
 
     const currentAccount = accounts.find((account) => account.id === provider);
@@ -1378,8 +1452,8 @@ export function ProfilePageContent() {
       return;
     }
 
-    if (!currentAccount.connected) {
-      const result = await beginCurrentProfileProviderLink(provider);
+    if (!currentAccount.connected || accessLevel !== currentAccount.accessLevel) {
+      const result = await beginCurrentProfileProviderLink(provider, accessLevel);
 
       if (!result.ok || !result.data?.url) {
         if (isProfileSessionExpiredResult(result)) {
@@ -1399,6 +1473,24 @@ export function ProfilePageContent() {
       window.location.assign(result.data.url);
       return;
     }
+
+    setActiveProviderAction(null);
+  }
+
+  async function handleProviderAction(provider: ProfileProvider) {
+    const currentAccount = accounts.find((account) => account.id === provider);
+
+    if (!currentAccount) {
+      setActiveProviderAction(null);
+      return;
+    }
+
+    if (!currentAccount.connected) {
+      setAccessModalProvider(provider);
+      return;
+    }
+
+    setActiveProviderAction(provider);
 
     const result = await disconnectCurrentProfileProvider(provider);
 
@@ -1494,6 +1586,10 @@ export function ProfilePageContent() {
     dispatch(resetProfileState());
     await signOutCompletely("/home");
   }
+
+  const accessModalAccount = accessModalProvider
+    ? accounts.find((account) => account.id === accessModalProvider) ?? null
+    : null;
 
   return (
     <section
@@ -2094,6 +2190,7 @@ export function ProfilePageContent() {
                     account={account}
                     busy={activeProviderAction === account.id}
                     disabled={deletingAccount}
+                    onAccess={setAccessModalProvider}
                     onAction={handleProviderAction}
                   />
                 ))}
@@ -2425,6 +2522,22 @@ export function ProfilePageContent() {
           </div>
         </div>
       ) : null}
+      <PrivateRepositoryAccessModal
+        open={Boolean(accessModalAccount)}
+        providerLabel={accessModalAccount?.label ?? "Git provider"}
+        busy={accessModalProvider ? activeProviderAction === accessModalProvider : false}
+        mode={accessModalAccount?.connected ? "change" : "connect"}
+        onClose={() => setAccessModalProvider(null)}
+        onConfirm={(accessLevel) => {
+          if (!accessModalProvider) {
+            return;
+          }
+
+          const provider = accessModalProvider;
+          setAccessModalProvider(null);
+          void handleProviderLink(provider, accessLevel);
+        }}
+      />
     </section>
   );
 }

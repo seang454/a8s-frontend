@@ -1,8 +1,8 @@
 "use client";
 
-import { Bell, CheckCircle2, ShieldAlert } from "lucide-react";
+import { Bell } from "lucide-react";
 import { borderRadius } from "@/styles/border";
-import { WorkspaceSurface } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+
 
 export type NotificationPreferenceState = {
   buildFailures: boolean;
@@ -46,6 +46,27 @@ const preferenceItems: Array<{
   },
 ];
 
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!checked)}
+      className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      style={{
+        background: checked ? "var(--dashboard-accent)" : "rgba(255, 255, 255, 0.1)",
+        border: "1px solid var(--dashboard-border-soft)",
+      }}
+    >
+      <span
+        className="pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-lg ring-0 transition-transform"
+        style={{
+          transform: checked ? "translateX(18px)" : "translateX(2px)",
+        }}
+      />
+    </button>
+  );
+}
+
 export function NotificationPreferencesCard({
   preferences,
   onToggle,
@@ -54,60 +75,45 @@ export function NotificationPreferencesCard({
   onToggle: (key: keyof NotificationPreferenceState, value: boolean) => void;
 }) {
   return (
-    <WorkspaceSurface className="grid gap-4 self-start" padding="16px">
+    <div className="grid gap-8">
       <div className="grid gap-1">
-        <span
-          className="type-body-strong"
-          style={{ color: "var(--dashboard-text)", fontSize: 18 }}
+        <h3
+          className="type-body-strong m-0 uppercase tracking-widest"
+          style={{ color: "var(--dashboard-text)", fontSize: 11, opacity: 0.5 }}
         >
           Alert preferences
-        </span>
-        <span
-          className="type-body-sm"
-          style={{ color: "var(--dashboard-muted)" }}
-        >
-          Saved locally in this browser for now.
-        </span>
+        </h3>
       </div>
 
-      {preferenceItems.map((item) => {
-        const checked = preferences[item.key];
+      <div className="grid gap-6">
+        {preferenceItems.map((item) => {
+          const checked = preferences[item.key];
 
-        return (
-          <label
-            key={item.key}
-            className="flex items-start justify-between gap-4 cursor-pointer"
-            style={{
-              padding: "14px 14px 12px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
-          >
-            <div className="grid gap-1">
-              <span
-                className="type-body-strong"
-                style={{ color: "var(--dashboard-text)", fontSize: 15 }}
-              >
-                {item.title}
-              </span>
-              <span
-                className="type-body-sm"
-                style={{ color: "var(--dashboard-muted-strong)" }}
-              >
-                {item.description}
-              </span>
+          return (
+            <div
+              key={item.key}
+              className="flex items-center justify-between gap-6"
+            >
+              <div className="grid gap-0.5">
+                <span
+                  className="type-body-strong"
+                  style={{ color: "var(--dashboard-text)", fontSize: 13 }}
+                >
+                  {item.title}
+                </span>
+                <p
+                  className="type-body-sm m-0"
+                  style={{ color: "var(--dashboard-muted)", fontSize: 12, opacity: 0.7 }}
+                >
+                  {item.description}
+                </p>
+              </div>
+              <Toggle checked={checked} onChange={(val) => onToggle(item.key, val)} />
             </div>
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(event) => onToggle(item.key, event.target.checked)}
-              style={{ marginTop: 4 }}
-            />
-          </label>
-        );
-      })}
-    </WorkspaceSurface>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -116,91 +122,88 @@ export function NotificationActivityFeed({
 }: {
   entries: NotificationFeedEntry[];
 }) {
+  // Group by date
+  const grouped = entries.reduce((acc, entry) => {
+    const date = entry.when.split(' · ')[0];
+    if (!acc[date]) acc[date] = [];
+    acc[date].push(entry);
+    return acc;
+  }, {} as Record<string, NotificationFeedEntry[]>);
+
   return (
-    <WorkspaceSurface className="grid gap-4" padding="16px">
-      <div className="flex items-center gap-3">
-        <span
-          className="inline-flex items-center justify-center"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: borderRadius.lg,
-            background: "var(--dashboard-accent-soft)",
-            color: "var(--dashboard-accent)",
+    <div className="grid gap-10">
+      {Object.keys(grouped).length === 0 ? (
+        <div 
+          className="grid gap-3 py-12 text-center"
+          style={{ 
+            border: "1px dashed var(--dashboard-border)",
+            borderRadius: borderRadius.xl,
+            background: "rgba(255, 255, 255, 0.02)"
           }}
         >
-          <Bell size={16} />
-        </span>
-        <div className="grid gap-1">
-          <span
-            className="type-body-strong"
-            style={{ color: "var(--dashboard-text)", fontSize: 18 }}
-          >
-            Recent activity
-          </span>
-          <span
-            className="type-body-sm"
-            style={{ color: "var(--dashboard-muted)" }}
-          >
-            A quick feed of the latest deployment-related events.
-          </span>
+          <div className="flex justify-center text-(--dashboard-muted) opacity-40">
+            <Bell size={32} />
+          </div>
+          <div className="grid gap-1">
+            <p className="type-body-strong m-0" style={{ color: "var(--dashboard-text)", fontSize: 14 }}>
+              No recent activity
+            </p>
+            <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)", fontSize: 12 }}>
+              Your platform events and alerts will appear here in real-time.
+            </p>
+          </div>
         </div>
-      </div>
-
-      <div className="grid gap-3">
-        {entries.map((entry) => {
-          const isAlert = entry.tone === "alert";
-
-          return (
-            <div
-              key={entry.id}
-              className="flex items-start gap-3"
-              style={{
-                padding: "14px 14px 12px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-              }}
-            >
+      ) : (
+        Object.entries(grouped).map(([date, items]) => (
+          <div key={date} className="grid gap-6">
+            <div className="flex items-center gap-4">
               <span
-                className="inline-flex items-center justify-center"
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: borderRadius.circle,
-                  background: isAlert
-                    ? "rgba(220, 75, 36, 0.08)"
-                    : "rgba(61, 158, 88, 0.08)",
-                  color: isAlert ? "#dc4b24" : "#3d9e58",
-                  flexShrink: 0,
-                }}
+                className="type-caption uppercase tracking-[0.2em] font-black"
+                style={{ color: "var(--dashboard-text)", fontSize: 10, opacity: 0.4 }}
               >
-                {isAlert ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
+                {date}
               </span>
-              <div className="grid gap-1">
-                <span
-                  className="type-body-strong"
-                  style={{ color: "var(--dashboard-text)", fontSize: 15 }}
-                >
-                  {entry.title}
-                </span>
-                <span
-                  className="type-body-sm"
-                  style={{ color: "var(--dashboard-muted-strong)" }}
-                >
-                  {entry.body}
-                </span>
-                <span
-                  className="type-caption"
-                  style={{ color: "var(--dashboard-muted)" }}
-                >
-                  {entry.when}
-                </span>
-              </div>
+              <div className="h-px flex-1 bg-(--dashboard-border) opacity-20" />
             </div>
-          );
-        })}
-      </div>
-    </WorkspaceSurface>
+
+            <div className="grid gap-8">
+              {items.map((entry) => {
+                const isAlert = entry.tone === "alert";
+                const type = entry.when.split(' · ')[1];
+
+                return (
+                  <div key={entry.id} className="grid gap-1.5 relative pl-4">
+                    <div 
+                      className="absolute left-0 top-1.5 w-1 h-1 rounded-full"
+                      style={{ background: isAlert ? "#ef4444" : "var(--dashboard-accent)" }}
+                    />
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span
+                        className="type-body-strong"
+                        style={{ color: "var(--dashboard-text)", fontSize: 14 }}
+                      >
+                        {entry.title}
+                      </span>
+                      <span
+                        className="type-caption uppercase tracking-wider font-bold"
+                        style={{ color: "var(--dashboard-muted)", fontSize: 9, opacity: 0.6 }}
+                      >
+                        {type}
+                      </span>
+                    </div>
+                    <p
+                      className="type-body-sm m-0"
+                      style={{ color: "var(--dashboard-muted)", fontSize: 13, lineHeight: 1.5, opacity: 0.8 }}
+                    >
+                      {entry.body}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
   );
 }

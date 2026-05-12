@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
 import { callBackendSessionOnboarding } from "@/lib/keycloak-onboarding-sync";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { setWorkspaceState, type ProvisioningStatus } from "@/store/slices/workspace-slice";
 
 const disabledBootstrapPaths = new Set([
   "/sign-in",
@@ -27,6 +29,7 @@ function isTransientWorkspaceBootstrapIssue(message: string, status?: number) {
 export function SessionWorkspaceBootstrap() {
   const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
+  const dispatch = useAppDispatch();
   const completedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -43,6 +46,14 @@ export function SessionWorkspaceBootstrap() {
     let cancelled = false;
     let attempt = 0;
     let retryTimer: number | null = null;
+
+    const readString = (payload: unknown, key: string) =>
+      payload
+      && typeof payload === "object"
+      && key in payload
+      && typeof payload[key as keyof typeof payload] === "string"
+        ? String(payload[key as keyof typeof payload]).trim()
+        : null;
 
     const scheduleRetry = () => {
       if (cancelled || attempt >= maxAttempts) {
@@ -72,6 +83,17 @@ export function SessionWorkspaceBootstrap() {
           && typeof payload.onboarded === "boolean"
             ? payload.onboarded
             : null;
+        const provisioningStatus = readString(payload, "provisioningStatus") as ProvisioningStatus | null;
+        const workspaceId = readString(payload, "workspaceId");
+        const namespace = readString(payload, "namespace") ?? "";
+
+        if (provisioningStatus || workspaceId) {
+          dispatch(setWorkspaceState({
+            workspaceId,
+            provisioningStatus,
+            namespace,
+          }));
+        }
 
         if (result.response.ok && onboarded === true) {
           completedUserIdRef.current = userId;
@@ -108,7 +130,10 @@ export function SessionWorkspaceBootstrap() {
       }
     };
 
-    void runBootstrap();
+    retryTimer = window.setTimeout(() => {
+      retryTimer = null;
+      void runBootstrap();
+    }, 500);
 
     return () => {
       cancelled = true;
@@ -116,7 +141,7 @@ export function SessionWorkspaceBootstrap() {
         window.clearTimeout(retryTimer);
       }
     };
-  }, [isPending, pathname, session?.user?.id]);
+  }, [dispatch, isPending, pathname, session?.user?.id]);
 
   return null;
 }

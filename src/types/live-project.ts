@@ -43,6 +43,9 @@ type LiveProjectListItemRecord = {
   deletable: boolean;
   clusterReleaseName?: string | null;
   targetClusterName?: string | null;
+  engineLogoSrc?: string | null;
+  statusMessage?: string | null;
+  groupKey?: string | null;
 };
 
 
@@ -207,6 +210,11 @@ type LiveMicroserviceProjectRollbackOptionRecord = {
   createdAt: string;
   deployUrl: string | null;
   serviceVersions: LiveMicroserviceProjectRollbackServiceVersionRecord[];
+};
+
+type LiveMicroserviceDeploymentHistoryRecord = {
+  projectId: string;
+  history: LiveMicroserviceProjectRollbackOptionRecord[];
 };
 
 type LiveMicroserviceServiceEnvironmentRecord = {
@@ -384,6 +392,7 @@ export type {
   LiveSonarQubeProjectSummaryRecord,
   LiveSonarQubeQualityGateConditionRecord,
   LiveMicroserviceProjectRecord,
+  LiveMicroserviceDeploymentHistoryRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceProjectRollbackOptionRecord,
   LiveMicroserviceProjectRollbackServiceVersionRecord,

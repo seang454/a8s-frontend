@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   Geist_Mono,
+  JetBrains_Mono,
   Koh_Santepheap,
   Poppins,
 } from "next/font/google";
@@ -9,6 +10,7 @@ import { AppProviders } from "@/components/providers";
 import {
   getBaseMetadata,
   getOrganizationSchema,
+  getSoftwareApplicationSchema,
   getWebsiteSchema,
 } from "@/lib/seo";
 import {
@@ -40,6 +42,12 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono-next",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
+});
+
 
 export const metadata: Metadata = {
   ...getBaseMetadata(),
@@ -55,7 +63,11 @@ export default async function RootLayout({
   const themeCookie = cookieStore.get(THEME_COOKIE_KEY)?.value;
   const initialLocale = isAppLocale(localeCookie) ? localeCookie : "EN";
   const initialTheme = isThemeMode(themeCookie) ? themeCookie : "dark";
-  const rootStructuredData = [getOrganizationSchema(), getWebsiteSchema()];
+  const rootStructuredData = [
+    getOrganizationSchema(),
+    getWebsiteSchema(),
+    getSoftwareApplicationSchema(),
+  ];
 
   return (
     <html
@@ -64,7 +76,7 @@ export default async function RootLayout({
       data-locale={initialLocale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <script
@@ -83,4 +95,3 @@ export default async function RootLayout({
     </html>
   );
 }
-

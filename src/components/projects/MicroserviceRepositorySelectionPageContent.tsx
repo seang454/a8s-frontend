@@ -12,11 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  LoaderCircle,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, LoaderCircle, Sparkles } from "lucide-react";
 // ... (rest of imports)
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -41,10 +37,11 @@ import {
   setRepoImportSelectedRepository,
   type ProviderKey,
 } from "@/store/slices/repo-import-slice";
-import type { CanvasImportMode, CanvasSelectedRepository } from "@/types/project-canvas";
 import type {
-  RepositoryImportRouteResponse,
-} from "@/types/gitIntegration";
+  CanvasImportMode,
+  CanvasSelectedRepository,
+} from "@/types/project-canvas";
+import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 import { MicroserviceImportModeCards } from "@/components/projects/microservice-repository-selection/MicroserviceImportModeCards";
 import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
 import { MicroserviceRepositorySelectionSummary } from "@/components/projects/microservice-repository-selection/MicroserviceRepositorySelectionSummary";
@@ -72,13 +69,18 @@ export function MicroserviceRepositorySelectionPageContent() {
   const [hasResolvedPreferredProvider, setHasResolvedPreferredProvider] =
     useState(false);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
-  const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
+  const [hoveredProviderOption, setHoveredProviderOption] =
+    useState<ProviderKey | null>(null);
   const [searchValue, setSearchValue] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(initialRepositoryLimit);
-  const [isLoadingMoreRepositories, setIsLoadingMoreRepositories] = useState(false);
-  const [activeState, setActiveState] = useState<ActiveProviderState>(emptyProviderState);
+  const [isLoadingMoreRepositories, setIsLoadingMoreRepositories] =
+    useState(false);
+  const [activeState, setActiveState] =
+    useState<ActiveProviderState>(emptyProviderState);
   const [importMode, setImportMode] = useState<CanvasImportMode>("mono-repo");
-  const [pendingImportRepositoryKey, setPendingImportRepositoryKey] = useState<string | null>(null);
+  const [pendingImportRepositoryKey, setPendingImportRepositoryKey] = useState<
+    string | null
+  >(null);
   const [selectedRepositories, setSelectedRepositories] = useState<
     CanvasSelectedRepository[]
   >([]);
@@ -97,9 +99,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     const nextDraft = loadProjectCanvasDraftStorage();
     const stateRepositories = canvasState.repositories;
     const nextRepositories =
-      stateRepositories.length > 0
-        ? stateRepositories
-        : nextDraft.repositories;
+      stateRepositories.length > 0 ? stateRepositories : nextDraft.repositories;
 
     hasInitializedStateRef.current = true;
     startTransition(() => {
@@ -125,12 +125,14 @@ export function MicroserviceRepositorySelectionPageContent() {
       }
 
       const nextProvider =
-        sessionPreference?.preferredProvider
-        ?? readStoredRepositoryProviderPreference()
-        ?? "github";
+        sessionPreference?.preferredProvider ??
+        readStoredRepositoryProviderPreference() ??
+        "github";
 
       if (sessionPreference?.preferredProvider) {
-        persistRepositoryProviderPreference(sessionPreference.preferredProvider);
+        persistRepositoryProviderPreference(
+          sessionPreference.preferredProvider,
+        );
       }
 
       startTransition(() => {
@@ -204,11 +206,7 @@ export function MicroserviceRepositorySelectionPageContent() {
           return;
         }
 
-        if (
-          response.ok &&
-          payload &&
-          Array.isArray(payload.repositories)
-        ) {
+        if (response.ok && payload && Array.isArray(payload.repositories)) {
           setActiveState({
             hasMore: Boolean(payload.hasMore),
             message: payload.message || null,
@@ -219,6 +217,9 @@ export function MicroserviceRepositorySelectionPageContent() {
               typeof payload.totalCount === "number"
                 ? payload.totalCount
                 : payload.repositories.length,
+            accessLevel:
+              payload.accessLevel === "private" ? "private" : "public",
+            privateAccessAvailable: Boolean(payload.privateAccessAvailable),
           });
           setIsLoadingMoreRepositories(false);
           return;
@@ -252,7 +253,12 @@ export function MicroserviceRepositorySelectionPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [deferredSearchValue, hasResolvedPreferredProvider, provider, visibleLimit]);
+  }, [
+    deferredSearchValue,
+    hasResolvedPreferredProvider,
+    provider,
+    visibleLimit,
+  ]);
 
   const selectedRepositoryKeys = useMemo(
     () =>
@@ -311,8 +317,8 @@ export function MicroserviceRepositorySelectionPageContent() {
     }
 
     return (
-      activeState.message
-      || `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`
+      activeState.message ||
+      `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`
     );
   }, [activeState.message, activeState.status, provider, repositoryCountLabel]);
 
@@ -329,11 +335,12 @@ export function MicroserviceRepositorySelectionPageContent() {
           : nextRepositories;
       const leadRepository = plannedRepositories[0] ?? null;
       const nextBranch =
-        leadRepository?.defaultBranch
-        || canvasState.branch
-        || persistedDraft.branch
-        || "main";
-      const nextProjectName = canvasState.projectName || persistedDraft.projectName;
+        leadRepository?.defaultBranch ||
+        canvasState.branch ||
+        persistedDraft.branch ||
+        "main";
+      const nextProjectName =
+        canvasState.projectName || persistedDraft.projectName;
       const nextUserId = canvasState.userId || persistedDraft.userId;
       const nextDraft = {
         branch: nextBranch,
@@ -344,7 +351,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         repositories: plannedRepositories,
         scannedAt: resetScan
           ? null
-          : canvasState.scannedAt ?? persistedDraft.scannedAt,
+          : (canvasState.scannedAt ?? persistedDraft.scannedAt),
         services: resetScan
           ? []
           : canvasState.services.length > 0
@@ -432,7 +439,9 @@ export function MicroserviceRepositorySelectionPageContent() {
     dispatch(setRepoImportSelectedRepository(null));
   };
 
-  const handleRepositoryAction = (repository: ActiveProviderState["repositories"][number]) => {
+  const handleRepositoryAction = (
+    repository: ActiveProviderState["repositories"][number],
+  ) => {
     const nextRepository = toCanvasSelectedRepository(repository);
     const key = repositoryKey(nextRepository);
     const exists = selectedRepositories.some(
@@ -441,20 +450,8 @@ export function MicroserviceRepositorySelectionPageContent() {
 
     if (importMode === "mono-repo") {
       const nextSelections = exists ? [] : [nextRepository];
-      if (!exists) {
-        setPendingImportRepositoryKey(key);
-        persistRepositoryPlan("mono-repo", nextSelections);
-        setImportMode("mono-repo");
-        setSelectedRepositories(nextSelections);
-        window.setTimeout(() => {
-          startRoutingTransition(() => {
-            router.push("/project/new/import");
-          });
-        }, 180);
-      } else {
-        setPendingImportRepositoryKey(null);
-        applySelectionPlan("mono-repo", nextSelections);
-      }
+      setPendingImportRepositoryKey(null);
+      applySelectionPlan("mono-repo", nextSelections);
       return;
     }
 
@@ -465,7 +462,9 @@ export function MicroserviceRepositorySelectionPageContent() {
     applySelectionPlan(importMode, nextSelections);
   };
 
-  const handleConnectProvider = async () => {
+  const handleConnectProvider = async (
+    accessLevel: "public" | "private" = "public",
+  ) => {
     persistRepositoryProviderPreference(provider);
     setActiveState((current) => ({
       ...current,
@@ -476,10 +475,15 @@ export function MicroserviceRepositorySelectionPageContent() {
     try {
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ accessLevel }),
       });
-      const payload = (await response.json().catch(() => null)) as
-        | { message?: string; url?: string }
-        | null;
+      const payload = (await response.json().catch(() => null)) as {
+        message?: string;
+        url?: string;
+      } | null;
 
       if (!response.ok) {
         setActiveState((current) => ({
@@ -565,8 +569,13 @@ export function MicroserviceRepositorySelectionPageContent() {
       {isRouting && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/10 backdrop-blur-sm">
           <div className="grid place-items-center gap-4 rounded-2xl p-8">
-            <LoaderCircle size={40} className="animate-spin text-(--dashboard-accent)" />
-            <span className="text-lg font-semibold text-(--dashboard-text)">Preparing your import...</span>
+            <LoaderCircle
+              size={40}
+              className="animate-spin text-(--dashboard-accent)"
+            />
+            <span className="text-lg font-semibold text-(--dashboard-text)">
+              Preparing your import...
+            </span>
           </div>
         </div>
       )}
@@ -586,7 +595,8 @@ export function MicroserviceRepositorySelectionPageContent() {
                   Import Repositories
                 </h1>
                 <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
-                  Start the microservice workspace with either one mono repo or a selected set of repos.
+                  Start the microservice workspace with either one mono repo or
+                  a selected set of repos.
                 </p>
               </div>
             </div>
@@ -625,7 +635,9 @@ export function MicroserviceRepositorySelectionPageContent() {
                 setVisibleLimit(initialRepositoryLimit);
               });
             }}
-            onToggleProviderMenu={() => setProviderMenuOpen((current) => !current)}
+            onToggleProviderMenu={() =>
+              setProviderMenuOpen((current) => !current)
+            }
           />
 
           <MicroserviceRepositorySelectionSummary

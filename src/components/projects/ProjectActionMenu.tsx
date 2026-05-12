@@ -9,7 +9,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 
 type ProjectActionMenuItem = {
   key: string;
@@ -26,12 +25,14 @@ export function ProjectActionMenu({
   ariaLabel = "Project actions",
   actionLabel = "Remove project",
   items = [],
+  showRemoveAction = true,
 }: {
   onRemove: () => void | Promise<void>;
   removing?: boolean;
   ariaLabel?: string;
   actionLabel?: string;
   items?: ProjectActionMenuItem[];
+  showRemoveAction?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -69,6 +70,7 @@ export function ProjectActionMenu({
       style={{
         position: "relative",
         flexShrink: 0,
+        zIndex: isOpen ? 50 : "auto",
       }}
     >
       <button
@@ -101,15 +103,15 @@ export function ProjectActionMenu({
             position: "absolute",
             top: "calc(100% + 8px)",
             right: 0,
-            minWidth: 176,
-            padding: 8,
-            gap: 4,
+            minWidth: 148,
+            padding: 6,
+            gap: 2,
             borderRadius: borderRadius.lg,
             border: "1px solid var(--dashboard-border)",
             background:
               "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
             boxShadow: "0 8px 20px color-mix(in srgb, var(--dashboard-shadow) 54%, transparent)",
-            zIndex: 10,
+            zIndex: 80,
           }}
         >
           {items.map((item) => {
@@ -122,11 +124,11 @@ export function ProjectActionMenu({
                   setOpen(false);
                   void item.onSelect();
                 }}
-                className="inline-flex items-center gap-2.5"
+                className="inline-flex items-center gap-2 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none"
                 style={{
-                  minHeight: 38,
-                  padding: "0 12px",
-                  borderRadius: borderRadius.lg,
+                  minHeight: 32,
+                  padding: "0 10px",
+                  borderRadius: borderRadius.md,
                   border: "none",
                   background: "transparent",
                   color:
@@ -136,39 +138,43 @@ export function ProjectActionMenu({
                   cursor: item.disabled ? "not-allowed" : "pointer",
                   whiteSpace: "nowrap",
                   opacity: item.disabled ? 0.55 : 1,
-                  ...typography.bodySm,
+                  fontSize: 12,
+                  fontWeight: 600,
                 }}
                 disabled={item.disabled}
               >
-                <Icon size={15} />
+                <Icon size={14} />
                 {item.label}
               </button>
             );
           })}
 
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              void onRemove();
-            }}
-            className="inline-flex items-center gap-2.5"
-            style={{
-              minHeight: 38,
-              padding: "0 12px",
-              borderRadius: borderRadius.lg,
-              border: "none",
-              background: "transparent",
-              color: "#ff8e74",
-              cursor: removing ? "wait" : "pointer",
-              whiteSpace: "nowrap",
-              ...typography.bodySm,
-            }}
-            disabled={removing}
-          >
-            <Trash2 size={15} />
-            {actionLabel}
-          </button>
+          {showRemoveAction ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                void onRemove();
+              }}
+              className="inline-flex items-center gap-2 transition-colors hover:bg-red-500/[0.10] focus-visible:bg-red-500/[0.10] focus-visible:outline-none"
+              style={{
+                minHeight: 32,
+                padding: "0 10px",
+                borderRadius: borderRadius.md,
+                border: "none",
+                background: "transparent",
+                color: "#ff8e74",
+                cursor: removing ? "wait" : "pointer",
+                whiteSpace: "nowrap",
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+              disabled={removing}
+            >
+              <Trash2 size={14} />
+              {actionLabel}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

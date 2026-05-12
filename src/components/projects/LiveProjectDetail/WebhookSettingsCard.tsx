@@ -62,46 +62,44 @@ export function WebhookSettingsCard({
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [buttonHovered, setButtonHovered] = useState(false);
   const [selectedTrigger, setSelectedTrigger] = useState<MonolithAutoDeployTrigger>(
-    autoDeployTrigger || "BRANCH",
+    kind === "monolith"
+      ? webhook?.autoDeployTrigger || autoDeployTrigger || "BRANCH"
+      : "BRANCH",
   );
-  const [branchValue, setBranchValue] = useState(autoDeployBranch || "main");
+  const [branchValue, setBranchValue] = useState(
+    webhook?.branch || autoDeployBranch || "main",
+  );
   const [branchOptions, setBranchOptions] = useState<GitRepositoryBranchRecord[]>([]);
-  const [branchesLoading, setBranchesLoading] = useState(false);
+  const [branchesLoading, setBranchesLoading] = useState(kind === "monolith");
   const [branchesError, setBranchesError] = useState<string | null>(null);
-  const [tagPatternValue, setTagPatternValue] = useState(releaseTagPattern || "");
+  const [tagPatternValue, setTagPatternValue] = useState(
+    webhook?.releaseTagPattern || releaseTagPattern || "",
+  );
 
   const isMonolith = kind === "monolith";
-
-  useEffect(() => {
-    setSelectedTrigger(isMonolith ? webhook?.autoDeployTrigger || autoDeployTrigger || "BRANCH" : "BRANCH");
-    setBranchValue(webhook?.branch || autoDeployBranch || "main");
-    setTagPatternValue(webhook?.releaseTagPattern || releaseTagPattern || "");
-  }, [
-    autoDeployBranch,
-    autoDeployTrigger,
-    isMonolith,
-    releaseTagPattern,
-    webhook,
-  ]);
 
   useEffect(() => {
     let cancelled = false;
 
     if (!isMonolith) {
-      setBranchOptions([]);
-      setBranchesLoading(false);
-      setBranchesError(null);
       return () => {
         cancelled = true;
       };
     }
 
-    setBranchOptions([]);
-    setBranchesLoading(true);
-    setBranchesError(null);
+    const loadBranches = async () => {
+      await Promise.resolve();
 
-    fetchLiveMonolithRepositoryBranches(projectId)
-      .then((result) => {
+      if (cancelled) {
+        return;
+      }
+
+      setBranchOptions([]);
+      setBranchesLoading(true);
+      setBranchesError(null);
+
+      fetchLiveMonolithRepositoryBranches(projectId)
+        .then((result) => {
         if (cancelled) {
           return;
         }
@@ -138,7 +136,10 @@ export function WebhookSettingsCard({
         if (!cancelled) {
           setBranchesLoading(false);
         }
-      });
+        });
+    };
+
+    void loadBranches();
 
     return () => {
       cancelled = true;

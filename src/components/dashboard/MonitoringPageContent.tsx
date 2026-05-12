@@ -8,6 +8,7 @@ import {
   MonitoringOverviewCards,
   MonitoringProjectList,
 } from "@/components/dashboard/workspace-pages/MonitoringSections";
+import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 
 export function MonitoringPageContent() {
   const [overview, setOverview] = useState<MonitoringOverviewRecord | null>(null);
@@ -68,14 +69,10 @@ export function MonitoringPageContent() {
 
   return (
     <section className="grid gap-5 w-full">
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground m-0">
-          Workspace Monitoring
-        </h1>
-        <p className="text-sm text-muted-foreground m-0">
-          Live health, resource usage, and project metrics for your workspace.
-        </p>
-      </div>
+      <WorkspacePageHeader
+        title="Workspace Monitoring"
+        description="Live health, resource usage, and project metrics for your workspace."
+      />
 
       <MonitoringOverviewCards
         overview={overview}

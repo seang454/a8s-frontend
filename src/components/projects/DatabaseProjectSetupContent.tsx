@@ -797,6 +797,43 @@ function isClusterDeploymentStreamSuccessLine(line: string | null | undefined) {
   );
 }
 
+function classifyLogLine(line: string) {
+  const lowered = line.toLowerCase();
+
+  // FailedScheduling is usually transient while PVCs are being created/bound.
+  if (lowered.includes("failedscheduling")) {
+    return "warn";
+  }
+
+  if (
+    lowered.includes(" error ") ||
+    lowered.startsWith("error") ||
+    lowered.includes(" failed") ||
+    lowered.includes("exception")
+  ) {
+    return "error";
+  }
+
+  if (lowered.includes(" warn ") || lowered.startsWith("warn")) {
+    return "warn";
+  }
+
+  if (
+    lowered.includes(" success") ||
+    lowered.includes(" completed") ||
+    lowered.includes(" finished") ||
+    lowered.includes("ready")
+  ) {
+    return "success";
+  }
+
+  if (lowered.includes("stage") || lowered.includes("[pipeline]")) {
+    return "stage";
+  }
+
+  return "default";
+}
+
 function renderDeploymentLogLine(
   line: string,
   index: number,
@@ -805,6 +842,20 @@ function renderDeploymentLogLine(
   const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
   const timestamp = timestampMatch?.[1] ?? null;
   const message = timestampMatch?.[2] ?? line;
+
+  const kind = classifyLogLine(message);
+  const contentColor =
+    kind === "error"
+      ? "#fca5a5"
+      : kind === "warn"
+        ? "#fcd34d"
+        : kind === "success"
+          ? "#6ee7b7"
+          : kind === "stage"
+            ? "#93c5fd"
+            : isLatest
+              ? "#f8fafc"
+              : "#e2e8f0";
 
   return (
     <div
@@ -836,7 +887,10 @@ function renderDeploymentLogLine(
       <span
         style={{
           minWidth: 0,
-          color: isLatest ? "#f8fafc" : "#e2e8f0",
+          color: contentColor,
+          fontFamily:
+            'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+          fontSize: 12,
         }}
       >
         {message}
@@ -1082,38 +1136,51 @@ function StepRail({ currentStep }: { currentStep: number }) {
               }}
             >
               <span
-                className="inline-flex items-center justify-center"
+                className="inline-flex items-center justify-center transition-all duration-300"
                 style={{
-                  width: 30,
-                  height: 30,
+                  width: 32,
+                  height: 32,
                   borderRadius: borderRadius.circle,
                   border: `1px solid ${
-                    isComplete || isCurrent
-                      ? "color-mix(in srgb, var(--dashboard-accent) 50%, var(--dashboard-border) 50%)"
-                      : "var(--dashboard-border)"
+                    isComplete
+                      ? "rgba(16, 185, 129, 0.4)"
+                      : isCurrent
+                        ? "var(--dashboard-accent)"
+                        : "var(--dashboard-border)"
                   }`,
                   background:
-                    isComplete || isCurrent
-                      ? "var(--dashboard-accent-soft)"
-                      : "transparent",
+                    isComplete
+                      ? "rgba(16, 185, 129, 0.1)"
+                      : isCurrent
+                        ? "var(--dashboard-accent-soft)"
+                        : "transparent",
                   color:
-                    isComplete || isCurrent
-                      ? "var(--dashboard-accent)"
-                      : "var(--dashboard-muted)",
+                    isComplete
+                      ? "#10b981"
+                      : isCurrent
+                        ? "var(--dashboard-accent)"
+                        : "var(--dashboard-muted)",
                   ...typography.caption,
-                  fontWeight: 700,
+                  fontWeight: 800,
+                  fontSize: 13,
                 }}
               >
-                {step.number}
+                {isComplete ? <Check size={16} strokeWidth={3} /> : step.number}
               </span>
               <span
                 style={{
                   ...typography.caption,
+                  fontSize: 11,
+                  fontWeight: isCurrent ? 700 : 500,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
                   color:
-                    isComplete || isCurrent
-                      ? "var(--dashboard-accent)"
-                      : "var(--dashboard-muted)",
-                  opacity: isUpcoming ? 0.82 : 1,
+                    isComplete
+                      ? "#10b981"
+                      : isCurrent
+                        ? "var(--dashboard-accent)"
+                        : "var(--dashboard-muted)",
+                  opacity: isUpcoming ? 0.6 : 1,
                 }}
               >
                 {step.label}
@@ -1124,14 +1191,11 @@ function StepRail({ currentStep }: { currentStep: number }) {
               <span
                 aria-hidden="true"
                 style={{
-                  width: "clamp(30px, 5vw, 56px)",
+                  width: 60,
                   height: 1,
-                  background:
-                    step.number < currentStep
-                      ? "color-mix(in srgb, var(--dashboard-accent) 72%, transparent)"
-                      : "var(--dashboard-border)",
-                  display: "block",
-                  marginInline: 8,
+                  margin: "0 -8px 24px",
+                  background: isComplete ? "#10b981" : "var(--dashboard-border)",
+                  opacity: isComplete ? 0.4 : 0.2,
                 }}
               />
             ) : null}
@@ -3724,6 +3788,19 @@ export function DatabaseProjectSetupContent() {
         `/project/new/success?architecture=dbcluster&clusterId=${encodeURIComponent(deploymentId)}`,
       );
     } else {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(
+          `a8s-singledb-success:${deploymentId}`,
+          JSON.stringify({
+            projectName: projectName.trim(),
+            databaseName: databaseName.trim(),
+            username: databaseUsername.trim(),
+            password: databasePassword,
+            version: version.trim(),
+            engine,
+          }),
+        );
+      }
       router.replace(
         `/project/new/success?deploymentId=${encodeURIComponent(deploymentId)}`,
       );
