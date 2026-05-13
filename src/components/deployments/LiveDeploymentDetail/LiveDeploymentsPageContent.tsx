@@ -338,11 +338,12 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
                     style={{
                       padding: "0 12px",
-                      border: "1px solid var(--dashboard-border)",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      borderRadius: borderRadius.md,
+                      border: "none",
+                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
                       color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
@@ -371,11 +372,12 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
                     style={{
                       padding: "0 12px",
-                      border: "1px solid var(--dashboard-border)",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      borderRadius: borderRadius.md,
+                      border: "none",
+                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
                       color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
@@ -415,7 +417,7 @@ export function LiveDeploymentsPageContent() {
                   }}
                 >
                   <div
-                    className="flex flex-col lg:flex-row lg:items-center gap-4 p-4"
+                    className="flex flex-col lg:grid lg:grid-cols-[1fr_110px_220px_160px_40px] lg:items-center gap-4 p-4"
                     role="link"
                     tabIndex={0}
                     onClick={() => router.push(item.href)}
@@ -487,34 +489,37 @@ export function LiveDeploymentsPageContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
-                      <div
-                        className="inline-flex items-center justify-center font-bold px-3 py-1.25"
-                        style={{
-                          borderRadius: borderRadius.pill,
-                          border: `1px solid ${item.statusPalette.border}`,
-                          background: item.statusPalette.background,
-                          color: item.statusPalette.text,
-                          fontSize: 10,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.05em",
-                        }}
-                      >
-                        {item.statusPalette.label}
+                    <div className="flex items-center gap-6 lg:contents">
+                      <div className="flex lg:justify-center">
+                        <div
+                          className="inline-flex items-center justify-center font-bold px-3 py-1.25"
+                          style={{
+                            borderRadius: borderRadius.pill,
+                            border: `1px solid ${item.statusPalette.border}`,
+                            background: item.statusPalette.background,
+                            color: item.statusPalette.text,
+                            fontSize: 10,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.05em",
+                            minWidth: 80,
+                          }}
+                        >
+                          {item.statusPalette.label}
+                        </div>
                       </div>
 
-                      <div className="hidden lg:grid gap-0.5 min-w-40 text-right">
+                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
                         <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
                         <span className="text-[12px] text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
                       </div>
 
-                      <div className="hidden lg:grid gap-0.5 min-w-32 text-right">
+                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
                         <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
                         <span className="text-[12px] text-(--dashboard-muted) font-medium">{item.timestamp}</span>
                       </div>
 
                       <div
-                        className="flex justify-end min-w-10"
+                        className="flex justify-end"
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                       >

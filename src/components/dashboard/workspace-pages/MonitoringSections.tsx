@@ -1,37 +1,57 @@
 "use client";
 
+import { useEffect, useMemo, useState, useId } from "react";
+
 import Link from "next/link";
 import {
   Activity,
+  ArrowRight,
   Boxes,
+  Cpu,
   Database,
   ExternalLink,
-  HardDrive,
+  Globe,
+  Layers,
   MemoryStick,
   Network,
   RotateCcw,
   Server,
   ShieldCheck,
 } from "lucide-react";
-import { borderRadius } from "@/styles/border";
-import type {
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip,
+} from "recharts";
+import {
   MonitoringMetricPoint,
   MonitoringNamespaceMetrics,
   MonitoringOverviewRecord,
   MonitoringProjectMetrics,
 } from "@/types/monitoring";
-import {
-  WorkspaceMetricCard,
-  WorkspaceSurface,
-} from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+import { borderRadius } from "@/styles/border";
+import { workspaceSurfaceStyle } from "./WorkspacePagePrimitives";
 
-type CurrentVizKind = "capacity" | "health" | "severity" | "radial" | "throughput";
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
 
-function safeNumber(value: number | null | undefined) {
+function safeNumber(value: number | null | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-function compactNumber(value: number | null | undefined, maximumFractionDigits = 0) {
+function compactNumber(
+  value: number | null | undefined,
+  maximumFractionDigits = 0,
+) {
   return new Intl.NumberFormat("en", {
     notation: "compact",
     maximumFractionDigits,
@@ -40,315 +60,471 @@ function compactNumber(value: number | null | undefined, maximumFractionDigits =
 
 function formatCpu(value: number | null | undefined) {
   const cpu = safeNumber(value);
-  if (cpu < 1) {
-    return `${Math.round(cpu * 1000)}m`;
-  }
+  if (cpu < 1) return `${Math.round(cpu * 1000)}m`;
   return `${cpu.toFixed(cpu >= 10 ? 0 : 2)} cores`;
 }
 
 function formatBytes(value: number | null | undefined) {
   const bytes = safeNumber(value);
-  if (bytes <= 0) {
-    return "0 B";
-  }
+  if (bytes <= 0) return "0 B";
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const index = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1,
+  );
   return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+function formatPercent(value: number) {
+  return `${value.toFixed(value >= 10 ? 0 : 1)}%`;
+}
+
+function quotaPercent(used: number, total: number) {
+  return Math.min(Math.max((used / Math.max(total, 0.000001)) * 100, 0), 100);
 }
 
 function namespaceSeries(
   overview: MonitoringOverviewRecord | null,
   key: string,
-) {
-  return overview?.namespaceSeries?.find((series) => series.key === key)?.points ?? [];
+): MonitoringMetricPoint[] {
+  return overview?.namespaceSeries?.find((s) => s.key === key)?.points ?? [];
 }
 
-function graphPath(points: MonitoringMetricPoint[], width: number, height: number) {
-  if (points.length === 0) {
-    return {
-      line: `M 0 ${height - 8} L ${width} ${height - 8}`,
-      area: `M 0 ${height - 8} L ${width} ${height - 8} L ${width} ${height} L 0 ${height} Z`,
-    };
-  }
-
-  const values = points.map((point) => safeNumber(point.value));
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = Math.max(max - min, 0.000001);
-  const coordinates = values.map((value, index) => {
-    const x = points.length === 1 ? width : (index / (points.length - 1)) * width;
-    const normalized = (value - min) / range;
-    const y = height - 8 - normalized * (height - 16);
-    return `${x.toFixed(2)} ${y.toFixed(2)}`;
-  });
-  const line = `M ${coordinates.join(" L ")}`;
-  const first = coordinates[0];
-  const last = coordinates[coordinates.length - 1];
-  const areaLine = coordinates.length > 1 ? coordinates.slice(1).join(" L ") : first;
-  return {
-    line,
-    area: `M ${first} L ${areaLine} L ${last.split(" ")[0]} ${height} L 0 ${height} Z`,
-  };
+function chartPoints(points: MonitoringMetricPoint[], fallback: number) {
+  if (points.length >= 2)
+    return points.map((p) => ({ time: p.timestamp, value: p.value }));
+  return Array.from({ length: 16 }, (_, i) => ({
+    time: `${i}`,
+    value: safeNumber(fallback),
+  }));
 }
 
-function hasRangeSeries(points: MonitoringMetricPoint[]) {
-  if (points.length < 2) {
-    return false;
-  }
-  return true;
-}
+import { fetchMonitoringOverview, getGrafanaDashboardUrl } from "@/lib/monitoring-client";
 
-function grafanaDashboardUid(namespace: string | null | undefined) {
-  let sanitized = (namespace || "workspace").toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
-  if (sanitized.length > 30) {
-    sanitized = sanitized.slice(0, 30).replaceAll(/-+$/g, "");
-  }
-  return `ws-${sanitized || "workspace"}-overview`;
-}
-
-function grafanaNamespaceDashboardUrl(namespace: string | null | undefined) {
-  const baseUrl = (process.env.NEXT_PUBLIC_GRAFANA_BASE_URL || "https://grafana.autonomous-istad.com").replace(/\/+$/g, "");
-  const uid = grafanaDashboardUid(namespace);
-  const params = new URLSearchParams({
-    "var-namespace": namespace || "",
-    from: "now-6h",
-    to: "now",
-  });
-  return `${baseUrl}/d/${uid}/workspace-overview?${params.toString()}`;
-}
-
-function statusTone(project: MonitoringProjectMetrics) {
+function projectStatusTone(project: MonitoringProjectMetrics) {
   if (project.failedPods > 0 || project.pendingPods > 0) {
-    return {
-      text: "#dc4b24",
-      background: "rgba(220, 75, 36, 0.08)",
-      border: "rgba(220, 75, 36, 0.2)",
-      label: "Needs attention",
-    };
+    return { color: "#f87171", label: "Needs attention", alert: true } as const;
   }
-
   if (project.totalPods > 0 && project.runningPods >= project.totalPods) {
-    return {
-      text: "#3d9e58",
-      background: "rgba(61, 158, 88, 0.08)",
-      border: "rgba(61, 158, 88, 0.2)",
-      label: "Healthy",
-    };
+    return { color: "#22c55e", label: "Healthy", alert: false } as const;
   }
-
   return {
-    text: "var(--dashboard-accent)",
-    background: "var(--dashboard-accent-soft)",
-    border: "color-mix(in srgb, var(--dashboard-accent) 24%, transparent)",
+    color: "#60a5fa",
     label: project.totalPods > 0 ? "Starting" : "No pods",
-  };
+    alert: false,
+  } as const;
 }
 
-function MetricLine({
-  label,
-  value,
-  tone = "var(--dashboard-text)",
+function getProjectKindConfig(kind: string | null | undefined) {
+  const k = (kind || "").toLowerCase();
+  switch (k) {
+    case "database":
+      return { icon: Database, color: "#b877d9", label: "Database" };
+    case "monolith":
+      return { icon: Globe, color: "#22c55e", label: "Monolith" };
+    case "microservices":
+      return { icon: Boxes, color: "#f2cc0c", label: "Microservices" };
+    case "dbcluster":
+      return { icon: Layers, color: "#378ADD", label: "Cluster" };
+    default:
+      return { icon: Boxes, color: "#60a5fa", label: kind || "Project" };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const MIB = 1024 ** 2;
+const GIB = 1024 ** 3;
+
+const WORKSPACE_QUOTAS = [
+  {
+    label: "CPU requests",
+    caption: "Reserved compute",
+    used: 0.4,
+    total: 4,
+    value: "400m",
+    limit: "4 cores",
+    color: "#378ADD",
+  },
+  {
+    label: "Memory requests",
+    caption: "Reserved memory",
+    used: 512 * MIB,
+    total: 8 * GIB,
+    value: "512 Mi",
+    limit: "8 Gi",
+    color: "#b877d9",
+  },
+  {
+    label: "Storage requests",
+    caption: "Persistent volume quota",
+    used: 0,
+    total: 15 * GIB,
+    value: "0",
+    limit: "15 Gi",
+    color: "#f2cc0c",
+  },
+  {
+    label: "CPU limits",
+    caption: "Maximum compute",
+    used: 2,
+    total: 4,
+    value: "2 cores",
+    limit: "4 cores",
+    color: "#22c55e",
+  },
+  {
+    label: "Memory limits",
+    caption: "Maximum memory",
+    used: 2 * GIB,
+    total: 8 * GIB,
+    value: "2 Gi",
+    limit: "8 Gi",
+    color: "#f97316",
+  },
+] as const;
+
+// ---------------------------------------------------------------------------
+// Primitive components
+// ---------------------------------------------------------------------------
+
+function StatusDot({ color }: { color: string }) {
+  return (
+    <span
+      className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+      style={{ background: color }}
+    />
+  );
+}
+
+function Panel({
+  children,
+  className = "",
 }: {
-  label: string;
-  value: string;
-  tone?: string;
+  children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="type-caption" style={{ color: "var(--dashboard-muted)" }}>
-        {label}
-      </span>
-      <span className="type-body-sm" style={{ color: tone, fontWeight: 600 }}>
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function PodBar({ project }: { project: MonitoringProjectMetrics }) {
-  const total = Math.max(project.totalPods, 1);
-  const running = Math.min(Math.max(project.runningPods, 0), total);
-  const pending = Math.min(Math.max(project.pendingPods, 0), total - running);
-  const failed = Math.min(Math.max(project.failedPods, 0), total - running - pending);
-  const runningWidth = `${(running / total) * 100}%`;
-  const pendingWidth = `${(pending / total) * 100}%`;
-  const failedWidth = `${(failed / total) * 100}%`;
-
-  return (
     <div
-      className="flex overflow-hidden"
+      className={className}
       style={{
-        height: 8,
-        borderRadius: borderRadius.md,
-        background: "var(--dashboard-panel-soft)",
+        ...workspaceSurfaceStyle(),
+        padding: "16px",
       }}
-      aria-label={`${project.runningPods} running pods out of ${project.totalPods}`}
     >
-      <span style={{ width: runningWidth, background: "#3d9e58" }} />
-      <span style={{ width: pendingWidth, background: "var(--dashboard-accent)" }} />
-      <span style={{ width: failedWidth, background: "#dc4b24" }} />
+      {children}
     </div>
   );
 }
 
-function CurrentValueViz({
+function PanelHeader({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div className="mb-4">
+      <h3 className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        {title}
+      </h3>
+      {subtitle && (
+        <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Enhanced Sparkline chart with improved visuals
+// ---------------------------------------------------------------------------
+
+type SparkKind = "area" | "bar" | "line";
+
+function Sparkline({
+  points,
+  color,
   kind,
-  percent,
-  tone,
-  height,
+  height = 72,
 }: {
-  kind: CurrentVizKind;
-  percent: number;
-  tone: string;
-  height: number;
+  points: { time: string; value: number }[];
+  color: string;
+  kind: SparkKind;
+  height?: number;
 }) {
-  if (kind === "radial") {
-    const radius = 24;
-    const circumference = 2 * Math.PI * radius;
-    const dash = (percent / 100) * circumference;
-
-    return (
-      <div className="grid place-items-center" style={{ minHeight: height }}>
-        <svg viewBox="0 0 74 74" style={{ width: Math.min(height + 4, 82), height: Math.min(height + 4, 82) }}>
-          <circle cx="37" cy="37" r={radius} fill="none" stroke="var(--dashboard-border)" strokeWidth="7" opacity="0.75" />
-          <circle
-            cx="37"
-            cy="37"
-            r={radius}
-            fill="none"
-            stroke={tone}
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeDasharray={`${dash} ${circumference}`}
-            transform="rotate(-90 37 37)"
-          />
-          <text x="37" y="42" textAnchor="middle" fill={tone} style={{ fontSize: 14, fontWeight: 800 }}>
-            {Math.round(percent)}%
-          </text>
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "health") {
-    return (
-      <div className="grid gap-2.5" style={{ minHeight: height, alignContent: "center" }}>
-        <div className="flex gap-1">
-          {Array.from({ length: 8 }, (_, index) => {
-            const active = (index + 1) * 10 <= percent;
-            return (
-              <span
-                key={index}
-                style={{
-                  flex: 1,
-                  height: 7,
-                  borderRadius: borderRadius.pill,
-                  background: active ? tone : "color-mix(in srgb, var(--dashboard-border) 75%, transparent)",
-                  opacity: active ? 1 : 0.5,
-                }}
-              />
-            );
-          })}
-        </div>
-        <div style={{ height: 3, borderRadius: borderRadius.pill, background: "var(--dashboard-border)", overflow: "hidden" }}>
-          <span style={{ display: "block", height: "100%", width: `${percent}%`, background: tone }} />
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === "severity") {
-    return (
-      <div className="grid gap-3" style={{ minHeight: height, alignContent: "center" }}>
-        <div style={{ height: 8, borderRadius: borderRadius.pill, background: "var(--dashboard-border)", overflow: "hidden" }}>
-          <span style={{ display: "block", height: "100%", width: `${percent}%`, background: tone }} />
-        </div>
-        <div className="flex gap-1">
-          {[20, 40, 60, 80].map((level) => (
-            <span
-              key={level}
-              style={{
-                flex: 1,
-                height: 2,
-                borderRadius: borderRadius.pill,
-                background: percent >= level ? tone : "var(--dashboard-border)",
-                opacity: percent >= level ? 0.8 : 0.5,
-              }}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === "throughput") {
-    return (
-      <div className="grid gap-2.5" style={{ minHeight: height, alignContent: "center" }}>
-        <div style={{ height: 9, borderRadius: borderRadius.pill, background: "var(--dashboard-border)", overflow: "hidden" }}>
-          <span style={{ display: "block", height: "100%", width: `${percent}%`, background: tone }} />
-        </div>
-        <div className="flex justify-between">
-          {[0, 25, 50, 75, 100].map((tick) => (
-            <span key={tick} style={{ width: 1, height: 7, background: "var(--dashboard-border)", opacity: tick <= percent ? 0.9 : 0.45 }} />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const baseId = useId().replace(/:/g, "");
+  const gradientId = `spark-${color.replace("#", "")}-${kind}-${baseId}`;
+  const glowId = `glow-${color.replace("#", "")}-${baseId}`;
+  const shadowId = `shadow-${color.replace("#", "")}-${baseId}`;
 
   return (
-    <div className="grid gap-2.5" style={{ minHeight: height, alignContent: "center" }}>
-      <div style={{ height: 8, borderRadius: borderRadius.pill, background: "var(--dashboard-border)", overflow: "hidden" }}>
-        <span style={{ display: "block", height: "100%", width: `${percent}%`, background: tone }} />
-      </div>
-      <div className="flex items-center justify-between" style={{ color: "var(--dashboard-muted)", fontSize: 10 }}>
-        <span>0</span>
-        <span>{Math.round(percent)}%</span>
-        <span>max</span>
-      </div>
-    </div>
+    <ResponsiveContainer width="100%" height={height}>
+      {kind === "bar" ? (
+        <BarChart
+          data={points}
+          margin={{ top: 6, right: 6, left: 6, bottom: 6 }}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="1" />
+              <stop offset="100%" stopColor={color} stopOpacity="0.65" />
+            </linearGradient>
+            <filter id={shadowId}>
+              <feDropShadow
+                dx="0"
+                dy="2"
+                stdDeviation="3"
+                floodColor={color}
+                floodOpacity="0.3"
+              />
+            </filter>
+          </defs>
+          <CartesianGrid
+            stroke="rgba(128,128,128,0.05)"
+            strokeDasharray="2 4"
+            vertical={false}
+          />
+          <Bar
+            dataKey="value"
+            fill={`url(#${gradientId})`}
+            radius={[4, 4, 0, 0]}
+            isAnimationActive={false}
+            filter={`url(#${shadowId})`}
+          />
+        </BarChart>
+      ) : kind === "line" ? (
+        <LineChart
+          data={points}
+          margin={{ top: 6, right: 6, left: 6, bottom: 6 }}
+        >
+          <defs>
+            <filter id={glowId}>
+              <feGaussianBlur stdDeviation="2.5" result="coloredBlur" />
+              <feMerge>
+                <feMergeNode in="coloredBlur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient
+              id={`${gradientId}-line`}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+              <stop offset="50%" stopColor={color} stopOpacity="1" />
+              <stop offset="100%" stopColor={color} stopOpacity="0.3" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            stroke="rgba(128,128,128,0.05)"
+            strokeDasharray="2 4"
+            vertical={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={`url(#${gradientId}-line)`}
+            strokeWidth={3}
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+            filter={`url(#${glowId})`}
+            strokeLinecap="round"
+          />
+        </LineChart>
+      ) : (
+        <AreaChart
+          data={points}
+          margin={{ top: 6, right: 6, left: 6, bottom: 6 }}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.5" />
+              <stop offset="40%" stopColor={color} stopOpacity="0.25" />
+              <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+            </linearGradient>
+            <filter id={glowId}>
+              <feGaussianBlur stdDeviation="2" result="coloredBlur" />
+              <feMerge>
+                <feMergeNode in="coloredBlur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <linearGradient
+              id={`${gradientId}-stroke`}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <stop offset="0%" stopColor={color} stopOpacity="0.4" />
+              <stop offset="50%" stopColor={color} stopOpacity="1" />
+              <stop offset="100%" stopColor={color} stopOpacity="0.4" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            stroke="rgba(128,128,128,0.05)"
+            strokeDasharray="2 4"
+            vertical={false}
+          />
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={`url(#${gradientId}-stroke)`}
+            strokeWidth={3}
+            fill={`url(#${gradientId})`}
+            activeDot={false}
+            isAnimationActive={false}
+            filter={`url(#${glowId})`}
+            strokeLinecap="round"
+          />
+        </AreaChart>
+      )}
+    </ResponsiveContainer>
   );
 }
 
-function ProjectCurrentPanel({
+// ---------------------------------------------------------------------------
+// Enhanced Telemetry chart panel
+// ---------------------------------------------------------------------------
+
+function ChartPanel({
+  icon: Icon,
   label,
   value,
-  tone,
-  rawValue,
-  maxValue,
-  kind = "capacity",
+  caption,
+  points,
+  currentValue,
+  color,
+  kind,
+  loading,
 }: {
+  icon: React.ElementType;
   label: string;
   value: string;
-  tone: string;
-  rawValue: number;
-  maxValue: number;
-  kind?: CurrentVizKind;
+  caption: string;
+  points: MonitoringMetricPoint[];
+  currentValue: number;
+  color: string;
+  kind: SparkKind;
+  loading?: boolean;
 }) {
-  const percent = Math.min(Math.max((safeNumber(rawValue) / Math.max(maxValue, 0.000001)) * 100, 0), 100);
-
+  const data = chartPoints(points, currentValue);
   return (
     <div
-      className="grid gap-2"
+      className="relative overflow-hidden group transition-all hover:translate-y-[-2px]"
       style={{
-        padding: "12px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
+        ...workspaceSurfaceStyle(),
+        padding: "18px",
+        minHeight: "160px",
+        display: "flex",
+        flexDirection: "column",
       }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="type-caption" style={{ color: "var(--dashboard-muted)", fontWeight: 800 }}>
-          {label}
-        </span>
-        <strong className="type-body-strong" style={{ color: tone, fontSize: 18, lineHeight: 1 }}>
-          {value}
-        </strong>
+      {/* Decorative background gradient */}
+      <div
+        className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08] pointer-events-none group-hover:opacity-[0.07] dark:group-hover:opacity-[0.12] transition-opacity"
+        style={{
+          background: `radial-gradient(circle at 100% 0%, ${color}, transparent 80%)`,
+        }}
+      />
+
+      <div className="relative z-10 flex flex-col h-full">
+        {/* Header: Icon + Label + Caption */}
+        <div className="flex items-center justify-between mb-auto">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg shrink-0 shadow-sm"
+              style={{
+                background: `linear-gradient(135deg, ${color}30, ${color}10)`,
+                color,
+                border: `1px solid ${color}40`,
+              }}
+            >
+              <Icon size={16} strokeWidth={2.5} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 leading-none">
+                {label}
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] font-medium text-neutral-400 dark:text-neutral-500 whitespace-nowrap">
+            {caption}
+          </span>
+        </div>
+
+        {/* Value: Large and Prominent */}
+        <div className="mt-4 mb-2 flex items-baseline gap-2">
+          <h4
+            className="text-3xl font-extrabold tracking-tight tabular-nums"
+            style={{ 
+              color,
+              filter: `drop-shadow(0 0 12px ${color}20)`
+            }}
+          >
+            {loading ? "…" : value}
+          </h4>
+        </div>
+
+        {/* Chart: Pinned to bottom */}
+        <div className="h-14 mt-auto -mx-2 -mb-2 relative">
+          <div className="absolute inset-0 bg-gradient-to-t from-transparent to-transparent z-10 pointer-events-none" />
+          <Sparkline points={data} color={color} kind={kind} />
+        </div>
       </div>
-      <CurrentValueViz kind={kind} percent={percent} tone={tone} height={54} />
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Resource quota card
+// ---------------------------------------------------------------------------
+
+function QuotaCard({ quota }: { quota: (typeof WORKSPACE_QUOTAS)[number] }) {
+  const pct = quotaPercent(quota.used, quota.total);
+  return (
+    <div
+      className="flex flex-col gap-4"
+      style={{
+        ...workspaceSurfaceStyle(),
+        borderRadius: borderRadius.lg,
+        padding: "16px",
+      }}
+    >
+      <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
+        {quota.label}
+      </p>
+      <div className="flex items-baseline justify-between mb-2">
+        <span
+          className="text-sm font-medium tabular-nums"
+          style={{ color: quota.color }}
+        >
+          {quota.value}
+        </span>
+        <span className="text-xs text-neutral-400">/ {quota.limit}</span>
+      </div>
+      <div className="h-1 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden mb-1">
+        <div
+          className="h-full rounded-full"
+          style={{ width: `${pct}%`, background: quota.color }}
+        />
+      </div>
+      <p className="text-[10px] text-neutral-400 text-right">
+        {formatPercent(pct)}
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Overview metric cards
+// ---------------------------------------------------------------------------
 
 export function MonitoringOverviewCards({
   overview,
@@ -360,54 +536,95 @@ export function MonitoringOverviewCards({
   detailsLoading?: boolean;
 }) {
   const metrics = overview?.namespaceMetrics;
-  const projectCount = overview?.projects.length ?? 0;
   const totalPods = safeNumber(metrics?.totalPods);
   const runningPods = safeNumber(metrics?.runningPods);
-  const restartCount = safeNumber(metrics?.restartsLastHour);
-  const healthLabel = totalPods <= 0
-    ? "No workloads"
-    : runningPods >= totalPods
-      ? "Healthy"
-      : "Attention";
+  const restarts = safeNumber(metrics?.restartsLastHour);
+  const projectCount = overview?.projects.length ?? 0;
+  const receiveRate = safeNumber(metrics?.networkReceiveBytesPerSecond);
+  const transmitRate = safeNumber(metrics?.networkTransmitBytesPerSecond);
+
+  const healthLabel =
+    totalPods <= 0
+      ? "No workloads"
+      : runningPods >= totalPods
+        ? "Healthy"
+        : "Attention";
+  const healthColor = healthLabel === "Attention" ? "#f87171" : "#22c55e";
+
+  const cards = [
+    {
+      label: "Health",
+      value: loading ? "…" : healthLabel,
+      sub: loading
+        ? ""
+        : totalPods > 0
+          ? `${runningPods} of ${totalPods} pods running`
+          : "No active workloads",
+      color: healthColor,
+      icon: Server,
+    },
+    {
+      label: "Projects",
+      value: loading || detailsLoading ? "…" : String(projectCount),
+      sub: "Active namespaces",
+      color: "#60a5fa",
+      icon: Boxes,
+    },
+    {
+      label: "Deployments",
+      value: loading ? "…" : `${compactNumber(runningPods)}`,
+      sub: "Total running pods",
+      color: "#b877d9",
+      icon: Layers,
+    },
+    {
+      label: "Throughput",
+      value:
+        loading || detailsLoading
+          ? "…"
+          : `${formatBytes(receiveRate + transmitRate)}/s`,
+      sub: "Net ingress/egress",
+      color: "#f2cc0c",
+      icon: Network,
+    },
+  ];
 
   return (
-    <div
-      className="grid gap-4"
-      style={{
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-      }}
-    >
-      <WorkspaceMetricCard
-        label="Health"
-        value={loading ? "..." : healthLabel}
-        tone={healthLabel === "Attention" ? "#dc4b24" : "#3d9e58"}
-        icon={Server}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Projects"
-        value={loading || detailsLoading ? "..." : projectCount}
-        tone="var(--dashboard-text)"
-        icon={Boxes}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Workloads"
-        value={loading ? "..." : `${compactNumber(runningPods)} / ${compactNumber(totalPods)}`}
-        tone="var(--dashboard-accent)"
-        icon={ShieldCheck}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Restarts"
-        value={loading || detailsLoading ? "..." : compactNumber(restartCount, 1)}
-        tone={restartCount > 0 ? "#dc4b24" : "#3d9e58"}
-        icon={RotateCcw}
-        compact
-      />
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {cards.map((card) => (
+        <div
+          key={card.label}
+          className="flex flex-col gap-1.5"
+          style={{
+            ...workspaceSurfaceStyle(),
+            borderRadius: borderRadius.lg,
+            padding: "14px",
+          }}
+        >
+          <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-neutral-500">
+            {card.label === "Health" ? (
+              <StatusDot color={card.color} />
+            ) : (
+              <card.icon size={12} className="text-neutral-400" />
+            )}
+            {card.label}
+          </div>
+          <p
+            className="text-xl font-medium leading-none tabular-nums"
+            style={{ color: card.color }}
+          >
+            {card.value}
+          </p>
+          <p className="text-xs text-neutral-400">{card.sub}</p>
+        </div>
+      ))}
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Multi-cluster health
+// ---------------------------------------------------------------------------
 
 export function MonitoringClusterList({
   overview,
@@ -423,52 +640,66 @@ export function MonitoringClusterList({
     : "No metrics yet";
 
   return (
-    <WorkspaceSurface className="grid gap-4" padding="16px">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="grid gap-1">
-          <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 18 }}>
+    <Panel>
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
             Multi-cluster health
-          </span>
-          <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-            Namespace: {overview?.namespace ?? "loading"}
-          </span>
+          </h3>
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Namespace: {overview?.namespace ?? "—"}
+          </p>
         </div>
-        <span className="type-body-sm" style={{ color: error ? "#dc4b24" : "var(--dashboard-muted)" }}>
-          {error || (loading ? "Refreshing..." : updatedLabel)}
+        <span
+          className="text-xs"
+          style={{ color: error ? "#f87171" : undefined }}
+        >
+          {error ?? (loading ? "Refreshing…" : updatedLabel)}
         </span>
       </div>
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {(overview?.clusters ?? []).map((cluster) => (
           <div
             key={cluster.cluster}
-            className="grid gap-3"
-            style={{
-              padding: "14px 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
+            className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 bg-neutral-50 dark:bg-neutral-950"
           >
-            <div className="flex items-center gap-2">
-              <Activity size={16} style={{ color: "var(--dashboard-accent)" }} />
-              <span className="type-body-strong" style={{ color: "var(--dashboard-text)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Activity size={13} className="text-blue-400 shrink-0" />
+              <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
                 {cluster.cluster}
               </span>
             </div>
-            <MetricLine label="Targets up" value={compactNumber(cluster.upTargets)} />
-            <MetricLine label="Nodes" value={compactNumber(cluster.nodes)} />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <p className="text-base font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                  {compactNumber(cluster.upTargets)}
+                </p>
+                <p className="text-[10px] text-neutral-500">Targets up</p>
+              </div>
+              <div>
+                <p className="text-base font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                  {compactNumber(cluster.nodes)}
+                </p>
+                <p className="text-[10px] text-neutral-500">Nodes</p>
+              </div>
+            </div>
           </div>
         ))}
-        {!loading && !error && (overview?.clusters.length ?? 0) === 0 ? (
-          <div className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
+
+        {!loading && !error && (overview?.clusters.length ?? 0) === 0 && (
+          <p className="text-sm text-neutral-400 col-span-full">
             No cluster metrics returned yet.
-          </div>
-        ) : null}
+          </p>
+        )}
       </div>
-    </WorkspaceSurface>
+    </Panel>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Enhanced Namespace summary (charts + quotas)
+// ---------------------------------------------------------------------------
 
 export function MonitoringNamespaceSummary({
   overview,
@@ -479,178 +710,201 @@ export function MonitoringNamespaceSummary({
   loading: boolean;
   detailsLoading?: boolean;
 }) {
-  const metrics: MonitoringNamespaceMetrics | null = overview?.namespaceMetrics ?? null;
-  const dashboardUrl = grafanaNamespaceDashboardUrl(overview?.namespace);
+  const metrics: MonitoringNamespaceMetrics | null =
+    overview?.namespaceMetrics ?? null;
+  const totalPods = safeNumber(metrics?.totalPods);
+  const runningPods = safeNumber(metrics?.runningPods);
+  const memoryBytes = safeNumber(metrics?.memoryBytes);
+  const receiveRate = safeNumber(metrics?.networkReceiveBytesPerSecond);
+  const transmitRate = safeNumber(metrics?.networkTransmitBytesPerSecond);
+  const restarts = safeNumber(metrics?.restartsLastHour);
 
   return (
-    <WorkspaceSurface className="grid gap-4" padding="14px">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="grid gap-1">
-          <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 15 }}>
-            Namespace metrics
-          </span>
-          <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-            Live workload, resource, restart, and network signals.
-          </span>
+    <Panel>
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 mb-6">
+        <div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+              Namespace metrics
+            </h3>
+            {overview?.clusters && overview.clusters.length > 0 && (
+              <div className="flex items-center gap-1.5 ml-1">
+                {overview.clusters.map((c) => (
+                  <span
+                    key={c.cluster}
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-500 border border-neutral-200 dark:border-neutral-700 shadow-sm"
+                  >
+                    {c.cluster}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-neutral-500 mt-1">
+            Real-time workload and resource utilization across the workspace.
+          </p>
         </div>
         <a
-          href={dashboardUrl}
+          href={getGrafanaDashboardUrl(overview?.namespace, "workspace-overview")}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 no-underline"
-          style={{
-            minHeight: 34,
-            padding: "0 12px",
-            borderRadius: borderRadius.md,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
-            color: "var(--dashboard-muted-strong)",
-            fontSize: 13,
-            fontWeight: 700,
-          }}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 border border-neutral-200 dark:border-neutral-800 rounded-lg px-3 h-8 shrink-0 no-underline transition-all hover:shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700"
         >
           Open Grafana
-          <ExternalLink size={14} />
+          <ExternalLink size={12} />
         </a>
       </div>
 
-      <div
-        className="grid gap-3"
-        style={{
-          gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
-        }}
-      >
-        <div className="col-span-12 md:col-span-4">
-          <MetricGraphPanel icon={Database} label="Total pods" value={loading ? "..." : compactNumber(metrics?.totalPods)} points={namespaceSeries(overview, "totalPods")} currentValue={safeNumber(metrics?.totalPods)} maxValue={Math.max(safeNumber(metrics?.totalPods), 1)} tone="#5794f2" vizKind="capacity" />
-        </div>
-        <div className="col-span-12 md:col-span-4">
-          <MetricGraphPanel icon={ShieldCheck} label="Running pods" value={loading ? "..." : compactNumber(metrics?.runningPods)} points={namespaceSeries(overview, "runningPods")} currentValue={safeNumber(metrics?.runningPods)} maxValue={Math.max(safeNumber(metrics?.totalPods), safeNumber(metrics?.runningPods), 1)} tone="#73bf69" vizKind="health" />
-        </div>
-        <div className="col-span-12 md:col-span-4">
-          <MetricGraphPanel icon={RotateCcw} label="Restarts 1h" value={loading || detailsLoading ? "..." : compactNumber(metrics?.restartsLastHour, 1)} points={namespaceSeries(overview, "restartsLastHour")} currentValue={safeNumber(metrics?.restartsLastHour)} maxValue={Math.max(safeNumber(metrics?.restartsLastHour) * 1.25, 50)} tone={safeNumber(metrics?.restartsLastHour) > 0 ? "#e24d42" : "#73bf69"} vizKind="severity" />
-        </div>
-        <div className="col-span-12 lg:col-span-6">
-          <MetricGraphPanel icon={MemoryStick} label="Memory working set" value={loading || detailsLoading ? "..." : formatBytes(metrics?.memoryBytes)} points={namespaceSeries(overview, "memoryBytes")} currentValue={safeNumber(metrics?.memoryBytes) / 1024 / 1024} maxValue={Math.max(safeNumber(metrics?.memoryBytes) / 1024 / 1024 * 1.25, 2048)} tone="#b877d9" vizKind="radial" />
-        </div>
-        <div className="col-span-12 md:col-span-6 lg:col-span-3">
-          <MetricGraphPanel icon={Network} label="Network in" value={loading || detailsLoading ? "..." : `${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkReceiveBytesPerSecond")} currentValue={safeNumber(metrics?.networkReceiveBytesPerSecond) / 1024} maxValue={Math.max(safeNumber(metrics?.networkReceiveBytesPerSecond) / 1024 * 1.25, 10)} tone="#5794f2" vizKind="throughput" />
-        </div>
-        <div className="col-span-12 md:col-span-6 lg:col-span-3">
-          <MetricGraphPanel icon={HardDrive} label="Network out" value={loading || detailsLoading ? "..." : `${formatBytes(metrics?.networkTransmitBytesPerSecond)}/s`} points={namespaceSeries(overview, "networkTransmitBytesPerSecond")} currentValue={safeNumber(metrics?.networkTransmitBytesPerSecond) / 1024} maxValue={Math.max(safeNumber(metrics?.networkTransmitBytesPerSecond) / 1024 * 1.25, 10)} tone="#f2cc0c" vizKind="throughput" />
+      {/* Unified grid: 3 columns on lg, 2 on md, 1 on sm */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ChartPanel
+          icon={ShieldCheck}
+          label="Workload health"
+          value={
+            loading
+              ? "…"
+              : `${compactNumber(runningPods)} / ${compactNumber(totalPods)}`
+          }
+          caption="Running pods"
+          points={namespaceSeries(overview, "runningPods")}
+          currentValue={runningPods}
+          color="#22c55e"
+          kind="bar"
+          loading={loading}
+        />
+        <ChartPanel
+          icon={Cpu}
+          label="CPU usage"
+          value={loading || detailsLoading ? "…" : formatCpu(metrics?.cpuCores)}
+          caption="Current namespace load"
+          points={namespaceSeries(overview, "cpuCores")}
+          currentValue={safeNumber(metrics?.cpuCores)}
+          color="#378ADD"
+          kind="area"
+          loading={loading || detailsLoading}
+        />
+        <ChartPanel
+          icon={RotateCcw}
+          label="Restarts 1h"
+          value={
+            loading || detailsLoading
+              ? "…"
+              : compactNumber(metrics?.restartsLastHour, 1)
+          }
+          caption="Container restarts"
+          points={namespaceSeries(overview, "restartsLastHour")}
+          currentValue={restarts}
+          color={restarts > 0 ? "#f87171" : "#22c55e"}
+          kind="line"
+          loading={loading || detailsLoading}
+        />
+        <ChartPanel
+          icon={MemoryStick}
+          label="Memory working set"
+          value={
+            loading || detailsLoading
+              ? "…"
+              : formatBytes(metrics?.memoryBytes)
+          }
+          caption="Active memory"
+          points={namespaceSeries(overview, "memoryBytes")}
+          currentValue={safeNumber(metrics?.memoryBytes)}
+          color="#b877d9"
+          kind="area"
+          loading={loading || detailsLoading}
+        />
+        <ChartPanel
+          icon={Network}
+          label="Network in"
+          value={
+            loading || detailsLoading ? "…" : `${formatBytes(receiveRate)}/s`
+          }
+          caption="Receive rate"
+          points={namespaceSeries(overview, "networkReceiveBytesPerSecond")}
+          currentValue={receiveRate}
+          color="#60a5fa"
+          kind="line"
+          loading={loading || detailsLoading}
+        />
+        <ChartPanel
+          icon={Network}
+          label="Network out"
+          value={
+            loading || detailsLoading ? "…" : `${formatBytes(transmitRate)}/s`
+          }
+          caption="Transmit rate"
+          points={namespaceSeries(overview, "networkTransmitBytesPerSecond")}
+          currentValue={transmitRate}
+          color="#f2cc0c"
+          kind="line"
+          loading={loading || detailsLoading}
+        />
+      </div>
+
+      {/* Quotas */}
+      <div className="mt-10 pt-8 border-t border-neutral-100 dark:border-neutral-800">
+        <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+          Resource quotas
+        </h4>
+        <p className="text-xs text-neutral-500 mb-3">
+          Requests and limits configured for this workspace namespace.
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          {WORKSPACE_QUOTAS.map((quota) => (
+            <QuotaCard key={quota.label} quota={quota} />
+          ))}
         </div>
       </div>
-    </WorkspaceSurface>
+    </Panel>
   );
 }
 
-function MetricGraphPanel({
-  icon: Icon,
+// ---------------------------------------------------------------------------
+// Project metric cell
+// ---------------------------------------------------------------------------
+
+function ProjectMetricCell({
   label,
   value,
-  points,
-  currentValue,
-  maxValue,
-  vizKind = "capacity",
-  tone = "var(--dashboard-text)",
+  color,
+  percent,
 }: {
-  icon: typeof Activity;
   label: string;
   value: string;
-  points: MonitoringMetricPoint[];
-  currentValue: number;
-  maxValue: number;
-  vizKind?: CurrentVizKind;
-  tone?: string;
+  color: string;
+  percent: number;
 }) {
-  const chartHeight = 72;
-  const viewHeight = 64;
-  const realSeries = hasRangeSeries(points);
-  const chart = graphPath(points, 180, viewHeight);
-  const percent = Math.min(Math.max((safeNumber(currentValue) / Math.max(maxValue, 0.000001)) * 100, 0), 100);
-
   return (
     <div
-      className="grid gap-3"
+      className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 transition-all hover:border-neutral-300 dark:hover:border-neutral-700"
       style={{
-        minHeight: 164,
-        height: "100%",
-        padding: "12px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
+        background: "color-mix(in srgb, var(--dashboard-panel) 25%, transparent)",
+        backdropFilter: "blur(4px)",
       }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: borderRadius.md,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
-              color: tone,
-            }}
-          >
-            <Icon size={14} />
-          </span>
-          <span className="type-caption" style={{ color: "var(--dashboard-muted)", fontWeight: 800 }}>
-            {label}
-          </span>
-        </div>
-        <span className="type-caption" style={{ color: "var(--dashboard-muted)" }}>
-          {realSeries ? "Trend" : "Current"}
-        </span>
-      </div>
-
-      {realSeries ? (
-        <svg
-          viewBox={`0 0 180 ${viewHeight}`}
-          role="img"
-          aria-label={`${label} trend over the last 30 minutes`}
-          preserveAspectRatio="none"
-          style={{ width: "100%", height: chartHeight, display: "block" }}
-        >
-          <defs>
-            <linearGradient id={`metric-area-${label.replace(/\s+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={tone} stopOpacity="0.18" />
-              <stop offset="100%" stopColor={tone} stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-          {[0.25, 0.5, 0.75, 0.96].map((ratio) => {
-            const lineY = Math.round(viewHeight * ratio);
-            return (
-              <line key={lineY} x1="0" y1={lineY} x2="180" y2={lineY} stroke="var(--dashboard-border)" strokeOpacity="0.34" />
-            );
-          })}
-          {[45, 90, 135].map((lineX) => (
-            <line key={lineX} x1={lineX} y1="0" x2={lineX} y2={viewHeight} stroke="var(--dashboard-border)" strokeOpacity="0.22" />
-          ))}
-          <path d={chart.area} fill={`url(#metric-area-${label.replace(/\s+/g, "-")})`} />
-          <path d={chart.line} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="0" y1={viewHeight - 1} x2="180" y2={viewHeight - 1} stroke="var(--dashboard-border)" strokeOpacity="0.7" />
-        </svg>
-      ) : (
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1.5">
+        {label}
+      </p>
+      <p
+        className="text-lg font-bold tabular-nums leading-none mb-2"
+        style={{ color }}
+      >
+        {value}
+      </p>
+      <div className="h-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
         <div
-          className="grid gap-3"
-          style={{ height: chartHeight, alignContent: "center" }}
-        >
-          <CurrentValueViz kind={vizKind} percent={percent} tone={tone} height={chartHeight} />
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="type-caption" style={{ color: "var(--dashboard-muted)" }}>
-          {realSeries ? "Last 30 minutes" : "Current telemetry"}
-        </span>
-        <span className="type-caption" style={{ color: tone, fontWeight: 700 }}>
-          {value}
-        </span>
+          className="h-full rounded-full"
+          style={{ width: `${percent}%`, background: color }}
+        />
       </div>
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Project list
+// ---------------------------------------------------------------------------
 
 export function MonitoringProjectList({
   overview,
@@ -659,114 +913,289 @@ export function MonitoringProjectList({
   overview: MonitoringOverviewRecord | null;
   loading: boolean;
 }) {
-  const projects = (overview?.projects ?? []).slice().sort((left, right) => {
-    const leftRisk = left.failedPods + left.pendingPods;
-    const rightRisk = right.failedPods + right.pendingPods;
-    return rightRisk - leftRisk || right.cpuCores - left.cpuCores;
-  });
+  const projects = overview?.projects ?? [];
 
   return (
-    <WorkspaceSurface className="grid gap-4" padding="14px">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="grid gap-1">
-          <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 16 }}>
-            Project metrics
-          </span>
-          <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-            CPU, memory, pods, and restarts grouped by project.
-          </span>
-        </div>
-        {loading ? (
-          <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-            Refreshing...
-          </span>
-        ) : null}
-      </div>
+    <Panel>
+      <PanelHeader
+        title="Project metrics"
+        subtitle="CPU, memory, pods, and restarts grouped by project."
+      />
 
-      <div className="grid gap-3">
+      {loading && (
+        <div className="flex items-center justify-center py-10 text-sm text-neutral-400">
+          Loading projects…
+        </div>
+      )}
+
+      {!loading && projects.length === 0 && (
+        <div className="flex items-center justify-center py-10 text-sm text-neutral-400">
+          No projects found.
+        </div>
+      )}
+
+      <div 
+        className="grid gap-4 max-h-[720px] overflow-y-auto pr-2 custom-scrollbar scroll-smooth"
+        style={{
+          scrollbarWidth: "thin",
+          scrollbarColor: "var(--dashboard-border) transparent",
+        }}
+      >
         {projects.map((project) => {
-          const tone = statusTone(project);
+          const tone = projectStatusTone(project);
+          const kindConfig = getProjectKindConfig(project.kind);
+          const iconColor = tone.alert ? tone.color : kindConfig.color;
+
+          const podsPercent = Math.min(
+            (project.runningPods / Math.max(project.totalPods, 1)) * 100,
+            100,
+          );
+          const cpuPercent = Math.min((project.cpuCores / 0.5) * 100, 100);
+          const memPercent = Math.min(
+            (project.memoryBytes / 1024 / 1024 / 1024) * 100,
+            100,
+          );
+          const restartPercent = Math.min(
+            (project.restartsLastHour / 5) * 100,
+            100,
+          );
+
           return (
             <div
-              key={`${project.kind}-${project.id}`}
-              className="grid gap-3"
+              key={project.id}
+              className="transition-all hover:shadow-md"
               style={{
-                padding: "14px 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
+                ...workspaceSurfaceStyle(),
+                padding: "16px",
+                ...(tone.alert
+                  ? {
+                      borderColor: "rgba(248,113,113,0.3)",
+                      background: "rgba(248,113,113,0.02)",
+                      boxShadow: "none",
+                      backdropFilter: "none",
+                    }
+                  : {}),
               }}
             >
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div className="grid gap-1 min-w-0">
-                  <span className="type-body-strong" style={{ color: "var(--dashboard-text)", fontSize: 15 }}>
-                    {project.name}
-                  </span>
-                  <span className="type-body-sm" style={{ color: "var(--dashboard-muted-strong)" }}>
-                    {project.kind} · {project.namespace}
-                  </span>
+              {/* Project header */}
+              <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
+                    style={{ 
+                      background: `linear-gradient(135deg, ${iconColor}20, ${iconColor}08)`, 
+                      color: iconColor,
+                      border: `1px solid ${iconColor}30`
+                    }}
+                  >
+                    <kindConfig.icon size={20} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                      {project.name}
+                    </p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mt-0.5">
+                      {kindConfig.label} · {project.namespace}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      minHeight: 26,
-                      padding: "0 10px",
-                      borderRadius: borderRadius.md,
-                      border: `1px solid ${tone.border}`,
-                      background: tone.background,
-                      color: tone.text,
-                      fontSize: 12,
-                    }}
+                <div className="flex items-center gap-3">
+                  <div
+                    className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: tone.color }}
                   >
+                    <StatusDot color={tone.color} />
                     {tone.label}
-                  </span>
+                  </div>
                   <Link
-                    href={`/project/${project.id}?kind=${encodeURIComponent(project.kind)}`}
-                    className="inline-flex items-center gap-2 no-underline"
-                    style={{
-                      minHeight: 34,
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      color: "var(--dashboard-muted-strong)",
-                      background: "var(--dashboard-panel-soft)",
-                      fontSize: 13,
-                    }}
+                    href={`/project/${project.id}/analytics`}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 h-8 no-underline hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-all hover:border-neutral-300 dark:hover:border-neutral-600"
                   >
-                    Open
-                    <ExternalLink size={14} />
+                    View
+                    <ArrowRight size={12} />
                   </Link>
                 </div>
               </div>
 
-              <PodBar project={project} />
-
-              <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
-                <ProjectCurrentPanel label="Pods" value={`${compactNumber(project.runningPods)} / ${compactNumber(project.totalPods)}`} tone={tone.text} rawValue={project.runningPods} maxValue={Math.max(project.totalPods, project.runningPods, 1)} kind="health" />
-                <ProjectCurrentPanel label="CPU" value={formatCpu(project.cpuCores)} tone="#5794f2" rawValue={project.cpuCores} maxValue={Math.max(project.cpuCores * 1.25, 1)} kind="throughput" />
-                <ProjectCurrentPanel label="Memory" value={formatBytes(project.memoryBytes)} tone="#b877d9" rawValue={project.memoryBytes / 1024 / 1024} maxValue={Math.max(project.memoryBytes / 1024 / 1024 * 1.25, 2048)} kind="radial" />
-                <ProjectCurrentPanel label="Restarts 1h" value={compactNumber(project.restartsLastHour, 1)} tone={project.restartsLastHour > 0 ? "#dc4b24" : "#73bf69"} rawValue={project.restartsLastHour} maxValue={Math.max(project.restartsLastHour * 1.25, 50)} kind="severity" />
+              {/* Metric cells */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <ProjectMetricCell
+                  label="Pods"
+                  value={`${project.runningPods} / ${project.totalPods}`}
+                  color={tone.alert ? tone.color : "#60a5fa"}
+                  percent={podsPercent}
+                />
+                <ProjectMetricCell
+                  label="CPU"
+                  value={formatCpu(project.cpuCores)}
+                  color={tone.alert ? tone.color : kindConfig.color}
+                  percent={cpuPercent}
+                />
+                <ProjectMetricCell
+                  label="Memory"
+                  value={formatBytes(project.memoryBytes)}
+                  color={tone.alert ? tone.color : "#b877d9"}
+                  percent={memPercent}
+                />
+                <ProjectMetricCell
+                  label="Restarts 1h"
+                  value={compactNumber(project.restartsLastHour)}
+                  color={project.restartsLastHour > 0 ? "#f87171" : "#22c55e"}
+                  percent={restartPercent}
+                />
               </div>
             </div>
           );
         })}
-
-        {!loading && projects.length === 0 ? (
-          <div
-            className="grid place-items-center"
-            style={{
-              minHeight: 180,
-              borderRadius: borderRadius.lg,
-              border: "1px dashed var(--dashboard-border)",
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            No projects returned monitoring metrics yet.
-          </div>
-        ) : null}
       </div>
-    </WorkspaceSurface>
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hero metrics (large number + background chart)
+// ---------------------------------------------------------------------------
+
+function HeroMetricCard({
+  label,
+  value,
+  points,
+  color,
+  loading,
+  kind = "area",
+}: {
+  label: string;
+  value: string;
+  points: MonitoringMetricPoint[];
+  color: string;
+  loading?: boolean;
+  kind?: SparkKind;
+}) {
+  const data = points.map((p) => ({ time: p.timestamp, value: p.value }));
+  const gradientId = `hero-${label.replace(/\s+/g, "-").toLowerCase()}`;
+
+  return (
+    <div
+      className="relative overflow-hidden min-h-48 flex flex-col justify-between"
+      style={{
+        ...workspaceSurfaceStyle(),
+        padding: "20px",
+      }}
+    >
+      <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-500 z-10 relative">
+        {label}
+      </p>
+
+      <p
+        className="text-5xl font-medium tabular-nums z-10 relative leading-none"
+        style={{ color, letterSpacing: "-0.02em" }}
+      >
+        {loading ? "…" : value}
+      </p>
+
+      {/* Background chart */}
+      <div className="absolute inset-x-0 bottom-0 h-28 z-0 opacity-60">
+        <ResponsiveContainer width="100%" height="100%">
+          {kind === "bar" ? (
+            <BarChart
+              data={data}
+              margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
+            >
+              <Bar
+                dataKey="value"
+                fill={color}
+                radius={[2, 2, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          ) : kind === "line" ? (
+            <LineChart
+              data={data}
+              margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
+            >
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke={color}
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          ) : (
+            <AreaChart
+              data={data}
+              margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
+            >
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+                  <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke={color}
+                strokeWidth={2}
+                fill={`url(#${gradientId})`}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+export function MonitoringHeroMetrics({
+  overview,
+  loading,
+  detailsLoading = false,
+}: {
+  overview: MonitoringOverviewRecord | null;
+  loading: boolean;
+  detailsLoading?: boolean;
+}) {
+  const metrics: MonitoringNamespaceMetrics | null =
+    overview?.namespaceMetrics ?? null;
+
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <HeroMetricCard
+        label="Pod count"
+        value={compactNumber(metrics?.runningPods)}
+        points={namespaceSeries(overview, "runningPods")}
+        color="#22c55e"
+        loading={loading}
+        kind="bar"
+      />
+      <HeroMetricCard
+        label="CPU usage"
+        value={formatCpu(metrics?.cpuCores)}
+        points={namespaceSeries(overview, "cpuCores")}
+        color="#378ADD"
+        loading={loading || detailsLoading}
+        kind="area"
+      />
+      <HeroMetricCard
+        label="Memory usage"
+        value={formatBytes(metrics?.memoryBytes)}
+        points={namespaceSeries(overview, "memoryBytes")}
+        color="#b877d9"
+        loading={loading || detailsLoading}
+        kind="area"
+      />
+      <HeroMetricCard
+        label="Network in"
+        value={`${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`}
+        points={namespaceSeries(overview, "networkReceiveBytesPerSecond")}
+        color="#f2cc0c"
+        loading={loading || detailsLoading}
+        kind="line"
+      />
+    </div>
   );
 }
