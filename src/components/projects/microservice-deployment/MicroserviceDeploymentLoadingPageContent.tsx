@@ -129,6 +129,27 @@ function splitLogLines(output: string) {
   return output.split(/\r?\n/);
 }
 
+function appendLogChunk(current: string, chunk: string) {
+  if (!chunk) {
+    return current;
+  }
+
+  if (!current) {
+    return chunk;
+  }
+
+  const currentEndsWithBreak =
+    current.endsWith("\n") || current.endsWith("\r");
+  const chunkStartsWithBreak =
+    chunk.startsWith("\n") || chunk.startsWith("\r");
+
+  if (currentEndsWithBreak || chunkStartsWithBreak) {
+    return current + chunk;
+  }
+
+  return `${current}\n${chunk}`;
+}
+
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
   if (
@@ -143,6 +164,7 @@ function classifyLogLine(line: string) {
     return "warn";
   }
   if (
+    lowered.includes("[success]") ||
     lowered.includes(" success") ||
     lowered.includes(" completed") ||
     lowered.includes(" finished") ||
@@ -150,7 +172,7 @@ function classifyLogLine(line: string) {
   ) {
     return "success";
   }
-  if (lowered.includes("stage") || lowered.includes("[pipeline]")) {
+  if (lowered.includes("stage") || lowered.includes("[pipeline]") || lowered.includes("[deploy]")) {
     return "stage";
   }
   return "default";
@@ -445,7 +467,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         );
         if (message?.chunk) {
           notePotentialBuildFailure(message.chunk);
-          setStreamOutput((current) => current + message.chunk);
+          setStreamOutput((current) => appendLogChunk(current, message.chunk!)); // ← add !
         }
       });
 
@@ -536,7 +558,9 @@ export function MicroserviceDeploymentLoadingPageContent({
         if (!message) {
           const sanitizedChunk = sanitizeJenkinsConsoleText(event.data);
           notePotentialBuildFailure(sanitizedChunk);
-          setStreamOutput((current) => current + sanitizedChunk);
+          setStreamOutput((current) =>
+            appendLogChunk(current, sanitizedChunk),
+          );
           return;
         }
 
@@ -565,11 +589,13 @@ export function MicroserviceDeploymentLoadingPageContent({
             }
             return;
           case "log":
-            if (message.chunk) {
-              notePotentialBuildFailure(message.chunk);
-              setStreamOutput((current) => current + message.chunk);
-            }
-            return;
+          if (message.chunk) {
+            notePotentialBuildFailure(message.chunk);
+            setStreamOutput((current) =>
+              appendLogChunk(current, message.chunk!), 
+            );
+          }
+          return;
           case "heartbeat":
             setPhase("streaming");
             setStreamStatus(
