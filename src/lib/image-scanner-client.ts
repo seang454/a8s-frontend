@@ -24,12 +24,14 @@ export type ImageScannerScanApiResult = ImageScannerResultRecord & {
   status: string;
   progress: number;
   statusMessage: string | null;
+  reusedResult: boolean;
 };
 
 export type ImageScannerScanRequest =
   | {
       sourceKind: "harbor";
       imageId: string;
+      forceRescan?: boolean;
     }
   | {
       sourceKind: "external";
@@ -40,6 +42,7 @@ export type ImageScannerScanRequest =
       privateRegistry: boolean;
       username?: string;
       password?: string;
+      forceRescan?: boolean;
     }
   | {
       sourceKind: "git";
@@ -52,6 +55,7 @@ export type ImageScannerScanRequest =
       privateRepository: boolean;
       username?: string;
       password?: string;
+      forceRescan?: boolean;
     };
 
 async function parsePayload(response: Response) {
@@ -225,6 +229,7 @@ function normalizeScanResult(payload: unknown): ImageScannerScanApiResult | null
     status: readString(payload.status) || "COMPLETED",
     progress: readInteger(payload.progress) ?? 100,
     statusMessage: readString(payload.statusMessage),
+    reusedResult: readBoolean(payload.reusedResult),
   };
 }
 
@@ -299,17 +304,20 @@ export function buildScanRequestFromSource({
   selectedHarborImageId,
   externalDraft,
   gitDraft,
+  forceRescan = false,
 }: {
   activeSource: ImageScannerSourceKind;
   selectedHarborImageId: string | null;
   externalDraft: ExternalRegistryDraft;
   gitDraft: GitRepositoryDraft;
+  forceRescan?: boolean;
 }): ImageScannerScanRequest | null {
   if (activeSource === "harbor") {
     return selectedHarborImageId
       ? {
           sourceKind: "harbor",
           imageId: selectedHarborImageId,
+          forceRescan,
         }
       : null;
   }
@@ -324,6 +332,7 @@ export function buildScanRequestFromSource({
       privateRegistry: externalDraft.privateRegistry,
       username: externalDraft.username.trim() || undefined,
       password: externalDraft.password || undefined,
+      forceRescan,
     };
   }
 
@@ -338,6 +347,7 @@ export function buildScanRequestFromSource({
     privateRepository: gitDraft.privateRepository,
     username: gitDraft.username.trim() || undefined,
     password: gitDraft.password || undefined,
+    forceRescan,
   };
 }
 
