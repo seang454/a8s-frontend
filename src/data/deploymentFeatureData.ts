@@ -26,10 +26,16 @@ type DeploymentFeatureStepMeta = {
   stepNumber: string;
 };
 
+type SupportedTech = {
+  name: string;
+  logoSrc: string | null;
+};
+
 type DeploymentFeatureTypeMeta = {
   key: DeploymentFeatureTypeKey;
   icon: "monolith" | "microservices" | "databaseSingle" | "databaseCluster";
   accent: string;
+  supportedTechs: SupportedTech[];
 };
 
 type DeploymentFeatureCapabilityMeta = {
@@ -70,10 +76,53 @@ const deploymentFeatureStepMeta: DeploymentFeatureStepMeta[] = [
 ];
 
 const deploymentFeatureTypeMeta: DeploymentFeatureTypeMeta[] = [
-  { key: "monolith", icon: "monolith", accent: "#ff6a22" },
-  { key: "microservices", icon: "microservices", accent: "#fb923c" },
-  { key: "databaseSingle", icon: "databaseSingle", accent: "#fdba74" },
-  { key: "databaseCluster", icon: "databaseCluster", accent: "#facc15" },
+  {
+    key: "monolith",
+    icon: "monolith",
+    accent: "#ff6a22",
+    supportedTechs: [
+      { name: "Next.js", logoSrc: "/deploy_icon/Next-js.svg" },
+      { name: "React.js", logoSrc: "/deploy_icon/React_light_dark/React_dark.svg" },
+      { name: "FastAPI", logoSrc: "/deploy_icon/fastapi.svg" },
+      { name: "Flask", logoSrc: "/deploy_icon/flask_api.png" },
+      { name: "PHP", logoSrc: "/Php-logo.svg" },
+      { name: "Laravel", logoSrc: "/deploy_icon/laravel.svg" },
+      { name: "Spring Boot", logoSrc: "/deploy_icon/spring.svg" },
+      { name: "Node.js", logoSrc: "/deploy_icon/Node.js.svg" },
+      { name: "Python", logoSrc: "/Python-logo.svg" },
+    ],
+  },
+  {
+    key: "microservices",
+    icon: "microservices",
+    accent: "#fb923c",
+    supportedTechs: [{ name: "Spring Boot", logoSrc: "/deploy_icon/spring.svg" }],
+  },
+  {
+    key: "databaseSingle",
+    icon: "databaseSingle",
+    accent: "#fdba74",
+    supportedTechs: [
+      { name: "PostgreSQL", logoSrc: "/project/postgresql.svg" },
+      { name: "MySQL", logoSrc: "/deploy_icon/MySQL_light_dark/MySQL_dark.svg" },
+      { name: "MongoDB", logoSrc: "/project/MongoDB.svg" },
+      { name: "Redis", logoSrc: "/project/redis.svg" },
+      { name: "SQL Server", logoSrc: "/project/sql-server.svg" },
+      { name: "Cassandra", logoSrc: "/project/apache-cassandra.svg" },
+      { name: "Oracle", logoSrc: "/project/Oracle.svg" },
+    ],
+  },
+  {
+    key: "databaseCluster",
+    icon: "databaseCluster",
+    accent: "#facc15",
+    supportedTechs: [
+      { name: "PostgreSQL", logoSrc: "/project/postgresql.svg" },
+      { name: "MySQL", logoSrc: "/deploy_icon/MySQL_light_dark/MySQL_dark.svg" },
+      { name: "MongoDB", logoSrc: "/project/MongoDB.svg" },
+      { name: "Cassandra", logoSrc: "/project/apache-cassandra.svg" },
+    ],
+  },
 ];
 
 const deploymentFeatureCapabilityMeta: DeploymentFeatureCapabilityMeta[] = [

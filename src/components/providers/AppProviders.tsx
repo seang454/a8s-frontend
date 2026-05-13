@@ -10,6 +10,8 @@ import { ReduxProvider } from "@/store/provider";
 import type { AppLocale } from "@/types/i18n";
 import type { ThemeMode } from "@/types/theme";
 
+import { NotificationProvider } from "@/components/providers/NotificationProvider";
+
 export function AppProviders({
   children,
   initialLocale,
@@ -23,10 +25,12 @@ export function AppProviders({
     <ReduxProvider>
       <LocaleProvider initialLocale={initialLocale}>
         <ThemeProvider initialTheme={initialTheme}>
-          {children}
-          <SessionHeartbeat />
-          <SessionWorkspaceBootstrap />
-          <Toaster richColors position="top-right" />
+          <NotificationProvider>
+            {children}
+            <SessionHeartbeat />
+            <SessionWorkspaceBootstrap />
+            <Toaster richColors position="top-right" />
+          </NotificationProvider>
         </ThemeProvider>
       </LocaleProvider>
     </ReduxProvider>

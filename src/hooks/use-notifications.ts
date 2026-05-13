@@ -20,6 +20,17 @@ type NotificationHistoryRecord = {
   title: string;
   body: string;
   tone: string;
+  type: string;
+  createdAt: string;
+  data?: string;
+};
+
+type RawNotification = {
+  type: string;
+  id: string;
+  title: string;
+  body: string;
+  tone: string;
   createdAt: string;
   data?: string;
 };
@@ -34,20 +45,37 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       const { data: session } = await authClient.getSession();
       if (!session) return;
 
+      const isAllowedByPreferences = (type: string) => {
+        if (!preferences) return true;
+        switch (type) {
+          case "DEPLOYMENT_FAILED":
+            return preferences.buildFailures;
+          case "DEPLOYMENT_READY":
+            return preferences.rolloutReady;
+          case "SCANNER_FINDINGS":
+            return preferences.vulnerabilityFindings;
+          default:
+            return true;
+        }
+      };
+
       // Fetch history
       try {
         const historyRes = await fetch(`/api/notifications/history/${session.user.id}`);
         if (historyRes.ok) {
           const history = await historyRes.json();
-          setNotifications(history.map((n: NotificationHistoryRecord) => ({
-            id: n.id,
-            title: n.title,
-            body: n.body,
-            tone: n.tone as "alert" | "success" | "info",
-            when: new Date(n.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric' }),
-            projectName: n.data ? JSON.parse(n.data).projectName : undefined,
-            trigger: n.data ? JSON.parse(n.data).trigger : undefined,
-          })));
+          const mappedHistory = history
+            .filter((n: RawNotification) => isAllowedByPreferences(n.type))
+            .map((n: NotificationHistoryRecord) => ({
+              id: n.id,
+              title: n.type?.replace(/_/g, ' ') || n.title,
+              body: n.body,
+              tone: n.tone as "alert" | "success" | "info",
+              when: new Date(n.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric' }),
+              projectName: n.data ? JSON.parse(n.data).projectName : undefined,
+              trigger: n.data ? JSON.parse(n.data).trigger : undefined,
+            }));
+          setNotifications(mappedHistory);
         }
       } catch (err) {
         console.error("Failed to fetch notification history", err);
@@ -72,6 +100,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           const payload = JSON.parse(event.data);
           const data = payload.data || {};
           
+          if (!isAllowedByPreferences(payload.type)) {
+            return;
+          }
+
           const newNotification: NotificationEvent = {
             id: payload.id || Math.random().toString(36).substr(2, 9),
             title: payload.type?.replace(/_/g, ' ') || "Notification",
@@ -84,20 +116,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
           setNotifications((prev) => [newNotification, ...prev]);
 
-          // Filter toasts based on preferences
-          const shouldToast = !preferences || (
-            (payload.type === "DEPLOYMENT_FAILED" && preferences.buildFailures) ||
-            (payload.type === "DEPLOYMENT_READY" && preferences.rolloutReady) ||
-            (payload.type === "SCANNER_FINDINGS" && preferences.vulnerabilityFindings) ||
-            (!["DEPLOYMENT_FAILED", "DEPLOYMENT_READY", "SCANNER_FINDINGS"].includes(payload.type))
-          );
-
-          if (shouldToast) {
-            if (newNotification.tone === "alert") {
-              toast.error(newNotification.body || newNotification.title);
-            } else {
-              toast.success(newNotification.body || newNotification.title);
-            }
+          if (newNotification.tone === "alert") {
+            toast.error(newNotification.body || newNotification.title);
+          } else {
+            toast.success(newNotification.body || newNotification.title);
           }
         } catch (err) {
           console.error("Failed to parse notification message", err);

@@ -36,6 +36,7 @@ export function ProjectWorkspaceSectionPageContent({
     databaseDeployments,
     monolithDetail,
     microserviceProject,
+    clusterProject,
   } = useProjectWorkspaceData(projectId);
 
   const sectionLabel = sectionLabels[section];
@@ -100,6 +101,7 @@ export function ProjectWorkspaceSectionPageContent({
           databaseDeployments={databaseDeployments}
           monolithDetail={monolithDetail}
           microserviceProject={microserviceProject}
+          clusterProject={clusterProject}
         />
       );
       break;

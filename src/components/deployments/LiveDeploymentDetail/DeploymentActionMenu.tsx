@@ -22,13 +22,12 @@ export function DeploymentActionMenu({
   removing = false,
   ariaLabel = "Deployment actions",
   items = [],
+  onOpenChange,
 }: {
-  onRemove: () => void | Promise<void>;
   removing?: boolean;
   ariaLabel?: string;
-  actionLabel?: string;
   items?: DeploymentActionMenuItem[];
-  showRemoveAction?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -42,12 +41,14 @@ export function DeploymentActionMenu({
     const handlePointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false);
+        onOpenChange?.(false);
       }
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
+        onOpenChange?.(false);
       }
     };
 
@@ -58,7 +59,7 @@ export function DeploymentActionMenu({
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [isOpen]);
+  }, [isOpen, onOpenChange]);
 
   return (
     <div
@@ -73,7 +74,11 @@ export function DeploymentActionMenu({
         type="button"
         aria-label={ariaLabel}
         aria-expanded={isOpen}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          onOpenChange?.(next);
+        }}
         className="inline-flex items-center justify-center"
         style={{
           width: 36,
@@ -118,6 +123,7 @@ export function DeploymentActionMenu({
                 type="button"
                 onClick={() => {
                   setOpen(false);
+                  onOpenChange?.(false);
                   void item.onSelect();
                 }}
                 className={`inline-flex items-center gap-2 transition-colors focus-visible:outline-none ${
