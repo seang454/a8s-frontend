@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useId } from "react";
+import { useId } from "react";
 
 import Link from "next/link";
 import {
@@ -27,9 +27,6 @@ import {
   Line,
   LineChart,
   ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
 } from "recharts";
 import {
   MonitoringMetricPoint,
@@ -99,7 +96,7 @@ function chartPoints(points: MonitoringMetricPoint[], fallback: number) {
   }));
 }
 
-import { fetchMonitoringOverview, getGrafanaDashboardUrl } from "@/lib/monitoring-client";
+import { getGrafanaDashboardUrl } from "@/lib/monitoring-client";
 
 function projectStatusTone(project: MonitoringProjectMetrics) {
   if (project.failedPods > 0 || project.pendingPods > 0) {
@@ -538,7 +535,6 @@ export function MonitoringOverviewCards({
   const metrics = overview?.namespaceMetrics;
   const totalPods = safeNumber(metrics?.totalPods);
   const runningPods = safeNumber(metrics?.runningPods);
-  const restarts = safeNumber(metrics?.restartsLastHour);
   const projectCount = overview?.projects.length ?? 0;
   const receiveRate = safeNumber(metrics?.networkReceiveBytesPerSecond);
   const transmitRate = safeNumber(metrics?.networkTransmitBytesPerSecond);
@@ -714,7 +710,6 @@ export function MonitoringNamespaceSummary({
     overview?.namespaceMetrics ?? null;
   const totalPods = safeNumber(metrics?.totalPods);
   const runningPods = safeNumber(metrics?.runningPods);
-  const memoryBytes = safeNumber(metrics?.memoryBytes);
   const receiveRate = safeNumber(metrics?.networkReceiveBytesPerSecond);
   const transmitRate = safeNumber(metrics?.networkTransmitBytesPerSecond);
   const restarts = safeNumber(metrics?.restartsLastHour);
