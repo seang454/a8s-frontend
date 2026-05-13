@@ -30,7 +30,7 @@ const clusterResourceProfiles: Record<
       id: "small",
       label: "Small PostgreSQL cluster",
       helper: "Starter HA workload with modest app traffic.",
-      storageSize: "4Gi",
+      storageSize: "5Gi",
       cpuRequest: "250m",
       cpuLimit: "750m",
       memRequest: "768Mi",

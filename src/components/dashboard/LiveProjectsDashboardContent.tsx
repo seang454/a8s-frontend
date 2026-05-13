@@ -141,7 +141,9 @@ function EmptyProjectsState() {
 // Helper for deletion logic (similar to what was in the thunk)
 async function performProjectDeletion(project: LiveProjectListItemRecord) {
   if (project.kind === "dbcluster") {
-    return await deleteClusterDeployment(project.id, project.namespace || "default");
+    return await deleteClusterDeployment(project.id, project.namespace || "default", {
+      deleteData: true,
+    });
   } else if (project.kind === "monolith" || project.kind === "microservices") {
     return await deleteLiveApplicationProject(project.id);
   } else if (project.kind === "database") {

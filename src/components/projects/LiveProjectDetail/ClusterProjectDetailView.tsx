@@ -56,6 +56,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   const [redeploying, setRedeploying] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const connectionHost =
+    project.serviceHost ||
+    project.publicHostnames?.find((hostname) => hostname.trim().length > 0) ||
+    "Resolving via ingress...";
+  const connectionPort = project.servicePort || project.port || 5432;
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -111,7 +116,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       // Refresh cluster status
       dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
       // Background sync backup settings
-      dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true }));
+      dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true, targetType: "CLUSTER" }));
     } else {
       toast.error(result.message || "Could not initiate backup.", { id: toastId });
     }
@@ -125,19 +130,26 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     }
 
     setRemovingProject(true);
-    const result = await deleteClusterDeployment(
-      project.clusterId,
-      project.namespace || "default",
-    );
+    try {
+      const result = await deleteClusterDeployment(
+        project.clusterId,
+        project.namespace || "default",
+        { deleteData: true },
+      );
 
-    if (result.ok) {
-      toast.success("Project removed.");
-      setRemovalModalOpen(false);
-      router.replace("/project");
-      return;
+      if (result.ok) {
+        toast.success("Project removed.");
+        setRemovalModalOpen(false);
+        router.replace("/project");
+        return;
+      }
+
+      toast.error(result.message || "Could not remove the project.");
+    } catch (error) {
+      console.error("Failed to remove cluster project:", error);
+      toast.error("Could not remove the project.");
     }
 
-    toast.error(result.message || "Could not remove the project.");
     setRemovingProject(false);
   }
 
@@ -210,8 +222,8 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           <DatabaseConnectionProfileCard 
             deployment={null}
             credentials={quickAccess ? {
-              serviceHost: "Resolving via ingress...",
-              servicePort: 5432, 
+              serviceHost: connectionHost,
+              servicePort: connectionPort, 
               databaseName: quickAccess.databaseName,
               username: quickAccess.username,
               password: quickAccess.password,

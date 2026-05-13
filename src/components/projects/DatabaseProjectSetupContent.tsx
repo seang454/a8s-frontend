@@ -3395,6 +3395,9 @@ export function DatabaseProjectSetupContent() {
       }
 
       const isCluster = deploymentMode === "cluster";
+      const selectedClusterResourceProfile = isCluster
+        ? getClusterResourceProfile(engine, normalizedSizeProfile)
+        : null;
       const clusterBackupSchedule = buildSpringBackupCron(
         backupSchedulePreset,
         backupHour,
@@ -3415,6 +3418,7 @@ export function DatabaseProjectSetupContent() {
               username: databaseUsername.trim() || undefined,
               password: databasePassword,
               sizeProfile: normalizedSizeProfile,
+              storageSize: selectedClusterResourceProfile?.storageSize,
               sharedGatewayEnabled,
               targetClusterName: clusterDefaultTargetName,
               backupEnabled,
@@ -3631,6 +3635,7 @@ export function DatabaseProjectSetupContent() {
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let requestInFlight = false;
+    let transientStatusLoadFailures = 0;
 
     const clearPendingPoll = () => {
       if (timeoutId) {
@@ -3657,11 +3662,16 @@ export function DatabaseProjectSetupContent() {
       requestInFlight = true;
 
       try {
+        const clusterNamespace =
+          isCluster
+            ? ((deployResponse as ClusterConfigRecord | null | undefined)
+                ?.namespace?.trim() || "default")
+            : "default";
         const deploymentResult = isCluster
           ? await dispatch(
               loadClusterDeployment(deploymentId, {
                 force: true,
-              }),
+              }, clusterNamespace),
             )
           : await dispatch(
               loadDatabaseDeployment(deploymentId, {
@@ -3670,6 +3680,21 @@ export function DatabaseProjectSetupContent() {
             );
 
         if (!deploymentResult.ok || !deploymentResult.data) {
+          if (isCluster && !cancelled) {
+            transientStatusLoadFailures += 1;
+            const previousResponse = deployResponseRef.current;
+            const nextResponse = buildClusterDeploymentLogUpdate(previousResponse, {
+              statusMessage:
+                transientStatusLoadFailures === 1
+                  ? "Cluster status is not readable yet. Kubernetes stream is still running, so continuing readiness checks."
+                  : "Cluster status is still pending from the API. Continuing Kubernetes readiness checks.",
+            });
+            deployResponseRef.current = nextResponse;
+            updateDatabaseSetup({ deployResponse: nextResponse });
+            scheduleNextPoll(Math.min(5000, 1200 + transientStatusLoadFailures * 600));
+            return;
+          }
+
           if (!cancelled) {
             applyDeployFailureState(
               deploymentResult.message ||
@@ -3682,6 +3707,8 @@ export function DatabaseProjectSetupContent() {
         if (cancelled) {
           return;
         }
+
+        transientStatusLoadFailures = 0;
 
         const nextDeployResponse = isCluster
           ? buildClusterDeploymentLogUpdate(deployResponse, deploymentResult.data)

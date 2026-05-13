@@ -164,10 +164,10 @@ function buildSimpleClusterDeploymentPayload(
   const storageSize =
     toOptionalTrimmedString(rawPayload.storageSize) ||
     (normalizedSizeProfile === "small"
-      ? "10Gi"
+      ? "5Gi"
       : normalizedSizeProfile === "medium"
-        ? "50Gi"
-        : "100Gi");
+        ? "10Gi"
+        : "20Gi");
   const cpuRequest =
     normalizedSizeProfile === "small"
       ? "500m"

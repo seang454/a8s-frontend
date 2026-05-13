@@ -69,6 +69,7 @@ export type CreateClusterDeploymentInput = {
   username?: string;
   password: string;
   sizeProfile: DatabaseDeploymentSizeProfile;
+  storageSize?: string;
   targetClusterName?: string;
   publicHostnames?: string[];
   externalPort?: number | string;

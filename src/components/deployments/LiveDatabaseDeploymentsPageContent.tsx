@@ -115,7 +115,7 @@ function toClusterDeploymentListItem(
     status: cluster.status || "PENDING",
     createdAt: safeTimestamp(cluster.createdAt || cluster.updatedAt),
     updatedAt: safeTimestamp(cluster.updatedAt || cluster.createdAt),
-    href: `/project/${cluster.clusterId}`,
+    href: `/project/${cluster.clusterId}?kind=dbcluster`,
     raw: cluster,
   };
 }
@@ -237,7 +237,9 @@ export function LiveDatabaseDeploymentsPageContent() {
     setActionError(null);
 
     const deleteResult = await dispatch(
-      deleteClusterDeployment(cluster.clusterId, cluster.namespace || "default"),
+      deleteClusterDeployment(cluster.clusterId, cluster.namespace || "default", {
+        deleteData: true,
+      }),
     );
 
     if (!deleteResult.ok) {

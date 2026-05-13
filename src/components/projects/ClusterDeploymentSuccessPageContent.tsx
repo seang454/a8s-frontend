@@ -18,7 +18,6 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
-  toProjectSlug,
 } from "@/lib/database-deployment-ui";
 import {
   selectClusterDeploymentById,
@@ -269,9 +268,13 @@ export function ClusterDeploymentSuccessPageContent({
     ? "Missing deployment id for the success page."
     : deploymentError;
     
-  const projectSlug = deployment ? toProjectSlug(deployment.name) : (quickAccess ? toProjectSlug(quickAccess.projectName) : null);
-  const projectHref = projectSlug ? `/project/${projectSlug}` : "/dashboard";
-  const consoleHref = projectSlug ? `/project/${projectSlug}/console` : null;
+  const resolvedClusterId = deployment?.clusterId || clusterId;
+  const projectHref = resolvedClusterId
+    ? `/project/${encodeURIComponent(resolvedClusterId)}?kind=dbcluster`
+    : "/dashboard";
+  const consoleHref = resolvedClusterId
+    ? `/project/${encodeURIComponent(resolvedClusterId)}/console?kind=dbcluster`
+    : null;
   const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine || quickAccess?.engine);
 
   const handleCopy = async (
@@ -293,13 +296,40 @@ export function ClusterDeploymentSuccessPageContent({
     }
   };
 
-  const handleDownloadSSL = () => {
-    const certContent = `-----BEGIN CERTIFICATE-----\nMIIDXTCCAkSgAwIBAgIU...\n(Autonomous Project CA Root)\n-----END CERTIFICATE-----`;
-    const blob = new Blob([certContent], { type: "application/x-x509-ca-cert" });
+  const handleDownloadSSL = async () => {
+    const namespace = deployment?.namespace;
+    const certificateClusterId = deployment?.clusterId || clusterId;
+    if (!namespace || !certificateClusterId) {
+      window.alert("Cluster namespace is not ready yet. Please wait for the cluster details to load and try again.");
+      return;
+    }
+
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(namespace)}/${encodeURIComponent(certificateClusterId)}/certificate`,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+    );
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      const message =
+        payload &&
+        typeof payload === "object" &&
+        "message" in payload &&
+        typeof payload.message === "string"
+          ? payload.message
+          : "Could not download the database CA certificate.";
+      window.alert(message);
+      return;
+    }
+
+    const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${quickAccess?.projectName || "cluster"}-ca.crt`;
+    link.download = `${quickAccess?.projectName || deployment?.name || "cluster"}-ca.crt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

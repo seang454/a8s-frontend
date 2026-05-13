@@ -302,8 +302,18 @@ export async function DELETE(
       keycloakAccessToken,
       namespace,
     );
-    const backendResponse = await fetch(
+    const requestUrl = new URL(request.url);
+    const deleteData = requestUrl.searchParams.get("deleteData") === "true";
+    const backendUrl = new URL(
       `${getBackendApiBaseUrl()}/api/v1/cluster/namespaces/${encodeURIComponent(resolvedNamespace)}/clusters/${encodeURIComponent(clusterId)}`,
+    );
+
+    if (deleteData) {
+      backendUrl.searchParams.set("deleteData", "true");
+    }
+
+    const backendResponse = await fetch(
+      backendUrl,
       {
         method: "DELETE",
         headers: {

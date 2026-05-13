@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -26,6 +27,10 @@ import {
   groupDeploymentsByProject,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import {
+  readCachedWorkspaceNamespace,
+  resolveWorkspaceNamespace,
+} from "@/lib/workspace-namespace-client";
 
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
@@ -84,6 +89,15 @@ export function useProjectWorkspaceData(
   refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
   const dispatch = useAppDispatch();
+  const searchParams = useSearchParams();
+  const routeKind = searchParams.get("kind");
+  const prefersClusterProject =
+    routeKind === "dbcluster" || routeKind === "cluster";
+  const workspaceNamespace = useAppSelector((state) => state.workspace.namespace);
+  const [fetchedClusterNamespace, setFetchedClusterNamespace] = useState<string | null>(
+    () => readCachedWorkspaceNamespace(),
+  );
+  const clusterNamespace = workspaceNamespace || fetchedClusterNamespace;
   
   const clusterDeployments = useAppSelector(selectClusterDeployments);
   const clusterLoading = useAppSelector(selectClusterDeploymentsLoading);
@@ -100,7 +114,9 @@ export function useProjectWorkspaceData(
     applicationDetail, 
     applicationLoading, 
     applicationError 
-  } = useProject(projectId);
+  } = useProject(projectId, {
+    loadApplicationDetail: !prefersClusterProject,
+  });
 
   const [
     lastResolvedDatabaseContext,
@@ -118,8 +134,39 @@ export function useProjectWorkspaceData(
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(false));
-    void dispatch(loadClusterDeployments(false));
   }, [dispatch, refreshNonce]);
+
+  useEffect(() => {
+    if (workspaceNamespace) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void resolveWorkspaceNamespace("")
+      .then((namespace) => {
+        if (!cancelled) {
+          setFetchedClusterNamespace(namespace || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedClusterNamespace(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceNamespace]);
+
+  useEffect(() => {
+    if (!clusterNamespace) {
+      return;
+    }
+
+    void dispatch(loadClusterDeployments(true, clusterNamespace));
+  }, [clusterNamespace, dispatch, refreshNonce]);
 
 
 
@@ -200,14 +247,18 @@ export function useProjectWorkspaceData(
       ? effectiveApplicationDetail.project
       : null;
 
-  const isLoading = isApplicationProjectId
+  const isLoading = prefersClusterProject
+    ? !clusterNamespace || (clusterLoading && !currentClusterProject)
+    : isApplicationProjectId
     ? (applicationLoading && !applicationDetail) || (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0)
     : (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
 
   const error =
-    (isApplicationProjectId &&
+    (!prefersClusterProject &&
+    isApplicationProjectId &&
     !applicationLoading &&
     !effectiveApplicationDetail &&
+    !currentClusterProject &&
     !databaseProject
       ? applicationError
       : null) ||

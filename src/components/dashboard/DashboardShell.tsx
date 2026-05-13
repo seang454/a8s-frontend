@@ -53,6 +53,7 @@ import { toProjectSlug } from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { selectClusterDeployments } from "@/store/selectors/cluster-deployments-selectors";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
@@ -1793,13 +1794,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     ? getProjectById(currentProjectId)
     : undefined;
   const currentProjectKind = searchParams.get("kind")?.trim().toLowerCase();
-  const isDatabaseLikeProject =
-    currentProjectId != null &&
-    (currentProjectKind === "database" ||
-      currentProjectKind === "dbcluster" ||
-      !applicationProjectIdPattern.test(currentProjectId.trim()));
-  const databaseNavigationKind =
-    currentProjectKind === "dbcluster" ? "dbcluster" : "database";
+  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
+  const clusterDeployments = useAppSelector(selectClusterDeployments);
   const currentProjectContext = useMemo(
     () =>
       currentProjectId && !isProjectCreationFlow
@@ -1811,6 +1807,34 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         : null,
     [currentProject?.name, currentProjectId, isProjectCreationFlow],
   );
+  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
+  const currentClusterProject =
+    currentDatabaseProjectId
+      ? clusterDeployments.find(
+          (cluster) =>
+            cluster.clusterId === currentDatabaseProjectId ||
+            toProjectSlug(cluster.name) === currentDatabaseProjectId,
+        )
+      : null;
+  const currentProjectDatabase =
+    currentDatabaseProjectId
+      ? databaseDeployments.find(
+          (d) =>
+            d.id === currentDatabaseProjectId ||
+            toProjectSlug(d.projectName) === currentDatabaseProjectId,
+        )
+      : null;
+  const isDatabaseLikeProject =
+    currentProjectId != null &&
+    (currentProjectKind === "database" ||
+      currentProjectKind === "dbcluster" ||
+      Boolean(currentClusterProject) ||
+      Boolean(currentProjectDatabase) ||
+      !applicationProjectIdPattern.test(currentProjectId.trim()));
+  const databaseNavigationKind =
+    currentProjectKind === "dbcluster" || currentClusterProject
+      ? "dbcluster"
+      : "database";
   const currentApplicationProjectId =
     currentProjectContext &&
     !isDatabaseLikeProject &&
@@ -1880,17 +1904,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
 
-  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
-  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
-  const currentProjectDatabase =
-    isDatabaseLikeProject && currentDatabaseProjectId
-      ? databaseDeployments.find(
-          (d) =>
-            d.id === currentDatabaseProjectId ||
-            toProjectSlug(d.projectName) === currentDatabaseProjectId,
-        )
-      : null;
-  const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
+  const databaseReady =
+    currentProjectDatabase?.status === "DEPLOYED" ||
+    currentClusterProject?.status === "DEPLOYED" ||
+    currentClusterProject?.status === "READY";
 
   const navigationGroups =
     isProjectScoped && currentProjectContext

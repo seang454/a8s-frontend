@@ -349,13 +349,21 @@ export function loadClusterDeployment(
   };
 }
 
-export function deleteClusterDeployment(clusterId: string, namespace = "default") {
+export function deleteClusterDeployment(
+  clusterId: string,
+  namespace = "default",
+  options?: { deleteData?: boolean },
+) {
   return async (
     dispatch: AppDispatch,
   ): Promise<ClusterDeploymentsThunkResult<null>> => {
     dispatch(clusterDeploymentDeleteStarted(clusterId));
 
-    const result = await deleteClusterDeploymentById(namespace, clusterId);
+    const result = await deleteClusterDeploymentById(
+      namespace,
+      clusterId,
+      options,
+    );
 
     if (!result.ok) {
       dispatch(

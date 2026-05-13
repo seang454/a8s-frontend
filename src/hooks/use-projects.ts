@@ -1,6 +1,7 @@
 import useSWR, { mutate } from "swr";
 import { fetchLiveProjects } from "@/lib/live-project-client";
 import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
+import { resolveWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 import { useState } from "react";
@@ -54,9 +55,10 @@ function mapClusterToProject(
  * Fetcher for SWR that uses our existing client library
  */
 const projectsFetcher = async () => {
+  const namespace = await resolveWorkspaceNamespace("default");
   const [projectsResult, clustersResult] = await Promise.all([
     fetchLiveProjects(),
-    fetchClusterDeployments("default"),
+    fetchClusterDeployments(namespace),
   ]);
 
   if (!projectsResult.ok || !projectsResult.data) {

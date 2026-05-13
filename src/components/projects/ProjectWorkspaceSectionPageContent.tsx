@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
@@ -28,17 +29,28 @@ export function ProjectWorkspaceSectionPageContent({
   projectId,
   section,
 }: ProjectWorkspaceSectionPageContentProps) {
+  const [mounted, setMounted] = useState(false);
   const {
     projectName,
     loading,
     error,
     notFound,
     databaseDeployments,
+    clusterProject,
     monolithDetail,
     microserviceProject,
   } = useProjectWorkspaceData(projectId);
 
   const sectionLabel = sectionLabels[section];
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setMounted(true);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
   const waitingForEnvironmentProject =
     section === "environmentVariables" &&
     loading &&
@@ -56,6 +68,7 @@ export function ProjectWorkspaceSectionPageContent({
     !microserviceProject;
 
   if (
+    !mounted ||
     (loading && !projectName && !error)
     || waitingForEnvironmentProject
     || waitingForLogsProject
@@ -87,6 +100,7 @@ export function ProjectWorkspaceSectionPageContent({
       ) : (
         <ProjectLogsSection
           databaseDeployments={databaseDeployments}
+          clusterProject={clusterProject}
           monolithDetail={monolithDetail}
           microserviceProject={microserviceProject}
         />
