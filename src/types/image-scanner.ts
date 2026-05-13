@@ -79,6 +79,8 @@ export type ImageScannerResultRecord = {
   scannedAtIso: string;
   vulnerabilities: ImageScannerVulnerabilityRecord[];
   containerPort: number;
+  reusedResult?: boolean;
+  statusMessage?: string | null;
 };
 
 export type ImageScannerEnvironmentVariable = {

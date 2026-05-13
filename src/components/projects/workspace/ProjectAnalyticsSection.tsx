@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, ExternalLink, Gauge, RotateCcw, ShieldCheck } from "lucide-react";
+import { Copy, ExternalLink, RotateCcw, ShieldCheck } from "lucide-react";
 import {
   normalizeDatabaseEngineLabel,
 } from "@/lib/database-deployment-ui";
@@ -9,6 +9,8 @@ import {
   fetchLiveSonarQubeProjectSummary,
   provisionLiveSonarQubeDashboardAccess,
 } from "@/lib/live-project-client";
+import { getGrafanaDashboardUrl } from "@/lib/monitoring-client";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
@@ -17,7 +19,6 @@ import type {
   LiveSonarQubeProjectSummaryRecord,
 } from "@/types/live-project";
 import {
-  EmptySection,
   WorkspaceStat,
   WorkspaceSectionHeader,
   WorkspaceSurface,
@@ -33,83 +34,6 @@ type SonarQubeClientState = {
   message: string | null;
 };
 
-function GrafanaPanel({
-  title,
-  value,
-  caption,
-  accent,
-}: {
-  title: string;
-  value: string;
-  caption: string;
-  accent: string;
-}) {
-  return (
-    <div
-      className="grid gap-2"
-      style={{
-        padding: "14px 16px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-      }}
-    >
-      <span
-        className="type-caption uppercase"
-        style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}
-      >
-        {title}
-      </span>
-      <strong
-        style={{
-          color: accent,
-          fontSize: 24,
-          lineHeight: 1,
-          letterSpacing: "-0.03em",
-        }}
-      >
-        {value}
-      </strong>
-      <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>{caption}</span>
-    </div>
-  );
-}
-
-function GrafanaBarChart({
-  values,
-}: {
-  values: Array<{ label: string; value: number; color: string }>;
-}) {
-  return (
-    <div className="grid gap-3">
-      {values.map((item) => (
-        <div key={item.label} className="grid gap-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>{item.label}</span>
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>{item.value}%</span>
-          </div>
-          <div
-            style={{
-              height: 6,
-              borderRadius: borderRadius.pill,
-              background: "var(--dashboard-border)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: `${item.value}%`,
-                height: "100%",
-                borderRadius: borderRadius.pill,
-                background: item.color,
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function sonarMetricValue(
   summary: LiveSonarQubeProjectSummaryRecord | null,
@@ -350,18 +274,18 @@ export function ProjectAnalyticsSection({
   databaseDeployments,
   monolithDetail,
   microserviceProject,
+  clusterProject,
 }: {
   projectId: string;
   projectName: string;
   databaseDeployments: DatabaseDeploymentRecord[];
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
+  clusterProject?: ClusterConfigRecord | null;
 }) {
   const [refreshSeed, setRefreshSeed] = useState(0);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState(() => new Date());
   const [sonarState, setSonarState] = useState<SonarQubeClientState | null>(null);
   const latestDatabaseDeployment = databaseDeployments[0] || null;
-  const latestRelease = monolithDetail?.releases[0] || null;
   const shouldLoadSonarQube = Boolean(monolithDetail || microserviceProject);
   const sonarRequestKey = `${projectId}:${refreshSeed}`;
 
@@ -398,41 +322,6 @@ export function ProjectAnalyticsSection({
     };
   }, [projectId, sonarRequestKey, shouldLoadSonarQube]);
 
-  const requestRate = latestDatabaseDeployment
-    ? 124 + refreshSeed * 7
-    : monolithDetail
-      ? 842 + refreshSeed * 13
-      : 381 + refreshSeed * 9;
-
-  const p95Latency = latestDatabaseDeployment
-    ? 42 + refreshSeed * 2
-    : monolithDetail
-      ? 188 + refreshSeed * 3
-      : 96 + refreshSeed * 2;
-
-  const errorRate = latestDatabaseDeployment
-    ? (0.3 + refreshSeed * 0.1).toFixed(1)
-    : monolithDetail
-      ? (1.1 + refreshSeed * 0.2).toFixed(1)
-      : (0.8 + refreshSeed * 0.1).toFixed(1);
-
-  const saturationValues = latestDatabaseDeployment
-    ? [
-        { label: "CPU", value: 48 + refreshSeed * 3, color: "#45d0bd" },
-        { label: "Memory", value: 58 + refreshSeed * 2, color: "#5274d6" },
-        { label: "Network", value: 35 + refreshSeed * 4, color: "#f3b23c" },
-      ]
-    : monolithDetail
-      ? [
-          { label: "CPU", value: 63 + refreshSeed * 2, color: "#45d0bd" },
-          { label: "Memory", value: 71 + refreshSeed * 2, color: "#5274d6" },
-          { label: "Network", value: 54 + refreshSeed * 3, color: "#f3b23c" },
-        ]
-      : [
-          { label: "CPU", value: 52 + refreshSeed * 2, color: "#45d0bd" },
-          { label: "Memory", value: 64 + refreshSeed * 2, color: "#5274d6" },
-          { label: "Network", value: 49 + refreshSeed * 3, color: "#f3b23c" },
-        ];
 
   const topMetrics = latestDatabaseDeployment
     ? [
@@ -481,7 +370,24 @@ export function ProjectAnalyticsSection({
               value: microserviceProject.publicUrls.length,
             },
           ]
-        : [];
+        : clusterProject
+          ? [
+              {
+                label: "Pods",
+                value: `${clusterProject.readyPods ?? 0} / ${
+                  clusterProject.totalPods ?? 0
+                }`,
+              },
+              {
+                label: "Instances",
+                value: clusterProject.instances ?? 1,
+              },
+              {
+                label: "Storage",
+                value: clusterProject.storage ?? "Default",
+              },
+            ]
+          : [];
 
   const activeSonarState =
     shouldLoadSonarQube && sonarState?.requestKey === sonarRequestKey ? sonarState : null;
@@ -490,14 +396,6 @@ export function ProjectAnalyticsSection({
   const sonarLoading = shouldLoadSonarQube && activeSonarState === null;
   const sonarTone = sonarGateTone(sonarSummary?.qualityGateStatus ?? null);
 
-  if (topMetrics.length === 0) {
-    return (
-      <EmptySection
-        title="No analytics available"
-        body="This project does not have analytics data yet."
-      />
-    );
-  }
 
   return (
     <div className="grid gap-4">
@@ -529,6 +427,7 @@ export function ProjectAnalyticsSection({
           monolithDetail?.project.id,
           microserviceProject?.id,
           latestDatabaseDeployment?.id,
+          clusterProject?.clusterId,
         ]}
         projectName={projectName}
       />
@@ -621,20 +520,36 @@ export function ProjectAnalyticsSection({
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
           title="Grafana Dashboard"
-          description="Minimal project observability view. This stays mocked until a real Grafana embed is available."
+          description="Live project observability view. Direct from your Grafana instance."
           actions={
-            <button
-              type="button"
-              onClick={() => {
-                setRefreshSeed((current) => (current + 1) % 5);
-                setLastRefreshedAt(new Date());
-              }}
-              style={actionButtonStyle("accent")}
-              className="text-white!"
-            >
-              <RotateCcw size={14} />
-              Refresh panels
-            </button>
+            <div className="flex items-center gap-2">
+              <a
+                href={getGrafanaDashboardUrl(
+                  clusterProject?.namespace ||
+                    latestDatabaseDeployment?.namespace ||
+                    microserviceProject?.workspaceNamespace,
+                  "project-overview",
+                )}
+                target="_blank"
+                rel="noreferrer"
+                style={actionButtonStyle("default")}
+                className="no-underline"
+              >
+                <ExternalLink size={14} />
+                Open full dashboard
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setRefreshSeed((current) => (current + 1) % 5);
+                }}
+                style={actionButtonStyle("accent")}
+                className="text-white!"
+              >
+                <RotateCcw size={14} />
+                Refresh panels
+              </button>
+            </div>
           }
         />
 
@@ -645,109 +560,25 @@ export function ProjectAnalyticsSection({
             borderRadius: borderRadius.xl,
             border: "1px solid var(--dashboard-border)",
             background: "var(--dashboard-panel-soft)",
+            minHeight: 500,
+            position: "relative",
           }}
         >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="grid gap-1">
-              <strong style={{ color: "var(--dashboard-text)" }}>A8S Project Overview</strong>
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-                {projectName} ·{" "}
-                {latestDatabaseDeployment?.releaseName ||
-                  latestRelease?.versionTag ||
-                  latestRelease?.appName ||
-                  microserviceProject?.name ||
-                  "Project dashboard"}
-              </span>
-            </div>
-            <span
-              className="inline-flex items-center gap-2"
-              style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-            >
-              <Gauge size={14} />
-              Refreshed {lastRefreshedAt.toLocaleTimeString()}
-            </span>
-          </div>
-
-          <div
-            className="grid gap-4"
+          <iframe
+            src={getGrafanaDashboardUrl(
+              clusterProject?.namespace ||
+                latestDatabaseDeployment?.namespace ||
+                microserviceProject?.workspaceNamespace,
+              "project-overview",
+            )}
             style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+              width: "100%",
+              height: 600,
+              border: "none",
+              borderRadius: borderRadius.lg,
             }}
-          >
-            <GrafanaPanel
-              title="Request rate"
-              value={`${requestRate} req/min`}
-              caption="Steady traffic in the last 15 minutes"
-              accent="#45d0bd"
-            />
-            <GrafanaPanel
-              title="P95 latency"
-              value={`${p95Latency}ms`}
-              caption="Tail latency across recent responses"
-              accent="#f3b23c"
-            />
-            <GrafanaPanel
-              title="Error rate"
-              value={`${errorRate}%`}
-              caption="Based on ingress and health checks"
-              accent="#ff6b6b"
-            />
-          </div>
-
-          <div
-            className="grid grid-cols-1 lg:grid-cols-[1.4fr_0.9fr] gap-4"
-          >
-            <div
-              className="grid gap-3"
-              style={{
-                padding: "14px 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-              }}
-            >
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                Resource saturation
-              </span>
-              <GrafanaBarChart values={saturationValues} />
-            </div>
-
-            <div
-              className="grid gap-3"
-              style={{
-                padding: "14px 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-              }}
-            >
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                Current focus
-              </span>
-              <div className="grid gap-2">
-                {[
-                  latestDatabaseDeployment
-                    ? `Database ${latestDatabaseDeployment.databaseName} is serving on ${latestDatabaseDeployment.servicePort || "pending"}`
-                    : monolithDetail
-                      ? `Deploy target ${monolithDetail.project.deployUrl || "pending-url"} is active`
-                      : `${microserviceProject?.publicUrls.length || 0} public service URL(s) currently exposed`,
-                  latestDatabaseDeployment
-                    ? `${databaseDeployments.length} deployment version(s) tracked`
-                    : monolithDetail
-                      ? `${monolithDetail.releases.length} release(s) available for comparison`
-                      : `${microserviceProject?.services.length || 0} microservice(s) registered in the workspace`,
-                  `Grafana embed for ${projectId} can be wired when the dashboard API is ready.`,
-                ].map((item) => (
-                  <span
-                    key={item}
-                    style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+            title="Grafana Project Dashboard"
+          />
         </div>
       </WorkspaceSurface>
     </div>
