@@ -35,10 +35,37 @@ function splitLogLines(output: string | null | undefined) {
     .filter(Boolean);
 }
 
+function sanitizeStatusMessage(message: string | null | undefined, isClone: boolean) {
+  if (!message) return null;
+
+  const technicalKeywords = [
+    "statefulset",
+    "pvc ",
+    "pod ",
+    "replicas:",
+    "failedscheduling",
+    "unbound ",
+    "initializing:",
+  ];
+
+  const lowered = message.toLowerCase();
+  const isTechnical = technicalKeywords.some((kw) => lowered.includes(kw));
+
+  if (isTechnical) {
+    if (lowered.includes("failedscheduling") || lowered.includes("unbound")) {
+      return "Waiting for infrastructure resources to become available...";
+    }
+    return isClone
+      ? "Database is being initialized for cloning..."
+      : "Database resources are being provisioned...";
+  }
+
+  return message;
+}
+
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
 
-  // FailedScheduling is often transient while PVCs bind, so treat as warn
   if (lowered.includes("failedscheduling")) {
     return "warn";
   }
@@ -84,26 +111,59 @@ function renderLogLine(line: string, index: number) {
   return (
     <div
       key={`${index}-${line}`}
+      className="group flex gap-3 px-3 py-1 transition-colors hover:bg-white/[0.04]"
       style={{
-        color: contentColor,
         fontFamily:
           'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-        fontSize: 12,
-        lineHeight: 1.6,
-        whiteSpace: "pre-wrap",
-        wordBreak: "break-word",
+        fontSize: 13,
+        lineHeight: 1.5,
       }}
     >
-      {line}
+      <span
+        className="shrink-0 select-none opacity-40 group-hover:opacity-70"
+        style={{
+          color: "var(--dashboard-text)",
+          width: 70,
+          fontSize: 11,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+      </span>
+
+      <span
+        className="shrink-0 font-bold"
+        style={{
+          color: contentColor,
+          width: 12,
+          textAlign: "center",
+        }}
+      >
+        {kind === "error" ? "E" : kind === "warn" ? "W" : kind === "success" ? "S" : "I"}
+      </span>
+
+      <span
+        className="min-w-0 flex-1 break-words"
+        style={{
+          color: contentColor,
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+        }}
+      >
+        {line}
+      </span>
     </div>
   );
 }
 
 export function DatabaseDeploymentLoadingPageContent({
   deploymentId,
+  action,
 }: {
   deploymentId: string | null;
+  action?: string | null;
 }) {
+  const isClone = action === "clone";
   const setupSteps = useMemo(
     () => [
       { number: 1, label: "Database" },
@@ -216,264 +276,162 @@ export function DatabaseDeploymentLoadingPageContent({
     ? `/project/${toProjectSlug(deployment.projectName)}`
     : "/dashboard";
   const logoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine);
+  const statusTitle = isClone ? "Cloning database" : "Deploying database";
 
   return (
     <section
-      className="grid w-full gap-4"
+      className="grid w-full gap-6"
       style={{
-        maxWidth: 980,
+        maxWidth: 1040,
         margin: "0 auto",
         minHeight: "calc(100vh - 150px)",
         alignContent: "start",
-        padding: "8px 0 40px",
+        padding: "12px 0 40px",
       }}
     >
       <SetupFlowHeader
         backHref={projectHref}
-        title="Deploying database"
+        title={statusTitle}
         description={
           deployment?.projectName
-            ? `Preparing ${deployment.projectName} and waiting for the deployment to become ready.`
-            : "Preparing the cloned database deployment and waiting for it to become ready."
+            ? `Preparing ${deployment.projectName} and waiting for the ${isClone ? "cloning" : "deployment"} to become ready.`
+            : `Preparing the ${isClone ? "cloned" : "new"} database deployment and waiting for it to become ready.`
         }
         currentStep={3}
         steps={setupSteps}
       />
 
       {loading ? (
-        <div className="grid w-full justify-items-center">
-          <div
-            className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
-            style={{
-              width: "min(100%, 900px)",
-              minHeight: 560,
-              padding: "24px",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 8%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 22%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
-            }}
-          >
-            <div
-              className="grid gap-4"
+        <article
+          className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          style={{
+            width: "min(100%, 860px)",
+            margin: "0 auto",
+            padding: "24px",
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
+          }}
+        >
+          <div className="grid justify-items-center gap-4 text-center">
+             <span
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-(--dashboard-border)"
               style={{
-                gridTemplateColumns: "minmax(0, 300px) minmax(0, 1fr)",
-                alignItems: "start",
+                minHeight: 34,
+                padding: "0 12px",
+                background:
+                  "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
+                color: "var(--dashboard-accent)",
               }}
             >
-              <div
-                className="grid gap-4"
+              <Sparkles size={14} />
+              {isClone ? "Cloning in progress" : "Deployment in progress"}
+            </span>
+
+            <div className="grid gap-2 justify-items-center">
+              <span
+                className="inline-flex items-center justify-center"
                 style={{
-                  padding: "20px",
-                  borderRadius: borderRadius.xl,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-                  minHeight: 360,
-                  alignContent: "start",
+                  width: 60,
+                  height: 60,
+                  borderRadius: borderRadius.circle,
+                  background: "var(--dashboard-accent-soft)",
+                  color: "var(--dashboard-accent)",
                 }}
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    className="inline-flex items-center justify-center"
-                    style={{
-                      width: 58,
-                      height: 58,
-                      borderRadius: borderRadius.circle,
-                      background: "var(--dashboard-accent-soft)",
-                      color: "var(--dashboard-accent)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <LoaderCircle size={24} className="animate-spin" />
-                  </span>
+                <LoaderCircle size={26} className="animate-spin" />
+              </span>
 
-                  <div className="grid gap-1.5">
-                    <strong
-                      style={{
-                        ...typography.bodyStrong,
-                        color: "var(--dashboard-text)",
-                        fontSize: 18,
-                      }}
-                    >
-                      Deployment in progress
-                    </strong>
-                    <span
-                      style={{
-                        ...typography.bodySm,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      {deployment?.statusMessage ||
-                        "Waiting for the first backend deployment update..."}
-                    </span>
-                  </div>
-                </div>
-
-                {deployment ? (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      {[deployment.projectName, normalizeDatabaseEngineLabel(deployment.engine), `Version ${deployment.version}`].map(
-                        (item) => (
-                          <span
-                            key={item}
-                            className="inline-flex min-h-8 items-center justify-center"
-                            style={{
-                              padding: "0 10px",
-                              borderRadius: borderRadius.pill,
-                              border: "1px solid var(--dashboard-border)",
-                              background:
-                                "color-mix(in srgb, var(--dashboard-panel) 90%, transparent)",
-                              color: "var(--dashboard-text)",
-                              ...typography.caption,
-                            }}
-                          >
-                            {item}
-                          </span>
-                        ),
-                      )}
-                    </div>
-
-                    <div
-                      className="grid gap-3"
-                      style={{
-                        padding: "14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background:
-                          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className="inline-flex items-center justify-center"
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: borderRadius.circle,
-                            border: "1px solid var(--dashboard-border)",
-                            background:
-                              "color-mix(in srgb, var(--dashboard-panel) 90%, transparent)",
-                            overflow: "hidden",
-                            flexShrink: 0,
-                          }}
-                        >
-                          {logoSrc ? (
-                            <Image
-                              src={logoSrc}
-                              alt={`${normalizeDatabaseEngineLabel(deployment.engine)} logo`}
-                              width={22}
-                              height={22}
-                              style={{
-                                width: 22,
-                                height: 22,
-                                objectFit: "contain",
-                              }}
-                            />
-                          ) : (
-                            <Sparkles size={18} color="var(--dashboard-accent)" />
-                          )}
-                        </span>
-
-                        <div className="grid gap-0.5">
-                          <span
-                            style={{
-                              ...typography.caption,
-                              color: "var(--dashboard-muted)",
-                              textTransform: "uppercase",
-                              letterSpacing: "0.08em",
-                            }}
-                          >
-                            Current target
-                          </span>
-                          <strong
-                            style={{
-                              ...typography.bodyStrong,
-                              color: "var(--dashboard-text)",
-                            }}
-                          >
-                            {deployment.projectName}
-                          </strong>
-                        </div>
-                      </div>
-
-                      <div className="grid gap-2">
-                        <div className="flex items-center justify-between gap-3">
-                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                            Engine
-                          </span>
-                          <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                            {normalizeDatabaseEngineLabel(deployment.engine)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                            Version
-                          </span>
-                          <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                            {deployment.version}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                            Namespace
-                          </span>
-                          <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                            {deployment.namespace}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                ) : null}
-              </div>
-
-              <div
-                className="grid gap-3 rounded-xl border border-(--dashboard-border)"
-                style={{
-                  padding: "18px 18px 16px",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                  minHeight: 360,
-                }}
-              >
-                <div
-                  className="grid gap-1"
+              <div className="grid gap-1.5">
+                <h1
                   style={{
-                    minHeight: 46,
-                    alignContent: "start",
+                    ...typography.title,
+                    margin: 0,
+                    color: "var(--dashboard-text)",
+                    fontSize: "clamp(32px, 4vw, 42px)",
                   }}
                 >
-                  <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                    Deployment logs
-                  </strong>
-                  <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                    Backend progress stays here while the deployment is running.
-                  </span>
-                </div>
-
-                <div
-                  ref={logContainerRef}
+                  {isClone ? "Cloning in progress" : "Deployment in progress"}
+                </h1>
+                <p
                   style={{
-                    height: 320,
-                    minHeight: 320,
-                    maxHeight: 320,
-                    overflowY: "auto",
-                    padding: "12px 14px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "#0f172a",
+                    ...typography.body,
+                    margin: 0,
+                    color: "var(--dashboard-muted)",
+                    maxWidth: 600,
+                    lineHeight: 1.5,
                   }}
                 >
-                  {logLines.length > 0
-                    ? logLines.map((line, index) => renderLogLine(line, index))
-                    : renderLogLine(
-                        "Submitting deployment request and waiting for the first backend progress update...",
-                        0,
-                      )}
-                </div>
+                  {sanitizeStatusMessage(deployment?.statusMessage, isClone) || "Waiting for the first backend progress update..."}
+                </p>
               </div>
             </div>
+
+            {deployment ? (
+              <div
+                className="flex items-center justify-center gap-2 flex-wrap"
+                style={{
+                  color: "var(--dashboard-muted)",
+                  ...typography.bodySm,
+                }}
+              >
+                <div className="flex items-center gap-2 px-3 py-1 rounded-full border border-(--dashboard-border) bg-white/5">
+                  {logoSrc && (
+                    <Image
+                      src={logoSrc}
+                      alt={deployment.engine}
+                      width={16}
+                      height={16}
+                      style={{ objectFit: "contain" }}
+                    />
+                  )}
+                  <span>{normalizeDatabaseEngineLabel(deployment.engine)}</span>
+                </div>
+                <span>·</span>
+                <span>{deployment.projectName}</span>
+                <span>·</span>
+                <span>Version {deployment.version}</span>
+              </div>
+            ) : null}
           </div>
-        </div>
+
+          <div
+            className="grid gap-3"
+            style={{
+              paddingTop: 6,
+              borderTop: "1px solid var(--dashboard-border-soft)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="grid gap-1">
+                <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
+                  Deployment logs
+                </strong>
+                <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+                  Streaming real-time progress from the deployment engine.
+                </span>
+              </div>
+            </div>
+
+            <div
+              ref={logContainerRef}
+              className="m-0 overflow-auto rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+              style={{
+                height: 320,
+                padding: "12px 0",
+                background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                boxShadow: "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
+              }}
+            >
+              {logLines.length > 0
+                ? logLines.map((line, index) => renderLogLine(line, index))
+                : (
+                  <div className="px-3 py-2 opacity-40 italic" style={{ fontSize: 13, color: "var(--dashboard-text)" }}>
+                    Waiting for log output...
+                  </div>
+                )}
+            </div>
+          </div>
+        </article>
       ) : null}
 
       {errorMessage ? (
@@ -545,10 +503,10 @@ export function DatabaseDeploymentLoadingPageContent({
                 style={{
                   maxHeight: 260,
                   overflowY: "auto",
-                  padding: "12px 14px",
+                  padding: "12px 0",
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
-                  background: "#0f172a",
+                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
                 }}
               >
                 {logLines.map((line, index) => renderLogLine(line, index))}
@@ -619,7 +577,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                Deployment ready
+                {isClone ? "Cloning ready" : "Deployment ready"}
               </h1>
               <p
                 style={{

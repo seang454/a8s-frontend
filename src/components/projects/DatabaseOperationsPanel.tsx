@@ -501,7 +501,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
     setMessage("Clone deployment started.");
     router.push(
-      `/project/new/deploy?architecture=database&deploymentId=${encodeURIComponent(result.data.id)}`,
+      `/project/new/deploy?architecture=database&deploymentId=${encodeURIComponent(result.data.id)}&action=clone`,
     );
   }
 

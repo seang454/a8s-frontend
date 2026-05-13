@@ -18,8 +18,10 @@ export default async function ProjectDeployPage({
     projectName?: string;
     queueItemId?: string;
     repository?: string;
+    action?: string;
   }>;
 }) {
+  const searchParamsObj = await searchParams;
   const {
     architecture,
     deploymentId,
@@ -28,7 +30,8 @@ export default async function ProjectDeployPage({
     projectName,
     queueItemId,
     repository,
-  } = await searchParams;
+    action,
+  } = searchParamsObj;
 
   if (architecture === "monolith") {
     const { MonolithDeploymentLoadingPageContent } = await import(
@@ -77,6 +80,7 @@ export default async function ProjectDeployPage({
   return (
     <DatabaseDeploymentLoadingPageContent
       deploymentId={typeof deploymentId === "string" ? deploymentId : null}
+      action={typeof action === "string" ? action : null}
     />
   );
 }

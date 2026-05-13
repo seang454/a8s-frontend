@@ -179,6 +179,7 @@ export function LiveProjectsDashboardContent() {
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [openMenuProjectId, setOpenMenuProjectId] = useState<string | null>(null);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
 
@@ -444,6 +445,7 @@ export function LiveProjectsDashboardContent() {
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
                     overflow: "visible",
+                    zIndex: openMenuProjectId === project.id ? 20 : 1,
                   }}
                 >
                   <Link
@@ -557,6 +559,9 @@ export function LiveProjectsDashboardContent() {
                       <ProjectActionMenu
                         ariaLabel={`Project actions for ${project.name}`}
                         removing={deletingProjectId === project.id}
+                        onOpenChange={(isOpen) => {
+                          setOpenMenuProjectId(isOpen ? project.id : null);
+                        }}
                         onRemove={() =>
                           handleDeleteProjectRequest(
                             project.id,

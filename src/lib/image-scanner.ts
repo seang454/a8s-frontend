@@ -410,7 +410,7 @@ export function readImageScannerState(): ImageScannerWorkspaceState {
     }
 
     const parsed = JSON.parse(raw) as Partial<ImageScannerWorkspaceState>;
-    return {
+    const hydratedState: ImageScannerWorkspaceState = {
       ...createDefaultImageScannerState(),
       ...parsed,
       externalDraft: {
@@ -429,6 +429,29 @@ export function readImageScannerState(): ImageScannerWorkspaceState {
           : [],
       },
     };
+
+    if (hydratedState.stage === "scanning") {
+      if (hydratedState.result) {
+        hydratedState.stage = "results";
+        hydratedState.scanProgress = 100;
+        hydratedState.completedLogCount = imageScannerScanLogs.length;
+      } else {
+        hydratedState.stage = "source";
+        hydratedState.scanProgress = 0;
+        hydratedState.completedLogCount = 0;
+      }
+    }
+
+    if (
+      (hydratedState.stage === "results" || hydratedState.stage === "deploy")
+      && !hydratedState.result
+    ) {
+      hydratedState.stage = "source";
+      hydratedState.scanProgress = 0;
+      hydratedState.completedLogCount = 0;
+    }
+
+    return hydratedState;
   } catch {
     return createDefaultImageScannerState();
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { LocalizedText } from "@/components/LocalizedText";
+import Image from "next/image";
 import {
   brandColors,
   createGlassBorder,
@@ -360,6 +361,58 @@ export function DeploymentTypes({
                 >
                   <LocalizedText text={copy.description} />
                 </p>
+
+                {item.supportedTechs && item.supportedTechs.length > 0 ? (
+                  <div className="mt-auto pt-6 border-t border-(--dashboard-border-soft)">
+                    <span
+                      className="type-caption uppercase font-bold mb-3 block"
+                      style={{
+                        color: withThemeOpacity("text", 0.42),
+                        fontSize: 10,
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      Supported Technologies
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {item.supportedTechs.map((tech) => (
+                        <div
+                          key={tech.name}
+                          className="flex h-8.5 w-8.5 items-center justify-center transition-transform hover:scale-110"
+                          style={{
+                            borderRadius: borderRadius.md,
+                            background: isLightTheme
+                              ? "rgba(0, 0, 0, 0.03)"
+                              : "rgba(255, 255, 255, 0.05)",
+                            border: `1px solid ${withThemeOpacity("text", 0.06)}`,
+                            padding: 6,
+                          }}
+                          title={tech.name}
+                        >
+                          {tech.logoSrc ? (
+                            <Image
+                              src={tech.logoSrc}
+                              alt={tech.name}
+                              width={18}
+                              height={18}
+                              style={{ objectFit: "contain" }}
+                            />
+                          ) : (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 800,
+                                color: item.accent,
+                              }}
+                            >
+                              {tech.name.charAt(0)}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </article>
             );
           })}

@@ -7,11 +7,12 @@ import { borderRadius } from "@/styles/border";
 export function workspaceSurfaceStyle(): CSSProperties {
   return {
     borderRadius: borderRadius.xl,
-    border: "1px solid var(--dashboard-border)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+    border: "1px solid color-mix(in srgb, var(--dashboard-border), transparent 20%)",
+    background: "color-mix(in srgb, var(--dashboard-panel) 70%, transparent)",
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
     boxShadow:
-      "0 8px 22px color-mix(in srgb, var(--dashboard-shadow) 12%, transparent)",
+      "0 12px 40px color-mix(in srgb, var(--dashboard-shadow) 20%, transparent)",
   };
 }
 

@@ -91,6 +91,7 @@ type DeploymentFeatureTypeMeta = {
   key: DeploymentFeatureTypeKey;
   icon: string;
   accent: string;
+  supportedTechs: Array<{ name: string; logoSrc: string | null }>;
 };
 
 type DeploymentFeatureFlowStageMeta = {
