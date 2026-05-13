@@ -9,7 +9,7 @@ function normalizeNamespace(value: string | null | undefined) {
   return trimmed ? trimmed : null;
 }
 
-function readCachedWorkspaceNamespace() {
+export function readCachedWorkspaceNamespace() {
   if (typeof window === "undefined") {
     return null;
   }
