@@ -52,6 +52,16 @@ function extractBackendErrorMessage(payload: unknown, fallback: string) {
     return payload.error.trim();
   }
 
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "detail" in payload &&
+    typeof payload.detail === "string" &&
+    payload.detail.trim().length > 0
+  ) {
+    return payload.detail.trim();
+  }
+
   if (typeof payload === "string" && payload.trim().length > 0) {
     return payload.trim();
   }
