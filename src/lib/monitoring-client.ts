@@ -92,3 +92,24 @@ export async function fetchMonitoringOverview(
     status: response.status,
   };
 }
+
+export function getGrafanaDashboardUrl(
+  namespace: string | null | undefined,
+  slug: string,
+) {
+  const base = (
+    process.env.NEXT_PUBLIC_GRAFANA_BASE_URL ?? "https://grafana.example.com"
+  ).replace(/\/+$/, "");
+  let ns = (namespace ?? "workspace")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-");
+  if (ns.length > 30) ns = ns.slice(0, 30).replace(/-+$/, "");
+  const uid = `ws-${ns || "workspace"}-overview`;
+  const params = new URLSearchParams({
+    "var-namespace": namespace ?? "",
+    from: "now-6h",
+    to: "now",
+    kiosk: "1",
+  });
+  return `${base}/d/${uid}/${slug}?${params}`;
+}

@@ -275,7 +275,7 @@ export function resolveDatabaseEngineLogoSrc(engine: string | null | undefined) 
     case "postgresql":
       return "/project/postgresql.svg";
     case "mysql":
-      return "/project/mysql.svg";
+      return "/deploy_icon/MySQL_light_dark/MySQL_dark.svg";
     case "redis":
       return "/project/redis.svg";
     case "cassandra":

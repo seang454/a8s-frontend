@@ -26,6 +26,7 @@ export function ProjectActionMenu({
   actionLabel = "Remove project",
   items = [],
   showRemoveAction = true,
+  onOpenChange,
 }: {
   onRemove: () => void | Promise<void>;
   removing?: boolean;
@@ -33,6 +34,7 @@ export function ProjectActionMenu({
   actionLabel?: string;
   items?: ProjectActionMenuItem[];
   showRemoveAction?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -46,12 +48,14 @@ export function ProjectActionMenu({
     const handlePointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false);
+        onOpenChange?.(false);
       }
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
+        onOpenChange?.(false);
       }
     };
 
@@ -62,7 +66,7 @@ export function ProjectActionMenu({
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [isOpen]);
+  }, [isOpen, onOpenChange]);
 
   return (
     <div
@@ -77,7 +81,11 @@ export function ProjectActionMenu({
         type="button"
         aria-label={ariaLabel}
         aria-expanded={isOpen}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          onOpenChange?.(next);
+        }}
         className="inline-flex items-center justify-center"
         style={{
           width: 36,
@@ -122,6 +130,7 @@ export function ProjectActionMenu({
                 type="button"
                 onClick={() => {
                   setOpen(false);
+                  onOpenChange?.(false);
                   void item.onSelect();
                 }}
                 className="inline-flex items-center gap-2 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none"
@@ -154,6 +163,7 @@ export function ProjectActionMenu({
               type="button"
               onClick={() => {
                 setOpen(false);
+                onOpenChange?.(false);
                 void onRemove();
               }}
               className="inline-flex items-center gap-2 transition-colors hover:bg-red-500/[0.10] focus-visible:bg-red-500/[0.10] focus-visible:outline-none"
