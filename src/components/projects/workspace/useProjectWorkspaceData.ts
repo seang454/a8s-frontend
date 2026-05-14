@@ -108,6 +108,58 @@ export function useProjectWorkspaceData(
   const databaseError = useAppSelector(selectDatabaseDeploymentsError);
   const databaseLoaded = useAppSelector(selectDatabaseDeploymentsLoaded);
 
+  const groupedDatabaseProjects = useMemo(
+    () => groupDeploymentsByProject(databaseDeployments),
+    [databaseDeployments],
+  );
+
+  const isUuid = projectIdPattern.test(projectId);
+  const isApplicationProjectId = isUuid;
+
+  const currentClusterProject = useMemo(
+    () => {
+      // If it's a UUID, we strictly look for clusterId match
+      if (isUuid) {
+        return clusterDeployments.find((item) => item.clusterId === projectId) ?? null;
+      }
+
+      // Fallback to slug match for backward compatibility or if UUID is not available
+      return clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null;
+    },
+    [clusterDeployments, projectId, isUuid],
+  );
+
+  const currentDatabaseProject = useMemo(
+    () => {
+      // If it's a UUID, we look for a specific deployment ID
+      if (isUuid) {
+        const matchingDeployment = databaseDeployments.find(d => d.id === projectId);
+        if (matchingDeployment) {
+          const slug = toProjectSlug(matchingDeployment.projectName);
+          return groupedDatabaseProjects.find(g => g.id === slug) ?? null;
+        }
+        return null;
+      }
+
+      // Otherwise, we match by project slug
+      return groupedDatabaseProjects.find((item) => item.id === projectId) ?? null;
+    },
+    [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
+  );
+
+  const deploymentLookupPending =
+    isUuid &&
+    !currentClusterProject &&
+    !currentDatabaseProject &&
+    ((!clusterLoaded && clusterDeployments.length === 0) ||
+      (!databaseLoaded && databaseDeployments.length === 0));
+
+  const shouldLoadApplicationDetail =
+    isApplicationProjectId &&
+    !prefersClusterProject &&
+    !currentClusterProject &&
+    !currentDatabaseProject &&
+    !deploymentLookupPending;
 
   // Use SWR for project details and global sync
   const { 
@@ -115,7 +167,7 @@ export function useProjectWorkspaceData(
     applicationLoading, 
     applicationError 
   } = useProject(projectId, {
-    loadApplicationDetail: !prefersClusterProject,
+    loadApplicationDetail: shouldLoadApplicationDetail,
   });
 
   const [
@@ -129,8 +181,6 @@ export function useProjectWorkspaceData(
     project: null,
     deployments: [],
   });
-
-  const isApplicationProjectId = projectIdPattern.test(projectId);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(false));
@@ -170,42 +220,6 @@ export function useProjectWorkspaceData(
 
 
 
-  const groupedDatabaseProjects = useMemo(
-    () => groupDeploymentsByProject(databaseDeployments),
-    [databaseDeployments],
-  );
-  
-  const isUuid = projectIdPattern.test(projectId);
-
-  const currentClusterProject = useMemo(
-    () => {
-      // If it's a UUID, we strictly look for clusterId match
-      if (isUuid) {
-        return clusterDeployments.find((item) => item.clusterId === projectId) ?? null;
-      }
-      
-      // Fallback to slug match for backward compatibility or if UUID is not available
-      return clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null;
-    },
-    [clusterDeployments, projectId, isUuid],
-  );
-  const currentDatabaseProject = useMemo(
-    () => {
-      // If it's a UUID, we look for a specific deployment ID
-      if (isUuid) {
-        const matchingDeployment = databaseDeployments.find(d => d.id === projectId);
-        if (matchingDeployment) {
-          const slug = toProjectSlug(matchingDeployment.projectName);
-          return groupedDatabaseProjects.find(g => g.id === slug) ?? null;
-        }
-        return null;
-      }
-
-      // Otherwise, we match by project slug
-      return groupedDatabaseProjects.find((item) => item.id === projectId) ?? null;
-    },
-    [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
-  );
   const currentProjectDatabaseDeployments = useMemo(
     () =>
       databaseDeployments

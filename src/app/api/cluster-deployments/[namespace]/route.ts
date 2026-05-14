@@ -12,7 +12,7 @@ export const maxDuration = 300;
 
 
 const clusterDefaultTargetName = "k8s-cluster2";
-const clusterWildcardZone = "seang.shop";
+const clusterWildcardZone = "cluster-db.autonomous-istad.com";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -193,18 +193,12 @@ function buildSimpleClusterDeploymentPayload(
         ? "8Gi"
         : "32Gi";
 
-  const safeProjectName = projectName
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .substring(0, 30);
   const defaultDatabase =
     toOptionalTrimmedString(rawPayload.databaseName) ||
-    safeProjectName ||
-    "app_database";
+    "appdb";
   const defaultUsername =
     toOptionalTrimmedString(rawPayload.username) ||
-    (safeProjectName ? `app_${safeProjectName}`.substring(0, 32) : "app_user");
+    "app_postgres";
   const publicHostnames = toStringArray(rawPayload.publicHostnames);
   const requestedExternalPort = toOptionalInteger(
     rawPayload.externalPort ?? rawPayload.port,

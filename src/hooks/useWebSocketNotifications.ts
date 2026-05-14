@@ -48,7 +48,8 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
           if (response.status === 401) {
             log("User not authenticated, skipping notifications connection");
           } else {
-            console.error("Failed to fetch notification token", response.status);
+            log(`Notification token unavailable (${response.status}); will retry`);
+            scheduleReconnect();
           }
           return;
         }

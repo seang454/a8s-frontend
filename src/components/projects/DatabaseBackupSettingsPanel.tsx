@@ -31,6 +31,7 @@ import { typography } from "@/styles/typography";
 
 type DatabaseBackupSettingsPanelProps = {
   deploymentId: string;
+  targetType?: "SINGLE" | "CLUSTER";
 };
 
 function buildCron({
@@ -100,6 +101,7 @@ function fieldStyle() {
 
 export function DatabaseBackupSettingsPanel({
   deploymentId,
+  targetType = "SINGLE",
 }: DatabaseBackupSettingsPanelProps) {
   const dispatch = useAppDispatch();
   const settings = useAppSelector(state => state.databaseBackups.settingsByDeploymentId[deploymentId] || null);
@@ -134,9 +136,9 @@ export function DatabaseBackupSettingsPanel({
     const diff = nextScheduledAtDate.getTime() - now.getTime();
     // If we've passed the scheduled time, refresh to get the next one
     if (diff <= 0 && diff > -10000) { 
-      dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true }));
+      dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true, targetType }));
     }
-  }, [now, nextScheduledAtDate, enabled, loading, saving, dispatch, deploymentId]);
+  }, [now, nextScheduledAtDate, enabled, loading, saving, dispatch, deploymentId, targetType]);
 
 
 
@@ -145,7 +147,7 @@ export function DatabaseBackupSettingsPanel({
 
     async function load() {
       setError(null);
-      const result = await dispatch(loadDatabaseBackupSettings(deploymentId));
+      const result = await dispatch(loadDatabaseBackupSettings(deploymentId, { targetType }));
       if (!active) return;
       
       if (!result.ok || !result.data) {
@@ -167,7 +169,7 @@ export function DatabaseBackupSettingsPanel({
     
     load();
     return () => { active = false; };
-  }, [deploymentId, dispatch]);
+  }, [deploymentId, dispatch, targetType]);
 
   const nextRun = useMemo(() => {
     if (!enabled) return null;
@@ -206,13 +208,17 @@ export function DatabaseBackupSettingsPanel({
     setSaving(true);
     setError(null);
 
-    const result = await updateDatabaseDeploymentBackupSettings(deploymentId, {
-      enabled,
-      destinationPath,
-      credentialSecret: credentialSecret.trim(),
-      retentionPolicy,
-      schedule: generatedCron ?? "",
-    });
+    const result = await updateDatabaseDeploymentBackupSettings(
+      deploymentId,
+      {
+        enabled,
+        destinationPath,
+        credentialSecret: credentialSecret.trim(),
+        retentionPolicy,
+        schedule: generatedCron ?? "",
+      },
+      targetType,
+    );
 
     setSaving(false);
     if (!result.ok || !result.data) {

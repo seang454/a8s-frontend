@@ -9,6 +9,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
   LiveMicroserviceProjectRecord,
   LiveMonolithProjectDetailRecord,
@@ -146,12 +147,14 @@ export function ProjectSettingsSection({
   projectId,
   projectName,
   databaseDeployments,
+  clusterProject,
   monolithDetail,
   microserviceProject,
 }: {
   projectId: string;
   projectName: string;
   databaseDeployments: DatabaseDeploymentRecord[];
+  clusterProject: ClusterConfigRecord | null;
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
@@ -235,8 +238,12 @@ export function ProjectSettingsSection({
   }
 
   const hasProjectData =
-    databaseDeployments.length > 0 || Boolean(monolithDetail) || Boolean(microserviceProject);
+    databaseDeployments.length > 0 ||
+    Boolean(clusterProject) ||
+    Boolean(monolithDetail) ||
+    Boolean(microserviceProject);
   const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
+  const activeClusterDeploymentId = clusterProject?.clusterId ?? null;
 
   if (!hasProjectData) {
     return (
@@ -562,12 +569,29 @@ export function ProjectSettingsSection({
                 <DetailField label="Namespace" value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"} />
               </>
             ) : null}
+            {clusterProject ? (
+              <>
+                <DetailField label="Engine" value={clusterProject.engine || "Database cluster"} />
+                <DetailField label="Version" value={clusterProject.version || "Pending"} />
+                <DetailField label="Status" value={clusterProject.status || "Unknown"} />
+                <DetailField label="Namespace" value={clusterProject.namespace || "Pending"} />
+                <DetailField label="Release" value={clusterProject.releaseName || "Pending"} />
+                <DetailField label="Storage" value={clusterProject.storage || "Pending"} />
+              </>
+            ) : null}
           </div>
         </div>
       </WorkspaceSurface>
 
       {activeDatabaseDeploymentId ? (
         <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />
+      ) : null}
+
+      {activeClusterDeploymentId ? (
+        <DatabaseBackupSettingsPanel
+          deploymentId={activeClusterDeploymentId}
+          targetType="CLUSTER"
+        />
       ) : null}
     </div>
   );

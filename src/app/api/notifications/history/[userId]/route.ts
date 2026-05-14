@@ -1,42 +1,42 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { resolveFreshOAuthAccessToken } from "@/lib/auth";
+import { resolveBackendUserSession } from "@/lib/live-project-route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ userId: string }> },
-) {
-  const { userId } = await params;
-  const backendUrl = getBackendApiBaseUrl();
+export async function GET(request: Request) {
+  const backendUserSession = await resolveBackendUserSession(request.headers);
 
-  const tokenResult = await resolveFreshOAuthAccessToken(
-    request.headers,
-    "keycloak",
-    userId,
-  );
-
-  if (!tokenResult.accessToken) {
-    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  if (!backendUserSession.ok) {
+    return backendUserSession.response;
   }
 
   try {
-    const res = await fetch(`${backendUrl}/api/notifications/history/${userId}`, {
-      headers: {
-        Authorization: `Bearer ${tokenResult.accessToken}`,
+    const res = await fetch(
+      `${getBackendApiBaseUrl()}/api/notifications/history/${backendUserSession.data.backendUserId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+        },
+        cache: "no-store",
       },
-    });
+    );
 
     if (!res.ok) {
-      return NextResponse.json({ message: "Failed to fetch history" }, { status: res.status });
+      return NextResponse.json(
+        { message: "Failed to fetch history" },
+        { status: res.status },
+      );
     }
 
     const data = await res.json();
     return NextResponse.json(data);
   } catch (err) {
     console.error("Error fetching notification history:", err);
-    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }

@@ -86,6 +86,18 @@ export function ProjectConsoleRedirectPageContent({
     }
 
     if (matchingCluster) {
+      if (
+        typeof matchingCluster.engine === "string"
+        && matchingCluster.engine.trim().toLowerCase() === "postgresql"
+        && matchingCluster.clusterId
+        && matchingCluster.namespace
+      ) {
+        router.replace(
+          `/cluster-deployments/${encodeURIComponent(matchingCluster.namespace)}/${encodeURIComponent(matchingCluster.clusterId)}/console`,
+        );
+        return;
+      }
+
       queueMicrotask(() => {
         setClusterProjectState({
           name: matchingCluster.name,
@@ -113,12 +125,17 @@ export function ProjectConsoleRedirectPageContent({
       setPodsError(null);
 
       try {
-        const response = await fetch(
+        const podsUrl = new URL(
           `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods`,
-          {
-            cache: "no-store",
-          },
+          window.location.origin,
         );
+        const targetClusterName = clusterProjectState.targetClusterName?.trim();
+        if (targetClusterName) {
+          podsUrl.searchParams.set("targetClusterName", targetClusterName);
+        }
+        const response = await fetch(podsUrl.toString(), {
+          cache: "no-store",
+        });
 
         const payload = (await response.json().catch(() => null)) as
           | KubernetesPodSummaryRecord
