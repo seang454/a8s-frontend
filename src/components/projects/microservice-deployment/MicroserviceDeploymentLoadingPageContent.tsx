@@ -152,29 +152,45 @@ function appendLogChunk(current: string, chunk: string) {
 
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
+
   if (
-    lowered.includes(" error ") ||
-    lowered.startsWith("error") ||
+    lowered.includes("failure") ||
     lowered.includes(" failed") ||
-    lowered.includes("exception")
+    lowered.includes("[error]") ||
+    lowered.includes("error:") ||
+    lowered.includes("exception") ||
+    lowered.includes("script returned exit code") ||
+    lowered.includes("payload too large")
   ) {
     return "error";
   }
-  if (lowered.includes(" warn ") || lowered.startsWith("warn")) {
+
+  if (
+    lowered.includes("warning") ||
+    lowered.includes(" warn ")
+  ) {
     return "warn";
   }
+
   if (
     lowered.includes("[success]") ||
     lowered.includes(" success") ||
     lowered.includes(" completed") ||
-    lowered.includes(" finished") ||
-    lowered.includes("pushed")
+    lowered.includes("finished with success") ||
+    lowered.includes("built successfully") ||
+    lowered.includes("pushed successfully")
   ) {
     return "success";
   }
-  if (lowered.includes("stage") || lowered.includes("[pipeline]") || lowered.includes("[deploy]")) {
+
+  if (
+    lowered.includes("stage") ||
+    lowered.includes("[pipeline]") ||
+    lowered.includes("[deploy]")
+  ) {
     return "stage";
   }
+
   return "default";
 }
 

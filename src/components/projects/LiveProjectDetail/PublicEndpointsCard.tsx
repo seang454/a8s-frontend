@@ -10,10 +10,12 @@ export function PublicEndpointsCard({
   entries,
   copiedField,
   onCopy,
+  status,
 }: {
   entries: LiveMicroserviceProjectPublicUrlRecord[];
   copiedField: string | null;
   onCopy: (value: string, field: string) => void | Promise<void>;
+  status: string | null;
 }) {
   if (!entries.length) {
     return null;
@@ -90,7 +92,7 @@ export function PublicEndpointsCard({
                 {entry.serviceType || "public"}
               </span>
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                {href ? (
+                {status !== "FAILED" && href ? (
                   <a
                     href={href}
                     target="_blank"
@@ -111,11 +113,12 @@ export function PublicEndpointsCard({
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Pending
+                    Pending...
                   </span>
                 )}
+
                 <div className="flex items-center gap-1">
-                  {href ? (
+                  {status !== "FAILED" && href ? (
                     <a
                       href={href}
                       target="_blank"
@@ -134,7 +137,8 @@ export function PublicEndpointsCard({
                       <ExternalLink size={16} />
                     </a>
                   ) : null}
-                  {entry.url ? (
+
+                  {status !== "FAILED" && entry.url ? (
                     <button
                       type="button"
                       onClick={() => void onCopy(entry.url!, copyKey)}
@@ -149,8 +153,16 @@ export function PublicEndpointsCard({
                         cursor: "pointer",
                         flexShrink: 0,
                       }}
-                      aria-label={copiedField === copyKey ? "Copied" : `Copy ${entry.serviceName}`}
-                      title={copiedField === copyKey ? "Copied" : `Copy ${entry.serviceName}`}
+                      aria-label={
+                        copiedField === copyKey
+                          ? "Copied"
+                          : `Copy ${entry.serviceName}`
+                      }
+                      title={
+                        copiedField === copyKey
+                          ? "Copied"
+                          : `Copy ${entry.serviceName}`
+                      }
                     >
                       {copiedField === copyKey ? (
                         <Check size={16} />
