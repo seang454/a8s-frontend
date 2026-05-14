@@ -4,7 +4,7 @@ import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
 import { resolveWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
-import { useState } from "react";
+import { useEffect } from "react";
 
 const PROJECTS_CACHE_KEY = "a8s.cache.projects";
 
@@ -97,23 +97,10 @@ const TRANSITIONAL_STATUSES = [
 ];
 
 export function useProjects() {
-  const [initialData] = useState<LiveProjectListItemRecord[] | undefined>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem(PROJECTS_CACHE_KEY);
-        return cached ? JSON.parse(cached) : undefined;
-      } catch {
-        return undefined;
-      }
-    }
-    return undefined;
-  });
-
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
     "/api/projects/live",
     projectsFetcher,
     {
-      fallbackData: initialData,
       revalidateOnFocus: true,
       revalidateOnReconnect: true,
       dedupingInterval: 5000,
@@ -126,6 +113,22 @@ export function useProjects() {
       }
     }
   );
+
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(PROJECTS_CACHE_KEY);
+      if (!cached) {
+        return;
+      }
+
+      const parsed = JSON.parse(cached) as LiveProjectListItemRecord[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        void swrMutate(parsed, { revalidate: false });
+      }
+    } catch {
+      // Ignore stale or malformed local cache and let SWR fetch the source of truth.
+    }
+  }, [swrMutate]);
 
   return {
     projects: data || [],

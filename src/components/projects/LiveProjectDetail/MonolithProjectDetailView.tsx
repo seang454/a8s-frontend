@@ -389,6 +389,7 @@ export function MonolithProjectDetailView({
           projectId={projectId}
           projectName={project.name}
           databaseDeployments={[]}
+          clusterProject={null}
           monolithDetail={{ project, releases }}
           microserviceProject={null}
         />

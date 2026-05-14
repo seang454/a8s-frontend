@@ -347,9 +347,7 @@ export function LiveProjectsDashboardContent() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <WorkspacePageHeader
           title="Project workspace"
-          description={isLoading
-            ? "Refreshing your live projects..."
-            : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
+          description="Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."
         />
 
         <div className="flex items-center gap-2.5 flex-wrap justify-end">

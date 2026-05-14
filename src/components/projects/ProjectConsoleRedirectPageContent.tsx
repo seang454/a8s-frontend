@@ -118,7 +118,8 @@ export function ProjectConsoleRedirectPageContent({
     }
 
     let cancelled = false;
-    const namespace = clusterProjectState.namespace;
+    const activeClusterProject = clusterProjectState;
+    const namespace = activeClusterProject.namespace;
 
     async function loadPods() {
       setPodsLoading(true);
@@ -129,7 +130,7 @@ export function ProjectConsoleRedirectPageContent({
           `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods`,
           window.location.origin,
         );
-        const targetClusterName = clusterProjectState.targetClusterName?.trim();
+        const targetClusterName = activeClusterProject.targetClusterName?.trim();
         if (targetClusterName) {
           podsUrl.searchParams.set("targetClusterName", targetClusterName);
         }
