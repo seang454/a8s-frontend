@@ -969,7 +969,7 @@ function MonolithProjectSetupContent() {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, hasResolvedInitialProvider]);
+  }, [dispatch, hasResolvedInitialProvider, provider]);
 
   useEffect(() => {
     if (!providerCallbackErrorMessage) {

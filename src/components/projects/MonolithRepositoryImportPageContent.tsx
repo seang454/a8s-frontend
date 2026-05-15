@@ -725,7 +725,7 @@ export function MonolithRepositoryImportPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, hasResolvedInitialProvider, searchParams, provider, initialRepositoryLimit]);
+  }, [dispatch, hasResolvedInitialProvider, searchParams, provider]);
 
   useEffect(() => {
     if (!providerCallbackErrorMessage) {
@@ -905,6 +905,7 @@ export function MonolithRepositoryImportPageContent() {
     dispatch,
     hasResolvedInitialProvider,
     provider,
+    searchParams,
     visibleLimit,
   ]);
 
@@ -1009,7 +1010,7 @@ export function MonolithRepositoryImportPageContent() {
     }
     // We keep the logic but comment out the actual redirect or just return.
     return;
-  }, [autoConnectProvider, dispatch, providerStates]);
+  }, [autoConnectProvider, dispatch, providerStates, searchParams]);
 
   async function handleConnectProvider(accessLevel: "public" | "private" = "public") {
     persistPreferredProvider(provider);

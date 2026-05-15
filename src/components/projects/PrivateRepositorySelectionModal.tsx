@@ -19,7 +19,6 @@ import {
 import {
   whitelistPrivateRepositories,
   type ProviderKey,
-  type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
 import { borderRadius } from "@/styles/border";
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
