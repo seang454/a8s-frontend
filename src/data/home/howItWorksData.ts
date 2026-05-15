@@ -181,6 +181,13 @@ export function isPhaseDone(activePhase: PhaseKey, phase: PhaseKey) {
   return phaseIndex(activePhase) > phaseIndex(phase);
 }
 
-export function isPathActive(activePhase: PhaseKey, phase: PhaseKey) {
+export function isPhaseReached(activePhase: PhaseKey, phase: PhaseKey) {
   return phaseIndex(activePhase) >= phaseIndex(phase);
+}
+
+export function isPathActive(activePhase: PhaseKey, phase: PhaseKey) {
+  if (phase === "rollback") {
+    return activePhase === "rollback";
+  }
+  return phaseIndex(activePhase) > phaseIndex(phase);
 }

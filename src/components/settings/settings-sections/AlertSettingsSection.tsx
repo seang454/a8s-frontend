@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   type AlertConfigRow,
   AlertChannelCard,
@@ -43,62 +43,102 @@ export function AlertSettingsSection({
   const dispatch = useAppDispatch();
   const { channels, projectConfigs } = useAppSelector((state) => state.alerts);
 
-  const [googleAlerts, setGoogleAlerts] = useState<AlertConfigRow[]>([]);
-  const [telegramAlerts, setTelegramAlerts] = useState<AlertConfigRow[]>([]);
+  // Deriving data from Redux (Source of Truth when NOT editing)
+  const syncedGoogle = useMemo(() => 
+    channels
+      .filter((c: AlertChannel) => c.type === "GOOGLE")
+      .map((c: AlertChannel) => ({
+        id: c.id!,
+        userId: baseUserId,
+        name: c.name,
+        credential: c.credential,
+        secondaryCredential: c.secondaryCredential,
+        project: c.targetProject || "",
+      })),
+    [channels, baseUserId]
+  );
+
+  const syncedTelegram = useMemo(() => 
+    channels
+      .filter((c: AlertChannel) => c.type === "TELEGRAM")
+      .map((c: AlertChannel) => ({
+        id: c.id!,
+        userId: baseUserId,
+        name: c.name,
+        credential: c.credential,
+        secondaryCredential: c.secondaryCredential,
+        project: c.targetProject || "",
+      })),
+    [channels, baseUserId]
+  );
+
+  // Local state only used when editing
+  const [localGoogle, setLocalGoogle] = useState<AlertConfigRow[] | null>(null);
+  const [localTelegram, setLocalTelegram] = useState<AlertConfigRow[] | null>(null);
   const [isAlertEditing, setIsAlertEditing] = useState(false);
+
+  // Compute final display data
+  const googleAlerts = isAlertEditing ? (localGoogle ?? syncedGoogle) : syncedGoogle;
+  const telegramAlerts = isAlertEditing ? (localTelegram ?? syncedTelegram) : syncedTelegram;
 
   useEffect(() => {
     dispatch(fetchAlertSettings());
   }, [dispatch]);
 
-  useEffect(() => {
-    // Only sync from Redux if we are NOT in the middle of editing
+  const startEditing = () => {
     if (!isAlertEditing) {
-      const google = channels
-        .filter((c: AlertChannel) => c.type === "GOOGLE")
-        .map((c: AlertChannel) => ({
-          id: c.id!,
-          userId: baseUserId,
-          name: c.name,
-          credential: c.credential,
-          project: c.targetProject || "",
-        }));
-
-      const telegram = channels
-        .filter((c: AlertChannel) => c.type === "TELEGRAM")
-        .map((c: AlertChannel) => ({
-          id: c.id!,
-          userId: baseUserId,
-          name: c.name,
-          credential: c.credential,
-          secondaryCredential: c.secondaryCredential,
-          project: c.targetProject || "",
-        }));
-
-      queueMicrotask(() => {
-        setGoogleAlerts(google);
-        setTelegramAlerts(telegram);
-      });
+      setLocalGoogle(syncedGoogle);
+      setLocalTelegram(syncedTelegram);
+      setIsAlertEditing(true);
     }
-  }, [channels, baseUserId, isAlertEditing]);
+  };
 
   const handleSave = async () => {
     if (!isAlertEditing) {
-      setIsAlertEditing(true);
+      startEditing();
       return;
     }
 
     try {
-      // For simplicity, we delete all and recreate, or we can do a smart diff.
-      // But let's just save the current state.
-      // Since our API is simple, we'll just save new ones.
-      // In a real app, we'd have a sync endpoint.
+      const allCurrentLocal = [...(localGoogle ?? syncedGoogle), ...(localTelegram ?? syncedTelegram)];
+      
+      // 1. Identify deletions (present in Redux but not in local state)
+      const toDelete = channels.filter(
+        (c) => !allCurrentLocal.some((local) => local.id === c.id)
+      );
 
-      // For now, let's just toggle the edit mode and show a toast.
-      // In this demo, we'll assume the rows are already saved or we'd add individual save buttons.
+      // 2. Identify creations (present in local state but have no real ID or a temporary one)
+      const toCreate = allCurrentLocal.filter(
+        (local) => !channels.some((c) => c.id === local.id)
+      );
+
+      const { alertsClient } = await import("@/lib/alerts-client");
+
+      // Perform deletions
+      await Promise.all(
+        toDelete.map((c) => alertsClient.deleteChannel(c.id!))
+      );
+
+      // Perform creations
+      await Promise.all(
+        toCreate.map((local) =>
+          alertsClient.createChannel({
+            name: local.name,
+            type: (localGoogle ?? syncedGoogle).some((g) => g.id === local.id) ? "GOOGLE" : "TELEGRAM",
+            credential: local.credential,
+            secondaryCredential: (local as AlertConfigRow).secondaryCredential,
+            targetProject: local.project,
+          })
+        )
+      );
+
       toast.success("Settings saved successfully");
       setIsAlertEditing(false);
-    } catch {
+      setLocalGoogle(null);
+      setLocalTelegram(null);
+      dispatch(fetchAlertSettings());
+    } catch (error) {
+      console.error("Failed to save alert settings", error);
       toast.error("Failed to save settings");
     }
   };
@@ -143,19 +183,20 @@ export function AlertSettingsSection({
           title="Google"
           icon={Mail}
           onAdd={() => {
-            setIsAlertEditing(true);
-            setGoogleAlerts((current) => [
+            const current = localGoogle ?? syncedGoogle;
+            setLocalGoogle([
               ...current,
               createGoogleAlertRow(baseUserId, "", current.length + 1),
             ]);
+            startEditing();
           }}
         >
           {googleAlerts.length === 0 ? (
             <EmptyChannelState
               channel="Google"
               onAdd={() => {
-                setIsAlertEditing(true);
-                setGoogleAlerts([createGoogleAlertRow(baseUserId, "", 1)]);
+                setLocalGoogle([createGoogleAlertRow(baseUserId, "", 1)]);
+                startEditing();
               }}
             />
           ) : (
@@ -169,15 +210,15 @@ export function AlertSettingsSection({
                 isEditable={isAlertEditing}
                 credentialPlaceholder="Email or app credential"
                 onNameChange={(value) => {
-                  setGoogleAlerts((current) =>
-                    current.map((item) =>
+                  setLocalGoogle((current) =>
+                    (current ?? syncedGoogle).map((item) =>
                       item.id === alert.id ? { ...item, name: value } : item,
                     ),
                   );
                 }}
                 onCredentialChange={(value) => {
-                  setGoogleAlerts((current) =>
-                    current.map((item) =>
+                  setLocalGoogle((current) =>
+                    (current ?? syncedGoogle).map((item) =>
                       item.id === alert.id
                         ? { ...item, credential: value }
                         : item,
@@ -185,16 +226,17 @@ export function AlertSettingsSection({
                   );
                 }}
                 onProjectChange={(value) => {
-                  setGoogleAlerts((current) =>
-                    current.map((item) =>
+                  setLocalGoogle((current) =>
+                    (current ?? syncedGoogle).map((item) =>
                       item.id === alert.id ? { ...item, project: value } : item,
                     ),
                   );
                 }}
                 onDelete={() => {
-                  setGoogleAlerts((current) =>
-                    current.filter((item) => item.id !== alert.id),
+                  setLocalGoogle((current) =>
+                    (current ?? syncedGoogle).filter((item) => item.id !== alert.id),
                   );
+                  startEditing();
                 }}
               />
             ))
@@ -205,19 +247,20 @@ export function AlertSettingsSection({
           title="Telegram"
           icon={MessageCircleMore}
           onAdd={() => {
-            setIsAlertEditing(true);
-            setTelegramAlerts((current) => [
+            const current = localTelegram ?? syncedTelegram;
+            setLocalTelegram([
               ...current,
               createTelegramAlertRow(baseUserId, "", current.length + 1),
             ]);
+            startEditing();
           }}
         >
           {telegramAlerts.length === 0 ? (
             <EmptyChannelState
               channel="Telegram"
               onAdd={() => {
-                setIsAlertEditing(true);
-                setTelegramAlerts([createTelegramAlertRow(baseUserId, "", 1)]);
+                setLocalTelegram([createTelegramAlertRow(baseUserId, "", 1)]);
+                startEditing();
               }}
             />
           ) : (
@@ -233,15 +276,15 @@ export function AlertSettingsSection({
                 credentialPlaceholder="Chat ID"
                 secondaryCredentialPlaceholder="Bot token"
                 onNameChange={(value) => {
-                  setTelegramAlerts((current) =>
-                    current.map((item) =>
+                  setLocalTelegram((current) =>
+                    (current ?? syncedTelegram).map((item) =>
                       item.id === alert.id ? { ...item, name: value } : item,
                     ),
                   );
                 }}
                 onCredentialChange={(value) => {
-                  setTelegramAlerts((current) =>
-                    current.map((item) =>
+                  setLocalTelegram((current) =>
+                    (current ?? syncedTelegram).map((item) =>
                       item.id === alert.id
                         ? { ...item, credential: value }
                         : item,
@@ -249,8 +292,8 @@ export function AlertSettingsSection({
                   );
                 }}
                 onSecondaryCredentialChange={(value) => {
-                  setTelegramAlerts((current) =>
-                    current.map((item) =>
+                  setLocalTelegram((current) =>
+                    (current ?? syncedTelegram).map((item) =>
                       item.id === alert.id
                         ? { ...item, secondaryCredential: value }
                         : item,
@@ -258,16 +301,17 @@ export function AlertSettingsSection({
                   );
                 }}
                 onProjectChange={(value) => {
-                  setTelegramAlerts((current) =>
-                    current.map((item) =>
+                  setLocalTelegram((current) =>
+                    (current ?? syncedTelegram).map((item) =>
                       item.id === alert.id ? { ...item, project: value } : item,
                     ),
                   );
                 }}
                 onDelete={() => {
-                  setTelegramAlerts((current) =>
-                    current.filter((item) => item.id !== alert.id),
+                  setLocalTelegram((current) =>
+                    (current ?? syncedTelegram).filter((item) => item.id !== alert.id),
                   );
+                  startEditing();
                 }}
               />
             ))

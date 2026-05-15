@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSignOutButton } from "@/components/auth/DashboardSignOutButton";
-import { PrivateRepositoryAccessModal } from "@/components/projects/PrivateRepositoryAccessModal";
 
 import { LocalizedText } from "@/components/LocalizedText";
 
@@ -966,7 +965,6 @@ export function ProfilePageContent() {
     github: "public",
     gitlab: "public",
   });
-  const [accessModalProvider, setAccessModalProvider] = useState<ProfileProvider | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteDialogError, setDeleteDialogError] = useState<string | null>(
@@ -1486,7 +1484,7 @@ export function ProfilePageContent() {
     }
 
     if (!currentAccount.connected) {
-      setAccessModalProvider(provider);
+      void handleProviderLink(provider, "private");
       return;
     }
 
@@ -1587,9 +1585,6 @@ export function ProfilePageContent() {
     await signOutCompletely("/home");
   }
 
-  const accessModalAccount = accessModalProvider
-    ? accounts.find((account) => account.id === accessModalProvider) ?? null
-    : null;
 
   return (
     <section
@@ -2190,7 +2185,7 @@ export function ProfilePageContent() {
                     account={account}
                     busy={activeProviderAction === account.id}
                     disabled={deletingAccount}
-                    onAccess={setAccessModalProvider}
+                    onAccess={(provider) => void handleProviderLink(provider, "private")}
                     onAction={handleProviderAction}
                   />
                 ))}
@@ -2522,22 +2517,6 @@ export function ProfilePageContent() {
           </div>
         </div>
       ) : null}
-      <PrivateRepositoryAccessModal
-        open={Boolean(accessModalAccount)}
-        providerLabel={accessModalAccount?.label ?? "Git provider"}
-        busy={accessModalProvider ? activeProviderAction === accessModalProvider : false}
-        mode={accessModalAccount?.connected ? "change" : "connect"}
-        onClose={() => setAccessModalProvider(null)}
-        onConfirm={(accessLevel) => {
-          if (!accessModalProvider) {
-            return;
-          }
-
-          const provider = accessModalProvider;
-          setAccessModalProvider(null);
-          void handleProviderLink(provider, accessLevel);
-        }}
-      />
     </section>
   );
 }

@@ -180,6 +180,7 @@ export async function callBackendGitRepositoryState(
   keycloakAccessToken: string,
   limit?: number | null,
   query?: string,
+  installationId?: string | null,
 ): Promise<BackendCallResult> {
   const queryParams = new URLSearchParams();
   if (typeof limit === "number" && Number.isFinite(limit) && limit > 0) {
@@ -190,12 +191,18 @@ export async function callBackendGitRepositoryState(
   }
 
   const suffix = queryParams.size > 0 ? `/state?${queryParams.toString()}` : "/state";
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    Authorization: `Bearer ${keycloakAccessToken}`,
+  };
+
+  if (installationId) {
+    headers["X-GitHub-Installation-Id"] = installationId;
+  }
+
   const response = await fetch(buildBackendGitIntegrationUrl(provider, suffix), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${keycloakAccessToken}`,
-    },
+    headers,
     cache: "no-store",
   });
   const payload = await parseGitProviderPayload(response);
