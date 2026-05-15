@@ -113,7 +113,7 @@ function createGithubProvider(authEnv: ReturnType<typeof getAuthEnv>) {
   return {
     clientId: authEnv.githubClientId,
     clientSecret: authEnv.githubClientSecret,
-    scope: ["read:user", "user:email"],
+    scope: ["read:user", "user:email", "read:installations"],
   };
 }
 
@@ -437,43 +437,59 @@ export async function resolveBrokeredProviderFromSession(
     resolvedUserId = session?.user?.id ?? null;
   }
 
-  const fallbackAccount = await findFreshestProviderAccount(
+  if (!resolvedUserId) {
+    return null;
+  }
+
+  // 1. Try Keycloak Brokering (Identity Broker flow)
+  const keycloakAccount = await findFreshestProviderAccount(
     resolvedUserId,
     "keycloak",
   );
 
-  if (!fallbackAccount) {
-    return null;
-  }
-
-  const authContext = await auth.$context;
-  const decryptedAccessToken = await decryptStoredAccountToken(
-    fallbackAccount.accessToken,
-    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
-  );
-
-  if (decryptedAccessToken) {
-    const resolvedProvider = resolveBrokeredProviderFromKeycloakToken(
-      decryptedAccessToken,
+  if (keycloakAccount) {
+    const authContext = await auth.$context;
+    const decryptedAccessToken = await decryptStoredAccountToken(
+      keycloakAccount.accessToken,
+      authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
     );
 
-    if (resolvedProvider) {
-      return resolvedProvider;
+    if (decryptedAccessToken) {
+      const resolvedProvider = resolveBrokeredProviderFromKeycloakToken(
+        decryptedAccessToken,
+      );
+
+      if (resolvedProvider) {
+        return resolvedProvider;
+      }
+    }
+
+    const decryptedIdToken = await decryptStoredAccountToken(
+      keycloakAccount.idToken,
+      authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+    );
+
+    if (decryptedIdToken) {
+      const resolvedProvider = resolveBrokeredProviderFromKeycloakToken(
+        decryptedIdToken,
+      );
+
+      if (resolvedProvider) {
+        return resolvedProvider;
+      }
     }
   }
 
-  const decryptedIdToken = await decryptStoredAccountToken(
-    fallbackAccount.idToken,
-    authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
-  );
-
-  if (!decryptedIdToken) {
-    return null;
+  // 2. Try Direct Provider Accounts (Social Login flow)
+  // Check for direct GitHub or GitLab accounts
+  for (const provider of ["github", "gitlab"] as const) {
+    const account = await findFreshestProviderAccount(resolvedUserId, provider);
+    if (account) {
+      return provider;
+    }
   }
 
-  return resolveBrokeredProviderFromKeycloakToken(
-    decryptedIdToken,
-  );
+  return null;
 }
 
 export async function resolveFreshOAuthAccessToken(
@@ -523,10 +539,28 @@ export async function resolveFreshOAuthAccessToken(
     && typeof payload.accessToken === "string"
       ? payload.accessToken.trim()
       : "";
+
+  const authContext = await auth.$context;
+  
+  // Always try to decrypt the token from the API response, as it might be encrypted
+  // in the database and returned raw by the getAccessToken API in some contexts.
+  let decryptedAccessToken = rawAccessToken;
+  if (rawAccessToken) {
+    try {
+      decryptedAccessToken = await decryptOAuthToken(
+        rawAccessToken,
+        authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+      );
+    } catch (err) {
+      console.warn("[A8S auth] Failed to decrypt OAuth token, using raw value:", err);
+      decryptedAccessToken = rawAccessToken;
+    }
+  }
+
   const accessToken =
-    providerId === "keycloak" && rawAccessToken && isJwtExpired(rawAccessToken)
+    providerId === "keycloak" && decryptedAccessToken && isJwtExpired(decryptedAccessToken)
       ? ""
-      : rawAccessToken;
+      : decryptedAccessToken;
 
   if (accessToken) {
     return {
@@ -536,7 +570,6 @@ export async function resolveFreshOAuthAccessToken(
     };
   }
 
-  const authContext = await auth.$context;
   const matchingAccounts = resolvedUserId
     ? (await authContext.internalAdapter.findAccounts(resolvedUserId))
       .filter((account) => account.providerId === providerId)

@@ -54,6 +54,7 @@ type RepoImportState = {
   searchValue: string;
   visibleLimit: number;
   selectedRepository: RepositoryListItem | null;
+  whitelistedPrivateRepoIds: Record<ProviderKey, string[]>;
 };
 
 type RepoImportHydrationPayload = Pick<
@@ -73,7 +74,7 @@ function buildRepoImportRequestCacheKey(
   return `${provider}:${limit === null ? "all" : limit}:${normalizeRepoImportQuery(query)}`;
 }
 
-function createLoadingProviderState(): ProviderImportState {
+export function createLoadingProviderState(): ProviderImportState {
   return {
     status: "loading",
     repositories: [],
@@ -89,14 +90,14 @@ function createLoadingProviderState(): ProviderImportState {
   };
 }
 
-function createLoadingProviderStates(): Record<ProviderKey, ProviderImportState> {
+export function createLoadingProviderStates(): Record<ProviderKey, ProviderImportState> {
   return {
     github: createLoadingProviderState(),
     gitlab: createLoadingProviderState(),
   };
 }
 
-function cloneProviderState(state: ProviderImportState): ProviderImportState {
+export function cloneProviderState(state: ProviderImportState): ProviderImportState {
   return {
     ...state,
     repositories: state.repositories.map((repository) => ({ ...repository })),
@@ -107,7 +108,7 @@ function cloneProviderState(state: ProviderImportState): ProviderImportState {
   };
 }
 
-function cloneProviderStates(states: Record<ProviderKey, ProviderImportState>) {
+export function cloneProviderStates(states: Record<ProviderKey, ProviderImportState>) {
   return {
     github: cloneProviderState(states.github),
     gitlab: cloneProviderState(states.gitlab),
@@ -122,8 +123,12 @@ const initialState: RepoImportState = {
   isRefreshingProvider: false,
   pendingAction: null,
   searchValue: "",
-  visibleLimit: 5,
+  visibleLimit: 10,
   selectedRepository: null,
+  whitelistedPrivateRepoIds: {
+    github: [],
+    gitlab: [],
+  },
 };
 
 const repoImportSlice = createSlice({
@@ -237,6 +242,38 @@ const repoImportSlice = createSlice({
         ? { ...action.payload }
         : null;
     },
+    whitelistPrivateRepositories(
+      state,
+      action: PayloadAction<{ provider: ProviderKey; repoIds: string[] }>,
+    ) {
+      const { provider, repoIds } = action.payload;
+      const currentWhitelisted = state.whitelistedPrivateRepoIds[provider] || [];
+      const nextWhitelisted = Array.from(new Set([...currentWhitelisted, ...repoIds]));
+      state.whitelistedPrivateRepoIds[provider] = nextWhitelisted;
+    },
+    removeWhitelistedPrivateRepository(
+      state,
+      action: PayloadAction<{ provider: ProviderKey; repoId: string }>,
+    ) {
+      const { provider, repoId } = action.payload;
+      const currentWhitelisted = state.whitelistedPrivateRepoIds[provider] || [];
+      state.whitelistedPrivateRepoIds[provider] = currentWhitelisted.filter(
+        (id) => id !== repoId,
+      );
+    },
+    clearWhitelistedPrivateRepositories(
+      state,
+      action: PayloadAction<ProviderKey | undefined>,
+    ) {
+      if (!action.payload) {
+        state.whitelistedPrivateRepoIds = {
+          github: [],
+          gitlab: [],
+        };
+        return;
+      }
+      state.whitelistedPrivateRepoIds[action.payload] = [];
+    },
     resetRepoImportState() {
       return initialState;
     },
@@ -259,16 +296,15 @@ export const {
   setRepoImportSelectedRepository,
   setRepoImportVisibleLimit,
   updateRepoImportProviderState,
+  whitelistPrivateRepositories,
+  removeWhitelistedPrivateRepository,
+  clearWhitelistedPrivateRepositories,
 } = repoImportSlice.actions;
 
 export const repoImportReducer = repoImportSlice.reducer;
 
 export {
   buildRepoImportRequestCacheKey,
-  cloneProviderState,
-  cloneProviderStates,
-  createLoadingProviderState,
-  createLoadingProviderStates,
   normalizeRepoImportQuery,
 };
 

@@ -252,7 +252,6 @@ export function Navbar({
   const useCompactNavbar = viewportWidth < 1160;
   const useTinyNavbar = viewportWidth < 460;
   const showLanguage = viewportWidth >= 360;
-  const showSecondaryAuthAction = viewportWidth >= 1280 && !useMobileMenu;
   const isDockedNavbar = scrolled;
   const useDockedVisualStyle = preferDockedStyle || scrolled;
   const navbarControlSize = useMobileMenu ? 36 : 38;
@@ -1367,32 +1366,12 @@ export function Navbar({
           </div>
         </div>
       ) : (
-        <div className="grid gap-2.5 mt-1"
+        <div className="grid mt-1"
           style={{
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gridTemplateColumns: "1fr",
           }}
         >
           <button className="min-h-11 text-primary type-button inline-flex items-center justify-center gap-2"
-            type="button"
-            onClick={() => handleSignIn("/dashboard")}
-            disabled={isAuthBusy}
-            style={{
-              padding: "0 14px",
-              borderRadius: "var(--radius-lg)",
-              border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
-              background: isLightTheme
-                ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.78)} 100%)`
-                : withThemeOpacity("surface", 0.18),
-              fontSize: 13,
-              lineHeight: 1.1,
-              cursor: isAuthBusy ? "wait" : "pointer",
-              opacity: isAuthBusy ? 0.84 : 1,
-            }}
-          >
-            {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
-            <LocalizedText text={messages.navbar.signIn} />
-          </button>
-          <button className="min-h-11 type-button weight-bold inline-flex items-center justify-center gap-2"
             type="button"
             onClick={() => handleSignIn("/dashboard")}
             disabled={isAuthBusy}
@@ -1406,10 +1385,11 @@ export function Navbar({
               lineHeight: 1.1,
               cursor: isAuthBusy ? "wait" : "pointer",
               opacity: isAuthBusy ? 0.84 : 1,
+              boxShadow: `0 6px 14px ${withBrandOpacity("primary", 0.18)}`,
             }}
           >
             {isAuthBusy ? <LoaderCircle size={16} className="animate-spin" /> : null}
-            <LocalizedText text={messages.navbar.getStarted} />
+            <LocalizedText text={messages.navbar.signIn} />
           </button>
         </div>
       )}
@@ -1542,61 +1522,8 @@ export function Navbar({
 
             {!useMobileMenu && isAuthenticated ? renderProfileMenu() : null}
 
-            {showSecondaryAuthAction && !isAuthenticated ? (
-              <button className="min-h-10 text-primary type-button inline-flex items-center justify-center gap-2"
-                type="button"
-                onClick={() => handleSignIn("/dashboard")}
-                disabled={isAuthBusy}
-                style={{
-                  padding: useCompactNavbar ? "0 16px" : "0 18px",
-                  borderRadius: "var(--radius-lg)",
-                  border: `1px solid ${withBrandOpacity("primary", 0.5)}`,
-                  background: isLightTheme
-                    ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.92)} 0%, ${withThemeOpacity("surfaceStrong", 0.8)} 100%)`
-                    : withThemeOpacity("surface", 0.18),
-                  fontSize: 13,
-                  lineHeight: 1.1,
-                  cursor: isAuthBusy ? "wait" : "pointer",
-                  opacity: isAuthBusy ? 0.84 : 1,
-                  transition:
-                    "transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease",
-                }}
-                onMouseEnter={(event) => {
-                  if (isAuthBusy) {
-                    return;
-                  }
-
-                  event.currentTarget.style.transform = "translateY(-1px)";
-                  event.currentTarget.style.background = withBrandOpacity(
-                    "primary",
-                    0.08,
-                  );
-                  event.currentTarget.style.borderColor = withBrandOpacity(
-                    "primary",
-                    0.7,
-                  );
-                }}
-                onMouseLeave={(event) => {
-                  event.currentTarget.style.transform = "translateY(0)";
-                  event.currentTarget.style.background = withThemeOpacity(
-                    isLightTheme ? "surfaceStrong" : "surface",
-                    isLightTheme ? 0.8 : 0.18,
-                  );
-                  event.currentTarget.style.borderColor = withBrandOpacity(
-                    "primary",
-                    0.5,
-                  );
-                }}
-              >
-                {isAuthBusy ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : null}
-                <LocalizedText text={messages.navbar.signIn} />
-              </button>
-            ) : null}
-
             {!useMobileMenu && !isAuthenticated ? (
-              <button className="min-h-10 type-button weight-bold inline-flex items-center justify-center gap-2"
+              <button className="min-h-10 text-primary type-button inline-flex items-center justify-center gap-2"
                 type="button"
                 onClick={() => handleSignIn("/dashboard")}
                 disabled={isAuthBusy}
@@ -1631,7 +1558,7 @@ export function Navbar({
                 {isAuthBusy ? (
                   <LoaderCircle size={16} className="animate-spin" />
                 ) : null}
-                <LocalizedText text={messages.navbar.getStarted} />
+                <LocalizedText text={messages.navbar.signIn} />
               </button>
             ) : null}
 

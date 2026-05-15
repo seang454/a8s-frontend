@@ -19,3 +19,5 @@ export const selectRepoImportVisibleLimit = (state: RootState) =>
   state.repoImport.visibleLimit;
 export const selectRepoImportSelectedRepository = (state: RootState) =>
   state.repoImport.selectedRepository;
+export const selectRepoImportWhitelistedPrivateRepoIds = (state: RootState) =>
+  state.repoImport.whitelistedPrivateRepoIds;

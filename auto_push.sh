@@ -15,11 +15,11 @@ pause_before_exit() {
 }
 
 cleanup() {
-  status=$?
+  exit_code=$?
 
   for log in "$LINT_LOG" "$BUILD_LOG"; do
     if [ -n "$log" ] && [ -f "$log" ]; then
-      if [ "$status" -eq 0 ]; then
+      if [ "$exit_code" -eq 0 ]; then
         rm -f "$log"
       else
         echo
@@ -28,7 +28,7 @@ cleanup() {
     fi
   done
 
-  if [ "$status" -ne 0 ]; then
+  if [ "$exit_code" -ne 0 ]; then
     pause_before_exit
   fi
 }
@@ -99,6 +99,6 @@ auto_push_main() {
 }
 
 ( auto_push_main "$@" )
-status=$?
+exit_code=$?
 
-return "$status" 2>/dev/null || exit "$status"
+return "$exit_code" 2>/dev/null || exit "$exit_code"
