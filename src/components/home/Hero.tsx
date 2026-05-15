@@ -16,6 +16,15 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { typography } from "@/styles/typography";
+import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { signInWithKeycloak } from "@/lib/auth-client";
+import {
+  setAuthUiErrorBanner,
+  setAuthUiFlowStatus,
+  setAuthUiPostLoginSyncStatus,
+  setAuthUiRedirectTo,
+} from "@/store/slices/auth-ui-slice";
+import { useTransition } from "react";
 
 type HeroProps = {
   showMascot?: boolean;
@@ -34,6 +43,9 @@ export function Hero({ showMascot = true }: HeroProps) {
   const isMobile = viewportWidth < 720;
   const isNarrowTablet = viewportWidth < 900;
   const isCompactCard = viewportWidth < 640;
+  const dispatch = useAppDispatch();
+  const [isAuthActionPending, startAuthTransition] = useTransition();
+
   const heroVisible = mounted && heroInView;
   const heroPadding = isMobile
     ? isPhone
@@ -109,6 +121,21 @@ export function Hero({ showMascot = true }: HeroProps) {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [heroCards.length, heroInView, lightweightDevMode]);
+
+  const handleGetStarted = () => {
+    startAuthTransition(async () => {
+      const callbackURL = "/dashboard";
+      dispatch(setAuthUiRedirectTo(callbackURL));
+      dispatch(setAuthUiErrorBanner(null));
+      dispatch(setAuthUiPostLoginSyncStatus("idle"));
+      dispatch(setAuthUiFlowStatus("signing-in"));
+      await signInWithKeycloak(callbackURL);
+    });
+  };
+
+  const handleViewDocs = () => {
+    window.open("http://doc.autonomous-istad.com/", "_blank", "noopener,noreferrer");
+  };
 
   return (
     <section className="home-section-frame flex relative overflow-hidden"
@@ -267,6 +294,8 @@ export function Hero({ showMascot = true }: HeroProps) {
               }}
             >
               <button className="type-button cursor-pointer flex items-center justify-center gap-2.25 relative overflow-hidden"
+                onClick={handleGetStarted}
+                disabled={isAuthActionPending}
                 style={{
                   background: brandGradients.diagonal,
                   border: "none",
@@ -277,8 +306,10 @@ export function Hero({ showMascot = true }: HeroProps) {
                   width: isPhone ? "100%" : undefined,
                   boxShadow: `0 4px 14px ${withBrandOpacity("primary", 0.24)}`,
                   transition: "transform 0.2s, box-shadow 0.2s",
+                  opacity: isAuthActionPending ? 0.8 : 1,
                 }}
                 onMouseEnter={(event) => {
+                  if (isAuthActionPending) return;
                   event.currentTarget.style.transform =
                     "translateY(-3px) scale(1.02)";
                   event.currentTarget.style.boxShadow =
@@ -293,6 +324,7 @@ export function Hero({ showMascot = true }: HeroProps) {
                 <LocalizedText text={messages.hero.getStarted} /> <ArrowRight size={15} />
               </button>
               <button className="text-content type-button weight-semibold cursor-pointer flex items-center justify-center gap-1.75"
+                onClick={handleViewDocs}
                 style={{
                   background: withThemeOpacity("surface", 0.72),
                   border: `1px solid ${themeColors.borderStrong}`,
@@ -309,7 +341,7 @@ export function Hero({ showMascot = true }: HeroProps) {
                   );
                   event.currentTarget.style.background = withBrandOpacity(
                     "primary",
-                    0.06,
+                    0.12,
                   );
                   event.currentTarget.style.color = brandColors.primary;
                 }}

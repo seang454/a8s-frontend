@@ -15,6 +15,7 @@ type Props = {
   onClearSelection: () => void;
   onContinue: () => void;
   onRemoveRepository: (repository: CanvasSelectedRepository) => void;
+  children?: React.ReactNode;
 };
 
 export function MicroserviceRepositorySelectionSummary({
@@ -24,6 +25,7 @@ export function MicroserviceRepositorySelectionSummary({
   onClearSelection,
   onContinue,
   onRemoveRepository,
+  children,
 }: Props) {
   // const primaryRepository = selectedRepositories[0] ?? null;
 
@@ -90,16 +92,6 @@ export function MicroserviceRepositorySelectionSummary({
         </div>
       )}
 
-      {/* {primaryRepository ? (
-        <div className="rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-3 text-[13px] leading-6 text-(--dashboard-muted)">
-          Lead repository:{" "}
-          <span className="font-semibold text-(--dashboard-text)">
-            {primaryRepository.fullName}
-          </span>
-          . Its default branch will seed the workspace draft, while each detected service still keeps its own repository and branch metadata.
-        </div>
-      ) : null} */}
-
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border) pt-2.5">
         <div className="grid gap-1">
           <span className="text-[14px] font-semibold text-(--dashboard-text)">
@@ -114,20 +106,23 @@ export function MicroserviceRepositorySelectionSummary({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onContinue}
-          disabled={!canContinue}
-          className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] px-4 text-[14px] font-bold ${
-            canContinue
-              ? "bg-[linear-gradient(135deg,var(--primary),var(--secondary))] text-[#fff7ed] shadow-[0_6px_14px_rgb(255_106_24/0.14)]"
-              : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,white_20%)] text-white/80"
-          }`}
-        >
-          <Sparkles size={15} />
-          Continue to Scan
-          <ArrowRight size={15} />
-        </button>
+        <div className="flex items-center gap-3">
+          {children}
+          <button
+            type="button"
+            onClick={onContinue}
+            disabled={!canContinue}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] px-4 text-[14px] font-bold ${
+              canContinue
+                ? "bg-[linear-gradient(135deg,var(--primary),var(--secondary))] text-[#fff7ed] shadow-[0_6px_14px_rgb(255_106_24/0.14)]"
+                : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,white_20%)] text-white/80"
+            }`}
+          >
+            <Sparkles size={15} />
+            Continue to Scan
+            <ArrowRight size={15} />
+          </button>
+        </div>
       </div>
     </div>
   );
