@@ -302,7 +302,51 @@ export function MicroserviceRepositorySelectionPageContent() {
     deferredSearchValue,
     visibleRepositoryCount,
   ]);
-  const canContinue = selectedRepositories.length > 0;
+  const localDraftServices =
+    canvasState.services.length > 0
+      ? canvasState.services
+      : persistedDraft.services;
+  const localDraftSourceUrl = (
+    canvasState.repoUrl ||
+    persistedDraft.repoUrl ||
+    ""
+  ).trim();
+  const localSourceDraft = useMemo(() => {
+    if (selectedRepositories.length > 0) {
+      return null;
+    }
+
+    const hasUploadedSource =
+      /^local:\/\//i.test(localDraftSourceUrl) ||
+      localDraftServices.some((service) => {
+        const provider = (service.repoProvider || "").trim().toLowerCase();
+        const repoUrl = (service.repoUrl || "").trim().toLowerCase();
+        return (
+          provider === "upload" ||
+          provider === "local" ||
+          repoUrl.startsWith("local://")
+        );
+      });
+
+    if (!hasUploadedSource) {
+      return null;
+    }
+
+    return {
+      detectedServices: localDraftServices.length,
+      sourceLabel:
+        (canvasState.repoFullName || persistedDraft.repoFullName || "").trim() ||
+        "Uploaded zip",
+    };
+  }, [
+    canvasState.repoFullName,
+    localDraftServices,
+    localDraftSourceUrl,
+    persistedDraft.repoFullName,
+    selectedRepositories.length,
+  ]);
+  const canContinue =
+    selectedRepositories.length > 0 || Boolean(localSourceDraft);
   const statusMessage = useMemo(() => {
     if (activeState.status === "loading") {
       return `Checking your ${getRepositoryProviderLabel(provider)} connection.`;
@@ -541,6 +585,13 @@ export function MicroserviceRepositorySelectionPageContent() {
       return;
     }
 
+    if (localSourceDraft) {
+      startRoutingTransition(() => {
+        router.push("/project/new/import?source=local");
+      });
+      return;
+    }
+
     persistRepositoryPlan(importMode, selectedRepositories, {
       resetScan: false,
     });
@@ -601,10 +652,18 @@ export function MicroserviceRepositorySelectionPageContent() {
               </div>
             </div>
 
-            <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
-              <Sparkles size={14} />
-              Step 2 of 4
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/project/new/import?source=local"
+                className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-text) no-underline"
+              >
+                Import Zip
+              </Link>
+              <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+                <Sparkles size={14} />
+                Step 2 of 4
+              </span>
+            </div>
           </div>
 
           <MicroserviceImportModeCards
@@ -643,9 +702,15 @@ export function MicroserviceRepositorySelectionPageContent() {
           <MicroserviceRepositorySelectionSummary
             canContinue={canContinue}
             importMode={importMode}
+            localSourceDraft={localSourceDraft}
             selectedRepositories={selectedRepositories}
             onClearSelection={handleClearSelection}
             onContinue={handleContinue}
+            onImportLocal={() => {
+              startRoutingTransition(() => {
+                router.push("/project/new/import?source=local");
+              });
+            }}
             onRemoveRepository={handleRemoveRepository}
           />
 

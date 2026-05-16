@@ -133,7 +133,7 @@ export function ProjectActionMenu({
                   onOpenChange?.(false);
                   void item.onSelect();
                 }}
-                className="inline-flex items-center gap-2 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none"
+                className="inline-flex items-center gap-2 transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
                 style={{
                   minHeight: 32,
                   padding: "0 10px",
@@ -166,7 +166,7 @@ export function ProjectActionMenu({
                 onOpenChange?.(false);
                 void onRemove();
               }}
-              className="inline-flex items-center gap-2 transition-colors hover:bg-red-500/[0.10] focus-visible:bg-red-500/[0.10] focus-visible:outline-none"
+              className="inline-flex items-center gap-2 transition-colors hover:bg-red-500/10 focus-visible:bg-red-500/10 focus-visible:outline-none"
               style={{
                 minHeight: 32,
                 padding: "0 10px",

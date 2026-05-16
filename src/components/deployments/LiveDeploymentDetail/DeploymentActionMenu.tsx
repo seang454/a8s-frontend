@@ -128,8 +128,8 @@ export function DeploymentActionMenu({
                 }}
                 className={`inline-flex items-center gap-2 transition-colors focus-visible:outline-none ${
                   item.tone === "danger"
-                    ? "hover:bg-red-500/[0.10] focus-visible:bg-red-500/[0.10]"
-                    : "hover:bg-white/[0.06] focus-visible:bg-white/[0.06]"
+                    ? "hover:bg-red-500/10 focus-visible:bg-red-500/10"
+                    : "hover:bg-white/6 focus-visible:bg-white/6"
                 }`}
                 style={{
                   minHeight: 32,

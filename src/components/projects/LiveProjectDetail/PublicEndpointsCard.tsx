@@ -92,7 +92,17 @@ export function PublicEndpointsCard({
                 {entry.serviceType || "public"}
               </span>
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                {status !== "FAILED" && href ? (
+                 {
+                status === "DEPLOYING" ? (
+                  <span
+                    style={{
+                      ...typography.bodySm,
+                      color: "var(--dashboard-text)",
+                    }}
+                  >
+                    Pending...
+                  </span>
+                ) : status !== "FAILED" && href ? (
                   <a
                     href={href}
                     target="_blank"
@@ -113,9 +123,10 @@ export function PublicEndpointsCard({
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Pending...
+                    No public url available
                   </span>
-                )}
+                )
+              }
 
                 <div className="flex items-center gap-1">
                   {status !== "FAILED" && href ? (

@@ -291,8 +291,10 @@ export function MicroserviceProjectDetailView({
            <ProjectLinkMetric
               label="Public Endpoint"
               value={
+                project.status === "DEPLOYING" ?
+                "Pending..." :
                 project.status === "FAILED"
-                  ? "Pending..."
+                  ? "No public url available"
                   : project.deployUrl || "Resolving..."
               }
               icon={<Globe className="w-4 h-4" />}
