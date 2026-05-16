@@ -11,6 +11,7 @@ import {
   isPathActive,
   isPhaseActive,
   isPhaseDone,
+  isPhaseReached,
   phaseIndex,
   toPercent,
 } from "@/data/home/howItWorksData";
@@ -136,25 +137,25 @@ export function HowItWorksDesktopDiagram({
 
         <FlowConnector
           d={`M ${pipelineNode.x + 26} ${pipelineBottomY} C ${pipelineNode.x + 20} ${pipelineBottomY + 34}, ${detectNode.x} ${detectTopY - 24}, ${detectNode.x} ${detectTopY}`}
-          active={isPathActive(activePhase, "pipeline")}
+          active={isPhaseReached(activePhase, "pipeline")}
           accent={mixWithTransparent("#34d399", 0.92)}
           dashed
         />
         <FlowConnector
           d={`M ${pipelineNode.x + pipelineNode.width / 2} ${pipelineBottomY} C ${pipelineNode.x + pipelineNode.width / 2} ${pipelineBottomY + 36}, ${dockerfileNode.x} ${dockerfileTopY - 22}, ${dockerfileNode.x} ${dockerfileTopY}`}
-          active={isPathActive(activePhase, "pipeline")}
+          active={isPhaseReached(activePhase, "pipeline")}
           accent={mixWithTransparent("#f59e0b", 0.92)}
           dashed
         />
         <FlowConnector
           d={`M ${pipelineNode.x + pipelineNode.width - 26} ${pipelineBottomY} C ${pipelineNode.x + pipelineNode.width - 20} ${pipelineBottomY + 34}, ${scanNode.x} ${scanTopY - 24}, ${scanNode.x} ${scanTopY}`}
-          active={isPathActive(activePhase, "pipeline")}
+          active={isPhaseReached(activePhase, "pipeline")}
           accent={withBrandOpacity("primary", 0.82)}
           dashed
         />
         <FlowConnector
           d={`M ${gitopsNode.x + gitopsNode.width / 2} ${gitopsBottomY} C ${gitopsNode.x + gitopsNode.width / 2} ${gitopsBottomY + 38}, ${versionsNode.x} ${versionsTopY - 22}, ${versionsNode.x} ${versionsTopY}`}
-          active={isPathActive(activePhase, "gitops")}
+          active={isPhaseReached(activePhase, "gitops")}
           accent={mixWithTransparent("#c084fc", 0.9)}
           dashed
         />
@@ -203,9 +204,7 @@ export function HowItWorksDesktopDiagram({
                 : `0 8px 16px ${withThemeOpacity("shadow", 0.06)}`,
               opacity: inView ? 1 : 0,
               transform: inView
-                ? active
-                  ? "translateY(-3px)"
-                  : "translateY(0)"
+                ? "translateY(0)"
                 : `translateY(${16 + index * 6}px)`,
               transition:
                 "opacity 0.75s ease, transform 0.55s cubic-bezier(.22, 1, .36, 1), border-color 0.4s ease, box-shadow 0.4s ease, background 0.4s ease",
@@ -268,7 +267,7 @@ export function HowItWorksDesktopDiagram({
             key={node.id}
             style={{
               left: toPercent(node.x, BOARD_WIDTH),
-              top: `calc(${toPercent(node.y, BOARD_HEIGHT)} - 46px)`,
+              top: `calc(${toPercent(node.y, BOARD_HEIGHT)} - ${node.size / 2}px)`,
               transform: "translateX(-50%)",
               opacity: inView ? 1 : 0,
               transition: `opacity 0.65s ease ${0.14 + index * 0.06}s`,
@@ -290,7 +289,6 @@ export function HowItWorksDesktopDiagram({
                 boxShadow: active
                   ? `0 12px 22px ${withThemeOpacity("shadow", 0.12)}`
                   : `0 6px 12px ${withThemeOpacity("shadow", 0.06)}`,
-                animation: active ? "flow-orb-float 7.8s ease-in-out infinite" : undefined,
               }}
             >
               <FlowNodeGraphic

@@ -10,7 +10,7 @@ import {
 import { LoaderCircle, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
+import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
 import {
   buildLoadMoreSummary,
@@ -561,16 +561,16 @@ export function CanvasAddServicesDialog({
             }
           />
 
-          <MicroserviceRepositoryBrowser
+          <RepositoryBrowser
             activeState={activeState}
             canLoadMoreRepositories={canLoadMoreRepositories}
             deferredSearchValue={deferredSearchValue}
-            importMode={dialogImportMode}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
             listClassName="max-h-[min(30vh,240px)]"
             loadMoreSummary={loadMoreSummary}
             provider={provider}
             selectedRepositoryKeys={selectedRepositoryKeys}
+            repositoryLimitStep={repositoryLimitStep}
             onConnectProvider={handleConnectProvider}
             onLoadMore={() => {
               setIsLoadingMoreRepositories(true);
@@ -579,6 +579,7 @@ export function CanvasAddServicesDialog({
               });
             }}
             onRepositoryAction={handleRepositoryAction}
+            importModeLabel={{ added: "Cancel", add: "Select" }}
           />
 
           <div className="grid gap-4">

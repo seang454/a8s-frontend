@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   connectBetterAuthGitProviderToBackend,
+  findFreshestProviderAccountId,
   getAuth,
   resolveBrokeredProviderFromSession,
   resolveFreshOAuthAccessToken,
@@ -72,7 +73,10 @@ function invalidProviderResponse() {
   );
 }
 
-function listStateResponse(payload: RepositoryListStateResponse) {
+function listStateResponse(payload: RepositoryListStateResponse, messageOverride?: string) {
+  if (messageOverride) {
+    return NextResponse.json({ ...payload, message: messageOverride });
+  }
   return NextResponse.json(payload);
 }
 
@@ -420,12 +424,42 @@ async function createProviderLinkResponse(
   const syncCallbackUrl = buildProviderLinkSyncUrl(request, provider, accessLevel);
   const scopes = accessLevel === "private"
     ? provider === "github"
-      ? ["repo", "read:user", "user:email"]
+      ? ["public_repo", "read:user", "user:email"]
       : ["read_user", "read_api", "read_repository"]
     : provider === "github"
       ? ["read:user", "user:email"]
       : ["read_user"];
 
+  if (provider === "github" && accessLevel === "private") {
+    // Check if we already have a valid GitHub OAuth token with read:user scope
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
+
+    let hasValidOAuthToken = false;
+    if (session?.user?.id) {
+      const githubAccountId = await findFreshestProviderAccountId(
+        session.user.id,
+        "github",
+      ).catch(() => null);
+
+      if (githubAccountId) {
+        hasValidOAuthToken = true;
+      }
+    }
+
+    if (hasValidOAuthToken) {
+      // For GitHub private access, we use the GitHub App Installation flow
+      // to allow users to select specific repositories.
+      // If already installed, GitHub will redirect to the configuration page.
+      const slug = process.env.GITHUB_APP_SLUG || process.env.NEXT_PUBLIC_GITHUB_APP_SLUG || "a8s-repo-access";
+      return NextResponse.json({
+        url: `https://github.com/apps/${slug}/installations/new`,
+      });
+    }
+  }
+
+  // Fallback to OAuth flow if no valid token exists
   return auth.api.linkSocialAccount({
     body: {
       provider,
@@ -617,19 +651,23 @@ export async function GET(
   context: RouteContext,
 ) {
   const { provider } = await context.params;
+  console.log(`[ROUTE DEBUG] GET request for provider: "${provider}"`);
 
   if (!isSupportedGitProvider(provider)) {
+    console.log(`[ROUTE DEBUG] Unsupported provider: "${provider}"`);
     return invalidProviderResponse();
   }
 
   const normalizedProvider = normalizeGitProvider(provider);
+  console.log(`[ROUTE DEBUG] Normalized provider: "${normalizedProvider}"`);
   const limit = parseRepositoryLimit(request);
   const query = parseRepositoryQuery(request);
   const metadataOnly = parseMetadataOnly(request);
+  const installationId = new URL(request.url).searchParams.get("installation_id")?.trim() || null;
   const requestedAccessLevel = parseRequestedAccessLevel(request);
   const storedAccessLevel = await resolveStoredProviderAccessLevel(request, normalizedProvider);
-  const accessLevel = requestedAccessLevel === "private" || storedAccessLevel === "private"
-    ? storedAccessLevel
+  const accessLevel = requestedAccessLevel === "private" || storedAccessLevel === "private" || normalizedProvider === "github"
+    ? "private"
     : "public";
   const linkedProviders = await resolveLinkedGitProvidersForSession(request.headers)
     .catch((): SupportedGitProvider[] => []);
@@ -657,7 +695,14 @@ export async function GET(
     normalizedProvider,
   );
 
-  if (providerTokenResult.accessToken) {
+  console.log(`[ROUTE DEBUG] Keycloak Token Present: ${!!keycloakTokenResult.accessToken}`);
+  console.log(`[ROUTE DEBUG] Provider Token Present: ${!!providerTokenResult.accessToken}`);
+
+  // For GitHub, we ALWAYS want to go through the backend to ensure the 
+  // "Selected Repositories" filter (GitHub App flow) is correctly applied.
+  // Direct fetch via OAuth token ignores App-specific installations.
+  if (providerTokenResult.accessToken && normalizedProvider !== "github") {
+    console.log(`[ROUTE DEBUG] Taking DIRECT FETCH path for ${normalizedProvider}`);
     try {
       const repositories = await listRepositoriesDirectly(
         normalizedProvider,
@@ -675,6 +720,7 @@ export async function GET(
         ),
       );
     } catch (error) {
+      console.error(`[ROUTE DEBUG] Direct fetch failed:`, error);
       return listStateResponse({
         status: "error",
         repositories: [],
@@ -686,18 +732,57 @@ export async function GET(
     }
   }
 
+  console.log(`[ROUTE DEBUG] Skipping direct fetch. Proceeding to Keycloak/Backend path.`);
+
   if (!keycloakTokenResult.accessToken) {
+    if (providerTokenResult.accessToken) {
+      console.log(`[ROUTE DEBUG] BetterAuth session detected. Attempting to bridge provider token to backend.`);
+      try {
+        const repositoriesResult = await callBackendGitRepositoryState(
+          normalizedProvider,
+          providerTokenResult.accessToken,
+          limit,
+          query,
+          installationId,
+        );
+
+        if (
+          repositoriesResult.response.ok
+          && repositoriesResult.payload
+          && typeof repositoriesResult.payload === "object"
+          && "status" in repositoriesResult.payload
+          && "repositories" in repositoriesResult.payload
+          && Array.isArray(repositoriesResult.payload.repositories)
+        ) {
+          const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
+
+          if (repositoryState.status === "ready") {
+            return listStateResponse(
+              shapeReadyRepositoriesResponse(
+                repositoryState.repositories,
+                limit,
+                query,
+                repositoryState.totalCount,
+                repositoryState.hasMore,
+                accessLevel,
+              ),
+              "BRIDGE ACTIVE - FILTERING ENFORCED"
+            );
+          }
+        }
+        console.log(`[ROUTE DEBUG] Backend bridge failed or returned non-ready state. Status: ${repositoriesResult.response.status}`);
+      } catch (error) {
+        console.error(`[ROUTE DEBUG] Backend bridge error:`, error);
+      }
+    }
+
+    console.log(`[ROUTE DEBUG] No valid bridge possible. Returning connect-required.`);
     return listStateResponse({
       status: providerIsConfigured(normalizedProvider)
         ? "connect-required"
         : "error",
       repositories: [],
-      message: providerIsConfigured(normalizedProvider)
-        ? buildGitConnectRequiredMessage(normalizedProvider)
-        : extractGitProviderErrorMessage(
-          keycloakTokenResult.payload,
-          `Your app login to Keycloak is no longer active, and a valid ${getGitProviderLabel(normalizedProvider)} token is not available in the current app session.`,
-        ),
+      message: "BRIDGE ACTIVE - NO KEYCLOAK TOKEN - FALLBACK FAILED",
     });
   }
 
@@ -718,12 +803,25 @@ export async function GET(
   }
 
   try {
+    // For GitHub, we prefer the direct provider token if available, as it's the 
+    // "real" key to the GitHub API installations.
+    const effectiveToken = (normalizedProvider === "github" && providerTokenResult.accessToken)
+      ? providerTokenResult.accessToken
+      : keycloakTokenResult.accessToken!;
+
+    console.log(`[ROUTE DEBUG] Calling backend (Main Path) for ${normalizedProvider} using ${effectiveToken === providerTokenResult.accessToken ? "Provider" : "Keycloak"} token (prefix: ${effectiveToken?.substring(0, 10)}...)`);
+    
     const repositoriesResult = await callBackendGitRepositoryState(
       normalizedProvider,
-      keycloakTokenResult.accessToken,
+      effectiveToken,
       limit,
       query,
+      installationId,
     );
+    console.log(`[ROUTE DEBUG] Backend (Main) response status: ${repositoriesResult.response.status}`);
+    if (!repositoriesResult.response.ok) {
+      console.log(`[ROUTE DEBUG] Backend (Main) error payload: ${JSON.stringify(repositoriesResult.payload)}`);
+    }
 
     if (
       repositoriesResult.response.ok
@@ -734,7 +832,11 @@ export async function GET(
       && Array.isArray(repositoriesResult.payload.repositories)
     ) {
       const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
-
+      console.log(`[ROUTE DEBUG] Backend (Main) state status: ${repositoryState.status}`);
+      if (repositoryState.status === "error") {
+        console.log(`[ROUTE DEBUG] Backend (Main) full error state: ${JSON.stringify(repositoryState)}`);
+      }
+      console.log(`[ROUTE DEBUG] Backend (Main) repo count: ${repositoryState.repositories?.length || 0}`);
       if (repositoryState.status === "ready") {
         return listStateResponse(
           shapeReadyRepositoriesResponse(

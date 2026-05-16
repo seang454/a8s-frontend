@@ -22,6 +22,7 @@ type Props = {
   onContinue: () => void;
   onImportLocal: () => void;
   onRemoveRepository: (repository: CanvasSelectedRepository) => void;
+  children?: React.ReactNode;
 };
 
 export function MicroserviceRepositorySelectionSummary({
@@ -33,6 +34,7 @@ export function MicroserviceRepositorySelectionSummary({
   onContinue,
   onImportLocal,
   onRemoveRepository,
+  children,
 }: Props) {
   const hasLocalSourceDraft =
     selectedRepositories.length === 0 && Boolean(localSourceDraft);
@@ -122,16 +124,6 @@ export function MicroserviceRepositorySelectionSummary({
         </div>
       )}
 
-      {/* {primaryRepository ? (
-        <div className="rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-3 text-[13px] leading-6 text-(--dashboard-muted)">
-          Lead repository:{" "}
-          <span className="font-semibold text-(--dashboard-text)">
-            {primaryRepository.fullName}
-          </span>
-          . Its default branch will seed the workspace draft, while each detected service still keeps its own repository and branch metadata.
-        </div>
-      ) : null} */}
-
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border) pt-2.5">
         <div className="grid gap-1">
           <span className="text-[14px] font-semibold text-(--dashboard-text)">
@@ -159,6 +151,7 @@ export function MicroserviceRepositorySelectionSummary({
             <Sparkles size={15} />
             {importLocalLabel}
           </button>
+          {children}
           <button
             type="button"
             onClick={onContinue}
