@@ -12,7 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, LoaderCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, Link2, LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 // ... (rest of imports)
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
@@ -441,6 +441,8 @@ export function MicroserviceRepositorySelectionPageContent() {
   ]);
   const canContinue =
     selectedRepositories.length > 0 || Boolean(localSourceDraft);
+  const isProviderConnecting =
+    activeState.status === "connecting" || activeState.status === "auto-connect";
   const statusMessage = useMemo(() => {
     if (activeState.status === "loading") {
       return `Checking your ${getRepositoryProviderLabel(provider)} connection.`;
@@ -761,6 +763,72 @@ export function MicroserviceRepositorySelectionPageContent() {
                 : { added: "Added", add: "Add" }
             }
           />
+
+          {(activeState.status === "connect-required" ||
+            activeState.status === "connecting" ||
+            activeState.status === "auto-connect") && (
+            <div
+              className="grid gap-3.5"
+              style={{
+                padding: "20px 18px",
+                borderRadius: 24,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+              }}
+            >
+              <div className="grid gap-2">
+                <span
+                  className="inline-flex h-10.5 w-10.5 items-center justify-center"
+                  style={{
+                    borderRadius: 18,
+                    border: "1px solid var(--dashboard-border)",
+                    color: "var(--dashboard-accent)",
+                    background: "var(--dashboard-panel)",
+                  }}
+                >
+                  <Link2 size={18} />
+                </span>
+
+                <div className="grid gap-1.25">
+                  <strong className="text-[16px] font-semibold text-(--dashboard-text)">
+                    Connect {getRepositoryProviderLabel(provider)}
+                  </strong>
+                  <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                    {activeState.status === "auto-connect"
+                      ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this session.`
+                      : activeState.message ||
+                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleConnectProvider("private");
+                }}
+                disabled={isProviderConnecting}
+                className="inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-80"
+                style={{
+                  border: "none",
+                  backgroundImage:
+                    "linear-gradient(135deg, var(--primary), var(--secondary))",
+                  boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                }}
+              >
+                {isProviderConnecting ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : null}
+                {activeState.status === "auto-connect"
+                  ? "Connecting..."
+                  : activeState.status === "connecting"
+                    ? "Redirecting..."
+                    : `Connect ${getRepositoryProviderLabel(provider)}`}
+              </button>
+            </div>
+          )}
+          
 
           <MicroserviceRepositorySelectionSummary
             canContinue={canContinue}
