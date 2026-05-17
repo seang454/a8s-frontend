@@ -17,6 +17,9 @@ const imageCacheHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: "50mb",
+  },
   reactCompiler: !isDevelopment,
   reactStrictMode: !isDevelopment,
   poweredByHeader: false,

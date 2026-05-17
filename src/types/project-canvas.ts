@@ -24,8 +24,12 @@ export type CanvasRelationship = {
 export type CanvasImportedService = {
   id: string;
   name: string;
+  serviceModule?: string;
+  hasDockerfile?: boolean;
+  dockerfilePath?: string;
   path: string;
   manifest: string;
+  repoProvider: string;
   repoUrl: string;
   repoFullName: string;
   branch: string;
@@ -42,6 +46,7 @@ export type CanvasImportedService = {
 };
 
 export type CanvasImportRepository = {
+  provider?: string;
   fullName: string;
   htmlUrl: string;
   defaultBranch: string;
@@ -76,8 +81,10 @@ export type CanvasFlowEdge = Edge<CanvasEdgeData>;
 
 export type CanvasDeployServicePayload = {
   name: string;
+  repoProvider: string;
   repoUrl: string;
   repoFullName: string;
+  serviceModule?: string;
   path?: string;
   manifest?: string;
   branch: string;

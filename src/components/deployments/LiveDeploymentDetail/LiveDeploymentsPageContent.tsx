@@ -214,15 +214,7 @@ export function LiveDeploymentsPageContent() {
       ...baseRows,
       ...fallbackCurrentRows,
     ]
-      .filter((item, index, items) => {
-        const compositeKey = `${item.kind}:${item.title.toLowerCase()}:${item.subtitle.toLowerCase()}`;
-        return (
-          items.findIndex((candidate) => {
-            const candidateKey = `${candidate.kind}:${candidate.title.toLowerCase()}:${candidate.subtitle.toLowerCase()}`;
-            return candidateKey === compositeKey;
-          }) === index
-        );
-      })
+      .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index)
       .sort(
         (left, right) =>
           new Date(right.projectUpdatedAt).getTime() -

@@ -17,6 +17,7 @@ export function DeploymentDetailHeader({
   statusLabel: string;
   healthTone: "success" | "warning" | "neutral";
 }) {
+  const showRepositoryButton = /^https?:\/\//i.test(repoUrl);
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap"
     >
@@ -55,13 +56,15 @@ export function DeploymentDetailHeader({
           label={statusLabel}
           tone={healthTone === "success" ? "success" : "warning"}
         />
-        <DeploymentActionButton
-          label="Repository"
-          href={repoUrl}
-          tone="primary"
-          external
-          showArrow
-        />
+        {showRepositoryButton ? (
+          <DeploymentActionButton
+            label="Repository"
+            href={repoUrl}
+            tone="primary"
+            external
+            showArrow
+          />
+        ) : null}
       </div>
     </div>
   );

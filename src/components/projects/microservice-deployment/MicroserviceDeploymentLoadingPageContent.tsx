@@ -129,30 +129,68 @@ function splitLogLines(output: string) {
   return output.split(/\r?\n/);
 }
 
+function appendLogChunk(current: string, chunk: string) {
+  if (!chunk) {
+    return current;
+  }
+
+  if (!current) {
+    return chunk;
+  }
+
+  const currentEndsWithBreak =
+    current.endsWith("\n") || current.endsWith("\r");
+  const chunkStartsWithBreak =
+    chunk.startsWith("\n") || chunk.startsWith("\r");
+
+  if (currentEndsWithBreak || chunkStartsWithBreak) {
+    return current + chunk;
+  }
+
+  return `${current}\n${chunk}`;
+}
+
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
+
   if (
-    lowered.includes(" error ") ||
-    lowered.startsWith("error") ||
+    lowered.includes("failure") ||
     lowered.includes(" failed") ||
-    lowered.includes("exception")
+    lowered.includes("[error]") ||
+    lowered.includes("error:") ||
+    lowered.includes("exception") ||
+    lowered.includes("script returned exit code") ||
+    lowered.includes("payload too large")
   ) {
     return "error";
   }
-  if (lowered.includes(" warn ") || lowered.startsWith("warn")) {
+
+  if (
+    lowered.includes("warning") ||
+    lowered.includes(" warn ")
+  ) {
     return "warn";
   }
+
   if (
+    lowered.includes("[success]") ||
     lowered.includes(" success") ||
     lowered.includes(" completed") ||
-    lowered.includes(" finished") ||
-    lowered.includes("pushed")
+    lowered.includes("finished with success") ||
+    lowered.includes("built successfully") ||
+    lowered.includes("pushed successfully")
   ) {
     return "success";
   }
-  if (lowered.includes("stage") || lowered.includes("[pipeline]")) {
+
+  if (
+    lowered.includes("stage") ||
+    lowered.includes("[pipeline]") ||
+    lowered.includes("[deploy]")
+  ) {
     return "stage";
   }
+
   return "default";
 }
 
@@ -239,7 +277,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   );
   const [streamStatus, setStreamStatus] = useState(
     resolvedQueueItemId
-      ? `Deployment queued (#${resolvedQueueItemId}). Waiting for the build to start...`
+      ? `Deployment queued. Waiting for the build to start...`
       : "Waiting for the deployment queue item...",
   );
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -424,7 +462,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       setPhase("streaming");
       setStreamError(null);
       setStreamStatus(
-        `Connection interrupted. Continuing with fallback streaming for build #${buildNumber}...`,
+        `Connection interrupted. Continuing with fallback streaming for build...`,
       );
 
       eventSource.addEventListener("open", (event: Event) => {
@@ -445,7 +483,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         );
         if (message?.chunk) {
           notePotentialBuildFailure(message.chunk);
-          setStreamOutput((current) => current + message.chunk);
+          setStreamOutput((current) => appendLogChunk(current, message.chunk!)); // ← add !
         }
       });
 
@@ -501,7 +539,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       setStreamOutput("");
       streamFailureHintRef.current = null;
       setStreamStatus(
-        `Deployment queued (#${queueId}). Waiting for the build to start...`,
+        `Deployment queued. Waiting for the build to start...`,
       );
 
       let streamToken: string;
@@ -536,7 +574,9 @@ export function MicroserviceDeploymentLoadingPageContent({
         if (!message) {
           const sanitizedChunk = sanitizeJenkinsConsoleText(event.data);
           notePotentialBuildFailure(sanitizedChunk);
-          setStreamOutput((current) => current + sanitizedChunk);
+          setStreamOutput((current) =>
+            appendLogChunk(current, sanitizedChunk),
+          );
           return;
         }
 
@@ -555,7 +595,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               activeBuildNumber = message.build;
               setCurrentBuildNumber(message.build);
               setPhase("streaming");
-              setStreamStatus(`Streaming build #${message.build}...`);
+              setStreamStatus(`Streaming build...`);
             } else {
               setPhase("streaming");
               setStreamStatus("Streaming deployment logs...");
@@ -565,16 +605,18 @@ export function MicroserviceDeploymentLoadingPageContent({
             }
             return;
           case "log":
-            if (message.chunk) {
-              notePotentialBuildFailure(message.chunk);
-              setStreamOutput((current) => current + message.chunk);
-            }
-            return;
+          if (message.chunk) {
+            notePotentialBuildFailure(message.chunk);
+            setStreamOutput((current) =>
+              appendLogChunk(current, message.chunk!), 
+            );
+          }
+          return;
           case "heartbeat":
             setPhase("streaming");
             setStreamStatus(
               activeBuildNumber
-                ? `Streaming build #${activeBuildNumber}...`
+                ? `Streaming build...`
                 : "Streaming deployment logs...",
             );
             return;
@@ -820,7 +862,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               ...typography.bodySm,
             }}
           >
-            <span>{resolvedProjectName}</span>
+            {/* <span>{resolvedProjectName}</span> */}
             {repositoryLabel ? (
               <>
                 <span>·</span>

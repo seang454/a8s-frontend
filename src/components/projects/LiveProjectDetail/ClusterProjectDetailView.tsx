@@ -312,6 +312,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             entries={project.publicUrls || []} 
             copiedField={copiedField} 
             onCopy={handleCopy} 
+            status={project.status}
           />
 
           <DatabaseBackupCard 
