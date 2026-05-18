@@ -106,5 +106,10 @@ export async function GET(request: Request) {
     );
   }
 
-  return NextResponse.redirect(buildRedirectUrl(request, redirectTo));
+  return NextResponse.redirect(
+    buildRedirectUrl(request, redirectTo, {
+      provider_synced: "true",
+      refresh: "true",
+    }),
+  );
 }

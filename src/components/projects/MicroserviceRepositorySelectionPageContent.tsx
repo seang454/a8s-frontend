@@ -11,9 +11,10 @@ import {
   useTransition,
 } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Link2, LoaderCircle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import useSWR from "swr";
 // ... (rest of imports)
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -60,8 +61,76 @@ import {
   type ActiveProviderState,
 } from "@/components/projects/microservice-repository-selection/selection-helpers";
 
+function isProviderKey(value: string | null | undefined): value is ProviderKey {
+  return value === "github" || value === "gitlab";
+}
+
+async function loadProviderState(
+  provider: ProviderKey,
+  options: {
+    force?: boolean;
+    installationId?: string | null;
+    limit: number;
+    query: string;
+  },
+): Promise<ActiveProviderState> {
+  const params = new URLSearchParams();
+  params.set("limit", String(options.limit));
+
+  if (options.query.trim().length > 0) {
+    params.set("query", options.query.trim());
+  }
+
+  if (provider === "github" && options.installationId) {
+    params.set("installation_id", options.installationId);
+  }
+
+  if (options.force) {
+    params.set("refresh", "true");
+  }
+
+  params.set("_t", String(Date.now()));
+
+  const response = await fetch(
+    `/api/git-integrations/${provider}?${params.toString()}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+  const payload = (await response
+    .json()
+    .catch(() => null)) as RepositoryImportRouteResponse | null;
+
+  if (response.ok && payload && Array.isArray(payload.repositories)) {
+    return {
+      hasMore: Boolean(payload.hasMore),
+      message: payload.message || null,
+      redirectUrl: payload.redirectUrl || null,
+      repositories: payload.repositories,
+      status: payload.status,
+      totalCount:
+        typeof payload.totalCount === "number"
+          ? payload.totalCount
+          : payload.repositories.length,
+      accessLevel: payload.accessLevel === "private" ? "private" : "public",
+      privateAccessAvailable: Boolean(payload.privateAccessAvailable),
+    };
+  }
+
+  return {
+    ...emptyProviderState,
+    message: extractErrorMessage(
+      payload,
+      `Could not load ${getRepositoryProviderLabel(provider)} repositories right now.`,
+    ),
+    status: "error",
+  };
+}
+
 export function MicroserviceRepositorySelectionPageContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isRouting, startRoutingTransition] = useTransition();
@@ -92,6 +161,68 @@ export function MicroserviceRepositorySelectionPageContent() {
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const hasInitializedStateRef = useRef(false);
   const deferredSearchValue = useDeferredValue(searchValue);
+  const installationIdFromUrl = searchParams.get("installation_id");
+  const providerSyncedFromUrl = searchParams.get("provider_synced") === "true";
+  const forceRefreshFromUrl = searchParams.get("refresh") === "true";
+  const repositoryQuery = deferredSearchValue.trim();
+  const repositorySWRKey = hasResolvedPreferredProvider
+    ? [
+      "microservice-repositories",
+      provider,
+      visibleLimit,
+      repositoryQuery,
+      provider === "github" ? installationIdFromUrl : null,
+      providerSyncedFromUrl || forceRefreshFromUrl,
+    ] as const
+    : null;
+  const {
+    mutate: mutateProviderState,
+  } = useSWR(
+    repositorySWRKey,
+    ([, currentProvider, currentLimit, currentQuery, currentInstallationId, forceRefresh]) =>
+      loadProviderState(currentProvider, {
+        force: forceRefresh || Boolean(currentInstallationId),
+        installationId: currentInstallationId,
+        limit: currentLimit,
+        query: currentQuery,
+      }),
+    {
+      dedupingInterval: 0,
+      keepPreviousData: true,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      refreshInterval: (latestState) => {
+        const status = latestState?.status ?? activeState.status;
+
+        return (
+          status === "loading" ||
+          status === "connecting" ||
+          status === "auto-connect"
+        ) && repositoryQuery.length === 0
+          ? 1500
+          : 0;
+      },
+      onSuccess: (data) => {
+        setActiveState(data);
+        setIsLoadingMoreRepositories(false);
+      },
+      onError: () => {
+        setActiveState({
+          ...emptyProviderState,
+          message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
+          status: "error",
+        });
+        setIsLoadingMoreRepositories(false);
+      },
+      onLoadingSlow: () => {
+        setActiveState((current) => ({
+          ...current,
+          status: "loading",
+          message: null,
+        }));
+      },
+    },
+  );
 
   useEffect(() => {
     if (hasInitializedStateRef.current) {
@@ -118,6 +249,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     let cancelled = false;
 
     async function resolvePreferredProvider() {
+      const queryProvider = searchParams.get("provider");
       const sessionPreference = await fetchRepositoryProviderPreference().catch(
         () => null,
       );
@@ -127,14 +259,13 @@ export function MicroserviceRepositorySelectionPageContent() {
       }
 
       const nextProvider =
+        (isProviderKey(queryProvider) ? queryProvider : null) ??
         sessionPreference?.preferredProvider ??
         readStoredRepositoryProviderPreference() ??
         "github";
 
-      if (sessionPreference?.preferredProvider) {
-        persistRepositoryProviderPreference(
-          sessionPreference.preferredProvider,
-        );
+      if (isProviderKey(nextProvider)) {
+        persistRepositoryProviderPreference(nextProvider);
       }
 
       startTransition(() => {
@@ -148,7 +279,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!providerMenuOpen) {
@@ -177,90 +308,146 @@ export function MicroserviceRepositorySelectionPageContent() {
       return;
     }
 
-    let cancelled = false;
+    const providerSynced = searchParams.get("provider_synced") === "true";
+    const forceRefresh = searchParams.get("refresh") === "true";
+    const queryProvider = searchParams.get("provider");
 
-    const loadRepositories = async () => {
+    if (!providerSynced && !forceRefresh) {
+      return;
+    }
+
+    let cancelled = false;
+    const providerToRefresh = isProviderKey(queryProvider)
+      ? queryProvider
+      : provider;
+
+    async function refreshProviderAfterSync() {
+      persistRepositoryProviderPreference(providerToRefresh);
+      setProvider(providerToRefresh);
+      setSearchValue("");
+      setVisibleLimit(initialRepositoryLimit);
       setActiveState((current) => ({
         ...current,
         status: "loading",
-        message: null,
+        message: `Refreshing ${getRepositoryProviderLabel(providerToRefresh)} repositories.`,
       }));
 
-      try {
-        const params = new URLSearchParams();
-        params.set("limit", String(visibleLimit));
-        if (deferredSearchValue.trim().length > 0) {
-          params.set("query", deferredSearchValue.trim());
-        }
+      const nextSearchParams = new URLSearchParams(searchParams.toString());
+      nextSearchParams.delete("provider_synced");
+      nextSearchParams.delete("refresh");
+      nextSearchParams.delete("error");
+      nextSearchParams.delete("message");
+      nextSearchParams.set("provider", providerToRefresh);
 
-        const response = await fetch(
-          `/api/git-integrations/${provider}?${params.toString()}&_t=${Date.now()}`,
-          {
-            method: "GET",
-            cache: "no-store",
-          },
-        );
-        const payload = (await response
-          .json()
-          .catch(() => null)) as RepositoryImportRouteResponse | null;
+      const nextUrl = nextSearchParams.toString()
+        ? `${pathname}?${nextSearchParams.toString()}`
+        : pathname;
+      router.replace(nextUrl, { scroll: false });
 
-        if (cancelled) {
-          return;
-        }
+      const nextState = await loadProviderState(providerToRefresh, {
+        force: true,
+        installationId:
+          providerToRefresh === "github"
+            ? searchParams.get("installation_id")
+            : null,
+        limit: initialRepositoryLimit,
+        query: "",
+      });
 
-        if (response.ok && payload && Array.isArray(payload.repositories)) {
-          setActiveState({
-            hasMore: Boolean(payload.hasMore),
-            message: payload.message || null,
-            redirectUrl: payload.redirectUrl || null,
-            repositories: payload.repositories,
-            status: payload.status,
-            totalCount:
-              typeof payload.totalCount === "number"
-                ? payload.totalCount
-                : payload.repositories.length,
-            accessLevel:
-              payload.accessLevel === "private" ? "private" : "public",
-            privateAccessAvailable: Boolean(payload.privateAccessAvailable),
-          });
-          setIsLoadingMoreRepositories(false);
-          return;
-        }
-
-        setActiveState({
-          ...emptyProviderState,
-          message: extractErrorMessage(
-            payload,
-            `Could not load ${getRepositoryProviderLabel(provider)} repositories right now.`,
-          ),
-          status: "error",
-        });
-        setIsLoadingMoreRepositories(false);
-      } catch {
-        if (cancelled) {
-          return;
-        }
-
-        setActiveState({
-          ...emptyProviderState,
-          message: `Could not reach ${getRepositoryProviderLabel(provider)} right now.`,
-          status: "error",
-        });
-        setIsLoadingMoreRepositories(false);
+      if (cancelled) {
+        return;
       }
-    };
 
-    void loadRepositories();
+      setActiveState(nextState);
+      void mutateProviderState(nextState, {
+        revalidate: false,
+      });
+    }
+
+    void refreshProviderAfterSync();
 
     return () => {
       cancelled = true;
     };
   }, [
-    provider,
-    visibleLimit,
-    deferredSearchValue,
     hasResolvedPreferredProvider,
+    pathname,
+    provider,
+    router,
     searchParams,
+    mutateProviderState,
+  ]);
+
+  useEffect(() => {
+    if (!hasResolvedPreferredProvider) {
+      return;
+    }
+
+    const installationId = searchParams.get("installation_id");
+    const setupAction = searchParams.get("setup_action");
+
+    if (!installationId) {
+      return;
+    }
+
+    let cancelled = false;
+    const providerToRefresh: ProviderKey = "github";
+
+    async function refreshAfterGithubInstall() {
+      if (setupAction === "install" || setupAction === "update") {
+        toast.success("Successfully linked private repositories.", {
+          description: "Refreshing your GitHub repository list...",
+        });
+      }
+
+      persistRepositoryProviderPreference(providerToRefresh);
+      setProvider(providerToRefresh);
+      setSearchValue("");
+      setVisibleLimit(initialRepositoryLimit);
+      setActiveState((current) => ({
+        ...current,
+        status: "loading",
+        message: "Refreshing GitHub repositories.",
+      }));
+
+      const nextSearchParams = new URLSearchParams(searchParams.toString());
+      nextSearchParams.delete("installation_id");
+      nextSearchParams.delete("setup_action");
+      nextSearchParams.set("provider", providerToRefresh);
+
+      const nextUrl = nextSearchParams.toString()
+        ? `${pathname}?${nextSearchParams.toString()}`
+        : pathname;
+      router.replace(nextUrl, { scroll: false });
+
+      const nextState = await loadProviderState(providerToRefresh, {
+        force: true,
+        installationId,
+        limit: initialRepositoryLimit,
+        query: "",
+      });
+
+      if (cancelled) {
+        return;
+      }
+
+      setActiveState(nextState);
+      void mutateProviderState(nextState, {
+        revalidate: false,
+      });
+    }
+
+    void refreshAfterGithubInstall();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hasResolvedPreferredProvider,
+    pathname,
+    router,
+    searchParams,
+    mutateProviderState,
   ]);
 
   const handleConnectProvider = useCallback(async (
@@ -312,6 +499,19 @@ export function MicroserviceRepositorySelectionPageContent() {
         return;
       }
 
+      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+        const returnSearchParams = new URLSearchParams(searchParams.toString());
+        returnSearchParams.set("architecture", "microservice");
+        returnSearchParams.set("provider", provider);
+
+        window.sessionStorage.setItem(
+          "a8s:github-app-return-url",
+          returnSearchParams.toString()
+            ? `${pathname}?${returnSearchParams.toString()}`
+            : pathname,
+        );
+      }
+
       window.location.assign(redirectUrl);
     } catch {
       setActiveState((current) => ({
@@ -320,7 +520,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         status: "error",
       }));
     }
-  }, [provider]);
+  }, [pathname, provider, searchParams]);
 
   const handleRefreshProvider = useCallback(() => {
     handleConnectProvider("private");
