@@ -28,6 +28,11 @@ export type ClusterConfigRecord = {
   servicePort?: number;
   createdAt: string;
   updatedAt: string;
+  alias?: string | null;
+  operatorNote?: string | null;
+  failureAlerts?: boolean;
+  maintenanceMode?: boolean;
+  protectFromDelete?: boolean;
 };
 
 export type KubernetesDeploymentResult = {

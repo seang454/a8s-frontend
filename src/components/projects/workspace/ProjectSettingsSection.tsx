@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Mail, MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
+import { updateLiveProjectSettings } from "@/lib/live-project-client";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
@@ -32,10 +33,12 @@ type ProjectSettingsState = {
   maintenanceMode: boolean;
   protectFromDelete: boolean;
   telegramNotifications: boolean;
+  gmailNotifications: boolean;
   backupAlerts: boolean;
   telegramChannelName: string;
   telegramChatId: string;
   telegramBotToken: string;
+  gmailAddress: string;
 };
 
 const defaultSettings: ProjectSettingsState = {
@@ -45,10 +48,12 @@ const defaultSettings: ProjectSettingsState = {
   maintenanceMode: false,
   protectFromDelete: false,
   telegramNotifications: false,
+  gmailNotifications: false,
   backupAlerts: true,
   telegramChannelName: "",
   telegramChatId: "",
   telegramBotToken: "",
+  gmailAddress: "",
 };
 
 const fieldContainerStyle = {
@@ -165,6 +170,7 @@ export function ProjectSettingsSection({
   const feedbackToastIdRef = useRef<string | number | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
   const [isEditingTelegram, setIsEditingTelegram] = useState(false);
+  const [isEditingGmail, setIsEditingGmail] = useState(false);
 
   useEffect(() => {
     dispatch(fetchAlertSettings());
@@ -176,20 +182,40 @@ export function ProjectSettingsSection({
         setSettings(prev => ({
           ...prev,
           telegramNotifications: currentConfig.telegramEnabled,
+          gmailNotifications: currentConfig.emailEnabled,
           backupAlerts: currentConfig.backupAlertsEnabled,
           telegramChannelName: currentConfig.telegramChannelName || "",
           telegramChatId: currentConfig.telegramChatId || "",
-          telegramBotToken: currentConfig.telegramBotToken || ""
+          telegramBotToken: currentConfig.telegramBotToken || "",
+          gmailAddress: currentConfig.emailAddress || "",
         }));
         
         // If already configured and enabled, show the card (not the editor)
         if (currentConfig.telegramEnabled) {
           setIsEditingTelegram(false);
         }
+        if (currentConfig.emailEnabled) {
+          setIsEditingGmail(false);
+        }
       });
     }
   }, [currentConfig]);
 
+  useEffect(() => {
+    const projectDetail = monolithDetail?.project || microserviceProject;
+    if (projectDetail) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: projectDetail.alias || "",
+          note: projectDetail.operatorNote || "",
+          failureAlerts: projectDetail.failureAlerts ?? true,
+          maintenanceMode: projectDetail.maintenanceMode ?? false,
+          protectFromDelete: projectDetail.protectFromDelete ?? false,
+        }));
+      });
+    }
+  }, [monolithDetail, microserviceProject]);
 
   useEffect(() => {
     return () => {
@@ -211,25 +237,44 @@ export function ProjectSettingsSection({
     });
   }
 
-  async function handleSave() {
-    // Save Backend alert settings
+  async function persistAlertSettings(nextSettings: ProjectSettingsState) {
     try {
       await dispatch(updateProjectAlertConfig({ 
         id: projectId, 
         updates: {
-          telegramEnabled: settings.telegramNotifications,
-          backupAlertsEnabled: settings.backupAlerts,
-          telegramChannelName: settings.telegramChannelName,
-          telegramChatId: settings.telegramChatId,
-          telegramBotToken: settings.telegramBotToken
+          telegramEnabled: nextSettings.telegramNotifications,
+          emailEnabled: nextSettings.gmailNotifications,
+          backupAlertsEnabled: nextSettings.backupAlerts,
+          telegramChannelName: nextSettings.telegramChannelName,
+          telegramChatId: nextSettings.telegramChatId,
+          telegramBotToken: nextSettings.telegramBotToken,
+          emailAddress: nextSettings.gmailAddress,
         } 
       })).unwrap();
       
+      const result = await updateLiveProjectSettings(projectId, {
+        alias: settings.alias,
+        operatorNote: settings.note,
+        failureAlerts: settings.failureAlerts,
+        maintenanceMode: settings.maintenanceMode,
+        protectFromDelete: settings.protectFromDelete
+      });
+      
+      if (!result.ok) {
+        throw new Error(result.message || "Failed to save project settings");
+      }
+      
       setIsEditingTelegram(false);
+      setIsEditingGmail(false);
       showFeedbackToast("Project settings saved successfully.");
-    } catch {
-      toast.error("Failed to sync alert settings to backend.");
+    } catch (e: unknown) {
+      const errorMessage = e instanceof Error ? e.message : "Failed to sync alert settings to backend.";
+      toast.error(errorMessage);
     }
+  }
+
+  async function handleSave() {
+    await persistAlertSettings(settings);
   }
 
   function handleReset() {
@@ -259,7 +304,7 @@ export function ProjectSettingsSection({
       <div
         className="grid gap-3"
         style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
         }}
       >
         <WorkspaceStat
@@ -286,6 +331,11 @@ export function ProjectSettingsSection({
           label="Telegram"
           value={settings.telegramNotifications ? (settings.telegramChannelName || "Enabled") : "Off"}
           description={settings.telegramNotifications ? "Active alert channel" : "Telegram alerts disabled"}
+        />
+        <WorkspaceStat
+          label="Gmail"
+          value={settings.gmailNotifications ? (settings.gmailAddress || "Enabled") : "Off"}
+          description={settings.gmailNotifications ? "Email alert target" : "Gmail alerts disabled"}
         />
       </div>
 
@@ -353,14 +403,15 @@ export function ProjectSettingsSection({
                   </button>
                   <button
                     onClick={() => {
-                      setSettings(s => ({
-                        ...s,
+                      const nextSettings = {
+                        ...settings,
                         telegramNotifications: false,
                         telegramChannelName: "",
                         telegramChatId: "",
-                        telegramBotToken: ""
-                      }));
-                      handleSave();
+                        telegramBotToken: "",
+                      };
+                      setSettings(nextSettings);
+                      void persistAlertSettings(nextSettings);
                     }}
                     className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
                   >
@@ -369,7 +420,7 @@ export function ProjectSettingsSection({
                 </div>
               </div>
             ) : (
-              <div className="grid gap-3">
+              <>
                 <ToggleRow
                   title="Telegram notifications"
                   description="Receive project updates directly in Telegram."
@@ -451,7 +502,103 @@ export function ProjectSettingsSection({
                     </div>
                   </div>
                 )}
+              </>
+            )}
+
+            {settings.gmailNotifications && !isEditingGmail ? (
+              <div
+                className="flex items-center justify-between p-4"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                }}
+              >
+                <div className="flex items-center gap-4">
+                  <div
+                    className="w-10 h-10 rounded-xl grid place-items-center"
+                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
+                  >
+                    <Mail size={20} />
+                  </div>
+                  <div className="grid gap-0.5">
+                    <div style={{ ...typography.bodyStrong }}>Gmail Alerts</div>
+                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      {settings.gmailAddress || "No address configured"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsEditingGmail(true)}
+                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    style={{ ...typography.caption, fontWeight: 600 }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      const nextSettings = {
+                        ...settings,
+                        gmailNotifications: false,
+                        gmailAddress: "",
+                      };
+                      setSettings(nextSettings);
+                      void persistAlertSettings(nextSettings);
+                    }}
+                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               </div>
+            ) : (
+              <>
+                <ToggleRow
+                  title="Gmail notifications"
+                  description="Receive project updates in a Gmail inbox."
+                  checked={settings.gmailNotifications}
+                  onChange={(next) => {
+                    setSettings((current) => ({
+                      ...current,
+                      gmailNotifications: next,
+                    }));
+                    if (next) {
+                      setIsEditingGmail(true);
+                    }
+                  }}
+                />
+
+                {settings.gmailNotifications && isEditingGmail ? (
+                  <div
+                    className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
+                    style={{
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                    }}
+                  >
+                    <div className="grid gap-1.5">
+                      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        Gmail address
+                      </span>
+                      <input
+                        value={settings.gmailAddress}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            gmailAddress: event.target.value,
+                          }))
+                        }
+                        placeholder="name@gmail.com"
+                        style={inputStyle}
+                        type="email"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         </div>
