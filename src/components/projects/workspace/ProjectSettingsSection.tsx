@@ -7,6 +7,7 @@ import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBacku
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
+import { updateLiveProjectSettings } from "@/lib/live-project-client";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -187,6 +188,21 @@ export function ProjectSettingsSection({
     }
   }, [currentConfig]);
 
+  useEffect(() => {
+    const projectDetail = monolithDetail?.project || microserviceProject;
+    if (projectDetail) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: projectDetail.alias || "",
+          note: projectDetail.operatorNote || "",
+          failureAlerts: projectDetail.failureAlerts ?? true,
+          maintenanceMode: projectDetail.maintenanceMode ?? false,
+          protectFromDelete: projectDetail.protectFromDelete ?? false,
+        }));
+      });
+    }
+  }, [monolithDetail, microserviceProject]);
 
   useEffect(() => {
     return () => {
@@ -209,7 +225,6 @@ export function ProjectSettingsSection({
   }
 
   async function handleSave() {
-    // Save Backend alert settings
     try {
       await dispatch(updateProjectAlertConfig({ 
         id: projectId, 
@@ -222,10 +237,23 @@ export function ProjectSettingsSection({
         } 
       })).unwrap();
       
+      const result = await updateLiveProjectSettings(projectId, {
+        alias: settings.alias,
+        operatorNote: settings.note,
+        failureAlerts: settings.failureAlerts,
+        maintenanceMode: settings.maintenanceMode,
+        protectFromDelete: settings.protectFromDelete
+      });
+      
+      if (!result.ok) {
+        throw new Error(result.message || "Failed to save project settings");
+      }
+      
       setIsEditingTelegram(false);
       showFeedbackToast("Project settings saved successfully.");
-    } catch {
-      toast.error("Failed to sync alert settings to backend.");
+    } catch (e: unknown) {
+      const errorMessage = e instanceof Error ? e.message : "Failed to sync alert settings to backend.";
+      toast.error(errorMessage);
     }
   }
 

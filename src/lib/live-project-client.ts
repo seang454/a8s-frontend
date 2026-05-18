@@ -345,6 +345,11 @@ function normalizeLiveMonolithProjectRecord(
     autoDeployEnabled: readBoolean(payload.autoDeployEnabled),
     autoDeployTrigger: readAutoDeployTrigger(payload.autoDeployTrigger),
     releaseTagPattern: readTrimmedString(payload.releaseTagPattern),
+    alias: readTrimmedString(payload.alias),
+    operatorNote: readOptionalText(payload.operatorNote),
+    failureAlerts: payload.failureAlerts !== undefined ? readBoolean(payload.failureAlerts) : true,
+    maintenanceMode: readBoolean(payload.maintenanceMode),
+    protectFromDelete: readBoolean(payload.protectFromDelete),
     createdAt,
     updatedAt,
   };
@@ -779,6 +784,11 @@ function normalizeLiveMicroserviceProjectRecord(
     branch: readTrimmedString(payload.branch),
     workspaceId: readTrimmedString(payload.workspaceId),
     workspaceNamespace: readTrimmedString(payload.workspaceNamespace),
+    alias: readTrimmedString(payload.alias),
+    operatorNote: readOptionalText(payload.operatorNote),
+    failureAlerts: payload.failureAlerts !== undefined ? readBoolean(payload.failureAlerts) : true,
+    maintenanceMode: readBoolean(payload.maintenanceMode),
+    protectFromDelete: readBoolean(payload.protectFromDelete),
     createdAt,
     updatedAt,
     publicUrls: Array.isArray(payload.publicUrls)
@@ -1906,3 +1916,106 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
 }
 
 export type { ClientLiveProjectResult };
+
+export async function updateLiveProjectSettings(
+  projectId: string,
+  updates: {
+    alias?: string | null;
+    operatorNote?: string | null;
+    failureAlerts?: boolean;
+    maintenanceMode?: boolean;
+    protectFromDelete?: boolean;
+  }
+): Promise<ClientLiveProjectResult<void>> {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult("Invalid project identifier.");
+  }
+
+  try {
+    const response = await fetch(`/api/v1/projects/${projectId}/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updates),
+    });
+
+    return await createClientResult(response, "Failed to update project settings.", () => null);
+  } catch (error) {
+    return {
+      ok: false,
+      data: null,
+      message: error instanceof Error ? error.message : "A network error occurred.",
+      status: 0,
+    };
+  }
+}
+
+export async function updateDatabaseDeploymentSettings(
+  deploymentId: string,
+  updates: {
+    alias?: string | null;
+    operatorNote?: string | null;
+    failureAlerts?: boolean;
+    maintenanceMode?: boolean;
+    protectFromDelete?: boolean;
+  }
+): Promise<ClientLiveProjectResult<void>> {
+  if (!isUuidString(deploymentId)) {
+    return createInvalidIdentifierResult("Invalid deployment identifier.");
+  }
+
+  try {
+    const response = await fetch(`/api/v1/database-deployments/${deploymentId}/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updates),
+    });
+
+    return await createClientResult(response, "Failed to update database settings.", () => null);
+  } catch (error) {
+    return {
+      ok: false,
+      data: null,
+      message: error instanceof Error ? error.message : "A network error occurred.",
+      status: 0,
+    };
+  }
+}
+
+export async function updateClusterSettings(
+  namespace: string,
+  clusterId: string,
+  updates: {
+    alias?: string | null;
+    operatorNote?: string | null;
+    failureAlerts?: boolean;
+    maintenanceMode?: boolean;
+    protectFromDelete?: boolean;
+  }
+): Promise<ClientLiveProjectResult<void>> {
+  if (!isUuidString(clusterId)) {
+    return createInvalidIdentifierResult("Invalid cluster identifier.");
+  }
+
+  try {
+    const response = await fetch(`/api/namespaces/${namespace}/clusters/${clusterId}/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updates),
+    });
+
+    return await createClientResult(response, "Failed to update cluster settings.", () => null);
+  } catch (error) {
+    return {
+      ok: false,
+      data: null,
+      message: error instanceof Error ? error.message : "A network error occurred.",
+      status: 0,
+    };
+  }
+}

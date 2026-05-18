@@ -123,7 +123,7 @@ const initialState: RepoImportState = {
   isRefreshingProvider: false,
   pendingAction: null,
   searchValue: "",
-  visibleLimit: 10,
+  visibleLimit: 5,
   selectedRepository: null,
   whitelistedPrivateRepoIds: {
     github: [],

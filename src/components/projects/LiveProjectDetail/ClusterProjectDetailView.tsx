@@ -12,6 +12,7 @@ import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDe
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
+import { ClusterSettingsSection } from "@/components/projects/LiveProjectDetail/ClusterSettingsSection";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { typography } from "@/styles/typography";
 
@@ -159,6 +160,8 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         storage={project.storage}
         storageType={project.storageType}
         deployTime={project.createdAt}
+        alias={project.alias}
+        operatorNote={project.operatorNote}
         actions={
           <div className="relative">
             <button 
@@ -241,6 +244,12 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             isTriggering={triggeringBackup}
           />
         </div>
+      </div>
+
+      <div className="mt-8">
+        <ClusterSettingsSection
+          cluster={project}
+        />
       </div>
 
       {removalModalOpen && (

@@ -40,6 +40,11 @@ type DatabaseDeploymentRecord = {
   networkPolicyEnabled: boolean;
   createdAt: string;
   updatedAt: string;
+  alias?: string | null;
+  operatorNote?: string | null;
+  failureAlerts?: boolean;
+  maintenanceMode?: boolean;
+  protectFromDelete?: boolean;
 };
 
 type DatabaseProjectSummary = {

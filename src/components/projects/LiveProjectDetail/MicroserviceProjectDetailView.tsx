@@ -277,6 +277,8 @@ export function MicroserviceProjectDetailView({
         status={statusPalette}
         logoSrc={null}
         onRemove={() => setRemovalModalOpen(true)}
+        alias={project.alias}
+        operatorNote={project.operatorNote}
       />
 
       {activeTab === "overview" && (
