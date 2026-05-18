@@ -928,7 +928,7 @@ export function DatabaseConsolePageContent({
       }
 
       const loadedDeployment = deploymentResult.data;
-      if (!isConsoleReadyDeployment(loadedDeployment.status)) {
+      if (!isClusterConsole && !isConsoleReadyDeployment(loadedDeployment.status)) {
         setDeployment(null);
         setCredentials(null);
         setError("Database console is available after the database deploys successfully.");

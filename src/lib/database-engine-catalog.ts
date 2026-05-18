@@ -25,7 +25,7 @@ export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
     shortLabel: "PG",
     accent: "#60a5fa",
     description: "Relational engine for structured production workloads.",
-    versions: ["16", "15"],
+    versions: ["18", "17", "16", "15"],
   },
   {
     id: "mysql",

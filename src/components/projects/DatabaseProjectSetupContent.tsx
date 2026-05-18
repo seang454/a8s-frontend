@@ -114,11 +114,106 @@ type ConfigureFieldErrors = Partial<
   >
 >;
 
+type RedisAclUserMode = DatabaseSetupState["redisAclUserMode"];
+
 const configureErrorBorderColor =
   "color-mix(in srgb, #f87171 14%, var(--dashboard-border) 86%)";
 const configureErrorTextColor =
   "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
 const clusterDefaultTargetName = "k8s-cluster2";
+const redisReservedAclUsers = new Set(["default", "readonly", "admin"]);
+const redisDefaultAclPermissions = [
+  "+@read",
+  "+@write",
+  "+@keyspace",
+  "+@connection",
+];
+const redisReadonlyAclPermissions = ["+@read", "+@keyspace", "+@connection"];
+const redisAdminAclPermissions = ["+@all"];
+const redisAclUserTypeOptions: Array<{
+  id: RedisAclUserMode;
+  label: string;
+}> = [
+  { id: "default", label: "default - application user" },
+  { id: "readonly", label: "readonly - view/debug only" },
+  { id: "admin", label: "admin - full management" },
+  { id: "custom", label: "Custom username" },
+];
+const redisAclPermissionOptions = [
+  {
+    value: "+@read",
+    label: "Read",
+    description: "GET, MGET, HGET, LRANGE, SCAN, and other read commands.",
+  },
+  {
+    value: "+@write",
+    label: "Write",
+    description: "SET, DEL, HSET, LPUSH, and other data-changing commands.",
+  },
+  {
+    value: "+@keyspace",
+    label: "Keyspace",
+    description: "Key lookup, expiry, and metadata commands.",
+  },
+  {
+    value: "+@pubsub",
+    label: "Pub/Sub",
+    description: "Publish and subscribe commands.",
+  },
+  {
+    value: "+@scripting",
+    label: "Scripting",
+    description: "Lua and function execution commands.",
+  },
+  {
+    value: "+@transaction",
+    label: "Transactions",
+    description: "MULTI, EXEC, DISCARD, and WATCH commands.",
+  },
+  {
+    value: "+@connection",
+    label: "Connection",
+    description: "AUTH, PING, SELECT, CLIENT, and connection commands.",
+  },
+  {
+    value: "+@admin",
+    label: "Admin",
+    description: "Operational management commands.",
+  },
+  {
+    value: "+@dangerous",
+    label: "Dangerous",
+    description: "High-risk commands such as FLUSH, CONFIG, and shutdown-style operations.",
+  },
+] as const;
+
+function redisPermissionsForMode(mode: RedisAclUserMode) {
+  switch (mode) {
+    case "readonly":
+      return redisReadonlyAclPermissions;
+    case "admin":
+      return redisAdminAclPermissions;
+    case "default":
+      return redisDefaultAclPermissions;
+    case "custom":
+      return redisDefaultAclPermissions;
+  }
+}
+
+function redisUsernameForMode(mode: RedisAclUserMode, currentCustomUsername: string) {
+  switch (mode) {
+    case "default":
+      return "default";
+    case "readonly":
+      return "readonly";
+    case "admin":
+      return "admin";
+    case "custom":
+      return redisReservedAclUsers.has(currentCustomUsername.trim().toLowerCase())
+        ? ""
+        : currentCustomUsername;
+  }
+}
 
 function getClusterPortHint(engine: DatabaseEngineId) {
   switch (engine) {
@@ -196,9 +291,9 @@ const engineFieldProfiles: Record<DatabaseEngineId, EngineFieldProfile> = {
     databaseLabel: "Database name",
     databasePlaceholder: "appdb",
     databaseHelper: "Letters, numbers, and underscores. Starts with a letter.",
-    usernameLabel: "App username",
-    usernamePlaceholder: "app_user",
-    usernameHelper: "Used for the application database user.",
+    usernameLabel: "Admin username",
+    usernamePlaceholder: "databaseAdmin",
+    usernameHelper: "MongoDB database admin user for this cluster.",
     passwordLabel: "Password",
     passwordPlaceholder: "Password",
     passwordHelper: "Used for the generated application user.",
@@ -278,7 +373,7 @@ function isLetterIdentifier(value: string) {
 }
 
 function isRedisAclUsername(value: string) {
-  return value === "default" || isLetterIdentifier(value);
+  return isLetterIdentifier(value);
 }
 
 function isSqlServerCompatiblePassword(value: string) {
@@ -307,7 +402,10 @@ function requiresClusterDatabaseIdentity(
   engine: DatabaseEngineId,
   deploymentMode: DatabaseDeploymentMode,
 ) {
-  return deploymentMode !== "cluster" || engine === "postgresql";
+  return (
+    deploymentMode !== "cluster" ||
+    ["postgresql", "mysql", "mongodb", "redis", "cassandra"].includes(engine)
+  );
 }
 
 function getActiveEngineFieldProfile(
@@ -337,6 +435,7 @@ function validateConfigureFields({
   projectName,
   databaseName,
   databaseUsername,
+  redisAclUserMode,
   databasePassword,
   version,
   sizeProfile,
@@ -346,6 +445,7 @@ function validateConfigureFields({
   projectName: string;
   databaseName: string;
   databaseUsername: string;
+  redisAclUserMode: RedisAclUserMode;
   databasePassword: string;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
@@ -371,7 +471,7 @@ function validateConfigureFields({
     errors.databaseUsername = "Required.";
   }
 
-  if (deploymentMode !== "cluster" && version.trim().length === 0) {
+  if (version.trim().length === 0) {
     errors.version = "Pick a version.";
   }
 
@@ -477,7 +577,12 @@ function validateConfigureFields({
       }
 
       if (!isRedisAclUsername(trimmedUsername)) {
-        errors.databaseUsername = "Use `default` or letters, numbers, _.";
+        errors.databaseUsername = "Use letters, numbers, _.";
+      } else if (
+        redisAclUserMode === "custom" &&
+        redisReservedAclUsers.has(trimmedUsername.toLowerCase())
+      ) {
+        errors.databaseUsername = "Custom user cannot be default, readonly, or admin.";
       } else if (trimmedUsername.length > 32) {
         errors.databaseUsername = "Max 32 characters.";
       }
@@ -1429,6 +1534,10 @@ function ConfigureStagePanel({
   onDatabaseNameChange,
   databaseUsername,
   onDatabaseUsernameChange,
+  redisAclUserMode,
+  onRedisAclUserModeChange,
+  redisAclPermissions,
+  onRedisAclPermissionsChange,
   databasePassword,
   onDatabasePasswordChange,
   version,
@@ -1449,6 +1558,10 @@ function ConfigureStagePanel({
   onDatabaseNameChange: (value: string) => void;
   databaseUsername: string;
   onDatabaseUsernameChange: (value: string) => void;
+  redisAclUserMode: RedisAclUserMode;
+  onRedisAclUserModeChange: (value: RedisAclUserMode) => void;
+  redisAclPermissions: string[];
+  onRedisAclPermissionsChange: (value: string[]) => void;
   databasePassword: string;
   onDatabasePasswordChange: (value: string) => void;
   version: string;
@@ -1470,6 +1583,8 @@ function ConfigureStagePanel({
   const [versionMenuOpen, setVersionMenuOpen] = useState(false);
 
   const versionMenuRef = useRef<HTMLDivElement | null>(null);
+  const [redisAclUserMenuOpen, setRedisAclUserMenuOpen] = useState(false);
+  const redisAclUserMenuRef = useRef<HTMLDivElement | null>(null);
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const sizeMenuRef = useRef<HTMLDivElement | null>(null);
   const [showValidation, setShowValidation] = useState(false);
@@ -1479,6 +1594,7 @@ function ConfigureStagePanel({
     projectName,
     databaseName,
     databaseUsername,
+    redisAclUserMode,
     databasePassword,
     version,
     sizeProfile,
@@ -1493,6 +1609,9 @@ function ConfigureStagePanel({
     Object.keys(fieldErrors).length === 0 && !duplicateProjectName;
 
   const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
+  const selectedRedisAclUserType =
+    redisAclUserTypeOptions.find((option) => option.id === redisAclUserMode) ??
+    redisAclUserTypeOptions[0];
   const clusterResourceOptions =
     deploymentMode === "cluster" ? getClusterResourceProfiles(engine) : [];
   const selectedResourceSummary = selectedSizeOption
@@ -1517,6 +1636,23 @@ function ConfigureStagePanel({
       document.removeEventListener("mousedown", handlePointerDown);
     };
   }, [versionMenuOpen]);
+
+  useEffect(() => {
+    if (!redisAclUserMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!redisAclUserMenuRef.current?.contains(event.target as Node)) {
+        setRedisAclUserMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [redisAclUserMenuOpen]);
 
   useEffect(() => {
     if (!sizeMenuOpen) {
@@ -1740,24 +1876,272 @@ function ConfigureStagePanel({
                 />
               </ConfigField>
 
-              <ConfigField
-                label={fieldProfile.usernameLabel}
-                error={visibleFieldErrors.databaseUsername}
-                helper={fieldProfile.usernameHelper}
-              >
-                <input
-                  type="text"
-                  value={databaseUsername}
-                  onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-                  placeholder={fieldProfile.usernamePlaceholder}
-                  style={{
-                    ...controlSurfaceStyle,
-                    borderColor: visibleFieldErrors.databaseUsername
-                      ? configureErrorBorderColor
-                      : "var(--dashboard-border)",
-                  }}
-                />
-              </ConfigField>
+              {engine === "redis" ? (
+                <div className="grid gap-3 md:col-span-2">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <ConfigField
+                      label="ACL user type"
+                      helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
+                    >
+                      <div className="relative" ref={redisAclUserMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRedisAclUserMenuOpen((current) => !current)
+                          }
+                          className="relative flex w-full items-center justify-between gap-3 text-left"
+                          style={{
+                            ...controlSurfaceStyle,
+                            border: redisAclUserMenuOpen
+                              ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                              : "1px solid var(--dashboard-border)",
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...typography.bodyStrong,
+                              color: "var(--dashboard-text)",
+                              fontSize: 15,
+                            }}
+                          >
+                            {selectedRedisAclUserType.label}
+                          </span>
+                          <ChevronDown size={14} />
+                        </button>
+                        {redisAclUserMenuOpen ? (
+                          <div
+                            className="absolute top-[calc(100%+8px)] z-30 grid w-full gap-1 border p-2 shadow-2xl"
+                            style={{
+                              borderRadius: borderRadius.lg,
+                              background: "var(--dashboard-panel)",
+                              borderColor: "var(--dashboard-border)",
+                            }}
+                          >
+                            {redisAclUserTypeOptions.map((option) => {
+                              const selected = option.id === redisAclUserMode;
+
+                              return (
+                                <button
+                                  key={option.id}
+                                  type="button"
+                                  onClick={() => {
+                                    onRedisAclUserModeChange(option.id);
+                                    onDatabaseUsernameChange(
+                                      redisUsernameForMode(
+                                        option.id,
+                                        databaseUsername,
+                                      ),
+                                    );
+                                    onRedisAclPermissionsChange(
+                                      redisPermissionsForMode(option.id),
+                                    );
+                                    setRedisAclUserMenuOpen(false);
+                                  }}
+                                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left"
+                                  style={{
+                                    borderRadius: borderRadius.md,
+                                    background: selected
+                                      ? "var(--dashboard-accent-soft)"
+                                      : "transparent",
+                                    color: "var(--dashboard-text)",
+                                  }}
+                                  onMouseEnter={(event) => {
+                                    if (!selected) {
+                                      event.currentTarget.style.background =
+                                        "var(--dashboard-panel-soft)";
+                                    }
+                                  }}
+                                  onMouseLeave={(event) => {
+                                    if (!selected) {
+                                      event.currentTarget.style.background =
+                                        "transparent";
+                                    }
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      ...typography.bodyStrong,
+                                      color: "var(--dashboard-text)",
+                                      fontSize: 14,
+                                    }}
+                                  >
+                                    {option.label}
+                                  </span>
+                                  {selected ? (
+                                    <Check
+                                      size={14}
+                                      color="var(--dashboard-accent)"
+                                    />
+                                  ) : null}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    </ConfigField>
+
+                    <ConfigField
+                      label={fieldProfile.usernameLabel}
+                      error={visibleFieldErrors.databaseUsername}
+                      helper={
+                        redisAclUserMode === "custom"
+                          ? "Custom users cannot be default, readonly, or admin."
+                          : fieldProfile.usernameHelper
+                      }
+                    >
+                      <input
+                        type="text"
+                        value={databaseUsername}
+                        readOnly={redisAclUserMode !== "custom"}
+                        onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                        placeholder={
+                          redisAclUserMode === "custom"
+                            ? "app_cache"
+                            : fieldProfile.usernamePlaceholder
+                        }
+                        style={{
+                          ...controlSurfaceStyle,
+                          borderColor: visibleFieldErrors.databaseUsername
+                            ? configureErrorBorderColor
+                            : "var(--dashboard-border)",
+                          opacity: redisAclUserMode === "custom" ? 1 : 0.82,
+                        }}
+                      />
+                    </ConfigField>
+                  </div>
+
+                  <div
+                    className="grid gap-3 rounded-2xl border"
+                    style={{
+                      padding: "14px",
+                      borderColor: "var(--dashboard-border)",
+                      background:
+                        "color-mix(in srgb, var(--dashboard-card) 70%, transparent)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="grid gap-1">
+                        <span
+                          className="uppercase tracking-[0.22em]"
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          ACL permissions
+                        </span>
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Applied to the selected Redis ACL user during cluster bootstrap.
+                        </span>
+                      </div>
+                      {redisAclUserMode === "admin" ? (
+                        <span
+                          className="rounded-full px-3 py-1"
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-accent)",
+                            background: "var(--dashboard-accent-soft)",
+                          }}
+                        >
+                          +@all
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {redisAclPermissionOptions.map((permission) => {
+                        const checked =
+                          redisAclUserMode === "admin" ||
+                          redisAclPermissions.includes(permission.value);
+                        const disabled = redisAclUserMode === "admin";
+
+                        return (
+                          <label
+                            key={permission.value}
+                            className="flex items-start gap-3 rounded-xl border"
+                            style={{
+                              padding: "11px 12px",
+                              borderColor: checked
+                                ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
+                                : "var(--dashboard-border)",
+                              background: checked
+                                ? "var(--dashboard-accent-soft)"
+                                : "var(--dashboard-panel-soft)",
+                              cursor: disabled ? "not-allowed" : "pointer",
+                              opacity: disabled ? 0.78 : 1,
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled}
+                              onChange={(event) => {
+                                const nextPermissions = event.target.checked
+                                  ? [
+                                      ...new Set([
+                                        ...redisAclPermissions,
+                                        permission.value,
+                                      ]),
+                                    ]
+                                  : redisAclPermissions.filter(
+                                      (value) => value !== permission.value,
+                                    );
+                                onRedisAclPermissionsChange(nextPermissions);
+                              }}
+                              className="mt-1"
+                            />
+                            <span className="grid gap-1">
+                              <span
+                                style={{
+                                  ...typography.bodyStrong,
+                                  color: "var(--dashboard-text)",
+                                  fontSize: 14,
+                                }}
+                              >
+                                {permission.label}
+                              </span>
+                              <span
+                                style={{
+                                  ...typography.caption,
+                                  color: "var(--dashboard-muted)",
+                                  lineHeight: 1.45,
+                                }}
+                              >
+                                {permission.value} - {permission.description}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <ConfigField
+                  label={fieldProfile.usernameLabel}
+                  error={visibleFieldErrors.databaseUsername}
+                  helper={fieldProfile.usernameHelper}
+                >
+                  <input
+                    type="text"
+                    value={databaseUsername}
+                    onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                    placeholder={fieldProfile.usernamePlaceholder}
+                    style={{
+                      ...controlSurfaceStyle,
+                      borderColor: visibleFieldErrors.databaseUsername
+                        ? configureErrorBorderColor
+                        : "var(--dashboard-border)",
+                    }}
+                  />
+                </ConfigField>
+              )}
             </>
           ) : null}
 
@@ -1782,78 +2166,76 @@ function ConfigureStagePanel({
             />
           </ConfigField>
 
-          {deploymentMode !== "cluster" ? (
-            <div className="relative" ref={versionMenuRef}>
-              <ConfigField label="Version" error={visibleFieldErrors.version}>
-                <button
-                  type="button"
-                  onClick={() => setVersionMenuOpen((current) => !current)}
-                  className="relative flex w-full items-center justify-between gap-3 text-left"
+          <div className="relative" ref={versionMenuRef}>
+            <ConfigField label="Version" error={visibleFieldErrors.version}>
+              <button
+                type="button"
+                onClick={() => setVersionMenuOpen((current) => !current)}
+                className="relative flex w-full items-center justify-between gap-3 text-left"
+                style={{
+                  ...controlSurfaceStyle,
+                  border: versionMenuOpen
+                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
+                    : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
+                }}
+              >
+                <span
                   style={{
-                    ...controlSurfaceStyle,
-                    border: versionMenuOpen
-                      ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                      : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
+                    ...typography.bodyStrong,
+                    color: version
+                      ? "var(--dashboard-text)"
+                      : "var(--dashboard-muted)",
+                    fontSize: 15,
                   }}
                 >
-                  <span
-                    style={{
-                      ...typography.bodyStrong,
-                      color: version
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-muted)",
-                      fontSize: 15,
-                    }}
-                  >
-                    {version || "Version"}
-                  </span>
-                  <ChevronDown size={14} />
-                </button>
-                {versionMenuOpen && (
-                  <div
-                    className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
-                    style={{
-                      borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-panel)",
-                      borderColor: "var(--dashboard-border)",
-                    }}
-                  >
-                    {selectedEngine.versions.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => {
-                          onVersionChange(option);
-                          setVersionMenuOpen(false);
-                        }}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                  {version || "Version"}
+                </span>
+                <ChevronDown size={14} />
+              </button>
+              {versionMenuOpen && (
+                <div
+                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
+                  style={{
+                    borderRadius: borderRadius.lg,
+                    background: "var(--dashboard-panel)",
+                    borderColor: "var(--dashboard-border)",
+                  }}
+                >
+                  {selectedEngine.versions.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        onVersionChange(option);
+                        setVersionMenuOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                      style={{
+                        borderRadius: borderRadius.md,
+                        background:
+                          option === version
+                            ? "var(--dashboard-accent-soft)"
+                            : "transparent",
+                      }}
+                    >
+                      <span
                         style={{
-                          borderRadius: borderRadius.md,
-                          background:
-                            option === version
-                              ? "var(--dashboard-accent-soft)"
-                              : "transparent",
+                          ...typography.bodyStrong,
+                          color: "var(--dashboard-text)",
+                          fontSize: 14,
                         }}
                       >
-                        <span
-                          style={{
-                            ...typography.bodyStrong,
-                            color: "var(--dashboard-text)",
-                            fontSize: 14,
-                          }}
-                        >
-                          {option}
-                        </span>
-                        {option === version && (
-                          <Check size={14} color="var(--dashboard-accent)" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </ConfigField>
-            </div>
-          ) : null}
+                        {option}
+                      </span>
+                      {option === version && (
+                        <Check size={14} color="var(--dashboard-accent)" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </ConfigField>
+          </div>
 
           <div
             className={`relative ${deploymentMode === "cluster" ? "md:col-span-2" : ""}`}
@@ -2101,7 +2483,7 @@ function ReviewStagePanel({
       "•".repeat(Math.max(12, databasePassword.length || 12)),
     ],
     ["Size", selectedSizeSummary],
-    ...(deploymentMode !== "cluster" ? [["Version", version]] : []),
+    ["Version", version],
   ];
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
@@ -2626,6 +3008,8 @@ export function DatabaseProjectSetupContent() {
     deploymentMode,
     databaseName,
     databaseUsername,
+    redisAclUserMode,
+    redisAclPermissions,
     databasePassword,
     usernameTouched,
     version,
@@ -2681,7 +3065,19 @@ export function DatabaseProjectSetupContent() {
       }
       if (!usernameTouched || databaseUsername.trim().length === 0) {
         updates.databaseUsername = "default";
+        updates.redisAclUserMode = "default";
+        updates.redisAclPermissions = redisDefaultAclPermissions;
       }
+      updateDatabaseSetup(updates);
+      return;
+    }
+
+    if (
+      deploymentMode === "cluster" &&
+      value === "mongodb" &&
+      (!usernameTouched || databaseUsername.trim().length === 0)
+    ) {
+      updates.databaseUsername = "databaseAdmin";
       updateDatabaseSetup(updates);
       return;
     }
@@ -2690,7 +3086,10 @@ export function DatabaseProjectSetupContent() {
       updates.databaseName = "";
     }
 
-    if (!usernameTouched && databaseUsername.trim() === "default") {
+    if (
+      !usernameTouched &&
+      ["default", "readonly", "admin"].includes(databaseUsername.trim())
+    ) {
       updates.databaseUsername =
         projectName.trim().length > 0
           ? buildSuggestedUsername(projectName)
@@ -2703,7 +3102,18 @@ export function DatabaseProjectSetupContent() {
   useEffect(() => {
     if (!usernameTouched) {
       if (engine === "redis") {
-        updateDatabaseSetup({ databaseUsername: "default" });
+        updateDatabaseSetup({
+          databaseUsername: "default",
+          redisAclUserMode: "default",
+          redisAclPermissions:
+            redisAclPermissions.length > 0
+              ? redisAclPermissions
+              : redisDefaultAclPermissions,
+        });
+        return;
+      }
+      if (deploymentMode === "cluster" && engine === "mongodb") {
+        updateDatabaseSetup({ databaseUsername: "databaseAdmin" });
         return;
       }
       updateDatabaseSetup({
@@ -2713,21 +3123,24 @@ export function DatabaseProjectSetupContent() {
             : "",
       });
     }
-  }, [engine, projectName, updateDatabaseSetup, usernameTouched]);
+  }, [
+    deploymentMode,
+    engine,
+    projectName,
+    redisAclPermissions,
+    updateDatabaseSetup,
+    usernameTouched,
+  ]);
 
   useEffect(() => {
     if (deploymentMode !== "cluster") {
       return;
     }
 
-    if (version.trim().length > 0) {
-      updateDatabaseSetup({ version: "" });
-    }
-
     if (!clusterSupportedEngineIds.has(engine)) {
       updateDatabaseSetup({ engine: "postgresql" });
     }
-  }, [deploymentMode, engine, updateDatabaseSetup, version]);
+  }, [deploymentMode, engine, updateDatabaseSetup]);
 
   useEffect(() => {
     return () => {
@@ -2836,6 +3249,13 @@ export function DatabaseProjectSetupContent() {
               databaseName: databaseName.trim() || undefined,
               username: databaseUsername.trim() || undefined,
               password: databasePassword,
+              redisAclPermissions:
+                engine === "redis"
+                  ? redisAclUserMode === "admin"
+                    ? redisAdminAclPermissions
+                    : redisAclPermissions
+                  : undefined,
+              version,
               sizeProfile: normalizedSizeProfile,
               storageSize: selectedClusterResourceProfile?.storageSize,
               sharedGatewayEnabled,
@@ -3354,6 +3774,17 @@ export function DatabaseProjectSetupContent() {
                   databaseUsername: value,
                 });
               }}
+              redisAclUserMode={redisAclUserMode}
+              onRedisAclUserModeChange={(value) =>
+                updateDatabaseSetup({
+                  redisAclUserMode: value,
+                  usernameTouched: value === "custom",
+                })
+              }
+              redisAclPermissions={redisAclPermissions}
+              onRedisAclPermissionsChange={(value) =>
+                updateDatabaseSetup({ redisAclPermissions: value })
+              }
               databasePassword={databasePassword}
               onDatabasePasswordChange={(value) =>
                 updateDatabaseSetup({ databasePassword: value })

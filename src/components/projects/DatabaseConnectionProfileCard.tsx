@@ -237,6 +237,16 @@ export function DatabaseConnectionProfileCard({
             />
           </div>
         )}
+        {connectionProfile?.connectionField ? (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <ConnectionMetric
+              label={connectionProfile.connectionField.label}
+              value={connectionProfile.connectionField.value}
+              icon={resolveConnectionMetricIcon(connectionProfile.connectionField.tone)}
+              monospace={connectionProfile.connectionField.monospace}
+            />
+          </div>
+        ) : null}
       </div>
 
       {credentialsError ? (

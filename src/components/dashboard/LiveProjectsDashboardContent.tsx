@@ -202,7 +202,7 @@ export function LiveProjectsDashboardContent() {
       if (project.kind === "dbcluster") {
         return {
           ...project,
-          href: `/project/${project.id}`,
+          href: `/project/${project.id}?kind=dbcluster`,
           title: project.name,
           subtitle: `${normalizeDatabaseEngineLabel(project.engine || "database")} · ${project.clusterReleaseName || "Cluster release"}`,
           meta: `Namespace ${project.namespace || "-"} · Target ${project.targetClusterName || "-"}`,

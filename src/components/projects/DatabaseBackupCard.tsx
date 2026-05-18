@@ -2,11 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Archive,
+  CalendarClock,
+  Clock3,
   Trash2,
   Download,
+  FileArchive,
+  History,
   LoaderCircle,
   MoreHorizontal,
   RotateCcw,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -56,7 +62,8 @@ const cardSurface = {
 const metricSurface = {
   borderRadius: borderRadius.lg,
   border: "1px solid var(--dashboard-border)",
-  background: "rgba(255, 255, 255, 0.02)",
+  background:
+    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
 } as const;
 
 function formatTimestamp(value: string | null) {
@@ -202,22 +209,38 @@ function BackupRunRow({
 
   return (
     <div
-      className="grid gap-2 transition-all hover:bg-[var(--dashboard-panel-soft)]"
+      className="grid gap-3 transition-all hover:bg-[var(--dashboard-panel-soft)]"
       style={{
-        padding: "12px",
+        padding: "14px",
         borderRadius: borderRadius.lg,
         border: "1px solid var(--dashboard-border-soft)",
-        background: "var(--dashboard-panel)",
+        background:
+          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 72%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
       }}
     >
 
       <div className="flex items-start justify-between gap-3">
-        <div className="grid gap-1">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className="inline-flex items-center justify-center"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel-soft)",
+              color: "var(--dashboard-accent)",
+              flexShrink: 0,
+            }}
+          >
+            <FileArchive size={17} />
+          </span>
+          <div className="grid min-w-0 gap-1.5">
           <div className="flex items-center gap-2">
             <strong
               style={{
                 ...typography.bodyStrong,
-                fontSize: 13,
+                fontSize: 14,
                 color: "var(--dashboard-text)",
               }}
             >
@@ -259,12 +282,41 @@ function BackupRunRow({
           <span
             style={{
               ...typography.bodySm,
-              fontSize: 11,
-              opacity: 0.5,
+              fontSize: 12,
+              color: "var(--dashboard-muted)",
             }}
           >
             {formatTimestamp(run.startedAt)} · {formatFileSize(run.fileSizeBytes)}
           </span>
+
+          <div className="flex flex-wrap gap-1.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+              style={{
+                ...typography.caption,
+                color: hasDownloadableArtifact
+                  ? "var(--dashboard-success)"
+                  : "var(--dashboard-muted)",
+                border: "1px solid var(--dashboard-border-soft)",
+                background: "var(--dashboard-panel-soft)",
+              }}
+            >
+              <Archive size={11} />
+              {hasDownloadableArtifact ? "Archive ready" : "No archive"}
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+              style={{
+                ...typography.caption,
+                color: "var(--dashboard-muted)",
+                border: "1px solid var(--dashboard-border-soft)",
+                background: "var(--dashboard-panel-soft)",
+              }}
+            >
+              <Clock3 size={11} />
+              {run.triggerType === "SCHEDULED" ? "Scheduled" : "Manual"}
+            </span>
+          </div>
 
           {showMessage ? (
             <span
@@ -301,6 +353,7 @@ function BackupRunRow({
               {run.restoreMessage}
             </span>
           ) : null}
+        </div>
         </div>
 
         {canDownload || canRestore || canRemove || restoring || removing ? (

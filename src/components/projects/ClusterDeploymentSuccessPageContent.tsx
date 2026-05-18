@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Copy,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
 import {
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
@@ -27,6 +29,7 @@ import {
 import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
 
 type CopyState = "idle" | "copied";
 
@@ -37,7 +40,53 @@ type QuickAccess = {
   password: string;
   version: string;
   engine: string;
+  cloneFromBackup?: boolean;
 };
+
+function connectionFieldLabels(engine: string | null | undefined) {
+  switch ((engine || "").toLowerCase()) {
+    case "postgresql":
+      return { database: "Bootstrap database", username: "Bootstrap owner" };
+    case "mysql":
+      return { database: "Database name", username: "Username" };
+    case "mongodb":
+      return { database: "Database name", username: "Admin username" };
+    case "redis":
+      return { database: "Database index", username: "ACL username" };
+    case "cassandra":
+      return { database: "Keyspace name", username: "Role name" };
+    default:
+      return { database: "Database", username: "Username" };
+  }
+}
+
+function defaultUsernameForEngine(engine: string | null | undefined) {
+  switch ((engine || "").toLowerCase()) {
+    case "postgresql":
+      return "app_postgres";
+    case "mongodb":
+      return "databaseAdmin";
+    case "mysql":
+      return "appuser";
+    case "redis":
+      return "default";
+    case "cassandra":
+      return "cassandra";
+    default:
+      return "app_user";
+  }
+}
+
+function defaultDatabaseForEngine(engine: string | null | undefined) {
+  switch ((engine || "").toLowerCase()) {
+    case "redis":
+      return "0";
+    case "cassandra":
+      return "app_keyspace";
+    default:
+      return "appdb";
+  }
+}
 
 function ReadonlyField({
   label,
@@ -207,6 +256,7 @@ export function ClusterDeploymentSuccessPageContent({
   clusterId: string | null;
 }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const deployment = useAppSelector((state) =>
     clusterId ? selectClusterDeploymentById(state, clusterId) : null,
   );
@@ -222,6 +272,8 @@ export function ClusterDeploymentSuccessPageContent({
   const [mounted, setMounted] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
+  const [clusterCredentials, setClusterCredentials] =
+    useState<DatabaseDeploymentCredentialsRecord | null>(null);
   
   const quickAccess = (() => {
     if (!clusterId || typeof window === "undefined") {
@@ -245,6 +297,7 @@ export function ClusterDeploymentSuccessPageContent({
         password: parsed.password || "",
         version: parsed.version?.trim() || "",
         engine: parsed.engine?.trim() || "",
+        cloneFromBackup: parsed.cloneFromBackup === true,
       };
     } catch {
       return null;
@@ -253,19 +306,55 @@ export function ClusterDeploymentSuccessPageContent({
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
+    if (!clusterId && typeof window !== "undefined") {
+      const lastCloneId = window.sessionStorage.getItem("a8s-dbcluster-last-clone-id");
+      if (lastCloneId) {
+        router.replace(
+          `/project/new/success?architecture=dbcluster&clusterId=${encodeURIComponent(lastCloneId)}`,
+        );
+      }
+    }
+
     if (!clusterId) {
       return;
     }
 
     void dispatch(loadClusterDeployment(clusterId));
-  }, [clusterId, dispatch]);
+  }, [clusterId, dispatch, router]);
+
+  useEffect(() => {
+    const resolvedNamespace = deployment?.namespace?.trim() || "";
+    if (!clusterId || resolvedNamespace.length === 0) {
+      return;
+    }
+    const resolvedClusterId = clusterId;
+
+    let cancelled = false;
+
+    async function loadCredentials() {
+      const result = await fetchClusterConsoleCredentials(
+        resolvedNamespace,
+        resolvedClusterId,
+      );
+      if (cancelled || !result.ok || !result.data) {
+        return;
+      }
+      setClusterCredentials(result.data);
+    }
+
+    void loadCredentials();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clusterId, deployment?.namespace]);
 
   const loading =
     Boolean(clusterId) &&
     (deploymentLoading || (!deployment && !deploymentError));
   
   const error = !clusterId
-    ? "Missing deployment id for the success page."
+    ? "Missing cluster id for the success page."
     : deploymentError;
     
   const resolvedClusterId = deployment?.clusterId || clusterId;
@@ -275,7 +364,52 @@ export function ClusterDeploymentSuccessPageContent({
   const consoleHref = resolvedClusterId
     ? `/project/${encodeURIComponent(resolvedClusterId)}/console?kind=dbcluster`
     : null;
-  const databaseLogoSrc = resolveDatabaseEngineLogoSrc(deployment?.engine || quickAccess?.engine);
+  const resolvedEngine = deployment?.engine || quickAccess?.engine;
+  const accessLabels = connectionFieldLabels(resolvedEngine);
+  const databaseLogoSrc = resolveDatabaseEngineLogoSrc(resolvedEngine);
+  const passwordValue = clusterCredentials?.password || quickAccess?.password || null;
+  const usernameValue =
+    clusterCredentials?.username ||
+    quickAccess?.username ||
+    defaultUsernameForEngine(resolvedEngine);
+  const databaseValue =
+    clusterCredentials?.databaseName ||
+    quickAccess?.databaseName ||
+    defaultDatabaseForEngine(resolvedEngine);
+  const versionBadge = quickAccess?.version || deployment?.version;
+  const readyPods =
+    typeof deployment?.readyPods === "number" ? deployment.readyPods : null;
+  const totalPods =
+    typeof deployment?.totalPods === "number" ? deployment.totalPods : null;
+  const podsReady =
+    readyPods != null &&
+    totalPods != null &&
+    totalPods > 0 &&
+    readyPods >= totalPods;
+  const isCloneSuccessPage = quickAccess?.cloneFromBackup === true;
+  const deploymentReady =
+    deployment?.status === "DEPLOYED" || (!isCloneSuccessPage && podsReady);
+  const deploymentPending =
+    Boolean(clusterId) &&
+    deployment?.status != null &&
+    !deploymentReady;
+  const cloneRestorePending =
+    deploymentPending && isCloneSuccessPage;
+  const deploymentStartupPending = deploymentPending && !cloneRestorePending;
+
+  useEffect(() => {
+    if (!clusterId || !deploymentPending) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      void dispatch(loadClusterDeployment(clusterId, { force: true }));
+    }, 5000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [clusterId, deploymentPending, dispatch]);
 
   const handleCopy = async (
     field: string,
@@ -486,8 +620,16 @@ export function ClusterDeploymentSuccessPageContent({
                   ...typography.caption,
                 }}
               >
-                <Check size={14} />
-                Deployment ready
+                {deploymentPending ? (
+                  <LoaderCircle size={14} className="animate-spin" />
+                ) : (
+                  <Check size={14} />
+                )}
+                {deploymentPending
+                  ? cloneRestorePending
+                    ? "Restore in progress"
+                    : "Deployment in progress"
+                  : "Deployment ready"}
               </span>
 
               {databaseLogoSrc ? (
@@ -542,7 +684,12 @@ export function ClusterDeploymentSuccessPageContent({
                     fontSize: "clamp(28px, 3vw, 36px)",
                   }}
                 >
-                  {quickAccess?.projectName || deployment?.name || "Database cluster"} deployment successful
+                  {quickAccess?.projectName || deployment?.name || "Database cluster"}{" "}
+                  {cloneRestorePending
+                    ? "is still restoring"
+                    : deploymentStartupPending
+                      ? "is still starting"
+                      : "deployment successful"}
                 </h1>
                 <p
                   style={{
@@ -552,16 +699,18 @@ export function ClusterDeploymentSuccessPageContent({
                     maxWidth: 560,
                   }}
                 >
-                  The cluster is ready. Use the quick login values below, or
-                  open the full details page if you need more connection
-                  information.
+                  {cloneRestorePending
+                    ? deployment?.statusMessage || "The new cluster is online, but the backup restore is still running. Wait until restore completes before opening the console."
+                    : deploymentStartupPending
+                      ? deployment?.statusMessage || "Database resource exists but is not ready yet."
+                    : "The cluster is ready. Use the quick login values below, or open the full details page if you need more connection information."}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   {[
                     quickAccess?.projectName || deployment?.name,
-                    normalizeDatabaseEngineLabel(quickAccess?.engine || deployment?.engine),
-                    quickAccess?.version
-                      ? `Version ${quickAccess.version}`
+                    normalizeDatabaseEngineLabel(resolvedEngine),
+                    versionBadge
+                      ? `Version ${versionBadge}`
                       : deployment?.environment,
                   ].filter(Boolean).map((item) => (
                     <span
@@ -612,18 +761,24 @@ export function ClusterDeploymentSuccessPageContent({
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <ReadonlyField
-                  label="Admin Username"
-                  value={quickAccess?.username || "app_user"}
-                  onCopy={() => handleCopy("username", quickAccess?.username || "app_user")}
+                  label={accessLabels.database}
+                  value={databaseValue}
+                  onCopy={() => handleCopy("database", databaseValue)}
+                  copyState={copiedField === "database" ? "copied" : "idle"}
+                />
+                <ReadonlyField
+                  label={accessLabels.username}
+                  value={usernameValue}
+                  onCopy={() => handleCopy("username", usernameValue)}
                   copyState={copiedField === "username" ? "copied" : "idle"}
                 />
                 <ReadonlyField
                   label="Password"
-                  value={quickAccess?.password}
+                  value={passwordValue}
                   secret
                   revealSecret={revealPassword}
                   onToggleSecret={() => setRevealPassword((current) => !current)}
-                  onCopy={() => handleCopy("password", quickAccess?.password)}
+                  onCopy={() => handleCopy("password", passwordValue)}
                   copyState={copiedField === "password" ? "copied" : "idle"}
                 />
                 <ReadonlyField
@@ -645,10 +800,31 @@ export function ClusterDeploymentSuccessPageContent({
                 />
 
                 <ReadonlyField
+                  label="SSL mode"
+                  value={
+                    deployment?.tlsEnabled
+                      ? "verify-ca (use downloaded CA)"
+                      : "disable"
+                  }
+                  onCopy={() =>
+                    handleCopy(
+                      "sslMode",
+                      deployment?.tlsEnabled ? "verify-ca" : "disable",
+                    )
+                  }
+                  copyState={copiedField === "sslMode" ? "copied" : "idle"}
+                  fullWidth
+                />
+
+                <ReadonlyField
                   label="SSL Certificate"
-                  value="CA Root Certificate (TLS)"
-                  onAction={handleDownloadSSL}
-                  actionIcon={<Download size={15} />}
+                  value={
+                    deployment?.tlsEnabled
+                      ? "CA Root Certificate (TLS)"
+                      : "TLS disabled for this cluster"
+                  }
+                  onAction={deployment?.tlsEnabled ? handleDownloadSSL : undefined}
+                  actionIcon={deployment?.tlsEnabled ? <Download size={15} /> : undefined}
                   actionLabel="Download Certificate"
                   fullWidth
                 />

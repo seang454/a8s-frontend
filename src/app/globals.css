@@ -431,6 +431,34 @@ html[data-theme="dark"] .dashboard-shell {
   --dashboard-shadow: rgb(0 0 0 / 0.28);
 }
 
+.dashboard-shell select {
+  color-scheme: light;
+}
+
+.dashboard-shell select option {
+  background-color: #fffdf9;
+  color: #231f1a;
+}
+
+.dashboard-shell select option:checked {
+  background-color: #f1e9de;
+  color: #231f1a;
+}
+
+html[data-theme="dark"] .dashboard-shell select {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .dashboard-shell select option {
+  background-color: #241c16;
+  color: #f6efe8;
+}
+
+html[data-theme="dark"] .dashboard-shell select option:checked {
+  background-color: #3a2f27;
+  color: #f6efe8;
+}
+
 .dashboard-sidebar {
   position: sticky;
   top: 0;

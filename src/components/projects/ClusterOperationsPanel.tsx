@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, type ReactNode, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArchiveRestore,
@@ -11,9 +12,21 @@ import {
   Save,
   ServerCog,
 } from "lucide-react";
-import { updateClusterDeployment } from "@/lib/cluster-deployment-client";
+import {
+  cloneClusterDeploymentFromBackup,
+  fetchClusterDeployments,
+  updateClusterDeployment,
+  upgradeClusterDeploymentVersion,
+} from "@/lib/cluster-deployment-client";
+import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
+import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slice";
+import {
+  getDatabaseSupportedUpgradeTargets,
+  getDatabaseSupportedVersions,
+} from "@/lib/database-engine-catalog";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
@@ -29,6 +42,25 @@ type ClusterOperationsPanelProps = {
 
 type ClusterOperationSectionId = "edit" | "upgrade" | "password" | "clone";
 
+type ThemedSelectOption = {
+  value: string;
+  label: string;
+  disabled?: boolean;
+};
+
+type CloneResultWithPossibleIds = {
+  clusterId?: string | null;
+  id?: string | null;
+  name?: string | null;
+  releaseName?: string | null;
+};
+
+const SIZE_PROFILE_OPTIONS: ThemedSelectOption[] = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
+
 const CLUSTER_PASSWORD_SECRET_KEYS: Partial<Record<DatabaseEngineId, string>> = {
   postgresql: "pgPassword",
   mongodb: "mongoPassword",
@@ -37,12 +69,28 @@ const CLUSTER_PASSWORD_SECRET_KEYS: Partial<Record<DatabaseEngineId, string>> = 
   cassandra: "cassandraPassword",
 };
 
+function normalizeClusterEngine(engine?: string | null): DatabaseEngineId | null {
+  const normalized = engine?.trim().toLowerCase();
+  if (
+    normalized === "postgresql" ||
+    normalized === "mongodb" ||
+    normalized === "mysql" ||
+    normalized === "redis" ||
+    normalized === "cassandra" ||
+    normalized === "oracle" ||
+    normalized === "sqlserver"
+  ) {
+    return normalized;
+  }
+  return null;
+}
+
 function inferClusterSizeProfileFromStorage(storageSize?: string): DatabaseDeploymentSizeProfile {
   const normalized = (storageSize || "").trim().toLowerCase();
-  if (normalized === "1gi" || normalized === "2gi") {
+  if (normalized === "3gi" || normalized === "4gi" || normalized === "5gi") {
     return "small";
   }
-  if (normalized === "5gi" || normalized === "8gi") {
+  if (normalized === "8gi" || normalized === "10gi") {
     return "medium";
   }
   return "large";
@@ -96,6 +144,16 @@ function fieldStyle() {
   } as const;
 }
 
+function readonlyFieldStyle() {
+  return {
+    ...fieldStyle(),
+    color: "var(--dashboard-text)",
+    background:
+      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
+    cursor: "default",
+  } as const;
+}
+
 function fieldLabelStyle() {
   return {
     ...typography.caption,
@@ -103,6 +161,135 @@ function fieldLabelStyle() {
     textTransform: "uppercase" as const,
     letterSpacing: "0.08em",
   };
+}
+
+function ThemedSelect({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  placeholder = "Select",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: ThemedSelectOption[];
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selectedOption = options.find((option) => option.value === value);
+  const hasSelectableOptions = options.some((option) => !option.disabled);
+
+  return (
+    <div
+      ref={rootRef}
+      style={{ position: "relative", width: "100%" }}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (!rootRef.current || !nextTarget || !rootRef.current.contains(nextTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled || !hasSelectableOptions}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex items-center justify-between gap-2 text-left"
+        style={{
+          ...fieldStyle(),
+          cursor: disabled || !hasSelectableOptions ? "not-allowed" : "pointer",
+          opacity: disabled || !hasSelectableOptions ? 0.62 : 1,
+          color:
+            disabled || !hasSelectableOptions
+              ? "var(--dashboard-muted)"
+              : "var(--dashboard-text)",
+        }}
+      >
+        <span
+          style={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {selectedOption?.label || placeholder}
+        </span>
+        <ChevronDown
+          size={15}
+          color="var(--dashboard-muted)"
+          style={{
+            flexShrink: 0,
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 140ms ease",
+          }}
+        />
+      </button>
+
+      {open && !disabled && hasSelectableOptions ? (
+        <div
+          role="listbox"
+          tabIndex={-1}
+          style={{
+            position: "absolute",
+            top: "calc(100% + 6px)",
+            left: 0,
+            right: 0,
+            zIndex: 120,
+            maxHeight: 280,
+            overflowY: "auto",
+            padding: 6,
+            borderRadius: borderRadius.md,
+            border: "1px solid var(--dashboard-border)",
+            background:
+              "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+            boxShadow: "0 18px 42px var(--dashboard-shadow)",
+          }}
+        >
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                key={`${option.value}-${option.label}`}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                disabled={option.disabled}
+                onClick={() => {
+                  if (option.disabled) {
+                    return;
+                  }
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className="w-full text-left"
+                style={{
+                  ...typography.bodySm,
+                  minHeight: 34,
+                  padding: "7px 9px",
+                  border: "none",
+                  borderRadius: borderRadius.sm,
+                  background: selected
+                    ? "color-mix(in srgb, var(--dashboard-accent) 18%, transparent)"
+                    : "transparent",
+                  color: option.disabled
+                    ? "var(--dashboard-muted)"
+                    : "var(--dashboard-text)",
+                  cursor: option.disabled ? "not-allowed" : "pointer",
+                  opacity: option.disabled ? 0.55 : 1,
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function primaryButtonStyle(disabled: boolean) {
@@ -125,6 +312,12 @@ function primaryButtonStyle(disabled: boolean) {
       ? "none"
       : "0 8px 18px color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
   } as const;
+}
+
+function normalizeOptionalId(value: string | null | undefined) {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : "";
 }
 
 const sectionShellStyle = {
@@ -217,34 +410,137 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
   onRefresh,
 }: ClusterOperationsPanelProps) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const [sizeProfile, setSizeProfile] = useState<DatabaseDeploymentSizeProfile>("small");
   const [instanceCount, setInstanceCount] = useState(1);
   const [storageSize, setStorageSize] = useState("");
+  const [versionDraft, setVersionDraft] = useState("");
   const [passwordDraft, setPasswordDraft] = useState("");
   const [rotatedPassword, setRotatedPassword] = useState<string | null>(null);
+  const [cloneProjectName, setCloneProjectName] = useState("");
+  const [cloneDatabaseName, setCloneDatabaseName] = useState("");
+  const [cloneUsername, setCloneUsername] = useState("");
+  const [clonePassword, setClonePassword] = useState("");
+  const [cloneVersion, setCloneVersion] = useState("");
+  const [cloneSizeProfile, setCloneSizeProfile] =
+    useState<DatabaseDeploymentSizeProfile>("small");
+  const [cloneRunId, setCloneRunId] = useState("");
+  const [sourceCloneUsername, setSourceCloneUsername] = useState("");
+  const [sourceCloneDatabaseName, setSourceCloneDatabaseName] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [cloning, setCloning] = useState(false);
   const [openSection, setOpenSection] = useState<ClusterOperationSectionId | null>("edit");
+  const initializedClusterIdRef = useRef<string | null>(null);
 
   const clusterId = cluster?.clusterId ?? null;
   const namespace = cluster?.namespace?.trim() || "default";
-  const passwordSecretKey = cluster?.engine
-    ? CLUSTER_PASSWORD_SECRET_KEYS[cluster.engine]
+  const backupSettings = useAppSelector((state) =>
+    clusterId ? state.databaseBackups.settingsByDeploymentId[clusterId] ?? null : null,
+  );
+  const loadingBackups = useAppSelector((state) =>
+    clusterId ? Boolean(state.databaseBackups.loadingById[clusterId]) : false,
+  );
+  const normalizedEngine = normalizeClusterEngine(cluster?.engine);
+  const passwordSecretKey = normalizedEngine
+    ? CLUSTER_PASSWORD_SECRET_KEYS[normalizedEngine]
     : null;
+  const supportedVersions = useMemo(
+    () => getDatabaseSupportedVersions(cluster?.engine),
+    [cluster?.engine],
+  );
+  const upgradeableVersions = useMemo(
+    () => getDatabaseSupportedUpgradeTargets(cluster?.engine, cluster?.version),
+    [cluster?.engine, cluster?.version],
+  );
+  const activeCloneBackups = useMemo(
+    () =>
+      backupSettings?.recentBackups.filter(
+        (run) =>
+          (run.status || "").trim().toUpperCase() === "SUCCEEDED" &&
+          Boolean(run.filePath),
+      ) ?? [],
+    [backupSettings],
+  );
 
   useEffect(() => {
     if (!cluster) {
       return;
     }
 
-    window.setTimeout(() => {
-      setSizeProfile(inferClusterSizeProfileFromStorage(cluster.storage));
-      setInstanceCount(Math.max(1, Number(cluster.instances) || 1));
-      setStorageSize(cluster.storage || "");
-      setPasswordDraft("");
-      setRotatedPassword(null);
-    }, 0);
+    const nextClusterId = cluster.clusterId || cluster.name;
+    if (initializedClusterIdRef.current === nextClusterId) {
+      return;
+    }
+
+    initializedClusterIdRef.current = nextClusterId;
+    const inferredSize = inferClusterSizeProfileFromStorage(cluster.storage);
+    setSizeProfile(inferredSize);
+    setInstanceCount(Math.max(1, Number(cluster.instances) || 1));
+    setStorageSize(cluster.storage || "");
+    setVersionDraft(
+      getDatabaseSupportedUpgradeTargets(cluster.engine, cluster.version)[0] ?? "",
+    );
+    setPasswordDraft("");
+    setRotatedPassword(null);
+    setCloneProjectName(`${cluster.name}-clone`);
+    setCloneDatabaseName("");
+    setCloneUsername("");
+    setClonePassword("");
+    setCloneVersion("");
+    setCloneSizeProfile(inferredSize);
+    setCloneRunId("");
   }, [cluster]);
+
+  useEffect(() => {
+    if (!clusterId || openSection !== "clone") {
+      return;
+    }
+
+    void dispatch(
+      loadDatabaseBackupSettings(clusterId, {
+        silent: true,
+        targetType: "CLUSTER",
+      }),
+    );
+  }, [clusterId, dispatch, openSection]);
+
+  useEffect(() => {
+    if (activeCloneBackups.length > 0 && !cloneRunId) {
+      queueMicrotask(() => setCloneRunId(activeCloneBackups[0].id));
+    }
+  }, [activeCloneBackups, cloneRunId]);
+
+  useEffect(() => {
+    if (!clusterId || openSection !== "clone") {
+      return;
+    }
+    const resolvedClusterId = clusterId;
+
+    let cancelled = false;
+    const resolvedNamespace = namespace || "default";
+
+    async function loadSourceCredentials() {
+      const result = await fetchClusterConsoleCredentials(resolvedNamespace, resolvedClusterId);
+      if (cancelled || !result.ok || !result.data) {
+        return;
+      }
+
+      const nextDatabaseName = result.data.databaseName?.trim() || "";
+      const nextUsername = result.data.username?.trim() || "";
+      setSourceCloneDatabaseName(nextDatabaseName);
+      setSourceCloneUsername(nextUsername);
+      setCloneDatabaseName((current) => current.trim().length > 0 ? current : nextDatabaseName);
+      setCloneUsername((current) => current.trim().length > 0 ? current : nextUsername);
+    }
+
+    void loadSourceCredentials();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clusterId, namespace, openSection]);
 
   const hasEditChanges = useMemo(() => {
     if (!cluster) {
@@ -303,6 +599,28 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     await refreshCluster();
   }
 
+  async function handleUpgrade() {
+    if (!clusterId || !versionDraft.trim()) {
+      return;
+    }
+
+    setUpgrading(true);
+
+    const result = await upgradeClusterDeploymentVersion(namespace, clusterId, {
+      version: versionDraft.trim(),
+    });
+
+    setUpgrading(false);
+
+    if (!result.ok) {
+      toast.error(result.message || "Could not start the cluster version upgrade.");
+      return;
+    }
+
+    toast.success("Cluster version upgrade started.");
+    await refreshCluster();
+  }
+
   async function handleRotatePassword() {
     if (!clusterId || !passwordSecretKey) {
       toast.error("Password rotation is not available for this database engine.");
@@ -330,6 +648,88 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setRotatedPassword(nextPassword);
     toast.success("Cluster password rotation started.");
     await refreshCluster();
+  }
+
+  async function handleCloneFromBackup() {
+    if (!clusterId || !cloneRunId || !cloneProjectName.trim()) {
+      return;
+    }
+
+    setCloning(true);
+    const nextClonePassword = clonePassword.trim() || createPassword();
+
+    const result = await cloneClusterDeploymentFromBackup(namespace, {
+      sourceClusterId: clusterId,
+      backupRunId: cloneRunId,
+      projectName: cloneProjectName.trim(),
+      databaseName: cloneDatabaseName.trim() || sourceCloneDatabaseName || undefined,
+      username: cloneUsername.trim() || sourceCloneUsername || undefined,
+      password: nextClonePassword,
+      version: cloneVersion.trim() || undefined,
+      sizeProfile: cloneSizeProfile,
+      storageSize: storageSize.trim() || undefined,
+      instances: Math.max(1, Math.trunc(Number(instanceCount) || 1)),
+      tlsEnabled: cluster?.tlsEnabled,
+      monitoringEnabled: true,
+    });
+
+    setCloning(false);
+
+    if (!result.ok || !result.data) {
+      toast.error(result.message || "Could not start the cluster clone.");
+      return;
+    }
+
+    toast.success("Cluster clone started.");
+    const cloneResult = result.data as CloneResultWithPossibleIds;
+    let nextClusterId =
+      normalizeOptionalId(cloneResult.clusterId) ||
+      normalizeOptionalId(cloneResult.id);
+
+    if (!nextClusterId) {
+      const deployments = await fetchClusterDeployments(namespace);
+      const releaseName = normalizeOptionalId(cloneResult.releaseName);
+      const cloneName = cloneProjectName.trim();
+      const matchedCluster = deployments.data
+        ?.filter((item) => {
+          if (releaseName && item.releaseName === releaseName) {
+            return true;
+          }
+          return item.name === cloneName;
+        })
+        .sort((left, right) => {
+          const leftCreatedAt = Date.parse(left.createdAt || "");
+          const rightCreatedAt = Date.parse(right.createdAt || "");
+          return (Number.isNaN(rightCreatedAt) ? 0 : rightCreatedAt) -
+            (Number.isNaN(leftCreatedAt) ? 0 : leftCreatedAt);
+        })[0];
+
+      nextClusterId = normalizeOptionalId(matchedCluster?.clusterId);
+    }
+
+    if (nextClusterId) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(
+          `a8s-dbcluster-success:${nextClusterId}`,
+          JSON.stringify({
+            projectName: cloneProjectName.trim(),
+            databaseName: cloneDatabaseName.trim() || sourceCloneDatabaseName,
+            username: cloneUsername.trim() || sourceCloneUsername,
+            password: nextClonePassword,
+            version: cloneVersion.trim() || cluster?.version || "",
+            engine: cluster?.engine || "",
+            cloneFromBackup: true,
+          }),
+        );
+        window.sessionStorage.setItem("a8s-dbcluster-last-clone-id", nextClusterId);
+      }
+      router.push(
+        `/project/new/success?architecture=dbcluster&clusterId=${encodeURIComponent(nextClusterId)}`,
+      );
+    } else {
+      toast.error("Clone started, but the new cluster id was not returned yet. Refresh the dashboard and open the cloned cluster from the project list.");
+      await refreshCluster();
+    }
   }
 
   return (
@@ -390,18 +790,14 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           >
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Size profile</label>
-              <select
+              <ThemedSelect
                 value={sizeProfile}
-                onChange={(event) =>
-                  setSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                onChange={(nextValue) =>
+                  setSizeProfile(nextValue as DatabaseDeploymentSizeProfile)
                 }
-                style={fieldStyle()}
                 disabled={operationsDisabled || savingEdit}
-              >
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
-              </select>
+                options={SIZE_PROFILE_OPTIONS}
+              />
             </div>
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Instances</label>
@@ -449,7 +845,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
         <OperationSection
           icon={<Rocket size={16} color="var(--dashboard-text)" />}
           title="Version upgrade"
-          description="Upgrade the database cluster when the cluster API exposes version changes."
+          description="Upgrade only to supported newer versions for this engine."
           open={openSection === "upgrade"}
           onToggle={() =>
             setOpenSection((current) => (current === "upgrade" ? null : "upgrade"))
@@ -461,23 +857,44 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           >
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Target version</label>
-              <select value="" style={fieldStyle()} disabled>
-                <option value="">Cluster version upgrade is not available yet</option>
-              </select>
+              <ThemedSelect
+                value={versionDraft}
+                onChange={setVersionDraft}
+                disabled={operationsDisabled || upgrading || upgradeableVersions.length === 0}
+                options={
+                  upgradeableVersions.length === 0
+                    ? [{ value: "", label: "Already on the latest supported version", disabled: true }]
+                    : upgradeableVersions.map((version) => ({
+                        value: version,
+                        label: version,
+                      }))
+                }
+              />
             </div>
             <button
               type="button"
-              disabled
+              onClick={() => void handleUpgrade()}
+              disabled={operationsDisabled || upgrading || !versionDraft.trim()}
               className="inline-flex items-center justify-center gap-2 border-0"
-              style={{ ...primaryButtonStyle(true), alignSelf: "end" }}
+              style={{
+                ...primaryButtonStyle(
+                  operationsDisabled || upgrading || !versionDraft.trim(),
+                ),
+                alignSelf: "end",
+              }}
             >
-              <Rocket size={14} />
-              Upgrade
+              {upgrading ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : (
+                <Rocket size={14} />
+              )}
+              {upgrading ? "Upgrading..." : "Upgrade"}
             </button>
           </div>
           <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-            Current version {cluster?.version || "unknown"}. The backend cluster patch API
-            does not accept engine version changes yet.
+            {upgradeableVersions.length > 0
+              ? `Current version ${cluster?.version || "unknown"}. Only supported newer versions are available here.`
+              : `Current version ${cluster?.version || "unknown"}. Downgrades are blocked.`}
           </span>
         </OperationSection>
 
@@ -562,9 +979,26 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           <div className="grid gap-3.5">
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Source backup</label>
-              <select value="" style={fieldStyle()} disabled>
-                <option value="">Cluster clone from backup is not available yet</option>
-              </select>
+              <ThemedSelect
+                value={cloneRunId}
+                onChange={setCloneRunId}
+                disabled={
+                  operationsDisabled ||
+                  cloning ||
+                  loadingBackups ||
+                  activeCloneBackups.length === 0
+                }
+                options={
+                  loadingBackups
+                    ? [{ value: "", label: "Loading backups...", disabled: true }]
+                    : activeCloneBackups.length === 0
+                      ? [{ value: "", label: "No completed backups", disabled: true }]
+                      : activeCloneBackups.map((run) => ({
+                          value: run.id,
+                          label: `${run.triggerType === "SCHEDULED" ? "Scheduled" : "Manual"} - ${new Date(run.startedAt || run.completedAt || "").toLocaleString()}`,
+                        }))
+                }
+              />
             </div>
             <div className="grid gap-1.5">
               <span style={fieldLabelStyle()}>Target identity</span>
@@ -575,20 +1009,111 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                     "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
                 }}
               >
-                <input placeholder="New cluster name" style={fieldStyle()} disabled />
-                <input placeholder="Bootstrap database" style={fieldStyle()} disabled />
-                <input placeholder="Bootstrap owner" style={fieldStyle()} disabled />
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>New cluster name</label>
+                  <input
+                    value={cloneProjectName}
+                    onChange={(event) => setCloneProjectName(event.target.value)}
+                    placeholder="New cluster name"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Bootstrap database</label>
+                  <input
+                    value={cloneDatabaseName}
+                    readOnly
+                    placeholder="Source database"
+                    style={readonlyFieldStyle()}
+                    aria-readonly="true"
+                    title="Kept from the source backup so restore targets the same database."
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Bootstrap owner</label>
+                  <input
+                    value={cloneUsername}
+                    readOnly
+                    placeholder="Source owner"
+                    style={readonlyFieldStyle()}
+                    aria-readonly="true"
+                    title="Kept from the source backup so CNPG and the app secret use the same owner."
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <span style={fieldLabelStyle()}>Deployment options</span>
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                }}
+              >
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Version</label>
+                  <ThemedSelect
+                    value={cloneVersion}
+                    onChange={setCloneVersion}
+                    disabled={operationsDisabled || cloning}
+                    options={[
+                      {
+                        value: "",
+                        label: `Use source version${cluster?.version ? ` (${cluster.version})` : ""}`,
+                      },
+                      ...supportedVersions.map((version) => ({
+                        value: version,
+                        label: version,
+                      })),
+                    ]}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Size profile</label>
+                  <ThemedSelect
+                    value={cloneSizeProfile}
+                    onChange={(nextValue) =>
+                      setCloneSizeProfile(nextValue as DatabaseDeploymentSizeProfile)
+                    }
+                    disabled={operationsDisabled || cloning}
+                    options={SIZE_PROFILE_OPTIONS}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <label style={fieldLabelStyle()}>Password override</label>
+                  <input
+                    value={clonePassword}
+                    onChange={(event) => setClonePassword(event.target.value)}
+                    placeholder="Optional password override"
+                    style={fieldStyle()}
+                    disabled={operationsDisabled || cloning}
+                  />
+                </div>
               </div>
             </div>
           </div>
           <button
             type="button"
-            disabled
+            onClick={() => void handleCloneFromBackup()}
+            disabled={
+              operationsDisabled ||
+              cloning ||
+              !cloneRunId ||
+              !cloneProjectName.trim()
+            }
             className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
-            style={primaryButtonStyle(true)}
+            style={primaryButtonStyle(
+              operationsDisabled || cloning || !cloneRunId || !cloneProjectName.trim(),
+            )}
           >
-            <ArchiveRestore size={14} />
-            Clone from backup
+            {cloning ? (
+              <LoaderCircle size={14} className="animate-spin" />
+            ) : (
+              <ArchiveRestore size={14} />
+            )}
+            {cloning ? "Cloning..." : "Clone from backup"}
           </button>
         </OperationSection>
       </div>

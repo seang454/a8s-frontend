@@ -68,6 +68,8 @@ export type CreateClusterDeploymentInput = {
   databaseName?: string;
   username?: string;
   password: string;
+  redisAclPermissions?: string[];
+  version?: string;
   sizeProfile: DatabaseDeploymentSizeProfile;
   storageSize?: string;
   targetClusterName?: string;

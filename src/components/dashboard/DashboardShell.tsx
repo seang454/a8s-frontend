@@ -49,7 +49,10 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
-import { toProjectSlug } from "@/lib/database-deployment-ui";
+import {
+  resolveDatabaseEngineLogoSrc,
+  toProjectSlug,
+} from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
@@ -1824,6 +1827,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             toProjectSlug(d.projectName) === currentDatabaseProjectId,
         )
       : null;
+  const currentProjectSidebarName =
+    currentClusterProject?.name ||
+    currentProjectDatabase?.projectName ||
+    currentProjectContext?.name ||
+    "";
+  const currentProjectSidebarLogoSrc =
+    resolveDatabaseEngineLogoSrc(
+      currentClusterProject?.engine || currentProjectDatabase?.engine,
+    ) || "/logo/a8s-logo.png";
   const isDatabaseLikeProject =
     currentProjectId != null &&
     (currentProjectKind === "database" ||
@@ -2206,7 +2218,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 >
                   <Image
                     className="object-contain"
-                    src={getPublicAssetUrl("/logo/a8s-logo.png")}
+                    src={getPublicAssetUrl(currentProjectSidebarLogoSrc)}
                     alt="Project logo"
                     width={24}
                     height={24}
@@ -2224,7 +2236,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         fontSize: 14,
                       }}
                     >
-                      <LocalizedText text={currentProjectContext.name} />
+                      <LocalizedText text={currentProjectSidebarName} />
                     </span>
                     <span
                       className="type-body-sm"
@@ -2392,7 +2404,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             >
               <Image
                 className="object-contain"
-                src={getPublicAssetUrl("/logo/a8s-logo.png")}
+                src={getPublicAssetUrl(currentProjectSidebarLogoSrc)}
                 alt="Project logo"
                 width={20}
                 height={20}
@@ -2410,7 +2422,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     display: "block",
                   }}
                 >
-                  <LocalizedText text={currentProjectContext.name} />
+                  <LocalizedText text={currentProjectSidebarName} />
                 </span>
                 <span
                   className="type-body-sm"

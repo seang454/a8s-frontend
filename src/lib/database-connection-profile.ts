@@ -87,18 +87,17 @@ export function buildDatabaseConnectionProfile({
         buildField(
           "sslMode",
           "SSL mode",
-          connectionTlsEnabled ? "require" : "disable",
+          connectionTlsEnabled ? "verify-ca with downloaded CA" : "disable",
           { tone: "security" },
         ),
       );
 
       if (hostPort && trimmedDatabaseName) {
+        const sslMode = connectionTlsEnabled ? "verify-ca" : "disable";
         connectionField = buildField(
           "jdbcUrl",
           "JDBC URL",
-          `jdbc:postgresql://${hostPort}/${encodePathSegment(trimmedDatabaseName)}?sslmode=${
-            connectionTlsEnabled ? "require" : "disable"
-          }`,
+          `jdbc:postgresql://${hostPort}/${encodePathSegment(trimmedDatabaseName)}?sslmode=${sslMode}`,
           { fullWidth: true, monospace: true, tone: "connection" },
         );
       }

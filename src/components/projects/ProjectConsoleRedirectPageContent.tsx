@@ -87,9 +87,7 @@ export function ProjectConsoleRedirectPageContent({
 
     if (matchingCluster) {
       if (
-        typeof matchingCluster.engine === "string"
-        && matchingCluster.engine.trim().toLowerCase() === "postgresql"
-        && matchingCluster.clusterId
+        matchingCluster.clusterId
         && matchingCluster.namespace
       ) {
         router.replace(

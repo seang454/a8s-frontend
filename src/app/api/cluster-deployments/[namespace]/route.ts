@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import { getClusterResourceProfile } from "@/lib/cluster-deployment-resources";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import {
   resolveEffectiveClusterNamespace,
@@ -12,6 +13,18 @@ export const maxDuration = 300;
 
 
 const clusterDefaultTargetName = "k8s-cluster2";
+const allowedRedisAclPermissions = new Set([
+  "+@read",
+  "+@write",
+  "+@keyspace",
+  "+@pubsub",
+  "+@scripting",
+  "+@transaction",
+  "+@connection",
+  "+@admin",
+  "+@dangerous",
+  "+@all",
+]);
 const clusterWildcardZone = "cluster-db.autonomous-istad.com";
 
 async function parsePayload(response: Response) {
@@ -161,45 +174,38 @@ function buildSimpleClusterDeploymentPayload(
 
   const normalizedSizeProfile =
     toOptionalTrimmedString(rawPayload.sizeProfile)?.toLowerCase() || "small";
+  const selectedResourceProfile = getClusterResourceProfile(
+    engine.toLowerCase(),
+    normalizedSizeProfile,
+  );
   const storageSize =
     toOptionalTrimmedString(rawPayload.storageSize) ||
-    (normalizedSizeProfile === "small"
-      ? "5Gi"
-      : normalizedSizeProfile === "medium"
-        ? "10Gi"
-        : "20Gi");
-  const cpuRequest =
-    normalizedSizeProfile === "small"
-      ? "500m"
-      : normalizedSizeProfile === "medium"
-        ? "2000m"
-        : "4000m";
-  const cpuLimit =
-    normalizedSizeProfile === "small"
-      ? "1000m"
-      : normalizedSizeProfile === "medium"
-        ? "4000m"
-        : "8000m";
-  const memoryRequest =
-    normalizedSizeProfile === "small"
-      ? "512Mi"
-      : normalizedSizeProfile === "medium"
-        ? "4Gi"
-        : "16Gi";
-  const memoryLimit =
-    normalizedSizeProfile === "small"
-      ? "1Gi"
-      : normalizedSizeProfile === "medium"
-        ? "8Gi"
-        : "32Gi";
+    selectedResourceProfile.storageSize;
+  const cpuRequest = selectedResourceProfile.cpuRequest;
+  const cpuLimit = selectedResourceProfile.cpuLimit;
+  const memoryRequest = selectedResourceProfile.memRequest;
+  const memoryLimit = selectedResourceProfile.memLimit;
 
   const defaultDatabase =
     toOptionalTrimmedString(rawPayload.databaseName) ||
-    "appdb";
+    (engine === "REDIS" ? "0" : "appdb");
   const defaultUsername =
     toOptionalTrimmedString(rawPayload.username) ||
-    "app_postgres";
+    (engine === "POSTGRESQL"
+      ? "app_postgres"
+      : engine === "MONGODB"
+        ? "databaseAdmin"
+        : engine === "MYSQL"
+          ? "appuser"
+          : engine === "REDIS"
+            ? "default"
+            : engine === "CASSANDRA"
+              ? "cassandra"
+              : "app_user");
   const publicHostnames = toStringArray(rawPayload.publicHostnames);
+  const redisAclPermissions = toStringArray(rawPayload.redisAclPermissions)
+    .map((permission) => permission.trim())
+    .filter((permission) => allowedRedisAclPermissions.has(permission));
   const requestedExternalPort = toOptionalInteger(
     rawPayload.externalPort ?? rawPayload.port,
   );
@@ -242,6 +248,10 @@ function buildSimpleClusterDeploymentPayload(
           typeof rawPayload.cloudflareEnabled === "boolean"
             ? rawPayload.cloudflareEnabled
             : undefined,
+        sharedGatewayEnabled:
+          typeof rawPayload.sharedGatewayEnabled === "boolean"
+            ? rawPayload.sharedGatewayEnabled
+            : undefined,
       },
     },
     database: {
@@ -265,6 +275,9 @@ function buildSimpleClusterDeploymentPayload(
         resourceProfile: normalizedSizeProfile.toUpperCase(),
       },
       backup,
+      version: toOptionalTrimmedString(rawPayload.version),
+      databaseName: defaultDatabase,
+      username: defaultUsername,
       postgresql:
         engine === "POSTGRESQL"
           ? {
@@ -293,6 +306,10 @@ function buildSimpleClusterDeploymentPayload(
         engine === "REDIS"
           ? {
               exporterEnabled: false,
+              aclPermissions:
+                redisAclPermissions.length > 0
+                  ? Array.from(new Set(redisAclPermissions))
+                  : ["+@read", "+@write", "+@keyspace", "+@connection"],
             }
           : undefined,
       cassandra:

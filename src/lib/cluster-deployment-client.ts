@@ -17,6 +17,27 @@ type DeleteClusterDeploymentOptions = {
   deleteData?: boolean;
 };
 
+type UpgradeClusterVersionInput = {
+  version: string;
+};
+
+type CloneClusterFromBackupInput = {
+  sourceClusterId: string;
+  backupRunId: string;
+  releaseName?: string;
+  projectName: string;
+  databaseName?: string;
+  username?: string;
+  password?: string;
+  version?: string;
+  sizeProfile?: string;
+  storageSize?: string;
+  storageClass?: string;
+  instances?: number;
+  tlsEnabled?: boolean;
+  monitoringEnabled?: boolean;
+};
+
 const CLUSTER_DELETE_TIMEOUT_MS = 120_000;
 
 async function resolveClusterNamespace(namespace: string) {
@@ -266,6 +287,71 @@ export async function updateClusterDeployment(
       data: null,
       status: 0,
       message: "Network error: Could not send update request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
+}
+
+export async function upgradeClusterDeploymentVersion(
+  namespace: string,
+  clusterId: string,
+  input: UpgradeClusterVersionInput,
+) {
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/upgrade-version`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
+      },
+    );
+
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not start the cluster version upgrade.",
+    );
+  } catch (error) {
+    console.error("Failed to upgrade cluster version:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send version upgrade request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
+}
+
+export async function cloneClusterDeploymentFromBackup(
+  namespace: string,
+  input: CloneClusterFromBackupInput,
+) {
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/clone-from-backup`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
+      },
+    );
+
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not start the cluster clone.",
+    );
+  } catch (error) {
+    console.error("Failed to clone cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send cluster clone request.",
     } satisfies ClientClusterDeploymentResult<null>;
   }
 }
