@@ -599,7 +599,7 @@ export function MicroserviceProjectLogsSection({
           className="flex flex-col lg:flex-row gap-4"
           style={{ minHeight: 0 }}
         >
-          <div className="w-full lg:w-[280px] shrink-0 grid gap-3" style={{ alignContent: "start" }}>
+          <div className="w-full lg:w-70 shrink-0 grid gap-3" style={{ alignContent: "start" }}>
             {microserviceProject.services.map((service) => {
               const matchedPods = targetsByServiceId[service.id] || [];
               const isActive = service.id === selectedService?.id;
@@ -949,7 +949,7 @@ export function MicroserviceProjectLogsSection({
               {filteredEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/[0.04]"
+                  className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/4"
                   style={{
                     fontFamily:
                       'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
@@ -1004,7 +1004,7 @@ export function MicroserviceProjectLogsSection({
 
                   {/* Message */}
                   <span
-                    className="min-w-0 flex-1 break-words"
+                    className="min-w-0 flex-1 wrap-break-word"
                     style={{
                       color:
                         entry.level === "error"

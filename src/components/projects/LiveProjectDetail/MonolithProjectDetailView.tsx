@@ -273,6 +273,7 @@ export function MonolithProjectDetailView({
                  entries={publicEntries} 
                  copiedField={copiedField} 
                  onCopy={handleCopy} 
+                 status={project.status}
                />
             </div>
 
