@@ -120,15 +120,17 @@ async function loadProviderState(
   {
     limit,
     query,
+    force = false,
   }: {
     limit: number | null;
     query: string;
+    force?: boolean;
   },
 ): Promise<ProviderImportState> {
   const requestKey = buildProviderStateLoadKey(provider, limit, query);
   const normalizedQuery = normalizeRepoImportQuery(query);
   const existingLoad = inFlightProviderStateLoads.get(requestKey);
-  if (existingLoad) {
+  if (existingLoad && !force) {
     return existingLoad;
   }
 
@@ -143,6 +145,7 @@ async function loadProviderState(
       if (query.trim().length > 0) {
         params.set("query", query.trim());
       }
+      params.set("_t", String(Date.now()));
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -259,6 +262,13 @@ function resolveVisibleProvider(
   states: Record<ProviderKey, ProviderImportState>,
   fallbackProvider: ProviderKey,
 ) {
+  if (
+    states[fallbackProvider].status === "ready" ||
+    states[fallbackProvider].status === "auto-connect"
+  ) {
+    return fallbackProvider;
+  }
+
   const readyProvider = providers.find(
     (provider) =>
       states[provider].status === "ready" ||
@@ -266,6 +276,10 @@ function resolveVisibleProvider(
   );
   if (readyProvider) {
     return readyProvider;
+  }
+
+  if (states[fallbackProvider].status === "connect-required") {
+    return fallbackProvider;
   }
 
   const connectRequiredProvider = providers.find(
@@ -502,8 +516,10 @@ function MonolithProjectSetupContent() {
   const providerStatesRef = useRef(providerStates);
   const requestCacheRef = useRef(requestCache);
   const hasRecoveredAutoConnectAttemptRef = useRef(false);
+  const handledProviderSyncRef = useRef<string | null>(null);
   const skipNextSelectedRefreshRef = useRef(hasResolvedInitialProvider);
   const skipNextSearchPaginationRefreshRef = useRef(false);
+  const liveRefreshAttemptRef = useRef(0);
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
   const streamLogContainerRef = useRef<HTMLPreElement | null>(null);
@@ -1012,6 +1028,97 @@ function MonolithProjectSetupContent() {
   ]);
 
   useEffect(() => {
+    const providerSynced = searchParams.get("provider_synced") === "true";
+    const forceRefresh = searchParams.get("refresh") === "true";
+
+    if (!hasResolvedInitialProvider || (!providerSynced && !forceRefresh)) {
+      return;
+    }
+
+    const providerToRefresh = readPreferredProvider() ?? provider;
+    const syncKey = `${providerToRefresh}:${searchParams.toString()}`;
+
+    if (handledProviderSyncRef.current === syncKey) {
+      return;
+    }
+
+    handledProviderSyncRef.current = syncKey;
+    let cancelled = false;
+
+    async function refreshProviderAfterSync() {
+      const request = {
+        limit: initialRepositoryLimit,
+        query: "",
+      };
+
+      dispatch(setRepoImportProvider(providerToRefresh));
+      dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
+      dispatch(setRepoImportSearchValue(""));
+      dispatch(clearRepoImportProviderCache(providerToRefresh));
+      dispatch(setRepoImportPendingAction("provider"));
+      dispatch(setRepoImportIsRefreshingProvider(true));
+
+      const nextSearchParams = new URLSearchParams(searchParams.toString());
+      nextSearchParams.delete("provider_synced");
+      nextSearchParams.delete("refresh");
+      nextSearchParams.delete("code");
+      nextSearchParams.delete("state");
+      nextSearchParams.delete("session_state");
+      nextSearchParams.delete("iss");
+
+      const nextUrl = nextSearchParams.toString()
+        ? `${pathname}?${nextSearchParams.toString()}`
+        : pathname;
+
+      const nextState = await loadProviderState(providerToRefresh, {
+        ...request,
+        force: true,
+      });
+
+      if (cancelled) {
+        return;
+      }
+
+      dispatch(
+        cacheRepoImportProviderState({
+          provider: providerToRefresh,
+          limit: request.limit,
+          query: request.query,
+          nextState,
+        }),
+      );
+      dispatch(
+        updateRepoImportProviderState({
+          provider: providerToRefresh,
+          nextState,
+        }),
+      );
+
+      if (nextState.status === "ready") {
+        persistPreferredProvider(providerToRefresh);
+        skipNextSelectedRefreshRef.current = true;
+      }
+
+      router.replace(nextUrl, { scroll: false });
+      dispatch(setRepoImportIsRefreshingProvider(false));
+      dispatch(setRepoImportPendingAction(null));
+    }
+
+    void refreshProviderAfterSync();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    dispatch,
+    hasResolvedInitialProvider,
+    pathname,
+    provider,
+    router,
+    searchParams,
+  ]);
+
+  useEffect(() => {
     if (!hasResolvedInitialProvider) {
       return;
     }
@@ -1098,6 +1205,91 @@ function MonolithProjectSetupContent() {
     dispatch,
     hasResolvedInitialProvider,
     provider,
+    visibleLimit,
+  ]);
+
+  useEffect(() => {
+    if (!hasResolvedInitialProvider) {
+      return;
+    }
+
+    const currentState = providerStates[provider];
+    const shouldLiveRefresh =
+      currentState.repositories.length === 0 &&
+      (
+        currentState.status === "loading" ||
+        currentState.status === "auto-connect" ||
+        currentState.status === "connecting"
+      );
+
+    if (!shouldLiveRefresh) {
+      liveRefreshAttemptRef.current = 0;
+      return;
+    }
+
+    let cancelled = false;
+    const attempt = liveRefreshAttemptRef.current;
+
+    if (attempt >= 12) {
+      dispatch(setRepoImportIsRefreshingProvider(false));
+      dispatch(setRepoImportPendingAction(null));
+      dispatch(
+        updateRepoImportProviderState({
+          provider,
+          nextState: {
+            ...currentState,
+            status: "connect-required",
+            message: currentState.message || `Connect ${getRepositoryProviderLabel(provider)} to refresh your authorized repositories.`,
+            redirectUrl: null,
+            resolvedAt: Date.now(),
+          },
+        }),
+      );
+      liveRefreshAttemptRef.current = 0;
+      return;
+    }
+
+    const timeoutId = window.setTimeout(async () => {
+      const request = {
+        limit: deferredSearchValue.length > 0 ? null : visibleLimit,
+        query: deferredSearchValue,
+      };
+
+      liveRefreshAttemptRef.current = attempt + 1;
+
+      const nextState = await loadProviderState(provider, {
+        ...request,
+        force: true,
+      });
+
+      if (cancelled) {
+        return;
+      }
+
+      dispatch(
+        updateRepoImportProviderState({
+          provider,
+          nextState,
+        }),
+      );
+
+      if (nextState.status === "ready" || nextState.status === "error" || nextState.status === "connect-required") {
+        dispatch(setRepoImportIsRefreshingProvider(false));
+        dispatch(setRepoImportPendingAction(null));
+        liveRefreshAttemptRef.current = 0;
+      }
+    }, attempt === 0 ? 400 : 1000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    deferredSearchValue,
+    dispatch,
+    hasResolvedInitialProvider,
+    provider,
+    providerStates,
     visibleLimit,
   ]);
 
@@ -1301,6 +1493,10 @@ function MonolithProjectSetupContent() {
         }),
       );
     }
+  }
+
+  function handleRefreshProvider() {
+    void handleConnectProvider("private");
   }
 
   async function startQueueLogStreaming(jobName: string, queueItemId: number) {

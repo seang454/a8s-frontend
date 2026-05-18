@@ -362,6 +362,7 @@ export async function findFreshestProviderAccountId(
 async function decryptStoredAccountToken(
   encryptedToken: string | null | undefined,
   context: Parameters<typeof decryptOAuthToken>[1],
+  options: { allowPlaintextFallback?: boolean } = {},
 ) {
   if (!encryptedToken) {
     return "";
@@ -375,7 +376,7 @@ async function decryptStoredAccountToken(
   } catch {
     const fallbackToken = encryptedToken.trim();
     const looksLikeJwt = fallbackToken.split(".").length === 3;
-    return looksLikeJwt ? fallbackToken : "";
+    return options.allowPlaintextFallback || looksLikeJwt ? fallbackToken : "";
   }
 }
 
@@ -540,27 +541,10 @@ export async function resolveFreshOAuthAccessToken(
       ? payload.accessToken.trim()
       : "";
 
-  const authContext = await auth.$context;
-  
-  // Always try to decrypt the token from the API response, as it might be encrypted
-  // in the database and returned raw by the getAccessToken API in some contexts.
-  let decryptedAccessToken = rawAccessToken;
-  if (rawAccessToken) {
-    try {
-      decryptedAccessToken = await decryptOAuthToken(
-        rawAccessToken,
-        authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
-      );
-    } catch (err) {
-      console.warn("[A8S auth] Failed to decrypt OAuth token, using raw value:", err);
-      decryptedAccessToken = rawAccessToken;
-    }
-  }
-
   const accessToken =
-    providerId === "keycloak" && decryptedAccessToken && isJwtExpired(decryptedAccessToken)
+    providerId === "keycloak" && rawAccessToken && isJwtExpired(rawAccessToken)
       ? ""
-      : decryptedAccessToken;
+      : rawAccessToken;
 
   if (accessToken) {
     return {
@@ -570,6 +554,7 @@ export async function resolveFreshOAuthAccessToken(
     };
   }
 
+  const authContext = await auth.$context;
   const matchingAccounts = resolvedUserId
     ? (await authContext.internalAdapter.findAccounts(resolvedUserId))
       .filter((account) => account.providerId === providerId)
@@ -586,9 +571,10 @@ export async function resolveFreshOAuthAccessToken(
     : matchingAccounts[0];
   const fallbackAccessToken =
     fallbackAccount?.accessToken
-      ? await decryptOAuthToken(
+      ? await decryptStoredAccountToken(
         fallbackAccount.accessToken,
         authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+        { allowPlaintextFallback: providerId !== "keycloak" },
       )
       : "";
   const fallbackAccessTokenExpiresAt = normalizeDate(
@@ -656,9 +642,10 @@ export async function resolveFreshOAuthAccessToken(
         };
       }
 
-      const decryptedRefreshToken = await decryptOAuthToken(
+      const decryptedRefreshToken = await decryptStoredAccountToken(
         fallbackAccount.refreshToken!,
         authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
+        { allowPlaintextFallback: true },
       );
 
       if (!decryptedRefreshToken) {
@@ -1254,20 +1241,6 @@ export async function connectBetterAuthGitProviderToBackend(
     resolvedUserId = session?.user?.id ?? null;
   }
 
-  const keycloakTokenResult = await resolveBetterAuthAccessToken(
-    headers,
-    "keycloak",
-    resolvedUserId,
-  );
-
-  if (!keycloakTokenResult.accessToken) {
-    return {
-      status: "skipped",
-      provider,
-      message: "A Keycloak access token is not available for this session.",
-    };
-  }
-
   const providerTokenResult = await resolveBetterAuthAccessToken(
     headers,
     provider,
@@ -1282,6 +1255,14 @@ export async function connectBetterAuthGitProviderToBackend(
     };
   }
 
+  const keycloakTokenResult = await resolveBetterAuthAccessToken(
+    headers,
+    "keycloak",
+    resolvedUserId,
+  );
+
+  const authToken = keycloakTokenResult.accessToken || providerTokenResult.accessToken;
+
   const providerAccount = resolvedUserId
     ? await findFreshestProviderAccount(resolvedUserId, provider)
     : null;
@@ -1292,7 +1273,7 @@ export async function connectBetterAuthGitProviderToBackend(
 
   const connectResult = await callBackendGitProviderConnect(
     provider,
-    keycloakTokenResult.accessToken,
+    authToken,
     providerTokenResult.accessToken,
     accessLevel,
     providerAccount?.scope || null,
@@ -1447,6 +1428,7 @@ function createAuth() {
           oAuthProxy({
             productionURL: authEnv.betterAuthProxyProductionUrl,
             maxAge: 60,
+            providers: ["github", "gitlab"],
           }),
         ]
         : []),
