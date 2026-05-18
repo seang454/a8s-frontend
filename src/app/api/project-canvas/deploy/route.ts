@@ -144,8 +144,10 @@ function normalizeServicePayloads(payload: CanvasDeployPayload) {
 
     return {
       name: service.name.trim(),
+      repoProvider: service.repoProvider?.trim() || "github",
       repoUrl: service.repoUrl.trim(),
       repoFullName: service.repoFullName.trim(),
+      serviceModule: service.serviceModule?.trim() || undefined,
       path: service.path?.trim() || undefined,
       manifest: service.manifest?.trim() || undefined,
       branch: service.branch.trim() || payload.branch.trim() || "main",
@@ -257,6 +259,22 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         message: "A deployment payload is required.",
+      },
+      { status: 400 },
+    );
+  }
+
+  if (
+    payload.services.some(
+      (service) =>
+        (service.repoProvider || "").trim().toLowerCase() === "upload" &&
+        service.repoUrl.trim().startsWith("local://"),
+    )
+  ) {
+    return NextResponse.json(
+      {
+        message:
+          "This uploaded source was scanned locally, but uploaded-source deployment is not available in the current environment yet. Enable durable object storage for uploaded source archives, then scan again and redeploy.",
       },
       { status: 400 },
     );

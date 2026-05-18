@@ -15,8 +15,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  FolderGit2,
-  GitBranch,
   Link2,
   LoaderCircle,
   Search,
@@ -26,6 +24,7 @@ import {
 import { getResponsiveTitleTypography } from "@/styles/typography";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import { PrivateRepositoryAccessModal } from "@/components/projects/PrivateRepositoryAccessModal";
+import { toast } from "sonner";
 import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
@@ -58,6 +57,7 @@ import {
   clearRepoImportProviderCache,
   cloneProviderState,
   cloneProviderStates,
+  createLoadingProviderState,
   createLoadingProviderStates,
   incrementRepoImportVisibleLimit,
   normalizeRepoImportQuery,
@@ -76,6 +76,7 @@ import {
   type RepoImportRequestCacheEntry,
   type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
+import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import {
   setProjectSetupProjectName,
   setProjectSetupRepository,
@@ -84,9 +85,8 @@ import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 const providers: ProviderKey[] = ["github", "gitlab"];
-const initialRepositoryLimit = 5;
-const repositoryLimitStep = 5;
-const repositoryListMaxHeight = "clamp(460px, 62vh, 470px)";
+const initialRepositoryLimit = 10;
+const repositoryLimitStep = 10;
 const frontendRepoCacheTtlMs = 1000 * 60 * 2;
 const inFlightProviderStateLoads = new Map<
   string,
@@ -144,13 +144,17 @@ async function loadProviderState(
         params.set("query", query.trim());
       }
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       const response = await fetch(
         `/api/git-integrations/${provider}?${params.toString()}`,
         {
           method: "GET",
           cache: "no-store",
+          signal: controller.signal,
         },
-      );
+      ).finally(() => clearTimeout(timeoutId));
       const payload = await response.json().catch(() => null);
 
       if (
@@ -735,6 +739,7 @@ function MonolithProjectSetupContent() {
   const isProviderConnecting =
     activeState.status === "connecting" ||
     activeState.status === "auto-connect";
+  const [pendingRepositoryKey, setPendingRepositoryKey] = useState<string | null>(null);
   const isSearchingAllRepositories =
     pendingAction === "search" && isRefreshingProvider;
   const isLoadingMoreRepositories =
@@ -863,94 +868,101 @@ function MonolithProjectSetupContent() {
     let cancelled = false;
 
     async function resolveInitialProvider() {
-      dispatch(setRepoImportPendingAction("initial"));
-      dispatch(setRepoImportIsRefreshingProvider(true));
+      try {
+        dispatch(setRepoImportPendingAction("initial"));
+        dispatch(setRepoImportIsRefreshingProvider(true));
 
-      const sessionPreference = await fetchRepositoryProviderPreference().catch(
-        () => null,
-      );
-
-      if (cancelled) {
-        return;
-      }
-
-      const preferredProvider =
-        sessionPreference?.preferredProvider ?? readPreferredProvider() ?? provider;
-
-      if (sessionPreference?.preferredProvider) {
-        persistPreferredProvider(sessionPreference.preferredProvider);
-      }
-
-      let nextStates = cloneProviderStates(createLoadingProviderStates());
-
-      dispatch(setRepoImportProviderStates(nextStates));
-
-      for (const candidateProvider of createProviderOrder(preferredProvider)) {
-        const request = {
-          limit: initialRepositoryLimit,
-          query: "",
-        };
-        const cachedState = resolveFreshCachedProviderState(
-          requestCacheRef.current,
-          candidateProvider,
-          request,
+        const sessionPreference = await fetchRepositoryProviderPreference().catch(
+          () => null,
         );
-        const nextState =
-          cachedState ?? (await loadProviderState(candidateProvider, request));
 
         if (cancelled) {
           return;
         }
 
-        if (!cachedState) {
+        const preferredProvider =
+          sessionPreference?.preferredProvider ?? readPreferredProvider() ?? provider;
+
+        if (sessionPreference?.preferredProvider) {
+          persistPreferredProvider(sessionPreference.preferredProvider);
+        }
+
+        let nextStates = cloneProviderStates(createLoadingProviderStates());
+
+        dispatch(setRepoImportProviderStates(nextStates));
+
+        for (const candidateProvider of createProviderOrder(preferredProvider)) {
+          const request = {
+            limit: initialRepositoryLimit,
+            query: "",
+          };
+          const cachedState = resolveFreshCachedProviderState(
+            requestCacheRef.current,
+            candidateProvider,
+            request,
+          );
+          const nextState =
+            cachedState ?? (await loadProviderState(candidateProvider, request));
+
+          if (cancelled) {
+            return;
+          }
+
+          if (!cachedState) {
+            dispatch(
+              cacheRepoImportProviderState({
+                provider: candidateProvider,
+                limit: request.limit,
+                query: request.query,
+                nextState,
+              }),
+            );
+          }
+
+          nextStates = {
+            ...nextStates,
+            [candidateProvider]: nextState,
+          };
           dispatch(
-            cacheRepoImportProviderState({
+            updateRepoImportProviderState({
               provider: candidateProvider,
-              limit: request.limit,
-              query: request.query,
               nextState,
             }),
           );
+
+          if (
+            nextState.status === "ready" ||
+            nextState.status === "auto-connect"
+          ) {
+            break;
+          }
         }
 
-        nextStates = {
-          ...nextStates,
-          [candidateProvider]: nextState,
-        };
-        dispatch(
-          updateRepoImportProviderState({
-            provider: candidateProvider,
-            nextState,
-          }),
+        if (cancelled) {
+          return;
+        }
+
+        const nextProvider = resolveVisibleProvider(
+          nextStates,
+          preferredProvider,
         );
 
-        if (
-          nextState.status === "ready" ||
-          nextState.status === "auto-connect"
-        ) {
-          break;
+        if (nextStates[nextProvider].status === "ready") {
+          persistPreferredProvider(nextProvider);
+        }
+
+        dispatch(setRepoImportProvider(nextProvider));
+        dispatch(setRepoImportProviderStates(nextStates));
+        skipNextSelectedRefreshRef.current = true;
+      } catch (error) {
+        console.error("Failed to resolve initial provider:", error);
+      } finally {
+        if (!cancelled) {
+          dispatch(setRepoImportHasResolvedInitialProvider(true));
+          dispatch(setRepoImportIsRefreshingProvider(false));
+          dispatch(setRepoImportPendingAction(null));
         }
       }
-
-      if (cancelled) {
-        return;
-      }
-
-      const nextProvider = resolveVisibleProvider(
-        nextStates,
-        preferredProvider,
-      );
-
-      if (nextStates[nextProvider].status === "ready") {
-        persistPreferredProvider(nextProvider);
-      }
-
-      dispatch(setRepoImportProvider(nextProvider));
-      dispatch(setRepoImportProviderStates(nextStates));
-      skipNextSelectedRefreshRef.current = true;
-      dispatch(setRepoImportHasResolvedInitialProvider(true));
-      dispatch(setRepoImportIsRefreshingProvider(false));
-      dispatch(setRepoImportPendingAction(null));
     }
 
     void resolveInitialProvider();
@@ -1188,10 +1200,11 @@ function MonolithProjectSetupContent() {
       return;
     }
 
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(attemptStorageKey, "done");
-      window.location.assign(redirectUrl);
+    // Auto-redirect is disabled per user request to ensure manual control.
+    if (!redirectUrl) {
+      return;
     }
+    return;
   }, [autoConnectProvider, dispatch, providerStates]);
 
   async function handleConnectProvider(accessLevel: "public" | "private" = "public") {
@@ -1211,13 +1224,18 @@ function MonolithProjectSetupContent() {
     );
 
     try {
+      console.log(`Starting connection flow for ${provider} with accessLevel: ${accessLevel}`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ accessLevel }),
-      });
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeoutId));
       const payload = await response.json().catch(() => null);
 
       if (!response.ok) {
@@ -1225,6 +1243,7 @@ function MonolithProjectSetupContent() {
           payload,
           `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
         );
+        toast.error(message);
 
         dispatch(
           updateRepoImportProviderState({
@@ -1241,21 +1260,22 @@ function MonolithProjectSetupContent() {
       }
 
       const redirectUrl =
-        payload &&
+        (payload &&
         typeof payload === "object" &&
-        "url" in payload &&
-        typeof payload.url === "string"
-          ? payload.url.trim()
-          : "";
+        (("url" in payload && typeof payload.url === "string" ? payload.url : "") ||
+         ("redirectUrl" in payload && typeof payload.redirectUrl === "string" ? payload.redirectUrl : ""))) ||
+        "";
 
       if (!redirectUrl) {
+        const message = `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`;
+        toast.error(message);
         dispatch(
           updateRepoImportProviderState({
             provider,
             nextState: {
               ...providerStatesRef.current[provider],
               status: "error",
-              message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
+              message,
               redirectUrl: null,
             },
           }),
@@ -1263,15 +1283,19 @@ function MonolithProjectSetupContent() {
         return;
       }
 
+      console.log(`Redirecting to: ${redirectUrl}`);
       window.location.assign(redirectUrl);
-    } catch {
+    } catch (err) {
+      console.error("Connection flow error:", err);
+      const message = `Failed to initiate ${getRepositoryProviderLabel(provider)} connection.`;
+      toast.error(message);
       dispatch(
         updateRepoImportProviderState({
           provider,
           nextState: {
             ...providerStatesRef.current[provider],
             status: "error",
-            message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
+            message,
             redirectUrl: null,
           },
         }),
@@ -1509,22 +1533,29 @@ function MonolithProjectSetupContent() {
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
+    const key = `${repository.provider}:${repository.id ?? repository.fullName ?? repository.name}`;
+    setPendingRepositoryKey(key);
+
     const repositoryLabel = buildSelectionLabel(repository);
     const repositoryUrl = repository.htmlUrl
       || buildRepositoryUrl(repository.provider, repositoryLabel);
 
-    dispatch(setRepoImportSelectedRepository(repository));
-    dispatch(setProjectSetupRepository(repositoryUrl));
-    setMonolithBranch(repository.defaultBranch || "main");
-    setDeployStatus("idle");
-    setDeployMessage(null);
-    setDeployResponse(null);
-    closeActiveLogStreams();
-    resetStreamState();
+    // Brief delay to show the centered loader in the card as requested
+    setTimeout(() => {
+      dispatch(setRepoImportSelectedRepository(repository));
+      dispatch(setProjectSetupRepository(repositoryUrl));
+      setMonolithBranch(repository.defaultBranch || "main");
+      setDeployStatus("idle");
+      setDeployMessage(null);
+      setDeployResponse(null);
+      closeActiveLogStreams();
+      resetStreamState();
 
-    if (!projectName.trim()) {
-      dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
-    }
+      if (!projectName.trim()) {
+        dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
+      }
+      setPendingRepositoryKey(null);
+    }, 550);
   }
 
   const canDeployMonolith =
@@ -1864,375 +1895,69 @@ function MonolithProjectSetupContent() {
           </div>
 
           <div className="grid gap-3">
-            {isInitialLoading ? (
-              <div
-                className="grid gap-2.5 justify-items-center text-center"
-                style={{
-                  padding: "26px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                }}
-              >
-                <span
-                  className="w-11.5 h-11.5 inline-flex items-center justify-center"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    color: "var(--dashboard-accent)",
-                    background: "var(--dashboard-panel)",
-                  }}
-                >
-                  <LoaderCircle size={20} className="animate-spin" />
-                </span>
-                <div className="grid gap-1.5">
-                  <strong
-                    className="type-body-strong"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      fontSize: 15,
-                    }}
-                  >
-                    Loading repositories
-                  </strong>
-                  <span
-                    className="type-body-sm"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                    }}
-                  >
-                    We’re checking which Git provider should feed this
-                    monolithic project.
-                  </span>
-                </div>
-              </div>
-            ) : null}
+            <RepositoryBrowser
+              activeState={activeState}
+              canLoadMoreRepositories={canLoadMoreRepositories}
+              deferredSearchValue={deferredSearchValue}
+              isLoadingMoreRepositories={isLoadingMoreRepositories}
+              isSearching={isSearchingAllRepositories}
+              loadMoreSummary={loadMoreSummary}
+              pendingImportRepositoryKey={pendingRepositoryKey}
+              provider={provider}
+              selectedRepositoryKeys={
+                new Set(
+                  selectedRepository
+                    ? [`${selectedRepository.provider}:${selectedRepository.id ?? buildSelectionLabel(selectedRepository)}`]
+                    : [],
+                )
+              }
+              repositoryLimitStep={repositoryLimitStep}
+              onRefresh={() => {
+                dispatch(clearRepoImportProviderCache(provider));
+                dispatch(setRepoImportIsRefreshingProvider(true));
+                dispatch(setRepoImportPendingAction("provider"));
+              }}
+              onDisconnect={async () => {
+                if (!window.confirm(`Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will clear your current permissions.`)) {
+                  return;
+                }
 
-            {!isInitialLoading &&
-            activeState.status === "ready" &&
-            activeRepositories.length > 0 ? (
-              <>
-                {!activeState.privateAccessAvailable ? (
-                  <div
-                    className="flex items-center justify-between gap-3 flex-wrap"
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                    }}
-                  >
-                    <span
-                      className="type-body-sm"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      Showing public repositories only.
-                    </span>
-                    <button
-                      className="min-h-8.5 inline-flex items-center justify-center gap-2 type-button"
-                      type="button"
-                      onClick={() => {
-                        setAccessModalOpen(true);
-                      }}
-                      style={{
-                        padding: "0 12px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        fontSize: 12,
-                      }}
-                    >
-                      Allow private repositories
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    className="flex flex-wrap items-center justify-between gap-3"
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                    }}
-                  >
-                    <span
-                      className="type-body-sm"
-                      style={{ color: "var(--dashboard-muted)" }}
-                    >
-                      Private repositories are allowed for this provider.
-                    </span>
-                    <button
-                      className="min-h-8.5 inline-flex items-center justify-center gap-2 type-button"
-                      type="button"
-                      onClick={() => setAccessModalOpen(true)}
-                      style={{
-                        padding: "0 12px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        fontSize: 12,
-                      }}
-                    >
-                      Change access
-                    </button>
-                  </div>
-                )}
+                try {
+                  const response = await fetch(`/api/git-integrations/${provider}`, {
+                    method: "DELETE",
+                  });
 
-                <div
-                  className="grid gap-2.5 content-start box-border"
-                  style={{
-                    maxHeight: repositoryListMaxHeight,
-                    overflowY:
-                      visibleRepositoryCount > initialRepositoryLimit
-                        ? "auto"
-                        : "visible",
-                    paddingRight:
-                      visibleRepositoryCount > initialRepositoryLimit ? 14 : 10,
-                  }}
-                >
-                  {visibleRepositories.map((repository) => {
-                    const repositoryLabel = buildSelectionLabel(repository);
-                    const repositoryUrl =
-                      repository.htmlUrl ||
-                      buildRepositoryUrl(repository.provider, repositoryLabel);
-                    const isSelected =
-                      selectedRepository?.provider === repository.provider &&
-                      selectedRepository?.id === repository.id &&
-                      selectedRepository?.name === repository.name;
+                  if (!response.ok) {
+                    const payload = await response.json().catch(() => ({}));
+                    toast.error(payload.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
+                    return;
+                  }
 
-                    return (
-                      <div
-                        className="grid gap-3 items-center"
-                        key={`${repository.provider}:${repository.id ?? repositoryLabel}`}
-                        style={{
-                          gridTemplateColumns: "minmax(0, 1fr) auto",
-                          padding: "14px 14px",
-                          borderRadius: borderRadius.lg,
-                          border: `1px solid ${
-                            isSelected
-                              ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
-                              : "var(--dashboard-border)"
-                          }`,
-                          background: isSelected
-                            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 62%, var(--dashboard-panel) 38%) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)"
-                            : "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                        }}
-                      >
-                        <div className="grid gap-1.5 min-w-0">
-                          <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-                            <span
-                              className="w-3.5 h-3.5 rounded-full"
-                              style={{
-                                background:
-                                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                                flexShrink: 0,
-                              }}
-                            />
-
-                            <strong
-                              className="type-body-strong overflow-hidden min-w-0"
-                              style={{
-                                color: "var(--dashboard-text)",
-                                fontSize: 15,
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                              title={repositoryLabel}
-                            >
-                              {repositoryLabel}
-                            </strong>
-
-                            <a
-                              className="inline-flex items-center gap-1.5 no-underline type-caption"
-                              href={repositoryUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{
-                                color: "var(--dashboard-muted)",
-                              }}
-                            >
-                              Open
-                              <ArrowUpRight size={12} />
-                            </a>
-                          </div>
-
-                          <div className="flex items-center gap-2.5 flex-wrap">
-                            <span
-                              className="inline-flex items-center gap-1.75 min-h-6 type-caption"
-                              style={{
-                                padding: "0 8px",
-                                borderRadius: borderRadius.lg,
-                                border: "1px solid var(--dashboard-border)",
-                                background: "var(--dashboard-panel)",
-                                color: "var(--dashboard-text)",
-                                lineHeight: 1,
-                              }}
-                            >
-                              <GitBranch size={12} />
-                              {repository.defaultBranch || "No default branch"}
-                            </span>
-
-                            <span
-                              className="type-caption"
-                              style={{
-                                color: "var(--dashboard-muted)",
-                              }}
-                            >
-                              {repository.privateRepo
-                                ? "Private repository"
-                                : "Public repository"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          className="min-h-7.5 inline-flex items-center justify-center gap-2 cursor-pointer type-button"
-                          type="button"
-                          onClick={() => handleSelectRepository(repository)}
-                          style={{
-                            padding: "0 12px",
-                            borderRadius: borderRadius.lg,
-                            border: "none",
-                            color: "#fff7ed",
-                            backgroundImage: isSelected
-                              ? "linear-gradient(135deg, color-mix(in srgb, var(--secondary) 90%, white 10%), var(--secondary))"
-                              : "linear-gradient(135deg, var(--primary), var(--secondary))",
-                            boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                            fontSize: 12,
-                          }}
-                        >
-                          {isSelected ? "Imported" : "Import"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="flex items-center justify-between gap-3 flex-wrap"
-                  style={{
-                    padding: "10px 0 2px",
-                    borderTop: "1px solid var(--dashboard-border)",
-                  }}
-                >
-                  <div className="grid gap-1">
-                    <span
-                      className="type-body-sm weight-semibold"
-                      style={{
-                        color: "var(--dashboard-text)",
-                      }}
-                    >
-                      {loadMoreSummary}
-                    </span>
-                    <span
-                      className="type-caption"
-                      style={{
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      {isLoadingMoreRepositories
-                        ? "Pulling the next batch now. The list will expand as soon as it finishes."
-                        : deferredSearchValue.length > 0
-                          ? "Showing the first matches first. Load more if you need the rest."
-                          : canLoadMoreRepositories
-                            ? "Load the next batch only when you need it, so this screen stays fast."
-                            : "You’ve reached the end of the repository list for this provider."}
-                    </span>
-                  </div>
-
-                  {canLoadMoreRepositories ? (
-                    <button
-                      className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
-                      type="button"
-                      onClick={() => {
-                        if (deferredSearchValue.length > 0) {
-                          skipNextSearchPaginationRefreshRef.current = true;
-                        } else {
-                          dispatch(setRepoImportPendingAction("more"));
-                        }
-                        startTransition(() => {
-                          dispatch(
-                            incrementRepoImportVisibleLimit(
-                              repositoryLimitStep,
-                            ),
-                          );
-                        });
-                      }}
-                      disabled={isLoadingMoreRepositories}
-                      style={{
-                        padding: "0 16px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        cursor: isLoadingMoreRepositories ? "wait" : "pointer",
-                        opacity: isLoadingMoreRepositories ? 0.84 : 1,
-                      }}
-                    >
-                      {isLoadingMoreRepositories ? (
-                        <LoaderCircle size={15} className="animate-spin" />
-                      ) : null}
-                      {isLoadingMoreRepositories
-                        ? "Loading more..."
-                        : `Load ${repositoryLimitStep} more`}
-                    </button>
-                  ) : null}
-                </div>
-              </>
-            ) : null}
-
-            {!isInitialLoading &&
-            activeState.status === "ready" &&
-            activeRepositories.length === 0 ? (
-              <div
-                className="grid gap-2.5 justify-items-center text-center"
-                style={{
-                  padding: "24px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                }}
-              >
-                <span
-                  className="w-12 h-12 inline-flex items-center justify-center"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    color: "var(--dashboard-accent)",
-                    background: "var(--dashboard-panel)",
-                  }}
-                >
-                  <FolderGit2 size={20} />
-                </span>
-                <div className="grid gap-1.5">
-                  <strong
-                    className="type-body-strong"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      fontSize: 15,
-                    }}
-                  >
-                    No repositories found
-                  </strong>
-                  <span
-                    className="type-body-sm"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                    }}
-                  >
-                    {deferredSearchValue.length > 0
-                      ? "Try a different search term or clear the filter to see more repositories."
-                      : "This provider is connected, but there are no repositories available right now."}
-                  </span>
-                </div>
-              </div>
-            ) : null}
+                  toast.success(`${getRepositoryProviderLabel(provider)} disconnected successfully.`);
+                  dispatch(clearRepoImportProviderCache(provider));
+                  dispatch(updateRepoImportProviderState({
+                    provider,
+                    nextState: {
+                      ...createLoadingProviderState(),
+                      status: "loading",
+                    }
+                  }));
+                  
+                  // Re-trigger initial resolution
+                  dispatch(setRepoImportHasResolvedInitialProvider(false));
+                } catch (err) {
+                  console.error("Disconnect error:", err);
+                  toast.error("Failed to disconnect account.");
+                }
+              }}
+              onConnectProvider={handleConnectProvider}
+              onLoadMore={() => {
+                dispatch(setRepoImportPendingAction("more"));
+                dispatch(incrementRepoImportVisibleLimit(repositoryLimitStep));
+              }}
+              onRepositoryAction={handleSelectRepository}
+              importModeLabel={{ added: "Selected", add: "Select" }}
+            />
 
             {!isInitialLoading &&
             (activeState.status === "connect-required" ||

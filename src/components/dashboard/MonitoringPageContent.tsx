@@ -69,10 +69,21 @@ export function MonitoringPageContent() {
 
   return (
     <section className="grid gap-5 w-full">
-      <WorkspacePageHeader
-        title="Workspace Monitoring"
-        description="Live health, resource usage, and project metrics for your workspace."
-      />
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <WorkspacePageHeader
+          title="Workspace Monitoring"
+          description="Live health, resource usage, and project metrics for your workspace."
+        />
+        <div
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-(--dashboard-border) bg-white/5 shadow-sm"
+          style={{ height: 36 }}
+        >
+          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse shadow-[0_0_8px_#4ade80]" />
+          <span className="type-caption font-bold tracking-wider uppercase" style={{ color: "var(--dashboard-text)", fontSize: 10 }}>
+            Live Telemetry
+          </span>
+        </div>
+      </div>
 
       <MonitoringOverviewCards
         overview={overview}

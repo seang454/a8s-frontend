@@ -219,6 +219,8 @@ export function MonolithProjectDetailView({
         status={statusPalette}
         logoSrc={null}
         onRemove={() => setRemovalModalOpen(true)}
+        alias={project.alias}
+        operatorNote={project.operatorNote}
       />
 
       {activeTab === "overview" && (
@@ -271,6 +273,7 @@ export function MonolithProjectDetailView({
                  entries={publicEntries} 
                  copiedField={copiedField} 
                  onCopy={handleCopy} 
+                 status={project.status}
                />
             </div>
 

@@ -277,6 +277,8 @@ export function MicroserviceProjectDetailView({
         status={statusPalette}
         logoSrc={null}
         onRemove={() => setRemovalModalOpen(true)}
+        alias={project.alias}
+        operatorNote={project.operatorNote}
       />
 
       {activeTab === "overview" && (
@@ -288,9 +290,15 @@ export function MicroserviceProjectDetailView({
                 "repeat(auto-fill, minmax(min(340px, 100%), 1fr))",
             }}
           >
-            <ProjectLinkMetric
+           <ProjectLinkMetric
               label="Public Endpoint"
-              value={project.deployUrl || "Resolving..."}
+              value={
+                project.status === "DEPLOYING" ?
+                "Pending..." :
+                project.status === "FAILED"
+                  ? "No public url available"
+                  : project.deployUrl || "Resolving..."
+              }
               icon={<Globe className="w-4 h-4" />}
             />
             <ConnectionMetric
@@ -369,6 +377,7 @@ export function MicroserviceProjectDetailView({
                 entries={publicEntries}
                 copiedField={copiedField}
                 onCopy={handleCopy}
+                status={project.status}
               />
             </div>
 

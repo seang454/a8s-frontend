@@ -113,7 +113,7 @@ export function SetupFlowHeader({
 }) {
   return (
     <div
-      className="grid gap-6 pb-4.5"
+      className="grid gap-4 pb-3"
       style={{
         borderBottom: "1px solid var(--dashboard-border-soft)",
       }}

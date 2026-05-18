@@ -11,8 +11,9 @@ import {
   useTransition,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, LoaderCircle, Sparkles } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, Link2, LoaderCircle, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 // ... (rest of imports)
 import { getRepositoryProviderLabel } from "@/data/deployments/deployment-data";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -43,7 +44,7 @@ import type {
 } from "@/types/project-canvas";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 import { MicroserviceImportModeCards } from "@/components/projects/microservice-repository-selection/MicroserviceImportModeCards";
-import { MicroserviceRepositoryBrowser } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryBrowser";
+import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import { MicroserviceRepositorySelectionSummary } from "@/components/projects/microservice-repository-selection/MicroserviceRepositorySelectionSummary";
 import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
 import {
@@ -61,6 +62,7 @@ import {
 
 export function MicroserviceRepositorySelectionPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const [isRouting, startRoutingTransition] = useTransition();
   const canvasState = useAppSelector(selectProjectCanvasState);
@@ -192,7 +194,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         }
 
         const response = await fetch(
-          `/api/git-integrations/${provider}?${params.toString()}`,
+          `/api/git-integrations/${provider}?${params.toString()}&_t=${Date.now()}`,
           {
             method: "GET",
             cache: "no-store",
@@ -254,11 +256,103 @@ export function MicroserviceRepositorySelectionPageContent() {
       cancelled = true;
     };
   }, [
-    deferredSearchValue,
-    hasResolvedPreferredProvider,
     provider,
     visibleLimit,
+    deferredSearchValue,
+    hasResolvedPreferredProvider,
+    searchParams,
   ]);
+
+  const handleConnectProvider = useCallback(async (
+    accessLevel: "public" | "private" = "public",
+  ) => {
+    persistRepositoryProviderPreference(provider);
+    setActiveState((current) => ({
+      ...current,
+      message: null,
+      status: "connecting",
+    }));
+
+    try {
+      const response = await fetch(`/api/git-integrations/${provider}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ accessLevel }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        message?: string;
+        url?: string;
+      } | null;
+
+      if (!response.ok) {
+        setActiveState((current) => ({
+          ...current,
+          message: extractErrorMessage(
+            payload,
+            `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
+          ),
+          status: "error",
+        }));
+        return;
+      }
+
+      const redirectUrl =
+        payload?.url && typeof payload.url === "string"
+          ? payload.url.trim()
+          : "";
+
+      if (!redirectUrl) {
+        setActiveState((current) => ({
+          ...current,
+          message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
+          status: "error",
+        }));
+        return;
+      }
+
+      window.location.assign(redirectUrl);
+    } catch {
+      setActiveState((current) => ({
+        ...current,
+        message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
+        status: "error",
+      }));
+    }
+  }, [provider]);
+
+  const handleRefreshProvider = useCallback(() => {
+    handleConnectProvider("private");
+  }, [handleConnectProvider]);
+
+  const handleDisconnectProvider = useCallback(async () => {
+    try {
+      const confirmMessage = `Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will remove your access to these repositories until you connect again.`;
+      if (!window.confirm(confirmMessage)) {
+        return;
+      }
+
+      setActiveState((current) => ({ ...current, status: "loading" }));
+      const response = await fetch(`/api/git-integrations/${provider}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
+      }
+
+      toast.success(`Successfully disconnected ${getRepositoryProviderLabel(provider)}.`);
+      setSelectedRepositories([]);
+      setActiveState(emptyProviderState);
+      setVisibleLimit(initialRepositoryLimit);
+    } catch (err) {
+      console.error("Disconnect error:", err);
+      toast.error(err instanceof Error ? err.message : "Failed to disconnect provider.");
+      setActiveState((current) => ({ ...current, status: "ready" }));
+    }
+  }, [provider]);
 
   const selectedRepositoryKeys = useMemo(
     () =>
@@ -302,7 +396,53 @@ export function MicroserviceRepositorySelectionPageContent() {
     deferredSearchValue,
     visibleRepositoryCount,
   ]);
-  const canContinue = selectedRepositories.length > 0;
+  const localDraftServices =
+    canvasState.services.length > 0
+      ? canvasState.services
+      : persistedDraft.services;
+  const localDraftSourceUrl = (
+    canvasState.repoUrl ||
+    persistedDraft.repoUrl ||
+    ""
+  ).trim();
+  const localSourceDraft = useMemo(() => {
+    if (selectedRepositories.length > 0) {
+      return null;
+    }
+
+    const hasUploadedSource =
+      /^local:\/\//i.test(localDraftSourceUrl) ||
+      localDraftServices.some((service) => {
+        const provider = (service.repoProvider || "").trim().toLowerCase();
+        const repoUrl = (service.repoUrl || "").trim().toLowerCase();
+        return (
+          provider === "upload" ||
+          provider === "local" ||
+          repoUrl.startsWith("local://")
+        );
+      });
+
+    if (!hasUploadedSource) {
+      return null;
+    }
+
+    return {
+      detectedServices: localDraftServices.length,
+      sourceLabel:
+        (canvasState.repoFullName || persistedDraft.repoFullName || "").trim() ||
+        "Uploaded zip",
+    };
+  }, [
+    canvasState.repoFullName,
+    localDraftServices,
+    localDraftSourceUrl,
+    persistedDraft.repoFullName,
+    selectedRepositories.length,
+  ]);
+  const canContinue =
+    selectedRepositories.length > 0 || Boolean(localSourceDraft);
+  const isProviderConnecting =
+    activeState.status === "connecting" || activeState.status === "auto-connect";
   const statusMessage = useMemo(() => {
     if (activeState.status === "loading") {
       return `Checking your ${getRepositoryProviderLabel(provider)} connection.`;
@@ -462,65 +602,6 @@ export function MicroserviceRepositorySelectionPageContent() {
     applySelectionPlan(importMode, nextSelections);
   };
 
-  const handleConnectProvider = async (
-    accessLevel: "public" | "private" = "public",
-  ) => {
-    persistRepositoryProviderPreference(provider);
-    setActiveState((current) => ({
-      ...current,
-      message: null,
-      status: "connecting",
-    }));
-
-    try {
-      const response = await fetch(`/api/git-integrations/${provider}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ accessLevel }),
-      });
-      const payload = (await response.json().catch(() => null)) as {
-        message?: string;
-        url?: string;
-      } | null;
-
-      if (!response.ok) {
-        setActiveState((current) => ({
-          ...current,
-          message: extractErrorMessage(
-            payload,
-            `Failed to connect ${getRepositoryProviderLabel(provider)}.`,
-          ),
-          status: "error",
-        }));
-        return;
-      }
-
-      const redirectUrl =
-        payload?.url && typeof payload.url === "string"
-          ? payload.url.trim()
-          : "";
-
-      if (!redirectUrl) {
-        setActiveState((current) => ({
-          ...current,
-          message: `A ${getRepositoryProviderLabel(provider)} redirect URL was not returned.`,
-          status: "error",
-        }));
-        return;
-      }
-
-      window.location.assign(redirectUrl);
-    } catch {
-      setActiveState((current) => ({
-        ...current,
-        message: `Could not connect ${getRepositoryProviderLabel(provider)} right now.`,
-        status: "error",
-      }));
-    }
-  };
-
   const handleRemoveRepository = (repository: CanvasSelectedRepository) => {
     const nextSelections =
       importMode === "mono-repo"
@@ -538,6 +619,13 @@ export function MicroserviceRepositorySelectionPageContent() {
 
   const handleContinue = () => {
     if (!canContinue) {
+      return;
+    }
+
+    if (localSourceDraft) {
+      startRoutingTransition(() => {
+        router.push("/project/new/import?source=local");
+      });
       return;
     }
 
@@ -601,10 +689,18 @@ export function MicroserviceRepositorySelectionPageContent() {
               </div>
             </div>
 
-            <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
-              <Sparkles size={14} />
-              Step 2 of 4
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/project/new/import?source=local"
+                className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-text) no-underline"
+              >
+                Import Zip
+              </Link>
+              <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+                <Sparkles size={14} />
+                Step 2 of 4
+              </span>
+            </div>
           </div>
 
           <MicroserviceImportModeCards
@@ -640,25 +736,19 @@ export function MicroserviceRepositorySelectionPageContent() {
             }
           />
 
-          <MicroserviceRepositorySelectionSummary
-            canContinue={canContinue}
-            importMode={importMode}
-            selectedRepositories={selectedRepositories}
-            onClearSelection={handleClearSelection}
-            onContinue={handleContinue}
-            onRemoveRepository={handleRemoveRepository}
-          />
-
-          <MicroserviceRepositoryBrowser
+          <RepositoryBrowser
             activeState={activeState}
             canLoadMoreRepositories={canLoadMoreRepositories}
             deferredSearchValue={deferredSearchValue}
-            importMode={importMode}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
+            isSearching={deferredSearchValue.length > 0 && activeState.status === "loading"}
             loadMoreSummary={loadMoreSummary}
             pendingImportRepositoryKey={pendingImportRepositoryKey}
             provider={provider}
             selectedRepositoryKeys={selectedRepositoryKeys}
+            repositoryLimitStep={repositoryLimitStep}
+            onRefresh={handleRefreshProvider}
+            onDisconnect={handleDisconnectProvider}
             onConnectProvider={handleConnectProvider}
             onLoadMore={() => {
               setIsLoadingMoreRepositories(true);
@@ -667,7 +757,114 @@ export function MicroserviceRepositorySelectionPageContent() {
               });
             }}
             onRepositoryAction={handleRepositoryAction}
+            hideFooterActions={true}
+            importModeLabel={
+              importMode === "mono-repo"
+                ? { added: "Imported", add: "Import" }
+                : { added: "Added", add: "Add" }
+            }
           />
+
+          {(activeState.status === "connect-required" ||
+            activeState.status === "connecting" ||
+            activeState.status === "auto-connect") && (
+            <div
+              className="grid gap-3.5"
+              style={{
+                padding: "20px 18px",
+                borderRadius: 24,
+                border: "1px solid var(--dashboard-border)",
+                background:
+                  "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+              }}
+            >
+              <div className="grid gap-2">
+                <span
+                  className="inline-flex h-10.5 w-10.5 items-center justify-center"
+                  style={{
+                    borderRadius: 18,
+                    border: "1px solid var(--dashboard-border)",
+                    color: "var(--dashboard-accent)",
+                    background: "var(--dashboard-panel)",
+                  }}
+                >
+                  <Link2 size={18} />
+                </span>
+
+                <div className="grid gap-1.25">
+                  <strong className="text-[16px] font-semibold text-(--dashboard-text)">
+                    Connect {getRepositoryProviderLabel(provider)}
+                  </strong>
+                  <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                    {activeState.status === "auto-connect"
+                      ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this session.`
+                      : activeState.message ||
+                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleConnectProvider("private");
+                }}
+                disabled={isProviderConnecting}
+                className="inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-80"
+                style={{
+                  border: "none",
+                  backgroundImage:
+                    "linear-gradient(135deg, var(--primary), var(--secondary))",
+                  boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                }}
+              >
+                {isProviderConnecting ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : null}
+                {activeState.status === "auto-connect"
+                  ? "Connecting..."
+                  : activeState.status === "connecting"
+                    ? "Redirecting..."
+                    : `Connect ${getRepositoryProviderLabel(provider)}`}
+              </button>
+            </div>
+          )}
+          
+
+          <MicroserviceRepositorySelectionSummary
+            canContinue={canContinue}
+            importMode={importMode}
+            localSourceDraft={localSourceDraft}
+            selectedRepositories={selectedRepositories}
+            onClearSelection={handleClearSelection}
+            onContinue={handleContinue}
+            onImportLocal={() => {
+              startRoutingTransition(() => {
+                router.push("/project/new/import?source=local");
+              });
+            }}
+            onRemoveRepository={handleRemoveRepository}
+          >
+            {loadMoreSummary && canLoadMoreRepositories && (
+              <button
+                type="button"
+                disabled={isLoadingMoreRepositories}
+                onClick={() => {
+                  setIsLoadingMoreRepositories(true);
+                  startTransition(() => {
+                    setVisibleLimit((current) => current + repositoryLimitStep);
+                  });
+                }}
+                className="min-h-10.5 inline-flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-6 text-sm font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
+              >
+                {isLoadingMoreRepositories ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  "Show more repositories"
+                )}
+              </button>
+            )}
+          </MicroserviceRepositorySelectionSummary>
         </div>
       </article>
     </section>

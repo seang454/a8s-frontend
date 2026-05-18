@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
+import { DatabaseSettingsSection } from "@/components/projects/LiveProjectDetail/DatabaseSettingsSection";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -191,6 +192,8 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         storage={project.latestDeployment?.storageSize}
         storageType={project.latestDeployment?.storageClassName || undefined}
         deployTime={project.latestDeployment?.updatedAt}
+        alias={project.latestDeployment?.alias}
+        operatorNote={project.latestDeployment?.operatorNote}
         actions={
           <div className="relative">
             <button 
@@ -280,6 +283,15 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           />
         </div>
       </div>
+
+      {latestDeployment && (
+        <div className="mt-8">
+          <DatabaseSettingsSection
+            deploymentId={latestDeployment.id}
+            deployment={latestDeployment}
+          />
+        </div>
+      )}
 
       {removalModalOpen && (
         <ProjectRemovalConfirmModal

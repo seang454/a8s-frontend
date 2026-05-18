@@ -14,9 +14,11 @@ type ProjectHeroHeaderProps = {
   } | null;
   logoSrc?: string | null;
   onRemove?: () => void;
+  alias?: string | null;
+  operatorNote?: string | null;
 };
 
-export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove }: ProjectHeroHeaderProps) {
+export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, alias, operatorNote }: ProjectHeroHeaderProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -28,7 +30,14 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove }
           )}
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground" style={{ wordBreak: "break-word" }}>{title}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground" style={{ wordBreak: "break-word" }}>
+                {title}
+                {alias && (
+                  <span className="ml-3 text-lg font-medium text-muted-foreground opacity-70">
+                    ({alias})
+                  </span>
+                )}
+              </h1>
               {status && (
                 <span 
                   className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap"
@@ -56,6 +65,13 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove }
           </button>
         )}
       </div>
+
+      {operatorNote && (
+        <div className="mt-2 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-sm text-yellow-700 dark:text-yellow-400">
+          <strong className="mr-2 opacity-80">Operator Note:</strong>
+          {operatorNote}
+        </div>
+      )}
     </div>
   );
 }

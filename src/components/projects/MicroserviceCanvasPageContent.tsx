@@ -396,8 +396,10 @@ function buildDeployPayload({
 
       return {
         name: node.data.name.trim(),
+        repoProvider: node.data.repoProvider.trim() || "github",
         repoUrl: node.data.repoUrl.trim(),
         repoFullName: node.data.repoFullName.trim(),
+        serviceModule: node.data.serviceModule?.trim() || undefined,
         path: node.data.path.trim() || undefined,
         manifest: node.data.manifest.trim() || undefined,
         branch: node.data.branch.trim() || branch.trim() || "main",
@@ -479,7 +481,10 @@ function toCanvasRepositoryFromLiveService(
   const htmlUrl = service.repoUrl?.trim() || "";
 
   return {
-    provider: "github",
+    provider:
+      service.repoProvider?.trim().toLowerCase() === "gitlab"
+        ? "gitlab"
+        : "github",
     id: null,
     name: fullName.split("/").pop() || fullName,
     fullName,
@@ -495,8 +500,12 @@ function toCanvasImportedServiceFromLiveService(
   return {
     id: service.id,
     name: service.name,
+    serviceModule: undefined,
+    hasDockerfile: false,
+    dockerfilePath: "",
     path: service.path?.trim() || service.name,
     manifest: service.manifest?.trim() || "",
+    repoProvider: service.repoProvider?.trim() || "github",
     repoUrl: service.repoUrl?.trim() || "",
     repoFullName: service.repoFullName?.trim() || "",
     branch: service.branch?.trim() || "main",

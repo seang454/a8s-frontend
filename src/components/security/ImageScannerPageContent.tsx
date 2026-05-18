@@ -35,6 +35,7 @@ import {
 import {
   buildScanRequestFromSource,
   createImageScannerScan,
+  getImageScannerScan,
   loadImageScannerImages,
   type ImageScannerScanApiResult,
 } from "@/lib/image-scanner-client";
@@ -77,6 +78,9 @@ const harborFilterLabels: Record<ImageScannerHarborFilter, string> = {
   alpine: "Alpine",
   "never-scanned": "Never scanned",
 };
+
+const IMAGE_SCAN_POLL_INTERVAL_MS = 3000;
+const IMAGE_SCAN_MAX_POLLS = 160;
 
 const vulnerabilityFilterOrder = [
   "all",
@@ -527,6 +531,7 @@ export function ImageScannerPageContent() {
   >({});
   const [resultFilter, setResultFilter] = useState<VulnerabilityFilter>("all");
   const [deployNotice, setDeployNotice] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
   const [harborRegistryImages, setHarborRegistryImages] = useState<
     HarborImageRecord[]
   >([]);
@@ -877,12 +882,32 @@ export function ImageScannerPageContent() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  async function startScan() {
+  function showCompletedScanResult(resultData: ImageScannerScanApiResult) {
+    const totalLogs = imageScannerScanLogs.length;
+    setPendingScanResult(null);
+    pendingScanResultRef.current = null;
+    setScanNotice(resultData.statusMessage || null);
+    patchState((current) => ({
+      ...current,
+      stage: "results",
+      scanProgress: 100,
+      completedLogCount: totalLogs,
+      result: resultData,
+      deployDraft: deriveDeployDraftFromResult(
+        resultData,
+        current.deployDraft.envVars,
+      ),
+      deployedAtIso: null,
+    }));
+  }
+
+  async function startScan(forceRescan = false) {
     if (!validateSource()) {
       return;
     }
 
     setDeployNotice(null);
+    setScanNotice(null);
     setResultFilter("all");
     setScanError(null);
     setPendingScanResult(null);
@@ -893,6 +918,7 @@ export function ImageScannerPageContent() {
       selectedHarborImageId: state.selectedHarborImageId,
       externalDraft: state.externalDraft,
       gitDraft: state.gitDraft,
+      forceRescan,
     });
 
     if (!scanRequest) {
@@ -921,7 +947,74 @@ export function ImageScannerPageContent() {
       return;
     }
 
-    setPendingScanResult(scanResult.data);
+    if (scanResult.data.status.toUpperCase() === "COMPLETED") {
+      showCompletedScanResult(scanResult.data);
+      return;
+    }
+
+    void waitForJenkinsScan(scanResult.data);
+  }
+
+  async function waitForJenkinsScan(initialResult: ImageScannerScanApiResult) {
+    try {
+      if (initialResult.status.toUpperCase() === "COMPLETED") {
+        showCompletedScanResult(initialResult);
+        return;
+      }
+
+      for (let attempt = 0; attempt < IMAGE_SCAN_MAX_POLLS; attempt += 1) {
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, IMAGE_SCAN_POLL_INTERVAL_MS),
+        );
+        const result = await getImageScannerScan(initialResult.id);
+        if (!result.ok || !result.data) {
+          setScanError(result.message || "Could not load this image scan.");
+          patchState((current) => ({
+            ...current,
+            stage: "source",
+            scanProgress: 0,
+            completedLogCount: 0,
+          }));
+          return;
+        }
+
+        const status = result.data.status.toUpperCase();
+        if (status === "FAILED") {
+          setScanError(result.data.statusMessage || "The Jenkins image scan failed.");
+          patchState((current) => ({
+            ...current,
+            stage: "source",
+            scanProgress: 0,
+            completedLogCount: 0,
+          }));
+          return;
+        }
+
+        if (status === "COMPLETED") {
+          showCompletedScanResult(result.data);
+          return;
+        }
+      }
+
+      setScanError(
+        "The Jenkins image scan is still running. Try opening this scan again in a moment.",
+      );
+      patchState((current) => ({
+        ...current,
+        stage: "source",
+        scanProgress: 0,
+        completedLogCount: 0,
+      }));
+    } catch (error) {
+      console.error("[image-scanner] scan polling failed", error);
+      setScanError("Could not keep tracking scan status. Please retry.");
+      patchState((current) => ({
+        ...current,
+        stage: "source",
+        scanProgress: 0,
+        completedLogCount: 0,
+      }));
+    }
   }
 
   function resetToSource(nextSource?: ImageScannerSourceKind) {
@@ -937,6 +1030,7 @@ export function ImageScannerPageContent() {
       deployedAtIso: null,
     }));
     setDeployNotice(null);
+    setScanNotice(null);
     setScanError(null);
     setResultFilter("all");
   }
@@ -1903,6 +1997,35 @@ export function ImageScannerPageContent() {
             </div>
           </div>
 
+          {scanNotice ? (
+            <div
+              className="grid gap-1"
+              style={{
+                ...cardStyle(),
+                padding: "14px 16px",
+                border: "1px solid rgba(61, 158, 88, 0.24)",
+                background: "rgba(61, 158, 88, 0.08)",
+              }}
+            >
+              <span
+                className="type-body-strong"
+                style={{
+                  color: "#2d8a49",
+                }}
+              >
+                Scan status
+              </span>
+              <span
+                className="type-body-sm"
+                style={{
+                  color: "var(--dashboard-muted-strong)",
+                }}
+              >
+                {scanNotice}
+              </span>
+            </div>
+          ) : null}
+
           <div
             className="grid gap-5"
             style={{
@@ -1942,7 +2065,11 @@ export function ImageScannerPageContent() {
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    {result.registryLabel} · Scanned just now · {result.digest}
+                    {result.registryLabel} ·{" "}
+                    {result.reusedResult
+                      ? "Reused latest scan result"
+                      : `Scanned ${formatDateTime(result.scannedAtIso)}`}{" "}
+                    · {result.digest}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <MetaChip>{result.distro}</MetaChip>
@@ -1956,7 +2083,7 @@ export function ImageScannerPageContent() {
               <div className="flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => void startScan()}
+                  onClick={() => void startScan(true)}
                   style={actionButtonStyle(false)}
                 >
                   <RefreshCcw size={16} />

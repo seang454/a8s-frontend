@@ -12,8 +12,8 @@ import type {
 } from "@/store/slices/repo-import-slice";
 
 export const providers: ProviderKey[] = ["github", "gitlab"];
-export const initialRepositoryLimit = 8;
-export const repositoryLimitStep = 8;
+export const initialRepositoryLimit = 10;
+export const repositoryLimitStep = 10;
 
 export type ActiveProviderState = {
   hasMore: boolean;

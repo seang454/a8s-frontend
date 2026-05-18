@@ -1,72 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type {
   NotificationFeedEntry,
-  NotificationPreferenceState,
 } from "@/components/dashboard/workspace-pages/NotificationsSections";
 import { NotificationActivityFeed, NotificationPreferencesCard } from "@/components/dashboard/workspace-pages/NotificationsSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
-import { useNotifications } from "@/hooks/use-notifications";
-import { authClient } from "@/lib/auth-client";
 
-
-
-const defaultPreferences: NotificationPreferenceState = {
-  buildFailures: true,
-  rolloutReady: true,
-  vulnerabilityFindings: true,
-  weeklyDigest: false,
-};
+import { useNotificationCenter } from "@/components/providers/NotificationProvider";
 
 export function NotificationsPageContent() {
-  const [preferences, setPreferences] = useState<NotificationPreferenceState>(
-    defaultPreferences,
-  );
-
-  useEffect(() => {
-    async function loadPreferences() {
-      const { data: session } = await authClient.getSession();
-      if (!session) return;
-
-      try {
-        const res = await fetch(`/api/notifications/preferences/${session.user.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setPreferences(data);
-        }
-      } catch (err) {
-        console.error("Failed to load preferences", err);
-      }
-    }
-    loadPreferences();
-  }, []);
-
-  async function handleTogglePreference(
-    key: keyof NotificationPreferenceState,
-    value: boolean,
-  ) {
-    const next = { ...preferences, [key]: value };
-    setPreferences(next);
-
-    const { data: session } = await authClient.getSession();
-    if (!session) return;
-
-    try {
-      await fetch(`/api/notifications/preferences/${session.user.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-      });
-    } catch (err) {
-      console.error("Failed to save preference", err);
-    }
-  }
-
-  const { notifications: liveNotifications } = useNotifications(preferences);
+  const { 
+    notifications: liveNotifications, 
+    preferences, 
+    updatePreference 
+  } = useNotificationCenter();
 
   const notificationFeed = useMemo<NotificationFeedEntry[]>(() => {
-    return liveNotifications as NotificationFeedEntry[];
+    return liveNotifications;
   }, [liveNotifications]);
 
 
@@ -85,7 +36,7 @@ export function NotificationsPageContent() {
       >
         <NotificationPreferencesCard
           preferences={preferences}
-          onToggle={handleTogglePreference}
+          onToggle={updatePreference}
         />
         <div
           className="overflow-y-auto pr-4"

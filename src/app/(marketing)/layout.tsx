@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Footer, Navbar } from "@/components/layout";
+import { MarketingPageSkeleton } from "@/components/loading/PageSkeletons";
 
 const ScrollToTopButton = dynamic(
   () => import("@/components/layout/ScrollToTopButton").then((mod) => mod.ScrollToTopButton),
@@ -29,7 +30,9 @@ export default function MarketingLayout({
   return (
     <>
       <Navbar preferDockedStyle />
-      {children}
+      <Suspense fallback={<MarketingPageSkeleton />}>
+        {children}
+      </Suspense>
       <Footer />
       <ScrollToTopButton />
     </>

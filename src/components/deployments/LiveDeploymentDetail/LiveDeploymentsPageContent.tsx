@@ -19,7 +19,6 @@ import {
 import {
   deleteLiveMicroserviceDeploymentHistory,
   deleteLiveMonolithRelease,
-  deleteLiveApplicationProject,
   fetchLiveMicroserviceDeploymentHistory,
   fetchLiveMonolithProjectDetail,
 } from "@/lib/live-project-client";
@@ -36,12 +35,11 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { DeploymentActionMenu } from "./DeploymentActionMenu";
 import { FilterDropdown } from "./FilterDropdown";
-import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, PendingProjectRemoval, StatusFilter } from "@/types/live-deployment";
+import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, StatusFilter } from "@/types/live-deployment";
 import { KIND_FILTER_OPTIONS, STATUS_FILTER_OPTIONS } from "@/data/deployments/live-deployment-data";
 import { buildDatabaseHistoryItem, buildDeploymentListItem, buildMicroserviceSnapshotHistoryItem, buildMonolithReleaseHistoryItem } from "@/lib/live-deployment/builder";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { DeploymentRemovalConfirmModal } from "./DeploymentRemovalConfirmModal";
-import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { LiveMonolithProjectReleaseRecord, LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
@@ -130,11 +128,11 @@ export function LiveDeploymentsPageContent() {
   const [selectedKind, setSelectedKind] = useState<DeploymentKindFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [pendingDeploymentRemoval, setPendingDeploymentRemoval] = useState<PendingDeploymentRemoval | null>(null);
-  const [pendingProjectRemoval, setPendingProjectRemoval] = useState<PendingProjectRemoval | null>(null);
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments());
@@ -216,15 +214,7 @@ export function LiveDeploymentsPageContent() {
       ...baseRows,
       ...fallbackCurrentRows,
     ]
-      .filter((item, index, items) => {
-        const compositeKey = `${item.kind}:${item.title.toLowerCase()}:${item.subtitle.toLowerCase()}`;
-        return (
-          items.findIndex((candidate) => {
-            const candidateKey = `${candidate.kind}:${candidate.title.toLowerCase()}:${candidate.subtitle.toLowerCase()}`;
-            return candidateKey === compositeKey;
-          }) === index
-        );
-      })
+      .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index)
       .sort(
         (left, right) =>
           new Date(right.projectUpdatedAt).getTime() -
@@ -253,10 +243,6 @@ export function LiveDeploymentsPageContent() {
 
   const isLoading = projectsLoading || databaseLoading || (!historyHydrated && projects.length > 0);
   const pageError = projectsError || databaseError;
-
-  const handleRemoveProjectRequest = (item: DeploymentListItem) => {
-    if (item.removeAction) setPendingProjectRemoval({ item });
-  };
 
   const handleDeleteItemRequest = (item: DeploymentListItem) => {
     if (item.deleteAction) setPendingDeploymentRemoval({ item });
@@ -292,29 +278,6 @@ export function LiveDeploymentsPageContent() {
     }
   };
 
-  const handleRemoveProjectConfirm = async () => {
-    if (!pendingProjectRemoval) return;
-    const { item } = pendingProjectRemoval;
-    const action = item.removeAction;
-    if (!action) return;
-
-    setDeletingProjectId(item.id);
-
-    let success = false;
-    if (action.kind === "databaseProject") {
-      const res = await dispatch(deleteDatabaseProjectDeployments(action.deploymentIds));
-      success = res.ok;
-    } else {
-      const res = await deleteLiveApplicationProject(action.projectId);
-      success = res.ok;
-    }
-
-    setDeletingProjectId(null);
-    if (success) {
-      setPendingProjectRemoval(null);
-      void router.refresh();
-    }
-  };
 
   return (
     <section className="grid gap-5 w-full">
@@ -367,11 +330,12 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
                     style={{
                       padding: "0 12px",
-                      border: "1px solid var(--dashboard-border)",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      borderRadius: borderRadius.md,
+                      border: "none",
+                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
                       color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
@@ -400,11 +364,12 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 rounded-2 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
                     style={{
                       padding: "0 12px",
-                      border: "1px solid var(--dashboard-border)",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "var(--dashboard-panel)",
+                      borderRadius: borderRadius.md,
+                      border: "none",
+                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
                       color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
                     }}
                   >
@@ -440,10 +405,11 @@ export function LiveDeploymentsPageContent() {
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
                     overflow: "visible",
+                    zIndex: openMenuId === item.id ? 20 : 1,
                   }}
                 >
                   <div
-                    className="flex flex-col lg:flex-row lg:items-center gap-4 p-4"
+                    className="flex flex-col lg:grid lg:grid-cols-[1fr_110px_220px_160px_40px] lg:items-center gap-4 p-4"
                     role="link"
                     tabIndex={0}
                     onClick={() => router.push(item.href)}
@@ -515,40 +481,43 @@ export function LiveDeploymentsPageContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
-                      <div
-                        className="inline-flex items-center justify-center font-bold px-3 py-1.25"
-                        style={{
-                          borderRadius: borderRadius.pill,
-                          border: `1px solid ${item.statusPalette.border}`,
-                          background: item.statusPalette.background,
-                          color: item.statusPalette.text,
-                          fontSize: 10,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.05em",
-                        }}
-                      >
-                        {item.statusPalette.label}
+                    <div className="flex items-center gap-6 lg:contents">
+                      <div className="flex lg:justify-center">
+                        <div
+                          className="inline-flex items-center justify-center font-bold px-3 py-1.25"
+                          style={{
+                            borderRadius: borderRadius.pill,
+                            border: `1px solid ${item.statusPalette.border}`,
+                            background: item.statusPalette.background,
+                            color: item.statusPalette.text,
+                            fontSize: 10,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.05em",
+                            minWidth: 80,
+                          }}
+                        >
+                          {item.statusPalette.label}
+                        </div>
                       </div>
 
-                      <div className="hidden lg:grid gap-0.5 min-w-40 text-right">
+                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
                         <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
                         <span className="text-[12px] text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
                       </div>
 
-                      <div className="hidden lg:grid gap-0.5 min-w-32 text-right">
+                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
                         <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
                         <span className="text-[12px] text-(--dashboard-muted) font-medium">{item.timestamp}</span>
                       </div>
 
                       <div
-                        className="flex justify-end min-w-10"
+                        className="flex justify-end"
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
                         <DeploymentActionMenu
                           removing={deletingProjectId === item.id}
-                          onRemove={() => handleRemoveProjectRequest(item)}
+                          onOpenChange={(isOpen) => setOpenMenuId(isOpen ? item.id : null)}
                           items={[
                             ...(item.deleteAction
                               ? [
@@ -558,17 +527,6 @@ export function LiveDeploymentsPageContent() {
                                     icon: Trash2,
                                     tone: "danger" as const,
                                     onSelect: () => handleDeleteItemRequest(item),
-                                  },
-                                ]
-                              : []),
-                            ...(item.removeAction
-                              ? [
-                                  {
-                                    key: "remove",
-                                    label: item.removeAction.label,
-                                    icon: Trash2,
-                                    tone: "danger" as const,
-                                    onSelect: () => handleRemoveProjectRequest(item),
                                   },
                                 ]
                               : []),
@@ -599,16 +557,6 @@ export function LiveDeploymentsPageContent() {
         />
       )}
 
-      {pendingProjectRemoval && (
-        <ProjectRemovalConfirmModal
-          open={true}
-          projectName={pendingProjectRemoval.item.title}
-          description={pendingProjectRemoval.item.removeAction?.description || "This action cannot be undone."}
-          loading={deletingProjectId === pendingProjectRemoval.item.id}
-          onCancel={() => setPendingProjectRemoval(null)}
-          onConfirm={handleRemoveProjectConfirm}
-        />
-      )}
     </section>
   );
 }

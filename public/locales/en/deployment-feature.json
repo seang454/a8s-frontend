@@ -62,7 +62,7 @@
     "items": {
       "monolith": {
         "title": "Monolithic Deployment",
-        "description": "Single app, one Docker image, and one Kubernetes Deployment for the fastest clean release path.",
+        "description": "Single app, one Docker image, and one Kubernetes Deployment for the fastest clean release path. Ideal for MVPs, internal tools, and focused products that need speed without platform overhead.",
         "highlights": [
           "1 Docker image",
           "1 Kubernetes Deployment",
@@ -77,7 +77,7 @@
       },
       "microservices": {
         "title": "Microservices Deployment",
-        "description": "Ship each service independently with separate images, Deployments, and Services across the platform.",
+        "description": "Ship each service independently with separate images, Deployments, and Services across the platform. Designed for large-scale systems needing independent scalability and isolated failure domains.",
         "highlights": [
           "Separate images per service",
           "Independent rollout and scaling",
@@ -92,7 +92,7 @@
       },
       "databaseSingle": {
         "title": "Single Database Deployment",
-        "description": "Run one database instance for simpler environments where fast setup and straightforward state management matter most.",
+        "description": "Run one database instance for simpler environments where fast setup and straightforward state management matter most. A cost-effective solution for development, testing, or internal tools where high availability is not the primary requirement.",
         "highlights": [
           "Single instance for dev or staging",
           "Simple stateful setup with PVC",
@@ -107,7 +107,7 @@
       },
       "databaseCluster": {
         "title": "Database Cluster Deployment",
-        "description": "Run a high-availability database cluster with replicas and failover when uptime, resilience, and safer scale matter more.",
+        "description": "Run a high-availability database cluster with replicas and failover when uptime, resilience, and safer scale matter more. Engineered for production workloads requiring automated backups, horizontal read scaling, and zero-downtime maintenance.",
         "highlights": [
           "HA cluster with replicas + failover",
           "StatefulSets with persistent volumes",
