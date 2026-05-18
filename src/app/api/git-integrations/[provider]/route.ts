@@ -478,7 +478,6 @@ async function createProviderLinkResponse(
 
     if (hasValidOAuthToken) {
       const authEnv = getAuthEnv();
-      const slug = process.env.GITLAB_APP_SLUG || process.env.NEXT_PUBLIC_GITLAB_APP_SLUG || "a8s-repo-access";
       
       // GitLab doesn't have /apps/installations/new. 
       // Instead, we use the OAuth authorize flow with broader scopes 
