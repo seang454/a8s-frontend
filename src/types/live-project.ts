@@ -61,6 +61,11 @@ type LiveMonolithProjectRecord = {
   appPort: number | null;
   customDomain: string | null;
   domainRecordTarget: DomainRecordTargetRecord | null;
+  alias?: string | null;
+  operatorNote?: string | null;
+  failureAlerts?: boolean;
+  maintenanceMode?: boolean;
+  protectFromDelete?: boolean;
   status: string;
   deployUrl: string | null;
   currentReleaseId: string | null;
@@ -248,6 +253,11 @@ type LiveMicroserviceProjectRecord = {
   id: string;
   name: string;
   architectureType: string;
+  alias?: string | null;
+  operatorNote?: string | null;
+  failureAlerts?: boolean;
+  maintenanceMode?: boolean;
+  protectFromDelete?: boolean;
   status: string;
   deployUrl: string | null;
   autoDeployEnabled: boolean;

@@ -58,6 +58,8 @@ type DatabaseProjectOverviewCardProps = {
   deployTime?: string;
   logoSrc?: string | null;
   actions?: React.ReactNode;
+  alias?: string | null;
+  operatorNote?: string | null;
 };
 
 export function DatabaseProjectOverviewCard({
@@ -71,7 +73,9 @@ export function DatabaseProjectOverviewCard({
   security = "TLS on · NetworkPolicy on",
   deployTime,
   logoSrc,
-  actions
+  actions,
+  alias,
+  operatorNote
 }: DatabaseProjectOverviewCardProps) {
   const statusPalette = getDatabaseDeploymentStatusPalette(status);
   const resolvedLogo = logoSrc || resolveDatabaseEngineLogoSrc(engine);
@@ -121,6 +125,11 @@ export function DatabaseProjectOverviewCard({
               <div className="flex items-center gap-3">
                 <h1 className="m-0" style={{ ...typography.title, fontSize: 22, fontWeight: 700 }}>
                   {projectName}
+                  {alias && (
+                    <span className="ml-3 text-lg font-medium text-muted-foreground opacity-70">
+                      ({alias})
+                    </span>
+                  )}
                 </h1>
                 <div className="flex items-center gap-2">
                   <span 
@@ -143,6 +152,13 @@ export function DatabaseProjectOverviewCard({
           </div>
           {actions}
         </div>
+        
+        {operatorNote && (
+          <div className="text-sm text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
+            <span className="font-semibold text-white/50 mr-2">Operator Note:</span>
+            {operatorNote}
+          </div>
+        )}
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mt-2">
           <div 

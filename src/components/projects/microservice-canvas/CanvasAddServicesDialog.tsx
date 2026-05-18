@@ -566,6 +566,7 @@ export function CanvasAddServicesDialog({
             canLoadMoreRepositories={canLoadMoreRepositories}
             deferredSearchValue={deferredSearchValue}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
+            isSearching={deferredSearchValue.length > 0 && activeState.status === "loading"}
             listClassName="max-h-[min(30vh,240px)]"
             loadMoreSummary={loadMoreSummary}
             provider={provider}

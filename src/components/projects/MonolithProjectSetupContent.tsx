@@ -739,6 +739,7 @@ function MonolithProjectSetupContent() {
   const isProviderConnecting =
     activeState.status === "connecting" ||
     activeState.status === "auto-connect";
+  const [pendingRepositoryKey, setPendingRepositoryKey] = useState<string | null>(null);
   const isSearchingAllRepositories =
     pendingAction === "search" && isRefreshingProvider;
   const isLoadingMoreRepositories =
@@ -1532,22 +1533,29 @@ function MonolithProjectSetupContent() {
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
+    const key = `${repository.provider}:${repository.id ?? repository.fullName ?? repository.name}`;
+    setPendingRepositoryKey(key);
+
     const repositoryLabel = buildSelectionLabel(repository);
     const repositoryUrl = repository.htmlUrl
       || buildRepositoryUrl(repository.provider, repositoryLabel);
 
-    dispatch(setRepoImportSelectedRepository(repository));
-    dispatch(setProjectSetupRepository(repositoryUrl));
-    setMonolithBranch(repository.defaultBranch || "main");
-    setDeployStatus("idle");
-    setDeployMessage(null);
-    setDeployResponse(null);
-    closeActiveLogStreams();
-    resetStreamState();
+    // Brief delay to show the centered loader in the card as requested
+    setTimeout(() => {
+      dispatch(setRepoImportSelectedRepository(repository));
+      dispatch(setProjectSetupRepository(repositoryUrl));
+      setMonolithBranch(repository.defaultBranch || "main");
+      setDeployStatus("idle");
+      setDeployMessage(null);
+      setDeployResponse(null);
+      closeActiveLogStreams();
+      resetStreamState();
 
-    if (!projectName.trim()) {
-      dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
-    }
+      if (!projectName.trim()) {
+        dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
+      }
+      setPendingRepositoryKey(null);
+    }, 550);
   }
 
   const canDeployMonolith =
@@ -1887,113 +1895,69 @@ function MonolithProjectSetupContent() {
           </div>
 
           <div className="grid gap-3">
-            {isInitialLoading ? (
-              <div
-                className="grid gap-2.5 justify-items-center text-center"
-                style={{
-                  padding: "26px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                }}
-              >
-                <span
-                  className="w-11.5 h-11.5 inline-flex items-center justify-center"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    color: "var(--dashboard-accent)",
-                    background: "var(--dashboard-panel)",
-                  }}
-                >
-                  <LoaderCircle size={20} className="animate-spin" />
-                </span>
-                <div className="grid gap-1.5">
-                  <strong
-                    className="type-body-strong"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      fontSize: 15,
-                    }}
-                  >
-                    Loading repositories
-                  </strong>
-                  <span
-                    className="type-body-sm"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                    }}
-                  >
-                    We’re checking which Git provider should feed this
-                    monolithic project.
-                  </span>
-                </div>
-              </div>
-            ) : null}
-            {!isInitialLoading && (
-              <RepositoryBrowser
-                activeState={activeState}
-                canLoadMoreRepositories={canLoadMoreRepositories}
-                deferredSearchValue={deferredSearchValue}
-                isLoadingMoreRepositories={isLoadingMoreRepositories}
-                loadMoreSummary={loadMoreSummary}
-                provider={provider}
-                selectedRepositoryKeys={
-                  new Set(
-                    selectedRepository
-                      ? [`${selectedRepository.provider}:${selectedRepository.id ?? buildSelectionLabel(selectedRepository)}`]
-                      : [],
-                  )
+            <RepositoryBrowser
+              activeState={activeState}
+              canLoadMoreRepositories={canLoadMoreRepositories}
+              deferredSearchValue={deferredSearchValue}
+              isLoadingMoreRepositories={isLoadingMoreRepositories}
+              isSearching={isSearchingAllRepositories}
+              loadMoreSummary={loadMoreSummary}
+              pendingImportRepositoryKey={pendingRepositoryKey}
+              provider={provider}
+              selectedRepositoryKeys={
+                new Set(
+                  selectedRepository
+                    ? [`${selectedRepository.provider}:${selectedRepository.id ?? buildSelectionLabel(selectedRepository)}`]
+                    : [],
+                )
+              }
+              repositoryLimitStep={repositoryLimitStep}
+              onRefresh={() => {
+                dispatch(clearRepoImportProviderCache(provider));
+                dispatch(setRepoImportIsRefreshingProvider(true));
+                dispatch(setRepoImportPendingAction("provider"));
+              }}
+              onDisconnect={async () => {
+                if (!window.confirm(`Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will clear your current permissions.`)) {
+                  return;
                 }
-                repositoryLimitStep={repositoryLimitStep}
-                onRefresh={() => {
-                  dispatch(clearRepoImportProviderCache(provider));
-                  dispatch(setRepoImportIsRefreshingProvider(true));
-                  dispatch(setRepoImportPendingAction("provider"));
-                }}
-                onDisconnect={async () => {
-                  if (!window.confirm(`Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will clear your current permissions.`)) {
+
+                try {
+                  const response = await fetch(`/api/git-integrations/${provider}`, {
+                    method: "DELETE",
+                  });
+
+                  if (!response.ok) {
+                    const payload = await response.json().catch(() => ({}));
+                    toast.error(payload.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
                     return;
                   }
 
-                  try {
-                    const response = await fetch(`/api/git-integrations/${provider}`, {
-                      method: "DELETE",
-                    });
-
-                    if (!response.ok) {
-                      const payload = await response.json().catch(() => ({}));
-                      toast.error(payload.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
-                      return;
+                  toast.success(`${getRepositoryProviderLabel(provider)} disconnected successfully.`);
+                  dispatch(clearRepoImportProviderCache(provider));
+                  dispatch(updateRepoImportProviderState({
+                    provider,
+                    nextState: {
+                      ...createLoadingProviderState(),
+                      status: "loading",
                     }
-
-                    toast.success(`${getRepositoryProviderLabel(provider)} disconnected successfully.`);
-                    dispatch(clearRepoImportProviderCache(provider));
-                    dispatch(updateRepoImportProviderState({
-                      provider,
-                      nextState: {
-                        ...createLoadingProviderState(),
-                        status: "loading",
-                      }
-                    }));
-                    
-                    // Re-trigger initial resolution
-                    dispatch(setRepoImportHasResolvedInitialProvider(false));
-                  } catch (err) {
-                    console.error("Disconnect error:", err);
-                    toast.error("Failed to disconnect account.");
-                  }
-                }}
-                onConnectProvider={handleConnectProvider}
-                onLoadMore={() => {
-                  dispatch(setRepoImportPendingAction("more"));
-                  dispatch(incrementRepoImportVisibleLimit(repositoryLimitStep));
-                }}
-                onRepositoryAction={handleSelectRepository}
-                importModeLabel={{ added: "Selected", add: "Select" }}
-              />
-            )}
+                  }));
+                  
+                  // Re-trigger initial resolution
+                  dispatch(setRepoImportHasResolvedInitialProvider(false));
+                } catch (err) {
+                  console.error("Disconnect error:", err);
+                  toast.error("Failed to disconnect account.");
+                }
+              }}
+              onConnectProvider={handleConnectProvider}
+              onLoadMore={() => {
+                dispatch(setRepoImportPendingAction("more"));
+                dispatch(incrementRepoImportVisibleLimit(repositoryLimitStep));
+              }}
+              onRepositoryAction={handleSelectRepository}
+              importModeLabel={{ added: "Selected", add: "Select" }}
+            />
 
             {!isInitialLoading &&
             (activeState.status === "connect-required" ||

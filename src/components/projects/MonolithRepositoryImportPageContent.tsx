@@ -89,8 +89,7 @@ import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 const providers: ProviderKey[] = ["github", "gitlab"];
-const initialRepositoryLimit = 10;
-const repositoryLimitStep = 10;
+const initialRepositoryLimit = 5;
 const frontendRepoCacheTtlMs = 1000 * 60 * 2;
 const inFlightProviderStateLoads = new Map<
   string,
@@ -479,6 +478,8 @@ export function MonolithRepositoryImportPageContent() {
   const skipNextSelectedRefreshRef = useRef(hasResolvedInitialProvider);
   const skipNextSearchPaginationRefreshRef = useRef(false);
 
+  const [pendingRepositoryKey, setPendingRepositoryKey] = useState<string | null>(null);
+
   useWebSocketNotifications((notification) => {
     if (notification.type === "GITHUB_INSTALLATION_UPDATED" && provider === "github") {
       console.log("[DEBUG] Real-time GitHub installation update received. Refreshing list...");
@@ -611,6 +612,7 @@ export function MonolithRepositoryImportPageContent() {
       window.removeEventListener("keydown", handleEscape);
     };
   }, [providerMenuOpen]);
+
 
   useEffect(() => {
     if (hasResolvedInitialProvider) {
@@ -1122,19 +1124,26 @@ export function MonolithRepositoryImportPageContent() {
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
+    const key = `${repository.provider}:${repository.id ?? repository.fullName ?? repository.name}`;
+    setPendingRepositoryKey(key);
+
     const repositoryLabel = buildSelectionLabel(repository);
     const repositoryUrl =
       repository.htmlUrl ||
       buildRepositoryUrl(repository.provider, repositoryLabel);
 
-    dispatch(setRepoImportSelectedRepository(repository));
-    dispatch(setProjectSetupRepository(repositoryUrl));
-    dispatch(setProjectSetupMonolithBranch(repository.defaultBranch || "main"));
-    dispatch(resetProjectSetupMonolithDeployment());
+    // Brief delay to show the centered loader in the card as requested
+    setTimeout(() => {
+      dispatch(setRepoImportSelectedRepository(repository));
+      dispatch(setProjectSetupRepository(repositoryUrl));
+      dispatch(setProjectSetupMonolithBranch(repository.defaultBranch || "main"));
+      dispatch(resetProjectSetupMonolithDeployment());
 
-    if (!projectName.trim()) {
-      dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
-    }
+      if (!projectName.trim()) {
+        dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
+      }
+      setPendingRepositoryKey(null);
+    }, 550);
   }
 
   function handleClearSelectedRepository() {
@@ -1196,13 +1205,13 @@ export function MonolithRepositoryImportPageContent() {
 
   return (
     <section
-      className="grid w-full"
+      className="flex flex-col w-full h-[calc(100vh-4rem)] overflow-hidden"
       style={{
-        paddingBottom: 12,
+        paddingBottom: 4,
       }}
     >
       <article
-        className="grid gap-5 w-full"
+        className="flex flex-col gap-3 w-full h-full overflow-hidden"
       >
         <SetupFlowHeader
           backHref="/project/new"
@@ -1213,9 +1222,9 @@ export function MonolithRepositoryImportPageContent() {
         />
 
         <div
-          className="grid gap-4 w-full"
+          className="flex flex-col gap-3 w-full flex-1 min-h-0 overflow-hidden"
           style={{
-            padding: "18px 18px 20px",
+            padding: "12px 16px",
             borderRadius: borderRadius.xl,
             border: "1px solid var(--dashboard-border)",
             background:
@@ -1420,14 +1429,6 @@ export function MonolithRepositoryImportPageContent() {
             </label>
           </div>
 
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold">
-              Select Repository
-              <span className="ml-2 text-xs font-mono text-blue-500 opacity-50">
-                (DEBUG: Identity Highway Active)
-              </span>
-            </h2>
-          </div>
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="grid gap-1">
@@ -1438,7 +1439,6 @@ export function MonolithRepositoryImportPageContent() {
                   fontSize: 16,
                 }}
               >
-                {getRepositoryProviderLabel(provider)} repositories
               </strong>
               <span
                 className="type-body-sm"
@@ -1446,20 +1446,7 @@ export function MonolithRepositoryImportPageContent() {
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {isInitialLoading
-                  ? "Checking your active Git connection."
-                  : isLoadingMoreRepositories
-                      ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
-                    : isSearchingAllRepositories
-                      ? `Searching across all ${getRepositoryProviderLabel(provider)} repositories...`
-                      : isRefreshingProvider && activeRepositories.length > 0
-                        ? "Showing cached results while refreshing the current provider."
-                        : activeState.status === "ready"
-                          ? `Pick one ${getRepositoryProviderLabel(provider)} repository to continue.`
-                          : activeState.status === "auto-connect"
-                            ? `Connecting ${getRepositoryProviderLabel(provider)} automatically.`
-                            : activeState.message ||
-                              `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`}
+                {activeState.message || ""}
               </span>
             </div>
 
@@ -1500,71 +1487,27 @@ export function MonolithRepositoryImportPageContent() {
           </div>
 
           <div className="grid gap-3">
-            {isInitialLoading ? (
-              <div
-                className="grid gap-2.5 justify-items-center text-center"
-                style={{
-                  padding: "26px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
-                }}
-              >
-                <span
-                  className="w-11.5 h-11.5 inline-flex items-center justify-center"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    color: "var(--dashboard-accent)",
-                    background: "var(--dashboard-panel)",
-                  }}
-                >
-                  <LoaderCircle size={20} className="animate-spin" />
-                </span>
-                <div className="grid gap-1.5">
-                  <strong
-                    className="type-body-strong"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      fontSize: 15,
-                    }}
-                  >
-                    Loading repositories
-                  </strong>
-                  <span
-                    className="type-body-sm"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                    }}
-                  >
-                    We’re checking which Git provider should feed this
-                    monolithic project.
-                  </span>
-                </div>
-              </div>
-            ) : null}
 
-            {!isInitialLoading && (
-              <RepositoryBrowser
-                activeState={activeState}
-                canLoadMoreRepositories={canLoadMoreRepositories}
-                deferredSearchValue={deferredSearchValue}
-                isLoadingMoreRepositories={isLoadingMoreRepositories}
-                loadMoreSummary={loadMoreSummary}
-                pendingImportRepositoryKey={null}
-                provider={provider}
-                selectedRepositoryKeys={selectedRepositoryKeys}
-                repositoryLimitStep={initialRepositoryLimit}
-                onRefresh={handleRefreshProvider}
-                onDisconnect={handleDisconnectProvider}
-                onConnectProvider={handleConnectProvider}
-                onLoadMore={handleLoadMoreRepositories}
-                onRepositoryAction={handleSelectRepository}
-                hideFooterActions={true}
-                importModeLabel={{ added: "Cancel", add: "Select" }}
-              />
-            )}
+            <RepositoryBrowser
+              activeState={activeState}
+              canLoadMoreRepositories={canLoadMoreRepositories}
+              deferredSearchValue={deferredSearchValue}
+              isLoadingMoreRepositories={isLoadingMoreRepositories}
+              isSearching={isSearchingAllRepositories}
+              loadMoreSummary={loadMoreSummary}
+              pendingImportRepositoryKey={pendingRepositoryKey}
+              provider={provider}
+              selectedRepositoryKeys={selectedRepositoryKeys}
+              repositoryLimitStep={initialRepositoryLimit}
+              onRefresh={handleRefreshProvider}
+              onDisconnect={handleDisconnectProvider}
+              onConnectProvider={handleConnectProvider}
+              onLoadMore={handleLoadMoreRepositories}
+              onRepositoryAction={handleSelectRepository}
+              hideFooterActions={false}
+              importModeLabel={{ added: "Selected", add: "Select" }}
+            />
+
 
             {!isInitialLoading &&
             (activeState.status === "connect-required" ||
@@ -1689,18 +1632,30 @@ export function MonolithRepositoryImportPageContent() {
           </div>
 
           <div
-            className="flex items-center justify-end gap-3 flex-wrap"
+            className="flex items-center justify-end gap-3 flex-wrap mt-auto"
             style={{
-              paddingTop: 8,
+              paddingTop: 10,
               borderTop: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            {loadMoreSummary && canLoadMoreRepositories && (
+            {activeState.status === "ready" && activeState.totalCount > 0 && (
+              <span
+                className="type-body-sm"
+                style={{
+                  color: "var(--dashboard-muted)",
+                  marginRight: "auto",
+                  fontWeight: fontWeights.semibold,
+                }}
+              >
+                {visibleRepositoryCount} / {activeState.totalCount}
+              </span>
+            )}
+            {canLoadMoreRepositories && (
               <button
                 type="button"
                 disabled={isLoadingMoreRepositories}
                 onClick={handleLoadMoreRepositories}
-                className="min-h-10.5 inline-flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-6 text-sm font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
+                className="min-h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[13px] font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
               >
                 {isLoadingMoreRepositories ? (
                   <LoaderCircle size={16} className="animate-spin" />
@@ -1715,9 +1670,9 @@ export function MonolithRepositoryImportPageContent() {
                 router.push("/project/new/setup?architecture=monolith");
               }}
               disabled={!selectedRepository}
-              className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+              className="min-h-9 inline-flex items-center justify-center gap-2"
               style={{
-                padding: "0 24px",
+                padding: "0 18px",
                 borderRadius: borderRadius.lg,
                 border: "none",
                 color: "#fff7ed",
@@ -1726,6 +1681,8 @@ export function MonolithRepositoryImportPageContent() {
                 boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
                 cursor: selectedRepository ? "pointer" : "not-allowed",
                 opacity: selectedRepository ? 1 : 0.7,
+                fontSize: 13,
+                fontWeight: fontWeights.bold,
               }}
             >
               Continue

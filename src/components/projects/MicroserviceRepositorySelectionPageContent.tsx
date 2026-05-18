@@ -741,6 +741,7 @@ export function MicroserviceRepositorySelectionPageContent() {
             canLoadMoreRepositories={canLoadMoreRepositories}
             deferredSearchValue={deferredSearchValue}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
+            isSearching={deferredSearchValue.length > 0 && activeState.status === "loading"}
             loadMoreSummary={loadMoreSummary}
             pendingImportRepositoryKey={pendingImportRepositoryKey}
             provider={provider}
