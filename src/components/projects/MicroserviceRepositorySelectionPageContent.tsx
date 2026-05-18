@@ -205,6 +205,10 @@ export function MicroserviceRepositorySelectionPageContent() {
       onSuccess: (data) => {
         setActiveState(data);
         setIsLoadingMoreRepositories(false);
+        if (data.status === "auto-connect" && data.redirectUrl) {
+          console.log(`[DEBUG] Microservice auto-connecting provider ${provider}, redirecting to: ${data.redirectUrl}`);
+          window.location.assign(data.redirectUrl);
+        }
       },
       onError: () => {
         setActiveState({

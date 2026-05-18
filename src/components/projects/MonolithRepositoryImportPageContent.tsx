@@ -1125,12 +1125,13 @@ export function MonolithRepositoryImportPageContent() {
       };
     }
 
-    // Auto-redirect is disabled per user request to ensure manual control.
     if (!redirectUrl) {
       return;
     }
-    // We keep the logic but comment out the actual redirect or just return.
-    return;
+
+    console.log(`[DEBUG] Auto-connecting provider ${providerToRecover}, redirecting to: ${redirectUrl}`);
+    window.sessionStorage.setItem(attemptStorageKey, "done");
+    window.location.assign(redirectUrl);
   }, [autoConnectProvider, dispatch, providerStates, searchParams]);
 
   async function handleConnectProvider(accessLevel: "public" | "private" = "public") {

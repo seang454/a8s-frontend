@@ -20,6 +20,8 @@ import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/Web
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
+import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 
 import { 
   getLiveMonolithProjectStatusPalette,
@@ -48,7 +50,7 @@ type MonolithProjectDetailViewProps = {
   projectId: string;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings";
+type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings" | "benchmark";
 
 function resolveActiveTab(value: string | null): ActiveTab {
   return (
@@ -57,6 +59,7 @@ function resolveActiveTab(value: string | null): ActiveTab {
     || value === "webhook"
     || value === "domains"
     || value === "settings"
+    || value === "benchmark"
   )
     ? value
     : "overview";
@@ -77,6 +80,22 @@ export function MonolithProjectDetailView({
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
   const [redeploying, setRedeploying] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
+
+  useWebSocketNotifications((notification) => {
+    if (
+      notification.type === "DEPLOYMENT_READY" || 
+      notification.type === "DEPLOYMENT_FAILED"
+    ) {
+      const data = notification.data || {};
+      if (
+        data.projectId === projectId || 
+        data.projectName === project.name || 
+        data.deploymentId === projectId
+      ) {
+        router.refresh();
+      }
+    }
+  });
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMonolithWebhook(projectId);
@@ -103,6 +122,7 @@ export function MonolithProjectDetailView({
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
+    benchmark: "Testing Kit",
   };
 
   const handleTabChange = (tab: ActiveTab) => {
@@ -222,6 +242,24 @@ export function MonolithProjectDetailView({
         alias={project.alias}
         operatorNote={project.operatorNote}
       />
+
+      {/* Tab Navigation Bar */}
+      <div className="flex items-center gap-2 border-b border-(--dashboard-border) pb-px overflow-x-auto">
+        {(Object.keys(tabLabels) as ActiveTab[]).map((tabKey) => (
+          <button
+            key={tabKey}
+            onClick={() => handleTabChange(tabKey)}
+            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === tabKey
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-(--dashboard-border)"
+            }`}
+            style={{ background: "transparent", borderTop: "none", borderLeft: "none", borderRight: "none" }}
+          >
+            {tabLabels[tabKey]}
+          </button>
+        ))}
+      </div>
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
@@ -395,6 +433,10 @@ export function MonolithProjectDetailView({
           monolithDetail={{ project, releases }}
           microserviceProject={null}
         />
+      )}
+
+      {activeTab === "benchmark" && (
+        <MonolithBenchmarkView projectId={projectId} />
       )}
 
       {removalModalOpen && (
