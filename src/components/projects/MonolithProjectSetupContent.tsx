@@ -1495,10 +1495,6 @@ function MonolithProjectSetupContent() {
     }
   }
 
-  function handleRefreshProvider() {
-    void handleConnectProvider("private");
-  }
-
   async function startQueueLogStreaming(jobName: string, queueItemId: number) {
     const normalizedJobName = resolveJenkinsJobName(jobName);
     closeActiveLogStreams();

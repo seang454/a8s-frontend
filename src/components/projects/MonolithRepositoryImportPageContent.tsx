@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import { toast } from "sonner";
+import useSWR from "swr";
 import {
   buildRepositoryUrl,
   getRepositoryProviderLabel,
@@ -340,40 +341,6 @@ function resolveFreshCachedProviderState(
   return cloneProviderState(cacheEntry.state);
 }
 
-function canReuseResolvedProviderState(
-  state: ProviderImportState,
-  {
-    limit,
-    query,
-  }: {
-    limit: number | null;
-    query: string;
-  },
-) {
-  if (
-    !state.resolvedAt ||
-    Date.now() - state.resolvedAt > frontendRepoCacheTtlMs
-  ) {
-    return false;
-  }
-
-  const normalizedQuery = normalizeRepoImportQuery(query);
-
-  if (state.status !== "ready" || state.requestQuery !== normalizedQuery) {
-    return false;
-  }
-
-  if (limit === null) {
-    return state.requestLimit === null;
-  }
-
-  if (state.requestLimit === null) {
-    return true;
-  }
-
-  return state.requestLimit >= limit;
-}
-
 function buildSelectionLabel(repository: RepositoryListItem) {
   return repository.fullName || repository.name;
 }
@@ -490,9 +457,6 @@ export function MonolithRepositoryImportPageContent() {
   const requestCacheRef = useRef(requestCache);
   const hasRecoveredAutoConnectAttemptRef = useRef(false);
   const handledProviderSyncRef = useRef<string | null>(null);
-  const skipNextSelectedRefreshRef = useRef(hasResolvedInitialProvider);
-  const skipNextSearchPaginationRefreshRef = useRef(false);
-  const liveRefreshAttemptRef = useRef(0);
 
   const [pendingRepositoryKey, setPendingRepositoryKey] = useState<string | null>(null);
 
@@ -601,6 +565,68 @@ export function MonolithRepositoryImportPageContent() {
         searchParams.get("error_description"),
       ),
     [provider, searchParams],
+  );
+  const selectedProviderRequest = useMemo(
+    () => ({
+      force:
+        searchParams.get("refresh") === "true" ||
+        searchParams.get("provider_synced") === "true" ||
+        Boolean(provider === "github" && searchParams.get("installation_id")),
+      installationId:
+        provider === "github" ? searchParams.get("installation_id") : null,
+      limit: deferredSearchValue.length > 0 ? null : visibleLimit,
+      query: deferredSearchValue,
+    }),
+    [
+      deferredSearchValue,
+      provider,
+      searchParams,
+      visibleLimit,
+    ],
+  );
+  const selectedProviderSWRKey = hasResolvedInitialProvider && !providerCallbackErrorMessage
+    ? [
+      "monolith-repositories",
+      provider,
+      selectedProviderRequest.limit,
+      selectedProviderRequest.query,
+      selectedProviderRequest.installationId,
+      selectedProviderRequest.force,
+    ] as const
+    : null;
+  const {
+    data: swrProviderState,
+    isValidating: isProviderStateValidating,
+    mutate: mutateProviderState,
+  } = useSWR(
+    selectedProviderSWRKey,
+    ([, currentProvider, currentLimit, currentQuery, currentInstallationId, forceRefresh]) =>
+      loadProviderState(currentProvider, {
+        force: forceRefresh,
+        installationId: currentInstallationId,
+        limit: currentLimit,
+        query: currentQuery,
+      }),
+    {
+      dedupingInterval: 0,
+      keepPreviousData: true,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      refreshInterval: (latestState) => {
+        const state = latestState ?? providerStatesRef.current[provider];
+
+        return (
+          state.repositories.length === 0 &&
+          (
+            state.status === "loading" ||
+            state.status === "connecting" ||
+            state.status === "auto-connect"
+          )
+        )
+          ? 1500
+          : 0;
+      },
+    },
   );
 
   useEffect(() => {
@@ -727,7 +753,6 @@ export function MonolithRepositoryImportPageContent() {
 
         dispatch(setRepoImportProvider(nextProvider));
         dispatch(setRepoImportProviderStates(nextStates));
-        skipNextSelectedRefreshRef.current = true;
       } catch (error) {
         console.error("Failed to resolve initial provider:", error);
       } finally {
@@ -783,6 +808,52 @@ export function MonolithRepositoryImportPageContent() {
     providerCallbackErrorMessage,
     router,
     searchParams,
+  ]);
+
+  useEffect(() => {
+    if (!hasResolvedInitialProvider) {
+      return;
+    }
+
+    if (isProviderStateValidating) {
+      dispatch(setRepoImportIsRefreshingProvider(true));
+      return;
+    }
+
+    if (!swrProviderState) {
+      return;
+    }
+
+    dispatch(
+      cacheRepoImportProviderState({
+        provider,
+        limit: selectedProviderRequest.limit,
+        query: selectedProviderRequest.query,
+        nextState: swrProviderState,
+      }),
+    );
+
+    dispatch(
+      updateRepoImportProviderState({
+        provider,
+        nextState: swrProviderState,
+      }),
+    );
+
+    if (swrProviderState.status === "ready") {
+      persistPreferredProvider(provider);
+    }
+
+    dispatch(setRepoImportIsRefreshingProvider(false));
+    dispatch(setRepoImportPendingAction(null));
+  }, [
+    dispatch,
+    hasResolvedInitialProvider,
+    isProviderStateValidating,
+    provider,
+    selectedProviderRequest.limit,
+    selectedProviderRequest.query,
+    swrProviderState,
   ]);
 
   useEffect(() => {
@@ -851,10 +922,12 @@ export function MonolithRepositoryImportPageContent() {
           nextState,
         }),
       );
+      void mutateProviderState(nextState, {
+        revalidate: false,
+      });
 
       if (nextState.status === "ready") {
         persistPreferredProvider(providerToRefresh);
-        skipNextSelectedRefreshRef.current = true;
       }
 
       router.replace(nextUrl, { scroll: false });
@@ -874,6 +947,7 @@ export function MonolithRepositoryImportPageContent() {
     provider,
     router,
     searchParams,
+    mutateProviderState,
   ]);
 
   // Auto-Sync after GitHub App Installation
@@ -881,197 +955,33 @@ export function MonolithRepositoryImportPageContent() {
     const installationId = searchParams.get("installation_id");
     const setupAction = searchParams.get("setup_action");
 
-    if (installationId) {
-      if (setupAction === "install" || setupAction === "update") {
-        console.log(`[DEBUG] Detected GitHub setup action: ${setupAction}. Clearing cache...`);
-        dispatch(clearRepoImportProviderCache("github"));
-      }
-      
-      console.log(`[DEBUG] Handling GitHub installation: ${installationId}`);
-    } else {
+    if (!installationId) {
       return;
     }
+
+    let cancelled = false;
 
     toast.success("Successfully linked private repositories!", {
       description: "Refreshing your repository list...",
     });
 
-    // Clear cache to force a fresh fetch from the backend
-    dispatch(clearRepoImportProviderCache(provider));
-    
-    // Remove the installation_id from the URL to keep it clean
-    const nextSearchParams = new URLSearchParams(searchParams.toString());
-    nextSearchParams.delete("installation_id");
-    nextSearchParams.delete("setup_action"); // GitHub also sends this
-    
-    const nextUrl = nextSearchParams.toString()
-      ? `${pathname}?${nextSearchParams.toString()}`
-      : pathname;
-    
-    router.replace(nextUrl, { scroll: false });
-
-    // Force a refresh of the current provider
-    dispatch(setRepoImportIsRefreshingProvider(true));
-  }, [searchParams, hasResolvedInitialProvider, dispatch, provider, pathname, router]);
-
-  useEffect(() => {
-    if (!hasResolvedInitialProvider) {
-      return;
-    }
-
-    if (
-      skipNextSelectedRefreshRef.current &&
-      visibleLimit === initialRepositoryLimit &&
-      deferredSearchValue.length === 0
-    ) {
-      skipNextSelectedRefreshRef.current = false;
-      return;
-    }
-
-    if (
-      deferredSearchValue.length > 0 &&
-      skipNextSearchPaginationRefreshRef.current
-    ) {
-      skipNextSearchPaginationRefreshRef.current = false;
-      return;
-    }
-
-    let cancelled = false;
-
-    const installationIdFromUrl = searchParams.get("installation_id");
-
-    async function refreshSelectedProvider() {
-      // If we have an installation ID in the URL, the dedicated installation effect 
-      // will handle the fetch. Skipping general refresh to prevent race conditions.
-      if (installationIdFromUrl) {
-        console.log("[DEBUG] Skipping general refresh because installationId is present in URL.");
-        return;
+    async function refreshAfterGithubInstall() {
+      if (setupAction === "install" || setupAction === "update") {
+        dispatch(clearRepoImportProviderCache("github"));
       }
 
-      if (!provider) return;
-
+      const providerToRefresh: ProviderKey = "github";
+      dispatch(setRepoImportProvider(providerToRefresh));
+      dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
+      dispatch(setRepoImportSearchValue(""));
+      dispatch(setRepoImportPendingAction("provider"));
       dispatch(setRepoImportIsRefreshingProvider(true));
 
-      const request = {
-        limit: deferredSearchValue.length > 0 ? null : visibleLimit,
-        query: deferredSearchValue,
-      };
-      const currentState = providerStatesRef.current[provider];
-
-      if (canReuseResolvedProviderState(currentState, request)) {
-        dispatch(setRepoImportIsRefreshingProvider(false));
-        dispatch(setRepoImportPendingAction(null));
-        return;
-      }
-
-      const installationId = provider === "github" ? searchParams.get("installation_id") : null;
-      const cachedState = installationId 
-        ? null 
-        : resolveFreshCachedProviderState(
-            requestCacheRef.current,
-            provider,
-            request,
-          );
-      const nextState =
-        cachedState ?? (await loadProviderState(provider, { ...request, installationId }));
-
-      if (cancelled) {
-        return;
-      }
-
-      if (!cachedState) {
-        dispatch(
-          cacheRepoImportProviderState({
-            provider,
-            limit: request.limit,
-            query: request.query,
-            nextState,
-          }),
-        );
-      }
-
-      if (nextState.status === "ready") {
-        persistPreferredProvider(provider);
-      }
-
-      dispatch(
-        updateRepoImportProviderState({
-          provider,
-          nextState,
-        }),
-      );
-
-      dispatch(setRepoImportIsRefreshingProvider(false));
-      dispatch(setRepoImportPendingAction(null));
-    }
-
-    void refreshSelectedProvider();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    deferredSearchValue,
-    dispatch,
-    hasResolvedInitialProvider,
-    provider,
-    searchParams,
-    visibleLimit,
-  ]);
-
-  useEffect(() => {
-    if (!hasResolvedInitialProvider) {
-      return;
-    }
-
-    const currentState = providerStates[provider];
-    const shouldLiveRefresh =
-      currentState.repositories.length === 0 &&
-      (
-        currentState.status === "loading" ||
-        currentState.status === "auto-connect" ||
-        currentState.status === "connecting"
-      );
-
-    if (!shouldLiveRefresh) {
-      liveRefreshAttemptRef.current = 0;
-      return;
-    }
-
-    let cancelled = false;
-    const attempt = liveRefreshAttemptRef.current;
-
-    if (attempt >= 12) {
-      dispatch(setRepoImportIsRefreshingProvider(false));
-      dispatch(setRepoImportPendingAction(null));
-      dispatch(
-        updateRepoImportProviderState({
-          provider,
-          nextState: {
-            ...currentState,
-            status: "connect-required",
-            message: currentState.message || `Connect ${getRepositoryProviderLabel(provider)} to refresh your authorized repositories.`,
-            redirectUrl: null,
-            resolvedAt: Date.now(),
-          },
-        }),
-      );
-      liveRefreshAttemptRef.current = 0;
-      return;
-    }
-
-    const timeoutId = window.setTimeout(async () => {
-      const request = {
-        limit: deferredSearchValue.length > 0 ? null : visibleLimit,
-        query: deferredSearchValue,
-      };
-
-      liveRefreshAttemptRef.current = attempt + 1;
-
-      const nextState = await loadProviderState(provider, {
-        ...request,
-        installationId: provider === "github" ? searchParams.get("installation_id") : null,
+      const nextState = await loadProviderState(providerToRefresh, {
         force: true,
+        installationId,
+        limit: initialRepositoryLimit,
+        query: "",
       });
 
       if (cancelled) {
@@ -1079,32 +989,47 @@ export function MonolithRepositoryImportPageContent() {
       }
 
       dispatch(
-        updateRepoImportProviderState({
-          provider,
+        cacheRepoImportProviderState({
+          provider: providerToRefresh,
+          limit: initialRepositoryLimit,
+          query: "",
           nextState,
         }),
       );
+      dispatch(
+        updateRepoImportProviderState({
+          provider: providerToRefresh,
+          nextState,
+        }),
+      );
+      void mutateProviderState(nextState, {
+        revalidate: false,
+      });
 
-      if (nextState.status === "ready" || nextState.status === "error" || nextState.status === "connect-required") {
-        dispatch(setRepoImportIsRefreshingProvider(false));
-        dispatch(setRepoImportPendingAction(null));
-        liveRefreshAttemptRef.current = 0;
+      if (nextState.status === "ready") {
+        persistPreferredProvider(providerToRefresh);
       }
-    }, attempt === 0 ? 400 : 1000);
+
+      const nextSearchParams = new URLSearchParams(searchParams.toString());
+      nextSearchParams.delete("installation_id");
+      nextSearchParams.delete("setup_action");
+      nextSearchParams.set("provider", providerToRefresh);
+
+      const nextUrl = nextSearchParams.toString()
+        ? `${pathname}?${nextSearchParams.toString()}`
+        : pathname;
+
+      router.replace(nextUrl, { scroll: false });
+      dispatch(setRepoImportIsRefreshingProvider(false));
+      dispatch(setRepoImportPendingAction(null));
+    }
+
+    void refreshAfterGithubInstall();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeoutId);
     };
-  }, [
-    deferredSearchValue,
-    dispatch,
-    hasResolvedInitialProvider,
-    provider,
-    providerStates,
-    searchParams,
-    visibleLimit,
-  ]);
+  }, [searchParams, dispatch, pathname, router, mutateProviderState]);
 
   useEffect(() => {
     if (!autoConnectProvider) {
@@ -1187,7 +1112,6 @@ export function MonolithRepositoryImportPageContent() {
 
         if (nextState.status === "ready") {
           persistPreferredProvider(providerToRecover);
-          skipNextSelectedRefreshRef.current = true;
         }
 
         dispatch(setRepoImportIsRefreshingProvider(false));
