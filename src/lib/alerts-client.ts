@@ -11,10 +11,12 @@ export interface ProjectAlertConfig {
   projectId: string | null;
   projectName?: string;
   telegramEnabled: boolean;
+  emailEnabled: boolean;
   backupAlertsEnabled: boolean;
   telegramChannelName?: string;
   telegramChatId?: string;
   telegramBotToken?: string;
+  emailAddress?: string;
 }
 
 export interface ClientResult<TData> {
