@@ -144,6 +144,36 @@ function hasStructuredClusterPayload(value: unknown) {
   return isRecord(value) && isRecord(value.cluster) && isRecord(value.database);
 }
 
+function backendDeploymentDatabase(payload: unknown) {
+  if (!isRecord(payload) || !isRecord(payload.database)) {
+    return null;
+  }
+
+  return payload.database;
+}
+
+function backendDeploymentPublicHostnames(payload: unknown) {
+  const database = backendDeploymentDatabase(payload);
+  const directHostnames = isRecord(payload)
+    ? toStringArray(payload.publicHostnames)
+    : [];
+  const databaseHostnames = database
+    ? toStringArray(database.publicHostnames)
+    : [];
+
+  return databaseHostnames.length > 0 ? databaseHostnames : directHostnames;
+}
+
+function backendDeploymentServicePort(payload: unknown) {
+  const database = backendDeploymentDatabase(payload);
+  const databasePort = database ? toOptionalInteger(database.port) : null;
+  if (databasePort != null) {
+    return databasePort;
+  }
+
+  return isRecord(payload) ? toOptionalInteger(payload.servicePort) : null;
+}
+
 function buildSimpleClusterDeploymentPayload(
   rawPayload: Record<string, unknown>,
   namespace: string,
@@ -206,6 +236,10 @@ function buildSimpleClusterDeploymentPayload(
   const redisAclPermissions = toStringArray(rawPayload.redisAclPermissions)
     .map((permission) => permission.trim())
     .filter((permission) => allowedRedisAclPermissions.has(permission));
+  const redisFollowersEnabled =
+    typeof rawPayload.redisFollowersEnabled === "boolean"
+      ? rawPayload.redisFollowersEnabled
+      : undefined;
   const requestedExternalPort = toOptionalInteger(
     rawPayload.externalPort ?? rawPayload.port,
   );
@@ -291,9 +325,9 @@ function buildSimpleClusterDeploymentPayload(
           ? {
               replicaSetHorizonsEnabled:
                 publicHostnames.length > 0 ? publicHostnames.length >= 3 : undefined,
-              clusterServiceDNSSuffix:
-                toOptionalTrimmedString(rawPayload.clusterServiceDNSSuffix) ||
-                toOptionalTrimmedString(rawPayload.targetClusterName),
+              clusterServiceDNSSuffix: toOptionalTrimmedString(
+                rawPayload.clusterServiceDNSSuffix,
+              ),
             }
           : undefined,
       mysql:
@@ -306,6 +340,7 @@ function buildSimpleClusterDeploymentPayload(
         engine === "REDIS"
           ? {
               exporterEnabled: false,
+              followersEnabled: redisFollowersEnabled,
               aclPermissions:
                 redisAclPermissions.length > 0
                   ? Array.from(new Set(redisAclPermissions))
@@ -457,7 +492,23 @@ export async function POST(
     );
     const clusterListPayload = await parsePayload(clusterListResponse);
 
-    let responsePayload: unknown = backendPayload;
+    const freshPublicHostnames = backendDeploymentPublicHostnames(backendPayload);
+    const freshServicePort = backendDeploymentServicePort(backendPayload);
+    let responsePayload: unknown =
+      isRecord(backendPayload)
+        ? {
+            ...backendPayload,
+            publicHostnames: freshPublicHostnames,
+            serviceHost:
+              freshPublicHostnames[0] ||
+              (typeof backendPayload.serviceHost === "string"
+                ? backendPayload.serviceHost
+                : null),
+            servicePort:
+              freshServicePort ??
+              toOptionalInteger(backendPayload.servicePort),
+          }
+        : backendPayload;
     if (Array.isArray(clusterListPayload)) {
       const requestedName = typeof rawPayload.projectName === "string"
         ? rawPayload.projectName.trim()
@@ -500,6 +551,22 @@ export async function POST(
             "readyPods" in matchedCluster ? matchedCluster.readyPods : null,
           totalPods:
             "totalPods" in matchedCluster ? matchedCluster.totalPods : null,
+          publicHostnames:
+            freshPublicHostnames.length > 0
+              ? freshPublicHostnames
+              : "publicHostnames" in matchedCluster
+                ? matchedCluster.publicHostnames
+                : [],
+          serviceHost:
+            freshPublicHostnames[0] ||
+            ("serviceHost" in matchedCluster ? matchedCluster.serviceHost : null),
+          servicePort:
+            freshServicePort ??
+            ("servicePort" in matchedCluster ? matchedCluster.servicePort : null),
+          tlsEnabled:
+            "tlsEnabled" in matchedCluster ? matchedCluster.tlsEnabled : null,
+          tlsMode:
+            "tlsMode" in matchedCluster ? matchedCluster.tlsMode : null,
         };
       }
     }

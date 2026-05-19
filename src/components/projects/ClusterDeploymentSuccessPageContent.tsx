@@ -376,6 +376,14 @@ export function ClusterDeploymentSuccessPageContent({
     clusterCredentials?.databaseName ||
     quickAccess?.databaseName ||
     defaultDatabaseForEngine(resolvedEngine);
+  const deploymentHostnames =
+    deployment?.publicHostnames
+      ?.map((hostname) => hostname.trim())
+      .filter((hostname) => hostname.length > 0) ?? [];
+  const hostnamesValue =
+    deploymentHostnames.length > 0
+      ? deploymentHostnames.join("\n")
+      : deployment?.serviceHost || null;
   const versionBadge = quickAccess?.version || deployment?.version;
   const readyPods =
     typeof deployment?.readyPods === "number" ? deployment.readyPods : null;
@@ -782,11 +790,11 @@ export function ClusterDeploymentSuccessPageContent({
                   copyState={copiedField === "password" ? "copied" : "idle"}
                 />
                 <ReadonlyField
-                  label="Hostname"
-                  value={deployment?.serviceHost}
+                  label={deploymentHostnames.length > 1 ? "Hostnames" : "Hostname"}
+                  value={hostnamesValue}
                   fullWidth
                   monospace
-                  onCopy={() => handleCopy("host", deployment?.serviceHost)}
+                  onCopy={() => handleCopy("host", hostnamesValue)}
                   copyState={copiedField === "host" ? "copied" : "idle"}
                   placeholder="Service pending..."
                 />

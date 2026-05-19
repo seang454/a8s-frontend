@@ -7,7 +7,13 @@ import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBacku
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
-import { updateLiveProjectSettings } from "@/lib/live-project-client";
+import {
+  updateClusterSettings,
+  updateDatabaseDeploymentSettings,
+  updateLiveProjectSettings,
+} from "@/lib/live-project-client";
+import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
+import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
@@ -171,6 +177,8 @@ export function ProjectSettingsSection({
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
   const [isEditingTelegram, setIsEditingTelegram] = useState(false);
   const [isEditingGmail, setIsEditingGmail] = useState(false);
+  const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
+  const activeClusterDeploymentId = clusterProject?.clusterId ?? null;
 
   useEffect(() => {
     dispatch(fetchAlertSettings());
@@ -214,8 +222,37 @@ export function ProjectSettingsSection({
           protectFromDelete: projectDetail.protectFromDelete ?? false,
         }));
       });
+      return;
     }
-  }, [monolithDetail, microserviceProject]);
+
+    if (clusterProject) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: clusterProject.alias || "",
+          note: clusterProject.operatorNote || "",
+          failureAlerts: clusterProject.failureAlerts ?? true,
+          maintenanceMode: clusterProject.maintenanceMode ?? false,
+          protectFromDelete: clusterProject.protectFromDelete ?? false,
+        }));
+      });
+      return;
+    }
+
+    const databaseDeployment = databaseDeployments[0];
+    if (databaseDeployment) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: databaseDeployment.alias || "",
+          note: databaseDeployment.operatorNote || "",
+          failureAlerts: databaseDeployment.failureAlerts ?? true,
+          maintenanceMode: databaseDeployment.maintenanceMode ?? false,
+          protectFromDelete: databaseDeployment.protectFromDelete ?? false,
+        }));
+      });
+    }
+  }, [clusterProject, databaseDeployments, monolithDetail, microserviceProject]);
 
   useEffect(() => {
     return () => {
@@ -239,29 +276,49 @@ export function ProjectSettingsSection({
 
   async function persistAlertSettings(nextSettings: ProjectSettingsState) {
     try {
-      await dispatch(updateProjectAlertConfig({ 
-        id: projectId, 
-        updates: {
-          telegramEnabled: nextSettings.telegramNotifications,
-          emailEnabled: nextSettings.gmailNotifications,
-          backupAlertsEnabled: nextSettings.backupAlerts,
-          telegramChannelName: nextSettings.telegramChannelName,
-          telegramChatId: nextSettings.telegramChatId,
-          telegramBotToken: nextSettings.telegramBotToken,
-          emailAddress: nextSettings.gmailAddress,
-        } 
-      })).unwrap();
-      
-      const result = await updateLiveProjectSettings(projectId, {
-        alias: settings.alias,
-        operatorNote: settings.note,
-        failureAlerts: settings.failureAlerts,
-        maintenanceMode: settings.maintenanceMode,
-        protectFromDelete: settings.protectFromDelete
-      });
+      const metadataUpdates = {
+        alias: nextSettings.alias,
+        operatorNote: nextSettings.note,
+        failureAlerts: nextSettings.failureAlerts,
+        maintenanceMode: nextSettings.maintenanceMode,
+        protectFromDelete: nextSettings.protectFromDelete
+      };
+
+      const result = clusterProject
+        ? await updateClusterSettings(clusterProject.namespace, clusterProject.clusterId, metadataUpdates)
+        : activeDatabaseDeploymentId
+          ? await updateDatabaseDeploymentSettings(activeDatabaseDeploymentId, metadataUpdates)
+          : await updateLiveProjectSettings(projectId, metadataUpdates);
       
       if (!result.ok) {
         throw new Error(result.message || "Failed to save project settings");
+      }
+
+      try {
+        await dispatch(updateProjectAlertConfig({
+          id: projectId,
+          updates: {
+            telegramEnabled: nextSettings.telegramNotifications,
+            emailEnabled: nextSettings.gmailNotifications,
+            backupAlertsEnabled: nextSettings.backupAlerts,
+            telegramChannelName: nextSettings.telegramChannelName,
+            telegramChatId: nextSettings.telegramChatId,
+            telegramBotToken: nextSettings.telegramBotToken,
+            emailAddress: nextSettings.gmailAddress,
+          }
+        })).unwrap();
+      } catch (alertError) {
+        toast.warning(
+          alertError instanceof Error
+            ? `Project settings saved, but alert channel sync failed: ${alertError.message}`
+            : "Project settings saved, but alert channel sync failed."
+        );
+      }
+
+      if (clusterProject?.namespace) {
+        void dispatch(loadClusterDeployments(true, clusterProject.namespace));
+      } else if (activeDatabaseDeploymentId) {
+        void dispatch(loadDatabaseDeployments(true));
       }
       
       setIsEditingTelegram(false);
@@ -287,8 +344,6 @@ export function ProjectSettingsSection({
     Boolean(clusterProject) ||
     Boolean(monolithDetail) ||
     Boolean(microserviceProject);
-  const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
-  const activeClusterDeploymentId = clusterProject?.clusterId ?? null;
 
   if (!hasProjectData) {
     return (

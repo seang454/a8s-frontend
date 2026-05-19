@@ -46,6 +46,11 @@ export type KubernetesDeploymentResult = {
   statusMessage?: string | null;
   readyPods?: number | null;
   totalPods?: number | null;
+  publicHostnames?: string[];
+  serviceHost?: string | null;
+  servicePort?: number | null;
+  tlsEnabled?: boolean | null;
+  tlsMode?: string | null;
   command: string[];
   exitCode: number;
   successful: boolean;
@@ -74,6 +79,7 @@ export type CreateClusterDeploymentInput = {
   username?: string;
   password: string;
   redisAclPermissions?: string[];
+  redisFollowersEnabled?: boolean;
   version?: string;
   sizeProfile: DatabaseDeploymentSizeProfile;
   storageSize?: string;

@@ -61,6 +61,7 @@ type DatabaseSetupState = {
   databasePassword: string;
   redisAclUserMode: "default" | "readonly" | "admin" | "custom";
   redisAclPermissions: string[];
+  redisFollowersEnabled: boolean;
   publicHostnames: string;
   backupEnabled: boolean;
   backupSchedulePreset: string;
@@ -110,6 +111,7 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
     databasePassword: "",
     redisAclUserMode: "default",
     redisAclPermissions: ["+@read", "+@write", "+@keyspace"],
+    redisFollowersEnabled: false,
     publicHostnames: "",
     backupEnabled: false,
     backupSchedulePreset: "daily",

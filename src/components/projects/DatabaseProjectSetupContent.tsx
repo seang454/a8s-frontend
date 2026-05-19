@@ -1538,6 +1538,8 @@ function ConfigureStagePanel({
   onRedisAclUserModeChange,
   redisAclPermissions,
   onRedisAclPermissionsChange,
+  redisFollowersEnabled,
+  onRedisFollowersEnabledChange,
   databasePassword,
   onDatabasePasswordChange,
   version,
@@ -1562,6 +1564,8 @@ function ConfigureStagePanel({
   onRedisAclUserModeChange: (value: RedisAclUserMode) => void;
   redisAclPermissions: string[];
   onRedisAclPermissionsChange: (value: string[]) => void;
+  redisFollowersEnabled: boolean;
+  onRedisFollowersEnabledChange: (value: boolean) => void;
   databasePassword: string;
   onDatabasePasswordChange: (value: string) => void;
   version: string;
@@ -2121,6 +2125,53 @@ function ConfigureStagePanel({
                       })}
                     </div>
                   </div>
+
+                  {deploymentMode === "cluster" ? (
+                    <label
+                      className="flex items-start gap-3 rounded-2xl border"
+                      style={{
+                        padding: "14px",
+                        borderColor: redisFollowersEnabled
+                          ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
+                          : "var(--dashboard-border)",
+                        background: redisFollowersEnabled
+                          ? "var(--dashboard-accent-soft)"
+                          : "color-mix(in srgb, var(--dashboard-card) 70%, transparent)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={redisFollowersEnabled}
+                        onChange={(event) =>
+                          onRedisFollowersEnabledChange(event.target.checked)
+                        }
+                        className="mt-1"
+                      />
+                      <span className="grid gap-1">
+                        <span
+                          style={{
+                            ...typography.bodyStrong,
+                            color: "var(--dashboard-text)",
+                            fontSize: 14,
+                          }}
+                        >
+                          Enable follower replicas
+                        </span>
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          Create one Redis follower for each leader. With 3 leaders,
+                          this deploys 3 followers for failover, so the namespace
+                          needs enough memory quota for 6 Redis pods.
+                        </span>
+                      </span>
+                    </label>
+                  ) : null}
                 </div>
               ) : (
                 <ConfigField
@@ -3010,6 +3061,7 @@ export function DatabaseProjectSetupContent() {
     databaseUsername,
     redisAclUserMode,
     redisAclPermissions,
+    redisFollowersEnabled,
     databasePassword,
     usernameTouched,
     version,
@@ -3255,6 +3307,8 @@ export function DatabaseProjectSetupContent() {
                     ? redisAdminAclPermissions
                     : redisAclPermissions
                   : undefined,
+              redisFollowersEnabled:
+                engine === "redis" ? redisFollowersEnabled : undefined,
               version,
               sizeProfile: normalizedSizeProfile,
               storageSize: selectedClusterResourceProfile?.storageSize,
@@ -3784,6 +3838,10 @@ export function DatabaseProjectSetupContent() {
               redisAclPermissions={redisAclPermissions}
               onRedisAclPermissionsChange={(value) =>
                 updateDatabaseSetup({ redisAclPermissions: value })
+              }
+              redisFollowersEnabled={redisFollowersEnabled}
+              onRedisFollowersEnabledChange={(value) =>
+                updateDatabaseSetup({ redisFollowersEnabled: value })
               }
               databasePassword={databasePassword}
               onDatabasePasswordChange={(value) =>

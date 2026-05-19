@@ -308,6 +308,10 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             credentialsError={credentialsError}
             consoleHref={consoleHref}
           />
+
+          <ClusterSettingsSection
+            cluster={project}
+          />
         </div>
 
         <div className="flex flex-col gap-8">
@@ -325,12 +329,6 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             isTriggering={triggeringBackup}
           />
         </div>
-      </div>
-
-      <div className="mt-8">
-        <ClusterSettingsSection
-          cluster={project}
-        />
       </div>
 
       {removalModalOpen && (

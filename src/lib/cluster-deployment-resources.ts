@@ -157,12 +157,12 @@ const clusterResourceProfiles: Record<
     small: {
       id: "small",
       label: "Small Cassandra datacenter",
-      helper: "Minimum safer footprint for Cassandra startup on smaller workers.",
+      helper: "Quota-friendly Cassandra footprint for smaller shared workspaces.",
       storageSize: "4Gi",
       cpuRequest: "300m",
       cpuLimit: "1000m",
-      memRequest: "1536Mi",
-      memLimit: "3Gi",
+      memRequest: "768Mi",
+      memLimit: "2Gi",
     },
     medium: {
       id: "medium",

@@ -1935,7 +1935,7 @@ export async function updateLiveProjectSettings(
   }
 
   try {
-    const response = await fetch(`/api/v1/projects/${projectId}/settings`, {
+    const response = await fetch(`/api/projects/live/${projectId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -1969,7 +1969,7 @@ export async function updateDatabaseDeploymentSettings(
   }
 
   try {
-    const response = await fetch(`/api/v1/database-deployments/${deploymentId}/settings`, {
+    const response = await fetch(`/api/database-deployments/${deploymentId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -2004,7 +2004,7 @@ export async function updateClusterSettings(
   }
 
   try {
-    const response = await fetch(`/api/namespaces/${namespace}/clusters/${clusterId}/settings`, {
+    const response = await fetch(`/api/cluster-deployments/${namespace}/${clusterId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
