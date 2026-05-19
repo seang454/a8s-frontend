@@ -185,23 +185,6 @@ export function RepositoryBrowser({
               marginRight: "-8px",
             }}
           >
-            {showInitialLoading && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-(--dashboard-panel)/30 backdrop-blur-[2px] animate-in fade-in duration-300">
-                <div className="relative">
-                  <div className="absolute inset-0 animate-ping rounded-full bg-(--dashboard-accent)/20" />
-                  <LoaderCircle size={40} className="relative animate-spin text-(--dashboard-accent)" />
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                  <strong className="text-[15px] font-bold text-(--dashboard-text)">
-                    Fetching Repositories
-                  </strong>
-                  <span className="text-[12px] font-medium text-(--dashboard-muted) uppercase tracking-widest">
-                    Updating your authorized list
-                  </span>
-                </div>
-              </div>
-            )}
-
             {showInitialLoading ? (
               <div className="animate-in fade-in duration-500">
                 <RepositorySkeleton limit={repositoryLimitStep || 5} />

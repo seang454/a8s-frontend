@@ -9,6 +9,11 @@ export type WebSocketNotification = {
 
 export function useWebSocketNotifications(onNotification?: (notification: WebSocketNotification) => void) {
   const socketRef = useRef<WebSocket | null>(null);
+  const onNotificationRef = useRef(onNotification);
+
+  useEffect(() => {
+    onNotificationRef.current = onNotification;
+  }, [onNotification]);
 
   function log(msg: string) {
     if (process.env.NODE_ENV === "development") {
@@ -50,8 +55,8 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
         socket.onmessage = (event) => {
           try {
             const notification = JSON.parse(event.data) as WebSocketNotification;
-            if (onNotification) {
-              onNotification(notification);
+            if (onNotificationRef.current) {
+              onNotificationRef.current(notification);
             }
           } catch (e) {
             console.error("Failed to parse WebSocket notification", e);
@@ -84,5 +89,5 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
         socketRef.current.close();
       }
     };
-  }, [onNotification]);
+  }, []);
 }

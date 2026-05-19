@@ -285,7 +285,7 @@ export function loadDatabaseDeployments(force = false) {
   ): Promise<DatabaseDeploymentsThunkResult<DatabaseDeploymentRecord[]>> => {
     const currentState = getState().databaseDeployments;
 
-    if (currentState.loadingList) {
+    if (!force && currentState.loadingList) {
       return {
         ok: false,
         message: null,
@@ -392,7 +392,7 @@ export function loadDatabaseDeployment(
       };
     }
 
-    if (currentState.detailLoadingById[deploymentId]) {
+    if (!options?.force && currentState.detailLoadingById[deploymentId]) {
       return {
         ok: false,
         message: null,

@@ -17,13 +17,14 @@ import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 import {
   deleteClusterDeployment,
   updateClusterDeployment,
 } from "@/lib/cluster-deployment-client";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice";
+import { loadClusterDeployment, loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 import { 
   loadDatabaseBackupSettings,
   backupStarted 
@@ -39,6 +40,30 @@ type ClusterProjectDetailViewProps = {
 export function ClusterProjectDetailView({ project, projectId }: ClusterProjectDetailViewProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
+
+  useWebSocketNotifications((notification) => {
+    if (
+      notification.type === "DEPLOYMENT_READY" || 
+      notification.type === "DEPLOYMENT_FAILED"
+    ) {
+      const data = notification.data || {};
+      if (
+        data.projectId === projectId || 
+        data.projectName === project.name || 
+        data.deploymentId === project.clusterId ||
+        data.deploymentId === projectId
+      ) {
+        router.refresh();
+        if (data.deploymentId) {
+          dispatch(loadClusterDeployment(data.deploymentId as string, { force: true }, project.namespace || "default"));
+        } else if (project.clusterId) {
+          dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
+        }
+        dispatch(loadClusterDeployments(true, project.namespace || "default"));
+      }
+    }
+  });
+
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
   const quickAccess = useMemo(() => {

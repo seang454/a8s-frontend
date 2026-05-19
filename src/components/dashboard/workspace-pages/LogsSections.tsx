@@ -241,18 +241,22 @@ function matchProjectPods(
         deployment.projectName === project.name ||
         deployment.projectName === project.projectName,
     );
+
+    // Strictly match the releaseName to prevent matching clone/other project pods or generic database/postgres terms
     const databaseCandidates = new Set(
       projectDeployments
         .flatMap((deployment) => [
           deployment.releaseName,
-          deployment.serviceName,
-          deployment.connectionServiceName,
-          deployment.databaseName,
-          deployment.projectName,
         ])
         .map(slugifyLogToken)
         .filter(Boolean),
     );
+
+    // Fallback if no deployments found in state
+    if (databaseCandidates.size === 0) {
+      if (project.clusterReleaseName) databaseCandidates.add(slugifyLogToken(project.clusterReleaseName));
+      else databaseCandidates.add(slugifyLogToken(project.name));
+    }
 
     return pods.filter((pod) => {
       const podName = pod.name.toLowerCase();
@@ -260,23 +264,18 @@ function matchProjectPods(
         (candidate) =>
           podName === candidate ||
           podName.startsWith(`${candidate}-`) ||
-          podName.includes(`-${candidate}-`) ||
-          podName.includes(candidate),
+          podName.includes(`-${candidate}-`),
       );
     });
   }
 
   const nameSlug = slugifyLogToken(project.name);
-  const projectNameSlug = slugifyLogToken(project.projectName);
-  const databaseNameSlug = slugifyLogToken(project.databaseName);
   const releaseNameSlug = slugifyLogToken(project.clusterReleaseName);
   const repoNameSlug = slugifyLogToken(project.repoFullName?.split("/").pop());
   const candidates = new Set(
     [
-      nameSlug,
-      projectNameSlug,
-      databaseNameSlug,
       releaseNameSlug,
+      nameSlug,
       repoNameSlug,
     ].filter(Boolean),
   );
@@ -287,11 +286,7 @@ function matchProjectPods(
       (candidate) =>
         podName === candidate ||
         podName.startsWith(`${candidate}-`) ||
-        podName.includes(`-${candidate}-`) ||
-        podName.includes(candidate) ||
-        // Fuzzy match for database instances
-        (project.kind === "database" &&
-          podName.includes(project.name.toLowerCase().split("-").pop() || ""))
+        podName.includes(`-${candidate}-`),
     );
   });
 }
@@ -448,13 +443,26 @@ function ProjectPicker({
 export function LogsOverviewCards({
   loading,
   pods,
+  projectOptions,
 }: {
   loading: boolean;
   pods: NamespacePodRecord[];
+  projectOptions?: ProjectLogOption[];
 }) {
   const running = pods.filter(isRunningPod).length;
   const problems = pods.filter(isProblemPod).length;
+  
+  const databasePodNames = new Set<string>();
+  if (projectOptions) {
+    projectOptions.forEach((option) => {
+      if (option.project.kind === "database" || option.project.kind === "dbcluster") {
+        option.pods.forEach((p) => databasePodNames.add(p.name));
+      }
+    });
+  }
+
   const database = pods.filter(p => 
+    databasePodNames.has(p.name) ||
     p.name.includes('postgres') || 
     p.name.includes('mysql') || 
     p.name.includes('mongodb') || 
@@ -527,6 +535,7 @@ export function NamespaceLogsWorkspace({
   const [streaming, setStreaming] = useState(true);
   const [resetKey, setResetKey] = useState(0);
   const [filter, setFilter] = useState("");
+  const [streamConnecting, setStreamConnecting] = useState(false);
   const [selectedLevels, setSelectedLevels] = useState<Set<NamespaceLogEntry["level"]>>(new Set(["info", "warn", "error", "success"]));
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -570,6 +579,30 @@ export function NamespaceLogsWorkspace({
       cancelled = true;
     };
   }, [projects]);
+
+  // Re-fetch database deployments when the selected project has pods but no matched pods yet.
+  // This resolves a race condition where pods load before databaseDeployments.
+  useEffect(() => {
+    if (
+      databaseDeployments.length > 0 ||
+      podsLoading ||
+      pods.length === 0
+    ) {
+      return;
+    }
+    const hasDatabaseProjects = projects.some((p) => p.kind === "database");
+    if (!hasDatabaseProjects) return;
+
+    let cancelled = false;
+    async function reloadDeployments() {
+      const result = await fetchDatabaseDeployments();
+      if (!cancelled && result.ok && result.data) {
+        setDatabaseDeployments(result.data);
+      }
+    }
+    void reloadDeployments();
+    return () => { cancelled = true; };
+  }, [databaseDeployments.length, pods.length, podsLoading, projects]);
 
   useEffect(() => {
     if (!namespace) {
@@ -645,14 +678,19 @@ export function NamespaceLogsWorkspace({
         : [],
     [selectedProjectOption],
   );
+  const streamPodNamesString = useMemo(
+    () => streamPods.map((pod) => pod.name).join(","),
+    [streamPods]
+  );
+
   const logKey = useMemo(
     () =>
       [
         namespace || "",
         selectedProjectOption?.project.id || "none",
-        streamPods.map((pod) => pod.name).join(","),
+        streamPodNamesString,
       ].join("|"),
-    [namespace, selectedProjectOption?.project.id, streamPods],
+    [namespace, selectedProjectOption?.project.id, streamPodNamesString],
   );
 
   const entries = useMemo(
@@ -671,56 +709,95 @@ export function NamespaceLogsWorkspace({
   }, [entries, filter, selectedLevels]);
 
   useEffect(() => {
-    if (!namespace || !streaming || streamPods.length === 0) {
+    if (!namespace || !streaming || !streamPodNamesString) {
       return;
     }
 
-    const sources = streamPods.map((pod) => {
-      const streamUrl = new URL(
-        `/api/kubernetes/namespaces/${encodeURIComponent(
-          namespace,
-        )}/pods/${encodeURIComponent(pod.name)}/logs/stream`,
-        window.location.origin,
-      );
-      streamUrl.searchParams.set("tailLines", "160");
-      streamUrl.searchParams.set("targetClusterName", "primary");
+    const connectingTimeout = setTimeout(() => setStreamConnecting(true), 0);
 
-      const source = new EventSource(streamUrl.toString());
-      source.addEventListener("log", (event) => {
-        const message =
-          typeof event.data === "string" ? event.data.trimEnd() : "";
-        if (!message) {
-          return;
-        }
+    const podNames = streamPodNamesString.split(",");
+    // Track cleanup handles per pod
+    const cleanupFns: (() => void)[] = [];
 
-        sequenceRef.current += 1;
-        setEntryState((current) => {
-          const currentEntries = current.key === logKey ? current.entries : [];
-          return {
-            key: logKey,
-            entries: [
-              ...currentEntries.slice(-499),
-              {
-                id: `${pod.name}-${sequenceRef.current}`,
-                timestamp: new Date().toLocaleTimeString(),
-                level: inferLogLevel(message),
-                pod: pod.name,
-                message,
-              },
-            ],
-          };
+    podNames.forEach((podName) => {
+      let source: EventSource | null = null;
+      let retryDelay = 1500;
+      let retryTimeout: ReturnType<typeof setTimeout> | null = null;
+      let destroyed = false;
+
+      function buildUrl() {
+        const streamUrl = new URL(
+          `/api/kubernetes/namespaces/${encodeURIComponent(
+            namespace as string,
+          )}/pods/${encodeURIComponent(podName)}/logs/stream`,
+          window.location.origin,
+        );
+        streamUrl.searchParams.set("tailLines", "160");
+        streamUrl.searchParams.set("targetClusterName", "primary");
+        return streamUrl.toString();
+      }
+
+      function connect() {
+        if (destroyed) return;
+        source = new EventSource(buildUrl());
+
+        source.addEventListener("log", (event) => {
+          const message =
+            typeof event.data === "string" ? event.data.trimEnd() : "";
+          if (!message) return;
+
+          // First message received — no longer connecting
+          setStreamConnecting(false);
+          // Reset backoff on successful messages
+          retryDelay = 1500;
+
+          sequenceRef.current += 1;
+          setEntryState((current) => {
+            const currentEntries = current.key === logKey ? current.entries : [];
+            return {
+              key: logKey,
+              entries: [
+                ...currentEntries.slice(-499),
+                {
+                  id: `${podName}-${sequenceRef.current}`,
+                  timestamp: new Date().toLocaleTimeString(),
+                  level: inferLogLevel(message),
+                  pod: podName,
+                  message,
+                },
+              ],
+            };
+          });
         });
+
+        source.addEventListener("error", () => {
+          if (destroyed) return;
+          source?.close();
+          source = null;
+          // Exponential backoff up to 30s
+          retryDelay = Math.min(retryDelay * 2, 30_000);
+          retryTimeout = setTimeout(connect, retryDelay);
+        });
+      }
+
+      connect();
+
+      cleanupFns.push(() => {
+        destroyed = true;
+        if (retryTimeout) clearTimeout(retryTimeout);
+        source?.close();
       });
-      source.addEventListener("error", () => {
-        source.close();
-      });
-      return source;
     });
 
+    // If no log events arrive within 6s, stop showing "Connecting…" and fall through to "No recent logs"
+    const connectingFallbackTimeout = setTimeout(() => setStreamConnecting(false), 6000);
+
     return () => {
-      sources.forEach((source) => source.close());
+      clearTimeout(connectingTimeout);
+      clearTimeout(connectingFallbackTimeout);
+      cleanupFns.forEach((fn) => fn());
     };
-  }, [logKey, namespace, resetKey, streamPods, streaming]);
+  }, [logKey, namespace, resetKey, streamPodNamesString, streaming]);
 
   useEffect(() => {
     const element = viewportRef.current;
@@ -742,7 +819,7 @@ export function NamespaceLogsWorkspace({
 
   return (
     <div className="grid gap-5">
-      <LogsOverviewCards loading={podsLoading || !namespace} pods={pods} />
+      <LogsOverviewCards loading={podsLoading || !namespace} pods={pods} projectOptions={projectOptions} />
 
         <WorkspaceSurface className="grid gap-0 min-w-0" padding="0">
           <div 
@@ -985,14 +1062,22 @@ export function NamespaceLogsWorkspace({
                 <strong style={{ color: "var(--dashboard-text)" }}>
                   {selectedProjectOption
                     ? streamPods.length > 0
-                      ? filter.trim() || selectedLevels.size < 4 ? "No logs match your filters" : "Waiting for project logs"
+                      ? streamConnecting
+                        ? "Connecting to log stream…"
+                        : filter.trim() || selectedLevels.size < 4
+                          ? "No logs match your filters"
+                          : "No recent logs"
                       : "No runtime pods found for this project"
                     : "No project selected"}
                 </strong>
                 <span className="type-body-sm">
                   {selectedProjectOption
                     ? streamPods.length > 0
-                      ? filter.trim() || selectedLevels.size < 4 ? "Try adjusting your search or level filters." : "Recent output and new runtime logs from the selected project will appear here."
+                      ? streamConnecting
+                        ? "Fetching the last 160 lines from the pod log — this will appear shortly."
+                        : filter.trim() || selectedLevels.size < 4
+                          ? "Try adjusting your search or level filters."
+                          : "The pod is running but produced no recent output. New lines will appear here in real time."
                       : "The selected project exists, but no matching running pod was found in this namespace."
                     : "Select a project above to stream its runtime logs here."}
                 </span>

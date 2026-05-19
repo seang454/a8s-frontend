@@ -40,7 +40,7 @@ export function MicroserviceRepositoryToolbar({
   return (
     <div className="grid gap-3 w-full">
       <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))]">
-        <label className="relative grid" ref={providerMenuRef}>
+        <label className="relative grid z-50" ref={providerMenuRef}>
           <button
             type="button"
             aria-haspopup="listbox"
@@ -77,7 +77,7 @@ export function MicroserviceRepositoryToolbar({
             <div
               role="listbox"
               aria-label="Repository provider"
-              className="w-full absolute top-[calc(100%+10px)] z-20 grid gap-2 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_96%,white_4%)_100%)] p-3 shadow-[0_18px_38px_var(--dashboard-shadow)]"
+              className="w-full absolute top-[calc(100%+10px)] z-50 grid gap-2 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_96%,white_4%)_100%)] p-3 shadow-[0_18px_38px_var(--dashboard-shadow)]"
             >
               {providers.map((option) => {
                 const active = option === provider;
