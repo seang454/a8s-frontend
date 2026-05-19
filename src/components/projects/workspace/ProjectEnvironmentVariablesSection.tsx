@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   Check,
   Copy,
+  Eye,
+  EyeOff,
   LoaderCircle,
   Rocket,
 } from "lucide-react";
@@ -103,6 +105,15 @@ function buildEnvVarsFromDraftRows(rows: EnvironmentDraftRow[]) {
     .filter((row) => row.name.length > 0);
 }
 
+function maskSecretValue(value: string) {
+  const normalized = value.trim();
+  if (!normalized) {
+    return "••••••••••••";
+  }
+
+  return "•".repeat(Math.max(12, normalized.length));
+}
+
 function EnvironmentSummaryCard({
   title,
   subtitle,
@@ -120,6 +131,10 @@ function EnvironmentSummaryCard({
   onCopy: (value: string, field: string) => void | Promise<void>;
   onManage: () => void | Promise<void>;
 }) {
+  const [revealedSecretFields, setRevealedSecretFields] = useState<
+    Record<string, boolean>
+  >({});
+
   return (
     <article
       className="grid gap-3.5 p-4.5"
@@ -201,7 +216,11 @@ function EnvironmentSummaryCard({
         <div className="grid gap-2">
           {envVars.map((entry, index) => {
             const copyKey = `monolith-env:${entry.name}:${index}`;
-            const displayValue = entry.value || "";
+            const rawValue = entry.value || "";
+            const isSecret = Boolean(entry.secret);
+            const secretRevealed = Boolean(revealedSecretFields[copyKey]);
+            const displayValue =
+              isSecret && !secretRevealed ? maskSecretValue(rawValue) : rawValue;
             return (
               <div
                 key={`${entry.name}-${index}`}
@@ -236,35 +255,76 @@ function EnvironmentSummaryCard({
                   >
                     {displayValue || "Empty value"}
                   </span>
-                  {displayValue ? (
-                    <button
-                      type="button"
-                      onClick={() => void onCopy(displayValue, copyKey)}
-                      className="inline-flex h-8 w-8 items-center justify-center border-0"
-                      style={{
-                        borderRadius: borderRadius.lg,
-                        background: "transparent",
-                        color:
+                  <div className="flex items-center gap-1.5">
+                    {isSecret ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedSecretFields((current) => ({
+                            ...current,
+                            [copyKey]: !current[copyKey],
+                          }))
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: "transparent",
+                          color: "var(--dashboard-muted)",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
+                        aria-label={
+                          secretRevealed
+                            ? `Hide ${entry.name}`
+                            : `Show ${entry.name}`
+                        }
+                        title={
+                          secretRevealed
+                            ? `Hide ${entry.name}`
+                            : `Show ${entry.name}`
+                        }
+                      >
+                        {secretRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    ) : null}
+                    {displayValue ? (
+                      <button
+                        type="button"
+                        onClick={() => void onCopy(rawValue, copyKey)}
+                        className="inline-flex h-8 w-8 items-center justify-center border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: "transparent",
+                          color:
+                            copiedField === copyKey
+                              ? "var(--dashboard-accent)"
+                              : "var(--dashboard-muted)",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
+                        aria-label={
                           copiedField === copyKey
-                            ? "var(--dashboard-accent)"
-                            : "var(--dashboard-muted)",
-                        cursor: "pointer",
-                        flexShrink: 0,
-                      }}
-                      aria-label={
-                        copiedField === copyKey ? "Copied" : `Copy ${entry.name}`
-                      }
-                      title={
-                        copiedField === copyKey ? "Copied" : `Copy ${entry.name}`
-                      }
-                    >
-                      {copiedField === copyKey ? (
-                        <Check size={16} />
-                      ) : (
-                        <Copy size={16} />
-                      )}
-                    </button>
-                  ) : null}
+                            ? "Copied"
+                            : isSecret
+                              ? `Copy secret ${entry.name}`
+                              : `Copy ${entry.name}`
+                        }
+                        title={
+                          copiedField === copyKey
+                            ? "Copied"
+                            : isSecret
+                              ? `Copy secret ${entry.name}`
+                              : `Copy ${entry.name}`
+                        }
+                      >
+                        {copiedField === copyKey ? (
+                          <Check size={16} />
+                        ) : (
+                          <Copy size={16} />
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             );
@@ -294,6 +354,7 @@ export function ProjectEnvironmentVariablesSection({
     useState<LiveMicroserviceProjectServiceRecord | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorSession, setEditorSession] = useState(0);
   const [draftRows, setDraftRows] = useState<EnvironmentDraftRow[]>([]);
   const [envVars, setEnvVars] = useState<EnvironmentVariable[]>([]);
   const [loadingEnvironmentSummary, setLoadingEnvironmentSummary] =
@@ -397,6 +458,7 @@ export function ProjectEnvironmentVariablesSection({
       return;
     }
 
+    setEditorSession((current) => current + 1);
     setEditorOpen(true);
     setDraftRows(buildDraftRows(envVars));
     setLoadingEnvironment(true);
@@ -421,6 +483,7 @@ export function ProjectEnvironmentVariablesSection({
       return;
     }
 
+    setEditorSession((current) => current + 1);
     setSelectedMicroserviceService(service);
     setEditorOpen(true);
     setDraftRows(buildDraftRows(service.env));
@@ -733,6 +796,7 @@ export function ProjectEnvironmentVariablesSection({
         </div>
 
         <MicroserviceServiceEnvironmentModal
+          key={`microservice-env-${editorSession}-${selectedMicroserviceService?.id ?? "service"}`}
           open={editorOpen}
           serviceName={selectedMicroserviceService?.name || "Service"}
           rows={draftRows}
@@ -802,6 +866,7 @@ export function ProjectEnvironmentVariablesSection({
       />
 
       <MicroserviceServiceEnvironmentModal
+        key={`monolith-env-${editorSession}-${monolithProject.id}`}
         open={editorOpen}
         title="Project environment"
         description={`Update saved variables for ${monolithProject.name}.`}
