@@ -12,6 +12,132 @@ type RouteContext = {
   }>;
 };
 
+function escapeHtmlAttribute(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildLoadingRedirectResponse(
+  location: string,
+  sourceHeaders?: Headers,
+) {
+  const headers = new Headers(sourceHeaders);
+  const safeLocationAttribute = escapeHtmlAttribute(location);
+  const safeLocationScript = JSON.stringify(location);
+
+  headers.delete("location");
+  headers.delete("content-length");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+
+  return new Response(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connecting Repository...</title>
+  <meta http-equiv="refresh" content="0;url=${safeLocationAttribute}">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0f19;
+      color: #f8fafc;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .panel {
+      display: grid;
+      justify-items: center;
+      gap: 16px;
+      padding: 36px 42px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+      text-align: center;
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #ff6a18;
+      border-radius: 999px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+    p {
+      margin: 0;
+      max-width: 300px;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    a {
+      color: #ff9a4d;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div class="spinner" aria-hidden="true"></div>
+    <h1>Finishing repository connection</h1>
+    <p>Hang tight while we complete the secure handshake and refresh your repositories.</p>
+    <a href="${safeLocationAttribute}">Continue now</a>
+  </main>
+  <script>
+    window.location.replace(${safeLocationScript});
+  </script>
+</body>
+</html>`, {
+    status: 200,
+    headers,
+  });
+}
+
+async function withLoadingRedirect(response: Response) {
+  const location = response.headers.get("location");
+
+  if (location && response.status >= 300 && response.status < 400) {
+    return buildLoadingRedirectResponse(location, response.headers);
+  }
+
+  if (
+    response.status === 200 &&
+    response.headers.get("content-type")?.includes("text/html")
+  ) {
+    const clonedResponse = response.clone();
+    const body = await clonedResponse.text().catch(() => "");
+    const fallbackLocation = (
+      body.match(/href=["']([^"']+)["']/i)?.[1] ||
+      body.match(/url=([^"'>\s]+)/i)?.[1] ||
+      ""
+    ).replace(/&amp;/g, "&");
+
+    if (fallbackLocation) {
+      return buildLoadingRedirectResponse(fallbackLocation, response.headers);
+    }
+  }
+
+  return response;
+}
+
 function withClearedKeycloakCookies(response: Response, secure: boolean) {
   const nextResponse = new NextResponse(response.body, {
     headers: response.headers,
@@ -44,7 +170,7 @@ export async function GET(
   const { providerId } = await context.params;
 
   if (providerId !== "keycloak") {
-    return getAuth().handler(request);
+    return withLoadingRedirect(await getAuth().handler(request));
   }
 
   const requestUrl = new URL(request.url);
@@ -58,7 +184,7 @@ export async function GET(
   if (hasOAuthProxyState) {
     const response = await getAuth().handler(request);
 
-    return withClearedKeycloakCookies(response, isSecure);
+    return withClearedKeycloakCookies(await withLoadingRedirect(response), isSecure);
   }
 
   const authError = requestUrl.searchParams.get("error")?.trim() || "";
@@ -75,7 +201,7 @@ export async function GET(
     retryUrl.searchParams.set("reason", "authentication_expired");
     retryUrl.searchParams.set("redirectTo", "/dashboard");
 
-    return NextResponse.redirect(retryUrl);
+    return buildLoadingRedirectResponse(retryUrl.toString());
   }
 
   const rewrittenUrl = new URL(
@@ -84,7 +210,7 @@ export async function GET(
   );
 
   return withClearedKeycloakCookies(
-    NextResponse.redirect(rewrittenUrl),
+    buildLoadingRedirectResponse(rewrittenUrl.toString()),
     rewrittenUrl.protocol === "https:",
   );
 }

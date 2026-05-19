@@ -296,7 +296,6 @@ function createDirectGitlabHeaders(token: string) {
   return {
     Accept: "application/json",
     Authorization: `Bearer ${token}`,
-    "PRIVATE-TOKEN": token,
   };
 }
 
@@ -425,10 +424,10 @@ async function createProviderLinkResponse(
   const scopes = accessLevel === "private"
     ? provider === "github"
       ? ["public_repo", "read:user", "user:email"]
-      : ["read_user", "read_api", "read_repository"]
+      : ["read_api", "read_repository"]
     : provider === "github"
       ? ["read:user", "user:email"]
-      : ["read_user"];
+      : [];
 
   if (provider === "github" && accessLevel === "private") {
     // Check if we already have a valid GitHub OAuth token with read:user scope
@@ -459,44 +458,9 @@ async function createProviderLinkResponse(
     }
   }
 
-  if (provider === "gitlab" && accessLevel === "private") {
-    const session = await auth.api.getSession({
-      headers: request.headers,
-    });
-
-    let hasValidOAuthToken = false;
-    if (session?.user?.id) {
-      const gitlabAccountId = await findFreshestProviderAccountId(
-        session.user.id,
-        "gitlab",
-      ).catch(() => null);
-
-      if (gitlabAccountId) {
-        hasValidOAuthToken = true;
-      }
-    }
-
-    if (hasValidOAuthToken) {
-      const authEnv = getAuthEnv();
-      
-      // GitLab doesn't have /apps/installations/new. 
-      // Instead, we use the OAuth authorize flow with broader scopes 
-      // to mimic the "Installation" experience for private access.
-      const url = new URL(`${authEnv.gitlabOAuthBaseUrl}/oauth/authorize`);
-      url.searchParams.set("client_id", authEnv.gitlabClientId || "");
-      url.searchParams.set("redirect_uri", syncCallbackUrl);
-      url.searchParams.set("response_type", "code");
-      url.searchParams.set("scope", "read_user read_api read_repository");
-      url.searchParams.set("state", "private-access-flow");
-
-      return NextResponse.json({
-        url: url.toString(),
-      });
-    }
-  }
 
   // Fallback to OAuth flow if no valid token exists
-  return auth.api.linkSocialAccount({
+  const linkResponse = await auth.api.linkSocialAccount({
     body: {
       provider,
       callbackURL: syncCallbackUrl,
@@ -507,6 +471,16 @@ async function createProviderLinkResponse(
     headers: request.headers,
     asResponse: true,
   });
+
+  if (linkResponse.ok) {
+    const payload = (await linkResponse.json().catch(() => null)) as { url?: string } | null;
+    if (payload?.url) {
+      const authUrl = new URL(payload.url);
+      return NextResponse.json({ url: authUrl.toString() });
+    }
+  }
+
+  return linkResponse;
 }
 
 async function resolveAutoConnectState(
@@ -734,12 +708,7 @@ export async function GET(
   console.log(`[ROUTE DEBUG] Keycloak Token Present: ${!!keycloakTokenResult.accessToken}`);
   console.log(`[ROUTE DEBUG] Provider Token Present: ${!!providerTokenResult.accessToken}`);
 
-  // We now ALWAYS prioritize the backend path to benefit from 
-  // backend resilience (Circuit Breakers, Retries) and to ensure
-  // consistent filtering across all providers.
-  // Direct fetch is only kept as a last-resort fallback if needed,
-  // but for now, we force backend-mediation.
-  if (false && providerTokenResult.accessToken && normalizedProvider !== "github") {
+  if (providerTokenResult.accessToken && normalizedProvider === "gitlab") {
     console.log(`[ROUTE DEBUG] Taking DIRECT FETCH path for ${normalizedProvider}`);
     try {
       const repositories = await listRepositoriesDirectly(
@@ -759,19 +728,11 @@ export async function GET(
       );
     } catch (err) {
       const caughtError = (err instanceof Error ? err : new Error(String(err))) as Error;
-      console.error(`[ROUTE DEBUG] Direct fetch failed:`, caughtError);
-      return listStateResponse({
-        status: "error",
-        repositories: [],
-        message:
-          caughtError.message.trim()
-            ? caughtError.message
-            : `Failed to load ${getGitProviderLabel(normalizedProvider)} repositories.`,
-      });
+      console.warn(`[ROUTE DEBUG] Direct fetch failed, falling back to backend path:`, caughtError);
     }
   }
 
-  console.log(`[ROUTE DEBUG] Skipping direct fetch. Proceeding to Keycloak/Backend path.`);
+  console.log(`[ROUTE DEBUG] Proceeding to Keycloak/Backend path.`);
 
   if (!keycloakTokenResult.accessToken) {
     if (providerTokenResult.accessToken) {
@@ -825,28 +786,10 @@ export async function GET(
     });
   }
 
-  const storedBrokeredProvider = await resolveBrokeredProviderFromSession(
-    request.headers,
-  );
-
-  if (storedBrokeredProvider !== normalizedProvider) {
-    return listStateResponse({
-      status: providerIsConfigured(normalizedProvider)
-        ? "connect-required"
-        : "error",
-      repositories: [],
-      message: providerIsConfigured(normalizedProvider)
-        ? buildGitConnectRequiredMessage(normalizedProvider)
-        : buildGitProviderNotConfiguredMessage(normalizedProvider),
-    });
-  }
-
   try {
-    // For GitHub, we prefer the direct provider token if available, as it's the 
-    // "real" key to the GitHub API installations.
-    const effectiveToken = (normalizedProvider === "github" && providerTokenResult.accessToken)
-      ? providerTokenResult.accessToken
-      : keycloakTokenResult.accessToken!;
+    // We pass the Keycloak access token to allow the backend to identify the primary user session 
+    // and load the corresponding stored provider credentials from Postgres, falling back to direct token if needed.
+    const effectiveToken = keycloakTokenResult.accessToken || providerTokenResult.accessToken || "";
 
     console.log(`[ROUTE DEBUG] Calling backend (Main Path) for ${normalizedProvider} using ${effectiveToken === providerTokenResult.accessToken ? "Provider" : "Keycloak"} token (prefix: ${effectiveToken?.substring(0, 10)}...)`);
     

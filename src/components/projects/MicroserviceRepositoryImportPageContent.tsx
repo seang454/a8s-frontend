@@ -267,6 +267,41 @@ export function MicroserviceRepositoryImportPageContent() {
   }, []);
 
   useEffect(() => {
+    const installationId = searchParams.get("installation_id");
+    if (!installationId) {
+      return;
+    }
+
+    const returnUrl = window.sessionStorage.getItem(
+      "a8s:github-app-return-url",
+    );
+
+    if (!returnUrl) {
+      return;
+    }
+
+    window.sessionStorage.removeItem("a8s:github-app-return-url");
+
+    const [returnPath, returnQuery = ""] = returnUrl.split("?");
+    const nextSearchParams = new URLSearchParams(returnQuery);
+    nextSearchParams.set("installation_id", installationId);
+
+    const setupAction = searchParams.get("setup_action");
+    if (setupAction) {
+      nextSearchParams.set("setup_action", setupAction);
+    }
+
+    const provider = searchParams.get("provider");
+    if (provider) {
+      nextSearchParams.set("provider", provider);
+    }
+
+    router.replace(`${returnPath}?${nextSearchParams.toString()}`, {
+      scroll: false,
+    });
+  }, [router, searchParams]);
+
+  useEffect(() => {
     const nextDraft = loadProjectCanvasDraftStorage();
     startTransition(() => {
       setPersistedCanvasDraft(nextDraft);

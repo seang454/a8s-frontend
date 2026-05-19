@@ -26,6 +26,7 @@ import {
 } from "@/lib/database-deployment-client";
 import { 
   loadDatabaseDeployment,
+  loadDatabaseDeployments,
   loadDatabaseDeploymentCredentials,
 } from "@/store/slices/database-deployments-slice";
 import { 
@@ -48,6 +49,7 @@ const TRANSITION_STATUSES = [
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 
 import type { DatabaseProjectSummary } from "@/types/database-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -68,11 +70,33 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
+  const latestDeployment = project.latestDeployment;
+
+  useWebSocketNotifications((notification) => {
+    if (
+      notification.type === "DEPLOYMENT_READY" || 
+      notification.type === "DEPLOYMENT_FAILED"
+    ) {
+      const data = notification.data || {};
+      if (
+        data.projectId === projectId || 
+        data.projectName === project.projectName || 
+        data.deploymentId === latestDeployment?.id ||
+        data.deploymentId === projectId
+      ) {
+        router.refresh();
+        if (data.deploymentId) {
+          dispatch(loadDatabaseDeployment(data.deploymentId as string, { force: true }));
+        } else if (latestDeployment?.id) {
+          dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
+        }
+        dispatch(loadDatabaseDeployments(true));
+      }
+    }
+  });
+
   const credentials = useAppSelector(state => state.databaseDeployments.credentialsById[project.latestDeployment?.id || ""]);
   const loadingCredentials = useAppSelector(state => state.databaseDeployments.credentialsLoadingById[project.latestDeployment?.id || ""]);
-
-
-  const latestDeployment = project.latestDeployment;
 
   useEffect(() => {
     if (latestDeployment?.id) {
