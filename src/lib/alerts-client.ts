@@ -48,6 +48,15 @@ export const alertsClient = {
     });
     return createClientResult<AlertChannel>(response);
   },
+
+  updateChannel: async (channelId: string, channel: AlertChannel) => {
+    const response = await fetch(`/api/alerts/channels/${channelId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(channel)
+    });
+    return createClientResult<AlertChannel>(response);
+  },
   
   deleteChannel: async (channelId: string) => {
     const response = await fetch(`/api/alerts/channels/${channelId}`, {

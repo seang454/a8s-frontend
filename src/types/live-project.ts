@@ -43,6 +43,8 @@ type LiveProjectListItemRecord = {
   deletable: boolean;
   clusterReleaseName?: string | null;
   targetClusterName?: string | null;
+  protectFromDelete?: boolean;
+  maintenanceMode?: boolean;
   engineLogoSrc?: string | null;
   statusMessage?: string | null;
   groupKey?: string | null;

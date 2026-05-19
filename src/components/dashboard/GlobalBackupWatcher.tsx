@@ -18,8 +18,11 @@ export function GlobalBackupWatcher() {
   useWebSocketNotifications((notification) => {
     if (notification.type === "BACKUP_UPDATE") {
       const deploymentId = notification.data.deploymentId as string;
-      const status = notification.data.status as string;
+      const status = (notification.data.status || notification.data.eventType) as string | undefined;
       const runId = notification.data.runId as string;
+      if (!status) {
+        return;
+      }
       const deployment = deployments.find(d => d.id === deploymentId);
       const projectName = deployment?.projectName || "Database";
       const databaseName = deployment?.databaseName || "";

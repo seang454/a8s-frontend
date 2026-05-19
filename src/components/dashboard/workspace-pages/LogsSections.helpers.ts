@@ -2,6 +2,10 @@ import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 import type { NamespacePodRecord, ProjectLogOption, NamespaceLogEntry } from "./LogsSections.types";
 
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function slugifyLogToken(value: string | null | undefined): string {
   return (value || "")
     .trim()
@@ -10,6 +14,28 @@ export function slugifyLogToken(value: string | null | undefined): string {
     .replace(/^-+/g, "")
     .replace(/-+$/g, "")
     .replace(/-{2,}/g, "-");
+}
+
+export function sanitizeLogText(value: string, sensitiveTokens: Array<string | null | undefined> = []) {
+  let sanitized = value
+    .replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+
+  for (const token of sensitiveTokens) {
+    const normalized = token?.trim();
+    if (normalized && normalized.length > 2) {
+      sanitized = sanitized.replace(new RegExp(escapeRegExp(normalized), "gi"), "[redacted]");
+    }
+  }
+
+  return sanitized
+    .replace(/(\/namespaces\/)[^/\s?]+/gi, "$1[redacted]")
+    .replace(/\b(namespace\s*[:=]\s*)([^\s,;]+)/gi, "$1[redacted]")
+    .replace(/\b(namespace\s+)([^\s,;]+)/gi, "$1[redacted]")
+    .replace(/\s-n\s+([^\s]+)/g, " -n [redacted]")
+    .replace(/\b((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\s*[:=]\s*)([^\s,;]+)/gi, "$1[redacted]")
+    .replace(/\b(Authorization:\s*(?:Bearer|Basic)\s+)([^\s]+)/gi, "$1[redacted]")
+    .replace(/:\/\/([^:\s/@]+):([^@\s]+)@/g, "://[redacted]:[redacted]@");
 }
 
 export function isRunningPod(pod: NamespacePodRecord): boolean {

@@ -107,7 +107,8 @@ export function DatabaseBackupSettingsPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [destinationPath, setDestinationPath] = useState(".a8s-backups");
+  const [storageProvider, setStorageProvider] = useState<"local" | "s3" | "gcs" | "azure" | "minio">("local");
+  const [storageTarget, setStorageTarget] = useState(".a8s-backups");
   const [credentialSecret, setCredentialSecret] = useState("");
   const [retentionPolicy, setRetentionPolicy] = useState("5");
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("manual");
@@ -156,7 +157,25 @@ export function DatabaseBackupSettingsPanel({
       const data = result.data;
       const parsed = parseCron(data.schedule);
       setEnabled(Boolean(data.enabled));
-      setDestinationPath(data.destinationPath || ".a8s-backups");
+      
+      const dest = data.destinationPath || ".a8s-backups";
+      if (dest.startsWith("s3://")) {
+        setStorageProvider("s3");
+        setStorageTarget(dest.substring(5));
+      } else if (dest.startsWith("gs://")) {
+        setStorageProvider("gcs");
+        setStorageTarget(dest.substring(5));
+      } else if (dest.startsWith("azure://")) {
+        setStorageProvider("azure");
+        setStorageTarget(dest.substring(8));
+      } else if (dest.startsWith("minio://")) {
+        setStorageProvider("minio");
+        setStorageTarget(dest.substring(8));
+      } else {
+        setStorageProvider("local");
+        setStorageTarget(dest);
+      }
+
       setCredentialSecret(data.credentialSecret || "");
       setRetentionPolicy(data.retentionPolicy || "5");
       setScheduleMode(parsed.mode);
@@ -206,9 +225,15 @@ export function DatabaseBackupSettingsPanel({
     setSaving(true);
     setError(null);
 
+    let computedDest = storageTarget;
+    if (storageProvider === "s3") computedDest = "s3://" + storageTarget;
+    else if (storageProvider === "gcs") computedDest = "gs://" + storageTarget;
+    else if (storageProvider === "azure") computedDest = "azure://" + storageTarget;
+    else if (storageProvider === "minio") computedDest = "minio://" + storageTarget;
+
     const result = await updateDatabaseDeploymentBackupSettings(deploymentId, {
       enabled,
-      destinationPath,
+      destinationPath: computedDest,
       credentialSecret: credentialSecret.trim(),
       retentionPolicy,
       schedule: generatedCron ?? "",
@@ -231,7 +256,25 @@ export function DatabaseBackupSettingsPanel({
     const data = result.data;
     const parsed = parseCron(data.schedule);
     setEnabled(Boolean(data.enabled));
-    setDestinationPath(data.destinationPath || ".a8s-backups");
+    
+    const dest = data.destinationPath || ".a8s-backups";
+    if (dest.startsWith("s3://")) {
+      setStorageProvider("s3");
+      setStorageTarget(dest.substring(5));
+    } else if (dest.startsWith("gs://")) {
+      setStorageProvider("gcs");
+      setStorageTarget(dest.substring(5));
+    } else if (dest.startsWith("azure://")) {
+      setStorageProvider("azure");
+      setStorageTarget(dest.substring(8));
+    } else if (dest.startsWith("minio://")) {
+      setStorageProvider("minio");
+      setStorageTarget(dest.substring(8));
+    } else {
+      setStorageProvider("local");
+      setStorageTarget(dest);
+    }
+
     setCredentialSecret(data.credentialSecret || "");
     setRetentionPolicy(data.retentionPolicy || "5");
     setScheduleMode(parsed.mode);
@@ -482,58 +525,111 @@ export function DatabaseBackupSettingsPanel({
 
           {showAdvanced ? (
             <div
-              className="grid gap-4 p-4"
+              className="grid gap-4 p-4 animate-in fade-in duration-300"
               style={{
                 borderRadius: borderRadius.lg,
                 background: "color-mix(in srgb, var(--dashboard-panel-soft) 50%, transparent)",
                 border: "1px solid var(--dashboard-border)",
               }}
             >
-              <div
-                className="grid gap-3"
-                style={{
-                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                }}
-              >
-                <label className="grid gap-1.5">
-                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    <HardDrive size={14} />
-                    Object prefix
-                  </span>
-                  <input
-                    value={destinationPath}
-                    onChange={(event) => setDestinationPath(event.target.value)}
-                    placeholder=".a8s-backups"
-                    style={fieldStyle()}
-                  />
-                </label>
+              <div className="grid gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="grid gap-1.5">
+                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      <HardDrive size={14} />
+                      Storage Provider
+                    </span>
+                    <select
+                      value={storageProvider}
+                      onChange={(e) => {
+                        const nextProvider = e.target.value as "local" | "s3" | "gcs" | "azure" | "minio";
+                        setStorageProvider(nextProvider);
+                        // Set reasonable default target if changing provider
+                        if (storageTarget === ".a8s-backups" || storageTarget === "") {
+                          if (nextProvider === "local") setStorageTarget(".a8s-backups");
+                          else if (nextProvider === "s3") setStorageTarget("my-s3-bucket/backups");
+                          else if (nextProvider === "gcs") setStorageTarget("my-gcs-bucket/backups");
+                          else if (nextProvider === "azure") setStorageTarget("my-container/backups");
+                          else if (nextProvider === "minio") setStorageTarget("minio-bucket/backups");
+                        }
+                      }}
+                      style={fieldStyle()}
+                    >
+                      <option value="local">Local Filesystem / PV</option>
+                      <option value="s3">Amazon S3</option>
+                      <option value="gcs">Google Cloud Storage (GCS)</option>
+                      <option value="azure">Azure Blob Storage</option>
+                      <option value="minio">MinIO (S3 Compatible)</option>
+                    </select>
+                  </label>
 
-                <label className="grid gap-1.5">
-                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    <Archive size={14} />
-                    Retention count
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={retentionPolicy}
-                    onChange={(event) => setRetentionPolicy(event.target.value)}
-                    style={fieldStyle()}
-                  />
-                </label>
+                  <label className="grid gap-1.5">
+                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      <Archive size={14} />
+                      Retention Policy (Count)
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={retentionPolicy}
+                      onChange={(event) => setRetentionPolicy(event.target.value)}
+                      style={fieldStyle()}
+                    />
+                  </label>
+                </div>
 
-                <label className="grid gap-1.5">
-                  <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    <ShieldCheck size={14} />
-                    Credential secret
-                  </span>
-                  <input
-                    value={credentialSecret}
-                    onChange={(event) => setCredentialSecret(event.target.value)}
-                    placeholder="Optional secret in this namespace"
-                    style={fieldStyle()}
-                  />
-                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="grid gap-1.5">
+                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      <HardDrive size={14} />
+                      {storageProvider === "local" ? "Local Backup Path" : `${storageProvider === "s3" ? "S3" : storageProvider === "gcs" ? "GCS" : storageProvider === "azure" ? "Azure" : "MinIO"} Bucket / Container Name`}
+                    </span>
+                    <input
+                      value={storageTarget}
+                      onChange={(event) => setStorageTarget(event.target.value)}
+                      placeholder={
+                        storageProvider === "local" ? ".a8s-backups" : "my-bucket-name/prefix"
+                      }
+                      style={fieldStyle()}
+                    />
+                  </label>
+
+                  {storageProvider !== "local" && (
+                    <label className="grid gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                      <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        <ShieldCheck size={14} />
+                        Secret Name (Credentials)
+                      </span>
+                      <input
+                        value={credentialSecret}
+                        onChange={(event) => setCredentialSecret(event.target.value)}
+                        placeholder={`${storageProvider}-credentials-secret`}
+                        style={fieldStyle()}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {storageProvider !== "local" && (
+                  <div 
+                    className="p-3 rounded-lg border border-dashed border-white/10"
+                    style={{ background: "rgba(255, 255, 255, 0.02)" }}
+                  >
+                    <span className="block text-xs font-semibold mb-1" style={{ color: "var(--dashboard-text)" }}>
+                      Recommended Credentials for {
+                        storageProvider === "s3" ? "Amazon S3" :
+                        storageProvider === "gcs" ? "Google Cloud Storage" :
+                        storageProvider === "azure" ? "Azure Blob Storage" : "MinIO"
+                      }:
+                    </span>
+                    <p className="text-[10.5px] leading-relaxed m-0" style={{ color: "var(--dashboard-muted)" }}>
+                      {storageProvider === "s3" && "Create a Kubernetes secret containing AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION."}
+                      {storageProvider === "gcs" && "Create a Kubernetes secret containing GCP_SERVICE_ACCOUNT_KEY (JSON service account credential)."}
+                      {storageProvider === "azure" && "Create a Kubernetes secret containing AZURE_STORAGE_ACCOUNT, AZURE_STORAGE_KEY."}
+                      {storageProvider === "minio" && "Create a Kubernetes secret containing MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY."}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div

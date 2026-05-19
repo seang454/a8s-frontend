@@ -19,7 +19,7 @@ import {
 } from "@/store/selectors/database-deployments-selectors";
 
 
-import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
+import { loadDatabaseDeployments, loadDatabaseDeployment } from "@/store/slices/database-deployments-slice";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 
 import {
@@ -114,12 +114,16 @@ export function useProjectWorkspaceData(
     deployments: [],
   });
 
-  const isApplicationProjectId = projectIdPattern.test(projectId);
+  const isUuid = projectIdPattern.test(projectId);
+  const isApplicationProjectId = isUuid;
 
   useEffect(() => {
     void dispatch(loadDatabaseDeployments(false));
     void dispatch(loadClusterDeployments(false));
-  }, [dispatch, refreshNonce]);
+    if (isUuid) {
+      void dispatch(loadDatabaseDeployment(projectId));
+    }
+  }, [dispatch, projectId, isUuid, refreshNonce]);
 
 
 
@@ -127,8 +131,6 @@ export function useProjectWorkspaceData(
     () => groupDeploymentsByProject(databaseDeployments),
     [databaseDeployments],
   );
-  
-  const isUuid = projectIdPattern.test(projectId);
 
   const currentClusterProject = useMemo(
     () => {
@@ -160,12 +162,20 @@ export function useProjectWorkspaceData(
     [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
   );
   const currentProjectDatabaseDeployments = useMemo(
-    () =>
-      databaseDeployments
-        .filter((deployment) => toProjectSlug(deployment.projectName) === projectId)
+    () => {
+      let targetProjectSlug = projectId;
+      if (isUuid) {
+        const matchingDeployment = databaseDeployments.find((d) => d.id === projectId);
+        if (matchingDeployment) {
+          targetProjectSlug = toProjectSlug(matchingDeployment.projectName);
+        }
+      }
+      return databaseDeployments
+        .filter((deployment) => toProjectSlug(deployment.projectName) === targetProjectSlug)
         .slice()
-        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
-    [databaseDeployments, projectId],
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    },
+    [databaseDeployments, projectId, isUuid],
   );
   const databaseProject = useMemo(
     () =>
@@ -208,7 +218,9 @@ export function useProjectWorkspaceData(
     (isApplicationProjectId &&
     !applicationLoading &&
     !effectiveApplicationDetail &&
-    !databaseProject
+    !databaseProject &&
+    databaseLoaded &&
+    clusterLoaded
       ? applicationError
       : null) ||
     (!databaseLoading &&
@@ -225,7 +237,7 @@ export function useProjectWorkspaceData(
     databaseProject?.projectName ||
     monolithDetail?.project.name ||
     microserviceProject?.name ||
-    "Project";
+    (isLoading ? "" : "Project");
 
   const kind = isUuid
     ? currentClusterProject

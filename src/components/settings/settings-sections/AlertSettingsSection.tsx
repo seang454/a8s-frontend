@@ -20,7 +20,6 @@ import {
   FolderOpen,
   Mail,
   MessageCircleMore,
-  Sparkles,
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";
@@ -41,7 +40,7 @@ export function AlertSettingsSection({
   projectOptions,
 }: AlertSettingsSectionProps) {
   const dispatch = useAppDispatch();
-  const { channels, projectConfigs } = useAppSelector((state) => state.alerts);
+  const { channels, projectConfigs, loading, error } = useAppSelector((state) => state.alerts);
 
   // Deriving data from Redux (Source of Truth when NOT editing)
   const syncedGoogle = useMemo(() => 
@@ -80,6 +79,19 @@ export function AlertSettingsSection({
   // Compute final display data
   const googleAlerts = isAlertEditing ? (localGoogle ?? syncedGoogle) : syncedGoogle;
   const telegramAlerts = isAlertEditing ? (localTelegram ?? syncedTelegram) : syncedTelegram;
+  const visibleProjectConfigs = useMemo<ProjectAlertConfig[]>(() => {
+    if (projectConfigs.length > 0) {
+      return projectConfigs;
+    }
+
+    return projectOptions.map((projectName) => ({
+      projectId: null,
+      projectName,
+      telegramEnabled: false,
+      emailEnabled: false,
+      backupAlertsEnabled: true,
+    }));
+  }, [projectConfigs, projectOptions]);
 
   useEffect(() => {
     dispatch(fetchAlertSettings());
@@ -111,6 +123,16 @@ export function AlertSettingsSection({
       const toCreate = allCurrentLocal.filter(
         (local) => !channels.some((c) => c.id === local.id)
       );
+      const toUpdate = allCurrentLocal.filter((local) => {
+        const existing = channels.find((c) => c.id === local.id);
+        return Boolean(
+          existing &&
+            (existing.name !== local.name ||
+              existing.credential !== local.credential ||
+              (existing.secondaryCredential || "") !== (local.secondaryCredential || "") ||
+              (existing.targetProject || "") !== (local.project || ""))
+        );
+      });
 
       const { alertsClient } = await import("@/lib/alerts-client");
 
@@ -130,6 +152,19 @@ export function AlertSettingsSection({
             targetProject: local.project,
           })
         )
+      );
+
+      await Promise.all(
+        toUpdate.map((local) => {
+          const type = (localGoogle ?? syncedGoogle).some((g) => g.id === local.id) ? "GOOGLE" : "TELEGRAM";
+          return alertsClient.updateChannel(local.id, {
+            name: local.name,
+            type,
+            credential: local.credential,
+            secondaryCredential: local.secondaryCredential,
+            targetProject: local.project,
+          });
+        })
       );
 
       toast.success("Settings saved successfully");
@@ -162,22 +197,6 @@ export function AlertSettingsSection({
       title="Alert Setting"
       description="Configure as many alert rows as you need. Keep each channel simple with a name, credential, and project target."
     >
-      <div
-        className="inline-flex items-center gap-2 min-h-8.5 type-body-sm"
-        style={{
-          padding: "0 12px",
-          borderRadius: radius.pill,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-          color: "var(--dashboard-muted-strong)",
-          width: "fit-content",
-        }}
-      >
-        <Sparkles size={14} color="var(--dashboard-accent)" />
-        Current user: {baseUserId}
-      </div>
-
       <div className="grid gap-4.5 items-start">
         <AlertChannelCard
           title="Google"
@@ -337,7 +356,7 @@ export function AlertSettingsSection({
           </div>
 
           <div className="grid gap-2">
-            {projectConfigs.map((config) => (
+            {visibleProjectConfigs.map((config) => (
               <div
                 key={config.projectId || config.projectName}
                 className="flex items-center justify-between p-3.5"
@@ -418,9 +437,19 @@ export function AlertSettingsSection({
                 </div>
               </div>
             ))}
-            {projectConfigs.length === 0 && (
+            {loading && visibleProjectConfigs.length === 0 && (
               <div className="py-4 text-center type-body-xs text-dashboard-muted">
-                No projects found.
+                Loading project notification settings...
+              </div>
+            )}
+            {!loading && error && visibleProjectConfigs.length === 0 && (
+              <div className="py-4 text-center type-body-xs text-dashboard-muted">
+                Could not load project notification settings.
+              </div>
+            )}
+            {!loading && !error && visibleProjectConfigs.length === 0 && (
+              <div className="py-4 text-center type-body-xs text-dashboard-muted">
+                No deployed projects found yet.
               </div>
             )}
           </div>

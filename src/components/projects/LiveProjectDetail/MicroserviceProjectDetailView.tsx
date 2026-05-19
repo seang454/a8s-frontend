@@ -279,6 +279,7 @@ export function MicroserviceProjectDetailView({
         onRemove={() => setRemovalModalOpen(true)}
         alias={project.alias}
         operatorNote={project.operatorNote}
+        maintenanceMode={project.maintenanceMode}
       />
 
       {activeTab === "overview" && (
@@ -573,6 +574,7 @@ export function MicroserviceProjectDetailView({
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
           loading={removingProject}
+          protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

@@ -18,6 +18,7 @@ import { useProjects } from "@/hooks/use-projects";
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import { borderRadius } from "@/styles/border";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import {
   buildJenkinsQueueSseUrl,
@@ -37,6 +38,7 @@ import {
   isRunningPod,
   projectMatchesNamespace,
   matchProjectPods,
+  sanitizeLogText,
 } from "./LogsSections.helpers";
 import ProjectPicker from "./ProjectPicker";
 import LogsOverviewCards from "./LogsOverviewCards";
@@ -177,7 +179,6 @@ export function NamespaceLogsWorkspace({
   const filterMenuRef = useRef<HTMLDivElement>(null);
   const actionsMenuRef = useRef<HTMLDivElement>(null);
   const sequenceRef = useRef(0);
-  const viewportRef = useRef<HTMLDivElement | null>(null);
 
   const [activeJenkinsBuild, setActiveJenkinsBuild] = useState<{
     jobName: string;
@@ -507,13 +508,14 @@ export function NamespaceLogsWorkspace({
         .split(/\r?\n/)
         .filter((line) => line.trim().length > 0)
         .map((line) => {
+          const sanitizedLine = sanitizeLogText(line);
           sequenceRef.current += 1;
           return {
             id: `jenkins-${sequenceRef.current}`,
             timestamp: new Date().toLocaleTimeString(),
-            level: inferLogLevel(line),
+            level: inferLogLevel(sanitizedLine),
             pod: "jenkins-pipeline",
-            message: line,
+            message: sanitizedLine,
           };
         });
 
@@ -578,8 +580,9 @@ export function NamespaceLogsWorkspace({
         source = new EventSource(buildUrl());
 
         source.addEventListener("log", (event) => {
-          const message =
+          const rawMessage =
             typeof event.data === "string" ? event.data.trimEnd() : "";
+          const message = sanitizeLogText(rawMessage, [namespace, podName]);
           if (!message) return;
 
           // First message received — no longer connecting
@@ -598,7 +601,7 @@ export function NamespaceLogsWorkspace({
                   id: `${podName}-${sequenceRef.current}`,
                   timestamp: new Date().toLocaleTimeString(),
                   level: inferLogLevel(message),
-                  pod: podName,
+                  pod: "runtime source",
                   message,
                 },
               ],
@@ -634,24 +637,6 @@ export function NamespaceLogsWorkspace({
       cleanupFns.forEach((fn) => fn());
     };
   }, [logKey, namespace, resetKey, streamPodNamesString, streaming]);
-
-  useEffect(() => {
-    const element = viewportRef.current;
-    if (!element) {
-      return;
-    }
-    // Instant scroll to bottom on first load or when entries length is small, 
-    // otherwise smooth scroll to follow.
-    if (displayEntries.length > 0) {
-      const isAtBottom = element.scrollHeight - element.scrollTop <= element.clientHeight + 100;
-      if (isAtBottom || displayEntries.length < 10) {
-        element.scrollTo({ 
-          top: element.scrollHeight, 
-          behavior: displayEntries.length < 5 ? "instant" : "smooth" 
-        });
-      }
-    }
-  }, [displayEntries.length]);
 
   return (
     <div className="grid gap-5">
@@ -868,19 +853,23 @@ export function NamespaceLogsWorkspace({
           >
 
           <div
-            ref={viewportRef}
             className="grid gap-2"
             style={{
               height: 460,
-              overflowY: "auto",
+              overflowY: filteredEntries.length > 0 ? "hidden" : "auto",
               overscrollBehavior: "contain",
               scrollbarGutter: "stable",
-              padding: "10px",
+              padding: filteredEntries.length > 0 ? 0 : "10px",
               borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+              border: filteredEntries.length > 0 ? "none" : "1px solid var(--dashboard-border)",
+              background:
+                filteredEntries.length > 0
+                  ? "transparent"
+                  : "linear-gradient(180deg, #090909 0%, #060606 100%)",
               boxShadow:
-                "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
+                filteredEntries.length > 0
+                  ? "none"
+                  : "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
               alignContent: filteredEntries.length === 0 ? "stretch" : "start",
             }}
           >
@@ -926,63 +915,14 @@ export function NamespaceLogsWorkspace({
               </div>
             ) : null}
 
-            {filteredEntries.map((entry) => {
-              const color = levelTone(entry.level);
-              return (
-                <div
-                  key={entry.id}
-                  className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/[0.04]"
-                  style={{
-                    fontFamily:
-                      'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                    minWidth: 0,
-                  }}
-                >
-                  <span
-                    className="shrink-0 select-none opacity-40 group-hover:opacity-70"
-                    style={{
-                      color: "var(--dashboard-text)",
-                      width: 70,
-                      fontSize: 11,
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {entry.timestamp}
-                  </span>
-                  <span
-                    className="shrink-0 truncate opacity-55"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                      width: 150,
-                      fontSize: 10,
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.05em",
-                    }}
-                  >
-                    {entry.pod}
-                  </span>
-                  <span
-                    className="shrink-0 font-bold"
-                    style={{ color, width: 12, textAlign: "center" }}
-                  >
-                    {entry.level.charAt(0).toUpperCase()}
-                  </span>
-                  <span
-                    className="min-w-0 flex-1 break-words"
-                    style={{
-                      color,
-                      whiteSpace: "pre-wrap",
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    {entry.message}
-                  </span>
-                </div>
-              );
-            })}
+            {filteredEntries.length > 0 ? (
+              <EnterpriseLogViewer
+                entries={filteredEntries}
+                height={460}
+                showTimestamps
+                wrapText
+              />
+            ) : null}
           </div>
         </div>
       </WorkspaceSurface>
