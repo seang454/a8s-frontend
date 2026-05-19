@@ -18,7 +18,6 @@ const defaultPreferences: NotificationPreferenceState = {
   buildFailures: true,
   rolloutReady: true,
   vulnerabilityFindings: true,
-  weeklyDigest: false,
 };
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);

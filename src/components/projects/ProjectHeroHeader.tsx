@@ -16,9 +16,10 @@ type ProjectHeroHeaderProps = {
   onRemove?: () => void;
   alias?: string | null;
   operatorNote?: string | null;
+  maintenanceMode?: boolean;
 };
 
-export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, alias, operatorNote }: ProjectHeroHeaderProps) {
+export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, alias, operatorNote, maintenanceMode }: ProjectHeroHeaderProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -70,6 +71,16 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, 
         <div className="mt-2 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-sm text-yellow-700 dark:text-yellow-400">
           <strong className="mr-2 opacity-80">Operator Note:</strong>
           {operatorNote}
+        </div>
+      )}
+
+      {maintenanceMode && (
+        <div className="mt-2 p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+          <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
+          <span className="text-xs">
+            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
+            This project is under active maintenance. Some operations may be suspended.
+          </span>
         </div>
       )}
     </div>

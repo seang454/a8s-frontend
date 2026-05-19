@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -28,6 +28,8 @@ import {
 import { loadDatabaseDeployment } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 
 function splitLogLines(output: string | null | undefined) {
   return (output || "")
@@ -96,65 +98,35 @@ function classifyLogLine(line: string) {
   return "default";
 }
 
-function renderLogLine(line: string, index: number) {
-  const kind = classifyLogLine(line);
-  const contentColor =
-    kind === "error"
-      ? "#fca5a5"
-      : kind === "warn"
-        ? "#fcd34d"
-        : kind === "success"
-          ? "#6ee7b7"
-          : kind === "stage"
-            ? "#93c5fd"
-            : "#e2e8f0";
+function mapLogKindToLevel(kind: ReturnType<typeof classifyLogLine>): EnterpriseLogEntry["level"] {
+  switch (kind) {
+    case "error":
+      return "error";
+    case "warn":
+      return "warn";
+    case "success":
+      return "success";
+    default:
+      return "info";
+  }
+}
 
-  return (
-    <div
-      key={`${index}-${line}`}
-      className="group flex gap-3 px-3 py-1 transition-colors hover:bg-white/[0.04]"
-      style={{
-        fontFamily:
-          'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-        fontSize: 13,
-        lineHeight: 1.5,
-      }}
-    >
-      <span
-        className="shrink-0 select-none opacity-40 group-hover:opacity-70"
-        style={{
-          color: "var(--dashboard-text)",
-          width: 70,
-          fontSize: 11,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-      </span>
+function toEnterpriseLogEntries(lines: string[]): EnterpriseLogEntry[] {
+  const timestamp = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 
-      <span
-        className="shrink-0 font-bold"
-        style={{
-          color: contentColor,
-          width: 12,
-          textAlign: "center",
-        }}
-      >
-        {kind === "error" ? "E" : kind === "warn" ? "W" : kind === "success" ? "S" : "I"}
-      </span>
-
-      <span
-        className="min-w-0 flex-1 break-words"
-        style={{
-          color: contentColor,
-          whiteSpace: "pre-wrap",
-          overflowWrap: "anywhere",
-        }}
-      >
-        {line}
-      </span>
-    </div>
-  );
+  return lines.map((line, index) => {
+    const message = sanitizeLogText(line);
+    return {
+      id: `database-deploy-${index}-${message}`,
+      timestamp,
+      level: mapLogKindToLevel(classifyLogLine(message)),
+      message,
+    };
+  });
 }
 
 export function DatabaseDeploymentLoadingPageContent({
@@ -184,21 +156,13 @@ export function DatabaseDeploymentLoadingPageContent({
   const deploymentError = useAppSelector((state) =>
     deploymentId ? selectDatabaseDeploymentDetailError(state, deploymentId) : null,
   );
-  const logContainerRef = useRef<HTMLDivElement | null>(null);
   const [phaseError, setPhaseError] = useState<string | null>(null);
 
   const logLines = useMemo(
     () => splitLogLines(deployment?.statusLog || deployment?.statusMessage),
     [deployment?.statusLog, deployment?.statusMessage],
   );
-
-  useEffect(() => {
-    if (!logContainerRef.current) {
-      return;
-    }
-
-    logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
-  }, [logLines]);
+  const logEntries = useMemo(() => toEnterpriseLogEntries(logLines), [logLines]);
 
   useEffect(() => {
     if (!deploymentId) {
@@ -414,22 +378,31 @@ export function DatabaseDeploymentLoadingPageContent({
             </div>
 
             <div
-              ref={logContainerRef}
-              className="m-0 overflow-auto rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+              className="m-0 rounded-[var(--radius-lg)]"
               style={{
                 height: 320,
-                padding: "12px 0",
-                background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
-                boxShadow: "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
               }}
             >
-              {logLines.length > 0
-                ? logLines.map((line, index) => renderLogLine(line, index))
-                : (
-                  <div className="px-3 py-2 opacity-40 italic" style={{ fontSize: 13, color: "var(--dashboard-text)" }}>
-                    Waiting for log output...
-                  </div>
-                )}
+              {logEntries.length > 0 ? (
+                <EnterpriseLogViewer
+                  entries={logEntries}
+                  height={320}
+                  showSource={false}
+                  showTimestamps
+                  wrapText
+                />
+              ) : (
+                <div
+                  className="grid h-full place-items-center rounded-[var(--radius-lg)] border border-(--dashboard-border) px-3 py-2 opacity-60"
+                  style={{
+                    background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                    color: "var(--dashboard-text)",
+                    fontSize: 13,
+                  }}
+                >
+                  Waiting for log output...
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-center pt-4 border-t border-(--dashboard-border-soft)">
@@ -510,18 +483,13 @@ export function DatabaseDeploymentLoadingPageContent({
                 </span>
               </div>
 
-              <div
-                style={{
-                  maxHeight: 260,
-                  overflowY: "auto",
-                  padding: "12px 0",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
-                }}
-              >
-                {logLines.map((line, index) => renderLogLine(line, index))}
-              </div>
+              <EnterpriseLogViewer
+                entries={logEntries}
+                height={260}
+                showSource={false}
+                showTimestamps
+                wrapText
+              />
             </div>
           ) : null}
 

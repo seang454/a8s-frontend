@@ -735,6 +735,94 @@ html[data-theme="dark"] .dashboard-nav-item[data-active="true"] {
   max-width: 1040px;
 }
 
+.a8s-log-viewer {
+  --pf-t--global--background--color--primary--default: #060606;
+  --pf-t--global--background--color--inverse--default: #060606;
+  --pf-t--global--border--width--box--default: 1px;
+  --pf-t--global--border--width--divider--default: 1px;
+  --pf-t--global--border--color--default: var(--dashboard-border);
+  --pf-t--global--font--family--mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --pf-t--global--font--size--body--sm: 13px;
+  --pf-t--global--spacer--xs: 4px;
+  --pf-t--global--spacer--sm: 6px;
+  --pf-t--global--spacer--md: 8px;
+  --pf-t--global--spacer--lg: 10px;
+  --pf-t--global--spacer--xl: 12px;
+  --pf-t--global--text--color--inverse: #e2e8f0;
+  --pf-t--global--text--color--regular: #e2e8f0;
+  --pf-t--global--text--color--subtle: rgb(226 232 240 / 0.38);
+  --pf-v6-c-log-viewer__scroll-container--PaddingBlockStart: 8px;
+  --pf-v6-c-log-viewer__scroll-container--PaddingBlockEnd: 8px;
+  --pf-v6-c-log-viewer__text--PaddingInlineStart: 8px;
+  --pf-v6-c-log-viewer__text--PaddingInlineEnd: 8px;
+  --pf-v6-c-log-viewer__index--Width: 38px;
+  --pf-v6-c-log-viewer__index--PaddingInlineStart: 8px;
+  --pf-v6-c-log-viewer__index--PaddingInlineEnd: 6px;
+  --pf-v6-c-log-viewer__text--WordBreak: break-word;
+  --pf-v6-c-log-viewer__text--LineBreak: auto;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer__main {
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #090909 0%, #060606 100%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent);
+  overflow: hidden;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer__list {
+  line-height: 1.42;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer.pf-m-nowrap .pf-v6-c-log-viewer__list-item {
+  min-width: max-content;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer.pf-m-wrap-text .pf-v6-c-log-viewer__list-item {
+  min-width: 0;
+  width: 100%;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer.pf-m-wrap-text .pf-v6-c-log-viewer__text {
+  width: auto !important;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.a8s-log-viewer .pf-v6-c-log-viewer__scroll-container {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.a8s-log-viewer .ansi-bright-red-fg,
+.a8s-log-viewer .ansi-red-fg {
+  color: #e16d6d;
+}
+
+.a8s-log-viewer .ansi-bright-yellow-fg,
+.a8s-log-viewer .ansi-yellow-fg {
+  color: #d49b42;
+}
+
+.a8s-log-viewer .ansi-bright-green-fg,
+.a8s-log-viewer .ansi-green-fg {
+  color: #46b38f;
+}
+
+.a8s-log-viewer .ansi-bright-cyan-fg,
+.a8s-log-viewer .ansi-cyan-fg {
+  color: #8aa4b8;
+}
+
+.a8s-log-viewer .ansi-bold {
+  font-weight: 700;
+}
+
+.a8s-log-viewer .ansi-faint {
+  color: rgb(226 232 240 / 0.46);
+}
+
 @media (max-width: 1100px) {
   .dashboard-shell {
     grid-template-columns: 1fr;

@@ -8,14 +8,13 @@ export type NotificationPreferenceState = {
   buildFailures: boolean;
   rolloutReady: boolean;
   vulnerabilityFindings: boolean;
-  weeklyDigest: boolean;
 };
 
 export type NotificationFeedEntry = {
   id: string;
   title: string;
   body: string;
-  tone: "alert" | "success";
+  tone: "alert" | "success" | "info";
   when: string;
 };
 
@@ -38,11 +37,6 @@ const preferenceItems: Array<{
     key: "vulnerabilityFindings",
     title: "Scanner findings",
     description: "Surface image scanner results that contain high-risk issues.",
-  },
-  {
-    key: "weeklyDigest",
-    title: "Weekly digest",
-    description: "Bundle platform activity into a slower summary cadence.",
   },
 ];
 
