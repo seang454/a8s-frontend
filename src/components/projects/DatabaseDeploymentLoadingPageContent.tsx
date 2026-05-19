@@ -268,7 +268,7 @@ export function DatabaseDeploymentLoadingPageContent({
 
       {loading ? (
         <article
-          className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
           style={{
             width: "min(100%, 860px)",
             margin: "0 auto",
@@ -279,7 +279,7 @@ export function DatabaseDeploymentLoadingPageContent({
         >
           <div className="grid justify-items-center gap-4 text-center">
              <span
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-(--dashboard-border)"
+              className="inline-flex items-center justify-center gap-2 rounded-(--radius-pill) border border-(--dashboard-border)"
               style={{
                 minHeight: 34,
                 padding: "0 12px",
@@ -378,7 +378,7 @@ export function DatabaseDeploymentLoadingPageContent({
             </div>
 
             <div
-              className="m-0 rounded-[var(--radius-lg)]"
+              className="m-0 rounded-lg"
               style={{
                 height: 320,
               }}
@@ -393,7 +393,7 @@ export function DatabaseDeploymentLoadingPageContent({
                 />
               ) : (
                 <div
-                  className="grid h-full place-items-center rounded-[var(--radius-lg)] border border-(--dashboard-border) px-3 py-2 opacity-60"
+                  className="grid h-full place-items-center rounded-lg border border-(--dashboard-border) px-3 py-2 opacity-60"
                   style={{
                     background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
                     color: "var(--dashboard-text)",
