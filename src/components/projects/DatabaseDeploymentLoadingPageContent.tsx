@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   LoaderCircle,
   Sparkles,
-  Home,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -407,11 +406,19 @@ export function DatabaseDeploymentLoadingPageContent({
 
             <div className="flex items-center justify-center pt-4 border-t border-(--dashboard-border-soft)">
               <Link
-                href="/dashboard"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-(--dashboard-border) bg-white/5 hover:bg-white/10 transition-colors text-(--dashboard-text)"
-                title="Go to Dashboard"
+                href="/project"
+                className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+                style={{
+                  padding: "0 14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-text)",
+                  ...typography.bodySm,
+                }}
               >
-                <Home size={18} />
+                <ArrowLeft size={16} />
+                Back to dahboard
               </Link>
             </div>
           </div>
