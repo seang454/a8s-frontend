@@ -109,6 +109,31 @@ function safeParse<T>(value: string | null, fallback: T) {
 function normalizeProjectCanvasDraft(
   value: Partial<StoredProjectCanvasDraft> | null | undefined,
 ): StoredProjectCanvasDraft {
+  const normalizedServices = Array.isArray(value?.services)
+    ? value.services.map((service, serviceIndex) => ({
+        ...service,
+        env: Array.isArray(service.env)
+          ? service.env.map((entry, envIndex) => ({
+              ...entry,
+              id:
+                typeof entry?.id === "string" && entry.id.trim().length > 0
+                  ? entry.id
+                  : `env-${service.name || "service"}-${serviceIndex}-${envIndex}-${Math.random().toString(36).slice(2, 8)}`,
+            }))
+          : [],
+        relationships: Array.isArray(service.relationships)
+          ? service.relationships.map((entry, relationshipIndex) => ({
+              ...entry,
+              id:
+                typeof entry?.id === "string" && entry.id.trim().length > 0
+                  ? entry.id
+                  : `rel-${service.name || "service"}-${serviceIndex}-${relationshipIndex}-${Math.random().toString(36).slice(2, 8)}`,
+            }))
+          : [],
+        dependsOn: Array.isArray(service.dependsOn) ? service.dependsOn : [],
+      }))
+    : [];
+
   return {
     importMode:
       value?.importMode === "multi-repo" ? "multi-repo" : "mono-repo",
@@ -129,7 +154,7 @@ function normalizeProjectCanvasDraft(
       typeof value?.repoUrl === "string" ? value.repoUrl : emptyDraft.repoUrl,
     scannedAt:
       typeof value?.scannedAt === "number" ? value.scannedAt : emptyDraft.scannedAt,
-    services: Array.isArray(value?.services) ? value.services : [],
+    services: normalizedServices,
     userId:
       typeof value?.userId === "string" ? value.userId : emptyDraft.userId,
   };
