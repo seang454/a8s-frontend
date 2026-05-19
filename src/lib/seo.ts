@@ -75,6 +75,15 @@ function buildPageMetadata({
     title,
     description,
     keywords: [...DEFAULT_KEYWORDS, ...keywords],
+    icons: {
+      icon: [
+        { url: "/favicon.ico" },
+        { url: "/logo/a8s-logo.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [
+        { url: "/logo/a8s-logo.png", sizes: "180x180", type: "image/png" },
+      ],
+    },
     alternates: {
       canonical: path,
     },
@@ -122,6 +131,15 @@ function getBaseMetadata(): Metadata {
     category: "technology",
     referrer: "origin-when-cross-origin",
     keywords: [...DEFAULT_KEYWORDS],
+    icons: {
+      icon: [
+        { url: "/favicon.ico" },
+        { url: "/logo/a8s-logo.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [
+        { url: "/logo/a8s-logo.png", sizes: "180x180", type: "image/png" },
+      ],
+    },
     robots: {
       index: true,
       follow: true,

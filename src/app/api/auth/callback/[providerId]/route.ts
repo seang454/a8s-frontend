@@ -1,7 +1,20 @@
 import { NextResponse } from "next/server";
-import { getAuth } from "@/lib/auth";
+import { getAuth, getAuthDatabase } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import { hasOAuthProxyStatePackage } from "@/lib/auth-oauth-proxy";
+
+function findSessionToken(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+  const cookies = cookieHeader.split(";");
+  for (const cookie of cookies) {
+    const [rawName, ...rawValue] = cookie.split("=");
+    const name = rawName?.trim();
+    if (name && (name === "better-auth.session_token" || name.endsWith(".session_token"))) {
+      return rawValue.join("=").trim() || null;
+    }
+  }
+  return null;
+}
 
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
@@ -170,6 +183,25 @@ export async function GET(
   const { providerId } = await context.params;
 
   if (providerId !== "keycloak") {
+    const cookieHeader = request.headers.get("cookie");
+    const sessionToken = findSessionToken(cookieHeader);
+
+    if (sessionToken) {
+      try {
+        const db = getAuthDatabase();
+        const sessionRecord = db
+          .prepare('SELECT "userId" FROM "session" WHERE "token" = ?')
+          .get(sessionToken) as { userId: string } | undefined;
+
+        if (sessionRecord?.userId) {
+          db.prepare(
+            'DELETE FROM "account" WHERE "providerId" = ? AND "userId" != ?'
+          ).run(providerId, sessionRecord.userId);
+        }
+      } catch (e) {
+        console.error("[CONFLICT RESOLVER ERROR in callback]:", e);
+      }
+    }
     return withLoadingRedirect(await getAuth().handler(request));
   }
 

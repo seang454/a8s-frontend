@@ -28,7 +28,7 @@ const ANSI_LEVEL: Record<EnterpriseLogEntry["level"], string> = {
   error: "\u001b[91m",
   warn: "\u001b[93m",
   success: "\u001b[92m",
-  info: "\u001b[96m",
+  info: "\u001b[94m",
 };
 
 function formatLevel(level: EnterpriseLogEntry["level"]) {

@@ -1859,31 +1859,7 @@ export function ProjectLogsSection({
                 </span>
               </div>
             ) : null}
-            {shouldUseDatabasePodLogs &&
-            !databaseKubernetesLoading &&
-            databasePodTargets.length === 0 ? (
-              <div
-                className="grid gap-2 place-items-center text-center"
-                style={{
-                  minHeight: "100%",
-                  height: "100%",
-                  alignContent: "center",
-                  padding: "18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px dashed var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                <strong style={{ color: "var(--dashboard-text)" }}>
-                  Waiting for database pod
-                </strong>
-                <span>
-                  The deployment exists, but this view has not found the
-                  matching pod yet.
-                </span>
-              </div>
-            ) : null}
+
             {shouldUseKubernetesLogs &&
             !kubernetesLoading &&
             kubernetesError ? (

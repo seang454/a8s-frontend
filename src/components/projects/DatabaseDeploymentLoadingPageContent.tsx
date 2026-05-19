@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   LoaderCircle,
   Sparkles,
-  Home,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -268,7 +267,7 @@ export function DatabaseDeploymentLoadingPageContent({
 
       {loading ? (
         <article
-          className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+          className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
           style={{
             width: "min(100%, 860px)",
             margin: "0 auto",
@@ -279,7 +278,7 @@ export function DatabaseDeploymentLoadingPageContent({
         >
           <div className="grid justify-items-center gap-4 text-center">
              <span
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-(--dashboard-border)"
+              className="inline-flex items-center justify-center gap-2 rounded-(--radius-pill) border border-(--dashboard-border)"
               style={{
                 minHeight: 34,
                 padding: "0 12px",
@@ -378,7 +377,7 @@ export function DatabaseDeploymentLoadingPageContent({
             </div>
 
             <div
-              className="m-0 rounded-[var(--radius-lg)]"
+              className="m-0 rounded-lg"
               style={{
                 height: 320,
               }}
@@ -393,7 +392,7 @@ export function DatabaseDeploymentLoadingPageContent({
                 />
               ) : (
                 <div
-                  className="grid h-full place-items-center rounded-[var(--radius-lg)] border border-(--dashboard-border) px-3 py-2 opacity-60"
+                  className="grid h-full place-items-center rounded-lg border border-(--dashboard-border) px-3 py-2 opacity-60"
                   style={{
                     background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
                     color: "var(--dashboard-text)",
@@ -407,11 +406,19 @@ export function DatabaseDeploymentLoadingPageContent({
 
             <div className="flex items-center justify-center pt-4 border-t border-(--dashboard-border-soft)">
               <Link
-                href="/dashboard"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-(--dashboard-border) bg-white/5 hover:bg-white/10 transition-colors text-(--dashboard-text)"
-                title="Go to Dashboard"
+                href="/project"
+                className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+                style={{
+                  padding: "0 14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-text)",
+                  ...typography.bodySm,
+                }}
               >
-                <Home size={18} />
+                <ArrowLeft size={16} />
+                Back to dahboard
               </Link>
             </div>
           </div>
