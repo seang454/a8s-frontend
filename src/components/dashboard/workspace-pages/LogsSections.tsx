@@ -27,6 +27,12 @@ import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorksp
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
+import {
+  buildJenkinsQueueSseUrl,
+  buildJenkinsSseUrl,
+  parseStreamMessage,
+  resolveJenkinsJobName,
+} from "@/lib/monolith-deployment";
 
 type NamespacePodRecord = {
   name: string;
@@ -544,6 +550,17 @@ export function NamespaceLogsWorkspace({
   const sequenceRef = useRef(0);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
+  const [activeJenkinsBuild, setActiveJenkinsBuild] = useState<{
+    jobName: string;
+    buildNumber: number | null;
+    queueItemId: number | null;
+    status: string;
+    releaseId?: string;
+  } | null>(null);
+  const [jenkinsEntries, setJenkinsEntries] = useState<NamespaceLogEntry[]>([]);
+  const [jenkinsConnecting, setJenkinsConnecting] = useState(false);
+  const [jenkinsStatus, setJenkinsStatus] = useState("");
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
@@ -698,15 +715,205 @@ export function NamespaceLogsWorkspace({
     [entryState.entries, entryState.key, logKey]
   );
 
+  const shouldUseJenkinsLogs = useMemo(() => {
+    return (
+      selectedProjectOption !== null &&
+      streamPods.length === 0 &&
+      activeJenkinsBuild !== null
+    );
+  }, [selectedProjectOption, streamPods.length, activeJenkinsBuild]);
+
+  const displayEntries = useMemo(() => {
+    if (shouldUseJenkinsLogs) {
+      return jenkinsEntries;
+    }
+    return entries;
+  }, [shouldUseJenkinsLogs, jenkinsEntries, entries]);
+
   const filteredEntries = useMemo(() => {
     const normalizedFilter = filter.trim().toLowerCase();
-    return entries.filter((entry) => {
+    return displayEntries.filter((entry) => {
       const matchesFilter = !normalizedFilter || 
         `${entry.pod} ${entry.message} ${entry.level}`.toLowerCase().includes(normalizedFilter);
       const matchesLevel = selectedLevels.has(entry.level);
       return matchesFilter && matchesLevel;
     });
-  }, [entries, filter, selectedLevels]);
+  }, [displayEntries, filter, selectedLevels]);
+
+  useEffect(() => {
+    if (!selectedProjectOption) {
+      setTimeout(() => setActiveJenkinsBuild(null), 0);
+      return;
+    }
+
+    const project = selectedProjectOption.project;
+    if (project.kind !== "monolith" && project.kind !== "microservices") {
+      setTimeout(() => setActiveJenkinsBuild(null), 0);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadProjectDetails() {
+      try {
+        const response = await fetch(`/api/projects/live/${encodeURIComponent(project.id)}`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (cancelled) return;
+        if (!response.ok) return;
+        const payload = await response.json();
+
+        if (project.kind === "monolith") {
+          const releases = Array.isArray(payload.releases) ? payload.releases : [];
+          for (const release of releases) {
+            const statusUpper = (release.status || "").toUpperCase();
+            if (statusUpper === "BUILDING" || statusUpper === "DEPLOYING") {
+              const buildNumber = typeof release.buildNumber === 'number' ? release.buildNumber : parseInt(release.buildNumber, 10);
+              const queueItemId = typeof release.queueItemId === 'number' ? release.queueItemId : parseInt(release.queueItemId, 10);
+              
+              setActiveJenkinsBuild({
+                buildNumber: isNaN(buildNumber) ? null : buildNumber,
+                jobName: resolveJenkinsJobName(release.jenkinsJobName),
+                queueItemId: isNaN(queueItemId) ? null : queueItemId,
+                status: release.status,
+                releaseId: release.id,
+              });
+              return;
+            }
+          }
+        } else if (project.kind === "microservices") {
+          const proj = payload.project || payload;
+          const statusUpper = (proj.status || "").toUpperCase();
+          if (statusUpper === "BUILDING" || statusUpper === "DEPLOYING") {
+            const queueItemId = parseInt(proj.queueItemId, 10);
+            setActiveJenkinsBuild({
+              buildNumber: null,
+              jobName: resolveJenkinsJobName(proj.jenkinsJobName),
+              queueItemId: isNaN(queueItemId) ? null : queueItemId,
+              status: proj.status,
+            });
+            return;
+          }
+        }
+        setActiveJenkinsBuild(null);
+      } catch (err) {
+        console.error("Failed to load project details for logs page", err);
+      }
+    }
+
+    void loadProjectDetails();
+    const interval = setInterval(loadProjectDetails, 8000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [selectedProjectOption]);
+
+  useEffect(() => {
+    if (!shouldUseJenkinsLogs || !activeJenkinsBuild || !streaming) {
+      setTimeout(() => {
+        setJenkinsEntries([]);
+        setJenkinsStatus("");
+        setJenkinsConnecting(false);
+      }, 0);
+      return;
+    }
+
+    const target = activeJenkinsBuild;
+    const streamUrl = target.buildNumber
+      ? buildJenkinsSseUrl(target.jobName, target.buildNumber)
+      : target.queueItemId
+        ? buildJenkinsQueueSseUrl(target.jobName, target.queueItemId)
+        : null;
+
+    if (!streamUrl) {
+      return;
+    }
+
+    setTimeout(() => {
+      setJenkinsConnecting(true);
+      setJenkinsStatus(
+        target.buildNumber
+          ? `Opening Jenkins build #${target.buildNumber}...`
+          : `Waiting for Jenkins queue #${target.queueItemId}...`
+      );
+    }, 0);
+
+    const eventSource = new EventSource(streamUrl);
+    let streamDone = false;
+    let receivedFirstLogChunk = false;
+
+    eventSource.addEventListener("queued", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      setJenkinsStatus(
+        message?.message ||
+        `Waiting for Jenkins queue #${target.queueItemId}`,
+      );
+    });
+
+    eventSource.addEventListener("open", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      setJenkinsStatus(
+        typeof message?.build === "number"
+          ? `Streaming Jenkins build #${message.build}`
+          : "Streaming Jenkins logs",
+      );
+    });
+
+    eventSource.addEventListener("log", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      const chunk = message?.chunk || "";
+      if (!chunk) {
+        return;
+      }
+      setJenkinsConnecting(false);
+
+      const nextEntries = chunk
+        .split(/\r?\n/)
+        .filter((line) => line.trim().length > 0)
+        .map((line) => {
+          sequenceRef.current += 1;
+          return {
+            id: `jenkins-${sequenceRef.current}`,
+            timestamp: new Date().toLocaleTimeString(),
+            level: inferLogLevel(line),
+            pod: "jenkins-pipeline",
+            message: line,
+          };
+        });
+
+      setJenkinsEntries((current) => {
+        const currentEntries = receivedFirstLogChunk ? current : [];
+        receivedFirstLogChunk = true;
+        return [...currentEntries, ...nextEntries].slice(-500);
+      });
+    });
+
+    eventSource.addEventListener("done", () => {
+      streamDone = true;
+      setJenkinsStatus("Jenkins build completed");
+      setJenkinsConnecting(false);
+      eventSource.close();
+    });
+
+    eventSource.addEventListener("error", () => {
+      if (streamDone) return;
+      setJenkinsStatus("Jenkins stream failed");
+      setJenkinsConnecting(false);
+      eventSource.close();
+    });
+
+    return () => {
+      streamDone = true;
+      eventSource.close();
+    };
+  }, [shouldUseJenkinsLogs, activeJenkinsBuild, streaming]);
 
   useEffect(() => {
     if (!namespace || !streaming || !streamPodNamesString) {
@@ -806,16 +1013,16 @@ export function NamespaceLogsWorkspace({
     }
     // Instant scroll to bottom on first load or when entries length is small, 
     // otherwise smooth scroll to follow.
-    if (entries.length > 0) {
+    if (displayEntries.length > 0) {
       const isAtBottom = element.scrollHeight - element.scrollTop <= element.clientHeight + 100;
-      if (isAtBottom || entries.length < 10) {
+      if (isAtBottom || displayEntries.length < 10) {
         element.scrollTo({ 
           top: element.scrollHeight, 
-          behavior: entries.length < 5 ? "instant" : "smooth" 
+          behavior: displayEntries.length < 5 ? "instant" : "smooth" 
         });
       }
     }
-  }, [entries.length]);
+  }, [displayEntries.length]);
 
   return (
     <div className="grid gap-5">
@@ -829,9 +1036,9 @@ export function NamespaceLogsWorkspace({
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex items-center gap-2 px-2 py-1 bg-black/30 rounded-md border border-(--dashboard-border)">
-                  <div className={`w-2 h-2 rounded-full ${streamPods.length > 0 ? 'bg-[#45d0bd] animate-pulse' : 'bg-red-400'}`} />
+                  <div className={`w-2 h-2 rounded-full ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'bg-[#45d0bd] animate-pulse' : 'bg-red-400'}`} />
                   <span className="text-[10px] font-bold tracking-tight text-(--dashboard-muted) uppercase">
-                    {streamPods.length > 0 ? 'Live Stream' : 'Offline'}
+                    {shouldUseJenkinsLogs || streamPods.length > 0 ? 'Live Stream' : 'Offline'}
                   </span>
                 </div>
                 <div className="grid gap-0 min-w-0">
@@ -865,8 +1072,8 @@ export function NamespaceLogsWorkspace({
                 <div className="hidden sm:flex items-center gap-3 px-3 py-1 bg-black/20 rounded-lg border border-(--dashboard-border)/50 mr-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] text-(--dashboard-muted) uppercase font-bold">Health</span>
-                    <span className={`text-xs font-bold ${streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
-                      {streamPods.length > 0 ? '100%' : '0%'}
+                    <span className={`text-xs font-bold ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
+                      {shouldUseJenkinsLogs || streamPods.length > 0 ? '100%' : '0%'}
                     </span>
                   </div>
                   <div className="w-px h-3 bg-(--dashboard-border)/50" />
@@ -1061,24 +1268,30 @@ export function NamespaceLogsWorkspace({
                 <FileTerminal size={24} color="var(--dashboard-accent)" />
                 <strong style={{ color: "var(--dashboard-text)" }}>
                   {selectedProjectOption
-                    ? streamPods.length > 0
-                      ? streamConnecting
-                        ? "Connecting to log stream…"
-                        : filter.trim() || selectedLevels.size < 4
-                          ? "No logs match your filters"
-                          : "No recent logs"
-                      : "No runtime pods found for this project"
+                    ? shouldUseJenkinsLogs
+                      ? jenkinsConnecting
+                        ? "Connecting to build stream..."
+                        : jenkinsStatus || "Waiting for build logs..."
+                      : streamPods.length > 0
+                        ? streamConnecting
+                          ? "Connecting to log stream…"
+                          : filter.trim() || selectedLevels.size < 4
+                            ? "No logs match your filters"
+                            : "No recent logs"
+                        : "No runtime pods found for this project"
                     : "No project selected"}
                 </strong>
                 <span className="type-body-sm">
                   {selectedProjectOption
-                    ? streamPods.length > 0
-                      ? streamConnecting
-                        ? "Fetching the last 160 lines from the pod log — this will appear shortly."
-                        : filter.trim() || selectedLevels.size < 4
-                          ? "Try adjusting your search or level filters."
-                          : "The pod is running but produced no recent output. New lines will appear here in real time."
-                      : "The selected project exists, but no matching running pod was found in this namespace."
+                    ? shouldUseJenkinsLogs
+                      ? "Streaming real-time docker build and pipeline logs directly from Jenkins."
+                      : streamPods.length > 0
+                        ? streamConnecting
+                          ? "Fetching the last 160 lines from the pod log — this will appear shortly."
+                          : filter.trim() || selectedLevels.size < 4
+                            ? "Try adjusting your search or level filters."
+                            : "The pod is running but produced no recent output. New lines will appear here in real time."
+                        : "The selected project exists, but no matching running pod was found in this namespace."
                     : "Select a project above to stream its runtime logs here."}
                 </span>
               </div>
