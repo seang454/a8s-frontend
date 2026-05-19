@@ -16,12 +16,7 @@ import { settingsReducer } from "@/store/slices/settings-slice";
 import { databaseBackupsReducer } from "@/store/slices/database-backups-slice";
 import alertsReducer from "@/store/slices/alerts-slice";
 import workspaceReducer from "@/store/slices/workspace-slice";
-
-
-
-
-
-
+import { benchmarkReducer } from "@/store/slices/benchmark-slice";
 
 export const rootReducer = combineReducers({
   authUi: authUiReducer,
@@ -41,9 +36,7 @@ export const rootReducer = combineReducers({
   databaseBackups: databaseBackupsReducer,
   alerts: alertsReducer,
   workspace: workspaceReducer,
-
-
-
+  benchmark: benchmarkReducer,
 });
 
 

@@ -6,18 +6,22 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const backendUserSession = await resolveBackendUserSession(request.headers);
+  const backendUrl = getBackendApiBaseUrl();
 
-  if (!backendUserSession.ok) {
-    return backendUserSession.response;
+  const sessionResult = await resolveBackendUserSession(request.headers);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
+
+  const { keycloakAccessToken, backendUserId } = sessionResult.data;
 
   try {
     const res = await fetch(
-      `${getBackendApiBaseUrl()}/api/notifications/preferences/${backendUserSession.data.backendUserId}`,
+      `${backendUrl}/api/notifications/preferences/${backendUserId}`,
       {
+        method: "GET",
         headers: {
-          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+          Authorization: `Bearer ${keycloakAccessToken}`,
         },
         cache: "no-store",
       },
@@ -34,6 +38,7 @@ export async function GET(request: Request) {
     return NextResponse.json(data);
   } catch (err) {
     console.error("Error fetching notification preferences:", err);
+
     return NextResponse.json(
       { message: "Internal Server Error" },
       { status: 500 },
@@ -42,22 +47,25 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const backendUserSession = await resolveBackendUserSession(request.headers);
+  const backendUrl = getBackendApiBaseUrl();
 
-  if (!backendUserSession.ok) {
-    return backendUserSession.response;
+  const sessionResult = await resolveBackendUserSession(request.headers);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
-  const body = await request.json();
+  const { keycloakAccessToken, backendUserId } = sessionResult.data;
 
   try {
+    const body = await request.json();
+
     const res = await fetch(
-      `${getBackendApiBaseUrl()}/api/notifications/preferences/${backendUserSession.data.backendUserId}`,
+      `${backendUrl}/api/notifications/preferences/${backendUserId}`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+          Authorization: `Bearer ${keycloakAccessToken}`,
         },
         body: JSON.stringify(body),
         cache: "no-store",
@@ -75,6 +83,7 @@ export async function POST(request: Request) {
     return NextResponse.json(data);
   } catch (err) {
     console.error("Error updating notification preferences:", err);
+
     return NextResponse.json(
       { message: "Internal Server Error" },
       { status: 500 },

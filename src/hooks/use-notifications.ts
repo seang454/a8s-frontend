@@ -39,6 +39,63 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
+  const preferencesRef = useRef(preferences);
+  const isUnmountingRef = useRef(false);
+
+  useEffect(() => {
+    preferencesRef.current = preferences;
+  }, [preferences]);
+
+  const addNotification = useCallback((notification: { title: string; body: string; tone: "alert" | "success" | "info"; projectName?: string; trigger?: string }) => {
+    const newNotification: NotificationEvent = {
+      id: Math.random().toString(36).substr(2, 9),
+      title: notification.title,
+      body: notification.body,
+      tone: notification.tone,
+      when: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric' }) + " · " + (notification.trigger || "Client UI"),
+      projectName: notification.projectName,
+      trigger: notification.trigger || "Client UI",
+    };
+    setNotifications((prev) => [newNotification, ...prev]);
+  }, []);
+
+  useEffect(() => {
+    const originalError = toast.error;
+    const originalSuccess = toast.success;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    toast.error = (message: any, options?: any) => {
+      if (!options?.id?.toString().startsWith("ws-")) {
+        const textMessage = typeof message === "string" ? message : (message?.toString() || "An error occurred");
+        addNotification({
+          title: "Action Failed",
+          body: textMessage,
+          tone: "alert",
+          trigger: "Client UI",
+        });
+      }
+      return originalError(message, options);
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    toast.success = (message: any, options?: any) => {
+      if (!options?.id?.toString().startsWith("ws-")) {
+        const textMessage = typeof message === "string" ? message : (message?.toString() || "Action Successful");
+        addNotification({
+          title: "Action Success",
+          body: textMessage,
+          tone: "success",
+          trigger: "Client UI",
+        });
+      }
+      return originalSuccess(message, options);
+    };
+
+    return () => {
+      toast.error = originalError;
+      toast.success = originalSuccess;
+    };
+  }, [addNotification]);
 
   const connect = useCallback(async function connect() {
     try {
@@ -46,14 +103,15 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       if (!session) return;
 
       const isAllowedByPreferences = (type: string) => {
-        if (!preferences) return true;
+        const prefs = preferencesRef.current;
+        if (!prefs) return true;
         switch (type) {
           case "DEPLOYMENT_FAILED":
-            return preferences.buildFailures;
+            return prefs.buildFailures;
           case "DEPLOYMENT_READY":
-            return preferences.rolloutReady;
+            return prefs.rolloutReady;
           case "SCANNER_FINDINGS":
-            return preferences.vulnerabilityFindings;
+            return prefs.vulnerabilityFindings;
           default:
             return true;
         }
@@ -66,15 +124,23 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           const history = await historyRes.json();
           const mappedHistory = history
             .filter((n: RawNotification) => isAllowedByPreferences(n.type))
-            .map((n: NotificationHistoryRecord) => ({
-              id: n.id,
-              title: n.type?.replace(/_/g, ' ') || n.title,
-              body: n.body,
-              tone: n.tone as "alert" | "success" | "info",
-              when: new Date(n.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric' }),
-              projectName: n.data ? JSON.parse(n.data).projectName : undefined,
-              trigger: n.data ? JSON.parse(n.data).trigger : undefined,
-            }));
+            .map((n: NotificationHistoryRecord) => {
+              let parsedData: Record<string, unknown> = {};
+              if (n.data) {
+                try { parsedData = JSON.parse(n.data) as Record<string, unknown>; } catch {}
+              }
+              const trigger = typeof parsedData.trigger === "string" ? parsedData.trigger : undefined;
+              const projectName = typeof parsedData.projectName === "string" ? parsedData.projectName : undefined;
+              return {
+                id: n.id,
+                title: n.type?.replace(/_/g, ' ') || n.title,
+                body: n.body,
+                tone: n.tone as "alert" | "success" | "info",
+                when: new Date(n.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric' }) + " · " + (trigger || "System"),
+                projectName,
+                trigger,
+              };
+            });
           setNotifications(mappedHistory);
         }
       } catch (err) {
@@ -121,9 +187,9 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           setNotifications((prev) => [newNotification, ...prev]);
 
           if (newNotification.tone === "alert") {
-            toast.error(newNotification.body || newNotification.title);
+            toast.error(newNotification.body || newNotification.title, { id: `ws-${newNotification.id}` });
           } else {
-            toast.success(newNotification.body || newNotification.title);
+            toast.success(newNotification.body || newNotification.title, { id: `ws-${newNotification.id}` });
           }
         } catch (err) {
           console.error("Failed to parse notification message", err);
@@ -133,8 +199,9 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       socket.onclose = () => {
         setIsConnected(false);
         console.log("Notification WebSocket disconnected");
-        // Reconnect after 5 seconds
-        setTimeout(() => connect(), 5000);
+        if (!isUnmountingRef.current) {
+          setTimeout(() => connect(), 5000);
+        }
       };
 
       socket.onerror = (err) => {
@@ -143,16 +210,20 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
     } catch (err) {
       console.error("Failed to connect to notification WebSocket", err);
-      setTimeout(() => connect(), 10000);
+      if (!isUnmountingRef.current) {
+        setTimeout(() => connect(), 10000);
+      }
     }
-  }, [preferences]);
+  }, []);
 
   useEffect(() => {
+    isUnmountingRef.current = false;
     connect();
     return () => {
+      isUnmountingRef.current = true;
       socketRef.current?.close();
     };
   }, [connect]);
 
-  return { notifications, isConnected };
+  return { notifications, isConnected, addNotification };
 }

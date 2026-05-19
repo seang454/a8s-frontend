@@ -58,6 +58,7 @@ export function ProjectRemovalConfirmModal({
       aria-labelledby="project-removal-title"
       onClick={() => {
         if (!loading) {
+          setConfirmationName("");
           onCancel();
         }
       }}
@@ -179,7 +180,10 @@ export function ProjectRemovalConfirmModal({
         <div className="flex items-center justify-end gap-2.5 flex-wrap">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() => {
+              setConfirmationName("");
+              onCancel();
+            }}
             disabled={loading}
             className="inline-flex items-center justify-center"
             style={{
@@ -201,6 +205,7 @@ export function ProjectRemovalConfirmModal({
             type="button"
             onClick={() => {
               if (confirmationMatches) {
+                setConfirmationName("");
                 onConfirm();
               }
             }}

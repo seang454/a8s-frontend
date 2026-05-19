@@ -5,23 +5,24 @@ import { resolveBackendUserSession } from "@/lib/live-project-route";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const backendUserSession = await resolveBackendUserSession(request.headers);
+export async function GET(
+  request: Request,
+) {
+  const backendUrl = getBackendApiBaseUrl();
 
-  if (!backendUserSession.ok) {
-    return backendUserSession.response;
+  const sessionResult = await resolveBackendUserSession(request.headers);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
+  const { keycloakAccessToken, backendUserId } = sessionResult.data;
+
   try {
-    const res = await fetch(
-      `${getBackendApiBaseUrl()}/api/notifications/history/${backendUserSession.data.backendUserId}`,
-      {
-        headers: {
-          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
-        },
-        cache: "no-store",
+    const res = await fetch(`${backendUrl}/api/notifications/history/${backendUserId}`, {
+      headers: {
+        Authorization: `Bearer ${keycloakAccessToken}`,
       },
-    );
+    });
 
     if (!res.ok) {
       return NextResponse.json(

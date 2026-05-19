@@ -183,7 +183,7 @@ export function loadClusterDeployments(force = false, namespace = "default") {
   ): Promise<ClusterDeploymentsThunkResult<ClusterConfigRecord[]>> => {
     const currentState = getState().clusterDeployments;
 
-    if (currentState.loadingList) {
+    if (!force && currentState.loadingList) {
       return {
         ok: false,
         message: null,
@@ -315,7 +315,7 @@ export function loadClusterDeployment(
       };
     }
 
-    if (currentState.detailLoadingById[clusterId]) {
+    if (!options?.force && currentState.detailLoadingById[clusterId]) {
       return {
         ok: false,
         message: null,

@@ -81,8 +81,7 @@ export function getAuthEnv() {
   const gitlabClientSecret = process.env.GITLAB_CLIENT_SECRET?.trim() || null;
   const keycloakUrl = getRequiredEnv("KEYCLOAK_URL").replace(/\/+$/, "");
   const keycloakRealm = getRequiredEnv("KEYCLOAK_REALM");
-  const keycloakCallbackBaseUrl =
-    betterAuthProxyProductionUrl || betterAuthUrl;
+  const keycloakCallbackBaseUrl = betterAuthUrl;
 
   return {
     betterAuthUrl,
