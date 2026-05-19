@@ -3,10 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
-  CheckCircle2,
-  ChevronDown,
-  CircleAlert,
-  Database,
   FileTerminal,
   Filter,
   MoreHorizontal,
@@ -14,51 +10,36 @@ import {
   Play,
   RotateCcw,
   Search,
-  Server,
 } from "lucide-react";
 import {
-  WorkspaceMetricCard,
   WorkspaceSurface,
 } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { useProjects } from "@/hooks/use-projects";
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import { borderRadius } from "@/styles/border";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
-import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
-import type { LiveProjectListItemRecord } from "@/types/live-project";
 import {
   buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
   parseStreamMessage,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
-
-type NamespacePodRecord = {
-  name: string;
-  phase: string;
-  podIP: string | null;
-  nodeName: string | null;
-};
-
-type NamespacePodSummaryRecord = {
-  namespace: string;
-  total: number;
-  pods: NamespacePodRecord[];
-};
-
-type NamespaceLogEntry = {
-  id: string;
-  timestamp: string;
-  level: "info" | "warn" | "error" | "success";
-  pod: string;
-  message: string;
-};
-
-type ProjectLogOption = {
-  project: LiveProjectListItemRecord;
-  pods: NamespacePodRecord[];
-};
+import type {
+  NamespacePodRecord,
+  NamespacePodSummaryRecord,
+  NamespaceLogEntry,
+  ProjectLogOption,
+} from "./LogsSections.types";
+import {
+  inferLogLevel,
+  levelTone,
+  isRunningPod,
+  projectMatchesNamespace,
+  matchProjectPods,
+} from "./LogsSections.helpers";
+import ProjectPicker from "./ProjectPicker";
+import LogsOverviewCards from "./LogsOverviewCards";
 
 const NAMESPACE_PODS_CACHE_PREFIX = "a8s.namespacePods:";
 const NAMESPACE_PODS_CACHE_TTL_MS = 45_000;
@@ -134,169 +115,6 @@ function writeCachedNamespacePods(namespace: string, pods: NamespacePodRecord[])
   }
 }
 
-function inferLogLevel(message: string): NamespaceLogEntry["level"] {
-  const normalized = message.trim().toLowerCase();
-
-  if (
-    normalized.includes("error") ||
-    normalized.includes("exception") ||
-    normalized.includes("failed") ||
-    normalized.includes("refused") ||
-    normalized.includes("fatal")
-  ) {
-    return "error";
-  }
-
-  if (
-    normalized.includes("warn") ||
-    normalized.includes("retry") ||
-    normalized.includes("waiting") ||
-    normalized.includes("back-off")
-  ) {
-    return "warn";
-  }
-
-  if (
-    normalized.includes("ready") ||
-    normalized.includes("started") ||
-    normalized.includes("listening") ||
-    normalized.includes("success") ||
-    normalized.includes("healthy")
-  ) {
-    return "success";
-  }
-
-  return "info";
-}
-
-function levelTone(level: NamespaceLogEntry["level"]) {
-  switch (level) {
-    case "error":
-      return "#fca5a5";
-    case "warn":
-      return "#fcd34d";
-    case "success":
-      return "#6ee7b7";
-    default:
-      return "#e2e8f0";
-  }
-}
-
-
-function slugifyLogToken(value: string | null | undefined) {
-  return (value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+/g, "")
-    .replace(/-+$/g, "")
-    .replace(/-{2,}/g, "-");
-}
-
-function isRunningPod(pod: NamespacePodRecord) {
-  return pod.phase?.toLowerCase() === "running";
-}
-
-function isProblemPod(pod: NamespacePodRecord) {
-  const phase = pod.phase?.toLowerCase();
-  return phase !== "running" && phase !== "succeeded";
-}
-
-function projectKindLabel(project: LiveProjectListItemRecord) {
-  switch (project.kind) {
-    case "database":
-      return project.engine ? `${project.engine} database` : "Database";
-    case "dbcluster":
-      return project.engine ? `${project.engine} cluster` : "Database cluster";
-    case "microservices":
-      return "Microservices";
-    default:
-      return "Application";
-  }
-}
-
-function formatProjectOptionLabel(option: ProjectLogOption) {
-  const runningPods = option.pods.filter(isRunningPod).length;
-  const podSummary =
-    option.pods.length > 0
-      ? `${runningPods}/${option.pods.length} pods`
-      : "no runtime pods";
-  return `${option.project.name} · ${projectKindLabel(option.project)} · ${podSummary}`;
-}
-
-function projectMatchesNamespace(
-  project: LiveProjectListItemRecord,
-  namespace: string | null,
-) {
-  if (!namespace || !project.namespace) {
-    return true;
-  }
-  return project.namespace === namespace;
-}
-
-function matchProjectPods(
-  project: LiveProjectListItemRecord,
-  pods: NamespacePodRecord[],
-  databaseDeployments: DatabaseDeploymentRecord[],
-) {
-  if (project.kind === "database") {
-    const deploymentIds = new Set(project.databaseDeploymentIds);
-    const projectDeployments = databaseDeployments.filter(
-      (deployment) =>
-        deploymentIds.has(deployment.id) ||
-        deployment.projectName === project.name ||
-        deployment.projectName === project.projectName,
-    );
-
-    // Strictly match the releaseName to prevent matching clone/other project pods or generic database/postgres terms
-    const databaseCandidates = new Set(
-      projectDeployments
-        .flatMap((deployment) => [
-          deployment.releaseName,
-        ])
-        .map(slugifyLogToken)
-        .filter(Boolean),
-    );
-
-    // Fallback if no deployments found in state
-    if (databaseCandidates.size === 0) {
-      if (project.clusterReleaseName) databaseCandidates.add(slugifyLogToken(project.clusterReleaseName));
-      else databaseCandidates.add(slugifyLogToken(project.name));
-    }
-
-    return pods.filter((pod) => {
-      const podName = pod.name.toLowerCase();
-      return Array.from(databaseCandidates).some(
-        (candidate) =>
-          podName === candidate ||
-          podName.startsWith(`${candidate}-`) ||
-          podName.includes(`-${candidate}-`),
-      );
-    });
-  }
-
-  const nameSlug = slugifyLogToken(project.name);
-  const releaseNameSlug = slugifyLogToken(project.clusterReleaseName);
-  const repoNameSlug = slugifyLogToken(project.repoFullName?.split("/").pop());
-  const candidates = new Set(
-    [
-      releaseNameSlug,
-      nameSlug,
-      repoNameSlug,
-    ].filter(Boolean),
-  );
-
-  return pods.filter((pod) => {
-    const podName = pod.name.toLowerCase();
-    return Array.from(candidates).some(
-      (candidate) =>
-        podName === candidate ||
-        podName.startsWith(`${candidate}-`) ||
-        podName.includes(`-${candidate}-`),
-    );
-  });
-}
-
 async function fetchNamespacePods(namespace: string) {
   const url = new URL(
     `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods`,
@@ -326,195 +144,6 @@ async function fetchNamespacePods(namespace: string) {
     ok: true as const,
     data: payload,
   };
-}
-
-function ProjectPicker({
-  options,
-  selectedId,
-  onSelect,
-}: {
-  options: ProjectLogOption[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const selectedOption = useMemo(
-    () => options.find((opt) => opt.project.id === selectedId) || options[0],
-    [options, selectedId],
-  );
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  return (
-    <div className="relative w-full" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3.5 py-1.5 rounded-lg border transition-all duration-200 group"
-        style={{
-          minHeight: 38,
-          background: "var(--dashboard-panel)",
-          borderColor: isOpen ? "var(--dashboard-accent)" : "var(--dashboard-border)",
-          boxShadow: isOpen ? "0 0 0 3px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)" : "none",
-        }}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="truncate font-medium text-[13px] text-(--dashboard-text)">
-            {selectedOption?.project.name || "Select project"}
-          </span>
-          <span
-            className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider shrink-0"
-            style={{
-              background: "color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
-              color: "var(--dashboard-accent)",
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 20%, transparent)",
-            }}
-          >
-            {selectedOption ? projectKindLabel(selectedOption.project) : "N/A"}
-          </span>
-          <span className="truncate text-[11px] text-(--dashboard-muted) hidden sm:inline">
-            {selectedOption ? formatProjectOptionLabel(selectedOption).split(" · ").pop() : ""}
-          </span>
-        </div>
-        <ChevronDown
-          size={16}
-          className={`shrink-0 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
-          style={{ color: "var(--dashboard-muted)" }}
-        />
-      </button>
-
-      {isOpen && (
-        <div
-          className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-2xl border border-(--dashboard-border) shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
-          style={{ background: "var(--dashboard-panel)", backdropFilter: "blur(12px)" }}
-        >
-          <div className="max-h-72 overflow-y-auto p-1.5 custom-scrollbar">
-            {options.map((option) => {
-              const isActive = option.project.id === selectedId;
-              return (
-                <button
-                  key={option.project.id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(option.project.id);
-                    setIsOpen(false);
-                  }}
-                  className="flex flex-col w-full px-3 py-2.5 rounded-xl transition-all text-left hover:bg-white/5 active:scale-[0.98]"
-                  style={{
-                    background: isActive ? "color-mix(in srgb, var(--dashboard-accent) 8%, transparent)" : "transparent",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-3 w-full">
-                    <span className={`truncate text-sm font-medium ${isActive ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"}`}>
-                      {option.project.name}
-                    </span>
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: option.pods.some(isRunningPod) ? "#45d0bd" : "var(--dashboard-muted)",
-                        fontSize: 10,
-                      }}
-                    >
-                      {option.pods.filter(isRunningPod).length}/{option.pods.length} active
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] text-(--dashboard-muted) font-medium">
-                      {projectKindLabel(option.project)}
-                    </span>
-                    <div className="w-1 h-1 rounded-full bg-(--dashboard-border)" />
-                    <span className="text-[10px] text-(--dashboard-muted)">
-                      {option.project.namespace || "no namespace"}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function LogsOverviewCards({
-  loading,
-  pods,
-  projectOptions,
-}: {
-  loading: boolean;
-  pods: NamespacePodRecord[];
-  projectOptions?: ProjectLogOption[];
-}) {
-  const running = pods.filter(isRunningPod).length;
-  const problems = pods.filter(isProblemPod).length;
-  
-  const databasePodNames = new Set<string>();
-  if (projectOptions) {
-    projectOptions.forEach((option) => {
-      if (option.project.kind === "database" || option.project.kind === "dbcluster") {
-        option.pods.forEach((p) => databasePodNames.add(p.name));
-      }
-    });
-  }
-
-  const database = pods.filter(p => 
-    databasePodNames.has(p.name) ||
-    p.name.includes('postgres') || 
-    p.name.includes('mysql') || 
-    p.name.includes('mongodb') || 
-    p.name.includes('redis') || 
-    p.name.includes('cassandra') || 
-    p.name.includes('oracle') || 
-    p.name.includes('sqlserver')
-  ).length;
-
-  return (
-    <div
-      className="grid gap-3"
-      style={{
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
-      }}
-    >
-      <WorkspaceMetricCard
-        label="Pods"
-        value={loading && pods.length === 0 ? "0" : pods.length}
-        tone="var(--dashboard-text)"
-        icon={Server}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Running"
-        value={loading && pods.length === 0 ? "0" : running}
-        tone="#45d0bd"
-        icon={CheckCircle2}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Database"
-        value={loading && pods.length === 0 ? "0" : database}
-        tone="var(--dashboard-accent)"
-        icon={Database}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Needs attention"
-        value={loading && pods.length === 0 ? "0" : problems}
-        tone={problems > 0 ? "#ff6b6b" : "var(--dashboard-muted)"}
-        icon={CircleAlert}
-        compact
-      />
-    </div>
-  );
 }
 
 export function NamespaceLogsWorkspace({
