@@ -145,60 +145,7 @@ function getProjectKindConfig(kind: string | null | undefined) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
-
-const WORKSPACE_QUOTAS = [
-  {
-    label: "CPU requests",
-    caption: "Reserved compute",
-    used: 0.4,
-    total: 4,
-    value: "400m",
-    limit: "4 cores",
-    color: "#378ADD",
-  },
-  {
-    label: "Memory requests",
-    caption: "Reserved memory",
-    used: 512 * MIB,
-    total: 8 * GIB,
-    value: "512 Mi",
-    limit: "8 Gi",
-    color: "#b877d9",
-  },
-  {
-    label: "Storage requests",
-    caption: "Persistent volume quota",
-    used: 0,
-    total: 15 * GIB,
-    value: "0",
-    limit: "15 Gi",
-    color: "#f2cc0c",
-  },
-  {
-    label: "CPU limits",
-    caption: "Maximum compute",
-    used: 2,
-    total: 4,
-    value: "2 cores",
-    limit: "4 cores",
-    color: "#22c55e",
-  },
-  {
-    label: "Memory limits",
-    caption: "Maximum memory",
-    used: 2 * GIB,
-    total: 8 * GIB,
-    value: "2 Gi",
-    limit: "8 Gi",
-    color: "#f97316",
-  },
-] as const;
 
 // ---------------------------------------------------------------------------
 // Primitive components
