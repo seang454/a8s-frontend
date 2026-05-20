@@ -49,6 +49,7 @@
       "console": "Console",
       "logs": "Logs",
       "analytics": "Analytics",
+      "testingKit": "Testing Kit",
       "environmentVariables": "Environment Variables",
       "domains": "Domains",
       "settings": "Settings"
@@ -124,6 +125,11 @@
       "eyebrow": "Project",
       "title": "Analytics",
       "description": "High-level metrics and delivery signals for the current project."
+    },
+    "projectTestingKit": {
+      "eyebrow": "Project",
+      "title": "Testing Kit",
+      "description": "Run load tests, review benchmark history, and export reports for this project."
     },
     "projectEnvironmentVariables": {
       "eyebrow": "Platform",

@@ -244,24 +244,6 @@ export function MonolithProjectDetailView({
         maintenanceMode={project.maintenanceMode}
       />
 
-      {/* Tab Navigation Bar */}
-      <div className="flex items-center gap-2 border-b border-(--dashboard-border) pb-px overflow-x-auto">
-        {(Object.keys(tabLabels) as ActiveTab[]).map((tabKey) => (
-          <button
-            key={tabKey}
-            onClick={() => handleTabChange(tabKey)}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tabKey
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground hover:border-(--dashboard-border)"
-            }`}
-            style={{ background: "transparent", borderTop: "none", borderLeft: "none", borderRight: "none" }}
-          >
-            {tabLabels[tabKey]}
-          </button>
-        ))}
-      </div>
-
       {activeTab === "overview" && (
         <div className="grid gap-6">
           <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))" }}>

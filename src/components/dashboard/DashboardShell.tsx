@@ -137,6 +137,7 @@ const projectDetailTabs = [
   "versions",
   "architecture",
   "webhook",
+  "benchmark",
   "domains",
   "settings",
 ] as const;
@@ -295,6 +296,17 @@ function getProjectNavigation(
       activeSearchParam: {
         key: projectDetailTabParam,
         values: ["webhook"],
+      },
+    },
+    {
+      key: "testing-kit",
+      label: copy.projectItems.testingKit,
+      icon: Gauge,
+      href: `${projectRootHref}?${projectDetailTabParam}=benchmark`,
+      match: "exact",
+      activeSearchParam: {
+        key: projectDetailTabParam,
+        values: ["benchmark"],
       },
     },
     {
@@ -543,6 +555,8 @@ function getDashboardPageMeta(
         return copy.projectArchitecture;
       case "webhook":
         return copy.projectWebhook;
+      case "benchmark":
+        return copy.projectTestingKit;
       case "domains":
         return copy.projectDomains;
       case "settings":
@@ -1615,6 +1629,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
   const [hamburgerHovered, setHamburgerHovered] = useState(false);
   const [currentApplicationProjectKind, setCurrentApplicationProjectKind] =
     useState<"monolith" | "microservices" | null>(null);
+  const [currentApplicationProjectName, setCurrentApplicationProjectName] =
+    useState<string | null>(null);
   const [isSigningOut, startSignOutTransition] = useTransition();
   const accountMenuOpen =
     accountMenuState.open && accountMenuState.pathname === pathname;
@@ -1806,10 +1822,17 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         ? {
             id: currentProjectId,
             name:
-              currentProject?.name ?? formatProjectRouteLabel(currentProjectId),
+              currentApplicationProjectName ??
+              currentProject?.name ??
+              formatProjectRouteLabel(currentProjectId),
           }
         : null,
-    [currentProject?.name, currentProjectId, isProjectCreationFlow],
+    [
+      currentApplicationProjectName,
+      currentProject?.name,
+      currentProjectId,
+      isProjectCreationFlow,
+    ],
   );
   const currentApplicationProjectId =
     currentProjectContext &&
@@ -1818,13 +1841,19 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       ? currentProjectContext.id
       : null;
   useEffect(() => {
-    if (!currentApplicationProjectId) {
-      return;
-    }
-
     let cancelled = false;
 
     const loadCurrentApplicationProjectKind = async () => {
+      if (!currentApplicationProjectId) {
+        if (cancelled) {
+          return;
+        }
+
+        setCurrentApplicationProjectKind(null);
+        setCurrentApplicationProjectName(null);
+        return;
+      }
+
       const result = await fetchLiveApplicationProjectDetail(
         currentApplicationProjectId,
       );
@@ -1835,10 +1864,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
       if (!result.ok || !result.data) {
         setCurrentApplicationProjectKind(null);
+        setCurrentApplicationProjectName(null);
         return;
       }
 
       setCurrentApplicationProjectKind(result.data.kind);
+      setCurrentApplicationProjectName(result.data.project.name);
     };
 
     void loadCurrentApplicationProjectKind();

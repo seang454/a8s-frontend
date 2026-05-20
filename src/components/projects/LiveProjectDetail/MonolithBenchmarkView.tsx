@@ -1,57 +1,35 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { 
   fetchBenchmarkRuns, 
   pollActiveBenchmarkRun, 
   startBenchmarkRun, 
-  setSelectedRun, 
+  deleteBenchmarkRun,
   clearBenchmarkError 
 } from "@/store/slices/benchmark-slice";
 import { 
-  Activity, 
   Zap, 
-  Gauge, 
-  Clock, 
   Play, 
   RefreshCw, 
-  CheckCircle2, 
-  XCircle, 
-  Terminal,
   Plus,
-  Trash
+  Trash,
+  MoreHorizontal,
+  Eye,
+  Download,
+  Trash2
 } from "lucide-react";
 import { toast } from "sonner";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-
-export type BenchmarkRunResponse = {
-  id: string;
-  projectId: string;
-  status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
-  concurrency: number;
-  totalRequests: number;
-  targetUrl: string;
-  requestsPerSecond?: number;
-  timePerRequestMs?: number;
-  transferRateKbytes?: number;
-  completeRequests?: number;
-  failedRequests?: number;
-  p50LatencyMs?: number;
-  p80LatencyMs?: number;
-  p95LatencyMs?: number;
-  p99LatencyMs?: number;
-  rawOutput?: string;
-  errorMessage?: string;
-  createdAt: string;
-};
+import { downloadBenchmarkReport } from "@/components/projects/LiveProjectDetail/benchmark-report-utils";
 
 export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const { 
     runs, 
-    selectedRun, 
     loadingRuns, 
     running, 
     activeRunId, 
@@ -65,6 +43,8 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
   const [headers, setHeaders] = useState<{ key: string; value: string }[]>([
     { key: "X-Stress-Test", value: "a8s-testing-kit" }
   ]);
+  const [openActionRunId, setOpenActionRunId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Initial fetch
   useEffect(() => {
@@ -79,6 +59,19 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
     }
   }, [error, dispatch]);
 
+  useEffect(() => {
+    if (!openActionRunId) return;
+
+    const closeMenu = (event: MouseEvent) => {
+      if (!actionMenuRef.current?.contains(event.target as Node)) {
+        setOpenActionRunId(null);
+      }
+    };
+
+    document.addEventListener("mousedown", closeMenu);
+    return () => document.removeEventListener("mousedown", closeMenu);
+  }, [openActionRunId]);
+
   // Polling active run
   useEffect(() => {
     if (!activeRunId) return;
@@ -89,18 +82,24 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
         .then((data) => {
           if (data.status === "COMPLETED") {
             toast.success("Benchmark completed successfully!");
+            router.push(`/project/${projectId}/benchmark/${data.id}`);
           } else if (data.status === "FAILED") {
             toast.error("Benchmark failed: " + (data.errorMessage || "Unknown error"));
+            router.push(`/project/${projectId}/benchmark/${data.id}`);
           }
         })
         .catch(() => {});
     }, 1500);
 
     return () => clearInterval(interval);
-  }, [activeRunId, projectId, dispatch]);
+  }, [activeRunId, projectId, dispatch, router]);
 
   const handleStartBenchmark = async () => {
     if (running) return;
+    if (concurrency > totalRequests) {
+      toast.error("Concurrency cannot exceed total requests.");
+      return;
+    }
 
     const headersMap: Record<string, string> = {};
     headers.forEach((h) => {
@@ -124,6 +123,16 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
     }
   };
 
+  const handleRefreshHistory = async () => {
+    try {
+      await dispatch(fetchBenchmarkRuns(projectId)).unwrap();
+      toast.success("Benchmark history refreshed.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : typeof err === "string" ? err : "Failed to refresh benchmark history";
+      toast.error(msg);
+    }
+  };
+
   const applyPreset = (c: number, n: number, name: string) => {
     setConcurrency(c);
     setTotalRequests(n);
@@ -143,16 +152,6 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
     newHeaders[index] = { key, value };
     setHeaders(newHeaders);
   };
-
-  const chartData = useMemo(() => {
-    if (!selectedRun || selectedRun.status !== "COMPLETED") return [];
-    return [
-      { name: "p50", latency: selectedRun.p50LatencyMs || 0 },
-      { name: "p80", latency: selectedRun.p80LatencyMs || 0 },
-      { name: "p95", latency: selectedRun.p95LatencyMs || 0 },
-      { name: "p99", latency: selectedRun.p99LatencyMs || 0 }
-    ];
-  }, [selectedRun]);
 
   return (
     <div className="grid gap-6 w-full">
@@ -209,7 +208,11 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                 min="1" 
                 max="200" 
                 value={concurrency} 
-                onChange={(e) => setConcurrency(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextConcurrency = Number(e.target.value);
+                  setConcurrency(nextConcurrency);
+                  setTotalRequests((current) => Math.max(current, nextConcurrency));
+                }}
                 className="w-full accent-primary cursor-pointer" 
                 disabled={running}
               />
@@ -223,7 +226,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
               </div>
               <input 
                 type="range" 
-                min="10" 
+                min={concurrency} 
                 max="10000" 
                 step="50"
                 value={totalRequests} 
@@ -317,138 +320,6 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
         </button>
       </div>
 
-      {/* Results Dashboard */}
-      {selectedRun && (
-        <div className="grid gap-6 md:grid-cols-3">
-          {/* Metric Cards */}
-          <div className="grid gap-4 md:col-span-1 content-start">
-            <div 
-              className="rounded-xl border border-(--dashboard-border) p-5 grid gap-1 shadow-sm"
-              style={{ background: "var(--dashboard-panel)" }}
-            >
-              <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold uppercase tracking-wider">
-                <span>Requests / Second</span>
-                <Gauge className="w-4 h-4 text-primary" />
-              </div>
-              <div className="text-3xl font-black text-foreground mt-1">
-                {selectedRun.status === "RUNNING" || selectedRun.status === "QUEUED" ? (
-                  <span className="text-lg text-muted-foreground animate-pulse">Calculating...</span>
-                ) : selectedRun.requestsPerSecond ? (
-                  `${selectedRun.requestsPerSecond.toFixed(2)} rps`
-                ) : (
-                  "N/A"
-                )}
-              </div>
-              <span className="text-[11px] text-muted-foreground mt-1">Mean throughput across all concurrent requests</span>
-            </div>
-
-            <div 
-              className="rounded-xl border border-(--dashboard-border) p-5 grid gap-1 shadow-sm"
-              style={{ background: "var(--dashboard-panel)" }}
-            >
-              <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold uppercase tracking-wider">
-                <span>Time / Request (Mean)</span>
-                <Clock className="w-4 h-4 text-yellow-500" />
-              </div>
-              <div className="text-3xl font-black text-foreground mt-1">
-                {selectedRun.status === "RUNNING" || selectedRun.status === "QUEUED" ? (
-                  <span className="text-lg text-muted-foreground animate-pulse">Calculating...</span>
-                ) : selectedRun.timePerRequestMs ? (
-                  `${selectedRun.timePerRequestMs.toFixed(2)} ms`
-                ) : (
-                  "N/A"
-                )}
-              </div>
-              <span className="text-[11px] text-muted-foreground mt-1">Average latency per concurrent batch</span>
-            </div>
-
-            <div 
-              className="rounded-xl border border-(--dashboard-border) p-5 grid gap-1 shadow-sm"
-              style={{ background: "var(--dashboard-panel)" }}
-            >
-              <div className="flex items-center justify-between text-muted-foreground text-xs font-semibold uppercase tracking-wider">
-                <span>Complete vs Failed</span>
-                <Activity className="w-4 h-4 text-emerald-500" />
-              </div>
-              <div className="text-2xl font-black text-foreground mt-1 flex items-center gap-2">
-                <span className="text-emerald-500 flex items-center gap-1">
-                  <CheckCircle2 className="w-5 h-5 inline" /> {selectedRun.completeRequests || 0}
-                </span>
-                <span className="text-muted-foreground text-lg">/</span>
-                <span className="text-red-500 flex items-center gap-1">
-                  <XCircle className="w-5 h-5 inline" /> {selectedRun.failedRequests || 0}
-                </span>
-              </div>
-              <span className="text-[11px] text-muted-foreground mt-1">Total transferred requests evaluation</span>
-            </div>
-          </div>
-
-          {/* Charts & Raw Output */}
-          <div className="grid gap-6 md:col-span-2 content-start">
-            <div 
-              className="rounded-xl border border-(--dashboard-border) p-6 grid gap-4 shadow-sm"
-              style={{ background: "var(--dashboard-panel)" }}
-            >
-              <h3 className="text-base font-bold m-0 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-primary" /> Latency Distribution Percentiles (ms)
-              </h3>
-              <div className="h-[220px] w-full pt-2">
-                {selectedRun.status === "RUNNING" || selectedRun.status === "QUEUED" ? (
-                  <div className="h-full w-full flex items-center justify-center border border-dashed border-(--dashboard-border) rounded-lg">
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <RefreshCw className="w-6 h-6 animate-spin text-primary" />
-                      <span className="text-xs font-medium">Benchmarking in progress... streaming latency metrics</span>
-                    </div>
-                  </div>
-                ) : chartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <XAxis dataKey="name" stroke="var(--dashboard-muted)" fontSize={12} tickLine={false} />
-                      <YAxis stroke="var(--dashboard-muted)" fontSize={12} tickLine={false} />
-                      <Tooltip 
-                        contentStyle={{ 
-                          background: "var(--dashboard-panel)", 
-                          borderColor: "var(--dashboard-border)",
-                          borderRadius: "8px",
-                          fontSize: "12px"
-                        }} 
-                      />
-                      <Bar dataKey="latency" fill="var(--dashboard-accent)" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center border border-dashed border-(--dashboard-border) rounded-lg text-muted-foreground text-xs">
-                    No percentile data available for this run.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Raw Terminal Output */}
-            <div 
-              className="rounded-xl border border-(--dashboard-border) p-6 grid gap-3 shadow-sm"
-              style={{ background: "#0f172a" }}
-            >
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span className="flex items-center gap-1.5"><Terminal className="w-4 h-4 text-slate-300" /> Raw Apache Benchmark Output</span>
-                <span>Target: {selectedRun.targetUrl}</span>
-              </div>
-              <pre className="text-[11px] text-slate-300 font-mono overflow-x-auto max-h-[250px] p-4 rounded-lg bg-slate-950 border border-slate-800 m-0 leading-relaxed whitespace-pre-wrap">
-                {selectedRun.status === "RUNNING" || selectedRun.status === "QUEUED" ? (
-                  <span className="animate-pulse text-slate-500">ab is warming up... waiting for server response buffer...</span>
-                ) : selectedRun.rawOutput ? (
-                  selectedRun.rawOutput
-                ) : selectedRun.errorMessage ? (
-                  <span className="text-red-400">{selectedRun.errorMessage}</span>
-                ) : (
-                  "No raw output recorded."
-                )}
-              </pre>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Historical Runs Table */}
       <div 
         className="rounded-xl border border-(--dashboard-border) overflow-hidden shadow-sm"
@@ -457,7 +328,10 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
         <div className="p-5 border-b border-(--dashboard-border-soft) flex items-center justify-between">
           <h3 className="text-base font-bold m-0">Benchmark Execution History</h3>
           <button 
-            onClick={() => void dispatch(fetchBenchmarkRuns(projectId))} 
+            type="button"
+            aria-label="Refresh benchmark history"
+            title="Refresh benchmark history"
+            onClick={() => void handleRefreshHistory()} 
             disabled={loadingRuns} 
             className="p-1.5 rounded-lg hover:bg-panel text-muted-foreground hover:text-foreground transition-colors"
           >
@@ -490,8 +364,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                 runs.map((r) => (
                   <tr 
                     key={r.id} 
-                    className={`hover:bg-panel/50 transition-colors cursor-pointer ${selectedRun?.id === r.id ? "bg-primary/5" : ""}`}
-                    onClick={() => dispatch(setSelectedRun(r))}
+                    className="hover:bg-panel/50 transition-colors"
                   >
                     <td className="py-3.5 px-5 font-mono text-xs">
                       <div className="font-bold text-foreground">{r.id.split("-")[0]}</div>
@@ -512,12 +385,76 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                       {(r.status === "RUNNING" || r.status === "QUEUED") && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 animate-pulse">{r.status}</span>}
                     </td>
                     <td className="py-3.5 px-5 text-right">
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); dispatch(setSelectedRun(r)); }}
-                        className="px-2.5 py-1 rounded-md border border-(--dashboard-border) text-xs font-medium hover:bg-panel transition-colors"
+                      <div
+                        ref={openActionRunId === r.id ? actionMenuRef : null}
+                        className="relative inline-flex justify-end"
                       >
-                        View
-                      </button>
+                        <button
+                          type="button"
+                          aria-label="Open benchmark actions"
+                          aria-expanded={openActionRunId === r.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenActionRunId((current) => current === r.id ? null : r.id);
+                          }}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--dashboard-border) text-muted-foreground hover:bg-panel hover:text-foreground transition-colors"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+
+                        {openActionRunId === r.id ? (
+                          <div
+                            className="absolute right-0 top-9 z-30 w-44 overflow-hidden rounded-lg border border-(--dashboard-border) bg-popover shadow-xl"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                router.push(`/project/${projectId}/benchmark/${r.id}`);
+                                setOpenActionRunId(null);
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-panel transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenActionRunId(null);
+                                void downloadBenchmarkReport(r).then(() => {
+                                  toast.success("Benchmark report downloaded.");
+                                });
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-panel transition-colors"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download PDF
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenActionRunId(null);
+                                const confirmed = window.confirm("Delete this benchmark history record?");
+                                if (!confirmed) return;
+                                void dispatch(deleteBenchmarkRun({ projectId, runId: r.id }))
+                                  .unwrap()
+                                  .then(() => {
+                                    toast.success("Benchmark run deleted.");
+                                  })
+                                  .catch((err: unknown) => {
+                                    const message = err instanceof Error ? err.message : typeof err === "string" ? err : "Failed to delete benchmark run";
+                                    toast.error(message);
+                                  });
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-red-500 hover:bg-red-500/10 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))
