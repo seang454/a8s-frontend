@@ -585,6 +585,7 @@ export function LiveProjectsDashboardContent() {
         projectName={pendingProjectRemoval?.projectName || "Project"}
         description={pendingProjectRemoval?.description || ""}
         loading={deletingProjectId != null}
+        protectFromDelete={projects.find(p => p.id === pendingProjectRemoval?.projectId)?.protectFromDelete}
         onCancel={() => {
           if (deletingProjectId == null) {
             setPendingProjectRemoval(null);

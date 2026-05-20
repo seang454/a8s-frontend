@@ -1363,6 +1363,16 @@ export async function completeKeycloakPostLoginSync(
   };
 }
 
+let authDbInstance: Database.Database | undefined;
+
+export function getAuthDatabase(): Database.Database {
+  if (authDbInstance) {
+    return authDbInstance;
+  }
+  getAuth();
+  return authDbInstance!;
+}
+
 function createAuth() {
   const authEnv = getAuthEnv();
   const databaseFilePath = join(
@@ -1373,6 +1383,7 @@ function createAuth() {
   mkdirSync(dirname(databaseFilePath), { recursive: true });
 
   const database = new Database(databaseFilePath);
+  authDbInstance = database;
   ensureBetterAuthSqliteSchema(database);
   database.pragma("journal_mode = WAL");
 
@@ -1402,6 +1413,21 @@ function createAuth() {
     databaseHooks: {
       account: {
         create: {
+          async before(account) {
+            if (account.accountId && account.providerId) {
+              try {
+                // Delete any existing account mapping for the same provider account ID
+                // to prevent "account_already_linked_to_different_user" conflicts when user IDs change.
+                database
+                  .prepare(
+                    'DELETE FROM "account" WHERE "accountId" = ? AND "providerId" = ?'
+                  )
+                  .run(account.accountId, account.providerId);
+              } catch (e) {
+                console.error("Failed to clear conflicting account mapping:", e);
+              }
+            }
+          },
           async after(account, context) {
             scheduleAccountBackendSync(
               account as AccountRecord,

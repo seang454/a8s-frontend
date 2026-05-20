@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { mutate } from "swr";
 import { Mail, MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
-import { updateLiveProjectSettings } from "@/lib/live-project-client";
+import { updateLiveProjectSettings, updateDatabaseDeploymentSettings } from "@/lib/live-project-client";
+import { loadDatabaseDeployment } from "@/store/slices/database-deployments-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -15,7 +17,6 @@ import type {
   LiveMonolithProjectDetailRecord,
 } from "@/types/live-project";
 import {
-  DetailField,
   EmptySection,
   WorkspaceStat,
   WorkspaceSectionHeader,
@@ -147,6 +148,37 @@ function ToggleRow({
   );
 }
 
+function CompactSwitch({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label 
+      className="flex items-center justify-between py-2 px-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors cursor-pointer select-none"
+      style={{ background: "color-mix(in srgb, var(--dashboard-panel) 60%, transparent)" }}
+    >
+      <div className="grid gap-0.5">
+        <span className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>{label}</span>
+        <span className="text-[10px]" style={{ color: "var(--dashboard-muted)" }}>{description}</span>
+      </div>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="w-4.5 h-4.5 rounded border-gray-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+        style={{ accentColor: "var(--dashboard-accent)" }}
+      />
+    </label>
+  );
+}
+
 export function ProjectSettingsSection({
   projectId,
   projectName,
@@ -211,8 +243,26 @@ export function ProjectSettingsSection({
           protectFromDelete: projectDetail.protectFromDelete ?? false,
         }));
       });
+    } else if (databaseDeployments && databaseDeployments.length > 0) {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
+      const dbDep = isUuid 
+        ? (databaseDeployments.find((d) => d.id === projectId) || databaseDeployments[0])
+        : databaseDeployments[0];
+        
+      if (dbDep) {
+        queueMicrotask(() => {
+          setSettings((prev) => ({
+            ...prev,
+            alias: dbDep.alias || "",
+            note: dbDep.operatorNote || "",
+            failureAlerts: dbDep.failureAlerts ?? true,
+            maintenanceMode: dbDep.maintenanceMode ?? false,
+            protectFromDelete: dbDep.protectFromDelete ?? false,
+          }));
+        });
+      }
     }
-  }, [monolithDetail, microserviceProject]);
+  }, [monolithDetail, microserviceProject, databaseDeployments, projectId]);
 
   useEffect(() => {
     return () => {
@@ -249,16 +299,40 @@ export function ProjectSettingsSection({
         } 
       })).unwrap();
       
-      const result = await updateLiveProjectSettings(projectId, {
-        alias: settings.alias,
-        operatorNote: settings.note,
-        failureAlerts: settings.failureAlerts,
-        maintenanceMode: settings.maintenanceMode,
-        protectFromDelete: settings.protectFromDelete
-      });
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
+      const isDatabaseProject = !monolithDetail && !microserviceProject && (databaseDeployments.length > 0 || isUuid);
       
-      if (!result.ok) {
-        throw new Error(result.message || "Failed to save project settings");
+      if (isDatabaseProject) {
+        const dbDepId = isUuid 
+          ? (databaseDeployments.find((d) => d.id === projectId)?.id || projectId)
+          : (databaseDeployments[0]?.id || projectId);
+        const result = await updateDatabaseDeploymentSettings(dbDepId, {
+          alias: nextSettings.alias,
+          operatorNote: nextSettings.note,
+          failureAlerts: nextSettings.failureAlerts,
+          maintenanceMode: nextSettings.maintenanceMode,
+          protectFromDelete: nextSettings.protectFromDelete
+        });
+        
+        if (!result.ok) {
+          throw new Error(result.message || "Failed to save database settings");
+        }
+        
+        dispatch(loadDatabaseDeployment(dbDepId, { force: true }));
+      } else {
+        const result = await updateLiveProjectSettings(projectId, {
+          alias: nextSettings.alias,
+          operatorNote: nextSettings.note,
+          failureAlerts: nextSettings.failureAlerts,
+          maintenanceMode: nextSettings.maintenanceMode,
+          protectFromDelete: nextSettings.protectFromDelete
+        });
+        
+        if (!result.ok) {
+          throw new Error(result.message || "Failed to save project settings");
+        }
+        
+        await mutate(["/api/live-project/detail", projectId]);
       }
       
       setIsEditingTelegram(false);
@@ -279,9 +353,14 @@ export function ProjectSettingsSection({
     showFeedbackToast("Project settings reset.");
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
   const hasProjectData =
-    databaseDeployments.length > 0 || Boolean(monolithDetail) || Boolean(microserviceProject);
-  const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
+    databaseDeployments.length > 0 || Boolean(monolithDetail) || Boolean(microserviceProject) || isUuid;
+  const activeDatabaseDeploymentId = isUuid 
+    ? projectId 
+    : (databaseDeployments[0]?.id ?? null);
+
+  const isDatabaseProject = !monolithDetail && !microserviceProject && (databaseDeployments.length > 0 || isUuid);
 
   if (!hasProjectData) {
     return (
@@ -292,309 +371,61 @@ export function ProjectSettingsSection({
     );
   }
 
+  const headerActions = (
+    <div className="flex items-center gap-2 flex-wrap">
+      <button type="button" onClick={handleReset} style={actionButtonStyle()}>
+        <RotateCcw size={14} />
+        Reset
+      </button>
+      <button
+        type="button"
+        onClick={handleSave}
+        style={actionButtonStyle("accent")}
+        className="text-white!"
+      >
+        <Save size={14} />
+        Save Settings
+      </button>
+    </div>
+  );
+
   return (
     <div className="grid gap-4">
       <div
-        className="grid gap-3"
-        style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
-        }}
+        className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
       >
         <WorkspaceStat
           label="Alias"
           value={settings.alias || projectName}
-          description="Display name used inside the workspace"
         />
         <WorkspaceStat
           label="Alerts"
           value={settings.failureAlerts ? "On" : "Off"}
-          description="Failure notifications"
         />
         <WorkspaceStat
           label="Maintenance"
           value={settings.maintenanceMode ? "Enabled" : "Off"}
-          description="Project availability mode"
         />
         <WorkspaceStat
           label="Protection"
           value={settings.protectFromDelete ? "Protected" : "Normal"}
-          description="Delete confirmation level"
         />
         <WorkspaceStat
           label="Telegram"
-          value={settings.telegramNotifications ? (settings.telegramChannelName || "Enabled") : "Off"}
-          description={settings.telegramNotifications ? "Active alert channel" : "Telegram alerts disabled"}
+          value={settings.telegramNotifications ? "On" : "Off"}
         />
         <WorkspaceStat
           label="Gmail"
-          value={settings.gmailNotifications ? (settings.gmailAddress || "Enabled") : "Off"}
-          description={settings.gmailNotifications ? "Email alert target" : "Gmail alerts disabled"}
+          value={settings.gmailNotifications ? "On" : "Off"}
         />
       </div>
 
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
-          title="Project settings"
-          description="Useful project-level controls and metadata. Alerts are synced to the backend for real-time notifications."
-          actions={
-            <div className="flex items-center gap-2 flex-wrap">
-              <button type="button" onClick={handleReset} style={actionButtonStyle()}>
-                <RotateCcw size={14} />
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                style={actionButtonStyle("accent")}
-                className="text-white!"
-              >
-                <Save size={14} />
-                Save
-              </button>
-            </div>
-          }
+          title="General Settings"
+          description="Configure display settings, alias names, and operational constraints for the deployment."
+          actions={headerActions}
         />
-
-        <div className="grid gap-3">
-          <WorkspaceSectionHeader
-            title="Notifications & Alerts"
-            description="Configure project-specific notification channels. These settings override global defaults for this project."
-          />
-          
-          <div className="grid gap-3">
-            {settings.telegramNotifications && !isEditingTelegram ? (
-              <div 
-                className="flex items-center justify-between p-4"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                }}
-              >
-                <div className="flex items-center gap-4">
-                  <div 
-                    className="w-10 h-10 rounded-xl grid place-items-center"
-                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
-                  >
-                    <MessageCircleMore size={20} />
-                  </div>
-                  <div className="grid gap-0.5">
-                    <div style={{ ...typography.bodyStrong }}>{settings.telegramChannelName || "Telegram Notifications"}</div>
-                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      {settings.telegramChatId} • {settings.backupAlerts ? "Backup alerts enabled" : "Backup alerts disabled"}
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setIsEditingTelegram(true)}
-                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
-                    style={{ ...typography.caption, fontWeight: 600 }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => {
-                      const nextSettings = {
-                        ...settings,
-                        telegramNotifications: false,
-                        telegramChannelName: "",
-                        telegramChatId: "",
-                        telegramBotToken: "",
-                      };
-                      setSettings(nextSettings);
-                      void persistAlertSettings(nextSettings);
-                    }}
-                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <ToggleRow
-                  title="Telegram notifications"
-                  description="Receive project updates directly in Telegram."
-                  checked={settings.telegramNotifications}
-                  onChange={(next) => {
-                    setSettings((current) => ({
-                      ...current,
-                      telegramNotifications: next,
-                    }));
-                    if (next) {
-                      setIsEditingTelegram(true);
-                    }
-                  }}
-                />
-
-                {settings.telegramNotifications && isEditingTelegram && (
-                  <div 
-                    className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
-                    style={{
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                    }}
-                  >
-                    <div className="grid gap-4">
-                      <div className="grid gap-1.5">
-                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                          Alert Name
-                        </span>
-                        <input
-                          value={settings.telegramChannelName}
-                          onChange={(e) => setSettings(s => ({ ...s, telegramChannelName: e.target.value }))}
-                          placeholder="Telegram Alert 1"
-                          style={inputStyle}
-                        />
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="grid gap-1.5">
-                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                            Chat ID
-                          </span>
-                          <input
-                            value={settings.telegramChatId}
-                            onChange={(e) => setSettings(s => ({ ...s, telegramChatId: e.target.value }))}
-                            placeholder="-100..."
-                            style={inputStyle}
-                          />
-                        </div>
-                        <div className="grid gap-1.5">
-                          <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                            Bot Token
-                          </span>
-                          <input
-                            value={settings.telegramBotToken}
-                            onChange={(e) => setSettings(s => ({ ...s, telegramBotToken: e.target.value }))}
-                            placeholder="7123..."
-                            style={inputStyle}
-                            type="password"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div 
-                      className="pt-2 mt-1"
-                      style={{ borderTop: "1px dashed var(--dashboard-border)" }}
-                    >
-                      <ToggleRow
-                        title="Backup alerts"
-                        description="Get notified when a manual or scheduled backup starts or fails."
-                        checked={settings.backupAlerts}
-                        onChange={(next) =>
-                          setSettings((current) => ({
-                            ...current,
-                            backupAlerts: next,
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {settings.gmailNotifications && !isEditingGmail ? (
-              <div
-                className="flex items-center justify-between p-4"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                }}
-              >
-                <div className="flex items-center gap-4">
-                  <div
-                    className="w-10 h-10 rounded-xl grid place-items-center"
-                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
-                  >
-                    <Mail size={20} />
-                  </div>
-                  <div className="grid gap-0.5">
-                    <div style={{ ...typography.bodyStrong }}>Gmail Alerts</div>
-                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      {settings.gmailAddress || "No address configured"}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setIsEditingGmail(true)}
-                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
-                    style={{ ...typography.caption, fontWeight: 600 }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => {
-                      const nextSettings = {
-                        ...settings,
-                        gmailNotifications: false,
-                        gmailAddress: "",
-                      };
-                      setSettings(nextSettings);
-                      void persistAlertSettings(nextSettings);
-                    }}
-                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <ToggleRow
-                  title="Gmail notifications"
-                  description="Receive project updates in a Gmail inbox."
-                  checked={settings.gmailNotifications}
-                  onChange={(next) => {
-                    setSettings((current) => ({
-                      ...current,
-                      gmailNotifications: next,
-                    }));
-                    if (next) {
-                      setIsEditingGmail(true);
-                    }
-                  }}
-                />
-
-                {settings.gmailNotifications && isEditingGmail ? (
-                  <div
-                    className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
-                    style={{
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                    }}
-                  >
-                    <div className="grid gap-1.5">
-                      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                        Gmail address
-                      </span>
-                      <input
-                        value={settings.gmailAddress}
-                        onChange={(event) =>
-                          setSettings((current) => ({
-                            ...current,
-                            gmailAddress: event.target.value,
-                          }))
-                        }
-                        placeholder="name@gmail.com"
-                        style={inputStyle}
-                        type="email"
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
 
         <div
           className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-4"
@@ -641,11 +472,6 @@ export function ProjectSettingsSection({
           <div className="grid gap-3">
             {[
               {
-                key: "failureAlerts",
-                title: "Failure alerts",
-                description: "Notify operators when this project reports unhealthy deploys.",
-              },
-              {
                 key: "maintenanceMode",
                 title: "Maintenance mode",
                 description: "Mark this project as being under active maintenance.",
@@ -671,47 +497,279 @@ export function ProjectSettingsSection({
             ))}
           </div>
         </div>
+      </WorkspaceSurface>
 
+      <WorkspaceSurface className="grid gap-4" padding="16px">
+        <WorkspaceSectionHeader
+          title="Notifications & Alerts"
+          description="Configure project-specific notification channels. These settings override global defaults for this project."
+          actions={headerActions}
+        />
+        
         <div className="grid gap-3">
-          <WorkspaceSectionHeader
-            title="Runtime details"
-            description="Current deployment metadata for this project."
-          />
+          {settings.telegramNotifications && !isEditingTelegram ? (
+            <div 
+              className="flex flex-col gap-3 p-4"
+              style={{
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div 
+                    className="w-10 h-10 rounded-xl grid place-items-center"
+                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
+                  >
+                    <MessageCircleMore size={20} />
+                  </div>
+                  <div className="grid gap-0.5">
+                    <div style={{ ...typography.bodyStrong }}>{settings.telegramChannelName || "Telegram Notifications"}</div>
+                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      {settings.telegramChatId}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsEditingTelegram(true)}
+                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    style={{ ...typography.caption, fontWeight: 600 }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      const nextSettings = {
+                        ...settings,
+                        telegramNotifications: false,
+                        telegramChannelName: "",
+                        telegramChatId: "",
+                        telegramBotToken: "",
+                      };
+                      setSettings(nextSettings);
+                      void persistAlertSettings(nextSettings);
+                    }}
+                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
 
-          <div
-            className="grid gap-3"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-            }}
-          >
-            <DetailField label="Project ID" value={projectId} fullWidth monospace />
-            {databaseDeployments.length > 0 ? (
-              <>
-                <DetailField label="Engine" value={databaseDeployments[0].engine} />
-                <DetailField label="Version" value={databaseDeployments[0].version} />
-                <DetailField label="Storage" value={databaseDeployments[0].storageSize} />
-                <DetailField label="Namespace" value={databaseDeployments[0].namespace} />
-              </>
-            ) : null}
-            {monolithDetail ? (
-              <>
-                <DetailField label="Framework" value={monolithDetail.project.framework || "Pending"} />
-                <DetailField label="Branch" value={monolithDetail.project.branch || "main"} />
-                <DetailField label="Auto Deploy" value={monolithDetail.project.autoDeployEnabled ? "Enabled" : "Disabled"} />
-                <DetailField label="Trigger" value={monolithDetail.project.autoDeployTrigger} />
-              </>
-            ) : null}
-            {microserviceProject ? (
-              <>
-                <DetailField label="Services" value={String(microserviceProject.services.length)} />
-                <DetailField label="Branch" value={microserviceProject.branch || "main"} />
-                <DetailField label="Auto Deploy" value={microserviceProject.autoDeployEnabled ? "Enabled" : "Disabled"} />
-                <DetailField label="Namespace" value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"} />
-              </>
-            ) : null}
-          </div>
+              {/* Dynamic Alert Coverage Toggles */}
+              <div className="grid gap-2 pl-14 mt-1">
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <CompactSwitch
+                    label="Failure Alerts"
+                    description="Notify on unhealthy states or deploy failures"
+                    checked={settings.failureAlerts}
+                    onChange={(next) => setSettings(s => ({ ...s, failureAlerts: next }))}
+                  />
+                  {isDatabaseProject && (
+                    <CompactSwitch
+                      label="Backup Alerts"
+                      description="Notify on database backup start/fail"
+                      checked={settings.backupAlerts}
+                      onChange={(next) => setSettings(s => ({ ...s, backupAlerts: next }))}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ToggleRow
+                title="Telegram notifications"
+                description="Receive project updates directly in Telegram."
+                checked={settings.telegramNotifications}
+                onChange={(next) => {
+                  setSettings((current) => ({
+                    ...current,
+                    telegramNotifications: next,
+                  }));
+                  if (next) {
+                    setIsEditingTelegram(true);
+                  }
+                }}
+              />
+
+              {settings.telegramNotifications && isEditingTelegram && (
+                <div 
+                  className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
+                  style={{
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                  }}
+                >
+                  <div className="grid gap-4">
+                    <div className="grid gap-1.5">
+                      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        Alert Name
+                      </span>
+                      <input
+                        value={settings.telegramChannelName}
+                        onChange={(e) => setSettings(s => ({ ...s, telegramChannelName: e.target.value }))}
+                        placeholder="Telegram Alert 1"
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid gap-1.5">
+                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                          Chat ID
+                        </span>
+                        <input
+                          value={settings.telegramChatId}
+                          onChange={(e) => setSettings(s => ({ ...s, telegramChatId: e.target.value }))}
+                          placeholder="-100..."
+                          style={inputStyle}
+                        />
+                      </div>
+                      <div className="grid gap-1.5">
+                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                          Bot Token
+                        </span>
+                        <input
+                          value={settings.telegramBotToken}
+                          onChange={(e) => setSettings(s => ({ ...s, telegramBotToken: e.target.value }))}
+                          placeholder="7123..."
+                          style={inputStyle}
+                          type="password"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {settings.gmailNotifications && !isEditingGmail ? (
+            <div
+              className="flex flex-col gap-3 p-4"
+              style={{
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div
+                    className="w-10 h-10 rounded-xl grid place-items-center"
+                    style={{ background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)", color: "var(--dashboard-accent)" }}
+                  >
+                    <Mail size={20} />
+                  </div>
+                  <div className="grid gap-0.5">
+                    <div style={{ ...typography.bodyStrong }}>Gmail Alerts</div>
+                    <div style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      {settings.gmailAddress || "No address configured"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsEditingGmail(true)}
+                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    style={{ ...typography.caption, fontWeight: 600 }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      const nextSettings = {
+                        ...settings,
+                        gmailNotifications: false,
+                        gmailAddress: "",
+                      };
+                      setSettings(nextSettings);
+                      void persistAlertSettings(nextSettings);
+                    }}
+                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Dynamic Alert Coverage Toggles */}
+              <div className="grid gap-2 pl-14 mt-1">
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <CompactSwitch
+                    label="Failure Alerts"
+                    description="Notify on unhealthy states or deploy failures"
+                    checked={settings.failureAlerts}
+                    onChange={(next) => setSettings(s => ({ ...s, failureAlerts: next }))}
+                  />
+                  {isDatabaseProject && (
+                    <CompactSwitch
+                      label="Backup Alerts"
+                      description="Notify on database backup start/fail"
+                      checked={settings.backupAlerts}
+                      onChange={(next) => setSettings(s => ({ ...s, backupAlerts: next }))}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <ToggleRow
+                title="Gmail notifications"
+                description="Receive project updates in a Gmail inbox."
+                checked={settings.gmailNotifications}
+                onChange={(next) => {
+                  setSettings((current) => ({
+                    ...current,
+                    gmailNotifications: next,
+                  }));
+                  if (next) {
+                    setIsEditingGmail(true);
+                  }
+                }}
+              />
+
+              {settings.gmailNotifications && isEditingGmail ? (
+                <div
+                  className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
+                  style={{
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                  }}
+                >
+                  <div className="grid gap-1.5">
+                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                      Gmail address
+                    </span>
+                    <input
+                      value={settings.gmailAddress}
+                      onChange={(event) =>
+                        setSettings((current) => ({
+                          ...current,
+                          gmailAddress: event.target.value,
+                        }))
+                      }
+                      placeholder="name@gmail.com"
+                      style={inputStyle}
+                      type="email"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       </WorkspaceSurface>
+
 
       {activeDatabaseDeploymentId ? (
         <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />

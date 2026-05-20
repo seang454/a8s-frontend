@@ -12,7 +12,6 @@ import {
 import { toast } from "sonner";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
-import { DatabaseSettingsSection } from "@/components/projects/LiveProjectDetail/DatabaseSettingsSection";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -207,6 +206,15 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         showBreadcrumbChevron={false}
         sectionLabel="Overview"
       />
+      {latestDeployment?.maintenanceMode && (
+        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+          <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
+          <span className="text-xs">
+            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
+            This database is under active maintenance. Some operations may be suspended.
+          </span>
+        </div>
+      )}
       <DatabaseProjectOverviewCard
         projectName={project.projectName}
         engine={project.engine}
@@ -308,14 +316,6 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         </div>
       </div>
 
-      {latestDeployment && (
-        <div className="mt-8">
-          <DatabaseSettingsSection
-            deploymentId={latestDeployment.id}
-            deployment={latestDeployment}
-          />
-        </div>
-      )}
 
       {removalModalOpen && (
         <ProjectRemovalConfirmModal
@@ -323,6 +323,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           projectName={project.projectName}
           description="This will permanently delete your database and all its data."
           loading={removingProject}
+          protectFromDelete={latestDeployment?.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

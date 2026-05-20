@@ -1,5 +1,53 @@
 import { FileTerminal } from "lucide-react";
 import { DeploymentStatusBadge } from "@/components/deployments/DeploymentStatusBadge";
+import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+
+function inferBuildLogLevel(line: string): EnterpriseLogEntry["level"] {
+  const normalized = line.toLowerCase();
+  if (
+    normalized.includes("error") ||
+    normalized.includes("exception") ||
+    normalized.includes("failed") ||
+    normalized.includes("fatal")
+  ) {
+    return "error";
+  }
+  if (
+    normalized.includes("warn") ||
+    normalized.includes("retry") ||
+    normalized.includes("waiting")
+  ) {
+    return "warn";
+  }
+  if (
+    normalized.includes("success") ||
+    normalized.includes("ready") ||
+    normalized.includes("completed") ||
+    normalized.includes("finished")
+  ) {
+    return "success";
+  }
+  return "info";
+}
+
+function toBuildLogEntries(lines: string[]): EnterpriseLogEntry[] {
+  const timestamp = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+  return lines.map((line, index) => {
+    const message = sanitizeLogText(line);
+    return {
+      id: `deployment-build-${index}-${message}`,
+      timestamp,
+      level: inferBuildLogLevel(message),
+      message,
+    };
+  });
+}
 
 export function DeploymentBuildLogsCard({
   duration,
@@ -10,6 +58,8 @@ export function DeploymentBuildLogsCard({
   statusLabel: string;
   buildLogLines: string[];
 }) {
+  const buildLogEntries = toBuildLogEntries(buildLogLines);
+
   return (
     <article className="grid gap-0 rounded-4.5 overflow-hidden"
       style={{
@@ -66,27 +116,13 @@ export function DeploymentBuildLogsCard({
         </span>
       </div>
 
-      <div
-        style={{
-          padding: "14px 16px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, #090909 96%, transparent) 0%, #060606 100%)",
-        }}
-      >
-        <pre className="m-0"
-          style={{
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-            fontFamily:
-              'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, "Liberation Mono", monospace',
-            fontSize: 13,
-            lineHeight: 1.65,
-            color: "#e7ded8",
-          }}
-        >
-          {buildLogLines.join("\n")}
-        </pre>
-      </div>
+      <EnterpriseLogViewer
+        entries={buildLogEntries}
+        height={320}
+        showSource={false}
+        showTimestamps
+        wrapText
+      />
     </article>
   );
 }

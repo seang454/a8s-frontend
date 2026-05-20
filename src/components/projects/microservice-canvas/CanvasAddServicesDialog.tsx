@@ -29,6 +29,7 @@ import {
   persistRepositoryProviderPreference,
   readStoredRepositoryProviderPreference,
 } from "@/lib/repository-provider-preference";
+import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { signInWithKeycloak } from "@/lib/auth-client";
 import type {
   CanvasImportResponse,
@@ -367,7 +368,10 @@ export function CanvasAddServicesDialog({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessLevel }),
+        body: JSON.stringify({
+          accessLevel,
+          popup: provider === "gitlab",
+        }),
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
@@ -400,6 +404,9 @@ export function CanvasAddServicesDialog({
         return;
       }
 
+      if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+        return;
+      }
       window.location.assign(redirectUrl);
     } catch {
       setActiveState((current) => ({

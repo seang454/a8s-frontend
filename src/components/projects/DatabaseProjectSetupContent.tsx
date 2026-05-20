@@ -14,7 +14,6 @@ import {
   Check,
   ChevronDown,
   HardDrive,
-  Home,
   Layers3,
   LoaderCircle,
   Sparkles,
@@ -59,6 +58,8 @@ import {
 } from "@/store/slices/cluster-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography, typography } from "@/styles/typography";
+import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 import type {
   DatabaseDeployStatus,
   DatabaseDeploymentMode,
@@ -608,69 +609,38 @@ function classifyLogLine(line: string) {
   return "default";
 }
 
-function renderDeploymentLogLine(
-  line: string,
-  index: number,
-  isLatest: boolean,
-) {
-  const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
-  const timestamp = timestampMatch?.[1] ?? null;
-  const message = timestampMatch?.[2] ?? line;
+function mapDeploymentLogKindToLevel(kind: ReturnType<typeof classifyLogLine>): EnterpriseLogEntry["level"] {
+  switch (kind) {
+    case "error":
+      return "error";
+    case "warn":
+      return "warn";
+    case "success":
+      return "success";
+    default:
+      return "info";
+  }
+}
 
-  const kind = classifyLogLine(message);
-  const contentColor =
-    kind === "error"
-      ? "#fca5a5"
-      : kind === "warn"
-        ? "#fcd34d"
-        : kind === "success"
-          ? "#6ee7b7"
-          : kind === "stage"
-            ? "#93c5fd"
-            : isLatest
-              ? "#f8fafc"
-              : "#e2e8f0";
+function toEnterpriseDeploymentLogEntries(lines: string[]): EnterpriseLogEntry[] {
+  const fallbackTimestamp = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 
-  return (
-    <div
-      key={`${index}-${line}`}
-      className={isLatest ? "animate-pulse" : undefined}
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 8,
-        padding: "4px 2px",
-        borderRadius: borderRadius.sm,
-        background: "transparent",
-      }}
-    >
-      {timestamp ? (
-        <span
-          style={{
-            flexShrink: 0,
-            color: "#f8fafc",
-            fontSize: 11,
-            lineHeight: 1.5,
-            letterSpacing: "0.03em",
-            opacity: 0.9,
-          }}
-        >
-          {timestamp}
-        </span>
-      ) : null}
-      <span
-        style={{
-          minWidth: 0,
-          color: contentColor,
-          fontFamily:
-            'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-          fontSize: 12,
-        }}
-      >
-        {message}
-      </span>
-    </div>
-  );
+  return lines.map((line, index) => {
+    const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
+    const timestamp = timestampMatch?.[1]?.replace(/^\[|\]$/g, "") || fallbackTimestamp;
+    const message = sanitizeLogText(timestampMatch?.[2] ?? line);
+
+    return {
+      id: `database-setup-deploy-${index}-${message}`,
+      timestamp,
+      level: mapDeploymentLogKindToLevel(classifyLogLine(message)),
+      message,
+    };
+  });
 }
 
 const databaseEngineOptions: DatabaseEngineOption[] = DATABASE_ENGINE_OPTIONS;
@@ -2231,6 +2201,7 @@ function DeploymentStatusPanel({
   const isLoading = deployStatus === "loading";
   const isSuccess = deployStatus === "success" && deployResponse;
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
+  const deploymentLogEntries = toEnterpriseDeploymentLogEntries(deploymentLogLines);
   const quotaFailureMessage = normalizeDatabaseDeploymentQuotaErrorMessage(
     deployErrorMessage ||
       deployResponse?.statusMessage ||
@@ -2340,44 +2311,47 @@ function DeploymentStatusPanel({
           <div
             className="rounded-lg border border-(--dashboard-border)"
             style={{
-              padding: "12px 14px",
-              background: "#0f172a",
+              overflow: "hidden",
+              background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
             }}
           >
-            <div
-              style={{
-                height: 320,
-                overflowY: "auto",
-                scrollBehavior: "smooth",
-                fontFamily:
-                  "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-                fontSize: 12,
-                lineHeight: 1.6,
-                color: "#e2e8f0",
-                whiteSpace: "pre-wrap",
-                wordBreak: "break-word",
-              }}
-            >
-              {deploymentLogLines.length > 0
-                ? deploymentLogLines.map((line, index) =>
-                    renderDeploymentLogLine(
-                      line,
-                      index,
-                      index === deploymentLogLines.length - 1,
-                    ),
-                  )
-                : deployResponse?.statusMessage ||
+            {deploymentLogEntries.length > 0 ? (
+              <EnterpriseLogViewer
+                entries={deploymentLogEntries}
+                height={320}
+                showSource={false}
+                showTimestamps
+                wrapText
+              />
+            ) : (
+              <div
+                className="grid h-80 place-items-center px-4 py-3 text-center"
+                style={{
+                  color: "var(--dashboard-muted)",
+                  fontSize: 13,
+                }}
+              >
+                {deployResponse?.statusMessage ||
                   "Submitting deployment request and waiting for the first backend progress update..."}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-center pt-4 mt-4 border-t border-(--dashboard-border-soft)">
             <Link
-              href="/dashboard"
-              className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-(--dashboard-border) bg-white/5 hover:bg-white/10 transition-colors text-(--dashboard-text)"
-              title="Go to Dashboard"
+              href="/project"
+              className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+              style={{
+                padding: "0 14px",
+                borderRadius: borderRadius.lg,
+                border: "1px solid var(--dashboard-border)",
+                background: "var(--dashboard-panel)",
+                color: "var(--dashboard-text)",
+                ...typography.bodySm,
+              }}
             >
-              <Home size={18} />
+              <ArrowLeft size={16} />
+              Back to dahboard
             </Link>
           </div>
         </div>
@@ -2416,27 +2390,13 @@ function DeploymentStatusPanel({
             </span>
           </div>
 
-          <div
-            style={{
-              maxHeight: 220,
-              overflowY: "auto",
-              padding: "12px 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "#0f172a",
-              fontFamily:
-                "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-              fontSize: 12,
-              lineHeight: 1.6,
-              color: "#e2e8f0",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {deploymentLogLines.map((line, index) =>
-              renderDeploymentLogLine(line, index, false),
-            )}
-          </div>
+          <EnterpriseLogViewer
+            entries={deploymentLogEntries}
+            height={220}
+            showSource={false}
+            showTimestamps
+            wrapText
+          />
         </div>
       ) : null}
 

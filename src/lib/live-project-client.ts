@@ -410,6 +410,8 @@ function normalizeLiveProjectListItem(
     deletable: readBoolean(payload.deletable),
     clusterReleaseName: readTrimmedString(payload.clusterReleaseName),
     targetClusterName: readTrimmedString(payload.targetClusterName),
+    protectFromDelete: readBoolean(payload.protectFromDelete),
+    maintenanceMode: readBoolean(payload.maintenanceMode),
   };
 }
 
@@ -1932,7 +1934,7 @@ export async function updateLiveProjectSettings(
   }
 
   try {
-    const response = await fetch(`/api/v1/projects/${projectId}/settings`, {
+    const response = await fetch(`/api/projects/live/${projectId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -1966,7 +1968,7 @@ export async function updateDatabaseDeploymentSettings(
   }
 
   try {
-    const response = await fetch(`/api/v1/database-deployments/${deploymentId}/settings`, {
+    const response = await fetch(`/api/database-deployments/${deploymentId}/settings`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",

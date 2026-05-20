@@ -1,7 +1,20 @@
 import { NextResponse } from "next/server";
-import { getAuth } from "@/lib/auth";
+import { getAuth, getAuthDatabase } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/auth-env";
 import { hasOAuthProxyStatePackage } from "@/lib/auth-oauth-proxy";
+
+function findSessionToken(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+  const cookies = cookieHeader.split(";");
+  for (const cookie of cookies) {
+    const [rawName, ...rawValue] = cookie.split("=");
+    const name = rawName?.trim();
+    if (name && (name === "better-auth.session_token" || name.endsWith(".session_token"))) {
+      return rawValue.join("=").trim() || null;
+    }
+  }
+  return null;
+}
 
 const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 const keycloakIdpHintCookieName = "a8s_keycloak_idp_hint";
@@ -138,6 +151,43 @@ async function withLoadingRedirect(response: Response) {
   return response;
 }
 
+async function withDirectRedirect(response: Response) {
+  const redirectResponse = (location: string) => {
+    const headers = new Headers(response.headers);
+
+    headers.set("location", location);
+    headers.delete("content-type");
+    headers.delete("content-length");
+
+    return new Response(null, {
+      status: 302,
+      headers,
+    });
+  };
+
+  const location = response.headers.get("location");
+
+  if (location && response.status >= 300 && response.status < 400) {
+    return redirectResponse(location);
+  }
+
+  if (response.status === 200) {
+    const clonedResponse = response.clone();
+    const body = await clonedResponse.text().catch(() => "");
+    const fallbackLocation = (
+      body.match(/href=["']([^"']+)["']/i)?.[1] ||
+      body.match(/url=([^"'>\s]+)/i)?.[1] ||
+      ""
+    ).replace(/&amp;/g, "&");
+
+    if (fallbackLocation) {
+      return redirectResponse(fallbackLocation);
+    }
+  }
+
+  return response;
+}
+
 function withClearedKeycloakCookies(response: Response, secure: boolean) {
   const nextResponse = new NextResponse(response.body, {
     headers: response.headers,
@@ -170,7 +220,26 @@ export async function GET(
   const { providerId } = await context.params;
 
   if (providerId !== "keycloak") {
-    return withLoadingRedirect(await getAuth().handler(request));
+    const cookieHeader = request.headers.get("cookie");
+    const sessionToken = findSessionToken(cookieHeader);
+
+    if (sessionToken) {
+      try {
+        const db = getAuthDatabase();
+        const sessionRecord = db
+          .prepare('SELECT "userId" FROM "session" WHERE "token" = ?')
+          .get(sessionToken) as { userId: string } | undefined;
+
+        if (sessionRecord?.userId) {
+          db.prepare(
+            'DELETE FROM "account" WHERE "providerId" = ? AND "userId" != ?'
+          ).run(providerId, sessionRecord.userId);
+        }
+      } catch (e) {
+        console.error("[CONFLICT RESOLVER ERROR in callback]:", e);
+      }
+    }
+    return withDirectRedirect(await getAuth().handler(request));
   }
 
   const requestUrl = new URL(request.url);

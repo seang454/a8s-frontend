@@ -33,6 +33,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { borderRadius } from "@/styles/border";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
+import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import {
   fetchRepositoryProviderPreference,
   persistRepositoryProviderPreference as persistPreferredProvider,
@@ -1425,7 +1426,10 @@ function MonolithProjectSetupContent() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessLevel }),
+        body: JSON.stringify({
+          accessLevel,
+          popup: provider === "gitlab",
+        }),
         signal: controller.signal,
       }).finally(() => clearTimeout(timeoutId));
       const payload = await response.json().catch(() => null);
@@ -1476,6 +1480,9 @@ function MonolithProjectSetupContent() {
       }
 
       console.log(`Redirecting to: ${redirectUrl}`);
+      if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+        return;
+      }
       window.location.assign(redirectUrl);
     } catch (err) {
       console.error("Connection flow error:", err);
@@ -2151,10 +2158,7 @@ function MonolithProjectSetupContent() {
               importModeLabel={{ added: "Selected", add: "Select" }}
             />
 
-            {!isInitialLoading &&
-            (activeState.status === "connect-required" ||
-              activeState.status === "connecting" ||
-              activeState.status === "auto-connect") ? (
+            {!isInitialLoading && activeState.status === "connect-required" ? (
               <div
                 className="grid gap-3.5"
                 style={{
@@ -2193,10 +2197,8 @@ function MonolithProjectSetupContent() {
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {activeState.status === "auto-connect"
-                        ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this login.`
-                        : activeState.message ||
-                          `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                      {activeState.message ||
+                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
                     </span>
                   </div>
                 </div>
@@ -2219,14 +2221,7 @@ function MonolithProjectSetupContent() {
                     cursor: isProviderConnecting ? "wait" : "pointer",
                   }}
                 >
-                  {isProviderConnecting ? (
-                    <LoaderCircle size={16} className="animate-spin" />
-                  ) : null}
-                  {activeState.status === "auto-connect"
-                    ? "Connecting..."
-                    : activeState.status === "connecting"
-                      ? "Redirecting..."
-                      : `Connect ${getRepositoryProviderLabel(provider)}`}
+                  Connect {getRepositoryProviderLabel(provider)}
                 </button>
               </div>
             ) : null}

@@ -241,6 +241,7 @@ export function MonolithProjectDetailView({
         onRemove={() => setRemovalModalOpen(true)}
         alias={project.alias}
         operatorNote={project.operatorNote}
+        maintenanceMode={project.maintenanceMode}
       />
 
       {/* Tab Navigation Bar */}
@@ -445,6 +446,7 @@ export function MonolithProjectDetailView({
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
           loading={removingProject}
+          protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

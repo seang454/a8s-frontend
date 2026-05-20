@@ -35,6 +35,8 @@ type RawNotification = {
   data?: string;
 };
 
+const specializedToastTypes = new Set(["BACKUP_UPDATE"]);
+
 export function useNotifications(preferences?: NotificationPreferenceState) {
   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
   const [isConnected, setIsConnected] = useState(false);
@@ -107,8 +109,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
         if (!prefs) return true;
         switch (type) {
           case "DEPLOYMENT_FAILED":
+          case "MICROSERVICE_DEPLOYMENT_FAILED":
             return prefs.buildFailures;
           case "DEPLOYMENT_READY":
+          case "MICROSERVICE_DEPLOYMENT_SUCCEEDED":
             return prefs.rolloutReady;
           case "SCANNER_FINDINGS":
             return prefs.vulnerabilityFindings;
@@ -181,6 +185,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           };
 
           setNotifications((prev) => [newNotification, ...prev]);
+
+          if (specializedToastTypes.has(payload.type)) {
+            return;
+          }
 
           if (newNotification.tone === "alert") {
             toast.error(newNotification.body || newNotification.title, { id: `ws-${newNotification.id}` });

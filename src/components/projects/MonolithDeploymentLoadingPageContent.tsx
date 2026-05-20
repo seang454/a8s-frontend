@@ -39,6 +39,63 @@ import {
 } from "@/store/slices/project-setup-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+
+function splitLogLines(output: string | null | undefined) {
+  return (output || "")
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter(Boolean);
+}
+
+function inferLogLevel(line: string): EnterpriseLogEntry["level"] {
+  const normalized = line.toLowerCase();
+  if (
+    normalized.includes("error") ||
+    normalized.includes("exception") ||
+    normalized.includes("failed") ||
+    normalized.includes("fatal")
+  ) {
+    return "error";
+  }
+  if (
+    normalized.includes("warn") ||
+    normalized.includes("retry") ||
+    normalized.includes("waiting")
+  ) {
+    return "warn";
+  }
+  if (
+    normalized.includes("success") ||
+    normalized.includes("ready") ||
+    normalized.includes("completed") ||
+    normalized.includes("finished")
+  ) {
+    return "success";
+  }
+  return "info";
+}
+
+function toEnterpriseLogEntries(output: string | null | undefined): EnterpriseLogEntry[] {
+  const lines = splitLogLines(output);
+  const timestamp = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+  return lines.map((line, index) => {
+    const message = sanitizeLogText(line);
+    return {
+      id: `monolith-deploy-${index}-${message.slice(0, 30)}`,
+      timestamp,
+      level: inferLogLevel(message),
+      message,
+    };
+  });
+}
+
 import type {
   JenkinsStreamMessage,
   JenkinsWsTokenResponse,
@@ -175,7 +232,7 @@ export function MonolithDeploymentLoadingPageContent({
   const deployment = useAppSelector(selectProjectSetupMonolithDeployment);
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
-  const streamLogContainerRef = useRef<HTMLPreElement | null>(null);
+  const streamLogContainerRef = useRef<HTMLDivElement | null>(null);
   const streamDoneRef = useRef(false);
   const sseFallbackStartedRef = useRef(false);
   const submitStartedRef = useRef(false);
@@ -991,25 +1048,34 @@ export function MonolithDeploymentLoadingPageContent({
             </div>
           ) : null}
 
-          <pre
+          <div
             ref={streamLogContainerRef}
-            className="m-0 overflow-auto rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+            className="m-0 overflow-hidden rounded-[var(--radius-lg)] border border-(--dashboard-border)"
             style={{
-              minHeight: 260,
-              maxHeight: 360,
-              padding: "14px 14px",
-              background: "#0f172a",
-              color: "#e2e8f0",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              fontFamily:
-                'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-              fontSize: 12,
-              lineHeight: 1.6,
+              height: 320,
             }}
           >
-            {deployment.streamOutput || "Waiting for Jenkins log output..."}
-          </pre>
+            {deployment.streamOutput ? (
+              <EnterpriseLogViewer
+                entries={toEnterpriseLogEntries(deployment.streamOutput)}
+                height={320}
+                showSource={false}
+                showTimestamps
+                wrapText
+              />
+            ) : (
+              <div
+                className="grid h-full place-items-center opacity-60"
+                style={{
+                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  color: "var(--dashboard-text)",
+                  fontSize: 13,
+                }}
+              >
+                Waiting for Jenkins log output...
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">

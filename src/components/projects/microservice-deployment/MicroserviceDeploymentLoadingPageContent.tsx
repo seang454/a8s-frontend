@@ -20,6 +20,8 @@ import {
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 import type {
   JenkinsStreamMessage,
   JenkinsWsTokenResponse,
@@ -194,43 +196,36 @@ function classifyLogLine(line: string) {
   return "default";
 }
 
-function renderLogLine(line: string, index: number) {
-  const match = line.match(/^(\d{2}:\d{2}:\d{2}\s+)(.*)$/);
-  const timestamp = match?.[1] ?? null;
-  const content = match?.[2] ?? line;
-  const kind = classifyLogLine(content);
+function toEnterpriseLogEntries(output: string): EnterpriseLogEntry[] {
+  const lines = splitLogLines(output).filter(Boolean);
+  return lines.map((line, index) => {
+    const match = line.match(/^(\d{2}:\d{2}:\d{2}\s+)(.*)$/);
+    const timestamp = match?.[1]?.trim() ?? new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const content = match?.[2] ?? line;
+    const kind = classifyLogLine(content);
 
-  const contentColor =
-    kind === "error"
-      ? "#fca5a5"
-      : kind === "warn"
-        ? "#fcd34d"
-        : kind === "success"
-          ? "#16fa69"
-          : kind === "stage"
-            ? "#4697f2"
-            // : "var(--dashboard-text)";
-            : "#ffffff";
+    const level: EnterpriseLogEntry["level"] =
+      kind === "error"
+        ? "error"
+        : kind === "warn"
+          ? "warn"
+          : kind === "success"
+            ? "success"
+            : "info";
 
-  return (
-    <div
-      key={`${index}-${line}`}
-      style={{
-        color: contentColor,
-        fontFamily:
-          "ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-        fontSize: 13,
-        lineHeight: 1.6,
-        whiteSpace: "pre-wrap",
-        wordBreak: "break-word",
-      }}
-    >
-      {timestamp ? (
-        <span style={{ color: "var(--dashboard-muted)" }}>{timestamp}</span>
-      ) : null}
-      <span>{content || " "}</span>
-    </div>
-  );
+    const message = sanitizeLogText(content);
+
+    return {
+      id: `microservice-deploy-${index}-${message.slice(0, 30)}`,
+      timestamp,
+      level,
+      message,
+    };
+  });
 }
 
 export function MicroserviceDeploymentLoadingPageContent({
@@ -917,31 +912,29 @@ export function MicroserviceDeploymentLoadingPageContent({
 
           <div
             ref={streamLogContainerRef}
-            className="overflow-y-auto rounded-lg border border-(--dashboard-border) bg-black!"
+            className="overflow-hidden rounded-lg border border-(--dashboard-border)"
             style={{
-              minHeight: 280,
-              maxHeight: 380,
               height: 360,
               margin: 0,
-              padding: "14px 16px",
-              // background:
-              //   "color-mix(in srgb, var(--dashboard-panel) 92%, #020617 8%)",
-              boxShadow:
-                "inset 0 1px 0 color-mix(in srgb, white 5%, transparent)",
             }}
           >
             {streamOutput ? (
-              splitLogLines(streamOutput).map((line, index) =>
-                renderLogLine(line, index),
-              )
+              <EnterpriseLogViewer
+                entries={toEnterpriseLogEntries(streamOutput)}
+                height={360}
+                showSource={false}
+                showTimestamps
+                wrapText
+              />
             ) : (
               <div
+                className="grid h-full place-items-center opacity-60"
                 style={{
-                  color: "var(--dashboard-muted)",
+                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  color: "var(--dashboard-text)",
                   fontFamily:
                     "ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
                   fontSize: 13,
-                  lineHeight: 1.6,
                 }}
               >
                 Waiting for the first deployment log line...
