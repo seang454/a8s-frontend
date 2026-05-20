@@ -51,7 +51,7 @@ type PendingProjectRemoval = {
   deploymentCount: number;
   deploymentIds: string[];
   kind: "database" | "monolith" | "microservices" | "dbcluster";
-  description: string;
+  description?: string;
   namespace?: string | null;
 };
 
@@ -285,16 +285,6 @@ export function LiveProjectsDashboardContent() {
       deploymentIds,
       kind,
       namespace,
-      description:
-        kind === "database"
-          ? `This will remove ${deploymentCount} deployment${
-              deploymentCount === 1 ? "" : "s"
-            } for this project.`
-          : kind === "dbcluster"
-            ? "This will permanently remove the database cluster and all its associated connection secrets from your workspace."
-          : kind === "monolith"
-            ? "This will remove the monolith project from your workspace and clear its live platform domain records."
-            : "This will hide the project from your workspace and stop showing it in the platform.",
     });
   };
 
@@ -583,7 +573,7 @@ export function LiveProjectsDashboardContent() {
       <ProjectRemovalConfirmModal
         open={pendingProjectRemoval != null}
         projectName={pendingProjectRemoval?.projectName || "Project"}
-        description={pendingProjectRemoval?.description || ""}
+        description={pendingProjectRemoval?.description}
         loading={deletingProjectId != null}
         protectFromDelete={projects.find(p => p.id === pendingProjectRemoval?.projectId)?.protectFromDelete}
         onCancel={() => {

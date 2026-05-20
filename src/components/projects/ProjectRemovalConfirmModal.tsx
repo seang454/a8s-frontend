@@ -8,7 +8,7 @@ import { typography } from "@/styles/typography";
 type ProjectRemovalConfirmModalProps = {
   open: boolean;
   projectName: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   subjectLabel?: string;
   loading?: boolean;
@@ -32,6 +32,7 @@ export function ProjectRemovalConfirmModal({
   const [bypassProtection, setBypassProtection] = useState(false);
 
   const confirmationMatches = confirmationName.trim() === projectName.trim();
+  const showNameMismatch = confirmationName.length > 0 && !confirmationMatches;
 
   const resetForm = useCallback(() => {
     setConfirmationName("");
@@ -81,7 +82,7 @@ export function ProjectRemovalConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-60 flex items-center justify-center p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-removal-title"
@@ -96,7 +97,7 @@ export function ProjectRemovalConfirmModal({
       }}
     >
       <div
-        className="grid gap-4 w-full"
+        className="grid gap-4 w-full animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 460px)",
@@ -138,15 +139,17 @@ export function ProjectRemovalConfirmModal({
               {actionLabel}
             </h2>
 
-            <p
-              style={{
-                ...typography.bodySm,
-                margin: 0,
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              {description}
-            </p>
+            {description ? (
+              <p
+                style={{
+                  ...typography.bodySm,
+                  margin: 0,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {description}
+              </p>
+            ) : null}
 
             <p
               style={{
@@ -242,20 +245,34 @@ export function ProjectRemovalConfirmModal({
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
               outline: "none",
+              transition:
+                "border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease",
+              boxShadow:
+                confirmationName.length > 0 && confirmationMatches
+                  ? "0 0 0 3px color-mix(in srgb, #22c55e 12%, transparent)"
+                  : confirmationName.length > 0
+                    ? "0 0 0 3px color-mix(in srgb, #ef4444 10%, transparent)"
+                    : "none",
               ...typography.bodySm,
             }}
           />
 
-          {confirmationName.length > 0 && !confirmationMatches ? (
-            <span
-              style={{
-                ...typography.bodySm,
-                color: "#f87171",
-              }}
-            >
-              The typed name must match exactly before removal is enabled.
-            </span>
-          ) : null}
+          <span
+            aria-live="polite"
+            style={{
+              ...typography.bodySm,
+              minHeight: 18,
+              color: "#f87171",
+              opacity: showNameMismatch ? 1 : 0,
+              transform: showNameMismatch ? "translateY(0)" : "translateY(-4px)",
+              transition:
+                "opacity 180ms ease, transform 180ms ease, color 180ms ease",
+            }}
+          >
+            {showNameMismatch
+              ? "The typed name must match exactly before removal is enabled."
+              : " "}
+          </span>
         </label>
 
         <div className="flex items-center justify-end gap-2.5 flex-wrap">

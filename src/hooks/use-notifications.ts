@@ -35,7 +35,7 @@ type RawNotification = {
   data?: string;
 };
 
-const specializedToastTypes = new Set(["BACKUP_UPDATE"]);
+const specializedToastTypes = new Set(["BACKUP_UPDATE", "WORKSPACE_RESOURCE_LIMIT"]);
 
 export function useNotifications(preferences?: NotificationPreferenceState) {
   const [notifications, setNotifications] = useState<NotificationEvent[]>([]);
@@ -185,6 +185,23 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           };
 
           setNotifications((prev) => [newNotification, ...prev]);
+
+          // Persistent sticky toast for workspace resource limit alerts
+          if (payload.type === "WORKSPACE_RESOURCE_LIMIT") {
+            const severity = data.severity || "warning";
+            const dimension = data.dimension || "resource quota";
+            const usagePercent = typeof data.usagePercent === "number" ? Math.round(data.usagePercent) : null;
+            const quotaMessage = usagePercent !== null && usagePercent >= 100
+              ? `⚠️ ${dimension} is full (${usagePercent}% used). You cannot deploy additional services until resources are freed or limits are increased.`
+              : `⚠️ ${dimension} is ${severity === "critical" ? "critically high" : "near its limit"}${usagePercent !== null ? ` at ${usagePercent}%` : ""}. Consider freeing resources or increasing limits.`;
+
+            if (severity === "critical") {
+              toast.error(quotaMessage, { id: `quota-${dimension}`, duration: Infinity });
+            } else {
+              toast.warning(quotaMessage, { id: `quota-${dimension}`, duration: Infinity });
+            }
+            return;
+          }
 
           if (specializedToastTypes.has(payload.type)) {
             return;

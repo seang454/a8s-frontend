@@ -119,19 +119,6 @@ export function MicroserviceProjectDetailView({
     benchmark: "Testing Kit",
   };
 
-  const handleTabChange = (tab: ActiveTab) => {
-    if (tab === activeTab) {
-      return;
-    }
-
-    if (tab === "webhook" && !webhook) {
-      void fetchWebhook();
-    }
-
-    const params = new URLSearchParams(searchParams);
-    params.set("tab", tab);
-    router.replace(`?${params.toString()}`);
-  };
 
   const handleCopy = async (value: string, field: string) => {
     try {
@@ -299,28 +286,6 @@ export function MicroserviceProjectDetailView({
         operatorNote={project.operatorNote}
         maintenanceMode={project.maintenanceMode}
       />
-
-      <div className="flex items-center gap-2 border-b border-(--dashboard-border) pb-px overflow-x-auto">
-        {(Object.keys(tabLabels) as ActiveTab[]).map((tabKey) => (
-          <button
-            key={tabKey}
-            onClick={() => handleTabChange(tabKey)}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tabKey
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground hover:border-(--dashboard-border)"
-            }`}
-            style={{
-              background: "transparent",
-              borderTop: "none",
-              borderLeft: "none",
-              borderRight: "none",
-            }}
-          >
-            {tabLabels[tabKey]}
-          </button>
-        ))}
-      </div>
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
