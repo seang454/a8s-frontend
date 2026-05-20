@@ -29,6 +29,7 @@ import {
   persistRepositoryProviderPreference,
   readStoredRepositoryProviderPreference,
 } from "@/lib/repository-provider-preference";
+import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { selectProjectCanvasState } from "@/store/selectors/project-canvas-selectors";
 import { setProjectSetupRepository } from "@/store/slices/project-setup-slice";
 import {
@@ -161,7 +162,19 @@ export function MicroserviceRepositorySelectionPageContent() {
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const hasInitializedStateRef = useRef(false);
   const deferredSearchValue = useDeferredValue(searchValue);
-  const installationIdFromUrl = searchParams.get("installation_id");
+  const [activeInstallationId, setActiveInstallationId] = useState<string | null>(
+    searchParams.get("installation_id")
+  );
+
+  useEffect(() => {
+    const urlInstallationId = searchParams.get("installation_id");
+    if (urlInstallationId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActiveInstallationId(urlInstallationId);
+    }
+  }, [searchParams]);
+
+  const installationIdFromUrl = provider === "github" ? activeInstallationId : null;
   const providerSyncedFromUrl = searchParams.get("provider_synced") === "true";
   const forceRefreshFromUrl = searchParams.get("refresh") === "true";
   const repositoryQuery = deferredSearchValue.trim();
@@ -207,6 +220,9 @@ export function MicroserviceRepositorySelectionPageContent() {
         setIsLoadingMoreRepositories(false);
         if (data.status === "auto-connect" && data.redirectUrl) {
           console.log(`[DEBUG] Microservice auto-connecting provider ${provider}, redirecting to: ${data.redirectUrl}`);
+          if (provider === "gitlab" && openGitProviderOAuthPopup(data.redirectUrl)) {
+            return;
+          }
           window.location.assign(data.redirectUrl);
         }
       },
@@ -352,7 +368,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         force: true,
         installationId:
           providerToRefresh === "github"
-            ? searchParams.get("installation_id")
+            ? activeInstallationId
             : null,
         limit: initialRepositoryLimit,
         query: "",
@@ -380,6 +396,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     router,
     searchParams,
     mutateProviderState,
+    activeInstallationId,
   ]);
 
   useEffect(() => {
@@ -470,7 +487,10 @@ export function MicroserviceRepositorySelectionPageContent() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessLevel }),
+        body: JSON.stringify({
+          accessLevel,
+          popup: provider === "gitlab",
+        }),
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
@@ -516,6 +536,9 @@ export function MicroserviceRepositorySelectionPageContent() {
         );
       }
 
+      if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+        return;
+      }
       window.location.assign(redirectUrl);
     } catch {
       setActiveState((current) => ({
@@ -551,12 +574,13 @@ export function MicroserviceRepositorySelectionPageContent() {
       setSelectedRepositories([]);
       setActiveState(emptyProviderState);
       setVisibleLimit(initialRepositoryLimit);
+      setActiveInstallationId(null);
     } catch (err) {
       console.error("Disconnect error:", err);
       toast.error(err instanceof Error ? err.message : "Failed to disconnect provider.");
       setActiveState((current) => ({ ...current, status: "ready" }));
     }
-  }, [provider]);
+  }, [provider, setActiveInstallationId]);
 
   const selectedRepositoryKeys = useMemo(
     () =>
@@ -969,9 +993,7 @@ export function MicroserviceRepositorySelectionPageContent() {
             }
           />
 
-          {(activeState.status === "connect-required" ||
-            activeState.status === "connecting" ||
-            activeState.status === "auto-connect") && (
+          {activeState.status === "connect-required" && (
             <div
               className="grid gap-3.5"
               style={{
@@ -1000,10 +1022,8 @@ export function MicroserviceRepositorySelectionPageContent() {
                     Connect {getRepositoryProviderLabel(provider)}
                   </strong>
                   <span className="text-[14px] leading-6 text-(--dashboard-muted)">
-                    {activeState.status === "auto-connect"
-                      ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this session.`
-                      : activeState.message ||
-                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                    {activeState.message ||
+                      `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
                   </span>
                 </div>
               </div>
@@ -1022,14 +1042,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                   boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
                 }}
               >
-                {isProviderConnecting ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : null}
-                {activeState.status === "auto-connect"
-                  ? "Connecting..."
-                  : activeState.status === "connecting"
-                    ? "Redirecting..."
-                    : `Connect ${getRepositoryProviderLabel(provider)}`}
+                Connect {getRepositoryProviderLabel(provider)}
               </button>
             </div>
           )}

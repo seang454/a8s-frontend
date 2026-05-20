@@ -266,11 +266,15 @@ function buildProviderLinkSyncUrl(
   request: Request,
   provider: SupportedGitProvider,
   accessLevel: "public" | "private",
+  usePopup: boolean,
 ) {
   const url = buildAppUrl("/api/auth/provider-link-sync", request);
   url.searchParams.set("provider", provider);
   url.searchParams.set("access", accessLevel);
   url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request));
+  if (usePopup) {
+    url.searchParams.set("popup", "1");
+  }
   return url.toString();
 }
 
@@ -418,9 +422,15 @@ async function createProviderLinkResponse(
   request: Request,
   provider: SupportedGitProvider,
   accessLevel: "public" | "private" = "public",
+  options: { popup?: boolean } = {},
 ) {
   const auth = getAuth();
-  const syncCallbackUrl = buildProviderLinkSyncUrl(request, provider, accessLevel);
+  const syncCallbackUrl = buildProviderLinkSyncUrl(
+    request,
+    provider,
+    accessLevel,
+    Boolean(options.popup),
+  );
   const scopes = accessLevel === "private"
     ? provider === "github"
       ? ["public_repo", "read:user", "user:email"]
@@ -496,7 +506,9 @@ async function resolveAutoConnectState(
     };
   }
 
-  const linkResponse = await createProviderLinkResponse(request, provider, accessLevel);
+  const linkResponse = await createProviderLinkResponse(request, provider, accessLevel, {
+    popup: provider === "gitlab",
+  });
   const payload = await linkResponse.json().catch(() => null);
 
   if (!linkResponse.ok) {
@@ -1002,7 +1014,15 @@ export async function POST(
       ? "private"
       : "public";
 
-  return createProviderLinkResponse(request, normalizedProvider, accessLevel);
+  const usePopup =
+    payload
+    && typeof payload === "object"
+    && "popup" in payload
+    && payload.popup === true;
+
+  return createProviderLinkResponse(request, normalizedProvider, accessLevel, {
+    popup: Boolean(usePopup && normalizedProvider === "gitlab"),
+  });
 }
 
 export async function DELETE(
