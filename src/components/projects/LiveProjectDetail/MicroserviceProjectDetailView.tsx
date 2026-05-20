@@ -17,6 +17,7 @@ import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemoval
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
@@ -48,7 +49,8 @@ type ActiveTab =
   | "architecture"
   | "webhook"
   | "domains"
-  | "settings";
+  | "settings"
+  | "benchmark";
 
 function resolveActiveTab(value: string | null): ActiveTab {
   if (value === "canvas") {
@@ -60,7 +62,8 @@ function resolveActiveTab(value: string | null): ActiveTab {
     value === "architecture" ||
     value === "webhook" ||
     value === "domains" ||
-    value === "settings"
+    value === "settings" ||
+    value === "benchmark"
     ? value
     : "overview";
 }
@@ -113,6 +116,21 @@ export function MicroserviceProjectDetailView({
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
+    benchmark: "Testing Kit",
+  };
+
+  const handleTabChange = (tab: ActiveTab) => {
+    if (tab === activeTab) {
+      return;
+    }
+
+    if (tab === "webhook" && !webhook) {
+      void fetchWebhook();
+    }
+
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", tab);
+    router.replace(`?${params.toString()}`);
   };
 
   const handleCopy = async (value: string, field: string) => {
@@ -281,6 +299,28 @@ export function MicroserviceProjectDetailView({
         operatorNote={project.operatorNote}
         maintenanceMode={project.maintenanceMode}
       />
+
+      <div className="flex items-center gap-2 border-b border-(--dashboard-border) pb-px overflow-x-auto">
+        {(Object.keys(tabLabels) as ActiveTab[]).map((tabKey) => (
+          <button
+            key={tabKey}
+            onClick={() => handleTabChange(tabKey)}
+            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === tabKey
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-(--dashboard-border)"
+            }`}
+            style={{
+              background: "transparent",
+              borderTop: "none",
+              borderLeft: "none",
+              borderRight: "none",
+            }}
+          >
+            {tabLabels[tabKey]}
+          </button>
+        ))}
+      </div>
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
@@ -556,6 +596,10 @@ export function MicroserviceProjectDetailView({
           monolithDetail={null}
           microserviceProject={project}
         />
+      )}
+
+      {activeTab === "benchmark" && (
+        <MonolithBenchmarkView projectId={projectId} />
       )}
 
       {activeTab === "settings" && (

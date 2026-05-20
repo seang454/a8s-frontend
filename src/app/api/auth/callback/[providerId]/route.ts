@@ -151,6 +151,43 @@ async function withLoadingRedirect(response: Response) {
   return response;
 }
 
+async function withDirectRedirect(response: Response) {
+  const redirectResponse = (location: string) => {
+    const headers = new Headers(response.headers);
+
+    headers.set("location", location);
+    headers.delete("content-type");
+    headers.delete("content-length");
+
+    return new Response(null, {
+      status: 302,
+      headers,
+    });
+  };
+
+  const location = response.headers.get("location");
+
+  if (location && response.status >= 300 && response.status < 400) {
+    return redirectResponse(location);
+  }
+
+  if (response.status === 200) {
+    const clonedResponse = response.clone();
+    const body = await clonedResponse.text().catch(() => "");
+    const fallbackLocation = (
+      body.match(/href=["']([^"']+)["']/i)?.[1] ||
+      body.match(/url=([^"'>\s]+)/i)?.[1] ||
+      ""
+    ).replace(/&amp;/g, "&");
+
+    if (fallbackLocation) {
+      return redirectResponse(fallbackLocation);
+    }
+  }
+
+  return response;
+}
+
 function withClearedKeycloakCookies(response: Response, secure: boolean) {
   const nextResponse = new NextResponse(response.body, {
     headers: response.headers,
@@ -202,7 +239,7 @@ export async function GET(
         console.error("[CONFLICT RESOLVER ERROR in callback]:", e);
       }
     }
-    return withLoadingRedirect(await getAuth().handler(request));
+    return withDirectRedirect(await getAuth().handler(request));
   }
 
   const requestUrl = new URL(request.url);

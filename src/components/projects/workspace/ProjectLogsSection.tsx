@@ -865,9 +865,6 @@ export function ProjectLogsSection({
 
   const kubernetesLoading =
     shouldUseKubernetesLogs && podDiscoveryState.key !== microserviceLogKey;
-  const databaseKubernetesLoading =
-    shouldUseDatabasePodLogs &&
-    databasePodDiscoveryState.key !== databaseLogKey;
 
   const kubernetesEntries =
     kubernetesEntryState.key === microserviceLogKey
