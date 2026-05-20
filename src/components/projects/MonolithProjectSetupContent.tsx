@@ -1420,6 +1420,12 @@ function MonolithProjectSetupContent() {
       console.log(`Starting connection flow for ${provider} with accessLevel: ${accessLevel}`);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const returnSearchParams = new URLSearchParams(searchParams.toString());
+      returnSearchParams.set("architecture", "monolith");
+      returnSearchParams.set("provider", provider);
+      const redirectTo = returnSearchParams.toString()
+        ? `${pathname}?${returnSearchParams.toString()}`
+        : pathname;
 
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
@@ -1429,6 +1435,7 @@ function MonolithProjectSetupContent() {
         body: JSON.stringify({
           accessLevel,
           popup: provider === "gitlab",
+          redirectTo,
         }),
         signal: controller.signal,
       }).finally(() => clearTimeout(timeoutId));
@@ -1480,6 +1487,10 @@ function MonolithProjectSetupContent() {
       }
 
       console.log(`Redirecting to: ${redirectUrl}`);
+      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+        window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
+      }
+
       if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
         return;
       }

@@ -243,7 +243,19 @@ function cleanRedirectUrl(value: string) {
   return url.toString();
 }
 
-function resolveProviderLinkReturnPath(request: Request) {
+function resolveProviderLinkReturnPath(request: Request, explicitRedirectTo?: string | null) {
+  if (explicitRedirectTo?.startsWith("/")) {
+    try {
+      const redirectUrl = buildAppUrl(explicitRedirectTo, request);
+      if (isSameAppOrigin(request, redirectUrl)) {
+        const cleanedRedirectUrl = new URL(cleanRedirectUrl(redirectUrl.toString()));
+        return `${cleanedRedirectUrl.pathname}${cleanedRedirectUrl.search}`;
+      }
+    } catch {
+      // Ignore malformed explicit redirects and fall back to the referer.
+    }
+  }
+
   const referer = request.headers.get("referer");
 
   if (referer) {
@@ -267,11 +279,12 @@ function buildProviderLinkSyncUrl(
   provider: SupportedGitProvider,
   accessLevel: "public" | "private",
   usePopup: boolean,
+  redirectTo?: string | null,
 ) {
   const url = buildAppUrl("/api/auth/provider-link-sync", request);
   url.searchParams.set("provider", provider);
   url.searchParams.set("access", accessLevel);
-  url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request));
+  url.searchParams.set("redirectTo", resolveProviderLinkReturnPath(request, redirectTo));
   if (usePopup) {
     url.searchParams.set("popup", "1");
   }
@@ -422,7 +435,7 @@ async function createProviderLinkResponse(
   request: Request,
   provider: SupportedGitProvider,
   accessLevel: "public" | "private" = "public",
-  options: { popup?: boolean } = {},
+  options: { popup?: boolean; redirectTo?: string | null } = {},
 ) {
   const auth = getAuth();
   const syncCallbackUrl = buildProviderLinkSyncUrl(
@@ -430,6 +443,7 @@ async function createProviderLinkResponse(
     provider,
     accessLevel,
     Boolean(options.popup),
+    options.redirectTo,
   );
   const scopes = accessLevel === "private"
     ? provider === "github"
@@ -1019,9 +1033,17 @@ export async function POST(
     && typeof payload === "object"
     && "popup" in payload
     && payload.popup === true;
+  const redirectTo =
+    payload
+    && typeof payload === "object"
+    && "redirectTo" in payload
+    && typeof payload.redirectTo === "string"
+      ? payload.redirectTo
+      : null;
 
   return createProviderLinkResponse(request, normalizedProvider, accessLevel, {
     popup: Boolean(usePopup && normalizedProvider === "gitlab"),
+    redirectTo,
   });
 }
 

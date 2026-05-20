@@ -482,6 +482,13 @@ export function MicroserviceRepositorySelectionPageContent() {
     }));
 
     try {
+      const returnSearchParams = new URLSearchParams(searchParams.toString());
+      returnSearchParams.set("architecture", "microservice");
+      returnSearchParams.set("provider", provider);
+      const redirectTo = returnSearchParams.toString()
+        ? `${pathname}?${returnSearchParams.toString()}`
+        : pathname;
+
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
         headers: {
@@ -490,6 +497,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         body: JSON.stringify({
           accessLevel,
           popup: provider === "gitlab",
+          redirectTo,
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
@@ -524,16 +532,7 @@ export function MicroserviceRepositorySelectionPageContent() {
       }
 
       if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
-        const returnSearchParams = new URLSearchParams(searchParams.toString());
-        returnSearchParams.set("architecture", "microservice");
-        returnSearchParams.set("provider", provider);
-
-        window.sessionStorage.setItem(
-          "a8s:github-app-return-url",
-          returnSearchParams.toString()
-            ? `${pathname}?${returnSearchParams.toString()}`
-            : pathname,
-        );
+        window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 
       if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
