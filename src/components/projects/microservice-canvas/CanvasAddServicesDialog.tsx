@@ -363,6 +363,7 @@ export function CanvasAddServicesDialog({
     }));
 
     try {
+      const redirectTo = `${window.location.pathname}${window.location.search}`;
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
         headers: {
@@ -371,6 +372,7 @@ export function CanvasAddServicesDialog({
         body: JSON.stringify({
           accessLevel,
           popup: provider === "gitlab",
+          redirectTo,
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
@@ -402,6 +404,10 @@ export function CanvasAddServicesDialog({
           status: "error",
         }));
         return;
+      }
+
+      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+        window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 
       if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {

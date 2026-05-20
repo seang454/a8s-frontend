@@ -378,7 +378,7 @@ function ChartPanel({
   const data = chartPoints(points, currentValue);
   return (
     <div
-      className="relative overflow-hidden group transition-all hover:translate-y-[-2px]"
+      className="relative overflow-hidden group transition-all hover:translate-y-0.5"
       style={{
         ...workspaceSurfaceStyle(),
         padding: "18px",
@@ -435,7 +435,7 @@ function ChartPanel({
 
         {/* Chart: Pinned to bottom */}
         <div className="h-14 mt-auto -mx-2 -mb-2 relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-transparent to-transparent z-10 pointer-events-none" />
+          <div className="absolute inset-0 bg-linear-to-t from-transparent to-transparent z-10 pointer-events-none" />
           <Sparkline points={data} color={color} kind={kind} />
         </div>
       </div>
@@ -929,7 +929,7 @@ export function MonitoringNamespaceSummary({
               >
                 <AlertTriangle
                   size={16}
-                  className="flex-shrink-0 mt-0.5"
+                  className="shrink-0 mt-0.5"
                   style={{ color: hasCritical ? "#ef4444" : "#f59e0b" }}
                 />
                 <div className="min-w-0">
@@ -1039,7 +1039,7 @@ export function MonitoringProjectList({
       )}
 
       <div 
-        className="grid gap-4 max-h-[720px] overflow-y-auto pr-2 custom-scrollbar scroll-smooth"
+        className="grid gap-4 max-h-180 overflow-y-auto pr-2 custom-scrollbar scroll-smooth"
         style={{
           scrollbarWidth: "thin",
           scrollbarColor: "var(--dashboard-border) transparent",
