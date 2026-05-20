@@ -14,6 +14,16 @@ type MonitoringNamespaceMetrics = {
   restartsLastHour: number;
   networkReceiveBytesPerSecond: number;
   networkTransmitBytesPerSecond: number;
+  cpuRequestsUsed?: number;
+  cpuRequestsLimit?: number;
+  memoryRequestsUsed?: number;
+  memoryRequestsLimit?: number;
+  storageRequestsUsed?: number;
+  storageRequestsLimit?: number;
+  cpuLimitsUsed?: number;
+  cpuLimitsLimit?: number;
+  memoryLimitsUsed?: number;
+  memoryLimitsLimit?: number;
 };
 
 type MonitoringMetricPoint = {
