@@ -218,7 +218,7 @@ function buildSimpleClusterDeploymentPayload(
 
   const defaultDatabase =
     toOptionalTrimmedString(rawPayload.databaseName) ||
-    (engine === "REDIS" ? "0" : "appdb");
+    (engine === "REDIS" ? "0" : engine === "CASSANDRA" ? "app_keyspace" : "appdb");
   const defaultUsername =
     toOptionalTrimmedString(rawPayload.username) ||
     (engine === "POSTGRESQL"

@@ -17,6 +17,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
+import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
@@ -384,6 +385,17 @@ export function ClusterDeploymentSuccessPageContent({
     deploymentHostnames.length > 0
       ? deploymentHostnames.join("\n")
       : deployment?.serviceHost || null;
+  const connectionProfile = buildDatabaseConnectionProfile({
+    engine: resolvedEngine,
+    databaseName: databaseValue,
+    username: usernameValue,
+    serviceHost: clusterCredentials?.serviceHost || deployment?.serviceHost || deploymentHostnames[0] || null,
+    serviceHosts: deploymentHostnames,
+    servicePort: clusterCredentials?.servicePort || deployment?.servicePort || null,
+    connectionTlsEnabled:
+      clusterCredentials?.connectionTlsEnabled ?? Boolean(deployment?.tlsEnabled),
+    connectionServiceName: clusterCredentials?.connectionServiceName || null,
+  });
   const versionBadge = quickAccess?.version || deployment?.version;
   const readyPods =
     typeof deployment?.readyPods === "number" ? deployment.readyPods : null;
@@ -806,6 +818,18 @@ export function ClusterDeploymentSuccessPageContent({
                   placeholder="15432"
                   fullWidth
                 />
+
+                {connectionProfile.connectionFields.map((field) => (
+                  <ReadonlyField
+                    key={field.id}
+                    label={field.label}
+                    value={field.value}
+                    fullWidth
+                    monospace={field.monospace}
+                    onCopy={() => handleCopy(field.id, field.value)}
+                    copyState={copiedField === field.id ? "copied" : "idle"}
+                  />
+                ))}
 
                 <ReadonlyField
                   label="SSL mode"

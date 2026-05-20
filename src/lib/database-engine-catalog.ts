@@ -49,7 +49,7 @@ export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
     shortLabel: "CS",
     accent: "#06b6d4",
     description: "Wide-column engine for resilient, horizontally scaled datasets.",
-    versions: ["5.0", "4.1"],
+    versions: ["5.0.5", "4.1.3"],
   },
   {
     id: "oracle",

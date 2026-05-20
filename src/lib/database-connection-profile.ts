@@ -12,6 +12,7 @@ type DatabaseConnectionProfileField = {
 type DatabaseConnectionProfile = {
   primaryField: DatabaseConnectionProfileField | null;
   secondaryFields: DatabaseConnectionProfileField[];
+  connectionFields: DatabaseConnectionProfileField[];
   connectionField: DatabaseConnectionProfileField | null;
 };
 
@@ -20,6 +21,7 @@ type BuildDatabaseConnectionProfileInput = {
   databaseName: string | null | undefined;
   username: string | null | undefined;
   serviceHost: string | null | undefined;
+  serviceHosts?: Array<string | null | undefined> | null | undefined;
   servicePort: number | null | undefined;
   connectionTlsEnabled: boolean;
   connectionServiceName?: string | null | undefined;
@@ -35,6 +37,14 @@ function buildJdbcHostPort(host: string | null, port: number | null) {
   }
 
   return `${host}:${port}`;
+}
+
+function buildHostPorts(hosts: string[], port: number | null) {
+  if (port == null || !Number.isFinite(port)) {
+    return [];
+  }
+
+  return hosts.map((host) => `${host}:${port}`);
 }
 
 function encodePathSegment(value: string) {
@@ -64,6 +74,7 @@ export function buildDatabaseConnectionProfile({
   databaseName,
   username,
   serviceHost,
+  serviceHosts,
   servicePort,
   connectionTlsEnabled,
   connectionServiceName,
@@ -72,11 +83,16 @@ export function buildDatabaseConnectionProfile({
   const trimmedDatabaseName = readTrimmedString(databaseName);
   const trimmedUsername = readTrimmedString(username);
   const trimmedHost = readTrimmedString(serviceHost);
+  const trimmedHosts = (serviceHosts || [])
+    .map(readTrimmedString)
+    .filter((host): host is string => host !== null);
+  const connectionHosts = trimmedHosts.length > 0 ? trimmedHosts : trimmedHost ? [trimmedHost] : [];
   const trimmedServiceName = readTrimmedString(connectionServiceName);
   const hostPort = buildJdbcHostPort(trimmedHost, servicePort ?? null);
+  const hostPorts = buildHostPorts(connectionHosts, servicePort ?? null);
   const primaryFields: Array<DatabaseConnectionProfileField | null> = [];
   const secondaryFields: Array<DatabaseConnectionProfileField | null> = [];
-  let connectionField: DatabaseConnectionProfileField | null = null;
+  const connectionFields: Array<DatabaseConnectionProfileField | null> = [];
 
   switch (normalizedEngine) {
     case "postgresql": {
@@ -94,12 +110,12 @@ export function buildDatabaseConnectionProfile({
 
       if (hostPort && trimmedDatabaseName) {
         const sslMode = connectionTlsEnabled ? "verify-ca" : "disable";
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "jdbcUrl",
           "JDBC URL",
           `jdbc:postgresql://${hostPort}/${encodePathSegment(trimmedDatabaseName)}?sslmode=${sslMode}`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -118,14 +134,14 @@ export function buildDatabaseConnectionProfile({
       );
 
       if (hostPort && trimmedDatabaseName) {
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "jdbcUrl",
           "JDBC URL",
           `jdbc:mysql://${hostPort}/${encodePathSegment(trimmedDatabaseName)}?sslMode=${
             connectionTlsEnabled ? "REQUIRED" : "DISABLED"
           }`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -149,14 +165,14 @@ export function buildDatabaseConnectionProfile({
       );
 
       if (hostPort && trimmedDatabaseName) {
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "jdbcUrl",
           "JDBC URL",
           `jdbc:sqlserver://${hostPort};databaseName=${trimmedDatabaseName};encrypt=${
             connectionTlsEnabled ? "true" : "false"
           }`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -179,12 +195,12 @@ export function buildDatabaseConnectionProfile({
       );
 
       if (hostPort && trimmedDatabaseName) {
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "redisUri",
           "Redis URI",
           `${connectionTlsEnabled ? "rediss" : "redis"}://${hostPort}/${trimmedDatabaseName}`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -207,14 +223,14 @@ export function buildDatabaseConnectionProfile({
       );
 
       if (hostPort && (trimmedServiceName || trimmedDatabaseName)) {
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "jdbcUrl",
           "JDBC URL",
           `jdbc:oracle:thin:@//${hostPort}/${encodePathSegment(
             trimmedServiceName || trimmedDatabaseName || "",
           )}`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -234,6 +250,17 @@ export function buildDatabaseConnectionProfile({
         }),
       );
 
+      if (hostPort && trimmedDatabaseName) {
+        connectionFields.push(buildField(
+          "jdbcUrl",
+          "JDBC URL",
+          `jdbc:cassandra://${hostPort}/${encodePathSegment(trimmedDatabaseName)}${
+            connectionTlsEnabled ? "?sslenabled=true&verifyservercertificate=true" : ""
+          }`,
+          { fullWidth: true, monospace: true, tone: "connection" },
+        ));
+      }
+
       if (trimmedHost && servicePort != null) {
         const cqlshParts = [
           "cqlsh",
@@ -241,15 +268,15 @@ export function buildDatabaseConnectionProfile({
           String(servicePort),
           connectionTlsEnabled ? "--ssl" : null,
           trimmedUsername ? `-u ${trimmedUsername}` : null,
-          trimmedDatabaseName || null,
+          trimmedDatabaseName ? `-k ${trimmedDatabaseName}` : null,
         ].filter(Boolean);
 
-        connectionField = buildField(
+        connectionFields.push(buildField(
           "cqlshCommand",
           "cqlsh command",
           cqlshParts.join(" "),
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
@@ -269,26 +296,31 @@ export function buildDatabaseConnectionProfile({
         }),
       );
 
-      if (hostPort && trimmedDatabaseName) {
-        connectionField = buildField(
+      if (hostPorts.length > 0 && trimmedDatabaseName) {
+        connectionFields.push(buildField(
           "mongoUri",
           "Mongo URI",
-          `mongodb://${hostPort}/${encodePathSegment(trimmedDatabaseName)}?authSource=${encodePathSegment(
+          `mongodb://${hostPorts.join(",")}/${encodePathSegment(trimmedDatabaseName)}?authSource=${encodePathSegment(
             trimmedDatabaseName,
           )}&tls=${connectionTlsEnabled ? "true" : "false"}`,
           { fullWidth: true, monospace: true, tone: "connection" },
-        );
+        ));
       }
       break;
     }
   }
+
+  const normalizedConnectionFields = connectionFields.filter(
+    (field): field is DatabaseConnectionProfileField => field !== null,
+  );
 
   return {
     primaryField: primaryFields.find(Boolean) || null,
     secondaryFields: secondaryFields.filter(
       (field): field is DatabaseConnectionProfileField => field !== null,
     ),
-    connectionField,
+    connectionFields: normalizedConnectionFields,
+    connectionField: normalizedConnectionFields[0] || null,
   };
 }
 

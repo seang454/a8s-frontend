@@ -261,6 +261,7 @@ export function DatabaseDeploymentSuccessPageContent({
         databaseName: credentials?.databaseName || deployment.databaseName,
         username: credentials?.username || deployment.username,
         serviceHost: credentials?.serviceHost || deployment.serviceHost,
+        serviceHosts: deployment.publicHostnames,
         servicePort: credentials?.servicePort || deployment.servicePort,
         connectionTlsEnabled:
           credentials?.connectionTlsEnabled ?? deployment.connectionTlsEnabled,
@@ -671,6 +672,18 @@ export function DatabaseDeploymentSuccessPageContent({
                   }
                 />
               ) : null}
+
+              {connectionProfile?.connectionFields.map((field) => (
+                <ReadonlyField
+                  key={field.id}
+                  label={field.label}
+                  value={field.value}
+                  fullWidth
+                  monospace={field.monospace}
+                  onCopy={() => handleCopy(field.id, field.value)}
+                  copyState={copiedField === field.id ? "copied" : "idle"}
+                />
+              ))}
             </div>
 
             {credentialsError ? (
