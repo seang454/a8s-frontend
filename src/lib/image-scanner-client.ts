@@ -255,6 +255,30 @@ export async function loadImageScannerImages(): Promise<
   };
 }
 
+export async function loadImageScannerScanHistory(): Promise<
+  ClientImageScannerResult<ImageScannerScanApiResult[]>
+> {
+  const response = await fetch("/api/image-scanner/scans", {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  const payload = await parsePayload(response);
+
+  return {
+    ok: response.ok,
+    data: response.ok && Array.isArray(payload)
+      ? payload
+          .map(normalizeScanResult)
+          .filter((scan): scan is ImageScannerScanApiResult => scan !== null)
+      : null,
+    message: response.ok
+      ? null
+      : extractMessage(payload, "Could not load image scan history."),
+    status: response.status,
+  };
+}
+
 export async function createImageScannerScan(
   request: ImageScannerScanRequest,
 ): Promise<ClientImageScannerResult<ImageScannerScanApiResult>> {
