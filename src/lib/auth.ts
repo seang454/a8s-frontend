@@ -1413,7 +1413,7 @@ function createAuth() {
     databaseHooks: {
       account: {
         create: {
-          async before(account, context) {
+          async before(account) {
             if (account.accountId && account.providerId) {
               try {
                 // Delete any existing account mapping for the same provider account ID
