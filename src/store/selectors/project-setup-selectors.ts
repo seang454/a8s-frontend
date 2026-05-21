@@ -15,6 +15,16 @@ export const selectProjectSetupDraftState = (state: RootState) =>
   state.projectSetup.draftState;
 export const selectProjectSetupMonolithBranch = (state: RootState) =>
   state.projectSetup.monolithBranch;
+export const selectProjectSetupMonolithSourceType = (state: RootState) =>
+  state.projectSetup.monolithSourceType;
+export const selectProjectSetupMonolithZipUrl = (state: RootState) =>
+  state.projectSetup.monolithZipUrl;
+export const selectProjectSetupMonolithZipFileId = (state: RootState) =>
+  state.projectSetup.monolithZipFileId;
+export const selectProjectSetupMonolithZipFileName = (state: RootState) =>
+  state.projectSetup.monolithZipFileName;
+export const selectProjectSetupMonolithZipSourceName = (state: RootState) =>
+  state.projectSetup.monolithZipSourceName;
 export const selectProjectSetupMonolithEnvFileContent = (state: RootState) =>
   state.projectSetup.monolithEnvFileContent;
 export const selectProjectSetupMonolithEnvFileName = (state: RootState) =>
@@ -32,4 +42,3 @@ export const selectProjectSetupMonolithDeploymentResponse = (state: RootState) =
 
 export const selectProjectSetupDatabaseSetup = (state: RootState) =>
   state.projectSetup.databaseSetup;
-
