@@ -59,6 +59,7 @@ export type ProjectWorkspaceResolvedData = {
   microserviceProject: LiveMicroserviceProjectRecord | null;
   clusterProject: ClusterConfigRecord | null;
   clusterDeployments: ClusterConfigRecord[];
+  mutate?: () => void;
 };
 
 const projectIdPattern =
@@ -99,7 +100,8 @@ export function useProjectWorkspaceData(
   const { 
     applicationDetail, 
     applicationLoading, 
-    applicationError 
+    applicationError,
+    mutate
   } = useProject(projectId);
 
   const [
@@ -281,6 +283,7 @@ export function useProjectWorkspaceData(
       clusterDeployments,
       monolithDetail,
       microserviceProject,
+      mutate,
     }),
     [
       projectId,
@@ -295,6 +298,7 @@ export function useProjectWorkspaceData(
       clusterDeployments,
       monolithDetail,
       microserviceProject,
+      mutate,
     ],
   );
 }
