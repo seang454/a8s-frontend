@@ -54,6 +54,7 @@ import {
   getRelationshipLabel,
   normalizeRelationshipKind,
   resolveRelationshipEnvName,
+  resolveRelationshipEnvNamesForService,
   suggestRelationshipKind,
 } from "@/lib/microservice-relationships";
 import {
@@ -481,24 +482,35 @@ function buildDeployPayload({
             secret: Boolean(entry.secret),
           })),
         relationships: outgoingEdges
-          .map((edge) => {
+          .flatMap((edge) => {
             const targetNode = nodeById.get(edge.target);
             if (!targetNode) {
-              return null;
+              return [];
             }
 
             const relationshipName = edge.data?.kind?.trim() || "depends_on";
-            const envName = resolveRelationshipEnvName(relationshipName);
-            if (!envName) {
-              return null;
+            const envNames = resolveRelationshipEnvNamesForService(
+              relationshipName,
+              node.data,
+              targetNode.data,
+            );
+            if (!envNames.length) {
+              const envName = resolveRelationshipEnvName(relationshipName);
+              return envName
+                ? [
+                    {
+                      name: envName,
+                      value: targetNode.data.name,
+                    },
+                  ]
+                : [];
             }
 
-            return {
+            return envNames.map((envName) => ({
               name: envName,
               value: targetNode.data.name,
-            };
-          })
-          .filter((entry): entry is { name: string; value: string } => Boolean(entry)),
+            }));
+          }),
         dependsOn: outgoingEdges
           .map((edge) => nodeById.get(edge.target)?.data.name || null)
           .filter((value): value is string => Boolean(value)),

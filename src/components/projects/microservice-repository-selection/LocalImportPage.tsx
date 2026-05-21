@@ -156,7 +156,7 @@ export function LocalImportPage({
                 </div>
 
                 <span
-                  className={`inline-flex min-h-7 items-center justify-center rounded-full px-3 text-[12px] font-semibold ${
+                  className={`inline-flex min-h-7 items-center justify-center rounded-full px-3 text-[10px] font-semibold ${
                     localArchiveFile
                       ? "border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)"
                       : "border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted-strong)"

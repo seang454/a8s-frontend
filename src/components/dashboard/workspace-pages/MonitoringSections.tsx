@@ -771,9 +771,72 @@ export function MonitoringNamespaceSummary({
     },
   ];
 
+  const warningQuotas = loading
+    ? []
+    : quotas.filter((q) => quotaPercent(q.used, q.total) >= QUOTA_WARNING_THRESHOLD);
+  const criticalQuotas = warningQuotas.filter(
+    (q) => quotaPercent(q.used, q.total) >= QUOTA_CRITICAL_THRESHOLD,
+  );
+  const fullQuotas = warningQuotas.filter(
+    (q) => quotaPercent(q.used, q.total) >= 100,
+  );
+  const hasCritical = criticalQuotas.length > 0;
+  const hasFull = fullQuotas.length > 0;
+
   return (
-    <Panel>
-      {/* Header */}
+    <>
+      <Panel>
+        <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1.5">
+          Resource quotas
+        </h3>
+        <p className="text-xs text-neutral-500 mb-3">
+          Requests and limits configured for this workspace namespace.
+        </p>
+
+        {warningQuotas.length > 0 && (
+          <div
+            className="flex items-start gap-3 rounded-lg p-3 mb-4"
+            style={{
+              background: hasCritical
+                ? "color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%)"
+                : "color-mix(in srgb, #f59e0b 8%, var(--dashboard-panel) 92%)",
+              border: `1px solid ${hasCritical ? "rgba(239, 68, 68, 0.25)" : "rgba(245, 158, 11, 0.25)"}`,
+            }}
+          >
+            <AlertTriangle
+              size={16}
+              className="shrink-0 mt-0.5"
+              style={{ color: hasCritical ? "#ef4444" : "#f59e0b" }}
+            />
+            <div className="min-w-0">
+              <p
+                className="text-xs font-semibold mb-0.5"
+                style={{ color: hasCritical ? "#fca5a5" : "#fbbf24" }}
+              >
+                {hasFull
+                  ? "Resource quota exceeded"
+                  : hasCritical
+                    ? "Resource quota critically high"
+                    : "Resource quota warning"}
+              </p>
+              <p className="text-[11px] text-neutral-400 leading-relaxed">
+                {hasFull
+                  ? `${fullQuotas.map((q) => q.label).join(", ")} ${fullQuotas.length === 1 ? "has" : "have"} reached the limit. You cannot deploy additional services until resources are freed or limits are increased.`
+                  : `${warningQuotas.map((q) => `${q.label} (${formatPercent(quotaPercent(q.used, q.total))})`).join(", ")} ${warningQuotas.length === 1 ? "is" : "are"} approaching ${warningQuotas.length === 1 ? "its" : "their"} limit. Consider freeing resources or increasing quota limits.`}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          {quotas.map((quota) => (
+            <QuotaCard key={quota.label} quota={quota} loading={loading} />
+          ))}
+        </div>
+      </Panel>
+
+      <Panel>
+        {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -893,74 +956,8 @@ export function MonitoringNamespaceSummary({
           loading={loading || detailsLoading}
         />
       </div>
-
-      {/* Quotas */}
-      {(() => {
-        const warningQuotas = loading
-          ? []
-          : quotas.filter((q) => quotaPercent(q.used, q.total) >= QUOTA_WARNING_THRESHOLD);
-        const criticalQuotas = warningQuotas.filter(
-          (q) => quotaPercent(q.used, q.total) >= QUOTA_CRITICAL_THRESHOLD,
-        );
-        const fullQuotas = warningQuotas.filter(
-          (q) => quotaPercent(q.used, q.total) >= 100,
-        );
-        const hasCritical = criticalQuotas.length > 0;
-        const hasFull = fullQuotas.length > 0;
-
-        return (
-          <div className="mt-10 pt-8 border-t border-neutral-100 dark:border-neutral-800">
-            <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-              Resource quotas
-            </h4>
-            <p className="text-xs text-neutral-500 mb-3">
-              Requests and limits configured for this workspace namespace.
-            </p>
-
-            {warningQuotas.length > 0 && (
-              <div
-                className="flex items-start gap-3 rounded-lg p-3 mb-4"
-                style={{
-                  background: hasCritical
-                    ? "color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%)"
-                    : "color-mix(in srgb, #f59e0b 8%, var(--dashboard-panel) 92%)",
-                  border: `1px solid ${hasCritical ? "rgba(239, 68, 68, 0.25)" : "rgba(245, 158, 11, 0.25)"}`,
-                }}
-              >
-                <AlertTriangle
-                  size={16}
-                  className="shrink-0 mt-0.5"
-                  style={{ color: hasCritical ? "#ef4444" : "#f59e0b" }}
-                />
-                <div className="min-w-0">
-                  <p
-                    className="text-xs font-semibold mb-0.5"
-                    style={{ color: hasCritical ? "#fca5a5" : "#fbbf24" }}
-                  >
-                    {hasFull
-                      ? "Resource quota exceeded"
-                      : hasCritical
-                        ? "Resource quota critically high"
-                        : "Resource quota warning"}
-                  </p>
-                  <p className="text-[11px] text-neutral-400 leading-relaxed">
-                    {hasFull
-                      ? `${fullQuotas.map((q) => q.label).join(", ")} ${fullQuotas.length === 1 ? "has" : "have"} reached the limit. You cannot deploy additional services until resources are freed or limits are increased.`
-                      : `${warningQuotas.map((q) => `${q.label} (${formatPercent(quotaPercent(q.used, q.total))})`).join(", ")} ${warningQuotas.length === 1 ? "is" : "are"} approaching ${warningQuotas.length === 1 ? "its" : "their"} limit. Consider freeing resources or increasing quota limits.`}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              {quotas.map((quota) => (
-                <QuotaCard key={quota.label} quota={quota} loading={loading} />
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-    </Panel>
+      </Panel>
+    </>
   );
 }
 

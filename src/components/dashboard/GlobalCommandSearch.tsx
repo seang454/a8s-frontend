@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, FolderKanban, Settings, User, BookOpen, Command } from "lucide-react";
+import { Search, FolderKanban, Settings, User, Command } from "lucide-react";
 import { useProjects } from "@/hooks/use-projects";
 import { borderRadius } from "@/styles/border";
 
@@ -111,13 +111,6 @@ export function GlobalCommandSearch() {
             >
               <User className="w-4 h-4 text-muted-foreground/60" />
               <span className="flex-1 text-sm font-medium">Profile</span>
-            </button>
-            <button
-              onClick={() => handleSelect("/guide")}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors"
-            >
-              <BookOpen className="w-4 h-4 text-muted-foreground/60" />
-              <span className="flex-1 text-sm font-medium">Documentation</span>
             </button>
           </div>
         </div>

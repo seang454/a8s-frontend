@@ -18,6 +18,7 @@ type ApplicationProjectDetailViewProps = {
   )[];
   kind: "monolith" | "microservices";
   projectId: string;
+  mutate?: () => void;
 };
 
 export function ApplicationProjectDetailView({
@@ -25,6 +26,7 @@ export function ApplicationProjectDetailView({
   releases,
   kind,
   projectId,
+  mutate,
 }: ApplicationProjectDetailViewProps) {
   if (kind === "monolith") {
     return (
@@ -32,6 +34,7 @@ export function ApplicationProjectDetailView({
         project={project as LiveMonolithProjectRecord}
         releases={releases as LiveMonolithProjectReleaseRecord[]}
         projectId={projectId}
+        mutate={mutate}
       />
     );
   }
@@ -42,6 +45,7 @@ export function ApplicationProjectDetailView({
         project={project as LiveMicroserviceProjectRecord}
         releases={releases as LiveMicroserviceProjectServiceRecord[]}
         projectId={projectId}
+        mutate={mutate}
       />
     );
   }

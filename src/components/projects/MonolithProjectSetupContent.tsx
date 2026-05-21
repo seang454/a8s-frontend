@@ -15,11 +15,14 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
+  FileArchive,
   Link2,
   LoaderCircle,
   Search,
   ShieldAlert,
   Sparkles,
+  Upload,
+  X,
 } from "lucide-react";
 import { getResponsiveTitleTypography } from "@/styles/typography";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
@@ -51,7 +54,13 @@ import {
   selectRepoImportSelectedRepository,
   selectRepoImportVisibleLimit,
 } from "@/store/selectors/repo-import-selectors";
-import { selectProjectSetupProjectName } from "@/store/selectors/project-setup-selectors";
+import {
+  selectProjectSetupMonolithSourceType,
+  selectProjectSetupMonolithZipFileName,
+  selectProjectSetupMonolithZipSourceName,
+  selectProjectSetupMonolithZipUrl,
+  selectProjectSetupProjectName,
+} from "@/store/selectors/project-setup-selectors";
 import {
   buildRepoImportRequestCacheKey,
   cacheRepoImportProviderState,
@@ -79,6 +88,8 @@ import {
 } from "@/store/slices/repo-import-slice";
 import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import {
+  setProjectSetupMonolithGitSource,
+  setProjectSetupMonolithZipSource,
   setProjectSetupProjectName,
   setProjectSetupRepository,
 } from "@/store/slices/project-setup-slice";
@@ -424,6 +435,14 @@ type JenkinsWsTokenResponse = {
   message?: string;
 };
 
+type ZipSourceSelection = {
+  fileId: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  sourceName: string;
+  zipUrl: string;
+};
+
 const defaultStreamStatus = "No active deployment stream.";
 
 function parsePositiveInteger(value: unknown) {
@@ -443,6 +462,33 @@ function parsePositiveInteger(value: unknown) {
 
 function resolveJenkinsJobName(jobName: string | null | undefined) {
   return jobName?.trim() || "deploy-pipeline";
+}
+
+function formatZipFileSize(size: number | null) {
+  if (!size || size <= 0) {
+    return "ZIP source";
+  }
+
+  if (size < 1024 * 1024) {
+    return `${Math.max(1, Math.round(size / 1024))} KB`;
+  }
+
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function suggestZipSourceName(value: string) {
+  const cleanValue = value.trim();
+  if (!cleanValue) {
+    return "";
+  }
+
+  const withoutQuery = cleanValue.split("?")[0] || cleanValue;
+  const fileName = withoutQuery.split("/").filter(Boolean).at(-1) || withoutQuery;
+  return fileName
+    .replace(/\.zip$/i, "")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .trim();
 }
 
 function buildJenkinsQueueWsUrl(
@@ -498,9 +544,19 @@ function MonolithProjectSetupContent() {
   const visibleLimit = useAppSelector(selectRepoImportVisibleLimit);
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
+  const storedMonolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
+  const storedZipUrl = useAppSelector(selectProjectSetupMonolithZipUrl);
+  const storedZipFileName = useAppSelector(selectProjectSetupMonolithZipFileName);
+  const storedZipSourceName = useAppSelector(selectProjectSetupMonolithZipSourceName);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [zipImportOpen, setZipImportOpen] = useState(false);
+  const [zipDragActive, setZipDragActive] = useState(false);
+  const [zipDraftFileName, setZipDraftFileName] = useState<string | null>(null);
+  const [zipDraftFileSize, setZipDraftFileSize] = useState<number | null>(null);
+  const [zipDraftName, setZipDraftName] = useState("");
+  const [selectedZipSource, setSelectedZipSource] = useState<ZipSourceSelection | null>(null);
   const [monolithBranch, setMonolithBranch] = useState("");
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [deployMessage, setDeployMessage] = useState<string | null>(null);
@@ -514,6 +570,7 @@ function MonolithProjectSetupContent() {
   const [currentStreamJobName, setCurrentStreamJobName] = useState<string | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue.trim());
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
+  const zipFileInputRef = useRef<HTMLInputElement | null>(null);
   const providerStatesRef = useRef(providerStates);
   const requestCacheRef = useRef(requestCache);
   const hasRecoveredAutoConnectAttemptRef = useRef(false);
@@ -705,6 +762,65 @@ function MonolithProjectSetupContent() {
     setStreamStatus("Stream stopped.");
   }
 
+  function resetDeploymentFeedback() {
+    setDeployStatus("idle");
+    setDeployMessage(null);
+    setDeployResponse(null);
+    closeActiveLogStreams();
+    resetStreamState();
+  }
+
+  function handleZipFile(file: File | null | undefined) {
+    if (!file) {
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      setDeployStatus("error");
+      setDeployMessage("Choose a .zip file for ZIP source deploy.");
+      return;
+    }
+
+    setZipDraftFileName(file.name);
+    setZipDraftFileSize(file.size);
+    if (!zipDraftName.trim()) {
+      setZipDraftName(suggestZipSourceName(file.name));
+    }
+    setDeployStatus("idle");
+    setDeployMessage(null);
+  }
+
+  function handleZipImportConfirm() {
+    if (!zipDraftFileName) {
+      setDeployStatus("error");
+      setDeployMessage("Choose a .zip file before using this source.");
+      return;
+    }
+
+    const sourceName =
+      zipDraftName.trim() ||
+      suggestZipSourceName(zipDraftFileName) ||
+      "zip-source";
+
+    const nextZipSource = {
+      fileId: null,
+      fileName: zipDraftFileName,
+      fileSize: zipDraftFileSize,
+      sourceName,
+      zipUrl: "",
+    };
+
+    setSelectedZipSource(nextZipSource);
+    dispatch(setRepoImportSelectedRepository(null));
+    dispatch(setProjectSetupMonolithZipSource(nextZipSource));
+    if (!projectName.trim()) {
+      dispatch(setProjectSetupProjectName(sourceName));
+    }
+    setMonolithBranch("");
+    setZipImportOpen(false);
+    resetDeploymentFeedback();
+  }
+
   const selectedRepositoryLabel = selectedRepository
     ? buildSelectionLabel(selectedRepository)
     : "";
@@ -714,6 +830,26 @@ function MonolithProjectSetupContent() {
     : "";
   const selectedRepositoryDefaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
   const monolithBranchValue = monolithBranch.trim() || selectedRepositoryDefaultBranch;
+  const storedZipSource =
+    storedMonolithSourceType === "ZIP_URL" &&
+    (storedZipFileName || storedZipSourceName || storedZipUrl)
+      ? {
+          fileId: null,
+          fileName: storedZipFileName,
+          fileSize: null,
+          sourceName:
+            storedZipSourceName ||
+            suggestZipSourceName(storedZipFileName || storedZipUrl) ||
+            "zip-source",
+          zipUrl: storedZipUrl,
+        }
+      : null;
+  const activeZipSource = selectedZipSource || storedZipSource;
+  const activeSourceKind = activeZipSource ? "zip" : "repository";
+  const selectedZipSourceLabel = activeZipSource?.sourceName || "";
+  const selectedZipSourceSummary = activeZipSource
+    ? `${activeZipSource.sourceName} (${activeZipSource.fileName || "ZIP file"})`
+    : "";
 
   useEffect(() => {
     if (!selectedRepository) {
@@ -1647,21 +1783,34 @@ function MonolithProjectSetupContent() {
   }
 
   async function handleDeployMonolithic() {
-    if (!selectedRepository) {
+    if (!selectedRepository && !activeZipSource) {
       setDeployStatus("error");
-      setDeployMessage("Import a repository first before deploying.");
+      setDeployMessage("Import a repository or ZIP source first before deploying.");
       setDeployResponse(null);
       return;
     }
 
     const projectNameValue = projectName.trim();
-    const fallbackName = suggestProjectName(selectedRepository);
+    const fallbackName = activeZipSource
+      ? activeZipSource.sourceName
+      : selectedRepository
+        ? suggestProjectName(selectedRepository)
+        : "monolith-app";
 
-    const repoFullName = selectedRepository.fullName || selectedRepositoryLabel;
+    const repoFullName = activeZipSource
+      ? activeZipSource.sourceName
+      : selectedRepository?.fullName || selectedRepositoryLabel;
     const repoUrl = selectedRepositoryUrl;
     const branchValue = monolithBranch.trim() || selectedRepositoryDefaultBranch;
 
-    if (!repoUrl || !repoFullName) {
+    if (activeZipSource && !activeZipSource.zipUrl) {
+      setDeployStatus("error");
+      setDeployMessage("ZIP file upload needs the Jenkins file-parameter pipeline before deploy can run.");
+      setDeployResponse(null);
+      return;
+    }
+
+    if (!activeZipSource && (!repoUrl || !repoFullName)) {
       setDeployStatus("error");
       setDeployMessage("A valid repository selection is required before deploying.");
       setDeployResponse(null);
@@ -1681,10 +1830,18 @@ function MonolithProjectSetupContent() {
         },
         body: JSON.stringify({
           architectureType: "monolithic",
-          branch: branchValue,
           projectName: projectNameValue || fallbackName,
-          repoFullName,
-          repoUrl,
+          ...(activeZipSource
+            ? {
+                sourceType: "ZIP_URL",
+                zipUrl: activeZipSource.zipUrl,
+                repoFullName,
+              }
+            : {
+                branch: branchValue,
+                repoFullName,
+                repoUrl,
+              }),
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -1753,13 +1910,11 @@ function MonolithProjectSetupContent() {
     // Brief delay to show the centered loader in the card as requested
     setTimeout(() => {
       dispatch(setRepoImportSelectedRepository(repository));
+      dispatch(setProjectSetupMonolithGitSource());
       dispatch(setProjectSetupRepository(repositoryUrl));
+      setSelectedZipSource(null);
       setMonolithBranch(repository.defaultBranch || "main");
-      setDeployStatus("idle");
-      setDeployMessage(null);
-      setDeployResponse(null);
-      closeActiveLogStreams();
-      resetStreamState();
+      resetDeploymentFeedback();
 
       if (!projectName.trim()) {
         dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
@@ -1769,10 +1924,9 @@ function MonolithProjectSetupContent() {
   }
 
   const canDeployMonolith =
-    Boolean(selectedRepository)
+    (Boolean(selectedRepository) || Boolean(activeZipSource))
     && deployStatus !== "loading"
-    && !isInitialLoading
-    && activeState.status !== "loading";
+    && (activeZipSource || (!isInitialLoading && activeState.status !== "loading"));
   const shouldShowStreamPanel =
     isStreamingLogs ||
     Boolean(streamOutput) ||
@@ -2049,6 +2203,38 @@ function MonolithProjectSetupContent() {
                 <Search size={16} />
               </span>
             </label>
+
+            <button
+              className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+              type="button"
+              onClick={() => {
+                setZipImportOpen(true);
+                setDeployStatus("idle");
+                setDeployMessage(null);
+              }}
+              style={{
+                padding: "0 16px",
+                borderRadius: borderRadius.lg,
+                border:
+                  activeSourceKind === "zip"
+                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
+                    : "1px solid var(--dashboard-border)",
+                background:
+                  activeSourceKind === "zip"
+                    ? "var(--dashboard-accent-soft)"
+                    : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, white 8%), var(--dashboard-panel))",
+                color:
+                  activeSourceKind === "zip"
+                    ? "var(--dashboard-accent)"
+                    : "var(--dashboard-text)",
+                boxShadow:
+                  "inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 10px 18px color-mix(in srgb, black 5%, transparent)",
+                cursor: "pointer",
+              }}
+            >
+              <FileArchive size={16} />
+              ZIP Source
+            </button>
           </div>
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -2100,6 +2286,23 @@ function MonolithProjectSetupContent() {
               >
                 <Check size={12} />
                 {buildSelectionLabel(selectedRepository)} selected
+              </span>
+            ) : null}
+            {activeZipSource ? (
+              <span
+                className="min-h-8.5 inline-flex items-center justify-center gap-2 type-caption weight-bold"
+                style={{
+                  padding: "0 12px",
+                  borderRadius: borderRadius.lg,
+                  border:
+                    "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+                  background: "var(--dashboard-accent-soft)",
+                  color: "var(--dashboard-accent)",
+                  lineHeight: 1,
+                }}
+              >
+                <FileArchive size={12} />
+                {selectedZipSourceLabel} selected
               </span>
             ) : null}
           </div>
@@ -2248,6 +2451,214 @@ function MonolithProjectSetupContent() {
               }}
             />
 
+            {zipImportOpen ? (
+                <div
+                  className="fixed inset-0 z-60 grid place-items-center px-4 py-6"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Import ZIP source"
+                style={{
+                  zIndex: 60,
+                  background: "color-mix(in srgb, black 44%, transparent)",
+                  backdropFilter: "blur(10px)",
+                }}
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget) {
+                    setZipImportOpen(false);
+                    setZipDragActive(false);
+                  }
+                }}
+              >
+                <div
+                  className="grid gap-4 w-full"
+                  style={{
+                    maxWidth: 560,
+                    padding: 18,
+                    borderRadius: borderRadius.xl,
+                    border: "1px solid var(--dashboard-border)",
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, white 6%) 0%, var(--dashboard-panel-soft) 100%)",
+                    boxShadow:
+                      "0 24px 70px color-mix(in srgb, black 42%, transparent)",
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="grid gap-1.5">
+                      <strong
+                        className="type-body-strong"
+                        style={{
+                          color: "var(--dashboard-text)",
+                          fontSize: 18,
+                        }}
+                      >
+                        Import ZIP Source
+                      </strong>
+                      <span
+                        className="type-body-sm"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        Select your archive. A8S uses it for this deploy flow without asking for a repository.
+                      </span>
+                    </div>
+                    <button
+                      className="w-9 h-9 inline-flex items-center justify-center"
+                      type="button"
+                      aria-label="Close ZIP import"
+                      onClick={() => {
+                        setZipImportOpen(false);
+                        setZipDragActive(false);
+                      }}
+                      style={{
+                        borderRadius: borderRadius.lg,
+                        border: "1px solid var(--dashboard-border)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-muted-strong)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <input
+                    ref={zipFileInputRef}
+                    type="file"
+                    accept=".zip,application/zip,application/x-zip-compressed"
+                    className="sr-only"
+                    onChange={(event) => {
+                      handleZipFile(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+
+                  <button
+                    className="grid place-items-center gap-3 text-center"
+                    type="button"
+                    onClick={() => zipFileInputRef.current?.click()}
+                    onDragEnter={(event) => {
+                      event.preventDefault();
+                      setZipDragActive(true);
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setZipDragActive(true);
+                    }}
+                    onDragLeave={(event) => {
+                      event.preventDefault();
+                      if (event.currentTarget === event.target) {
+                        setZipDragActive(false);
+                      }
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setZipDragActive(false);
+                      handleZipFile(event.dataTransfer.files?.[0]);
+                    }}
+                    style={{
+                      minHeight: 170,
+                      padding: "22px 18px",
+                      borderRadius: borderRadius.xl,
+                      border: zipDragActive
+                        ? "1px solid color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
+                        : "1px dashed color-mix(in srgb, var(--dashboard-border) 70%, white 30%)",
+                      background: zipDragActive
+                        ? "var(--dashboard-accent-soft)"
+                        : "color-mix(in srgb, var(--dashboard-panel) 78%, transparent)",
+                      color: "var(--dashboard-text)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span
+                      className="w-12 h-12 inline-flex items-center justify-center"
+                      style={{
+                        borderRadius: borderRadius.lg,
+                        border:
+                          "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
+                        background: "var(--dashboard-panel)",
+                        color: "var(--dashboard-accent)",
+                      }}
+                    >
+                      <Upload size={20} />
+                    </span>
+                    <span className="grid gap-1">
+                      <strong className="type-body-strong">
+                        {zipDraftFileName || "Drop ZIP here or select file"}
+                      </strong>
+                      <span
+                        className="type-body-sm"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        {zipDraftFileName
+                          ? formatZipFileSize(zipDraftFileSize)
+                          : "Choose the ZIP package you want Jenkins to deploy."}
+                      </span>
+                    </span>
+                  </button>
+
+                  <div className="grid gap-3">
+                    <label className="grid gap-1.25">
+                      <span
+                        className="type-caption"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          letterSpacing: "0.06em",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        Source Name
+                      </span>
+                      <input
+                        type="text"
+                        value={zipDraftName}
+                        onChange={(event) => setZipDraftName(event.target.value)}
+                        placeholder="static-site"
+                        style={{
+                          ...compactFieldStyle,
+                          padding: "0 12px",
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <span
+                      className="type-caption normal-case"
+                      style={{
+                        color: "var(--dashboard-muted)",
+                        letterSpacing: 0,
+                      }}
+                    >
+                      The archive is not stored in A8S; it is only used for the deployment flow and the workspace is cleaned afterward.
+                    </span>
+                    <button
+                      className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
+                      type="button"
+                      onClick={handleZipImportConfirm}
+                      disabled={!zipDraftFileName}
+                      style={{
+                        padding: "0 15px",
+                        borderRadius: borderRadius.lg,
+                        border: "none",
+                        color: "#fff7ed",
+                        backgroundImage:
+                          "linear-gradient(135deg, var(--primary), var(--secondary))",
+                        boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                        cursor: zipDraftFileName ? "pointer" : "not-allowed",
+                        opacity: zipDraftFileName ? 1 : 0.64,
+                      }}
+                    >
+                      <Check size={15} />
+                      Use ZIP Source
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             {!isInitialLoading && activeState.status === "error" ? (
               <div
                 className="grid gap-2.5"
@@ -2348,32 +2759,56 @@ function MonolithProjectSetupContent() {
                 />
               </label>
 
-              <label className="grid gap-1.25">
-                <span className="type-caption"
-                  style={{
-                    color: "var(--dashboard-muted)",
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Branch
-                </span>
-                <input
-                  type="text"
-                  value={monolithBranchValue}
-                  onChange={(event) => {
-                    setMonolithBranch(event.target.value);
-                    setDeployStatus("idle");
-                    setDeployMessage(null);
-                    setDeployResponse(null);
-                  }}
-                  placeholder="main"
-                  style={{
-                    ...compactFieldStyle,
-                    padding: "0 12px",
-                  }}
-                />
-              </label>
+              {activeZipSource ? (
+                <label className="grid gap-1.25">
+                  <span className="type-caption"
+                    style={{
+                      color: "var(--dashboard-muted)",
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Source Type
+                  </span>
+                  <input
+                    type="text"
+                    value="ZIP file"
+                    readOnly
+                    style={{
+                      ...compactFieldStyle,
+                      padding: "0 12px",
+                      color: "var(--dashboard-muted-strong)",
+                    }}
+                  />
+                </label>
+              ) : (
+                <label className="grid gap-1.25">
+                  <span className="type-caption"
+                    style={{
+                      color: "var(--dashboard-muted)",
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Branch
+                  </span>
+                  <input
+                    type="text"
+                    value={monolithBranchValue}
+                    onChange={(event) => {
+                      setMonolithBranch(event.target.value);
+                      setDeployStatus("idle");
+                      setDeployMessage(null);
+                      setDeployResponse(null);
+                    }}
+                    placeholder="main"
+                    style={{
+                      ...compactFieldStyle,
+                      padding: "0 12px",
+                    }}
+                  />
+                </label>
+              )}
 
             </div>
 
@@ -2385,16 +2820,14 @@ function MonolithProjectSetupContent() {
                   textTransform: "uppercase",
                 }}
               >
-                Selected Repository
+                Selected Source
               </span>
               <span className="type-body-sm"
                 style={{
-                  color: selectedRepository ? "var(--dashboard-text)" : "var(--dashboard-muted)",
+                  color: selectedRepository || activeZipSource ? "var(--dashboard-text)" : "var(--dashboard-muted)",
                 }}
               >
-                {selectedRepository
-                  ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})`
-                  : "Import one repository first to enable deployment."}
+                {activeZipSource ? selectedZipSourceSummary : selectedRepository ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})` : "Import one repository or ZIP source first to enable deployment."}
               </span>
             </div>
 
