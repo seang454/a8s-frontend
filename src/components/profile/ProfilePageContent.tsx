@@ -13,6 +13,7 @@ import {
   BadgeCheck,
   Building2,
   Globe2,
+  ChevronDown,
   Languages,
   Mail,
   MapPin,
@@ -538,9 +539,13 @@ function SectionCard({
             </p>
           </div>
         </div>
-        {actions}
       </div>
       {children}
+      {actions ? (
+        <div className="flex justify-end pt-1">
+          {actions}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -590,16 +595,19 @@ function TextInput({
   value,
   onChange,
   disabled = false,
+  placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  placeholder?: string;
 }) {
   return (
     <input
       type="text"
       value={value}
       disabled={disabled}
+      placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
       style={{
         ...baseInputStyle,
@@ -613,18 +621,22 @@ function TextInput({
 function TextAreaInput({
   value,
   onChange,
+  placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   return (
     <textarea
-      className="min-h-31 p-3.5 resize-y"
+      className="min-h-31 resize-y"
       value={value}
+      placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
       rows={4}
       style={{
         ...baseInputStyle,
+        padding: "14px",
       }}
     />
   );
@@ -639,18 +651,107 @@ function SelectInput({
   onChange: (value: string) => void;
   options: ReadonlyArray<{ label: string; value: string }>;
 }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [open]);
+
+  const selectedOption = options.find((opt) => opt.value === value) || options[0];
+
   return (
-    <select
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      style={baseInputStyle}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <div ref={containerRef} className={`relative ${open ? "z-[60]" : "z-20"}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        style={{
+          ...baseInputStyle,
+          paddingRight: 14,
+          textAlign: "left",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          cursor: "pointer",
+        }}
+      >
+        <span>{selectedOption?.label || "Select"}</span>
+        <ChevronDown
+          size={16}
+          style={{
+            transform: open ? "rotate(180deg)" : "none",
+            transition: "transform 0.2s ease",
+            color: "var(--dashboard-muted-strong)",
+          }}
+        />
+      </button>
+
+      {open ? (
+        <div 
+          className="absolute left-0 right-0 z-[100] overflow-auto"
+          style={{
+            top: "calc(100% + 8px)",
+            maxHeight: 280,
+            borderRadius: borderRadius.lg,
+            border: "1px solid var(--dashboard-border)",
+            background: "var(--dashboard-panel)",
+            boxShadow: dashboardGlassCardStyle.boxShadow,
+            padding: 8,
+            display: "grid",
+            gap: 2,
+          }}
+        >
+          {options.map((option) => {
+            const active = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                style={{
+                  textAlign: "left",
+                  padding: "8px 12px",
+                  borderRadius: borderRadius.md || 8,
+                  background: active 
+                    ? "var(--dashboard-accent-soft)" 
+                    : "transparent",
+                  color: active 
+                    ? "var(--dashboard-accent)" 
+                    : "var(--dashboard-text)",
+                  border: "none",
+                  cursor: "pointer",
+                  ...typography.bodySm,
+                  fontWeight: active ? fontWeights.bold : fontWeights.medium,
+                  transition: "background 0.15s ease",
+                }}
+                onMouseOver={(e) => {
+                  if (!active) {
+                    e.currentTarget.style.background = "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)";
+                  }
+                }}
+                onMouseOut={(e) => {
+                  if (!active) {
+                    e.currentTarget.style.background = "transparent";
+                  }
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -1591,6 +1692,7 @@ export function ProfilePageContent() {
       className="grid"
       style={{
         gap: "clamp(18px, 2.6vw, 24px)",
+        marginTop: "clamp(12px, 2vw, 24px)",
       }}
     >
       <article
@@ -1612,12 +1714,9 @@ export function ProfilePageContent() {
         {showInitialLoadingState ? (
           <div className="grid gap-4.5">
             <div
-              className="grid gap-5 items-center"
-              style={{
-                gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
-              }}
+              className="flex items-center gap-5 flex-wrap"
             >
-              <div className="grid gap-4 min-w-0">
+              <div className="grid gap-4 min-w-0" style={{ flex: "1 1 min(100%, 420px)" }}>
                 <div className="flex items-center gap-4 flex-wrap">
                   <div
                     className="w-22 h-22"
@@ -1696,12 +1795,9 @@ export function ProfilePageContent() {
         ) : (
           <>
             <div
-              className="grid gap-5 items-center"
-              style={{
-                gridTemplateColumns: "minmax(0, 1.45fr) minmax(260px, 0.95fr)",
-              }}
+              className="flex items-center gap-5 flex-wrap"
             >
-              <div className="grid gap-4 min-w-0">
+              <div className="grid gap-4 min-w-0" style={{ flex: "1 1 min(100%, 420px)" }}>
                 <div className="flex items-center gap-4 flex-wrap">
                   <div className="grid gap-3 justify-items-center">
                     <button
@@ -1896,7 +1992,7 @@ export function ProfilePageContent() {
                 </div>
               </div>
 
-              <div className="grid gap-3 self-stretch">
+              <div className="grid gap-3 self-stretch" style={{ flex: "1 1 260px" }}>
                 <div className="flex items-center justify-between gap-3.5 flex-wrap">
                   <div className="grid gap-1.5 max-w-65">
                     <span
@@ -1986,6 +2082,14 @@ export function ProfilePageContent() {
                   <a
                     key={href}
                     href={href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const target = document.querySelector(href);
+                      if (target) {
+                        target.scrollIntoView({ behavior: "smooth" });
+                        window.history.pushState(null, "", href);
+                      }
+                    }}
                     style={{
                       ...dashboardPillStyle,
                     }}
@@ -2055,25 +2159,28 @@ export function ProfilePageContent() {
                 className="grid gap-4"
                 style={{
                   gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
                 }}
               >
                 <Field label="First name">
                   <TextInput
                     value={personal.firstName}
                     onChange={(value) => updatePersonal("firstName", value)}
+                    placeholder="e.g. Jane"
                   />
                 </Field>
                 <Field label="Last name">
                   <TextInput
                     value={personal.lastName}
                     onChange={(value) => updatePersonal("lastName", value)}
+                    placeholder="e.g. Doe"
                   />
                 </Field>
                 <Field label="Display name" full>
                   <TextInput
                     value={personal.displayName}
                     onChange={(value) => updatePersonal("displayName", value)}
+                    placeholder="e.g. Jane D."
                   />
                 </Field>
                 <Field
@@ -2091,18 +2198,21 @@ export function ProfilePageContent() {
                   <TextInput
                     value={personal.jobTitle}
                     onChange={(value) => updatePersonal("jobTitle", value)}
+                    placeholder="e.g. Software Engineer"
                   />
                 </Field>
                 <Field label="Department">
                   <TextInput
                     value={personal.department}
                     onChange={(value) => updatePersonal("department", value)}
+                    placeholder="e.g. Engineering"
                   />
                 </Field>
                 <Field label="Bio" full>
                   <TextAreaInput
                     value={personal.bio}
                     onChange={(value) => updatePersonal("bio", value)}
+                    placeholder="Write a short bio..."
                   />
                 </Field>
               </div>
@@ -2127,19 +2237,21 @@ export function ProfilePageContent() {
                 className="grid gap-4"
                 style={{
                   gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
                 }}
               >
                 <Field label="City">
                   <TextInput
                     value={localeForm.city}
                     onChange={(value) => updateLocale("city", value)}
+                    placeholder="e.g. Phnom Penh"
                   />
                 </Field>
                 <Field label="Country">
                   <TextInput
                     value={localeForm.country}
                     onChange={(value) => updateLocale("country", value)}
+                    placeholder="e.g. Cambodia"
                   />
                 </Field>
                 <Field label="Timezone">
@@ -2253,7 +2365,7 @@ export function ProfilePageContent() {
           <aside
             className="min-w-[min(100%,300px)] grid self-start sticky top-23"
             style={{
-              flex: "0 1 320px",
+              flex: "1 1 320px",
               gap: "clamp(18px, 2.4vw, 22px)",
             }}
           >
