@@ -18,7 +18,6 @@ import {
   Boxes,
   BarChart3,
   Bell,
-  BookOpen,
   ChevronLeft,
   FileText,
   FolderKanban,
@@ -206,18 +205,6 @@ function getDashboardNavigation(
           label: copy.workspaceItems.monitoring,
           icon: Gauge,
           href: "/monitoring",
-        },
-      ],
-    },
-    {
-      key: "support",
-      section: copy.sections.support,
-      items: [
-        {
-          key: "guide",
-          label: copy.workspaceItems.guide,
-          icon: BookOpen,
-          href: "/guide",
         },
       ],
     },
@@ -613,9 +600,6 @@ function getDashboardPageMeta(
   }
   if (pathname === "/monitoring" || pathname.startsWith("/monitoring/")) {
     return copy.monitoring;
-  }
-  if (pathname === "/guide" || pathname.startsWith("/guide/")) {
-    return copy.guide;
   }
   if (pathname === "/notifications" || pathname.startsWith("/notifications/")) {
     return copy.notifications;

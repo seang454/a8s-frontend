@@ -71,12 +71,14 @@ async function loadProviderState(
   options: {
     force?: boolean;
     installationId?: string | null;
-    limit: number;
+    limit: number | null;
     query: string;
   },
 ): Promise<ActiveProviderState> {
   const params = new URLSearchParams();
-  params.set("limit", String(options.limit));
+  if (options.limit !== null) {
+    params.set("limit", String(options.limit));
+  }
 
   if (options.query.trim().length > 0) {
     params.set("query", options.query.trim());
@@ -178,11 +180,12 @@ export function MicroserviceRepositorySelectionPageContent() {
   const providerSyncedFromUrl = searchParams.get("provider_synced") === "true";
   const forceRefreshFromUrl = searchParams.get("refresh") === "true";
   const repositoryQuery = deferredSearchValue.trim();
+  const providerRequestLimit = repositoryQuery.length > 0 ? null : visibleLimit;
   const repositorySWRKey = hasResolvedPreferredProvider
     ? [
       "microservice-repositories",
       provider,
-      visibleLimit,
+      providerRequestLimit,
       repositoryQuery,
       provider === "github" ? installationIdFromUrl : null,
       providerSyncedFromUrl || forceRefreshFromUrl,
