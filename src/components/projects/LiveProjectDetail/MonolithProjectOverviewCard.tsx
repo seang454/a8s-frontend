@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { 
-  Rocket, 
   Globe, 
   GitBranch, 
   Clock, 
@@ -227,6 +226,7 @@ export function MonolithProjectOverviewCard({
                 border: "1px solid var(--dashboard-border)",
               }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img 
                 src={currentLogoSrc}
                 alt="Project Logo"

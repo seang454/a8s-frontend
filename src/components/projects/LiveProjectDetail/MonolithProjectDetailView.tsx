@@ -163,7 +163,7 @@ export function MonolithProjectDetailView({
     router.replace(`?${params.toString()}`);
   };
 
-  const handleCopy = async (value: string, field: string) => {
+  const handleCopy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setTimeout(() => {}, 2000);
@@ -428,7 +428,7 @@ export function MonolithProjectDetailView({
                         </div>
                         <div 
                           className="flex-grow mx-8 px-2 py-0.5 rounded bg-white/5 text-[10px] text-white/50 text-center truncate select-all cursor-pointer hover:bg-white/10 hover:text-white transition-colors"
-                          onClick={() => handleCopy(normalizedPreviewUrl, "preview-url")}
+                          onClick={() => handleCopy(normalizedPreviewUrl)}
                         >
                           {project.deployUrl}
                         </div>
@@ -436,13 +436,16 @@ export function MonolithProjectDetailView({
                       {/* Browser Content */}
                       <div className="relative flex-grow w-full bg-zinc-950 group overflow-hidden flex items-center justify-center" style={{ minHeight: "200px" }}>
                         {!previewError ? (
-                          <img 
-                            src={`https://api.microlink.io/?url=${encodeURIComponent(normalizedPreviewUrl)}&screenshot=true&embed=screenshot.url&waitForTimeout=1000&waitUntil=networkidle2&viewport.width=1280&viewport.height=800`}
-                            alt="Web Preview"
-                            className="w-full h-full object-cover object-top"
-                            onError={() => setPreviewError(true)}
-                            loading="lazy"
-                          />
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img 
+                              src={`https://api.microlink.io/?url=${encodeURIComponent(normalizedPreviewUrl)}&screenshot=true&embed=screenshot.url&waitForTimeout=1000&waitUntil=networkidle2&viewport.width=1280&viewport.height=800`}
+                              alt="Web Preview"
+                              className="w-full h-full object-cover object-top"
+                              onError={() => setPreviewError(true)}
+                              loading="lazy"
+                            />
+                          </>
                         ) : (
                           <div 
                             className="w-full h-full flex flex-col items-center justify-center p-6 gap-3 text-center"
