@@ -26,6 +26,7 @@ export function LiveProjectDetailPageContent({
     clusterProject,
     monolithDetail,
     microserviceProject,
+    mutate,
   } = useProjectWorkspaceData(projectId);
 
   if (loading && !databaseProject && !clusterProject && !monolithDetail && !microserviceProject) {
@@ -53,6 +54,7 @@ export function LiveProjectDetailPageContent({
         releases={monolithDetail.releases} 
         kind="monolith" 
         projectId={projectId} 
+        mutate={mutate}
       />
     );
   }
@@ -64,6 +66,7 @@ export function LiveProjectDetailPageContent({
         releases={microserviceProject.services} 
         kind="microservices" 
         projectId={projectId} 
+        mutate={mutate}
       />
     );
   }

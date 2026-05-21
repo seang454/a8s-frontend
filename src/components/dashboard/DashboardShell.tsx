@@ -1808,7 +1808,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             name:
               currentApplicationProjectName ??
               currentProject?.name ??
-              formatProjectRouteLabel(currentProjectId),
+              // Only use the formatted ID for slug-based (non-UUID) projects.
+              // For UUID projects, name is fetched async — show a neutral placeholder
+              // instead of exposing the raw UUID to the user.
+              (applicationProjectIdPattern.test(currentProjectId.trim())
+                ? "Project"
+                : formatProjectRouteLabel(currentProjectId)),
           }
         : null,
     [

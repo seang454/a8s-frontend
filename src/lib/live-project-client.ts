@@ -1083,6 +1083,14 @@ function normalizeLiveMonolithProjectDetail(
     ? payload.releases
         .map((item) => normalizeLiveMonolithProjectReleaseRecord(item))
         .filter((item): item is LiveMonolithProjectReleaseRecord => item !== null)
+        .map((release) => ({
+          ...release,
+          framework: release.framework || project.framework,
+          status:
+            project.currentReleaseId && release.id === project.currentReleaseId
+              ? project.status
+              : release.status,
+        }))
         .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
     : [];
 
@@ -1874,6 +1882,7 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "SUCCESS":
     case "SUCCEEDED":
     case "COMPLETED":
+    case "RUNNING":
       return {
         label: "Ready",
         text: "#45d0bd",
@@ -1900,9 +1909,8 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "STARTING":
     case "PENDING":
     case "WAITING":
-    case "RUNNING":
       return {
-        label: "Deploying",
+        label: "Pending",
         text: "var(--dashboard-accent)",
         border:
           "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
@@ -1910,7 +1918,7 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
       };
     default:
       return {
-        label: normalized.toLowerCase().replace(/_/g, " "),
+        label: "Pending",
         text: "var(--dashboard-accent)",
         border:
           "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",

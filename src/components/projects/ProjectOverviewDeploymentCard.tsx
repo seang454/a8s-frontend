@@ -4,7 +4,6 @@ import {
   ExternalLink,
   GitBranch,
   GitCommitHorizontal,
-  RefreshCcw,
   Rows3,
 } from "lucide-react";
 import Image from "next/image";
@@ -12,6 +11,7 @@ import Link from "next/link";
 import { getStatusPalette, type DeploymentProject } from "@/data/deployments/deployment-data";
 import type { ProjectDeployment } from "@/data/deployments/deployment-types";
 import { getPublicAssetUrl } from "@/lib/assets";
+import { useTheme } from "@/hooks/useTheme";
 import { ProjectOverviewMetric } from "@/components/projects/ProjectOverviewMetric";
 import { ProjectToolbarButton } from "@/components/projects/ProjectToolbarButton";
 import { getResponsiveTitleTypography } from "@/styles/typography";
@@ -19,14 +19,14 @@ import { getResponsiveTitleTypography } from "@/styles/typography";
 export function ProjectOverviewDeploymentCard({
   project,
   productionDeployment,
-  rollbackTarget,
   repoUrl,
 }: {
   project: DeploymentProject;
   productionDeployment: ProjectDeployment;
-  rollbackTarget: ProjectDeployment;
   repoUrl: string;
 }) {
+  const { theme } = useTheme();
+  const isLightTheme = theme === "light";
   const status = getStatusPalette(productionDeployment.status);
   const domainTitleTypography = getResponsiveTitleTypography(960, {
     fontSize: {
@@ -67,11 +67,6 @@ export function ProjectOverviewDeploymentCard({
         >
           <ProjectToolbarButton icon={GitBranch} label="Repository" href={repoUrl} external />
           <ProjectToolbarButton
-            icon={RefreshCcw}
-            label="Instant Rollback"
-            href={`/deployments/${rollbackTarget.id}`}
-          />
-          <ProjectToolbarButton
             icon={ArrowUpRight}
             label="Visit"
             href={productionDeployment.url}
@@ -95,7 +90,12 @@ export function ProjectOverviewDeploymentCard({
           }}
         >
           <Image className="object-cover"
-            src={getPublicAssetUrl(project.previewImage || "/feature/deployment-detail.png")}
+            src={getPublicAssetUrl(
+              project.previewImage ||
+                (isLightTheme
+                  ? "/feature/deployment-detail-dark.png"
+                  : "/feature/deployment-detail-light.png"),
+            )}
             alt={`${project.name} preview`}
             fill
             sizes="(max-width: 1024px) 100vw, 620px"

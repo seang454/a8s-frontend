@@ -36,7 +36,8 @@ import type {
   SoftGlassShadow,
 } from "@/components/features/FeatureComponentTypes";
 
-const DEPLOYMENT_PAGE_IMAGE_SRC = "/feature/deployment-detail.png";
+const DEPLOYMENT_PAGE_IMAGE_LIGHT = "/feature/deployment-detail-light.png";
+const DEPLOYMENT_PAGE_IMAGE_DARK = "/feature/deployment-detail-dark.png";
 
 export interface DeploymentPreviewProps {
   deploymentFeature: DeploymentFeaturePageCopy;
@@ -75,6 +76,9 @@ export function DeploymentPreview({
   softGlassShadow,
   previewRef,
 }: DeploymentPreviewProps) {
+  const currentImage = isLightTheme ? DEPLOYMENT_PAGE_IMAGE_DARK : DEPLOYMENT_PAGE_IMAGE_LIGHT;
+  console.log("DeploymentPreview - Theme:", isLightTheme ? "light" : "dark", "Image:", currentImage);
+
   return (
     <section
       ref={previewRef}
@@ -275,7 +279,7 @@ export function DeploymentPreview({
             }}
           >
             <Image
-              src={getPublicAssetUrl(DEPLOYMENT_PAGE_IMAGE_SRC)}
+              src={getPublicAssetUrl(currentImage)}
               alt={deploymentFeature.preview.panelTitle}
               fill
               priority

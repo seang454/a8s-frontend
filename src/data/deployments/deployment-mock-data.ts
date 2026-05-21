@@ -8,7 +8,6 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     repoProvider: "github",
     domain: "shopping-pinkpink.autonomous-istad.com",
     author: "Por Keat",
-    previewImage: "/feature/deployment-detail.png",
     deployments: [
       {
         id: "J8nXJKiPr",
@@ -58,7 +57,6 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     repoProvider: "github",
     domain: "a8s-frontend.autonomous-istad.com",
     author: "Por Keat",
-    previewImage: "/feature/deployment-detail.png",
     deployments: [
       {
         id: "tmTnUHZel",
@@ -107,7 +105,6 @@ export const mockDeploymentProjects: DeploymentProject[] = [
     repoProvider: "gitlab",
     domain: "api.fluent-flow.autonomous-istad.com",
     author: "Por Keat",
-    previewImage: "/feature/deployment-detail.png",
     deployments: [
       {
         id: "CfJACzJJe",
