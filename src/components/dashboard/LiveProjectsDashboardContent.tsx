@@ -340,17 +340,19 @@ export function LiveProjectsDashboardContent() {
             : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
         />
 
-        <div className="flex items-center gap-2.5 flex-wrap justify-end">
-          {isRefreshing && !isLoading ? (
-            <DashboardMetricChip label="sync" value="refreshing" />
-          ) : null}
-          <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
-          <DashboardMetricChip label="single database" value={String(totalDatabaseDeployments)} />
-          <DashboardMetricChip label="cluster database" value={String(totalDbClusters)} />
-          <DashboardMetricChip label="monolith" value={String(totalMonolithApps)} />
-          <DashboardMetricChip label="microservice" value={String(totalMicroserviceProjects)} />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isRefreshing && !isLoading ? (
+              <DashboardMetricChip label="sync" value="refreshing" />
+            ) : null}
+            <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
+            <DashboardMetricChip label="single database" value={String(totalDatabaseDeployments)} />
+            <DashboardMetricChip label="cluster database" value={String(totalDbClusters)} />
+            <DashboardMetricChip label="monolith" value={String(totalMonolithApps)} />
+            <DashboardMetricChip label="microservice" value={String(totalMicroserviceProjects)} />
+          </div>
           <Link
-            className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
+            className="w-full sm:w-auto min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline shrink-0"
             href="/project/new"
             style={{
               padding: "0 18px",
