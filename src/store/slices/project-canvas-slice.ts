@@ -20,11 +20,23 @@ type ProjectCanvasState = {
 function cloneService(service: CanvasImportedService) {
   return {
     ...service,
-    env: service.env.map((entry) => ({ ...entry })),
+    env: service.env.map((entry, index) => ({
+      ...entry,
+      id:
+        typeof entry.id === "string" && entry.id.trim().length > 0
+          ? entry.id
+          : `env-${service.name || "service"}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+    })),
     runtimeConfigFile: service.runtimeConfigFile
       ? { ...service.runtimeConfigFile }
       : null,
-    relationships: service.relationships.map((entry) => ({ ...entry })),
+    relationships: service.relationships.map((entry, index) => ({
+      ...entry,
+      id:
+        typeof entry.id === "string" && entry.id.trim().length > 0
+          ? entry.id
+          : `rel-${service.name || "service"}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+    })),
     dependsOn: [...service.dependsOn],
   };
 }

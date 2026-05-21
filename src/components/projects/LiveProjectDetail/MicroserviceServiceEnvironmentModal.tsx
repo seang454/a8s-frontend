@@ -1,6 +1,7 @@
 "use client";
 
-import { LoaderCircle, Plus, Trash2, Upload, X } from "lucide-react";
+import { useState } from "react";
+import { Eye, EyeOff, LoaderCircle, Plus, Trash2, Upload, X } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -63,6 +64,10 @@ export function MicroserviceServiceEnvironmentModal({
   onClear,
   onSave,
 }: MicroserviceServiceEnvironmentModalProps) {
+  const [revealedSecretRowIds, setRevealedSecretRowIds] = useState<
+    Record<string, boolean>
+  >({});
+
   if (!open) {
     return null;
   }
@@ -278,129 +283,194 @@ export function MicroserviceServiceEnvironmentModal({
             </div>
           ) : rows.length ? (
             rows.map((row) => (
-              <div
-                key={row.id}
-                className="grid gap-3 rounded-4"
-                style={{
-                  padding: "14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-                }}
-              >
-                <div
-                  className="grid gap-3"
-                  style={{
-                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.1fr) minmax(140px, 0.7fr) auto",
-                    alignItems: "end",
-                  }}
-                >
-                  <label className="grid gap-1.5 min-w-0">
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      Key
-                    </span>
-                    <input
-                      value={row.name}
-                      disabled={busy}
-                      onChange={(event) =>
-                        onChangeRow(row.id, "name", event.target.value)
-                      }
-                      placeholder="API_URL"
-                      style={{
-                        minHeight: 46,
-                        width: "100%",
-                        padding: "0 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
+              (() => {
+                const isSecret = Boolean(row.secret);
+                const secretRevealed = Boolean(revealedSecretRowIds[row.id]);
 
-                  <label className="grid gap-1.5 min-w-0">
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      Value
-                    </span>
-                    <input
-                      value={row.value}
-                      disabled={busy}
-                      onChange={(event) =>
-                        onChangeRow(row.id, "value", event.target.value)
-                      }
-                      placeholder="https://api.example.com"
-                      style={{
-                        minHeight: 46,
-                        width: "100%",
-                        padding: "0 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
-
-                  <label className="grid gap-1.5 min-w-0">
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      Secret
-                    </span>
-                    <label
-                      className="inline-flex min-h-11.5 items-center gap-2"
-                      style={{
-                        padding: "0 14px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        ...typography.bodySm,
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={Boolean(row.secret)}
-                        disabled={busy || !onChangeRowSecret}
-                        onChange={(event) => onChangeRowSecret?.(row.id, event.target.checked)}
-                      />
-                      Store in Secret
-                    </label>
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveRow(row.id)}
-                    disabled={busy}
-                    className="inline-flex h-11 w-11 items-center justify-center border-0"
+                return (
+                  <div
+                    key={row.id}
+                    className="grid gap-3 rounded-4"
                     style={{
+                      padding: "14px",
                       borderRadius: borderRadius.lg,
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-muted)",
-                      cursor: busy ? "not-allowed" : "pointer",
+                      border: "1px solid var(--dashboard-border)",
+                      background:
+                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
                     }}
-                    aria-label={`Remove ${row.name || "variable"}`}
                   >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
+                    <div
+                      className="grid gap-3"
+                      style={{
+                        gridTemplateColumns:
+                          "minmax(0, 1fr) minmax(0, 1.1fr) minmax(140px, 0.7fr) auto",
+                        alignItems: "end",
+                      }}
+                    >
+                      <label className="grid gap-1.5 min-w-0">
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Key
+                        </span>
+                        <input
+                          value={row.name}
+                          disabled={busy}
+                          onChange={(event) =>
+                            onChangeRow(row.id, "name", event.target.value)
+                          }
+                          placeholder="API_URL"
+                          style={{
+                            minHeight: 46,
+                            width: "100%",
+                            padding: "0 14px",
+                            borderRadius: borderRadius.lg,
+                            border: "1px solid var(--dashboard-border)",
+                            background: "var(--dashboard-panel)",
+                            color: "var(--dashboard-text)",
+                            ...typography.bodySm,
+                          }}
+                        />
+                      </label>
+
+                      <label className="grid gap-1.5 min-w-0">
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Value
+                        </span>
+                        <div
+                          className="flex items-center gap-2"
+                          style={{
+                            minHeight: 46,
+                            padding: "0 10px 0 0",
+                            borderRadius: borderRadius.lg,
+                            border: "1px solid var(--dashboard-border)",
+                            background: "var(--dashboard-panel)",
+                          }}
+                        >
+                          <input
+                            type={isSecret && !secretRevealed ? "password" : "text"}
+                            value={row.value}
+                            disabled={busy}
+                            onChange={(event) =>
+                              onChangeRow(row.id, "value", event.target.value)
+                            }
+                            placeholder="https://api.example.com"
+                            style={{
+                              minHeight: 44,
+                              width: "100%",
+                              padding: "0 14px",
+                              border: "0",
+                              outline: "none",
+                              background: "transparent",
+                              color: "var(--dashboard-text)",
+                              ...typography.bodySm,
+                            }}
+                          />
+                          {isSecret ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                setRevealedSecretRowIds((current) => ({
+                                  ...current,
+                                  [row.id]: !current[row.id],
+                                }))
+                              }
+                              className="inline-flex h-8 w-8 items-center justify-center border-0"
+                              style={{
+                                borderRadius: borderRadius.md,
+                                background: "transparent",
+                                color: "var(--dashboard-muted)",
+                                cursor: busy ? "not-allowed" : "pointer",
+                                flexShrink: 0,
+                              }}
+                              aria-label={
+                                secretRevealed
+                                  ? `Hide ${row.name || "secret"}`
+                                  : `Show ${row.name || "secret"}`
+                              }
+                              title={
+                                secretRevealed
+                                  ? `Hide ${row.name || "secret"}`
+                                  : `Show ${row.name || "secret"}`
+                              }
+                            >
+                              {secretRevealed ? (
+                                <EyeOff size={16} />
+                              ) : (
+                                <Eye size={16} />
+                              )}
+                            </button>
+                          ) : null}
+                        </div>
+                      </label>
+
+                      <label className="grid gap-1.5 min-w-0">
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: "var(--dashboard-muted)",
+                          }}
+                        >
+                          Secret
+                        </span>
+                        <label
+                          className="inline-flex min-h-11.5 items-center gap-2"
+                          style={{
+                            padding: "0 14px",
+                            borderRadius: borderRadius.lg,
+                            border: "1px solid var(--dashboard-border)",
+                            background: "var(--dashboard-panel)",
+                            color: "var(--dashboard-text)",
+                            ...typography.bodySm,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(row.secret)}
+                            disabled={busy || !onChangeRowSecret}
+                            onChange={(event) => {
+                              onChangeRowSecret?.(row.id, event.target.checked);
+                              if (!event.target.checked) {
+                                setRevealedSecretRowIds((current) => {
+                                  const next = { ...current };
+                                  delete next[row.id];
+                                  return next;
+                                });
+                              }
+                            }}
+                          />
+                          Store in Secret
+                        </label>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveRow(row.id)}
+                        disabled={busy}
+                        className="inline-flex h-11 w-11 items-center justify-center border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: "var(--dashboard-panel)",
+                          color: "var(--dashboard-muted)",
+                          cursor: busy ? "not-allowed" : "pointer",
+                        }}
+                        aria-label={`Remove ${row.name || "variable"}`}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
             ))
           ) : (
             <div

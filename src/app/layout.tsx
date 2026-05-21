@@ -20,6 +20,7 @@ import {
   LOCALE_COOKIE_KEY,
   THEME_COOKIE_KEY,
 } from "@/lib/appPreferences";
+import "@patternfly/react-log-viewer/dist/css/log-viewer.css";
 import "./globals.css";
 
 const poppins = Poppins({

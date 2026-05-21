@@ -17,6 +17,7 @@ import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemoval
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
@@ -48,7 +49,8 @@ type ActiveTab =
   | "architecture"
   | "webhook"
   | "domains"
-  | "settings";
+  | "settings"
+  | "benchmark";
 
 function resolveActiveTab(value: string | null): ActiveTab {
   if (value === "canvas") {
@@ -60,7 +62,8 @@ function resolveActiveTab(value: string | null): ActiveTab {
     value === "architecture" ||
     value === "webhook" ||
     value === "domains" ||
-    value === "settings"
+    value === "settings" ||
+    value === "benchmark"
     ? value
     : "overview";
 }
@@ -113,7 +116,9 @@ export function MicroserviceProjectDetailView({
     webhook: "Webhook",
     domains: "Domains",
     settings: "Settings",
+    benchmark: "Testing Kit",
   };
+
 
   const handleCopy = async (value: string, field: string) => {
     try {
@@ -279,6 +284,7 @@ export function MicroserviceProjectDetailView({
         onRemove={() => setRemovalModalOpen(true)}
         alias={project.alias}
         operatorNote={project.operatorNote}
+        maintenanceMode={project.maintenanceMode}
       />
 
       {activeTab === "overview" && (
@@ -557,6 +563,10 @@ export function MicroserviceProjectDetailView({
         />
       )}
 
+      {activeTab === "benchmark" && (
+        <MonolithBenchmarkView projectId={projectId} />
+      )}
+
       {activeTab === "settings" && (
         <ProjectSettingsSection
           projectId={projectId}
@@ -574,6 +584,7 @@ export function MicroserviceProjectDetailView({
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
           loading={removingProject}
+          protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

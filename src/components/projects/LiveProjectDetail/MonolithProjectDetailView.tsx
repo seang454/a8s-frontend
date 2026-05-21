@@ -241,25 +241,8 @@ export function MonolithProjectDetailView({
         onRemove={() => setRemovalModalOpen(true)}
         alias={project.alias}
         operatorNote={project.operatorNote}
+        maintenanceMode={project.maintenanceMode}
       />
-
-      {/* Tab Navigation Bar */}
-      <div className="flex items-center gap-2 border-b border-(--dashboard-border) pb-px overflow-x-auto">
-        {(Object.keys(tabLabels) as ActiveTab[]).map((tabKey) => (
-          <button
-            key={tabKey}
-            onClick={() => handleTabChange(tabKey)}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tabKey
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground hover:border-(--dashboard-border)"
-            }`}
-            style={{ background: "transparent", borderTop: "none", borderLeft: "none", borderRight: "none" }}
-          >
-            {tabLabels[tabKey]}
-          </button>
-        ))}
-      </div>
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
@@ -446,6 +429,7 @@ export function MonolithProjectDetailView({
           projectName={project.name}
           description="This will remove the application from your workspace and stop all running instances."
           loading={removingProject}
+          protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

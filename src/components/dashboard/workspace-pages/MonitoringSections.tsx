@@ -5,6 +5,7 @@ import { useId } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   Boxes,
   Cpu,
@@ -80,6 +81,22 @@ function quotaPercent(used: number, total: number) {
   return Math.min(Math.max((used / Math.max(total, 0.000001)) * 100, 0), 100);
 }
 
+const QUOTA_WARNING_THRESHOLD = 80;
+const QUOTA_CRITICAL_THRESHOLD = 95;
+
+function quotaSeverityColor(pct: number, baseColor: string) {
+  if (pct >= QUOTA_CRITICAL_THRESHOLD) return "#ef4444";
+  if (pct >= QUOTA_WARNING_THRESHOLD) return "#f59e0b";
+  return baseColor;
+}
+
+function quotaSeverityLabel(pct: number) {
+  if (pct >= 100) return "Full";
+  if (pct >= QUOTA_CRITICAL_THRESHOLD) return "Critical";
+  if (pct >= QUOTA_WARNING_THRESHOLD) return "Warning";
+  return null;
+}
+
 function namespaceSeries(
   overview: MonitoringOverviewRecord | null,
   key: string,
@@ -128,60 +145,7 @@ function getProjectKindConfig(kind: string | null | undefined) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
-
-const WORKSPACE_QUOTAS = [
-  {
-    label: "CPU requests",
-    caption: "Reserved compute",
-    used: 0.4,
-    total: 4,
-    value: "400m",
-    limit: "4 cores",
-    color: "#378ADD",
-  },
-  {
-    label: "Memory requests",
-    caption: "Reserved memory",
-    used: 512 * MIB,
-    total: 8 * GIB,
-    value: "512 Mi",
-    limit: "8 Gi",
-    color: "#b877d9",
-  },
-  {
-    label: "Storage requests",
-    caption: "Persistent volume quota",
-    used: 0,
-    total: 15 * GIB,
-    value: "0",
-    limit: "15 Gi",
-    color: "#f2cc0c",
-  },
-  {
-    label: "CPU limits",
-    caption: "Maximum compute",
-    used: 2,
-    total: 4,
-    value: "2 cores",
-    limit: "4 cores",
-    color: "#22c55e",
-  },
-  {
-    label: "Memory limits",
-    caption: "Maximum memory",
-    used: 2 * GIB,
-    total: 8 * GIB,
-    value: "2 Gi",
-    limit: "8 Gi",
-    color: "#f97316",
-  },
-] as const;
 
 // ---------------------------------------------------------------------------
 // Primitive components
@@ -414,7 +378,7 @@ function ChartPanel({
   const data = chartPoints(points, currentValue);
   return (
     <div
-      className="relative overflow-hidden group transition-all hover:translate-y-[-2px]"
+      className="relative overflow-hidden group transition-all hover:translate-y-0.5"
       style={{
         ...workspaceSurfaceStyle(),
         padding: "18px",
@@ -471,7 +435,7 @@ function ChartPanel({
 
         {/* Chart: Pinned to bottom */}
         <div className="h-14 mt-auto -mx-2 -mb-2 relative">
-          <div className="absolute inset-0 bg-gradient-to-t from-transparent to-transparent z-10 pointer-events-none" />
+          <div className="absolute inset-0 bg-linear-to-t from-transparent to-transparent z-10 pointer-events-none" />
           <Sparkline points={data} color={color} kind={kind} />
         </div>
       </div>
@@ -483,8 +447,22 @@ function ChartPanel({
 // Resource quota card
 // ---------------------------------------------------------------------------
 
-function QuotaCard({ quota }: { quota: (typeof WORKSPACE_QUOTAS)[number] }) {
+interface QuotaInfo {
+  label: string;
+  caption: string;
+  used: number;
+  total: number;
+  value: string;
+  limit: string;
+  color: string;
+}
+
+function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) {
   const pct = quotaPercent(quota.used, quota.total);
+  const resolvedColor = quotaSeverityColor(pct, quota.color);
+  const severity = quotaSeverityLabel(pct);
+  const isWarning = pct >= QUOTA_WARNING_THRESHOLD;
+  const isCritical = pct >= QUOTA_CRITICAL_THRESHOLD;
   return (
     <div
       className="flex flex-col gap-4"
@@ -492,28 +470,59 @@ function QuotaCard({ quota }: { quota: (typeof WORKSPACE_QUOTAS)[number] }) {
         ...workspaceSurfaceStyle(),
         borderRadius: borderRadius.lg,
         padding: "16px",
+        ...(isWarning && !loading
+          ? {
+              borderColor: isCritical
+                ? "rgba(239, 68, 68, 0.35)"
+                : "rgba(245, 158, 11, 0.3)",
+              boxShadow: isCritical
+                ? "0 0 16px rgba(239, 68, 68, 0.08)"
+                : "0 0 12px rgba(245, 158, 11, 0.06)",
+            }
+          : {}),
       }}
     >
-      <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
-        {quota.label}
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
+          {quota.label}
+        </p>
+        {!loading && severity && (
+          <span
+            className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
+            style={{
+              color: resolvedColor,
+              background: `color-mix(in srgb, ${resolvedColor} 12%, transparent)`,
+              border: `1px solid color-mix(in srgb, ${resolvedColor} 25%, transparent)`,
+            }}
+          >
+            <AlertTriangle size={9} />
+            {severity}
+          </span>
+        )}
+      </div>
       <div className="flex items-baseline justify-between mb-2">
         <span
           className="text-sm font-medium tabular-nums"
-          style={{ color: quota.color }}
+          style={{ color: resolvedColor }}
         >
-          {quota.value}
+          {loading ? "…" : quota.value}
         </span>
-        <span className="text-xs text-neutral-400">/ {quota.limit}</span>
+        <span className="text-xs text-neutral-400">/ {loading ? "…" : quota.limit}</span>
       </div>
       <div className="h-1 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden mb-1">
         <div
-          className="h-full rounded-full"
-          style={{ width: `${pct}%`, background: quota.color }}
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${loading ? 0 : pct}%`,
+            background: resolvedColor,
+            ...(isCritical && !loading
+              ? { boxShadow: `0 0 6px ${resolvedColor}` }
+              : {}),
+          }}
         />
       </div>
       <p className="text-[10px] text-neutral-400 text-right">
-        {formatPercent(pct)}
+        {loading ? "…" : formatPercent(pct)}
       </p>
     </div>
   );
@@ -714,6 +723,54 @@ export function MonitoringNamespaceSummary({
   const transmitRate = safeNumber(metrics?.networkTransmitBytesPerSecond);
   const restarts = safeNumber(metrics?.restartsLastHour);
 
+  const quotas: QuotaInfo[] = [
+    {
+      label: "CPU requests",
+      caption: "Reserved compute",
+      used: safeNumber(metrics?.cpuRequestsUsed),
+      total: metrics?.cpuRequestsLimit !== undefined ? metrics.cpuRequestsLimit : 4,
+      value: formatCpu(metrics?.cpuRequestsUsed),
+      limit: formatCpu(metrics?.cpuRequestsLimit !== undefined ? metrics.cpuRequestsLimit : 4),
+      color: "#378ADD",
+    },
+    {
+      label: "Memory requests",
+      caption: "Reserved memory",
+      used: safeNumber(metrics?.memoryRequestsUsed),
+      total: metrics?.memoryRequestsLimit !== undefined ? metrics.memoryRequestsLimit : 8 * GIB,
+      value: formatBytes(metrics?.memoryRequestsUsed),
+      limit: formatBytes(metrics?.memoryRequestsLimit !== undefined ? metrics.memoryRequestsLimit : 8 * GIB),
+      color: "#b877d9",
+    },
+    {
+      label: "Storage requests",
+      caption: "Persistent volume quota",
+      used: safeNumber(metrics?.storageRequestsUsed),
+      total: metrics?.storageRequestsLimit !== undefined ? metrics.storageRequestsLimit : 15 * GIB,
+      value: formatBytes(metrics?.storageRequestsUsed),
+      limit: formatBytes(metrics?.storageRequestsLimit !== undefined ? metrics.storageRequestsLimit : 15 * GIB),
+      color: "#f2cc0c",
+    },
+    {
+      label: "CPU limits",
+      caption: "Maximum compute",
+      used: safeNumber(metrics?.cpuLimitsUsed),
+      total: metrics?.cpuLimitsLimit !== undefined ? metrics.cpuLimitsLimit : 4,
+      value: formatCpu(metrics?.cpuLimitsUsed),
+      limit: formatCpu(metrics?.cpuLimitsLimit !== undefined ? metrics.cpuLimitsLimit : 4),
+      color: "#22c55e",
+    },
+    {
+      label: "Memory limits",
+      caption: "Maximum memory",
+      used: safeNumber(metrics?.memoryLimitsUsed),
+      total: metrics?.memoryLimitsLimit !== undefined ? metrics.memoryLimitsLimit : 8 * GIB,
+      value: formatBytes(metrics?.memoryLimitsUsed),
+      limit: formatBytes(metrics?.memoryLimitsLimit !== undefined ? metrics.memoryLimitsLimit : 8 * GIB),
+      color: "#f97316",
+    },
+  ];
+
   return (
     <Panel>
       {/* Header */}
@@ -838,19 +895,71 @@ export function MonitoringNamespaceSummary({
       </div>
 
       {/* Quotas */}
-      <div className="mt-10 pt-8 border-t border-neutral-100 dark:border-neutral-800">
-        <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-          Resource quotas
-        </h4>
-        <p className="text-xs text-neutral-500 mb-3">
-          Requests and limits configured for this workspace namespace.
-        </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-          {WORKSPACE_QUOTAS.map((quota) => (
-            <QuotaCard key={quota.label} quota={quota} />
-          ))}
-        </div>
-      </div>
+      {(() => {
+        const warningQuotas = loading
+          ? []
+          : quotas.filter((q) => quotaPercent(q.used, q.total) >= QUOTA_WARNING_THRESHOLD);
+        const criticalQuotas = warningQuotas.filter(
+          (q) => quotaPercent(q.used, q.total) >= QUOTA_CRITICAL_THRESHOLD,
+        );
+        const fullQuotas = warningQuotas.filter(
+          (q) => quotaPercent(q.used, q.total) >= 100,
+        );
+        const hasCritical = criticalQuotas.length > 0;
+        const hasFull = fullQuotas.length > 0;
+
+        return (
+          <div className="mt-10 pt-8 border-t border-neutral-100 dark:border-neutral-800">
+            <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+              Resource quotas
+            </h4>
+            <p className="text-xs text-neutral-500 mb-3">
+              Requests and limits configured for this workspace namespace.
+            </p>
+
+            {warningQuotas.length > 0 && (
+              <div
+                className="flex items-start gap-3 rounded-lg p-3 mb-4"
+                style={{
+                  background: hasCritical
+                    ? "color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%)"
+                    : "color-mix(in srgb, #f59e0b 8%, var(--dashboard-panel) 92%)",
+                  border: `1px solid ${hasCritical ? "rgba(239, 68, 68, 0.25)" : "rgba(245, 158, 11, 0.25)"}`,
+                }}
+              >
+                <AlertTriangle
+                  size={16}
+                  className="shrink-0 mt-0.5"
+                  style={{ color: hasCritical ? "#ef4444" : "#f59e0b" }}
+                />
+                <div className="min-w-0">
+                  <p
+                    className="text-xs font-semibold mb-0.5"
+                    style={{ color: hasCritical ? "#fca5a5" : "#fbbf24" }}
+                  >
+                    {hasFull
+                      ? "Resource quota exceeded"
+                      : hasCritical
+                        ? "Resource quota critically high"
+                        : "Resource quota warning"}
+                  </p>
+                  <p className="text-[11px] text-neutral-400 leading-relaxed">
+                    {hasFull
+                      ? `${fullQuotas.map((q) => q.label).join(", ")} ${fullQuotas.length === 1 ? "has" : "have"} reached the limit. You cannot deploy additional services until resources are freed or limits are increased.`
+                      : `${warningQuotas.map((q) => `${q.label} (${formatPercent(quotaPercent(q.used, q.total))})`).join(", ")} ${warningQuotas.length === 1 ? "is" : "are"} approaching ${warningQuotas.length === 1 ? "its" : "their"} limit. Consider freeing resources or increasing quota limits.`}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {quotas.map((quota) => (
+                <QuotaCard key={quota.label} quota={quota} loading={loading} />
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </Panel>
   );
 }
@@ -930,7 +1039,7 @@ export function MonitoringProjectList({
       )}
 
       <div 
-        className="grid gap-4 max-h-[720px] overflow-y-auto pr-2 custom-scrollbar scroll-smooth"
+        className="grid gap-4 max-h-180 overflow-y-auto pr-2 custom-scrollbar scroll-smooth"
         style={{
           scrollbarWidth: "thin",
           scrollbarColor: "var(--dashboard-border) transparent",

@@ -29,6 +29,7 @@ import {
   persistRepositoryProviderPreference,
   readStoredRepositoryProviderPreference,
 } from "@/lib/repository-provider-preference";
+import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { signInWithKeycloak } from "@/lib/auth-client";
 import type {
   CanvasImportResponse,
@@ -362,12 +363,17 @@ export function CanvasAddServicesDialog({
     }));
 
     try {
+      const redirectTo = `${window.location.pathname}${window.location.search}`;
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessLevel }),
+        body: JSON.stringify({
+          accessLevel,
+          popup: provider === "gitlab",
+          redirectTo,
+        }),
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
@@ -400,6 +406,13 @@ export function CanvasAddServicesDialog({
         return;
       }
 
+      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+        window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
+      }
+
+      if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+        return;
+      }
       window.location.assign(redirectUrl);
     } catch {
       setActiveState((current) => ({

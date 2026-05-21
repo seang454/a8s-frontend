@@ -10,6 +10,8 @@ export type DatabaseEngineCatalogEntry = {
   available?: boolean;
 };
 
+const POSTGRESQL_MINOR_VERSIONS = ["18.4", "17.10", "16.14", "15.18"];
+
 export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
   {
     id: "mongodb",
@@ -25,7 +27,7 @@ export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
     shortLabel: "PG",
     accent: "#60a5fa",
     description: "Relational engine for structured production workloads.",
-    versions: ["18", "17", "16", "15"],
+    versions: POSTGRESQL_MINOR_VERSIONS,
   },
   {
     id: "mysql",
@@ -92,6 +94,15 @@ export function getDatabaseSupportedUpgradeTargets(
     return versions;
   }
 
+  if ((engine || "").trim().toLowerCase() === "postgresql") {
+    const currentMajor = getVersionMajor(normalizedCurrentVersion);
+    return versions.filter(
+      (version) =>
+        getVersionMajor(version) === currentMajor &&
+        compareVersion(version, normalizedCurrentVersion) > 0,
+    );
+  }
+
   const currentIndex = versions.findIndex(
     (version) => version === normalizedCurrentVersion,
   );
@@ -100,4 +111,48 @@ export function getDatabaseSupportedUpgradeTargets(
   }
 
   return versions.slice(0, currentIndex);
+}
+
+export function getDatabaseVersionScopeSummary(
+  engine: string | null | undefined,
+) {
+  const versions = getDatabaseSupportedVersions(engine);
+  if (versions.length === 0) {
+    return "";
+  }
+
+  if ((engine || "").trim().toLowerCase() !== "postgresql") {
+    return `Available versions: ${versions.join(", ")}.`;
+  }
+
+  const scopes = versions.map((version) => `${getVersionMajor(version)}.x: ${version}`);
+  return `Available PostgreSQL minor scopes: ${scopes.join("; ")}. Major upgrades require clone/restore.`;
+}
+
+function getVersionMajor(version: string) {
+  return version.trim().split(".")[0] || version.trim();
+}
+
+function compareVersion(left: string, right: string) {
+  const leftParts = toVersionParts(left);
+  const rightParts = toVersionParts(right);
+  const length = Math.max(leftParts.length, rightParts.length);
+
+  for (let index = 0; index < length; index += 1) {
+    const leftValue = leftParts[index] ?? 0;
+    const rightValue = rightParts[index] ?? 0;
+    if (leftValue !== rightValue) {
+      return leftValue - rightValue;
+    }
+  }
+
+  return 0;
+}
+
+function toVersionParts(version: string) {
+  return version
+    .trim()
+    .split(".")
+    .map((part) => Number.parseInt(part, 10))
+    .filter((part) => Number.isFinite(part));
 }

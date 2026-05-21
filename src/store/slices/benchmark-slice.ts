@@ -1,9 +1,8 @@
-import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
-import type { BenchmarkRunResponse } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import type { BenchmarkRunResponse } from "@/components/projects/LiveProjectDetail/benchmark-report-utils";
 
 type BenchmarkState = {
   runs: BenchmarkRunResponse[];
-  selectedRun: BenchmarkRunResponse | null;
   loadingRuns: boolean;
   running: boolean;
   activeRunId: string | null;
@@ -12,7 +11,6 @@ type BenchmarkState = {
 
 const initialState: BenchmarkState = {
   runs: [],
-  selectedRun: null,
   loadingRuns: false,
   running: false,
   activeRunId: null,
@@ -23,7 +21,9 @@ export const fetchBenchmarkRuns = createAsyncThunk<BenchmarkRunResponse[], strin
   "benchmark/fetchRuns",
   async (projectId, { rejectWithValue }) => {
     try {
-      const res = await fetch(`/api/v1/projects/live/${projectId}/benchmark/runs`);
+      const res = await fetch(`/api/v1/projects/live/${projectId}/benchmark/runs?ts=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error("Failed to fetch benchmark runs");
       return (await res.json()) as BenchmarkRunResponse[];
     } catch (err: unknown) {
@@ -71,13 +71,32 @@ export const startBenchmarkRun = createAsyncThunk<
   }
 );
 
+export const deleteBenchmarkRun = createAsyncThunk<
+  string,
+  { projectId: string; runId: string }
+>(
+  "benchmark/deleteRun",
+  async ({ projectId, runId }, { rejectWithValue }) => {
+    try {
+      const res = await fetch(`/api/v1/projects/live/${projectId}/benchmark/runs/${runId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const errObj = await res.json().catch(() => null);
+        throw new Error(errObj?.message || "Failed to delete benchmark run");
+      }
+      return runId;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to delete benchmark run";
+      return rejectWithValue(message);
+    }
+  }
+);
+
 const benchmarkSlice = createSlice({
   name: "benchmark",
   initialState,
   reducers: {
-    setSelectedRun(state, action: PayloadAction<BenchmarkRunResponse | null>) {
-      state.selectedRun = action.payload;
-    },
     clearBenchmarkError(state) {
       state.error = null;
     }
@@ -92,9 +111,9 @@ const benchmarkSlice = createSlice({
       .addCase(fetchBenchmarkRuns.fulfilled, (state, action) => {
         state.loadingRuns = false;
         state.runs = action.payload;
-        if (action.payload.length > 0 && !state.selectedRun) {
-          state.selectedRun = action.payload[0];
-        }
+        const activeRun = action.payload.find((run) => run.status === "RUNNING" || run.status === "QUEUED");
+        state.activeRunId = activeRun?.id ?? null;
+        state.running = Boolean(activeRun);
       })
       .addCase(fetchBenchmarkRuns.rejected, (state, action) => {
         state.loadingRuns = false;
@@ -104,7 +123,6 @@ const benchmarkSlice = createSlice({
       // pollActiveBenchmarkRun
       .addCase(pollActiveBenchmarkRun.fulfilled, (state, action) => {
         const data = action.payload;
-        state.selectedRun = data;
         state.runs = state.runs.map((r) => (r.id === data.id ? data : r));
         if (data.status === "COMPLETED" || data.status === "FAILED") {
           state.activeRunId = null;
@@ -119,16 +137,27 @@ const benchmarkSlice = createSlice({
       })
       .addCase(startBenchmarkRun.fulfilled, (state, action) => {
         const data = action.payload;
-        state.selectedRun = data;
         state.activeRunId = data.id;
         state.runs = [data, ...state.runs];
       })
       .addCase(startBenchmarkRun.rejected, (state, action) => {
         state.running = false;
         state.error = (action.payload as string) || "Failed to start benchmark test";
+      })
+
+      // deleteBenchmarkRun
+      .addCase(deleteBenchmarkRun.fulfilled, (state, action) => {
+        state.runs = state.runs.filter((run) => run.id !== action.payload);
+        if (state.activeRunId === action.payload) {
+          state.activeRunId = null;
+          state.running = false;
+        }
+      })
+      .addCase(deleteBenchmarkRun.rejected, (state, action) => {
+        state.error = (action.payload as string) || "Failed to delete benchmark run";
       });
   }
 });
 
-export const { setSelectedRun, clearBenchmarkError } = benchmarkSlice.actions;
+export const { clearBenchmarkError } = benchmarkSlice.actions;
 export const benchmarkReducer = benchmarkSlice.reducer;

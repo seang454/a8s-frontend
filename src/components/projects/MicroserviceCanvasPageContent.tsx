@@ -81,6 +81,7 @@ import type {
   CanvasFlowNode,
   CanvasImportMode,
   CanvasImportedService,
+  CanvasRelationship,
   CanvasSelectedRepository,
   ServiceCanvasNodeData,
 } from "@/types/project-canvas";
@@ -119,6 +120,32 @@ function createEmptyEnvVar(): CanvasEnvVar {
     value: "",
     secret: false,
   };
+}
+
+function ensureCanvasEnvVarIds(
+  serviceName: string,
+  env: CanvasEnvVar[],
+): CanvasEnvVar[] {
+  return env.map((entry, index) => ({
+    ...entry,
+    id:
+      typeof entry.id === "string" && entry.id.trim().length > 0
+        ? entry.id
+        : `env-${serviceName || "service"}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+  }));
+}
+
+function ensureCanvasRelationshipIds(
+  serviceName: string,
+  relationships: CanvasRelationship[],
+): CanvasRelationship[] {
+  return relationships.map((entry, index) => ({
+    ...entry,
+    id:
+      typeof entry.id === "string" && entry.id.trim().length > 0
+        ? entry.id
+        : `rel-${serviceName || "service"}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+  }));
 }
 
 function parseCanvasEnvFile(fileContents: string) {
@@ -217,6 +244,16 @@ function toNode(
     position,
     data: {
       ...service,
+      env: ensureCanvasEnvVarIds(service.name, service.env ?? []).map((entry) => ({
+        ...entry,
+      })),
+      relationships: ensureCanvasRelationshipIds(
+        service.name,
+        service.relationships ?? [],
+      ).map((entry) => ({
+        ...entry,
+      })),
+      dependsOn: [...(service.dependsOn ?? [])],
       id: getImportedServiceKey(service),
       name: service.name,
       exposePublic: Boolean(service.exposePublic),
@@ -246,6 +283,11 @@ function normalizeImportedServicesForCanvas(services: CanvasImportedService[]) {
 
     return {
       ...service,
+      env: ensureCanvasEnvVarIds(service.name, service.env ?? []),
+      relationships: ensureCanvasRelationshipIds(
+        service.name,
+        service.relationships ?? [],
+      ),
       exposePublic,
       primaryPublic: exposePublic && Boolean(service.primaryPublic),
     };
@@ -299,12 +341,32 @@ function normalizeRestoredCanvasNodes(
         ...node,
         data: {
           ...node.data,
+          env: normalizedService.env.map((entry) => ({ ...entry })),
+          relationships: normalizedService.relationships.map((entry) => ({
+            ...entry,
+          })),
+          dependsOn: [...normalizedService.dependsOn],
+          path: normalizedService.path,
+          manifest: normalizedService.manifest,
+          repoProvider: normalizedService.repoProvider,
+          repoUrl: normalizedService.repoUrl,
+          repoFullName: normalizedService.repoFullName,
+          branch: normalizedService.branch,
+          appPort: normalizedService.appPort,
+          repoCredentialsId: normalizedService.repoCredentialsId,
+          runtimeConfigFile: normalizedService.runtimeConfigFile
+            ? { ...normalizedService.runtimeConfigFile }
+            : null,
           exposePublic: normalizedService.exposePublic,
           primaryPublic: normalizedService.primaryPublic,
           serviceType: normalizedService.serviceType,
+          framework: normalizedService.framework,
+          hasDockerfile: normalizedService.hasDockerfile,
+          dockerfilePath: normalizedService.dockerfilePath,
+          serviceModule: normalizedService.serviceModule,
           summary: createSummary({
-            framework: node.data.framework,
-            path: node.data.path,
+            framework: normalizedService.framework,
+            path: normalizedService.path,
             serviceType: normalizedService.serviceType,
           }),
         },

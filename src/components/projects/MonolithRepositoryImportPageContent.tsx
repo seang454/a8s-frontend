@@ -29,6 +29,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
+import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import {
   fetchRepositoryProviderPreference,
@@ -452,6 +453,18 @@ export function MonolithRepositoryImportPageContent() {
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue.trim());
+
+  const [activeInstallationId, setActiveInstallationId] = useState<string | null>(
+    searchParams.get("installation_id")
+  );
+
+  useEffect(() => {
+    const urlInstallationId = searchParams.get("installation_id");
+    if (urlInstallationId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActiveInstallationId(urlInstallationId);
+    }
+  }, [searchParams]);
   const providerMenuRef = useRef<HTMLLabelElement | null>(null);
   const providerStatesRef = useRef(providerStates);
   const requestCacheRef = useRef(requestCache);
@@ -571,9 +584,9 @@ export function MonolithRepositoryImportPageContent() {
       force:
         searchParams.get("refresh") === "true" ||
         searchParams.get("provider_synced") === "true" ||
-        Boolean(provider === "github" && searchParams.get("installation_id")),
+        Boolean(provider === "github" && activeInstallationId),
       installationId:
-        provider === "github" ? searchParams.get("installation_id") : null,
+        provider === "github" ? activeInstallationId : null,
       limit: deferredSearchValue.length > 0 ? null : visibleLimit,
       query: deferredSearchValue,
     }),
@@ -582,6 +595,7 @@ export function MonolithRepositoryImportPageContent() {
       provider,
       searchParams,
       visibleLimit,
+      activeInstallationId,
     ],
   );
   const selectedProviderSWRKey = hasResolvedInitialProvider && !providerCallbackErrorMessage
@@ -692,7 +706,7 @@ export function MonolithRepositoryImportPageContent() {
             limit: initialRepositoryLimit,
             query: "",
           };
-          const installationId = candidateProvider === "github" ? searchParams.get("installation_id") : null;
+          const installationId = candidateProvider === "github" ? activeInstallationId : null;
           const forceRefresh = searchParams.get("refresh") === "true" || searchParams.get("provider_synced") === "true";
           const cachedState = (installationId || forceRefresh)
             ? null 
@@ -769,7 +783,7 @@ export function MonolithRepositoryImportPageContent() {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, hasResolvedInitialProvider, searchParams, provider]);
+  }, [dispatch, hasResolvedInitialProvider, searchParams, provider, activeInstallationId]);
 
   useEffect(() => {
     if (!providerCallbackErrorMessage) {
@@ -1069,7 +1083,7 @@ export function MonolithRepositoryImportPageContent() {
         };
 
         for (let attempt = 0; attempt < 4; attempt += 1) {
-          nextState = await loadProviderState(providerToRecover, { ...request, installationId: searchParams.get("installation_id") });
+          nextState = await loadProviderState(providerToRecover, { ...request, installationId: providerToRecover === "github" ? activeInstallationId : null });
 
           if (cancelled) {
             return;
@@ -1131,8 +1145,11 @@ export function MonolithRepositoryImportPageContent() {
 
     console.log(`[DEBUG] Auto-connecting provider ${providerToRecover}, redirecting to: ${redirectUrl}`);
     window.sessionStorage.setItem(attemptStorageKey, "done");
+    if (providerToRecover === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+      return;
+    }
     window.location.assign(redirectUrl);
-  }, [autoConnectProvider, dispatch, providerStates, searchParams]);
+  }, [autoConnectProvider, dispatch, providerStates, searchParams, activeInstallationId]);
 
   async function handleConnectProvider(accessLevel: "public" | "private" = "public") {
     persistPreferredProvider(provider);
@@ -1154,13 +1171,23 @@ export function MonolithRepositoryImportPageContent() {
       console.log(`Starting connection flow for ${provider} with accessLevel: ${accessLevel}`);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const returnSearchParams = new URLSearchParams(searchParams.toString());
+      returnSearchParams.set("architecture", "monolith");
+      returnSearchParams.set("provider", provider);
+      const redirectTo = returnSearchParams.toString()
+        ? `${pathname}?${returnSearchParams.toString()}`
+        : pathname;
 
       const response = await fetch(`/api/git-integrations/${provider}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessLevel }),
+        body: JSON.stringify({
+          accessLevel,
+          popup: provider === "gitlab",
+          redirectTo,
+        }),
         signal: controller.signal,
       }).finally(() => clearTimeout(timeoutId));
       const payload = await response.json().catch(() => null);
@@ -1211,6 +1238,13 @@ export function MonolithRepositoryImportPageContent() {
       }
 
       console.log(`Redirecting to: ${redirectUrl}`);
+      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+        window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
+      }
+
+      if (provider === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
+        return;
+      }
       window.location.assign(redirectUrl);
     } catch (err) {
       console.error("Connection flow error:", err);
@@ -1302,12 +1336,13 @@ export function MonolithRepositoryImportPageContent() {
       toast.success(`Successfully disconnected ${getRepositoryProviderLabel(provider)}.`);
       dispatch(clearRepoImportProviderCache(provider));
       dispatch(setRepoImportSelectedRepository(null));
+      setActiveInstallationId(null);
       
       // Refresh the state to show the connect button
       const nextState = await loadProviderState(provider, {
         limit: initialRepositoryLimit,
         query: "",
-        installationId: provider === "github" ? searchParams.get("installation_id") : null,
+        installationId: null,
       });
       dispatch(
         updateRepoImportProviderState({
@@ -1628,10 +1663,7 @@ export function MonolithRepositoryImportPageContent() {
             />
 
 
-            {!isInitialLoading &&
-            (activeState.status === "connect-required" ||
-              activeState.status === "connecting" ||
-              activeState.status === "auto-connect") ? (
+            {!isInitialLoading && activeState.status === "connect-required" ? (
               <div
                 className="grid gap-3.5"
                 style={{
@@ -1670,10 +1702,8 @@ export function MonolithRepositoryImportPageContent() {
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {activeState.status === "auto-connect"
-                        ? `Connecting ${getRepositoryProviderLabel(provider)} automatically for this login.`
-                        : activeState.message ||
-                          `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                      {activeState.message ||
+                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
                     </span>
                   </div>
                 </div>
@@ -1696,14 +1726,7 @@ export function MonolithRepositoryImportPageContent() {
                     cursor: isProviderConnecting ? "wait" : "pointer",
                   }}
                 >
-                  {isProviderConnecting ? (
-                    <LoaderCircle size={16} className="animate-spin" />
-                  ) : null}
-                  {activeState.status === "auto-connect"
-                    ? "Connecting..."
-                    : activeState.status === "connecting"
-                      ? "Redirecting..."
-                      : `Connect ${getRepositoryProviderLabel(provider)}`}
+                  Connect {getRepositoryProviderLabel(provider)}
                 </button>
               </div>
             ) : null}

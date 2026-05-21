@@ -25,6 +25,7 @@ import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slic
 import {
   getDatabaseSupportedUpgradeTargets,
   getDatabaseSupportedVersions,
+  getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import { borderRadius } from "@/styles/border";
@@ -371,6 +372,10 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
         deployment?.version,
       ),
     [deployment?.engine, deployment?.version],
+  );
+  const versionScopeSummary = useMemo(
+    () => getDatabaseVersionScopeSummary(deployment?.engine),
+    [deployment?.engine],
   );
 
   const isChanged = useMemo(() => {
@@ -795,8 +800,9 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             }}
           >
             {upgradeableVersions.length > 0
-              ? `Current version ${deployment?.version}. Only supported newer versions are available here.`
-              : `Current version ${deployment?.version || "unknown"}. Downgrades are blocked.`}
+              ? `Current version ${deployment?.version}. Only supported newer versions in the allowed scope are available here.`
+              : `Current version ${deployment?.version || "unknown"}. Downgrades and PostgreSQL major upgrades are blocked.`}
+            {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
 

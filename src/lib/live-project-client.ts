@@ -413,6 +413,8 @@ function normalizeLiveProjectListItem(
     deletable: readBoolean(payload.deletable),
     clusterReleaseName: readTrimmedString(payload.clusterReleaseName),
     targetClusterName: readTrimmedString(payload.targetClusterName),
+    protectFromDelete: readBoolean(payload.protectFromDelete),
+    maintenanceMode: readBoolean(payload.maintenanceMode),
   };
 }
 
@@ -1873,6 +1875,7 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "DEPLOYED":
     case "READY":
     case "SUCCESS":
+    case "SUCCEEDED":
     case "COMPLETED":
       return {
         label: "Ready",
@@ -1882,6 +1885,7 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
       };
     case "FAILED":
     case "FAIL":
+    case "FAILURE":
     case "ERROR":
     case "ABORTED":
     case "TIMED_OUT":

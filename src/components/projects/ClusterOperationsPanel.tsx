@@ -26,6 +26,7 @@ import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slic
 import {
   getDatabaseSupportedUpgradeTargets,
   getDatabaseSupportedVersions,
+  getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -453,6 +454,10 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
   const upgradeableVersions = useMemo(
     () => getDatabaseSupportedUpgradeTargets(cluster?.engine, cluster?.version),
     [cluster?.engine, cluster?.version],
+  );
+  const versionScopeSummary = useMemo(
+    () => getDatabaseVersionScopeSummary(cluster?.engine),
+    [cluster?.engine],
   );
   const activeCloneBackups = useMemo(
     () =>
@@ -893,8 +898,9 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           </div>
           <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
             {upgradeableVersions.length > 0
-              ? `Current version ${cluster?.version || "unknown"}. Only supported newer versions are available here.`
-              : `Current version ${cluster?.version || "unknown"}. Downgrades are blocked.`}
+              ? `Current version ${cluster?.version || "unknown"}. Only supported newer versions in the allowed scope are available here.`
+              : `Current version ${cluster?.version || "unknown"}. Downgrades and PostgreSQL major upgrades are blocked.`}
+            {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
 

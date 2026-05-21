@@ -267,6 +267,15 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         showBreadcrumbChevron={false}
         sectionLabel="Overview"
       />
+      {project.maintenanceMode && (
+        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+          <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
+          <span className="text-xs">
+            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
+            This cluster is under active maintenance. Some operations may be suspended.
+          </span>
+        </div>
+      )}
       <DatabaseProjectOverviewCard
         projectName={project.name}
         engine={project.engine}
@@ -362,6 +371,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           projectName={project.name}
           description="This will permanently delete your database cluster. This action cannot be undone."
           loading={removingProject}
+          protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
           onConfirm={handleRemoveProject}
         />

@@ -13,7 +13,9 @@ import {
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import { KubernetesEntryState, KubernetesPodRecord, KubernetesPodSummaryRecord, LogEntry, PodDiscoveryState, ProjectPodTarget, RuntimeServiceRecord } from "@/types/microserviceLog";
+import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 
 const APPLICATION_CLUSTER_TARGET = "primary";
 
@@ -252,7 +254,6 @@ export function MicroserviceProjectLogsSection({
       key: "",
       entriesByServiceId: {},
     });
-  const logViewportRef = useRef<HTMLDivElement | null>(null);
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
   const logSequenceRef = useRef(0);
 
@@ -301,7 +302,7 @@ export function MicroserviceProjectLogsSection({
         if (runtimeService) {
           targetsByServiceId[service.id] = runtimeService.pods.map((pod) => ({
             podName: pod.name,
-            sourceLabel: pod.name,
+            sourceLabel: service.name,
           }));
         }
       }
@@ -395,8 +396,9 @@ export function MicroserviceProjectLogsSection({
 
       const eventSource = new EventSource(streamUrl.toString());
       eventSource.addEventListener("log", (event) => {
-        const message =
+        const rawMessage =
           typeof event.data === "string" ? event.data.trimEnd() : "";
+        const message = sanitizeLogText(rawMessage, [namespace, target.podName]);
         if (!message) {
           return;
         }
@@ -410,7 +412,7 @@ export function MicroserviceProjectLogsSection({
           const nextEntry: LogEntry = {
             id: `pod-${selectedService.id}-${logSequenceRef.current}`,
             timestamp: new Date().toLocaleTimeString(),
-            source: target.sourceLabel,
+            source: sanitizeLogText(target.sourceLabel, [target.podName]),
             level: inferLogLevel(message),
             message,
           };
@@ -463,20 +465,6 @@ export function MicroserviceProjectLogsSection({
   }, [activeEntries, filter, selectedLevels]);
 
   const hasFilter = filter.trim().length > 0;
-  const lastEntryId = activeEntries[activeEntries.length - 1]?.id;
-
-  useEffect(() => {
-    const element = logViewportRef.current;
-    if (!element || !followLogs) {
-      return;
-    }
-
-    element.scrollTo({
-      top: element.scrollHeight,
-      behavior: activeEntries.length > 50 ? "instant" : "smooth",
-    });
-  }, [activeEntries.length, followLogs, lastEntryId]);
-
   if (!namespace || microserviceProject.services.length === 0) {
     return (
       <EmptySection
@@ -864,17 +852,19 @@ export function MicroserviceProjectLogsSection({
             </div>
 
             <div
-              ref={logViewportRef}
               className="grid gap-2"
               style={{
                 height: 420,
-                overflowY: "scroll",
+                overflowY: filteredEntries.length > 0 ? "hidden" : "scroll",
                 overscrollBehavior: "contain",
                 scrollbarGutter: "stable",
-                padding: "10px",
+                padding: filteredEntries.length > 0 ? 0 : "10px",
                 borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                border: filteredEntries.length > 0 ? "none" : "1px solid var(--dashboard-border)",
+                background:
+                  filteredEntries.length > 0
+                    ? "transparent"
+                    : "linear-gradient(180deg, #090909 0%, #060606 100%)",
                 alignContent:
                   showRuntimePlaceholder ||
                   showEmptyBufferedState ||
@@ -946,82 +936,15 @@ export function MicroserviceProjectLogsSection({
                   </span>
                 </div>
               ) : null}
-              {filteredEntries.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="group flex gap-3 px-2 py-1 transition-colors hover:bg-white/4"
-                  style={{
-                    fontFamily:
-                      'var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                    minWidth: 0,
-                  }}
-                >
-                  {/* Timestamp */}
-                  {showTimestamps && (
-                    <span
-                      className="shrink-0 select-none opacity-40 group-hover:opacity-70"
-                      style={{
-                        color: "var(--dashboard-text)",
-                        width: 70,
-                        fontSize: 11,
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {entry.timestamp}
-                    </span>
-                  )}
-
-                  {/* Source/Label */}
-                  {entry.source ? (
-                    <span
-                      className="shrink-0 truncate opacity-50"
-                      style={{
-                        color: "var(--dashboard-muted)",
-                        width: 64,
-                        fontSize: 10,
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.05em",
-                      }}
-                    >
-                      {entry.source}
-                    </span>
-                  ) : null}
-
-                  {/* Level Indicator (Subtle dot or letter) */}
-                  <span
-                    className="shrink-0 font-bold"
-                    style={{
-                      color: levelTone(entry.level),
-                      width: 12,
-                      textAlign: "center",
-                    }}
-                  >
-                    {levelLabel(entry.level).charAt(0)}
-                  </span>
-
-                  {/* Message */}
-                  <span
-                    className="min-w-0 flex-1 wrap-break-word"
-                    style={{
-                      color:
-                        entry.level === "error"
-                          ? "#fca5a5"
-                          : entry.level === "warn"
-                            ? "#fcd34d"
-                            : entry.level === "success"
-                              ? "#6ee7b7"
-                              : "#e2e8f0",
-                    whiteSpace: wrapText ? "pre-wrap" : "pre",
-                    overflowWrap: wrapText ? "anywhere" : "normal",
-                  }}
-                >
-                    {entry.message}
-                  </span>
-                </div>
-              ))}
+              {filteredEntries.length > 0 ? (
+                <EnterpriseLogViewer
+                  entries={filteredEntries}
+                  follow={followLogs}
+                  height={420}
+                  showTimestamps={showTimestamps}
+                  wrapText={wrapText}
+                />
+              ) : null}
               {showEmptyBufferedState || showEmptyFilteredState ? (
                 <div
                   className="grid gap-3 place-items-center text-center"

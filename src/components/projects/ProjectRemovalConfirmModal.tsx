@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -8,12 +8,13 @@ import { typography } from "@/styles/typography";
 type ProjectRemovalConfirmModalProps = {
   open: boolean;
   projectName: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   subjectLabel?: string;
   loading?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  protectFromDelete?: boolean;
 };
 
 export function ProjectRemovalConfirmModal({
@@ -25,41 +26,69 @@ export function ProjectRemovalConfirmModal({
   loading = false,
   onCancel,
   onConfirm,
+  protectFromDelete = false,
 }: ProjectRemovalConfirmModalProps) {
   const [confirmationName, setConfirmationName] = useState("");
+  const [bypassProtection, setBypassProtection] = useState(false);
+
   const confirmationMatches = confirmationName.trim() === projectName.trim();
+  const showNameMismatch = confirmationName.length > 0 && !confirmationMatches;
+
+  const resetForm = useCallback(() => {
+    setConfirmationName("");
+    setBypassProtection(false);
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    resetForm();
+    onCancel();
+  }, [resetForm, onCancel]);
+
+  const handleConfirm = useCallback(() => {
+    if (confirmationMatches && (!protectFromDelete || bypassProtection)) {
+      resetForm();
+      onConfirm();
+    }
+  }, [
+    confirmationMatches,
+    protectFromDelete,
+    bypassProtection,
+    resetForm,
+    onConfirm,
+  ]);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !loading) {
-        onCancel();
+        handleCancel();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
+
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onCancel, loading, open]);
+  }, [handleCancel, loading, open]);
 
   if (!open) {
     return null;
   }
 
+  const confirmDisabled =
+    loading || !confirmationMatches || (protectFromDelete && !bypassProtection);
+
   return (
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-60 flex items-center justify-center p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-removal-title"
       onClick={() => {
         if (!loading) {
-          setConfirmationName("");
-          onCancel();
+          handleCancel();
         }
       }}
       style={{
@@ -68,16 +97,18 @@ export function ProjectRemovalConfirmModal({
       }}
     >
       <div
-        className="grid gap-4 w-full"
+        className="grid gap-4 w-full animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 460px)",
           padding: "22px",
           borderRadius: borderRadius.xl,
-          border: "1px solid color-mix(in srgb, #ef4444 18%, var(--dashboard-border) 82%)",
+          border:
+            "1px solid color-mix(in srgb, #ef4444 18%, var(--dashboard-border) 82%)",
           background:
             "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
-          boxShadow: "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
+          boxShadow:
+            "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
         }}
       >
         <div className="flex items-start gap-3">
@@ -87,7 +118,8 @@ export function ProjectRemovalConfirmModal({
               width: 42,
               height: 42,
               borderRadius: borderRadius.lg,
-              background: "color-mix(in srgb, #ef4444 14%, var(--dashboard-panel) 86%)",
+              background:
+                "color-mix(in srgb, #ef4444 14%, var(--dashboard-panel) 86%)",
               color: "#f87171",
             }}
           >
@@ -106,6 +138,19 @@ export function ProjectRemovalConfirmModal({
             >
               {actionLabel}
             </h2>
+
+            {description ? (
+              <p
+                style={{
+                  ...typography.bodySm,
+                  margin: 0,
+                  color: "var(--dashboard-muted)",
+                }}
+              >
+                {description}
+              </p>
+            ) : null}
+
             <p
               style={{
                 ...typography.bodySm,
@@ -113,19 +158,56 @@ export function ProjectRemovalConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {description}
-            </p>
-            <p
-              style={{
-                ...typography.bodySm,
-                margin: 0,
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              Type <strong style={{ color: "var(--dashboard-text)" }}>{projectName}</strong> to confirm {subjectLabel} removal.
+              Type{" "}
+              <strong style={{ color: "var(--dashboard-text)" }}>
+                {projectName}
+              </strong>{" "}
+              to confirm {subjectLabel} removal.
             </p>
           </div>
         </div>
+
+        {protectFromDelete && (
+          <div
+            className="flex flex-col gap-3 p-3.5 rounded-lg border text-sm"
+            style={{
+              borderColor:
+                "color-mix(in srgb, #f59e0b 24%, var(--dashboard-border) 76%)",
+              background:
+                "color-mix(in srgb, #f59e0b 6%, var(--dashboard-panel-soft) 94%)",
+              color: "var(--dashboard-text)",
+            }}
+          >
+            <div className="flex items-start gap-2.5">
+              <span
+                className="text-amber-500 font-semibold"
+                style={{ fontSize: 13, letterSpacing: "0.05em" }}
+              >
+                ⚠️ DELETION PROTECTION ENABLED
+              </span>
+            </div>
+
+            <p className="m-0 text-xs text-(--dashboard-muted) leading-relaxed">
+              This {subjectLabel} has deletion protection enabled in its
+              settings to prevent accidental removal. You must confirm that you
+              wish to override this setting before continuing.
+            </p>
+
+            <label className="flex items-center gap-2.5 mt-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={bypassProtection}
+                onChange={(event) => setBypassProtection(event.target.checked)}
+                disabled={loading}
+                className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+              />
+
+              <span className="text-xs font-semibold text-foreground">
+                I want to override deletion protection
+              </span>
+            </label>
+          </div>
+        )}
 
         <label className="grid gap-2">
           <span
@@ -137,6 +219,7 @@ export function ProjectRemovalConfirmModal({
           >
             {subjectLabel === "project" ? "Project name" : "Confirmation name"}
           </span>
+
           <input
             type="text"
             value={confirmationName}
@@ -162,28 +245,40 @@ export function ProjectRemovalConfirmModal({
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
               outline: "none",
+              transition:
+                "border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease",
+              boxShadow:
+                confirmationName.length > 0 && confirmationMatches
+                  ? "0 0 0 3px color-mix(in srgb, #22c55e 12%, transparent)"
+                  : confirmationName.length > 0
+                    ? "0 0 0 3px color-mix(in srgb, #ef4444 10%, transparent)"
+                    : "none",
               ...typography.bodySm,
             }}
           />
-          {confirmationName.length > 0 && !confirmationMatches ? (
-            <span
-              style={{
-                ...typography.bodySm,
-                color: "#f87171",
-              }}
-            >
-              The typed name must match exactly before removal is enabled.
-            </span>
-          ) : null}
+
+          <span
+            aria-live="polite"
+            style={{
+              ...typography.bodySm,
+              minHeight: 18,
+              color: "#f87171",
+              opacity: showNameMismatch ? 1 : 0,
+              transform: showNameMismatch ? "translateY(0)" : "translateY(-4px)",
+              transition:
+                "opacity 180ms ease, transform 180ms ease, color 180ms ease",
+            }}
+          >
+            {showNameMismatch
+              ? "The typed name must match exactly before removal is enabled."
+              : " "}
+          </span>
         </label>
 
         <div className="flex items-center justify-end gap-2.5 flex-wrap">
           <button
             type="button"
-            onClick={() => {
-              setConfirmationName("");
-              onCancel();
-            }}
+            onClick={handleCancel}
             disabled={loading}
             className="inline-flex items-center justify-center"
             style={{
@@ -203,13 +298,8 @@ export function ProjectRemovalConfirmModal({
 
           <button
             type="button"
-            onClick={() => {
-              if (confirmationMatches) {
-                setConfirmationName("");
-                onConfirm();
-              }
-            }}
-            disabled={loading || !confirmationMatches}
+            onClick={handleConfirm}
+            disabled={confirmDisabled}
             className="inline-flex items-center justify-center gap-2"
             style={{
               minHeight: 42,
@@ -218,12 +308,15 @@ export function ProjectRemovalConfirmModal({
               border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
               background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
               color: "#fff",
-              cursor: loading || !confirmationMatches ? "not-allowed" : "pointer",
-              opacity: loading || !confirmationMatches ? 0.8 : 1,
+              cursor: confirmDisabled ? "not-allowed" : "pointer",
+              opacity: confirmDisabled ? 0.8 : 1,
               ...typography.bodySm,
             }}
           >
-            {loading ? <LoaderCircle size={16} className="animate-spin" /> : null}
+            {loading ? (
+              <LoaderCircle size={16} className="animate-spin" />
+            ) : null}
+
             {loading ? "Working..." : actionLabel}
           </button>
         </div>

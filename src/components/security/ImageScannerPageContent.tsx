@@ -11,6 +11,7 @@ import {
   Download,
   Filter,
   GitBranch,
+  History,
   LoaderCircle,
   Lock,
   Plus,
@@ -37,6 +38,7 @@ import {
   createImageScannerScan,
   getImageScannerScan,
   loadImageScannerImages,
+  loadImageScannerScanHistory,
   type ImageScannerScanApiResult,
 } from "@/lib/image-scanner-client";
 import { borderRadius } from "@/styles/border";
@@ -92,6 +94,16 @@ const vulnerabilityFilterOrder = [
 ] as const;
 
 type VulnerabilityFilter = (typeof vulnerabilityFilterOrder)[number];
+type ImageScannerPrimaryTab = "scan" | "history";
+
+const primaryTabOptions: Array<{
+  id: ImageScannerPrimaryTab;
+  label: string;
+  icon: typeof Search;
+}> = [
+  { id: "scan", label: "Scan images", icon: Search },
+  { id: "history", label: "Scan history", icon: History },
+];
 
 function getStageIndex(stage: ImageScannerStage) {
   switch (stage) {
@@ -168,6 +180,7 @@ function actionButtonStyle(primary: boolean) {
     gap: 8,
     fontSize: 13,
     fontWeight: fontWeights.semibold,
+    textDecoration: "none",
     cursor: "pointer",
     boxShadow: primary
       ? "0 6px 14px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)"
@@ -385,6 +398,8 @@ function HarborImageCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const hasScan = Boolean(image.lastScannedAtIso);
+
   return (
     <button
       type="button"
@@ -433,9 +448,10 @@ function HarborImageCard({
               style={{
                 color: "var(--dashboard-muted)",
                 fontSize: 13,
+                overflowWrap: "anywhere",
               }}
             >
-              {image.tag}
+              {image.repository}:{image.tag}
             </div>
           </div>
         </div>
@@ -460,7 +476,9 @@ function HarborImageCard({
         <MetaChip>{image.environment}</MetaChip>
         <MetaChip>{image.distro}</MetaChip>
         <MetaChip>{image.architecture}</MetaChip>
-        <MetaChip>{image.vulnerabilityCount} vulns</MetaChip>
+        <MetaChip>
+          {hasScan ? `${image.vulnerabilityCount} vulns` : "Not scanned"}
+        </MetaChip>
       </div>
 
       <div
@@ -472,7 +490,11 @@ function HarborImageCard({
         }}
       >
         <span>{image.sizeLabel}</span>
-        <span>{image.updatedLabel}</span>
+        <span>
+          {image.lastScannedAtIso
+            ? `Scanned ${formatDateTime(image.lastScannedAtIso)}`
+            : image.updatedLabel}
+        </span>
       </div>
     </button>
   );
@@ -517,10 +539,117 @@ function SummaryMetric({
   );
 }
 
+function ScanHistoryCard({
+  scan,
+  onOpen,
+  onRescan,
+}: {
+  scan: ImageScannerScanApiResult;
+  onOpen: () => void;
+  onRescan: () => void;
+}) {
+  const status = scan.status.toUpperCase();
+  const completed = status === "COMPLETED";
+  const failed = status === "FAILED";
+  const statusColor = completed
+    ? "#2d8a49"
+    : failed
+      ? "#dc4b24"
+      : "var(--dashboard-accent)";
+
+  return (
+    <div
+      className="grid gap-4"
+      style={{
+        ...cardStyle(),
+        padding: "16px",
+      }}
+    >
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="grid gap-1 min-w-0">
+          <span
+            className="type-body-strong"
+            style={{
+              color: "var(--dashboard-text)",
+              fontSize: 18,
+              lineHeight: 1.2,
+            }}
+          >
+            {scan.imageName}:{scan.imageTag}
+          </span>
+          <span
+            className="type-body-sm"
+            style={{
+              color: "var(--dashboard-muted)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {scan.fullReference}
+          </span>
+        </div>
+        <span
+          className="type-caption uppercase"
+          style={{
+            minHeight: 26,
+            padding: "5px 9px",
+            borderRadius: borderRadius.md,
+            border: `1px solid color-mix(in srgb, ${statusColor} 26%, var(--dashboard-border) 74%)`,
+            background: `color-mix(in srgb, ${statusColor} 10%, transparent)`,
+            color: statusColor,
+            letterSpacing: "0.08em",
+          }}
+        >
+          {status}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <MetaChip>{scan.sourceKind}</MetaChip>
+        <MetaChip>{scan.registryLabel}</MetaChip>
+        <MetaChip>{scan.vulnerabilities.length} vulns</MetaChip>
+        <MetaChip>{formatDateTime(scan.scannedAtIso)}</MetaChip>
+      </div>
+
+      {scan.statusMessage ? (
+        <div
+          className="type-body-sm"
+          style={{
+            color: "var(--dashboard-muted-strong)",
+          }}
+        >
+          {scan.statusMessage}
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <button type="button" onClick={onOpen} style={actionButtonStyle(false)}>
+          View
+        </button>
+        {completed ? (
+          <a
+            href={`/api/image-scanner/scans/${encodeURIComponent(scan.id)}/report`}
+            download={`trivy-report-${scan.id}.json`}
+            style={actionButtonStyle(false)}
+          >
+            <Download size={16} />
+            JSON report
+          </a>
+        ) : null}
+        <button type="button" onClick={onRescan} style={actionButtonStyle(true)}>
+          <RefreshCcw size={16} />
+          Rescan
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function ImageScannerPageContent() {
   const [state, setState] = useState<ImageScannerWorkspaceState>(
     createDefaultImageScannerState(),
   );
+  const [activePrimaryTab, setActivePrimaryTab] =
+    useState<ImageScannerPrimaryTab>("scan");
   const [isHydrated, setIsHydrated] = useState(false);
   const [harborQuery, setHarborQuery] = useState("");
   const [harborFilter, setHarborFilter] =
@@ -539,6 +668,11 @@ export function ImageScannerPageContent() {
   const [harborImagesError, setHarborImagesError] = useState<string | null>(
     null,
   );
+  const [scanHistory, setScanHistory] = useState<ImageScannerScanApiResult[]>(
+    [],
+  );
+  const [scanHistoryLoading, setScanHistoryLoading] = useState(false);
+  const [scanHistoryError, setScanHistoryError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [pendingScanResult, setPendingScanResult] =
     useState<ImageScannerScanApiResult | null>(null);
@@ -628,6 +762,49 @@ export function ImageScannerPageContent() {
     return () => {
       active = false;
       window.clearTimeout(timeoutId);
+    };
+  }, [isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
+    let active = true;
+    setScanHistoryLoading(true);
+    setScanHistoryError(null);
+
+    loadImageScannerScanHistory()
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+
+        if (!result.ok || !result.data) {
+          setScanHistoryError(result.message || "Could not load scan history.");
+          setScanHistory([]);
+          return;
+        }
+
+        setScanHistory(result.data);
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        console.error("[image-scanner] failed to load scan history", error);
+        setScanHistoryError("Could not load image scan history.");
+        setScanHistory([]);
+      })
+      .finally(() => {
+        if (active) {
+          setScanHistoryLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
     };
   }, [isHydrated]);
 
@@ -726,6 +903,23 @@ export function ImageScannerPageContent() {
       null,
     [harborRegistryImages, state.selectedHarborImageId],
   );
+
+  const harborScanCounts = useMemo(() => {
+    const scanned = harborRegistryImages.filter((image) => image.lastScannedAtIso).length;
+    return {
+      total: harborRegistryImages.length,
+      scanned,
+      unscanned: harborRegistryImages.length - scanned,
+    };
+  }, [harborRegistryImages]);
+
+  const scanHistoryCounts = useMemo(() => ({
+    completed: scanHistory.filter((scan) => scan.status.toUpperCase() === "COMPLETED").length,
+    failed: scanHistory.filter((scan) => scan.status.toUpperCase() === "FAILED").length,
+    running: scanHistory.filter((scan) =>
+      !["COMPLETED", "FAILED"].includes(scan.status.toUpperCase()),
+    ).length,
+  }), [scanHistory]);
 
   const harborImages = useMemo(() => {
     return harborRegistryImages.filter((image) => {
@@ -882,11 +1076,38 @@ export function ImageScannerPageContent() {
     return Object.keys(nextErrors).length === 0;
   }
 
+  async function refreshHarborImages() {
+    const result = await loadImageScannerImages();
+    if (result.ok && result.data) {
+      setHarborRegistryImages(result.data);
+    }
+  }
+
+  async function refreshScanHistory() {
+    setScanHistoryLoading(true);
+    setScanHistoryError(null);
+    try {
+      const result = await loadImageScannerScanHistory();
+      if (!result.ok || !result.data) {
+        setScanHistoryError(result.message || "Could not load scan history.");
+        return;
+      }
+      setScanHistory(result.data);
+    } catch (error) {
+      console.error("[image-scanner] failed to refresh scan history", error);
+      setScanHistoryError("Could not refresh image scan history.");
+    } finally {
+      setScanHistoryLoading(false);
+    }
+  }
+
   function showCompletedScanResult(resultData: ImageScannerScanApiResult) {
     const totalLogs = imageScannerScanLogs.length;
     setPendingScanResult(null);
     pendingScanResultRef.current = null;
     setScanNotice(resultData.statusMessage || null);
+    void refreshScanHistory();
+    void refreshHarborImages();
     patchState((current) => ({
       ...current,
       stage: "results",
@@ -1162,6 +1383,46 @@ export function ImageScannerPageContent() {
             </p>
           </div>
 
+          <div
+            className="inline-flex items-center gap-2 flex-wrap"
+            style={{
+              padding: 4,
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              width: "fit-content",
+            }}
+          >
+            {primaryTabOptions.map((option) => {
+              const Icon = option.icon;
+              const active = activePrimaryTab === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setActivePrimaryTab(option.id)}
+                  className="inline-flex items-center gap-2 cursor-pointer"
+                  style={{
+                    minHeight: 36,
+                    padding: "0 12px",
+                    borderRadius: borderRadius.md,
+                    border: "none",
+                    background: active ? "var(--dashboard-accent-soft)" : "transparent",
+                    color: active
+                      ? "var(--dashboard-accent)"
+                      : "var(--dashboard-muted-strong)",
+                    fontSize: 13,
+                    fontWeight: fontWeights.semibold,
+                  }}
+                >
+                  <Icon size={16} />
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activePrimaryTab === "scan" ? (
           <div className="grid gap-5">
             <div
               className="flex items-end gap-7 flex-wrap"
@@ -1217,6 +1478,18 @@ export function ImageScannerPageContent() {
 
             {state.activeSource === "harbor" ? (
               <div className="grid gap-5">
+                <div
+                  className="grid gap-4"
+                  style={{
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                  }}
+                >
+                  <SummaryMetric label="Registry images" value={harborScanCounts.total} />
+                  <SummaryMetric label="Already scanned" value={harborScanCounts.scanned} />
+                  <SummaryMetric label="Not scanned yet" value={harborScanCounts.unscanned} />
+                </div>
+
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="relative min-w-70 flex-1">
                     <input
@@ -1819,6 +2092,107 @@ export function ImageScannerPageContent() {
               </div>
             ) : null}
           </div>
+          ) : (
+            <div className="grid gap-5">
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                }}
+              >
+                <SummaryMetric label="Completed" value={scanHistoryCounts.completed} />
+                <SummaryMetric label="Running" value={scanHistoryCounts.running} />
+                <SummaryMetric label="Failed" value={scanHistoryCounts.failed} />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div
+                  className="type-body-sm"
+                  style={{
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  Latest 20 image scans from this account.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshScanHistory()}
+                  style={actionButtonStyle(false)}
+                >
+                  <RefreshCcw size={16} />
+                  Refresh
+                </button>
+              </div>
+
+              {scanHistoryError ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    ...cardStyle(),
+                    padding: "12px 14px",
+                    color: "#dc4b24",
+                  }}
+                >
+                  {scanHistoryError}
+                </div>
+              ) : null}
+
+              {scanHistoryLoading ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    ...cardStyle(),
+                    padding: "14px 16px",
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  Loading scan history...
+                </div>
+              ) : null}
+
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                }}
+              >
+                {scanHistory.map((scan) => (
+                  <ScanHistoryCard
+                    key={scan.id}
+                    scan={scan}
+                    onOpen={() => {
+                      if (scan.status.toUpperCase() !== "COMPLETED") {
+                        setScanHistoryError(
+                          scan.statusMessage || "This scan has not completed yet.",
+                        );
+                        return;
+                      }
+                      showCompletedScanResult(scan);
+                    }}
+                    onRescan={() => {
+                      setActivePrimaryTab("scan");
+                      resetToSource(scan.sourceKind);
+                    }}
+                  />
+                ))}
+              </div>
+
+              {!scanHistoryLoading && scanHistory.length === 0 ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    ...cardStyle(),
+                    padding: "16px 18px",
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  No image scans have been started yet.
+                </div>
+              ) : null}
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -2081,6 +2455,14 @@ export function ImageScannerPageContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
+                <a
+                  href={`/api/image-scanner/scans/${encodeURIComponent(result.id)}/report`}
+                  download={`trivy-report-${result.id}.json`}
+                  style={actionButtonStyle(false)}
+                >
+                  <Download size={16} />
+                  JSON report
+                </a>
                 <button
                   type="button"
                   onClick={() => void startScan(true)}
