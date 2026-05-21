@@ -11,6 +11,7 @@ import {
   Download,
   Filter,
   GitBranch,
+  History,
   LoaderCircle,
   Lock,
   Plus,
@@ -37,6 +38,7 @@ import {
   createImageScannerScan,
   getImageScannerScan,
   loadImageScannerImages,
+  loadImageScannerScanHistory,
   type ImageScannerScanApiResult,
 } from "@/lib/image-scanner-client";
 import { borderRadius } from "@/styles/border";
@@ -92,6 +94,16 @@ const vulnerabilityFilterOrder = [
 ] as const;
 
 type VulnerabilityFilter = (typeof vulnerabilityFilterOrder)[number];
+type ImageScannerPrimaryTab = "scan" | "history";
+
+const primaryTabOptions: Array<{
+  id: ImageScannerPrimaryTab;
+  label: string;
+  icon: typeof Search;
+}> = [
+  { id: "scan", label: "Scan images", icon: Search },
+  { id: "history", label: "Scan history", icon: History },
+];
 
 function getStageIndex(stage: ImageScannerStage) {
   switch (stage) {
@@ -168,6 +180,7 @@ function actionButtonStyle(primary: boolean) {
     gap: 8,
     fontSize: 13,
     fontWeight: fontWeights.semibold,
+    textDecoration: "none",
     cursor: "pointer",
     boxShadow: primary
       ? "0 6px 14px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)"
@@ -192,7 +205,8 @@ function inputStyle() {
     minHeight: 46,
     borderRadius: borderRadius.lg,
     border: "1px solid var(--dashboard-border)",
-    background: "color-mix(in srgb, var(--dashboard-panel-soft) 72%, #ffffff 28%)",
+    background:
+      "color-mix(in srgb, var(--dashboard-panel-soft) 72%, #ffffff 28%)",
     color: "var(--dashboard-text)",
     padding: "0 14px",
     fontSize: 14,
@@ -385,6 +399,8 @@ function HarborImageCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const hasScan = Boolean(image.lastScannedAtIso);
+
   return (
     <button
       type="button"
@@ -433,9 +449,10 @@ function HarborImageCard({
               style={{
                 color: "var(--dashboard-muted)",
                 fontSize: 13,
+                overflowWrap: "anywhere",
               }}
             >
-              {image.tag}
+              {image.repository}:{image.tag}
             </div>
           </div>
         </div>
@@ -460,7 +477,9 @@ function HarborImageCard({
         <MetaChip>{image.environment}</MetaChip>
         <MetaChip>{image.distro}</MetaChip>
         <MetaChip>{image.architecture}</MetaChip>
-        <MetaChip>{image.vulnerabilityCount} vulns</MetaChip>
+        <MetaChip>
+          {hasScan ? `${image.vulnerabilityCount} vulns` : "Not scanned"}
+        </MetaChip>
       </div>
 
       <div
@@ -472,7 +491,11 @@ function HarborImageCard({
         }}
       >
         <span>{image.sizeLabel}</span>
-        <span>{image.updatedLabel}</span>
+        <span>
+          {image.lastScannedAtIso
+            ? `Scanned ${formatDateTime(image.lastScannedAtIso)}`
+            : image.updatedLabel}
+        </span>
       </div>
     </button>
   );
@@ -517,10 +540,121 @@ function SummaryMetric({
   );
 }
 
+function ScanHistoryCard({
+  scan,
+  onOpen,
+  onRescan,
+}: {
+  scan: ImageScannerScanApiResult;
+  onOpen: () => void;
+  onRescan: () => void;
+}) {
+  const status = scan.status.toUpperCase();
+  const completed = status === "COMPLETED";
+  const failed = status === "FAILED";
+  const statusColor = completed
+    ? "#2d8a49"
+    : failed
+      ? "#dc4b24"
+      : "var(--dashboard-accent)";
+
+  return (
+    <div
+      className="grid gap-4"
+      style={{
+        ...cardStyle(),
+        padding: "16px",
+      }}
+    >
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="grid gap-1 min-w-0">
+          <span
+            className="type-body-strong"
+            style={{
+              color: "var(--dashboard-text)",
+              fontSize: 18,
+              lineHeight: 1.2,
+            }}
+          >
+            {scan.imageName}:{scan.imageTag}
+          </span>
+          <span
+            className="type-body-sm"
+            style={{
+              color: "var(--dashboard-muted)",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {scan.fullReference}
+          </span>
+        </div>
+        <span
+          className="type-caption uppercase"
+          style={{
+            minHeight: 26,
+            padding: "5px 9px",
+            borderRadius: borderRadius.md,
+            border: `1px solid color-mix(in srgb, ${statusColor} 26%, var(--dashboard-border) 74%)`,
+            background: `color-mix(in srgb, ${statusColor} 10%, transparent)`,
+            color: statusColor,
+            letterSpacing: "0.08em",
+          }}
+        >
+          {status}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <MetaChip>{scan.sourceKind}</MetaChip>
+        <MetaChip>{scan.registryLabel}</MetaChip>
+        <MetaChip>{scan.vulnerabilities.length} vulns</MetaChip>
+        <MetaChip>{formatDateTime(scan.scannedAtIso)}</MetaChip>
+      </div>
+
+      {scan.statusMessage ? (
+        <div
+          className="type-body-sm"
+          style={{
+            color: "var(--dashboard-muted-strong)",
+          }}
+        >
+          {scan.statusMessage}
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <button type="button" onClick={onOpen} style={actionButtonStyle(false)}>
+          View
+        </button>
+        {completed ? (
+          <a
+            href={`/api/image-scanner/scans/${encodeURIComponent(scan.id)}/report`}
+            download={`trivy-report-${scan.id}.json`}
+            style={actionButtonStyle(false)}
+          >
+            <Download size={16} />
+            JSON report
+          </a>
+        ) : null}
+        <button
+          type="button"
+          onClick={onRescan}
+          style={actionButtonStyle(true)}
+        >
+          <RefreshCcw size={16} />
+          Rescan
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function ImageScannerPageContent() {
   const [state, setState] = useState<ImageScannerWorkspaceState>(
     createDefaultImageScannerState(),
   );
+  const [activePrimaryTab, setActivePrimaryTab] =
+    useState<ImageScannerPrimaryTab>("scan");
   const [isHydrated, setIsHydrated] = useState(false);
   const [harborQuery, setHarborQuery] = useState("");
   const [harborFilter, setHarborFilter] =
@@ -539,6 +673,11 @@ export function ImageScannerPageContent() {
   const [harborImagesError, setHarborImagesError] = useState<string | null>(
     null,
   );
+  const [scanHistory, setScanHistory] = useState<ImageScannerScanApiResult[]>(
+    [],
+  );
+  const [scanHistoryLoading, setScanHistoryLoading] = useState(false);
+  const [scanHistoryError, setScanHistoryError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [pendingScanResult, setPendingScanResult] =
     useState<ImageScannerScanApiResult | null>(null);
@@ -614,7 +753,10 @@ export function ImageScannerPageContent() {
             return;
           }
 
-          console.error("[image-scanner] failed to load deployed images", error);
+          console.error(
+            "[image-scanner] failed to load deployed images",
+            error,
+          );
           setHarborImagesError("Could not load deployed images for scanning.");
           setHarborRegistryImages([]);
         })
@@ -624,6 +766,54 @@ export function ImageScannerPageContent() {
           }
         });
     }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
+    let active = true;
+
+    const timeoutId = window.setTimeout(() => {
+      if (!active) return;
+      setScanHistoryLoading(true);
+      setScanHistoryError(null);
+    }, 0);
+
+    loadImageScannerScanHistory()
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+
+        if (!result.ok || !result.data) {
+          setScanHistoryError(result.message || "Could not load scan history.");
+          setScanHistory([]);
+          return;
+        }
+
+        setScanHistory(result.data);
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        console.error("[image-scanner] failed to load scan history", error);
+        setScanHistoryError("Could not load image scan history.");
+        setScanHistory([]);
+      })
+      .finally(() => {
+        if (active) {
+          setScanHistoryLoading(false);
+        }
+      });
 
     return () => {
       active = false;
@@ -704,7 +894,10 @@ export function ImageScannerPageContent() {
   }, [state.stage]);
 
   useEffect(() => {
-    if ((state.stage === "results" || state.stage === "deploy") && !state.result) {
+    if (
+      (state.stage === "results" || state.stage === "deploy") &&
+      !state.result
+    ) {
       const timeoutId = window.setTimeout(() => {
         setState((current) => ({
           ...current,
@@ -722,9 +915,36 @@ export function ImageScannerPageContent() {
 
   const selectedHarborImage = useMemo(
     () =>
-      harborRegistryImages.find((image) => image.id === state.selectedHarborImageId) ??
-      null,
+      harborRegistryImages.find(
+        (image) => image.id === state.selectedHarborImageId,
+      ) ?? null,
     [harborRegistryImages, state.selectedHarborImageId],
+  );
+
+  const harborScanCounts = useMemo(() => {
+    const scanned = harborRegistryImages.filter(
+      (image) => image.lastScannedAtIso,
+    ).length;
+    return {
+      total: harborRegistryImages.length,
+      scanned,
+      unscanned: harborRegistryImages.length - scanned,
+    };
+  }, [harborRegistryImages]);
+
+  const scanHistoryCounts = useMemo(
+    () => ({
+      completed: scanHistory.filter(
+        (scan) => scan.status.toUpperCase() === "COMPLETED",
+      ).length,
+      failed: scanHistory.filter(
+        (scan) => scan.status.toUpperCase() === "FAILED",
+      ).length,
+      running: scanHistory.filter(
+        (scan) => !["COMPLETED", "FAILED"].includes(scan.status.toUpperCase()),
+      ).length,
+    }),
+    [scanHistory],
   );
 
   const harborImages = useMemo(() => {
@@ -769,7 +989,8 @@ export function ImageScannerPageContent() {
       low: summarizeSeverityCount(result.vulnerabilities, "low"),
       total: result.vulnerabilities.length,
       fixCoverage: getFixCoveragePercent(result),
-      fixableCount: result.vulnerabilities.filter((entry) => entry.fixable).length,
+      fixableCount: result.vulnerabilities.filter((entry) => entry.fixable)
+        .length,
     };
   }, [result]);
 
@@ -804,7 +1025,9 @@ export function ImageScannerPageContent() {
       | ((current: ImageScannerWorkspaceState) => ImageScannerWorkspaceState),
   ) {
     setState((current) =>
-      typeof updater === "function" ? updater(current) : { ...current, ...updater },
+      typeof updater === "function"
+        ? updater(current)
+        : { ...current, ...updater },
     );
   }
 
@@ -882,11 +1105,38 @@ export function ImageScannerPageContent() {
     return Object.keys(nextErrors).length === 0;
   }
 
+  async function refreshHarborImages() {
+    const result = await loadImageScannerImages();
+    if (result.ok && result.data) {
+      setHarborRegistryImages(result.data);
+    }
+  }
+
+  async function refreshScanHistory() {
+    setScanHistoryLoading(true);
+    setScanHistoryError(null);
+    try {
+      const result = await loadImageScannerScanHistory();
+      if (!result.ok || !result.data) {
+        setScanHistoryError(result.message || "Could not load scan history.");
+        return;
+      }
+      setScanHistory(result.data);
+    } catch (error) {
+      console.error("[image-scanner] failed to refresh scan history", error);
+      setScanHistoryError("Could not refresh image scan history.");
+    } finally {
+      setScanHistoryLoading(false);
+    }
+  }
+
   function showCompletedScanResult(resultData: ImageScannerScanApiResult) {
     const totalLogs = imageScannerScanLogs.length;
     setPendingScanResult(null);
     pendingScanResultRef.current = null;
     setScanNotice(resultData.statusMessage || null);
+    void refreshScanHistory();
+    void refreshHarborImages();
     patchState((current) => ({
       ...current,
       stage: "results",
@@ -980,7 +1230,9 @@ export function ImageScannerPageContent() {
 
         const status = result.data.status.toUpperCase();
         if (status === "FAILED") {
-          setScanError(result.data.statusMessage || "The Jenkins image scan failed.");
+          setScanError(
+            result.data.statusMessage || "The Jenkins image scan failed.",
+          );
           patchState((current) => ({
             ...current,
             stage: "source",
@@ -1069,7 +1321,10 @@ export function ImageScannerPageContent() {
     }));
   }
 
-  function updateGitDraft(key: keyof GitRepositoryDraft, value: string | boolean) {
+  function updateGitDraft(
+    key: keyof GitRepositoryDraft,
+    value: string | boolean,
+  ) {
     clearError(
       key === "username"
         ? "gitUsername"
@@ -1128,8 +1383,8 @@ export function ImageScannerPageContent() {
             fontSize: 16,
           }}
         >
-          Security{" "}
-          <span style={{ color: "var(--dashboard-muted)" }}>/</span> Image Scanner{" "}
+          Security <span style={{ color: "var(--dashboard-muted)" }}>/</span>{" "}
+          Image Scanner{" "}
           {state.stage !== "source" ? (
             <>
               <span style={{ color: "var(--dashboard-muted)" }}>/</span>{" "}
@@ -1144,13 +1399,10 @@ export function ImageScannerPageContent() {
 
       {state.stage === "source" ? (
         <div className="grid gap-7">
-        <div className="grid gap-1.5">
-          <h2
-            className="type-title m-0"
-            style={pageHeadingStyle()}
-          >
-            Select source to scan
-          </h2>
+          <div className="grid gap-1.5">
+            <h2 className="type-title m-0" style={pageHeadingStyle()}>
+              Select source to scan
+            </h2>
             <p
               className="type-body m-0"
               style={{
@@ -1162,252 +1414,319 @@ export function ImageScannerPageContent() {
             </p>
           </div>
 
-          <div className="grid gap-5">
-            <div
-              className="flex items-end gap-7 flex-wrap"
-              style={{
-                borderBottom: "1px solid var(--dashboard-border)",
-              }}
-            >
-              {sourceOptions.map((option) => {
-                const Icon = option.icon;
-                const active = state.activeSource === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => {
-                      patchState({ activeSource: option.id });
-                      setValidationErrors({});
-                      setScanError(null);
-                    }}
-                    className="inline-flex items-center gap-2 cursor-pointer"
-                    style={{
-                      minHeight: 44,
-                      padding: "0 6px 12px",
-                      border: "none",
-                      borderBottom: active
-                        ? "2px solid var(--dashboard-accent)"
-                        : "2px solid transparent",
-                      background: "transparent",
-                      color: active
-                        ? "var(--dashboard-accent)"
-                        : "var(--dashboard-text)",
-                      fontSize: 16,
-                      fontWeight: fontWeights.medium,
-                    }}
-                  >
-                    <Icon size={18} />
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div
+            className="inline-flex items-center gap-2 flex-wrap"
+            style={{
+              padding: 4,
+              borderRadius: borderRadius.lg,
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              width: "fit-content",
+            }}
+          >
+            {primaryTabOptions.map((option) => {
+              const Icon = option.icon;
+              const active = activePrimaryTab === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setActivePrimaryTab(option.id)}
+                  className="inline-flex items-center gap-2 cursor-pointer"
+                  style={{
+                    minHeight: 36,
+                    padding: "0 12px",
+                    borderRadius: borderRadius.md,
+                    border: "none",
+                    background: active
+                      ? "var(--dashboard-accent-soft)"
+                      : "transparent",
+                    color: active
+                      ? "var(--dashboard-accent)"
+                      : "var(--dashboard-muted-strong)",
+                    fontSize: 13,
+                    fontWeight: fontWeights.semibold,
+                  }}
+                >
+                  <Icon size={16} />
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
 
-            {scanError ? (
+          {activePrimaryTab === "scan" ? (
+            <div className="grid gap-5">
               <div
-                className="type-body-sm"
+                className="flex items-end gap-7 flex-wrap"
                 style={{
-                  color: "#dc4b24",
+                  borderBottom: "1px solid var(--dashboard-border)",
                 }}
               >
-                {scanError}
-              </div>
-            ) : null}
-
-            {state.activeSource === "harbor" ? (
-              <div className="grid gap-5">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="relative min-w-70 flex-1">
-                    <input
-                      value={harborQuery}
-                      onChange={(event) => setHarborQuery(event.target.value)}
-                      placeholder="Search images, tags, digests..."
-                      style={inputStyle()}
-                    />
-                  </div>
-                  <button type="button" style={actionButtonStyle(true)}>
-                    <Search size={16} />
-                    Search
-                  </button>
-                  <div className="relative" ref={harborFilterMenuRef}>
+                {sourceOptions.map((option) => {
+                  const Icon = option.icon;
+                  const active = state.activeSource === option.id;
+                  return (
                     <button
+                      key={option.id}
                       type="button"
-                      onClick={() => setShowHarborFilterMenu((open) => !open)}
-                      style={actionButtonStyle(true)}
-                    >
-                      <Filter size={16} />
-                      Filter
-                    </button>
-                    {showHarborFilterMenu ? (
-                      <div
-                        className="absolute right-0 z-30 grid gap-2"
-                        style={{
-                          top: "calc(100% + 8px)",
-                          width: 220,
-                          padding: 12,
-                          borderRadius: borderRadius.lg,
-                          border: "1px solid var(--dashboard-border)",
-                          background: "var(--dashboard-panel)",
-                          boxShadow:
-                            "0 18px 28px color-mix(in srgb, var(--dashboard-shadow) 28%, transparent)",
-                        }}
-                      >
-                        {(
-                          Object.keys(harborFilterLabels) as Array<ImageScannerHarborFilter>
-                        ).map((filterKey) => (
-                          <button
-                            key={filterKey}
-                            type="button"
-                            onClick={() => {
-                              setHarborFilter(filterKey);
-                              setShowHarborFilterMenu(false);
-                            }}
-                            className="text-left cursor-pointer"
-                            style={{
-                              minHeight: 40,
-                              padding: "0 12px",
-                              borderRadius: borderRadius.lg,
-                              border: "1px solid var(--dashboard-border)",
-                              background:
-                                harborFilter === filterKey
-                                  ? "var(--dashboard-accent-soft)"
-                                  : "var(--dashboard-panel)",
-                              color:
-                                harborFilter === filterKey
-                                  ? "var(--dashboard-accent)"
-                                  : "var(--dashboard-text)",
-                            }}
-                          >
-                            {harborFilterLabels[filterKey]}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {(
-                    Object.keys(harborFilterLabels) as Array<ImageScannerHarborFilter>
-                  ).map((filterKey) => (
-                    <button
-                      key={filterKey}
-                      type="button"
-                      onClick={() => setHarborFilter(filterKey)}
+                      onClick={() => {
+                        patchState({ activeSource: option.id });
+                        setValidationErrors({});
+                        setScanError(null);
+                      }}
+                      className="inline-flex items-center gap-2 cursor-pointer"
                       style={{
-                        minHeight: 32,
-                        padding: "0 12px",
-                        borderRadius: borderRadius.md,
-                        border: `1px solid ${
-                          harborFilter === filterKey
-                            ? "color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
-                            : "var(--dashboard-border)"
-                        }`,
-                        background:
-                          harborFilter === filterKey
-                            ? "var(--dashboard-accent-soft)"
-                            : "var(--dashboard-panel)",
-                        color:
-                          harborFilter === filterKey
-                            ? "var(--dashboard-accent)"
-                            : "var(--dashboard-muted-strong)",
-                        cursor: "pointer",
-                        fontSize: 13,
+                        minHeight: 44,
+                        padding: "0 6px 12px",
+                        border: "none",
+                        borderBottom: active
+                          ? "2px solid var(--dashboard-accent)"
+                          : "2px solid transparent",
+                        background: "transparent",
+                        color: active
+                          ? "var(--dashboard-accent)"
+                          : "var(--dashboard-text)",
+                        fontSize: 16,
+                        fontWeight: fontWeights.medium,
                       }}
                     >
-                      {harborFilterLabels[filterKey]}
+                      <Icon size={18} />
+                      {option.label}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+              </div>
 
-                {validationErrors.selectedHarborImageId ? (
+              {scanError ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    color: "#dc4b24",
+                  }}
+                >
+                  {scanError}
+                </div>
+              ) : null}
+
+              {state.activeSource === "harbor" ? (
+                <div className="grid gap-5">
                   <div
-                    className="type-body-sm"
+                    className="grid gap-4"
                     style={{
-                      color: "#dc4b24",
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
                     }}
                   >
-                    {validationErrors.selectedHarborImageId}
+                    <SummaryMetric
+                      label="Registry images"
+                      value={harborScanCounts.total}
+                    />
+                    <SummaryMetric
+                      label="Already scanned"
+                      value={harborScanCounts.scanned}
+                    />
+                    <SummaryMetric
+                      label="Not scanned yet"
+                      value={harborScanCounts.unscanned}
+                    />
                   </div>
-                ) : null}
 
-                {harborImagesError ? (
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="relative min-w-70 flex-1">
+                      <input
+                        value={harborQuery}
+                        onChange={(event) => setHarborQuery(event.target.value)}
+                        placeholder="Search images, tags, digests..."
+                        style={inputStyle()}
+                      />
+                    </div>
+                    <button type="button" style={actionButtonStyle(true)}>
+                      <Search size={16} />
+                      Search
+                    </button>
+                    <div className="relative" ref={harborFilterMenuRef}>
+                      <button
+                        type="button"
+                        onClick={() => setShowHarborFilterMenu((open) => !open)}
+                        style={actionButtonStyle(true)}
+                      >
+                        <Filter size={16} />
+                        Filter
+                      </button>
+                      {showHarborFilterMenu ? (
+                        <div
+                          className="absolute right-0 z-30 grid gap-2"
+                          style={{
+                            top: "calc(100% + 8px)",
+                            width: 220,
+                            padding: 12,
+                            borderRadius: borderRadius.lg,
+                            border: "1px solid var(--dashboard-border)",
+                            background: "var(--dashboard-panel)",
+                            boxShadow:
+                              "0 18px 28px color-mix(in srgb, var(--dashboard-shadow) 28%, transparent)",
+                          }}
+                        >
+                          {(
+                            Object.keys(
+                              harborFilterLabels,
+                            ) as Array<ImageScannerHarborFilter>
+                          ).map((filterKey) => (
+                            <button
+                              key={filterKey}
+                              type="button"
+                              onClick={() => {
+                                setHarborFilter(filterKey);
+                                setShowHarborFilterMenu(false);
+                              }}
+                              className="text-left cursor-pointer"
+                              style={{
+                                minHeight: 40,
+                                padding: "0 12px",
+                                borderRadius: borderRadius.lg,
+                                border: "1px solid var(--dashboard-border)",
+                                background:
+                                  harborFilter === filterKey
+                                    ? "var(--dashboard-accent-soft)"
+                                    : "var(--dashboard-panel)",
+                                color:
+                                  harborFilter === filterKey
+                                    ? "var(--dashboard-accent)"
+                                    : "var(--dashboard-text)",
+                              }}
+                            >
+                              {harborFilterLabels[filterKey]}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {(
+                      Object.keys(
+                        harborFilterLabels,
+                      ) as Array<ImageScannerHarborFilter>
+                    ).map((filterKey) => (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        onClick={() => setHarborFilter(filterKey)}
+                        style={{
+                          minHeight: 32,
+                          padding: "0 12px",
+                          borderRadius: borderRadius.md,
+                          border: `1px solid ${
+                            harborFilter === filterKey
+                              ? "color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
+                              : "var(--dashboard-border)"
+                          }`,
+                          background:
+                            harborFilter === filterKey
+                              ? "var(--dashboard-accent-soft)"
+                              : "var(--dashboard-panel)",
+                          color:
+                            harborFilter === filterKey
+                              ? "var(--dashboard-accent)"
+                              : "var(--dashboard-muted-strong)",
+                          cursor: "pointer",
+                          fontSize: 13,
+                        }}
+                      >
+                        {harborFilterLabels[filterKey]}
+                      </button>
+                    ))}
+                  </div>
+
+                  {validationErrors.selectedHarborImageId ? (
+                    <div
+                      className="type-body-sm"
+                      style={{
+                        color: "#dc4b24",
+                      }}
+                    >
+                      {validationErrors.selectedHarborImageId}
+                    </div>
+                  ) : null}
+
+                  {harborImagesError ? (
+                    <div
+                      className="type-body-sm"
+                      style={{
+                        ...cardStyle(),
+                        padding: "12px 14px",
+                        color: "#dc4b24",
+                      }}
+                    >
+                      {harborImagesError}
+                    </div>
+                  ) : null}
+
+                  {harborImagesLoading ? (
+                    <div
+                      className="type-body-sm"
+                      style={{
+                        ...cardStyle(),
+                        padding: "14px 16px",
+                        color: "var(--dashboard-muted-strong)",
+                      }}
+                    >
+                      Loading deployed images...
+                    </div>
+                  ) : null}
+
                   <div
-                    className="type-body-sm"
+                    className="grid gap-5"
+                    style={{
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
+                    }}
+                  >
+                    {harborImages.map((image) => (
+                      <HarborImageCard
+                        key={image.id}
+                        image={image}
+                        selected={state.selectedHarborImageId === image.id}
+                        onSelect={() => {
+                          clearError("selectedHarborImageId");
+                          patchState({ selectedHarborImageId: image.id });
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {!harborImagesLoading && harborImages.length === 0 ? (
+                    <div
+                      className="type-body-sm"
+                      style={{
+                        ...cardStyle(),
+                        padding: "16px 18px",
+                        color: "var(--dashboard-muted-strong)",
+                      }}
+                    >
+                      No deployed images are available for this account yet.
+                    </div>
+                  ) : null}
+
+                  <div
+                    className="flex items-center justify-between gap-4 flex-wrap"
                     style={{
                       ...cardStyle(),
                       padding: "12px 14px",
-                      color: "#dc4b24",
                     }}
                   >
-                    {harborImagesError}
-                  </div>
-                ) : null}
-
-                {harborImagesLoading ? (
-                  <div
-                    className="type-body-sm"
-                    style={{
-                      ...cardStyle(),
-                      padding: "14px 16px",
-                      color: "var(--dashboard-muted-strong)",
-                    }}
-                  >
-                    Loading deployed images...
-                  </div>
-                ) : null}
-
-                <div
-                  className="grid gap-5"
-                  style={{
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
-                  }}
-                >
-                  {harborImages.map((image) => (
-                    <HarborImageCard
-                      key={image.id}
-                      image={image}
-                      selected={state.selectedHarborImageId === image.id}
-                      onSelect={() => {
-                        clearError("selectedHarborImageId");
-                        patchState({ selectedHarborImageId: image.id });
-                      }}
-                    />
-                  ))}
-                </div>
-
-                {!harborImagesLoading && harborImages.length === 0 ? (
-                  <div
-                    className="type-body-sm"
-                    style={{
-                      ...cardStyle(),
-                      padding: "16px 18px",
-                      color: "var(--dashboard-muted-strong)",
-                    }}
-                  >
-                    No deployed images are available for this account yet.
-                  </div>
-                ) : null}
-
-                <div
-                  className="flex items-center justify-between gap-4 flex-wrap"
-                style={{
-                  ...cardStyle(),
-                  padding: "12px 14px",
-                }}
-              >
-                  <div className="grid gap-1">
-                    <span
-                      className="type-caption uppercase"
-                      style={{
-                        color: "var(--dashboard-muted)",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      Selected image
-                    </span>
+                    <div className="grid gap-1">
+                      <span
+                        className="type-caption uppercase"
+                        style={{
+                          color: "var(--dashboard-muted)",
+                          letterSpacing: "0.08em",
+                        }}
+                      >
+                        Selected image
+                      </span>
                       <span
                         className="type-body-strong"
                         style={{
@@ -1415,107 +1734,282 @@ export function ImageScannerPageContent() {
                           fontSize: 20,
                         }}
                       >
-                      {selectedHarborImage
-                        ? `${selectedHarborImage.name}:${selectedHarborImage.tag}`
-                        : "No image selected"}
+                        {selectedHarborImage
+                          ? `${selectedHarborImage.name}:${selectedHarborImage.tag}`
+                          : "No image selected"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patchState({ selectedHarborImageId: null })
+                        }
+                        style={actionButtonStyle(false)}
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void startScan()}
+                        style={actionButtonStyle(true)}
+                      >
+                        {selectedSourceActionLabel}
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {state.activeSource === "external" ? (
+                <div
+                  className="grid gap-5"
+                  style={{
+                    ...cardStyle(),
+                    padding: "20px",
+                  }}
+                >
+                  <Field
+                    label="Registry URL"
+                    required
+                    hint="Examples: docker.io, gcr.io/my-project, ghcr.io, registry.example.com:5000"
+                    error={validationErrors.registryUrl}
+                  >
+                    <input
+                      value={state.externalDraft.registryUrl}
+                      onChange={(event) =>
+                        updateExternalDraft("registryUrl", event.target.value)
+                      }
+                      placeholder="docker.io, gcr.io, ghcr.io, or your private registry"
+                      style={inputStyle()}
+                    />
+                  </Field>
+
+                  <div
+                    className="grid gap-5"
+                    style={{
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                    }}
+                  >
+                    <Field
+                      label="Image Name"
+                      required
+                      error={validationErrors.imageName}
+                    >
+                      <input
+                        value={state.externalDraft.imageName}
+                        onChange={(event) =>
+                          updateExternalDraft("imageName", event.target.value)
+                        }
+                        placeholder="nginx, mycompany/api-service"
+                        style={inputStyle()}
+                      />
+                    </Field>
+                    <Field
+                      label="Image Tag"
+                      required
+                      error={validationErrors.imageTag}
+                    >
+                      <input
+                        value={state.externalDraft.imageTag}
+                        onChange={(event) =>
+                          updateExternalDraft("imageTag", event.target.value)
+                        }
+                        placeholder="latest"
+                        style={inputStyle()}
+                      />
+                    </Field>
+                  </div>
+
+                  <label
+                    className="inline-flex items-center gap-3 cursor-pointer"
+                    style={{
+                      color: "var(--dashboard-muted-strong)",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={state.externalDraft.privateRegistry}
+                      onChange={(event) =>
+                        updateExternalDraft(
+                          "privateRegistry",
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    <Lock size={16} />
+                    Private registry (requires authentication)
+                  </label>
+
+                  {state.externalDraft.privateRegistry ? (
+                    <div
+                      className="grid gap-5"
+                      style={{
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                      }}
+                    >
+                      <Field
+                        label="Registry Username"
+                        required
+                        error={validationErrors.externalUsername}
+                      >
+                        <input
+                          value={state.externalDraft.username}
+                          onChange={(event) =>
+                            updateExternalDraft("username", event.target.value)
+                          }
+                          placeholder="registry user"
+                          style={inputStyle()}
+                        />
+                      </Field>
+                      <Field
+                        label="Registry Password"
+                        required
+                        error={validationErrors.externalPassword}
+                      >
+                        <input
+                          type="password"
+                          value={state.externalDraft.password}
+                          onChange={(event) =>
+                            updateExternalDraft("password", event.target.value)
+                          }
+                          placeholder="••••••••"
+                          style={inputStyle()}
+                        />
+                      </Field>
+                    </div>
+                  ) : null}
+
+                  <div
+                    className="grid gap-2"
+                    style={{
+                      padding: "16px 18px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel-soft)",
+                    }}
+                  >
+                    <span
+                      className="type-caption uppercase"
+                      style={{
+                        color: "var(--dashboard-muted)",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      Full image path
+                    </span>
+                    <span
+                      className="type-body-strong"
+                      style={{
+                        color: externalPreview
+                          ? "var(--dashboard-text)"
+                          : "var(--dashboard-accent)",
+                        fontSize: 18,
+                      }}
+                    >
+                      {externalPreview ||
+                        "Enter registry URL and image name to preview"}
                     </span>
                   </div>
+
                   <div className="flex items-center gap-3 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => patchState({ selectedHarborImageId: null })}
-                      style={actionButtonStyle(false)}
+                      onClick={() => void startScan()}
+                      style={actionButtonStyle(true)}
                     >
-                      Clear
-                    </button>
-                    <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
                       {selectedSourceActionLabel}
                       <ArrowRight size={16} />
                     </button>
+                    <span
+                      className="type-body-sm"
+                      style={{
+                        color: "var(--dashboard-muted-strong)",
+                      }}
+                    >
+                      This will pull the image from your registry and scan it.
+                    </span>
                   </div>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
 
-            {state.activeSource === "external" ? (
-            <div
-              className="grid gap-5"
-              style={{
-                ...cardStyle(),
-                padding: "20px",
-              }}
-            >
-                <Field
-                  label="Registry URL"
-                  required
-                  hint="Examples: docker.io, gcr.io/my-project, ghcr.io, registry.example.com:5000"
-                  error={validationErrors.registryUrl}
-                >
-                  <input
-                    value={state.externalDraft.registryUrl}
-                    onChange={(event) =>
-                      updateExternalDraft("registryUrl", event.target.value)
-                    }
-                    placeholder="docker.io, gcr.io, ghcr.io, or your private registry"
-                    style={inputStyle()}
-                  />
-                </Field>
-
+              {state.activeSource === "git" ? (
                 <div
                   className="grid gap-5"
                   style={{
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                    ...cardStyle(),
+                    padding: "20px",
                   }}
                 >
                   <Field
-                    label="Image Name"
+                    label="Git Repository URL"
                     required
-                    error={validationErrors.imageName}
+                    error={validationErrors.repositoryUrl}
                   >
                     <input
-                      value={state.externalDraft.imageName}
+                      value={state.gitDraft.repositoryUrl}
                       onChange={(event) =>
-                        updateExternalDraft("imageName", event.target.value)
+                        updateGitDraft("repositoryUrl", event.target.value)
                       }
-                      placeholder="nginx, mycompany/api-service"
+                      placeholder="https://github.com/username/repository.git"
                       style={inputStyle()}
                     />
                   </Field>
-                  <Field
-                    label="Image Tag"
-                    required
-                    error={validationErrors.imageTag}
+
+                  <div
+                    className="grid gap-5"
+                    style={{
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                    }}
                   >
-                    <input
-                      value={state.externalDraft.imageTag}
-                      onChange={(event) =>
-                        updateExternalDraft("imageTag", event.target.value)
-                      }
-                      placeholder="latest"
-                      style={inputStyle()}
-                    />
-                  </Field>
-                </div>
+                    <Field
+                      label="Branch / Tag"
+                      required
+                      error={validationErrors.branchOrTag}
+                    >
+                      <input
+                        value={state.gitDraft.branchOrTag}
+                        onChange={(event) =>
+                          updateGitDraft("branchOrTag", event.target.value)
+                        }
+                        placeholder="main"
+                        style={inputStyle()}
+                      />
+                    </Field>
+                    <Field
+                      label="Dockerfile Path"
+                      required
+                      error={validationErrors.dockerfilePath}
+                    >
+                      <input
+                        value={state.gitDraft.dockerfilePath}
+                        onChange={(event) =>
+                          updateGitDraft("dockerfilePath", event.target.value)
+                        }
+                        placeholder="Dockerfile"
+                        style={inputStyle()}
+                      />
+                    </Field>
+                    <Field
+                      label="Build Context"
+                      required
+                      error={validationErrors.buildContext}
+                    >
+                      <input
+                        value={state.gitDraft.buildContext}
+                        onChange={(event) =>
+                          updateGitDraft("buildContext", event.target.value)
+                        }
+                        placeholder="."
+                        style={inputStyle()}
+                      />
+                    </Field>
+                  </div>
 
-                <label
-                  className="inline-flex items-center gap-3 cursor-pointer"
-                  style={{
-                    color: "var(--dashboard-muted-strong)",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={state.externalDraft.privateRegistry}
-                    onChange={(event) =>
-                      updateExternalDraft("privateRegistry", event.target.checked)
-                    }
-                  />
-                  <Lock size={16} />
-                  Private registry (requires authentication)
-                </label>
-
-                {state.externalDraft.privateRegistry ? (
                   <div
                     className="grid gap-5"
                     style={{
@@ -1524,301 +2018,259 @@ export function ImageScannerPageContent() {
                     }}
                   >
                     <Field
-                      label="Registry Username"
+                      label="Target Image Name"
                       required
-                      error={validationErrors.externalUsername}
+                      error={validationErrors.targetImageName}
                     >
                       <input
-                        value={state.externalDraft.username}
+                        value={state.gitDraft.targetImageName}
                         onChange={(event) =>
-                          updateExternalDraft("username", event.target.value)
+                          updateGitDraft("targetImageName", event.target.value)
                         }
-                        placeholder="registry user"
+                        placeholder="my-app"
                         style={inputStyle()}
                       />
                     </Field>
                     <Field
-                      label="Registry Password"
+                      label="Image Tag"
                       required
-                      error={validationErrors.externalPassword}
+                      error={validationErrors.gitImageTag}
                     >
                       <input
-                        type="password"
-                        value={state.externalDraft.password}
+                        value={state.gitDraft.imageTag}
                         onChange={(event) =>
-                          updateExternalDraft("password", event.target.value)
+                          updateGitDraft("imageTag", event.target.value)
                         }
-                        placeholder="••••••••"
+                        placeholder="latest"
                         style={inputStyle()}
                       />
                     </Field>
                   </div>
-                ) : null}
 
-                <div
-                  className="grid gap-2"
-                  style={{
-                    padding: "16px 18px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                  }}
-                >
-                  <span
-                    className="type-caption uppercase"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    Full image path
-                  </span>
-                  <span
-                    className="type-body-strong"
-                    style={{
-                      color: externalPreview
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-accent)",
-                      fontSize: 18,
-                    }}
-                  >
-                    {externalPreview || "Enter registry URL and image name to preview"}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 flex-wrap">
-                  <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
-                    {selectedSourceActionLabel}
-                    <ArrowRight size={16} />
-                  </button>
-                  <span
-                    className="type-body-sm"
+                  <label
+                    className="inline-flex items-center gap-3 cursor-pointer"
                     style={{
                       color: "var(--dashboard-muted-strong)",
                     }}
                   >
-                    This will pull the image from your registry and scan it.
-                  </span>
+                    <input
+                      type="checkbox"
+                      checked={state.gitDraft.privateRepository}
+                      onChange={(event) =>
+                        updateGitDraft(
+                          "privateRepository",
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    <Lock size={16} />
+                    Private repository (requires authentication)
+                  </label>
+
+                  {state.gitDraft.privateRepository ? (
+                    <div
+                      className="grid gap-5"
+                      style={{
+                        gridTemplateColumns:
+                          "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                      }}
+                    >
+                      <Field
+                        label="Repository Username"
+                        required
+                        error={validationErrors.gitUsername}
+                      >
+                        <input
+                          value={state.gitDraft.username}
+                          onChange={(event) =>
+                            updateGitDraft("username", event.target.value)
+                          }
+                          placeholder="git user"
+                          style={inputStyle()}
+                        />
+                      </Field>
+                      <Field
+                        label="Repository Password / Token"
+                        required
+                        error={validationErrors.gitPassword}
+                      >
+                        <input
+                          type="password"
+                          value={state.gitDraft.password}
+                          onChange={(event) =>
+                            updateGitDraft("password", event.target.value)
+                          }
+                          placeholder="••••••••"
+                          style={inputStyle()}
+                        />
+                      </Field>
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => void startScan()}
+                      style={actionButtonStyle(true)}
+                    >
+                      {selectedSourceActionLabel}
+                      <ArrowRight size={16} />
+                    </button>
+                    <span
+                      className="type-body-sm"
+                      style={{
+                        color: "var(--dashboard-muted-strong)",
+                      }}
+                    >
+                      This will clone, build, and scan the resulting image.
+                    </span>
+                  </div>
+
+                  <div
+                    className="grid gap-2"
+                    style={{
+                      padding: "16px 18px",
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "var(--dashboard-panel-soft)",
+                    }}
+                  >
+                    <span
+                      className="type-caption uppercase"
+                      style={{
+                        color: "var(--dashboard-muted)",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      Planned image output
+                    </span>
+                    <span
+                      className="type-body-strong"
+                      style={{
+                        color: gitPreview
+                          ? "var(--dashboard-text)"
+                          : "var(--dashboard-accent)",
+                        fontSize: 18,
+                      }}
+                    >
+                      {gitPreview ||
+                        "Choose a target image name to preview build output"}
+                    </span>
+                  </div>
                 </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid gap-5">
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                }}
+              >
+                <SummaryMetric
+                  label="Completed"
+                  value={scanHistoryCounts.completed}
+                />
+                <SummaryMetric
+                  label="Running"
+                  value={scanHistoryCounts.running}
+                />
+                <SummaryMetric
+                  label="Failed"
+                  value={scanHistoryCounts.failed}
+                />
               </div>
-            ) : null}
 
-            {state.activeSource === "git" ? (
-            <div
-              className="grid gap-5"
-              style={{
-                ...cardStyle(),
-                padding: "20px",
-              }}
-            >
-                <Field
-                  label="Git Repository URL"
-                  required
-                  error={validationErrors.repositoryUrl}
-                >
-                  <input
-                    value={state.gitDraft.repositoryUrl}
-                    onChange={(event) =>
-                      updateGitDraft("repositoryUrl", event.target.value)
-                    }
-                    placeholder="https://github.com/username/repository.git"
-                    style={inputStyle()}
-                  />
-                </Field>
-
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div
-                  className="grid gap-5"
-                  style={{
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                  }}
-                >
-                  <Field
-                    label="Branch / Tag"
-                    required
-                    error={validationErrors.branchOrTag}
-                  >
-                    <input
-                      value={state.gitDraft.branchOrTag}
-                      onChange={(event) =>
-                        updateGitDraft("branchOrTag", event.target.value)
-                      }
-                      placeholder="main"
-                      style={inputStyle()}
-                    />
-                  </Field>
-                  <Field
-                    label="Dockerfile Path"
-                    required
-                    error={validationErrors.dockerfilePath}
-                  >
-                    <input
-                      value={state.gitDraft.dockerfilePath}
-                      onChange={(event) =>
-                        updateGitDraft("dockerfilePath", event.target.value)
-                      }
-                      placeholder="Dockerfile"
-                      style={inputStyle()}
-                    />
-                  </Field>
-                  <Field
-                    label="Build Context"
-                    required
-                    error={validationErrors.buildContext}
-                  >
-                    <input
-                      value={state.gitDraft.buildContext}
-                      onChange={(event) =>
-                        updateGitDraft("buildContext", event.target.value)
-                      }
-                      placeholder="."
-                      style={inputStyle()}
-                    />
-                  </Field>
-                </div>
-
-                <div
-                  className="grid gap-5"
-                  style={{
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                  }}
-                >
-                  <Field
-                    label="Target Image Name"
-                    required
-                    error={validationErrors.targetImageName}
-                  >
-                    <input
-                      value={state.gitDraft.targetImageName}
-                      onChange={(event) =>
-                        updateGitDraft("targetImageName", event.target.value)
-                      }
-                      placeholder="my-app"
-                      style={inputStyle()}
-                    />
-                  </Field>
-                  <Field
-                    label="Image Tag"
-                    required
-                    error={validationErrors.gitImageTag}
-                  >
-                    <input
-                      value={state.gitDraft.imageTag}
-                      onChange={(event) =>
-                        updateGitDraft("imageTag", event.target.value)
-                      }
-                      placeholder="latest"
-                      style={inputStyle()}
-                    />
-                  </Field>
-                </div>
-
-                <label
-                  className="inline-flex items-center gap-3 cursor-pointer"
+                  className="type-body-sm"
                   style={{
                     color: "var(--dashboard-muted-strong)",
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={state.gitDraft.privateRepository}
-                    onChange={(event) =>
-                      updateGitDraft("privateRepository", event.target.checked)
-                    }
-                  />
-                  <Lock size={16} />
-                  Private repository (requires authentication)
-                </label>
-
-                {state.gitDraft.privateRepository ? (
-                  <div
-                    className="grid gap-5"
-                    style={{
-                      gridTemplateColumns:
-                        "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                    }}
-                  >
-                    <Field
-                      label="Repository Username"
-                      required
-                      error={validationErrors.gitUsername}
-                    >
-                      <input
-                        value={state.gitDraft.username}
-                        onChange={(event) =>
-                          updateGitDraft("username", event.target.value)
-                        }
-                        placeholder="git user"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                    <Field
-                      label="Repository Password / Token"
-                      required
-                      error={validationErrors.gitPassword}
-                    >
-                      <input
-                        type="password"
-                        value={state.gitDraft.password}
-                        onChange={(event) =>
-                          updateGitDraft("password", event.target.value)
-                        }
-                        placeholder="••••••••"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                  </div>
-                ) : null}
-
-                <div className="flex items-center gap-3 flex-wrap">
-                  <button type="button" onClick={() => void startScan()} style={actionButtonStyle(true)}>
-                    {selectedSourceActionLabel}
-                    <ArrowRight size={16} />
-                  </button>
-                  <span
-                    className="type-body-sm"
-                    style={{
-                      color: "var(--dashboard-muted-strong)",
-                    }}
-                  >
-                    This will clone, build, and scan the resulting image.
-                  </span>
+                  Latest 20 image scans from this account.
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshScanHistory()}
+                  style={actionButtonStyle(false)}
+                >
+                  <RefreshCcw size={16} />
+                  Refresh
+                </button>
+              </div>
 
+              {scanHistoryError ? (
                 <div
-                  className="grid gap-2"
+                  className="type-body-sm"
                   style={{
-                    padding: "16px 18px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
+                    ...cardStyle(),
+                    padding: "12px 14px",
+                    color: "#dc4b24",
                   }}
                 >
-                  <span
-                    className="type-caption uppercase"
-                    style={{
-                      color: "var(--dashboard-muted)",
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    Planned image output
-                  </span>
-                  <span
-                    className="type-body-strong"
-                    style={{
-                      color: gitPreview
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-accent)",
-                      fontSize: 18,
-                    }}
-                  >
-                    {gitPreview || "Choose a target image name to preview build output"}
-                  </span>
+                  {scanHistoryError}
                 </div>
+              ) : null}
+
+              {scanHistoryLoading ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    ...cardStyle(),
+                    padding: "14px 16px",
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  Loading scan history...
+                </div>
+              ) : null}
+
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                }}
+              >
+                {scanHistory.map((scan) => (
+                  <ScanHistoryCard
+                    key={scan.id}
+                    scan={scan}
+                    onOpen={() => {
+                      if (scan.status.toUpperCase() !== "COMPLETED") {
+                        setScanHistoryError(
+                          scan.statusMessage ||
+                            "This scan has not completed yet.",
+                        );
+                        return;
+                      }
+                      showCompletedScanResult(scan);
+                    }}
+                    onRescan={() => {
+                      setActivePrimaryTab("scan");
+                      resetToSource(scan.sourceKind);
+                    }}
+                  />
+                ))}
               </div>
-            ) : null}
-          </div>
+
+              {!scanHistoryLoading && scanHistory.length === 0 ? (
+                <div
+                  className="type-body-sm"
+                  style={{
+                    ...cardStyle(),
+                    padding: "16px 18px",
+                    color: "var(--dashboard-muted-strong)",
+                  }}
+                >
+                  No image scans have been started yet.
+                </div>
+              ) : null}
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -1836,21 +2288,16 @@ export function ImageScannerPageContent() {
                 width: 78,
                 height: 78,
                 borderRadius: borderRadius.circle,
-                border: "1px solid color-mix(in srgb, var(--dashboard-accent) 42%, transparent)",
+                border:
+                  "1px solid color-mix(in srgb, var(--dashboard-accent) 42%, transparent)",
                 color: "var(--dashboard-accent)",
               }}
             >
-              <LoaderCircle
-                size={30}
-                className="animate-spin"
-              />
+              <LoaderCircle size={30} className="animate-spin" />
             </span>
 
             <div className="grid gap-3 justify-items-center">
-              <h2
-                className="type-title m-0"
-                style={pageHeadingStyle()}
-              >
+              <h2 className="type-title m-0" style={pageHeadingStyle()}>
                 Scanning for vulnerabilities...
               </h2>
               <div
@@ -1936,13 +2383,13 @@ export function ImageScannerPageContent() {
 
       {state.stage === "results" && result && vulnerabilityCounts ? (
         <div className="grid gap-6">
-            <div
-              className="flex items-center justify-between gap-4 flex-wrap"
-              style={{
-                ...cardStyle(),
-                padding: "16px 18px",
-              }}
-            >
+          <div
+            className="flex items-center justify-between gap-4 flex-wrap"
+            style={{
+              ...cardStyle(),
+              padding: "16px 18px",
+            }}
+          >
             <div className="flex items-start gap-4">
               <span
                 className="inline-flex items-center justify-center"
@@ -1959,10 +2406,7 @@ export function ImageScannerPageContent() {
                 <AlertTriangle size={20} />
               </span>
               <div className="grid gap-1">
-                <span
-                  className="type-body-strong"
-                  style={sectionTitleStyle()}
-                >
+                <span className="type-body-strong" style={sectionTitleStyle()}>
                   Security vulnerabilities detected
                 </span>
                 <span
@@ -2081,6 +2525,14 @@ export function ImageScannerPageContent() {
                 </div>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
+                <a
+                  href={`/api/image-scanner/scans/${encodeURIComponent(result.id)}/report`}
+                  download={`trivy-report-${result.id}.json`}
+                  style={actionButtonStyle(false)}
+                >
+                  <Download size={16} />
+                  JSON report
+                </a>
                 <button
                   type="button"
                   onClick={() => void startScan(true)}
@@ -2164,7 +2616,10 @@ export function ImageScannerPageContent() {
                   "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
               }}
             >
-              <SummaryMetric label="Scanner" value={`${result.scannerName} ${result.scannerVersion}`} />
+              <SummaryMetric
+                label="Scanner"
+                value={`${result.scannerName} ${result.scannerVersion}`}
+              />
               <SummaryMetric
                 label="Duration"
                 value={`${result.durationSeconds.toFixed(1)}s`}
@@ -2294,23 +2749,27 @@ export function ImageScannerPageContent() {
                         color: "var(--dashboard-muted-strong)",
                       }}
                     >
-                      {["CVE ID", "Package", "Severity", "Fixed In", "CVSS Score"].map(
-                        (heading) => (
-                          <th
-                            key={heading}
-                            style={{
-                              padding: "14px 16px",
-                              textAlign: "left",
-                              fontSize: 12,
-                              letterSpacing: "0.08em",
-                              textTransform: "uppercase",
-                              fontWeight: fontWeights.semibold,
-                            }}
-                          >
-                            {heading}
-                          </th>
-                        ),
-                      )}
+                      {[
+                        "CVE ID",
+                        "Package",
+                        "Severity",
+                        "Fixed In",
+                        "CVSS Score",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          style={{
+                            padding: "14px 16px",
+                            textAlign: "left",
+                            fontSize: 12,
+                            letterSpacing: "0.08em",
+                            textTransform: "uppercase",
+                            fontWeight: fontWeights.semibold,
+                          }}
+                        >
+                          {heading}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -2421,10 +2880,7 @@ export function ImageScannerPageContent() {
       {state.stage === "deploy" && result && vulnerabilityCounts ? (
         <div className="grid gap-6">
           <div className="grid gap-1.5">
-            <h2
-              className="type-title m-0"
-              style={pageHeadingStyle()}
-            >
+            <h2 className="type-title m-0" style={pageHeadingStyle()}>
               Configure deployment
             </h2>
             <p
@@ -2446,10 +2902,7 @@ export function ImageScannerPageContent() {
             }}
           >
             <div className="grid gap-1">
-              <span
-                className="type-body-strong"
-                style={sectionTitleStyle()}
-              >
+              <span className="type-body-strong" style={sectionTitleStyle()}>
                 Basic Configuration
               </span>
               <span
@@ -2531,10 +2984,7 @@ export function ImageScannerPageContent() {
           >
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="grid gap-1">
-                <span
-                  className="type-body-strong"
-                  style={sectionTitleStyle()}
-                >
+                <span className="type-body-strong" style={sectionTitleStyle()}>
                   Environment Variables
                 </span>
                 <span
@@ -2582,8 +3032,7 @@ export function ImageScannerPageContent() {
                     key={envVar.id}
                     className="grid gap-3 items-start"
                     style={{
-                      gridTemplateColumns:
-                        "minmax(0, 1fr) minmax(0, 1fr) auto",
+                      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) auto",
                     }}
                   >
                     <input
@@ -2646,10 +3095,7 @@ export function ImageScannerPageContent() {
               padding: "18px",
             }}
           >
-            <span
-              className="type-body-strong"
-              style={sectionTitleStyle()}
-            >
+            <span className="type-body-strong" style={sectionTitleStyle()}>
               Deployment Summary
             </span>
 
@@ -2664,8 +3110,14 @@ export function ImageScannerPageContent() {
                 label="Image"
                 value={`${result.imageName}:${result.imageTag}`}
               />
-              <SummaryMetric label="Namespace" value={state.deployDraft.namespace} />
-              <SummaryMetric label="Replicas" value={state.deployDraft.replicas} />
+              <SummaryMetric
+                label="Namespace"
+                value={state.deployDraft.namespace}
+              />
+              <SummaryMetric
+                label="Replicas"
+                value={state.deployDraft.replicas}
+              />
               <SummaryMetric
                 label="Port"
                 value={state.deployDraft.containerPort}
