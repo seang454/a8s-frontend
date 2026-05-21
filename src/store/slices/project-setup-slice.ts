@@ -10,6 +10,7 @@ import type {
 } from "@/types/database-deployment";
 
 type ProjectSetupDraftState = "idle" | "saved" | "prepared";
+type MonolithSourceType = "GIT" | "ZIP_URL";
 type MonolithDeploymentPhase =
   | "idle"
   | "submitting"
@@ -49,6 +50,11 @@ type ProjectSetupState = {
   monolithEnvFileContent: string;
   monolithEnvFileName: string | null;
   monolithEnvVars: MonolithEnvVarDraft[];
+  monolithSourceType: MonolithSourceType;
+  monolithZipFileId: string | null;
+  monolithZipFileName: string | null;
+  monolithZipSourceName: string;
+  monolithZipUrl: string;
   databaseSetup: DatabaseSetupState;
 };
 
@@ -119,6 +125,11 @@ const initialState: ProjectSetupState = {
   monolithEnvFileContent: "",
   monolithEnvFileName: null,
   monolithEnvVars: [],
+  monolithSourceType: "GIT",
+  monolithZipFileId: null,
+  monolithZipFileName: null,
+  monolithZipSourceName: "",
+  monolithZipUrl: "",
   databaseSetup: createInitialDatabaseSetupState(),
 
 };
@@ -140,6 +151,43 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithGitSource(state) {
+      state.monolithSourceType = "GIT";
+      state.monolithZipFileId = null;
+      state.monolithZipUrl = "";
+      state.monolithZipFileName = null;
+      state.monolithZipSourceName = "";
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithZipSource(
+      state,
+      action: PayloadAction<{
+        fileId: string | null;
+        fileName: string | null;
+        sourceName: string;
+        zipUrl: string;
+      }>,
+    ) {
+      state.monolithSourceType = "ZIP_URL";
+      state.monolithZipFileId = action.payload.fileId;
+      state.monolithZipUrl = action.payload.zipUrl;
+      state.monolithZipFileName = action.payload.fileName;
+      state.monolithZipSourceName = action.payload.sourceName;
+      state.repository = action.payload.zipUrl;
+      state.monolithBranch = "zip-url";
+      state.draftState = "idle";
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    clearProjectSetupMonolithZipSource(state) {
+      state.monolithSourceType = "GIT";
+      state.monolithZipFileId = null;
+      state.monolithZipUrl = "";
+      state.monolithZipFileName = null;
+      state.monolithZipSourceName = "";
+      state.repository = "";
+      state.monolithBranch = "";
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     setProjectSetupMonolithEnvFile(
@@ -209,6 +257,7 @@ const projectSetupSlice = createSlice({
 export const {
   appendProjectSetupMonolithStreamOutput,
   clearProjectSetupMonolithEnvFile,
+  clearProjectSetupMonolithZipSource,
   resetProjectSetupState,
   resetProjectSetupMonolithDeployment,
   setProjectSetupArchitecture,
@@ -219,6 +268,8 @@ export const {
   setProjectSetupMonolithBranch,
   setProjectSetupMonolithEnvFile,
   setProjectSetupMonolithEnvVars,
+  setProjectSetupMonolithGitSource,
+  setProjectSetupMonolithZipSource,
   setProjectSetupProjectName,
   setProjectSetupRepository,
   updateProjectSetupMonolithDeployment,
@@ -231,6 +282,7 @@ export type {
   MonolithEnvVarDraft,
   MonolithDeploymentPhase,
   MonolithDeploymentState,
+  MonolithSourceType,
   ProjectSetupDraftState,
   ProjectSetupState,
   DatabaseSetupState,

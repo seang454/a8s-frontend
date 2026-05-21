@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  FileArchive,
   FileText,
   FolderGit2,
   GitBranch,
@@ -24,6 +25,9 @@ import {
   selectProjectSetupMonolithEnvFileName,
   selectProjectSetupMonolithEnvVars,
   selectProjectSetupMonolithBranch,
+  selectProjectSetupMonolithSourceType,
+  selectProjectSetupMonolithZipFileName,
+  selectProjectSetupMonolithZipSourceName,
   selectProjectSetupProjectName,
 } from "@/store/selectors/project-setup-selectors";
 import {
@@ -97,15 +101,27 @@ export function MonolithProjectConfigPageContent() {
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
+  const monolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
+  const zipFileName = useAppSelector(selectProjectSetupMonolithZipFileName);
+  const zipSourceName = useAppSelector(selectProjectSetupMonolithZipSourceName);
   const envFileContent = useAppSelector(selectProjectSetupMonolithEnvFileContent);
   const envFileName = useAppSelector(selectProjectSetupMonolithEnvFileName);
   const envVars = useAppSelector(selectProjectSetupMonolithEnvVars);
   const [envFileError, setEnvFileError] = useState<string | null>(null);
 
   const repositoryLabel = selectedRepository?.fullName || selectedRepository?.name || null;
+  const isZipSource =
+    monolithSourceType === "ZIP_URL" && Boolean(zipFileName || zipSourceName);
+  const sourceLabel = isZipSource ? zipSourceName || zipFileName || "ZIP source" : repositoryLabel;
   const defaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
   const branchValue = monolithBranch.trim() || defaultBranch;
-  const resolvedProjectName = projectName.trim() || (selectedRepository ? suggestProjectName(selectedRepository) : "");
+  const resolvedProjectName =
+    projectName.trim() ||
+    (isZipSource
+      ? zipSourceName || (zipFileName ? zipFileName.replace(/\.zip$/i, "") : "")
+      : selectedRepository
+        ? suggestProjectName(selectedRepository)
+        : "");
   const manualEnvVarCount = useMemo(
     () =>
       envVars.filter(
@@ -172,7 +188,7 @@ export function MonolithProjectConfigPageContent() {
     );
   }
 
-  if (!selectedRepository || !repositoryLabel) {
+  if ((!selectedRepository || !repositoryLabel) && !isZipSource) {
     return (
       <section className="grid gap-2.5 w-full">
         <article className="grid gap-5 w-full">
@@ -208,10 +224,10 @@ export function MonolithProjectConfigPageContent() {
             </span>
             <div className="grid gap-1.5">
               <h2 style={{ ...typography.subtitle, margin: 0, color: "var(--dashboard-text)" }}>
-                No repository imported yet
+                No source imported yet
               </h2>
               <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-                Go back to the import step, select one repository, then continue to this form.
+                Go back to the import step, select a repository or ZIP file, then continue to this form.
               </p>
             </div>
             <Link
@@ -239,10 +255,10 @@ export function MonolithProjectConfigPageContent() {
   return (
     <section className="grid w-full">
       <article className="grid gap-5 w-full">
-        <SetupFlowHeader
-          backHref="/project/new/import?architecture=monolith"
-          title="Configure Monolith"
-          description="Review the imported repository, set the branch and project name, then continue to deployment."
+          <SetupFlowHeader
+            backHref="/project/new/import?architecture=monolith"
+            title="Configure Monolith"
+          description="Review the imported source, set the project name, then continue to deployment."
           currentStep={2}
           steps={monolithFlowSteps}
         />
@@ -297,7 +313,7 @@ export function MonolithProjectConfigPageContent() {
                     flexShrink: 0,
                   }}
                 >
-                  <FolderGit2 size={16} />
+                  {isZipSource ? <FileArchive size={16} /> : <FolderGit2 size={16} />}
                 </span>
                 <span
                   style={{
@@ -308,11 +324,38 @@ export function MonolithProjectConfigPageContent() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {repositoryLabel}
+                  {sourceLabel}
                 </span>
               </div>
 
-              <label className="grid gap-1.5">
+              {isZipSource ? (
+                <label className="grid gap-1.5">
+                  <span
+                    style={{
+                      ...typography.caption,
+                      color: "var(--dashboard-muted)",
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Source type
+                  </span>
+                  <div
+                    className="flex items-center gap-2.5"
+                    style={{
+                      ...inputStyle,
+                      minHeight: 56,
+                      padding: "0 16px",
+                    }}
+                  >
+                    <FileArchive size={16} style={{ color: "var(--dashboard-muted)" }} />
+                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+                      ZIP file
+                    </span>
+                  </div>
+                </label>
+              ) : (
+                <label className="grid gap-1.5">
                 <span
                   style={{
                     ...typography.caption,
@@ -351,6 +394,7 @@ export function MonolithProjectConfigPageContent() {
                   />
                 </div>
               </label>
+              )}
             </div>
           </div>
 
@@ -374,7 +418,7 @@ export function MonolithProjectConfigPageContent() {
               <input
                 type="text"
                 value={projectName}
-                placeholder={suggestProjectName(selectedRepository)}
+                placeholder={resolvedProjectName || "my-monolith-app"}
                 onChange={(event) => {
                   dispatch(setProjectSetupProjectName(event.target.value));
                   dispatch(resetProjectSetupMonolithDeployment());
@@ -652,7 +696,7 @@ export function MonolithProjectConfigPageContent() {
             }}
           >
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-              {resolvedProjectName || suggestProjectName(selectedRepository)}
+              {resolvedProjectName || sourceLabel || "Monolith source"}
             </span>
 
             <button

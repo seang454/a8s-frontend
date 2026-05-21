@@ -14,6 +14,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
+import { getMonolithZipFile } from "@/lib/monolith-zip-file-cache";
 import {
   buildJenkinsQueueWsUrl,
   buildJenkinsSseUrl,
@@ -29,6 +30,10 @@ import {
   selectProjectSetupMonolithDeployment,
   selectProjectSetupMonolithEnvFileContent,
   selectProjectSetupMonolithEnvVars,
+  selectProjectSetupMonolithSourceType,
+  selectProjectSetupMonolithZipFileId,
+  selectProjectSetupMonolithZipFileName,
+  selectProjectSetupMonolithZipSourceName,
   selectProjectSetupProjectName,
 } from "@/store/selectors/project-setup-selectors";
 import {
@@ -229,6 +234,10 @@ export function MonolithDeploymentLoadingPageContent({
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
   const envFileContent = useAppSelector(selectProjectSetupMonolithEnvFileContent);
   const envVars = useAppSelector(selectProjectSetupMonolithEnvVars);
+  const monolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
+  const zipFileId = useAppSelector(selectProjectSetupMonolithZipFileId);
+  const zipFileName = useAppSelector(selectProjectSetupMonolithZipFileName);
+  const zipSourceName = useAppSelector(selectProjectSetupMonolithZipSourceName);
   const deployment = useAppSelector(selectProjectSetupMonolithDeployment);
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
@@ -240,10 +249,12 @@ export function MonolithDeploymentLoadingPageContent({
 
   const selectedRepositoryLabel =
     selectedRepository?.fullName || selectedRepository?.name || null;
-  const repositoryLabel = queuedRepositoryLabel?.trim() || selectedRepositoryLabel;
+  const isZipSource = monolithSourceType === "ZIP_URL" && Boolean(zipFileId || zipFileName || zipSourceName);
+  const zipLabel = zipSourceName?.trim() || zipFileName?.replace(/\.zip$/i, "") || "zip-source";
+  const repositoryLabel = queuedRepositoryLabel?.trim() || (isZipSource ? zipLabel : selectedRepositoryLabel);
   const repositoryUrl = selectedRepository?.htmlUrl || selectedRepository?.cloneUrl || null;
   const defaultBranch = selectedRepository?.defaultBranch?.trim() || "main";
-  const branchValue = monolithBranch.trim() || defaultBranch;
+  const branchValue = isZipSource ? "zip-file" : monolithBranch.trim() || defaultBranch;
   const normalizedQueuedProjectName = queuedProjectName?.trim() || null;
   const normalizedQueuedJobName = resolveJenkinsJobName(jenkinsJobName);
   const hasQueuedDeploymentContext = Boolean(
@@ -252,6 +263,7 @@ export function MonolithDeploymentLoadingPageContent({
   const resolvedProjectName =
     normalizedQueuedProjectName ||
     projectName.trim() ||
+    (isZipSource ? zipLabel : "") ||
     (selectedRepository ? suggestProjectName(selectedRepository) : "");
 
   useEffect(() => {
@@ -277,10 +289,10 @@ export function MonolithDeploymentLoadingPageContent({
   }, []);
 
   useEffect(() => {
-    if (!hasQueuedDeploymentContext && (!selectedRepository || !repositoryLabel || !repositoryUrl)) {
+    if (!hasQueuedDeploymentContext && !isZipSource && (!selectedRepository || !repositoryLabel || !repositoryUrl)) {
       router.replace("/project/new/import?architecture=monolith");
     }
-  }, [hasQueuedDeploymentContext, repositoryLabel, repositoryUrl, router, selectedRepository]);
+  }, [hasQueuedDeploymentContext, isZipSource, repositoryLabel, repositoryUrl, router, selectedRepository]);
 
   useEffect(() => {
     if (!deployment.response || deployment.phase !== "success") {
@@ -302,6 +314,7 @@ export function MonolithDeploymentLoadingPageContent({
     if (
       (
         !hasQueuedDeploymentContext &&
+        !isZipSource &&
         (!selectedRepository || !repositoryLabel || !repositoryUrl)
       ) ||
       submitStartedRef.current ||
@@ -730,25 +743,58 @@ export function MonolithDeploymentLoadingPageContent({
           return;
         }
 
-        const response = await fetch("/api/projects/monolithic", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            architectureType: "monolithic",
-            branch: branchValue,
-            envFileContent:
-              envFileContent.trim().length > 0 ? envFileContent : undefined,
-            envVars:
-              envVarsForDeploy.envVars.length > 0
-                ? envVarsForDeploy.envVars
-                : undefined,
-            projectName: resolvedProjectName,
-            repoFullName: repositoryLabel,
-            repoUrl: repositoryUrl,
-          }),
-        });
+        let requestInit: RequestInit;
+        if (isZipSource) {
+          const zipFile = getMonolithZipFile(zipFileId);
+          if (!zipFile) {
+            updateStreamState({
+              isStreamingLogs: false,
+              message: "The selected ZIP file is no longer available. Go back and choose the ZIP again.",
+              phase: "error",
+              response: null,
+              streamError: null,
+              streamStatus: "Deployment could not start.",
+            });
+            return;
+          }
+
+          const formData = new FormData();
+          formData.set("architectureType", "monolithic");
+          formData.set("sourceType", "ZIP_FILE");
+          formData.set("projectName", resolvedProjectName);
+          formData.set("repoFullName", repositoryLabel || zipLabel);
+          formData.set("zipFileName", zipFile.name);
+          formData.set("zipFile", zipFile, zipFile.name);
+          if (envFileContent.trim().length > 0) {
+            formData.set("envFileContent", envFileContent);
+          }
+          if (envVarsForDeploy.envVars.length > 0) {
+            formData.set("envVars", JSON.stringify(envVarsForDeploy.envVars));
+          }
+          requestInit = { method: "POST", body: formData };
+        } else {
+          requestInit = {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              architectureType: "monolithic",
+              branch: branchValue,
+              envFileContent:
+                envFileContent.trim().length > 0 ? envFileContent : undefined,
+              envVars:
+                envVarsForDeploy.envVars.length > 0
+                  ? envVarsForDeploy.envVars
+                  : undefined,
+              projectName: resolvedProjectName,
+              repoFullName: repositoryLabel,
+              repoUrl: repositoryUrl,
+            }),
+          };
+        }
+
+        const response = await fetch("/api/projects/monolithic", requestInit);
         const payload = await response.json().catch(() => null);
         const normalizedResponse = normalizeMonolithDeployResponse(payload);
 
@@ -832,6 +878,7 @@ export function MonolithDeploymentLoadingPageContent({
     envFileContent,
     envVars,
     hasQueuedDeploymentContext,
+    isZipSource,
     normalizedQueuedJobName,
     normalizedQueuedProjectName,
     projectName,
@@ -842,6 +889,8 @@ export function MonolithDeploymentLoadingPageContent({
     repositoryUrl,
     router,
     selectedRepository,
+    zipFileId,
+    zipLabel,
   ]);
 
   const isBusy =

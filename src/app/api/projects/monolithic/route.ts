@@ -17,11 +17,19 @@ type CreateMonolithicProjectPayload = {
   releaseTagPattern?: string;
   repoFullName?: string;
   repoUrl?: string;
+  sourceType?: string;
+  zipUrl?: string;
 };
 
 type MonolithicEnvVarPayload = {
   name?: unknown;
   value?: unknown;
+};
+
+type ParsedMonolithicRequest = {
+  payload: CreateMonolithicProjectPayload | null;
+  zipFile: File | null;
+  zipFileName: string | null;
 };
 
 async function parsePayload(response: Response) {
@@ -113,6 +121,56 @@ function normalizeEnvVars(value: unknown) {
   return envVars.length > 0 ? envVars : undefined;
 }
 
+function parseJsonArray(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+}
+
+async function parseRequest(request: Request): Promise<ParsedMonolithicRequest> {
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.includes("multipart/form-data")) {
+    return {
+      payload: (await request.json().catch(() => null)) as CreateMonolithicProjectPayload | null,
+      zipFile: null,
+      zipFileName: null,
+    };
+  }
+
+  const formData = await request.formData().catch(() => null);
+  if (!formData) {
+    return { payload: null, zipFile: null, zipFileName: null };
+  }
+
+  const zipFileEntry = formData.get("zipFile");
+  const zipFile = zipFileEntry instanceof File ? zipFileEntry : null;
+
+  return {
+    payload: {
+      architectureType: normalizeOptionalText(formData.get("architectureType")),
+      autoDeployEnabled: formData.get("autoDeployEnabled") === "true",
+      autoDeployTrigger: normalizeOptionalText(formData.get("autoDeployTrigger")),
+      branch: normalizeOptionalText(formData.get("branch")),
+      envFileContent: normalizeOptionalText(formData.get("envFileContent")),
+      envVars: parseJsonArray(formData.get("envVars")),
+      projectName: normalizeOptionalText(formData.get("projectName")),
+      releaseTagPattern: normalizeOptionalText(formData.get("releaseTagPattern")),
+      repoFullName: normalizeOptionalText(formData.get("repoFullName")),
+      repoUrl: normalizeOptionalText(formData.get("repoUrl")),
+      sourceType: normalizeOptionalText(formData.get("sourceType")),
+      zipUrl: normalizeOptionalText(formData.get("zipUrl")),
+    },
+    zipFile,
+    zipFileName: normalizeOptionalText(formData.get("zipFileName")) || zipFile?.name || null,
+  };
+}
+
 function extractBackendUserId(payload: unknown) {
   if (
     payload
@@ -128,10 +186,22 @@ function extractBackendUserId(payload: unknown) {
 }
 
 export async function POST(request: Request) {
-  const payload = (await request.json().catch(() => null)) as CreateMonolithicProjectPayload | null;
+  const { payload, zipFile, zipFileName } = await parseRequest(request);
   const backendApiBaseUrl = getBackendApiBaseUrl();
+  const sourceType = normalizeOptionalText(payload?.sourceType)?.toUpperCase().replace("-", "_");
+  const isZipSource = sourceType === "ZIP" || sourceType === "ZIP_URL" || sourceType === "ZIP_FILE";
+  const isZipFileSource = sourceType === "ZIP_FILE";
 
-  if (!payload?.repoUrl?.trim()) {
+  if (!payload) {
+    return NextResponse.json(
+      {
+        message: "A deployment payload is required before deploying a monolithic project.",
+      },
+      { status: 400 },
+    );
+  }
+
+  if (!isZipSource && !payload?.repoUrl?.trim()) {
     return NextResponse.json(
       {
         message: "A repository URL is required before deploying a monolithic project.",
@@ -139,6 +209,24 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  if (isZipSource && !isZipFileSource && !payload?.zipUrl?.trim()) {
+    return NextResponse.json(
+      {
+        message: "A ZIP URL is required before deploying a ZIP source.",
+      },
+      { status: 400 },
+    );
+  }
+  if (isZipFileSource && !zipFile) {
+    return NextResponse.json(
+      {
+        message: "A ZIP file is required before deploying a ZIP source.",
+      },
+      { status: 400 },
+    );
+  }
+  const deploymentPayload = payload;
 
   const requestHeaders = await headers();
   const auth = getAuth();
@@ -202,31 +290,56 @@ export async function POST(request: Request) {
 
   const backendBody = {
     userId: backendUserId,
-    projectName: normalizeOptionalText(payload.projectName),
-    repoUrl: payload.repoUrl.trim(),
-    repoFullName: normalizeOptionalText(payload.repoFullName),
-    branch: normalizeOptionalText(payload.branch),
-    architectureType: normalizeOptionalText(payload.architectureType) || "monolithic",
-    autoDeployEnabled: typeof payload.autoDeployEnabled === "boolean"
-      ? payload.autoDeployEnabled
+    projectName: normalizeOptionalText(deploymentPayload.projectName),
+    repoUrl: isZipSource ? undefined : deploymentPayload.repoUrl?.trim(),
+    repoFullName: normalizeOptionalText(deploymentPayload.repoFullName),
+    branch: isZipSource ? undefined : normalizeOptionalText(deploymentPayload.branch),
+    sourceType: isZipSource ? (isZipFileSource ? "ZIP_FILE" : "ZIP_URL") : undefined,
+    zipUrl: isZipSource && !isZipFileSource ? deploymentPayload.zipUrl?.trim() : undefined,
+    architectureType: normalizeOptionalText(deploymentPayload.architectureType) || "monolithic",
+    autoDeployEnabled: typeof deploymentPayload.autoDeployEnabled === "boolean"
+      ? deploymentPayload.autoDeployEnabled
       : undefined,
-    autoDeployTrigger: normalizeOptionalText(payload.autoDeployTrigger),
-    releaseTagPattern: normalizeOptionalText(payload.releaseTagPattern),
-    envFileContent: normalizeOptionalText(payload.envFileContent),
-    envVars: normalizeEnvVars(payload.envVars ?? payload.environmentVariables ?? payload.env),
+    autoDeployTrigger: normalizeOptionalText(deploymentPayload.autoDeployTrigger),
+    releaseTagPattern: normalizeOptionalText(deploymentPayload.releaseTagPattern),
+    envFileContent: normalizeOptionalText(deploymentPayload.envFileContent),
+    envVars: normalizeEnvVars(deploymentPayload.envVars ?? deploymentPayload.environmentVariables ?? deploymentPayload.env),
   };
 
   try {
-    const backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(backendBody),
-      cache: "no-store",
-    });
+    let backendResponse: Response;
+    if (isZipFileSource && zipFile) {
+      const backendFormData = new FormData();
+      Object.entries(backendBody).forEach(([key, value]) => {
+        if (value == null) {
+          return;
+        }
+        backendFormData.set(key, typeof value === "string" ? value : JSON.stringify(value));
+      });
+      backendFormData.set("zipFileName", zipFileName || zipFile.name);
+      backendFormData.set("zipFile", zipFile, zipFileName || zipFile.name);
+
+      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
+        },
+        body: backendFormData,
+        cache: "no-store",
+      });
+    } else {
+      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(backendBody),
+        cache: "no-store",
+      });
+    }
     const backendPayload = await parsePayload(backendResponse);
 
     if (!backendResponse.ok) {
