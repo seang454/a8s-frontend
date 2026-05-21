@@ -18,6 +18,7 @@ import {
   getRelationshipOptions,
   isKnownRelationshipKind,
   normalizeRelationshipKind,
+  resolveRelationshipEnvNamesForService,
 } from "@/lib/microservice-relationships";
 import type {
   CanvasEnvVar,
@@ -194,6 +195,124 @@ function resolveServiceConfig(service: ServiceCanvasNodeData) {
   };
 }
 
+type ManagedRelationshipEnv = {
+  kind: string;
+  sourceFallbackValue: string;
+  previewValue: string;
+  targetName: string;
+};
+
+function buildRelationshipPreviewValue(
+  envName: string,
+  target: ServiceCanvasNodeData,
+) {
+  const host = target.name.trim() || "target-service";
+  const port =
+    typeof target.appPort === "number" && Number.isFinite(target.appPort)
+      ? `:${target.appPort}`
+      : "";
+  const baseUrl = `http://${host}${port}/`;
+  const normalizedEnvName = envName.trim().toUpperCase();
+
+  if (
+    normalizedEnvName === "EUREKA_URL"
+    || normalizedEnvName === "EUREKA_SERVER_URL"
+    || normalizedEnvName === "EUREKA_CLIENT_SERVICEURL_DEFAULTZONE"
+  ) {
+    return `${baseUrl.replace(/\/$/, "")}/eureka/`;
+  }
+
+  if (normalizedEnvName === "SPRING_CONFIG_IMPORT") {
+    return `optional:configserver:${baseUrl}`;
+  }
+
+  return baseUrl;
+}
+
+function buildManagedRelationshipEnvMap(
+  sourceNode: CanvasFlowNode | null,
+  outgoingEdges: CanvasFlowEdge[],
+  nodes: CanvasFlowNode[],
+) {
+  const managed = new Map<string, ManagedRelationshipEnv>();
+
+  if (!sourceNode) {
+    return managed;
+  }
+
+  for (const edge of outgoingEdges) {
+    const targetNode = nodes.find((node) => node.id === edge.target);
+    if (!targetNode) {
+      continue;
+    }
+
+    const kind = edge.data?.kind?.trim() || "depends_on";
+    const envNames = resolveRelationshipEnvNamesForService(
+      kind,
+      sourceNode.data,
+      targetNode.data,
+    );
+
+    for (const envName of envNames) {
+      const normalizedEnvName = envName.trim().toUpperCase();
+      if (!normalizedEnvName) {
+        continue;
+      }
+
+      managed.set(normalizedEnvName, {
+        kind,
+        sourceFallbackValue:
+          sourceNode.data.env.find(
+            (entry) => entry.name.trim().toUpperCase() === normalizedEnvName,
+          )?.value || "",
+        previewValue: buildRelationshipPreviewValue(
+          normalizedEnvName,
+          targetNode.data,
+        ),
+        targetName: targetNode.data.name,
+      });
+    }
+  }
+
+  return managed;
+}
+
+function GeneratedEnvNameList({
+  envNames,
+}: {
+  envNames: string[];
+}) {
+  if (!envNames.length) {
+    return null;
+  }
+
+  return (
+    <div
+      className="grid gap-2"
+      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
+    >
+      {envNames.map((envName) => (
+        <div
+          key={envName}
+          className="rounded-xl border px-3 py-2"
+          style={{
+            borderColor:
+              "color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
+            background: "var(--dashboard-panel)",
+          }}
+        >
+          <span
+            className="block text-[12px] font-semibold text-(--dashboard-text)"
+            style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+          >
+            {envName}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type CanvasInspectorProps = {
   className?: string;
   nodes: CanvasFlowNode[];
@@ -292,6 +411,12 @@ export function CanvasInspector({
       window.clearTimeout(timeoutId);
     };
   }, [selectedEdgeId, selectedEdgeKind]);
+
+  const managedRelationshipEnvMap = buildManagedRelationshipEnvMap(
+    selectedNode,
+    outgoingEdges,
+    nodes,
+  );
 
   if (!selectedNode && !selectedEdge) {
     return null;
@@ -504,46 +629,99 @@ export function CanvasInspector({
               </div>
             ) : null}
 
-            {selectedNode.data.env.map((entry: CanvasEnvVar, index) => (
-              <div
-                key={entry.id ?? index}
-                className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
-              >
-                <input
-                  value={entry.name}
-                  onChange={(event) =>
-                    onEnvChange(entry.id, "name", event.target.value)
-                  }
-                  placeholder="DB_HOST"
-                  className={inputClassName}
-                />
-                <input
-                  value={entry.value}
-                  onChange={(event) =>
-                    onEnvChange(entry.id, "value", event.target.value)
-                  }
-                  placeholder="postgres.default.svc.cluster.local"
-                  className={inputClassName}
-                />
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_78%,transparent)] px-3 py-2">
-                  <span className="text-[13px] font-semibold text-(--dashboard-text)">
-                    Store as secret
-                  </span>
-                  <ToggleCheckbox
-                    checked={Boolean(entry.secret)}
-                    onChange={(nextValue) => onEnvSecretChange(entry.id, nextValue)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => onRemoveEnv(entry.id)}
-                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3 text-[14px] font-bold text-[#b24a3a]"
+            {selectedNode.data.env.map((entry: CanvasEnvVar, index) => {
+              const managedRelationship = managedRelationshipEnvMap.get(
+                entry.name.trim().toUpperCase(),
+              );
+              const displayedValue = managedRelationship
+                ? managedRelationship.previewValue
+                : entry.value;
+
+              return (
+                <div
+                  key={entry.id ?? index}
+                  className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
                 >
-                  <Trash2 size={14} />
-                  Remove
-                </button>
-              </div>
-            ))}
+                  <input
+                    value={entry.name}
+                    onChange={(event) =>
+                      onEnvChange(entry.id, "name", event.target.value)
+                    }
+                    placeholder="DB_HOST"
+                    className={inputClassName}
+                  />
+                  <input
+                    value={displayedValue}
+                    onChange={(event) =>
+                      onEnvChange(entry.id, "value", event.target.value)
+                    }
+                    placeholder="postgres.default.svc.cluster.local"
+                    className={inputClassName}
+                    disabled={Boolean(managedRelationship)}
+                  />
+                  {managedRelationship ? (
+                    <div className="grid gap-2 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-3">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
+                        Managed by Relationship
+                      </span>
+                      <span className="text-[13px] leading-5 text-(--dashboard-text)">
+                        Deploy uses the{" "}
+                        {getRelationshipLabel(managedRelationship.kind).toLowerCase()}{" "}
+                        target for {managedRelationship.targetName}, so you do not
+                        need to replace the local fallback manually.
+                      </span>
+                      <div
+                        className="grid gap-2"
+                        style={{
+                          gridTemplateColumns:
+                            "repeat(auto-fit, minmax(180px, 1fr))",
+                        }}
+                      >
+                        <div className="rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2">
+                          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                            Effective Runtime Value
+                          </span>
+                          <span
+                            className="mt-1 block text-[12px] font-semibold text-(--dashboard-text)"
+                            style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+                          >
+                            {managedRelationship.previewValue}
+                          </span>
+                        </div>
+                        <div className="rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2">
+                          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                            Scanned Source Fallback
+                          </span>
+                          <span
+                            className="mt-1 block text-[12px] text-(--dashboard-muted-strong)"
+                            style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+                          >
+                            {managedRelationship.sourceFallbackValue || "Empty"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_78%,transparent)] px-3 py-2">
+                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                      Store as secret
+                    </span>
+                    <ToggleCheckbox
+                      checked={Boolean(entry.secret)}
+                      onChange={(nextValue) => onEnvSecretChange(entry.id, nextValue)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveEnv(entry.id)}
+                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3 text-[14px] font-bold text-[#b24a3a]"
+                  >
+                    <Trash2 size={14} />
+                    Remove
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
@@ -566,22 +744,28 @@ export function CanvasInspector({
                   key={edge.id}
                   className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
                 >
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-(--dashboard-text)">
-                    <span className="inline-flex min-h-7 items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-(--dashboard-accent)">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-(--dashboard-text)">
+                    <span
+                      className="inline-flex min-h-7 max-w-full items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-(--dashboard-accent)"
+                      style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+                    >
                       {selectedNode.data.name}
                     </span>
                     <ArrowDown
                       size={14}
                       className="-rotate-90 text-(--dashboard-muted)"
                     />
-                    <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)">
+                    <span
+                      className="inline-flex min-h-7 max-w-full items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_84%,transparent)] px-3 text-(--dashboard-muted-strong)"
+                      style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
+                    >
                       {targetNode?.data.name || edge.target}
                     </span>
                   </div>
 
                   <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
-                      Relationship
+                      Generated Settings
                     </span>
                     <span className="text-[13px] font-semibold text-(--dashboard-text)">
                       {getRelationshipLabel(edge.data?.kind)}
@@ -589,6 +773,17 @@ export function CanvasInspector({
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
                       {getRelationshipDescription(edge.data?.kind)}
                     </span>
+                    {targetNode ? (
+                      <div className="pt-1">
+                        <GeneratedEnvNameList
+                          envNames={resolveRelationshipEnvNamesForService(
+                          edge.data?.kind,
+                          selectedNode.data,
+                          targetNode.data,
+                        )}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -669,11 +864,33 @@ export function CanvasInspector({
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
                       Generated Setting
                     </span>
-                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
-                      {getRelationshipOption(
+                    {(() => {
+                      const sourceData =
+                        nodes.find((node) => node.id === selectedEdge?.source)?.data ||
+                        null;
+                      const targetData =
+                        nodes.find((node) => node.id === selectedEdge?.target)?.data ||
+                        null;
+                      const generatedEnvNames = resolveRelationshipEnvNamesForService(
                         selectedEdge.data?.kind || "depends_on",
-                      )?.envName || "No env var generated"}
-                    </span>
+                        sourceData,
+                        targetData,
+                      );
+
+                      if (!generatedEnvNames.length) {
+                        return (
+                          <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                            {getRelationshipOption(
+                              selectedEdge.data?.kind || "depends_on",
+                            )?.envName || "No env var generated"}
+                          </span>
+                        );
+                      }
+
+                      return (
+                        <GeneratedEnvNameList envNames={generatedEnvNames} />
+                      );
+                    })()}
                     <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
                       {getRelationshipDescription(selectedEdgeKind)}
                     </span>

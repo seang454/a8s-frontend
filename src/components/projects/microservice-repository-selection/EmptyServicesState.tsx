@@ -23,15 +23,15 @@ export function EmptyServicesState({
 
   const description = isLoading
     ? isLocal
-      ? "We are walking the uploaded source tree, checking manifests, Dockerfiles, entrypoints, and ports."
+      ? "We are checking your uploaded project files. This may take a little longer, please be patient."
       : importMode === "mono-repo"
-        ? "We're scanning the selected repository now. Detected services will appear here as soon as the backend responds."
-        : "We're scanning the selected repositories now. The combined service result will appear here as each scan completes."
+        ? "We are scanning your repository now. Detected services will appear here shortly. Please wait a moment."
+        : "We are scanning the selected repositories now. Services will appear here as each scan finishes. This may take a few minutes."
     : isLocal
-      ? "Choose a zip on the left, then run a scan to preview the detected services here."
+      ? "Choose a zip file on the left, then start a scan to preview the detected services here."
       : importMode === "mono-repo"
-        ? "Run the repository scan and this stage will fill with detected microservices from the selected repo."
-        : "Run the repository batch scan and this stage will fill with the combined services from the selected repositories.";
+        ? "Start the repository scan to detect and preview microservices from the selected repository."
+        : "Start the batch scan to detect and preview services from the selected repositories.";
 
   return (
     <div className="grid min-h-104 place-items-center rounded-3xl border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">

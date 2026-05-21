@@ -213,7 +213,7 @@ async function scanLocalSource(formData: FormData) {
   if (!response.ok || !payload || !("services" in payload)) {
     const message =
       response.status === 413
-        ? "This zip upload is still over the current import limit. Try a smaller zip, or restart the frontend and backend if you just changed upload settings."
+        ? "This zip upload is still over the current import limit. Try a smaller zip!"
         : payload && "message" in payload && typeof payload.message === "string"
           ? payload.message
           : "Could not scan this local source right now.";
