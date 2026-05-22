@@ -5,12 +5,12 @@ import {
   brandColors,
   createGlassSurface,
   withBrandOpacity,
-  withThemeOpacity,
 } from "@/styles/colors";
 import {
   borderRadius,
   getFeaturePanelRadius,
 } from "@/styles/border";
+import { Terminal } from "@/components/ui/terminal";
 import {
   DeploymentMascot,
 } from "./DeploymentShared";
@@ -25,7 +25,6 @@ export interface DeploymentLogsProps {
   deploymentFeature: DeploymentFeaturePageCopy;
   deploymentFeatureLogLines: readonly string[] | string[];
   logsInView: boolean;
-  visibleLogCount: number;
   viewportWidth: number;
   isLightTheme: boolean;
   isPhone: boolean;
@@ -35,9 +34,6 @@ export interface DeploymentLogsProps {
   sectionTitleTypography: SectionTypography;
   sectionSubtitleTypography: SectionTypography;
   softGlassShadow: SoftGlassShadow;
-  nestedPanelRadius: string | number;
-  nestedPanelBorder: string;
-  logStreamRef: SectionRef<HTMLPreElement>;
   logsRef: SectionRef;
 }
 
@@ -45,7 +41,6 @@ export function DeploymentLogs({
   deploymentFeature,
   deploymentFeatureLogLines,
   logsInView,
-  visibleLogCount,
   viewportWidth,
   isLightTheme,
   isPhone,
@@ -55,11 +50,19 @@ export function DeploymentLogs({
   sectionTitleTypography,
   sectionSubtitleTypography,
   softGlassShadow,
-  nestedPanelRadius,
-  nestedPanelBorder,
-  logStreamRef,
   logsRef,
 }: DeploymentLogsProps) {
+  const terminalCommands = [
+    "a8s deploy my-app --branch main --env production",
+    "kubectl rollout status deployment/my-app --namespace production",
+    "a8s logs my-app --follow",
+  ];
+  const terminalOutputs = {
+    0: deploymentFeatureLogLines.slice(0, 8) as string[],
+    1: deploymentFeatureLogLines.slice(8, 12) as string[],
+    2: deploymentFeatureLogLines.slice(12) as string[],
+  };
+
   return (
     <section
       ref={logsRef}
@@ -142,100 +145,19 @@ export function DeploymentLogs({
           />
         </div>
 
-        <div
-          className="deployment-log-window relative z-1 overflow-hidden"
+        <Terminal
+          className="deployment-log-window relative z-1"
+          commands={terminalCommands}
+          delayBetweenCommands={900}
+          initialDelay={logsInView ? 260 : 900}
+          outputs={terminalOutputs}
+          title={deploymentFeature.logs.windowTitle}
+          typingSpeed={isPhone ? 24 : 32}
+          username={deploymentFeature.logs.promptLabel}
           style={{
             borderRadius: getFeaturePanelRadius(viewportWidth),
-            border: "1px solid rgb(255 255 255 / .08)",
-            background:
-              "linear-gradient(180deg, rgb(20 20 28 / .98) 0%, rgb(10 10 14 / .99) 100%)",
-            boxShadow: isLightTheme
-              ? `0 18px 34px ${withThemeOpacity("shadow", 0.1)}`
-              : `0 20px 40px ${withThemeOpacity("shadow", 0.14)}`,
           }}
-        >
-          <div
-            className="relative z-1"
-            style={{
-              padding: isPhone ? "14px 14px 16px" : "16px 18px 18px",
-            }}
-          >
-            <div
-              className="flex items-center justify-between gap-3 pb-3"
-              style={{
-                borderBottom: "1px solid rgb(255 255 255 / .055)",
-              }}
-            >
-              <div className="flex items-center gap-2">
-                {["#ff5f57", "#ffbd2f", "#28c840"].map((color) => (
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    key={color}
-                    style={{
-                      background: color,
-                    }}
-                  />
-                ))}
-              </div>
-              <div
-                className="type-caption weight-bold"
-                style={{
-                  color: "rgba(255,255,255,0.62)",
-                }}
-              >
-                <LocalizedText text={deploymentFeature.logs.windowTitle} />
-              </div>
-            </div>
-
-            <pre
-              className="overflow-y-auto overflow-x-auto"
-              ref={logStreamRef}
-              style={{
-                margin: "14px 0 0",
-                padding: isPhone ? "14px 14px 16px" : "16px 16px 18px",
-                borderRadius: nestedPanelRadius,
-                border: nestedPanelBorder,
-                background: createGlassSurface({
-                  strongOpacity: isLightTheme ? 0.2 : 0.08,
-                  surfaceOpacity: isLightTheme ? 0.08 : 0.04,
-                  accentOpacity: 0.03,
-                }),
-                height: isPhone ? 236 : 288,
-                color: "rgba(255,255,255,0.72)",
-                fontFamily: "var(--font-geist-mono), monospace",
-                fontSize: isPhone ? 12 : 13,
-                lineHeight: 1.7,
-                whiteSpace: "pre-wrap",
-              }}
-            >
-              <code>
-                {deploymentFeatureLogLines
-                  .slice(0, visibleLogCount)
-                  .map((line: string, index: number, visibleLines: string[]) => (
-                    <span
-                      key={`${line}-${index}`}
-                      className={
-                        index === visibleLines.length - 1
-                          ? "deployment-log-line deployment-log-line-latest"
-                          : "deployment-log-line"
-                      }
-                    >
-                      {line}
-                      {index === visibleLines.length - 1 ? (
-                        <span
-                          className="deployment-log-cursor"
-                          aria-hidden="true"
-                        >
-                          ▍
-                        </span>
-                      ) : null}
-                      {index < visibleLines.length - 1 ? "\n" : ""}
-                    </span>
-                  ))}
-              </code>
-            </pre>
-          </div>
-        </div>
+        />
       </div>
     </section>
   );
