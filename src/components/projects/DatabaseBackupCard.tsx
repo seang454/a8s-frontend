@@ -50,6 +50,23 @@ type DatabaseBackupCardProps = {
   isTriggering?: boolean;
 };
 
+type BrowserSaveFileHandle = {
+  createWritable: () => Promise<{
+    write: (data: Blob) => Promise<void>;
+    close: () => Promise<void>;
+  }>;
+};
+
+type BrowserSaveWindow = Window &
+  typeof globalThis & {
+    showSaveFilePicker?: (options?: {
+      suggestedName?: string;
+      types?: Array<{
+        description: string;
+        accept: Record<string, string[]>;
+      }>;
+    }) => Promise<BrowserSaveFileHandle>;
+  };
 
 const cardSurface = {
   borderRadius: borderRadius.xl,
@@ -99,6 +116,93 @@ function formatFileSize(value: number | null) {
   }
 
   return `${size >= 10 || unitIndex === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[unitIndex]}`;
+}
+
+function resolveBackupDownloadFileName(
+  contentDisposition: string | null,
+  filePath: string | null,
+  runId: string,
+) {
+  const utf8FileName = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (utf8FileName) {
+    return decodeURIComponent(utf8FileName.replace(/^"|"$/g, ""));
+  }
+
+  const quotedFileName = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1];
+  if (quotedFileName) {
+    return quotedFileName;
+  }
+
+  const pathFileName = filePath?.split(/[\\/]/).filter(Boolean).pop();
+  return pathFileName || `backup-${runId}.archive`;
+}
+
+async function readDownloadError(response: Response) {
+  try {
+    const payload = await response.clone().json();
+    if (typeof payload?.message === "string" && payload.message.trim()) {
+      return payload.message;
+    }
+    if (typeof payload?.error === "string" && payload.error.trim()) {
+      return payload.error;
+    }
+  } catch {
+    // The download proxy can return plain text for backend errors.
+  }
+
+  const text = await response.text().catch(() => "");
+  return text.trim() || `Download failed with status ${response.status}.`;
+}
+
+async function requestBackupSaveHandle(fileName: string) {
+  const browserWindow = window as BrowserSaveWindow;
+
+  if (!browserWindow.showSaveFilePicker) {
+    return null;
+  }
+
+  return browserWindow.showSaveFilePicker({
+    suggestedName: fileName,
+    types: [
+      {
+        description: "Backup archive",
+        accept: {
+          "application/octet-stream": [
+            ".archive",
+            ".bak",
+            ".dump",
+            ".gz",
+            ".sql",
+            ".tar",
+            ".zip",
+          ],
+        },
+      },
+    ],
+  });
+}
+
+async function saveBackupBlob(
+  blob: Blob,
+  fileName: string,
+  fileHandle: BrowserSaveFileHandle | null,
+) {
+  if (fileHandle) {
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 function normalizeStatusTone(status: string | null | undefined) {
@@ -161,9 +265,15 @@ function BackupRunRow({
   const hasDownloadableArtifact = Boolean(run.filePath);
   const canDownload =
     run.status.toUpperCase() === "SUCCEEDED" && hasDownloadableArtifact;
+  const [downloading, setDownloading] = useState(false);
   const canRestore =
-    canDownload && !restoring && !removing && restoreStatus !== "RUNNING";
+    canDownload &&
+    !downloading &&
+    !restoring &&
+    !removing &&
+    restoreStatus !== "RUNNING";
   const canRemove =
+    !downloading &&
     !restoring &&
     !removing &&
     run.status.trim().toUpperCase() !== "RUNNING" &&
@@ -180,6 +290,56 @@ function BackupRunRow({
     ["RUNNING", "FAILED"].includes(restoreStatus);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const downloadPath = buildDatabaseDeploymentBackupDownloadPath(
+    deploymentId,
+    run.id,
+    targetType,
+  );
+
+  const handleDownload = useCallback(async () => {
+    if (!canDownload || downloading) {
+      return;
+    }
+
+    setMenuOpen(false);
+    setDownloading(true);
+
+    try {
+      const fallbackFileName = resolveBackupDownloadFileName(
+        null,
+        run.filePath,
+        run.id,
+      );
+      const fileHandle = await requestBackupSaveHandle(fallbackFileName);
+      const response = await fetch(downloadPath, {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(await readDownloadError(response));
+      }
+
+      const blob = await response.blob();
+      const fileName = resolveBackupDownloadFileName(
+        response.headers.get("content-disposition") ||
+          response.headers.get("x-a8s-content-disposition"),
+        run.filePath,
+        run.id,
+      );
+      await saveBackupBlob(blob, fileName, fileHandle);
+      toast.success("Backup saved.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      const message =
+        error instanceof Error ? error.message : "Could not download backup.";
+      toast.error(message);
+    } finally {
+      setDownloading(false);
+    }
+  }, [canDownload, downloadPath, downloading, run.filePath, run.id]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -367,7 +527,7 @@ function BackupRunRow({
             <button
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
-              disabled={restoring || removing}
+              disabled={restoring || removing || downloading}
               className="inline-flex items-center justify-center transition-all hover:bg-[var(--dashboard-panel-soft)]"
               style={{
                 width: 32,
@@ -376,11 +536,11 @@ function BackupRunRow({
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel-soft)",
                 color: "var(--dashboard-text)",
-                cursor: restoring || removing ? "wait" : "pointer",
-                opacity: restoring || removing ? 0.7 : 1,
+                cursor: restoring || removing || downloading ? "wait" : "pointer",
+                opacity: restoring || removing || downloading ? 0.7 : 1,
               }}
             >
-              {restoring || removing ? (
+              {restoring || removing || downloading ? (
                 <LoaderCircle className="animate-spin" size={14} />
               ) : (
                 <MoreHorizontal size={14} />
@@ -404,24 +564,31 @@ function BackupRunRow({
                   zIndex: 50,
                 }}
               >
-                <a
-                  href={buildDatabaseDeploymentBackupDownloadPath(deploymentId, run.id, targetType)}
-                  onClick={() => setMenuOpen(false)}
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={!canDownload || downloading}
                   className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                   style={{
                     ...typography.bodySm,
                     fontSize: 13,
+                    border: "none",
+                    background: "transparent",
                     color: canDownload
                       ? "var(--dashboard-text)"
                       : "var(--dashboard-muted)",
-                    pointerEvents: canDownload ? "auto" : "none",
-                    opacity: canDownload ? 1 : 0.5,
-                    textDecoration: "none",
+                    cursor: canDownload && !downloading ? "pointer" : "not-allowed",
+                    opacity: canDownload && !downloading ? 1 : 0.5,
+                    textAlign: "left",
                   }}
                 >
-                  <Download size={14} />
-                  Download
-                </a>
+                  {downloading ? (
+                    <LoaderCircle className="animate-spin" size={14} />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  {downloading ? "Downloading..." : "Download"}
+                </button>
                 <button
                   type="button"
                   onClick={() => {

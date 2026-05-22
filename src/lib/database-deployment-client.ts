@@ -435,7 +435,7 @@ export function buildDatabaseDeploymentBackupDownloadPath(
   runId: string,
   targetType: "SINGLE" | "CLUSTER" = "SINGLE"
 ) {
-  return `/api/backups/download/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`;
+  return `/api/backups/blob/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`;
 }
 
 export type { ClientDatabaseDeploymentResult };
