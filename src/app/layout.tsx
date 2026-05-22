@@ -3,8 +3,7 @@ import {
   Geist_Mono,
   JetBrains_Mono,
   Koh_Santepheap,
-  Poppins,
-} from "next/font/google";
+  Poppins, Geist } from "next/font/google";
 import { cookies } from "next/headers";
 import { AppProviders } from "@/components/providers";
 import {
@@ -22,6 +21,9 @@ import {
 } from "@/lib/appPreferences";
 import "@patternfly/react-log-viewer/dist/css/log-viewer.css";
 import "./globals.css";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -77,7 +79,7 @@ export default async function RootLayout({
       data-locale={initialLocale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${poppins.variable} ${kohSantepheap.variable} ${geistMono.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={cn("h-full", "antialiased", poppins.variable, kohSantepheap.variable, geistMono.variable, jetbrainsMono.variable, "font-sans", geist.variable)}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <script
