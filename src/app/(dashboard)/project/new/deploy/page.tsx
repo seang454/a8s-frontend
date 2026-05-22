@@ -13,6 +13,7 @@ export default async function ProjectDeployPage({
   searchParams: Promise<{
     architecture?: string;
     deploymentId?: string;
+    clusterId?: string;
     jenkinsJobName?: string;
     projectId?: string;
     projectName?: string;
@@ -25,6 +26,7 @@ export default async function ProjectDeployPage({
   const {
     architecture,
     deploymentId,
+    clusterId,
     jenkinsJobName,
     projectId,
     projectName,
@@ -69,6 +71,24 @@ export default async function ProjectDeployPage({
             : null
         }
         repositoryLabel={typeof repository === "string" ? repository : null}
+      />
+    );
+  }
+
+  if (architecture === "dbcluster") {
+    const { ClusterDeploymentSuccessPageContent } = await import(
+      "@/components/projects/ClusterDeploymentSuccessPageContent"
+    );
+
+    return (
+      <ClusterDeploymentSuccessPageContent
+        clusterId={
+          typeof clusterId === "string"
+            ? clusterId
+            : typeof deploymentId === "string"
+              ? deploymentId
+              : null
+        }
       />
     );
   }

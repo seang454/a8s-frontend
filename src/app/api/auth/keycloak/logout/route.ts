@@ -90,7 +90,9 @@ async function resolveKeycloakIdToken(request: Request) {
       authContext as unknown as Parameters<typeof decryptOAuthToken>[1],
     );
   } catch {
-    return null;
+    const fallbackToken = keycloakAccount.idToken.trim();
+    const looksLikeJwt = fallbackToken.split(".").length === 3;
+    return looksLikeJwt ? fallbackToken : null;
   }
 }
 

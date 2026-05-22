@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Rocket, 
@@ -22,6 +22,8 @@ import {
   deleteClusterDeployment,
   updateClusterDeployment,
 } from "@/lib/cluster-deployment-client";
+import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
+import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { loadClusterDeployment, loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
@@ -31,10 +33,17 @@ import {
 } from "@/store/slices/database-backups-slice";
 
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
+import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
 
 type ClusterProjectDetailViewProps = {
   project: ClusterConfigRecord;
   projectId: string;
+};
+
+type ClusterQuickAccessRecord = {
+  databaseName?: string | null;
+  username?: string | null;
+  password?: string | null;
 };
 
 export function ClusterProjectDetailView({ project, projectId }: ClusterProjectDetailViewProps) {
@@ -66,22 +75,97 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
 
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
-  const quickAccess = useMemo(() => {
-    if (typeof window === "undefined") return null;
-    const raw = window.sessionStorage.getItem(`a8s-dbcluster-success:${project.clusterId}`);
-    if (raw) {
+  const [quickAccess, setQuickAccess] = useState<ClusterQuickAccessRecord | null>(null);
+  const [clusterCredentials, setClusterCredentials] =
+    useState<DatabaseDeploymentCredentialsRecord | null>(null);
+  const [credentialsLoading, setCredentialsLoading] = useState(false);
+  const [credentialsError, setCredentialsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.setTimeout(() => {
       try {
-        return JSON.parse(raw);
+        const raw = window.sessionStorage.getItem(
+          `a8s-dbcluster-success:${project.clusterId}`,
+        );
+        if (!raw) {
+          setQuickAccess(null);
+          return;
+        }
+
+        setQuickAccess(JSON.parse(raw) as ClusterQuickAccessRecord);
       } catch (e) {
         console.error("Failed to parse cluster success info", e);
+        setQuickAccess(null);
+      }
+    }, 0);
+  }, [project.clusterId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const namespace = project.namespace || "default";
+
+    async function loadCredentials() {
+      setCredentialsLoading(true);
+      setCredentialsError(null);
+
+      try {
+        const result = await fetchClusterConsoleCredentials(
+          namespace,
+          project.clusterId,
+        );
+        if (cancelled) {
+          return;
+        }
+
+        if (result.ok && result.data) {
+          setClusterCredentials(result.data);
+          setCredentialsError(null);
+          return;
+        }
+
+        setClusterCredentials(null);
+        setCredentialsError(result.message || "Could not load cluster credentials.");
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        console.error("Failed to load cluster credentials", error);
+        setClusterCredentials(null);
+        setCredentialsError("Could not load cluster credentials.");
+      } finally {
+        if (!cancelled) {
+          setCredentialsLoading(false);
+        }
       }
     }
-    return null;
-  }, [project.clusterId]);
+
+    void loadCredentials();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [project.clusterId, project.namespace]);
 
   const [redeploying, setRedeploying] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const connectionArtifacts = useMemo(
+    () =>
+      buildClusterConnectionArtifacts({
+        cluster: project,
+        databaseName:
+          clusterCredentials?.databaseName ?? quickAccess?.databaseName ?? null,
+        username: clusterCredentials?.username ?? quickAccess?.username ?? null,
+        password: clusterCredentials?.password ?? quickAccess?.password ?? null,
+        version: project.version ?? null,
+      }),
+    [clusterCredentials, project, quickAccess],
+  );
+  const profileCredentials =
+    clusterCredentials ?? connectionArtifacts.credentials;
+  const consoleHref = `/cluster-deployments/${encodeURIComponent(
+    project.namespace || "default",
+  )}/${encodeURIComponent(project.clusterId)}/console`;
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -137,7 +221,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       // Refresh cluster status
       dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
       // Background sync backup settings
-      dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true }));
+      dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true, targetType: "CLUSTER" }));
     } else {
       toast.error(result.message || "Could not initiate backup.", { id: toastId });
     }
@@ -151,19 +235,26 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     }
 
     setRemovingProject(true);
-    const result = await deleteClusterDeployment(
-      project.clusterId,
-      project.namespace || "default",
-    );
+    try {
+      const result = await deleteClusterDeployment(
+        project.clusterId,
+        project.namespace || "default",
+        { deleteData: true },
+      );
 
-    if (result.ok) {
-      toast.success("Project removed.");
-      setRemovalModalOpen(false);
-      router.replace("/project");
-      return;
+      if (result.ok) {
+        toast.success("Project removed.");
+        setRemovalModalOpen(false);
+        router.replace("/project");
+        return;
+      }
+
+      toast.error(result.message || "Could not remove the project.");
+    } catch (error) {
+      console.error("Failed to remove cluster project:", error);
+      toast.error("Could not remove the project.");
     }
 
-    toast.error(result.message || "Could not remove the project.");
     setRemovingProject(false);
   }
 
@@ -245,22 +336,15 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-8">
           <DatabaseConnectionProfileCard 
-            deployment={null}
-            credentials={quickAccess ? {
-              serviceHost: "Resolving via ingress...",
-              servicePort: 5432, 
-              databaseName: quickAccess.databaseName,
-              username: quickAccess.username,
-              password: quickAccess.password,
-              engine: project.engine,
-              releaseName: project.releaseName || "",
-              namespace: project.namespace || "",
-              serviceName: null,
-              connectionServiceName: null,
-              connectionTlsEnabled: false,
-              authSecretName: null
-            } : null} 
-            credentialsLoading={false} 
+            deployment={connectionArtifacts.deployment}
+            credentials={profileCredentials}
+            credentialsLoading={credentialsLoading}
+            credentialsError={credentialsError}
+            consoleHref={consoleHref}
+          />
+
+          <ClusterSettingsSection
+            cluster={project}
           />
         </div>
 
@@ -279,12 +363,6 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             isTriggering={triggeringBackup}
           />
         </div>
-      </div>
-
-      <div className="mt-8">
-        <ClusterSettingsSection
-          cluster={project}
-        />
       </div>
 
       {removalModalOpen && (

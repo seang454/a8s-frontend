@@ -37,6 +37,15 @@ import {
   testDatabaseConsoleConnection,
 } from "@/lib/database-console-client";
 import {
+  fetchClusterConsoleCredentials,
+  fetchClusterConsoleData,
+  fetchClusterConsoleDeployment,
+  fetchClusterConsoleNamespaces,
+  fetchClusterConsoleObjects,
+  runClusterConsoleQuery,
+  testClusterConsoleConnection,
+} from "@/lib/cluster-console-client";
+import {
   normalizeDatabaseEngineId,
   normalizeDatabaseEngineLabel,
   resolveDatabaseEngineLogoSrc,
@@ -733,14 +742,20 @@ function ResultTable({
 
 export function DatabaseConsolePageContent({
   deploymentId,
+  clusterId,
+  clusterNamespace,
 }: {
-  deploymentId: string;
+  deploymentId?: string;
+  clusterId?: string;
+  clusterNamespace?: string;
 }) {
+  const isClusterConsole = Boolean(clusterId && clusterNamespace);
+  const initialConsoleTargetId = clusterId || deploymentId || "";
   const [availableDeployments, setAvailableDeployments] = useState<
     DatabaseDeploymentRecord[]
   >([]);
   const [activeDeploymentId, setActiveDeploymentId] = useState<string>(
-    deploymentId,
+    initialConsoleTargetId,
   );
   const [deployment, setDeployment] = useState<DatabaseDeploymentRecord | null>(null);
   const [credentials, setCredentials] =
@@ -820,6 +835,10 @@ export function DatabaseConsolePageContent({
   const nextQueryTabNumberRef = useRef(2);
 
   useEffect(() => {
+    if (isClusterConsole) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadDeploymentList() {
@@ -845,11 +864,11 @@ export function DatabaseConsolePageContent({
           return current;
         }
 
-        if (nextDeployments.some((item) => item.id === deploymentId)) {
+        if (deploymentId && nextDeployments.some((item) => item.id === deploymentId)) {
           return deploymentId;
         }
 
-        return nextDeployments[0]?.id || deploymentId;
+        return nextDeployments[0]?.id || deploymentId || "";
       });
       setDeploymentSwitcherLoading(false);
     }
@@ -859,7 +878,7 @@ export function DatabaseConsolePageContent({
     return () => {
       cancelled = true;
     };
-  }, [deploymentId, reloadToken]);
+  }, [clusterId, deploymentId, isClusterConsole, reloadToken]);
 
   useEffect(() => {
     if (!activeDeploymentId) {
@@ -894,7 +913,9 @@ export function DatabaseConsolePageContent({
       setActiveQueryTabId("console-1");
       nextQueryTabNumberRef.current = 2;
 
-      const deploymentResult = await fetchDatabaseDeploymentById(activeDeploymentId);
+      const deploymentResult = isClusterConsole
+        ? await fetchClusterConsoleDeployment(clusterNamespace || "", activeDeploymentId)
+        : await fetchDatabaseDeploymentById(activeDeploymentId);
 
       if (cancelled) {
         return;
@@ -907,7 +928,7 @@ export function DatabaseConsolePageContent({
       }
 
       const loadedDeployment = deploymentResult.data;
-      if (!isConsoleReadyDeployment(loadedDeployment.status)) {
+      if (!isClusterConsole && !isConsoleReadyDeployment(loadedDeployment.status)) {
         setDeployment(null);
         setCredentials(null);
         setError("Database console is available after the database deploys successfully.");
@@ -915,7 +936,9 @@ export function DatabaseConsolePageContent({
         return;
       }
 
-      const credentialsResult = await fetchDatabaseDeploymentCredentials(activeDeploymentId);
+      const credentialsResult = isClusterConsole
+        ? await fetchClusterConsoleCredentials(clusterNamespace || "", activeDeploymentId)
+        : await fetchDatabaseDeploymentCredentials(activeDeploymentId);
 
       if (cancelled) {
         return;
@@ -931,13 +954,18 @@ export function DatabaseConsolePageContent({
 
       setDeployment(loadedDeployment);
       setCredentials(loadedCredentials);
+      if (isClusterConsole) {
+        setAvailableDeployments([loadedDeployment]);
+      }
       
       // Phase 1 complete: show the shell
       setLoading(false);
 
       // Phase 2: Load namespaces in background
       setNamespacesLoading(true);
-      const namespacesResult = await fetchDatabaseConsoleNamespaces(activeDeploymentId);
+      const namespacesResult = isClusterConsole
+        ? await fetchClusterConsoleNamespaces(clusterNamespace || "", activeDeploymentId)
+        : await fetchDatabaseConsoleNamespaces(activeDeploymentId);
 
       if (cancelled) {
         return;
@@ -960,7 +988,7 @@ export function DatabaseConsolePageContent({
     return () => {
       cancelled = true;
     };
-  }, [activeDeploymentId, reloadToken]);
+  }, [activeDeploymentId, clusterNamespace, isClusterConsole, reloadToken]);
 
   useEffect(() => {
     if (!activeDeploymentId || !activeNamespace) {
@@ -979,10 +1007,16 @@ export function DatabaseConsolePageContent({
 
     async function loadObjects() {
       setObjectsLoading(true);
-      const result = await fetchDatabaseConsoleObjects(
-        activeDeploymentId,
-        namespaceId,
-      );
+      const result = isClusterConsole
+        ? await fetchClusterConsoleObjects(
+            clusterNamespace || "",
+            activeDeploymentId,
+            namespaceId,
+          )
+        : await fetchDatabaseConsoleObjects(
+            activeDeploymentId,
+            namespaceId,
+          );
 
       if (cancelled) {
         return;
@@ -1032,7 +1066,7 @@ export function DatabaseConsolePageContent({
     return () => {
       cancelled = true;
     };
-  }, [activeDeploymentId, activeNamespace, reloadToken]);
+  }, [activeDeploymentId, activeNamespace, clusterNamespace, isClusterConsole, reloadToken]);
 
   useEffect(() => {
     if (!activeDeploymentId || !activeObject) {
@@ -1051,12 +1085,19 @@ export function DatabaseConsolePageContent({
 
     async function loadPreview() {
       setDataLoading(true);
-      const result = await fetchDatabaseConsoleData(activeDeploymentId, {
-        namespace: namespaceId,
-        objectName: objectId,
-        cursor: activeCursor,
-        pageSize: DEFAULT_PAGE_SIZE,
-      });
+      const result = isClusterConsole
+        ? await fetchClusterConsoleData(clusterNamespace || "", activeDeploymentId, {
+            namespace: namespaceId,
+            objectName: objectId,
+            cursor: activeCursor,
+            pageSize: DEFAULT_PAGE_SIZE,
+          })
+        : await fetchDatabaseConsoleData(activeDeploymentId, {
+            namespace: namespaceId,
+            objectName: objectId,
+            cursor: activeCursor,
+            pageSize: DEFAULT_PAGE_SIZE,
+          });
 
       if (cancelled) {
         return;
@@ -1087,6 +1128,8 @@ export function DatabaseConsolePageContent({
     activeDeploymentId,
     activeNamespace,
     activeObject,
+    clusterNamespace,
+    isClusterConsole,
     reloadToken,
   ]);
 
@@ -1152,7 +1195,9 @@ export function DatabaseConsolePageContent({
   const queryError = activeQueryTab?.queryError || null;
   const queryLoading = Boolean(activeQueryTabId && queryLoadingTabId === activeQueryTabId);
   const projectHref = deployment
-    ? `/project/${toProjectSlug(deployment.projectName)}`
+    ? isClusterConsole
+      ? `/project/${activeDeploymentId}?kind=dbcluster`
+      : `/project/${toProjectSlug(deployment.projectName)}`
     : "/dashboard";
   const editorLineCount = Math.max(queryText.split(/\r?\n/).length, 1);
   const editorLineNumbers = Array.from({ length: editorLineCount }, (_, index) => index + 1);
@@ -1296,12 +1341,19 @@ export function DatabaseConsolePageContent({
     }
 
     setDataLoading(true);
-    const previewResult = await fetchDatabaseConsoleData(activeDeploymentId, {
-      namespace: namespaceId,
-      objectName: objectId,
-      cursor,
-      pageSize: DEFAULT_PAGE_SIZE,
-    });
+    const previewResult = isClusterConsole
+      ? await fetchClusterConsoleData(clusterNamespace || "", activeDeploymentId, {
+          namespace: namespaceId,
+          objectName: objectId,
+          cursor,
+          pageSize: DEFAULT_PAGE_SIZE,
+        })
+      : await fetchDatabaseConsoleData(activeDeploymentId, {
+          namespace: namespaceId,
+          objectName: objectId,
+          cursor,
+          pageSize: DEFAULT_PAGE_SIZE,
+        });
 
     if (previewResult.ok && previewResult.data) {
       const previewData = previewResult.data;
@@ -1322,9 +1374,11 @@ export function DatabaseConsolePageContent({
     }
 
     setNamespacesLoading(true);
-    const namespacesResult = await fetchDatabaseConsoleNamespaces(
-      activeDeploymentId,
-    );
+    const namespacesResult = isClusterConsole
+      ? await fetchClusterConsoleNamespaces(clusterNamespace || "", activeDeploymentId)
+      : await fetchDatabaseConsoleNamespaces(
+          activeDeploymentId,
+        );
     let nextNamespace = activeNamespace;
 
     if (namespacesResult.ok && namespacesResult.data) {
@@ -1350,10 +1404,16 @@ export function DatabaseConsolePageContent({
     }
 
     setObjectsLoading(true);
-    const objectsResult = await fetchDatabaseConsoleObjects(
-      activeDeploymentId,
-      nextNamespace,
-    );
+    const objectsResult = isClusterConsole
+      ? await fetchClusterConsoleObjects(
+          clusterNamespace || "",
+          activeDeploymentId,
+          nextNamespace,
+        )
+      : await fetchDatabaseConsoleObjects(
+          activeDeploymentId,
+          nextNamespace,
+        );
 
     if (!objectsResult.ok || !objectsResult.data) {
       setObjectsLoading(false);
@@ -1713,7 +1773,9 @@ export function DatabaseConsolePageContent({
       queryResult: null,
     }));
 
-    const result = await runDatabaseConsoleQuery(activeDeploymentId, statement);
+    const result = isClusterConsole
+      ? await runClusterConsoleQuery(clusterNamespace || "", activeDeploymentId, statement)
+      : await runDatabaseConsoleQuery(activeDeploymentId, statement);
     if (!result.ok || !result.data) {
       updateQueryTab(activeQueryTabId, (tab) => ({
         ...tab,
@@ -1759,7 +1821,9 @@ export function DatabaseConsolePageContent({
     }
 
     setTestLoading(true);
-    const result = await testDatabaseConsoleConnection(activeDeploymentId);
+    const result = isClusterConsole
+      ? await testClusterConsoleConnection(clusterNamespace || "", activeDeploymentId)
+      : await testDatabaseConsoleConnection(activeDeploymentId);
     if (!result.ok || !result.data) {
       setConnectionTest({
         engine: resolvedEngine,
@@ -1812,7 +1876,9 @@ export function DatabaseConsolePageContent({
       }
     }
 
-    const result = await runDatabaseConsoleQuery(activeDeploymentId, queryToRun);
+    const result = isClusterConsole
+      ? await runClusterConsoleQuery(clusterNamespace || "", activeDeploymentId, queryToRun)
+      : await runDatabaseConsoleQuery(activeDeploymentId, queryToRun);
     if (!result.ok || !result.data) {
       updateQueryTab(activeQueryTabId, (tab) => ({
         ...tab,

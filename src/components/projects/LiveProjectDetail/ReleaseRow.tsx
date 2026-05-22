@@ -61,11 +61,11 @@ export function ReleaseRow({
   if (minimal) {
     return (
       <div
-        className="flex items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
+        className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
         style={{ borderColor: "var(--dashboard-border-soft)" }}
       >
         {/* Label + "Current" pill */}
-        <div className="flex-grow min-w-0 flex items-center gap-2 overflow-hidden">
+        <div className="flex-grow min-w-0 flex flex-wrap items-center gap-2 overflow-hidden">
           <span
             className="truncate font-medium"
             style={{ fontSize: 13, color: "var(--dashboard-text)" }}
@@ -95,8 +95,9 @@ export function ReleaseRow({
           </span>
         )}
 
-        {/* Status badge */}
-        <span
+        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+          {/* Status badge */}
+          <span
           className="shrink-0 inline-flex items-center justify-center"
           style={{
             height: 20,
@@ -112,6 +113,7 @@ export function ReleaseRow({
         >
           {status.label}
         </span>
+        </div>
       </div>
     );
   }
@@ -126,12 +128,12 @@ export function ReleaseRow({
 
   return (
     <div
-      className="flex items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
+      className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
       style={{ borderColor: "var(--dashboard-border-soft)" }}
     >
       {/* Left: label + meta */}
       <div className="flex-grow min-w-0 grid gap-0.5 overflow-hidden">
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className="font-semibold truncate"
             style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 13 }}
@@ -183,8 +185,9 @@ export function ReleaseRow({
         )}
       </div>
 
-      {/* Status badge */}
-      <span
+      <div className="flex items-center gap-3 self-start sm:self-auto shrink-0 mt-2 sm:mt-0 flex-wrap">
+        {/* Status badge */}
+        <span
         className="inline-flex items-center justify-center shrink-0"
         style={{
           height: 22,
@@ -235,6 +238,7 @@ export function ReleaseRow({
         )}
         Roll back
       </button>
+      </div>
     </div>
   );
 }

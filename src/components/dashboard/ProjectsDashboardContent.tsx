@@ -23,17 +23,19 @@ export function ProjectsDashboardContent({
           description="Open active projects here, then import repositories from the create-project flow when you start a new deployment."
         />
 
-        <div className="flex items-center gap-2.5 flex-wrap justify-end">
-          <DashboardMetricChip
-            label="projects"
-            value={String(projects.length)}
-          />
-          <DashboardMetricChip
-            label="deployments"
-            value={String(deploymentCount)}
-          />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <DashboardMetricChip
+              label="projects"
+              value={String(projects.length)}
+            />
+            <DashboardMetricChip
+              label="deployments"
+              value={String(deploymentCount)}
+            />
+          </div>
           <Link
-            className="min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline"
+            className="w-full sm:w-auto min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline shrink-0"
             href="/project/new"
             style={{
               padding: "0 18px",

@@ -20,37 +20,31 @@ export async function PATCH(
     return trustedRequestError;
   }
 
+  const { projectId } = await params;
+  if (!projectIdPattern.test(projectId.trim())) {
+    return NextResponse.json({ message: "Project link is invalid." }, { status: 400 });
+  }
+
   try {
-    const { projectId } = await params;
-
-    if (!projectIdPattern.test(projectId.trim())) {
-      return NextResponse.json(
-        {
-          message: "Project link is invalid.",
-        },
-        { status: 400 },
-      );
-    }
-
     const requestHeaders = await headers();
     const backendUserSession = await resolveBackendUserSession(requestHeaders);
-
     if (!backendUserSession.ok) {
       return backendUserSession.response;
     }
 
-    const { keycloakAccessToken } = backendUserSession.data;
-    const settingsUrl = `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/settings`;
-    const backendResponse = await fetch(settingsUrl, {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${keycloakAccessToken}`,
-        "Content-Type": request.headers.get("content-type") || "application/json",
+    const backendResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/settings`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+          "Content-Type": request.headers.get("content-type") || "application/json",
+        },
+        body: await request.text(),
+        cache: "no-store",
       },
-      body: await request.text(),
-      cache: "no-store",
-    });
+    );
     const backendPayload = await parseBackendPayload(backendResponse);
 
     if (!backendResponse.ok) {
@@ -58,7 +52,7 @@ export async function PATCH(
         {
           message: extractBackendErrorMessage(
             backendPayload,
-            "Could not update the project settings.",
+            "Could not update project settings.",
           ),
         },
         { status: backendResponse.status },
@@ -70,17 +64,10 @@ export async function PATCH(
     const message =
       error instanceof Error && error.message.trim().length > 0
         ? error.message.trim()
-        : "Could not reach the backend project settings update endpoint.";
+        : "Could not reach the backend project settings endpoint.";
 
-    console.error("Project settings update proxy failed", error);
+    console.error("Project settings proxy failed", error);
 
-    return NextResponse.json(
-      {
-        message,
-      },
-      {
-        status: 502,
-      },
-    );
+    return NextResponse.json({ message }, { status: 502 });
   }
 }

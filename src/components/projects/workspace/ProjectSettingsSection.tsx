@@ -8,15 +8,22 @@ import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBacku
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
-import { updateLiveProjectSettings, updateDatabaseDeploymentSettings } from "@/lib/live-project-client";
-import { loadDatabaseDeployment } from "@/store/slices/database-deployments-slice";
+import {
+  updateClusterSettings,
+  updateDatabaseDeploymentSettings,
+  updateLiveProjectSettings,
+} from "@/lib/live-project-client";
+import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
+import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
   LiveMicroserviceProjectRecord,
   LiveMonolithProjectDetailRecord,
 } from "@/types/live-project";
 import {
+  DetailField,
   EmptySection,
   WorkspaceStat,
   WorkspaceSectionHeader,
@@ -183,12 +190,14 @@ export function ProjectSettingsSection({
   projectId,
   projectName,
   databaseDeployments,
+  clusterProject,
   monolithDetail,
   microserviceProject,
 }: {
   projectId: string;
   projectName: string;
   databaseDeployments: DatabaseDeploymentRecord[];
+  clusterProject: ClusterConfigRecord | null;
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
@@ -200,6 +209,8 @@ export function ProjectSettingsSection({
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
   const [isEditingTelegram, setIsEditingTelegram] = useState(false);
   const [isEditingGmail, setIsEditingGmail] = useState(false);
+  const activeDatabaseDeploymentId = databaseDeployments[0]?.id ?? null;
+  const activeClusterDeploymentId = clusterProject?.clusterId ?? null;
 
   useEffect(() => {
     dispatch(fetchAlertSettings());
@@ -243,26 +254,37 @@ export function ProjectSettingsSection({
           protectFromDelete: projectDetail.protectFromDelete ?? false,
         }));
       });
-    } else if (databaseDeployments && databaseDeployments.length > 0) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
-      const dbDep = isUuid 
-        ? (databaseDeployments.find((d) => d.id === projectId) || databaseDeployments[0])
-        : databaseDeployments[0];
-        
-      if (dbDep) {
-        queueMicrotask(() => {
-          setSettings((prev) => ({
-            ...prev,
-            alias: dbDep.alias || "",
-            note: dbDep.operatorNote || "",
-            failureAlerts: dbDep.failureAlerts ?? true,
-            maintenanceMode: dbDep.maintenanceMode ?? false,
-            protectFromDelete: dbDep.protectFromDelete ?? false,
-          }));
-        });
-      }
+      return;
     }
-  }, [monolithDetail, microserviceProject, databaseDeployments, projectId]);
+
+    if (clusterProject) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: clusterProject.alias || "",
+          note: clusterProject.operatorNote || "",
+          failureAlerts: clusterProject.failureAlerts ?? true,
+          maintenanceMode: clusterProject.maintenanceMode ?? false,
+          protectFromDelete: clusterProject.protectFromDelete ?? false,
+        }));
+      });
+      return;
+    }
+
+    const databaseDeployment = databaseDeployments[0];
+    if (databaseDeployment) {
+      queueMicrotask(() => {
+        setSettings((prev) => ({
+          ...prev,
+          alias: databaseDeployment.alias || "",
+          note: databaseDeployment.operatorNote || "",
+          failureAlerts: databaseDeployment.failureAlerts ?? true,
+          maintenanceMode: databaseDeployment.maintenanceMode ?? false,
+          protectFromDelete: databaseDeployment.protectFromDelete ?? false,
+        }));
+      });
+    }
+  }, [clusterProject, databaseDeployments, monolithDetail, microserviceProject]);
 
   useEffect(() => {
     return () => {
@@ -286,53 +308,49 @@ export function ProjectSettingsSection({
 
   async function persistAlertSettings(nextSettings: ProjectSettingsState) {
     try {
-      await dispatch(updateProjectAlertConfig({ 
-        id: projectId, 
-        updates: {
-          telegramEnabled: nextSettings.telegramNotifications,
-          emailEnabled: nextSettings.gmailNotifications,
-          backupAlertsEnabled: nextSettings.backupAlerts,
-          telegramChannelName: nextSettings.telegramChannelName,
-          telegramChatId: nextSettings.telegramChatId,
-          telegramBotToken: nextSettings.telegramBotToken,
-          emailAddress: nextSettings.gmailAddress,
-        } 
-      })).unwrap();
+      const metadataUpdates = {
+        alias: nextSettings.alias,
+        operatorNote: nextSettings.note,
+        failureAlerts: nextSettings.failureAlerts,
+        maintenanceMode: nextSettings.maintenanceMode,
+        protectFromDelete: nextSettings.protectFromDelete
+      };
+
+      const result = clusterProject
+        ? await updateClusterSettings(clusterProject.namespace, clusterProject.clusterId, metadataUpdates)
+        : activeDatabaseDeploymentId
+          ? await updateDatabaseDeploymentSettings(activeDatabaseDeploymentId, metadataUpdates)
+          : await updateLiveProjectSettings(projectId, metadataUpdates);
       
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
-      const isDatabaseProject = !monolithDetail && !microserviceProject && (databaseDeployments.length > 0 || isUuid);
-      
-      if (isDatabaseProject) {
-        const dbDepId = isUuid 
-          ? (databaseDeployments.find((d) => d.id === projectId)?.id || projectId)
-          : (databaseDeployments[0]?.id || projectId);
-        const result = await updateDatabaseDeploymentSettings(dbDepId, {
-          alias: nextSettings.alias,
-          operatorNote: nextSettings.note,
-          failureAlerts: nextSettings.failureAlerts,
-          maintenanceMode: nextSettings.maintenanceMode,
-          protectFromDelete: nextSettings.protectFromDelete
-        });
-        
-        if (!result.ok) {
-          throw new Error(result.message || "Failed to save database settings");
-        }
-        
-        dispatch(loadDatabaseDeployment(dbDepId, { force: true }));
-      } else {
-        const result = await updateLiveProjectSettings(projectId, {
-          alias: nextSettings.alias,
-          operatorNote: nextSettings.note,
-          failureAlerts: nextSettings.failureAlerts,
-          maintenanceMode: nextSettings.maintenanceMode,
-          protectFromDelete: nextSettings.protectFromDelete
-        });
-        
-        if (!result.ok) {
-          throw new Error(result.message || "Failed to save project settings");
-        }
-        
-        await mutate(["/api/live-project/detail", projectId]);
+      if (!result.ok) {
+        throw new Error(result.message || "Failed to save project settings");
+      }
+
+      try {
+        await dispatch(updateProjectAlertConfig({
+          id: projectId,
+          updates: {
+            telegramEnabled: nextSettings.telegramNotifications,
+            emailEnabled: nextSettings.gmailNotifications,
+            backupAlertsEnabled: nextSettings.backupAlerts,
+            telegramChannelName: nextSettings.telegramChannelName,
+            telegramChatId: nextSettings.telegramChatId,
+            telegramBotToken: nextSettings.telegramBotToken,
+            emailAddress: nextSettings.gmailAddress,
+          }
+        })).unwrap();
+      } catch (alertError) {
+        toast.warning(
+          alertError instanceof Error
+            ? `Project settings saved, but alert channel sync failed: ${alertError.message}`
+            : "Project settings saved, but alert channel sync failed."
+        );
+      }
+
+      if (clusterProject?.namespace) {
+        void dispatch(loadClusterDeployments(true, clusterProject.namespace));
+      } else if (activeDatabaseDeploymentId) {
+        void dispatch(loadDatabaseDeployments(true));
       }
       
       setIsEditingTelegram(false);
@@ -354,13 +372,13 @@ export function ProjectSettingsSection({
   }
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId);
+  const isDatabaseProject =
+    Boolean(clusterProject) || databaseDeployments.length > 0 || isUuid;
   const hasProjectData =
-    databaseDeployments.length > 0 || Boolean(monolithDetail) || Boolean(microserviceProject) || isUuid;
-  const activeDatabaseDeploymentId = isUuid 
-    ? projectId 
-    : (databaseDeployments[0]?.id ?? null);
-
-  const isDatabaseProject = !monolithDetail && !microserviceProject && (databaseDeployments.length > 0 || isUuid);
+    databaseDeployments.length > 0 ||
+    Boolean(clusterProject) ||
+    Boolean(monolithDetail) ||
+    Boolean(microserviceProject);
 
   if (!hasProjectData) {
     return (
@@ -737,42 +755,175 @@ export function ProjectSettingsSection({
                 }}
               />
 
-              {settings.gmailNotifications && isEditingGmail ? (
-                <div
-                  className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                  }}
-                >
-                  <div className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      Gmail address
-                    </span>
-                    <input
-                      value={settings.gmailAddress}
-                      onChange={(event) =>
-                        setSettings((current) => ({
-                          ...current,
-                          gmailAddress: event.target.value,
-                        }))
-                      }
-                      placeholder="name@gmail.com"
-                      style={inputStyle}
-                      type="email"
-                    />
+                {settings.gmailNotifications && isEditingGmail ? (
+                  <div
+                    className="grid gap-3 p-4 animate-in fade-in slide-in-from-top-2 duration-300"
+                    style={{
+                      borderRadius: borderRadius.lg,
+                      border: "1px solid var(--dashboard-border)",
+                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                    }}
+                  >
+                    <div className="grid gap-1.5">
+                      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                        Gmail address
+                      </span>
+                      <input
+                        value={settings.gmailAddress}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            gmailAddress: event.target.value,
+                          }))
+                        }
+                        placeholder="name@gmail.com"
+                        style={inputStyle}
+                        type="email"
+                      />
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </>
-          )}
+                ) : null}
+              </>
+            )}
+          </div>
+
+        <div
+          className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-4"
+        >
+          <div className="grid gap-3">
+            <div style={fieldContainerStyle}>
+              <div className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Display alias
+                </span>
+                <input
+                  value={settings.alias}
+                  onChange={(event) =>
+                    setSettings((current) => ({ ...current, alias: event.target.value }))
+                  }
+                  placeholder={projectName}
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+
+            <div style={fieldContainerStyle}>
+              <div className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                  Operator note
+                </span>
+                <textarea
+                  value={settings.note}
+                  onChange={(event) =>
+                    setSettings((current) => ({ ...current, note: event.target.value }))
+                  }
+                  placeholder="Add rollout notes, escalation context, or runtime warnings..."
+                  style={{
+                    ...inputStyle,
+                    minHeight: 140,
+                    padding: "12px 14px",
+                    resize: "vertical",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3">
+            {[
+              {
+                key: "failureAlerts",
+                title: "Failure alerts",
+                description: "Notify operators when this project reports unhealthy deploys.",
+              },
+              {
+                key: "maintenanceMode",
+                title: "Maintenance mode",
+                description: "Mark this project as being under active maintenance.",
+              },
+              {
+                key: "protectFromDelete",
+                title: "Protect from delete",
+                description: "Require an extra confirmation before destructive actions.",
+              },
+            ].map((item) => (
+              <ToggleRow
+                key={item.key}
+                title={item.title}
+                description={item.description}
+                checked={settings[item.key as keyof ProjectSettingsState] as boolean}
+                onChange={(next) =>
+                  setSettings((current) => ({
+                    ...current,
+                    [item.key]: next,
+                  }))
+                }
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="grid gap-3">
+          <WorkspaceSectionHeader
+            title="Runtime details"
+            description="Current deployment metadata for this project."
+          />
+
+          <div
+            className="grid gap-3"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+            }}
+          >
+            <DetailField label="Project ID" value={projectId} fullWidth monospace />
+            {databaseDeployments.length > 0 ? (
+              <>
+                <DetailField label="Engine" value={databaseDeployments[0].engine} />
+                <DetailField label="Version" value={databaseDeployments[0].version} />
+                <DetailField label="Storage" value={databaseDeployments[0].storageSize} />
+                <DetailField label="Namespace" value={databaseDeployments[0].namespace} />
+              </>
+            ) : null}
+            {monolithDetail ? (
+              <>
+                <DetailField label="Framework" value={monolithDetail.project.framework || "Pending"} />
+                <DetailField label="Branch" value={monolithDetail.project.branch || "main"} />
+                <DetailField label="Auto Deploy" value={monolithDetail.project.autoDeployEnabled ? "Enabled" : "Disabled"} />
+                <DetailField label="Trigger" value={monolithDetail.project.autoDeployTrigger} />
+              </>
+            ) : null}
+            {microserviceProject ? (
+              <>
+                <DetailField label="Services" value={String(microserviceProject.services.length)} />
+                <DetailField label="Branch" value={microserviceProject.branch || "main"} />
+                <DetailField label="Auto Deploy" value={microserviceProject.autoDeployEnabled ? "Enabled" : "Disabled"} />
+                <DetailField label="Namespace" value={microserviceProject.readiness?.namespace || microserviceProject.workspaceNamespace || "Pending"} />
+              </>
+            ) : null}
+            {clusterProject ? (
+              <>
+                <DetailField label="Engine" value={clusterProject.engine || "Database cluster"} />
+                <DetailField label="Version" value={clusterProject.version || "Pending"} />
+                <DetailField label="Status" value={clusterProject.status || "Unknown"} />
+                <DetailField label="Namespace" value={clusterProject.namespace || "Pending"} />
+                <DetailField label="Release" value={clusterProject.releaseName || "Pending"} />
+                <DetailField label="Storage" value={clusterProject.storage || "Pending"} />
+              </>
+            ) : null}
+          </div>
         </div>
       </WorkspaceSurface>
 
 
       {activeDatabaseDeploymentId ? (
         <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />
+      ) : null}
+
+      {activeClusterDeploymentId ? (
+        <DatabaseBackupSettingsPanel
+          deploymentId={activeClusterDeploymentId}
+          targetType="CLUSTER"
+        />
       ) : null}
     </div>
   );
