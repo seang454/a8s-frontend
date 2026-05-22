@@ -40,6 +40,13 @@ type ClientLiveProjectResult<TData> = {
   status: number;
 };
 
+type LiveProjectDeleteResult = {
+  status: string | null;
+  message: string | null;
+  queueItemId: string | null;
+  jenkinsJobName: string | null;
+};
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -1227,10 +1234,20 @@ export async function deleteLiveApplicationProject(projectId: string) {
     method: "DELETE",
   });
 
-  return createClientResult<null>(
+  return createClientResult<LiveProjectDeleteResult>(
     response,
     "Could not remove the project.",
-    () => null,
+    (payload) => {
+      if (!isRecord(payload)) {
+        return null;
+      }
+      return {
+        status: readOptionalText(payload.status),
+        message: readOptionalText(payload.message),
+        queueItemId: readOptionalText(payload.queueItemId),
+        jenkinsJobName: readOptionalText(payload.jenkinsJobName),
+      };
+    },
   );
 }
 
@@ -1896,13 +1913,14 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
       };
     case "BUILDING":
     case "DEPLOYING":
+    case "DELETING":
     case "INITIALIZING":
     case "STARTING":
     case "PENDING":
     case "WAITING":
     case "RUNNING":
       return {
-        label: "Deploying",
+        label: normalized === "DELETING" ? "Deleting" : "Deploying",
         text: "var(--dashboard-accent)",
         border:
           "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",

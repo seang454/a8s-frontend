@@ -209,9 +209,12 @@ export function MonolithProjectDetailView({
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
-      toast.success("Project removed.");
+      const queueText = result.data?.queueItemId
+        ? ` Queue #${result.data.queueItemId}${result.data.jenkinsJobName ? ` on ${result.data.jenkinsJobName}` : ""}.`
+        : "";
+      toast.success(`${result.data?.message || "Project removal queued."}${queueText}`);
       setRemovalModalOpen(false);
-      router.replace("/project");
+      router.refresh();
       return;
     }
 

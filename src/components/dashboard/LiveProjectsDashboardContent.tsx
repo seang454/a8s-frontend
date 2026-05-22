@@ -303,8 +303,14 @@ export function LiveProjectsDashboardContent() {
       return;
     }
 
-    // Optimistic UI update: remove the project from the local cache immediately
-    const updatedProjects = projects.filter(p => p.id !== projectId);
+    const isQueuedMonolithDelete = projectToLink.kind === "monolith";
+    const updatedProjects = isQueuedMonolithDelete
+      ? projects.map((project) =>
+          project.id === projectId
+            ? { ...project, status: "DELETING", healthStatus: "PENDING" }
+            : project,
+        )
+      : projects.filter((project) => project.id !== projectId);
     
     try {
       // We use mutate to update the local data instantly, while the promise executes
