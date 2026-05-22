@@ -152,7 +152,11 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       }
 
       const response = await fetch("/api/notifications/ws-token");
-      if (!response.ok) throw new Error("Failed to get WS token");
+      if (!response.ok) {
+        setIsConnected(false);
+        setTimeout(() => connect(), 10000);
+        return;
+      }
       
       const { token, wsBaseUrl } = await response.json();
       const wsUrl = `${wsBaseUrl}/ws/notifications?token=${token}`;

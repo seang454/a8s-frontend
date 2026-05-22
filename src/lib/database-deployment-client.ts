@@ -186,6 +186,24 @@ export async function fetchDatabaseDeploymentMetrics(deploymentId: string) {
   );
 }
 
+export async function fetchClusterDeploymentMetrics(
+  namespace: string,
+  clusterId: string,
+) {
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(namespace)}/${encodeURIComponent(clusterId)}/metrics`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentMetricsRecord>(
+    response,
+    "Could not load cluster metrics.",
+  );
+}
+
 export async function updateDatabaseDeployment(
   deploymentId: string,
   input: UpdateDatabaseDeploymentInput,
@@ -334,11 +352,12 @@ export async function updateDatabaseDeploymentBackupSettings(
     retentionPolicy?: string | null;
     schedule?: string | null;
   },
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE",
 ) {
   const response = await fetch(
-    `/api/database-deployments/${encodeURIComponent(deploymentId)}/backup`,
+    `/api/backups/settings/${targetType}/${encodeURIComponent(deploymentId)}`,
     {
-      method: "PATCH",
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
@@ -416,7 +435,7 @@ export function buildDatabaseDeploymentBackupDownloadPath(
   runId: string,
   targetType: "SINGLE" | "CLUSTER" = "SINGLE"
 ) {
-  return `/api/backups/download/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`;
+  return `/api/backups/blob/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}`;
 }
 
 export type { ClientDatabaseDeploymentResult };

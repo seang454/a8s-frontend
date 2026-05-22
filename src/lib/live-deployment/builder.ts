@@ -24,7 +24,7 @@ export function buildDeploymentListItem(
           Math.max(1, project.deploymentCount) === 1 ? "" : "s"
         } for this project.`,
       },
-      href: `/project/${project.id}`,
+      href: `/project/${project.id}?kind=database`,
       iconLogoSrc: resolveDatabaseEngineLogoSrc(project.engine),
       iconType: "database",
       id: project.id,
@@ -57,7 +57,7 @@ export function buildDeploymentListItem(
         description:
           "This will permanently remove the database cluster from your workspace.",
       },
-      href: `/project/${project.id}`,
+      href: `/project/${project.id}?kind=dbcluster`,
       iconLogoSrc: resolveDatabaseEngineLogoSrc(project.engine),
       iconType: "cluster",
       id: project.id,
