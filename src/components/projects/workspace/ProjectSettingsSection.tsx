@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { mutate } from "swr";
 import { Mail, MessageCircleMore, RotateCcw, Save, Trash2 } from "lucide-react";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
