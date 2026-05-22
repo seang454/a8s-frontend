@@ -25,6 +25,7 @@ import { loadDatabaseBackupSettings } from "@/store/slices/database-backups-slic
 import {
   getDatabaseSupportedUpgradeTargets,
   getDatabaseSupportedVersions,
+  getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import { borderRadius } from "@/styles/border";
@@ -40,6 +41,18 @@ type DatabaseOperationsPanelProps = {
 };
 
 type OperationSectionId = "edit" | "upgrade" | "password" | "clone";
+
+type ThemedSelectOption = {
+  value: string;
+  label: string;
+  disabled?: boolean;
+};
+
+const SIZE_PROFILE_OPTIONS: ThemedSelectOption[] = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
 
 function inferSizeProfileFromStorage(storageSize: string): DatabaseDeploymentSizeProfile {
   const normalized = (storageSize || "").trim().toLowerCase();
@@ -67,6 +80,135 @@ function fieldStyle() {
     appearance: "none",
   } as const;
 
+}
+
+function ThemedSelect({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  placeholder = "Select",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: ThemedSelectOption[];
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selectedOption = options.find((option) => option.value === value);
+  const hasSelectableOptions = options.some((option) => !option.disabled);
+
+  return (
+    <div
+      ref={rootRef}
+      style={{ position: "relative", width: "100%" }}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (!rootRef.current || !nextTarget || !rootRef.current.contains(nextTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled || !hasSelectableOptions}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex items-center justify-between gap-2 text-left"
+        style={{
+          ...fieldStyle(),
+          cursor: disabled || !hasSelectableOptions ? "not-allowed" : "pointer",
+          opacity: disabled || !hasSelectableOptions ? 0.62 : 1,
+          color:
+            disabled || !hasSelectableOptions
+              ? "var(--dashboard-muted)"
+              : "var(--dashboard-text)",
+        }}
+      >
+        <span
+          style={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {selectedOption?.label || placeholder}
+        </span>
+        <ChevronDown
+          size={15}
+          color="var(--dashboard-muted)"
+          style={{
+            flexShrink: 0,
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 140ms ease",
+          }}
+        />
+      </button>
+
+      {open && !disabled && hasSelectableOptions ? (
+        <div
+          role="listbox"
+          tabIndex={-1}
+          style={{
+            position: "absolute",
+            top: "calc(100% + 6px)",
+            left: 0,
+            right: 0,
+            zIndex: 120,
+            maxHeight: 280,
+            overflowY: "auto",
+            padding: 6,
+            borderRadius: borderRadius.md,
+            border: "1px solid var(--dashboard-border)",
+            background:
+              "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+            boxShadow: "0 18px 42px var(--dashboard-shadow)",
+          }}
+        >
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                key={`${option.value}-${option.label}`}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                disabled={option.disabled}
+                onClick={() => {
+                  if (option.disabled) {
+                    return;
+                  }
+                  onChange(option.value);
+                  setOpen(false);
+                }}
+                className="w-full text-left"
+                style={{
+                  ...typography.bodySm,
+                  minHeight: 34,
+                  padding: "7px 9px",
+                  border: "none",
+                  borderRadius: borderRadius.sm,
+                  background: selected
+                    ? "color-mix(in srgb, var(--dashboard-accent) 18%, transparent)"
+                    : "transparent",
+                  color: option.disabled
+                    ? "var(--dashboard-muted)"
+                    : "var(--dashboard-text)",
+                  cursor: option.disabled ? "not-allowed" : "pointer",
+                  opacity: option.disabled ? 0.55 : 1,
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function fieldLabelStyle() {
@@ -230,6 +372,10 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
         deployment?.version,
       ),
     [deployment?.engine, deployment?.version],
+  );
+  const versionScopeSummary = useMemo(
+    () => getDatabaseVersionScopeSummary(deployment?.engine),
+    [deployment?.engine],
   );
 
   const isChanged = useMemo(() => {
@@ -557,18 +703,14 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
           >
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Size profile</label>
-              <select
+              <ThemedSelect
                 value={sizeProfile}
-                onChange={(event) =>
-                  setSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                onChange={(nextValue) =>
+                  setSizeProfile(nextValue as DatabaseDeploymentSizeProfile)
                 }
-                style={fieldStyle()}
                 disabled={operationsDisabled || savingEdit}
-              >
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
-              </select>
+                options={SIZE_PROFILE_OPTIONS}
+              />
             </div>
             <label
               className="inline-flex items-center gap-3"
@@ -621,22 +763,19 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
           >
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Target version</label>
-              <select
+              <ThemedSelect
                 value={versionDraft}
-                onChange={(event) => setVersionDraft(event.target.value)}
-                style={fieldStyle()}
+                onChange={setVersionDraft}
                 disabled={operationsDisabled || upgrading || upgradeableVersions.length === 0}
-              >
-                {upgradeableVersions.length === 0 ? (
-                  <option value="">Already on the latest supported version</option>
-                ) : (
-                  upgradeableVersions.map((version) => (
-                    <option key={version} value={version}>
-                      {version}
-                    </option>
-                  ))
-                )}
-              </select>
+                options={
+                  upgradeableVersions.length === 0
+                    ? [{ value: "", label: "Already on the latest supported version", disabled: true }]
+                    : upgradeableVersions.map((version) => ({
+                        value: version,
+                        label: version,
+                      }))
+                }
+              />
             </div>
             <button
               type="button"
@@ -661,8 +800,9 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             }}
           >
             {upgradeableVersions.length > 0
-              ? `Current version ${deployment?.version}. Only supported newer versions are available here.`
-              : `Current version ${deployment?.version || "unknown"}. Downgrades are blocked.`}
+              ? `Current version ${deployment?.version}. Only supported newer versions in the allowed scope are available here.`
+              : `Current version ${deployment?.version || "unknown"}. Downgrades and PostgreSQL major upgrades are blocked.`}
+            {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
 
@@ -744,25 +884,26 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
           <div className="grid gap-3.5">
             <div className="grid gap-1.5">
               <label style={fieldLabelStyle()}>Source backup</label>
-              <select
+              <ThemedSelect
                 value={cloneRunId}
-                onChange={(event) => setCloneRunId(event.target.value)}
-                style={fieldStyle()}
-                disabled={operationsDisabled || cloning || loadingBackups}
-              >
-                {loadingBackups ? (
-                  <option value="">Loading backups…</option>
-                ) : activeCloneBackups.length === 0 ? (
-                  <option value="">No completed backups</option>
-                ) : (
-                  activeCloneBackups.map((run) => (
-                    <option key={run.id} value={run.id}>
-                      {run.triggerType === "SCHEDULED" ? "Scheduled" : "Manual"} ·{" "}
-                      {new Date(run.startedAt || run.completedAt || "").toLocaleString()}
-                    </option>
-                  ))
-                )}
-              </select>
+                onChange={setCloneRunId}
+                disabled={
+                  operationsDisabled ||
+                  cloning ||
+                  loadingBackups ||
+                  activeCloneBackups.length === 0
+                }
+                options={
+                  loadingBackups
+                    ? [{ value: "", label: "Loading backups...", disabled: true }]
+                    : activeCloneBackups.length === 0
+                      ? [{ value: "", label: "No completed backups", disabled: true }]
+                      : activeCloneBackups.map((run) => ({
+                          value: run.id,
+                          label: `${run.triggerType === "SCHEDULED" ? "Scheduled" : "Manual"} - ${new Date(run.startedAt || run.completedAt || "").toLocaleString()}`,
+                        }))
+                }
+              />
             </div>
             <div className="grid gap-1.5">
               <span style={fieldLabelStyle()}>Target identity</span>
@@ -816,36 +957,32 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               >
                 <div className="grid gap-1.5">
                   <label style={fieldLabelStyle()}>Version</label>
-                  <select
+                  <ThemedSelect
                     value={cloneVersion}
-                    onChange={(event) => setCloneVersion(event.target.value)}
-                    style={fieldStyle()}
+                    onChange={setCloneVersion}
                     disabled={operationsDisabled || cloning}
-                  >
-                    <option value="">
-                      Use source version{deployment?.version ? ` (${deployment.version})` : ""}
-                    </option>
-                    {supportedVersions.map((version) => (
-                      <option key={version} value={version}>
-                        {version}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      {
+                        value: "",
+                        label: `Use source version${deployment?.version ? ` (${deployment.version})` : ""}`,
+                      },
+                      ...supportedVersions.map((version) => ({
+                        value: version,
+                        label: version,
+                      })),
+                    ]}
+                  />
                 </div>
                 <div className="grid gap-1.5">
                   <label style={fieldLabelStyle()}>Size profile</label>
-                  <select
+                  <ThemedSelect
                     value={cloneSizeProfile}
-                    onChange={(event) =>
-                      setCloneSizeProfile(event.target.value as DatabaseDeploymentSizeProfile)
+                    onChange={(nextValue) =>
+                      setCloneSizeProfile(nextValue as DatabaseDeploymentSizeProfile)
                     }
-                    style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
-                  >
-                    <option value="small">Small</option>
-                    <option value="medium">Medium</option>
-                    <option value="large">Large</option>
-                  </select>
+                    options={SIZE_PROFILE_OPTIONS}
+                  />
                 </div>
                 <div className="grid gap-1.5">
                   <label style={fieldLabelStyle()}>Password override</label>

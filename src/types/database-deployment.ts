@@ -31,6 +31,7 @@ type DatabaseDeploymentRecord = {
   serviceName: string | null;
   connectionServiceName: string | null;
   serviceHost: string | null;
+  publicHostnames?: string[];
   servicePort: number | null;
   authSecretName: string | null;
   tlsSecretName: string | null;

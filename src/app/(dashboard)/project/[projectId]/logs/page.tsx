@@ -9,7 +9,7 @@ const ProjectWorkspaceSectionPageContent = dynamic(
   {
     loading: () => (
       <RouteLoader
-        title="project logs"
+        title="Logs"
         description="Preparing the project logs workspace."
       />
     ),

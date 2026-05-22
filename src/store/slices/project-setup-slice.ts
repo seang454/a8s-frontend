@@ -10,6 +10,7 @@ import type {
 } from "@/types/database-deployment";
 
 type ProjectSetupDraftState = "idle" | "saved" | "prepared";
+type MonolithSourceType = "GIT" | "ZIP_URL";
 type MonolithDeploymentPhase =
   | "idle"
   | "submitting"
@@ -49,6 +50,11 @@ type ProjectSetupState = {
   monolithEnvFileContent: string;
   monolithEnvFileName: string | null;
   monolithEnvVars: MonolithEnvVarDraft[];
+  monolithSourceType: MonolithSourceType;
+  monolithZipFileId: string | null;
+  monolithZipFileName: string | null;
+  monolithZipSourceName: string;
+  monolithZipUrl: string;
   databaseSetup: DatabaseSetupState;
 };
 
@@ -59,6 +65,20 @@ type DatabaseSetupState = {
   databaseName: string;
   databaseUsername: string;
   databasePassword: string;
+  redisAclUserMode: "default" | "readonly" | "admin" | "custom";
+  redisAclPermissions: string[];
+  redisFollowersEnabled: boolean;
+  publicHostnames: string;
+  backupEnabled: boolean;
+  backupSchedulePreset: string;
+  backupHour: string;
+  backupMinute: string;
+  backupMeridiem: "AM" | "PM";
+  backupDayOfWeek: string;
+  backupDayOfMonth: string;
+  backupMonth: string;
+  backupCredentialSecret: string;
+  backupRetentionPolicy: string;
   usernameTouched: boolean;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
@@ -95,6 +115,20 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
     databaseName: "",
     databaseUsername: "",
     databasePassword: "",
+    redisAclUserMode: "default",
+    redisAclPermissions: ["+@read", "+@write", "+@keyspace"],
+    redisFollowersEnabled: false,
+    publicHostnames: "",
+    backupEnabled: false,
+    backupSchedulePreset: "daily",
+    backupHour: "03",
+    backupMinute: "00",
+    backupMeridiem: "AM",
+    backupDayOfWeek: "1",
+    backupDayOfMonth: "1",
+    backupMonth: "1",
+    backupCredentialSecret: "minio-backup-credentials",
+    backupRetentionPolicy: "7",
     usernameTouched: false,
     version: "",
     sizeProfile: "",
@@ -119,6 +153,11 @@ const initialState: ProjectSetupState = {
   monolithEnvFileContent: "",
   monolithEnvFileName: null,
   monolithEnvVars: [],
+  monolithSourceType: "GIT",
+  monolithZipFileId: null,
+  monolithZipFileName: null,
+  monolithZipSourceName: "",
+  monolithZipUrl: "",
   databaseSetup: createInitialDatabaseSetupState(),
 
 };
@@ -140,6 +179,43 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithGitSource(state) {
+      state.monolithSourceType = "GIT";
+      state.monolithZipFileId = null;
+      state.monolithZipUrl = "";
+      state.monolithZipFileName = null;
+      state.monolithZipSourceName = "";
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithZipSource(
+      state,
+      action: PayloadAction<{
+        fileId: string | null;
+        fileName: string | null;
+        sourceName: string;
+        zipUrl: string;
+      }>,
+    ) {
+      state.monolithSourceType = "ZIP_URL";
+      state.monolithZipFileId = action.payload.fileId;
+      state.monolithZipUrl = action.payload.zipUrl;
+      state.monolithZipFileName = action.payload.fileName;
+      state.monolithZipSourceName = action.payload.sourceName;
+      state.repository = action.payload.zipUrl;
+      state.monolithBranch = "zip-url";
+      state.draftState = "idle";
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    clearProjectSetupMonolithZipSource(state) {
+      state.monolithSourceType = "GIT";
+      state.monolithZipFileId = null;
+      state.monolithZipUrl = "";
+      state.monolithZipFileName = null;
+      state.monolithZipSourceName = "";
+      state.repository = "";
+      state.monolithBranch = "";
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     setProjectSetupMonolithEnvFile(
@@ -209,6 +285,7 @@ const projectSetupSlice = createSlice({
 export const {
   appendProjectSetupMonolithStreamOutput,
   clearProjectSetupMonolithEnvFile,
+  clearProjectSetupMonolithZipSource,
   resetProjectSetupState,
   resetProjectSetupMonolithDeployment,
   setProjectSetupArchitecture,
@@ -219,6 +296,8 @@ export const {
   setProjectSetupMonolithBranch,
   setProjectSetupMonolithEnvFile,
   setProjectSetupMonolithEnvVars,
+  setProjectSetupMonolithGitSource,
+  setProjectSetupMonolithZipSource,
   setProjectSetupProjectName,
   setProjectSetupRepository,
   updateProjectSetupMonolithDeployment,
@@ -231,6 +310,7 @@ export type {
   MonolithEnvVarDraft,
   MonolithDeploymentPhase,
   MonolithDeploymentState,
+  MonolithSourceType,
   ProjectSetupDraftState,
   ProjectSetupState,
   DatabaseSetupState,

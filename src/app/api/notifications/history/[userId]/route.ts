@@ -25,13 +25,19 @@ export async function GET(
     });
 
     if (!res.ok) {
-      return NextResponse.json({ message: "Failed to fetch history" }, { status: res.status });
+      return NextResponse.json(
+        { message: "Failed to fetch history" },
+        { status: res.status },
+      );
     }
 
     const data = await res.json();
     return NextResponse.json(data);
   } catch (err) {
     console.error("Error fetching notification history:", err);
-    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }

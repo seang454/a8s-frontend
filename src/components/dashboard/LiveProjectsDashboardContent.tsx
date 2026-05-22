@@ -141,7 +141,9 @@ function EmptyProjectsState() {
 // Helper for deletion logic (similar to what was in the thunk)
 async function performProjectDeletion(project: LiveProjectListItemRecord) {
   if (project.kind === "dbcluster") {
-    return await deleteClusterDeployment(project.id, project.namespace || "default");
+    return await deleteClusterDeployment(project.id, project.namespace || "default", {
+      deleteData: true,
+    });
   } else if (project.kind === "monolith" || project.kind === "microservices") {
     return await deleteLiveApplicationProject(project.id);
   } else if (project.kind === "database") {
@@ -200,7 +202,7 @@ export function LiveProjectsDashboardContent() {
       if (project.kind === "dbcluster") {
         return {
           ...project,
-          href: `/project/${project.id}`,
+          href: `/project/${project.id}?kind=dbcluster`,
           title: project.name,
           subtitle: `${normalizeDatabaseEngineLabel(project.engine || "database")} · ${project.clusterReleaseName || "Cluster release"}`,
           meta: `Namespace ${project.namespace || "-"} · Target ${project.targetClusterName || "-"}`,
@@ -335,9 +337,7 @@ export function LiveProjectsDashboardContent() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <WorkspacePageHeader
           title="Project workspace"
-          description={isLoading
-            ? "Refreshing your live projects..."
-            : "Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."}
+          description="Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."
         />
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">

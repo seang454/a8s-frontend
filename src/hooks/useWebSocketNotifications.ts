@@ -23,6 +23,20 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
 
   useEffect(() => {
     let cancelled = false;
+    let retryTimeout: ReturnType<typeof setTimeout> | null = null;
+    let retryCount = 0;
+
+    const scheduleReconnect = () => {
+      if (cancelled || retryTimeout) return;
+
+      const retryDelayMs = Math.min(30000, 5000 + retryCount * 5000);
+      retryCount += 1;
+      log(`Notification WebSocket retrying in ${Math.round(retryDelayMs / 1000)}s`);
+      retryTimeout = setTimeout(() => {
+        retryTimeout = null;
+        void connect();
+      }, retryDelayMs);
+    };
 
     const connect = async () => {
       if (cancelled) return;
@@ -34,21 +48,29 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
           if (response.status === 401) {
             log("User not authenticated, skipping notifications connection");
           } else {
-            console.error("Failed to fetch notification token", response.status);
+            log(`Notification token unavailable (${response.status}); will retry`);
+            scheduleReconnect();
           }
           return;
         }
 
         const { token, wsBaseUrl } = await response.json();
         if (cancelled) return;
+        if (typeof token !== "string" || !token || typeof wsBaseUrl !== "string" || !wsBaseUrl) {
+          console.warn("Notification WebSocket token response is incomplete");
+          scheduleReconnect();
+          return;
+        }
 
         // 2. Build the authenticated WebSocket URL
-        const wsUrl = `${wsBaseUrl}/ws/notifications?token=${encodeURIComponent(token)}`;
+        const wsUrl = new URL("/ws/notifications", wsBaseUrl);
+        wsUrl.searchParams.set("token", token);
 
-        const socket = new WebSocket(wsUrl);
+        const socket = new WebSocket(wsUrl.toString());
         socketRef.current = socket;
 
         socket.onopen = () => {
+          retryCount = 0;
           log("WebSocket connected to notifications");
         };
 
@@ -65,28 +87,35 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
 
         socket.onclose = (event) => {
           if (cancelled) return;
-          log(`WebSocket disconnected (code: ${event.code}). Retrying in 5s...`);
-          setTimeout(connect, 5000);
+          if (socketRef.current === socket) {
+            socketRef.current = null;
+          }
+          log(`WebSocket disconnected (code: ${event.code}).`);
+          scheduleReconnect();
         };
 
-        socket.onerror = (error) => {
+        socket.onerror = () => {
           if (cancelled) return;
-          console.error("WebSocket error", error);
+          console.warn("Notification WebSocket connection failed; reconnecting soon");
           socket.close();
         };
       } catch (err) {
         if (cancelled) return;
         console.error("Failed to establish notification stream", err);
-        setTimeout(connect, 5000);
+        scheduleReconnect();
       }
     };
 
-    connect();
+    void connect();
 
     return () => {
       cancelled = true;
+      if (retryTimeout) {
+        clearTimeout(retryTimeout);
+      }
       if (socketRef.current) {
-        socketRef.current.close();
+        socketRef.current.close(1000, "Notification hook cleanup");
+        socketRef.current = null;
       }
     };
   }, []);

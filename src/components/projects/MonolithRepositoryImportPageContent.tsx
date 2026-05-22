@@ -13,10 +13,12 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  FileArchive,
   Link2,
   LoaderCircle,
   Search,
   ShieldAlert,
+  Upload,
   X,
 } from "lucide-react";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
@@ -30,6 +32,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
+import { putMonolithZipFile } from "@/lib/monolith-zip-file-cache";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import {
   fetchRepositoryProviderPreference,
@@ -81,6 +84,8 @@ import {
   resetProjectSetupMonolithDeployment,
   setProjectSetupArchitecture,
   setProjectSetupMonolithBranch,
+  setProjectSetupMonolithGitSource,
+  setProjectSetupMonolithZipSource,
   setProjectSetupProjectName,
   setProjectSetupRepository,
 } from "@/store/slices/project-setup-slice";
@@ -346,6 +351,26 @@ function buildSelectionLabel(repository: RepositoryListItem) {
   return repository.fullName || repository.name;
 }
 
+function suggestZipSourceName(value: string) {
+  return (value.split(/[/?#]/).filter(Boolean).at(-1) || "zip-source")
+    .replace(/\.zip$/i, "")
+    .replace(/[^a-zA-Z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+}
+
+function formatZipFileSize(size: number | null) {
+  if (!size || size <= 0) {
+    return "ZIP source";
+  }
+
+  if (size < 1024 * 1024) {
+    return `${Math.max(1, Math.round(size / 1024))} KB`;
+  }
+
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function buildProviderCallbackErrorMessage(
   provider: ProviderKey,
   errorCode: string | null,
@@ -472,6 +497,20 @@ export function MonolithRepositoryImportPageContent() {
   const handledProviderSyncRef = useRef<string | null>(null);
 
   const [pendingRepositoryKey, setPendingRepositoryKey] = useState<string | null>(null);
+  const [zipImportOpen, setZipImportOpen] = useState(false);
+  const [zipDragActive, setZipDragActive] = useState(false);
+  const [zipDraftFile, setZipDraftFile] = useState<File | null>(null);
+  const [zipDraftFileName, setZipDraftFileName] = useState<string | null>(null);
+  const [zipDraftFileSize, setZipDraftFileSize] = useState<number | null>(null);
+  const [zipDraftName, setZipDraftName] = useState("");
+  const [selectedZipSource, setSelectedZipSource] = useState<{
+    fileId: string | null;
+    fileName: string | null;
+    fileSize: number | null;
+    sourceName: string;
+    zipUrl: string;
+  } | null>(null);
+  const zipFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useWebSocketNotifications((notification) => {
     if (notification.type === "GITHUB_INSTALLATION_UPDATED" && provider === "github") {
@@ -1275,6 +1314,64 @@ export function MonolithRepositoryImportPageContent() {
     dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
     dispatch(setRepoImportSearchValue(""));
     dispatch(setRepoImportSelectedRepository(null));
+    setSelectedZipSource(null);
+    dispatch(setProjectSetupMonolithGitSource());
+  }
+
+  function handleZipFile(file: File | null | undefined) {
+    if (!file) {
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      toast.error("Choose a .zip file for ZIP source deploy.");
+      return;
+    }
+
+    setZipDraftFile(file);
+    setZipDraftFileName(file.name);
+    setZipDraftFileSize(file.size);
+    if (!zipDraftName.trim()) {
+      setZipDraftName(suggestZipSourceName(file.name));
+    }
+  }
+
+  function handleConfirmZipSource() {
+    if (!zipDraftFile || !zipDraftFileName) {
+      toast.error("Choose a .zip file before using this source.");
+      return;
+    }
+
+    const sourceName =
+      zipDraftName.trim() ||
+      suggestZipSourceName(zipDraftFileName) ||
+      "zip-source";
+
+    const nextZipSource = {
+      fileId: putMonolithZipFile(zipDraftFile),
+      fileName: zipDraftFileName,
+      fileSize: zipDraftFileSize,
+      sourceName,
+      zipUrl: "",
+    };
+
+    setSelectedZipSource(nextZipSource);
+    dispatch(setRepoImportSelectedRepository(null));
+    dispatch(setProjectSetupMonolithZipSource(nextZipSource));
+    if (!projectName.trim()) {
+      dispatch(setProjectSetupProjectName(sourceName));
+    }
+    dispatch(resetProjectSetupMonolithDeployment());
+    setZipImportOpen(false);
+    toast.success("ZIP source selected.");
+  }
+
+  function handleClearZipSource() {
+    setSelectedZipSource(null);
+    dispatch(setProjectSetupMonolithGitSource());
+    dispatch(setProjectSetupRepository(""));
+    dispatch(setProjectSetupMonolithBranch(""));
+    dispatch(resetProjectSetupMonolithDeployment());
   }
 
   function handleSelectRepository(repository: RepositoryListItem) {
@@ -1288,7 +1385,9 @@ export function MonolithRepositoryImportPageContent() {
 
     // Brief delay to show the centered loader in the card as requested
     setTimeout(() => {
+      setSelectedZipSource(null);
       dispatch(setRepoImportSelectedRepository(repository));
+      dispatch(setProjectSetupMonolithGitSource());
       dispatch(setProjectSetupRepository(repositoryUrl));
       dispatch(setProjectSetupMonolithBranch(repository.defaultBranch || "main"));
       dispatch(resetProjectSetupMonolithDeployment());
@@ -1302,6 +1401,7 @@ export function MonolithRepositoryImportPageContent() {
 
   function handleClearSelectedRepository() {
     dispatch(setRepoImportSelectedRepository(null));
+    dispatch(setProjectSetupMonolithGitSource());
     dispatch(setProjectSetupRepository(""));
     dispatch(setProjectSetupMonolithBranch(""));
     dispatch(resetProjectSetupMonolithDeployment());
@@ -1581,6 +1681,7 @@ export function MonolithRepositoryImportPageContent() {
                 <Search size={16} />
               </span>
             </label>
+
           </div>
 
 
@@ -1623,6 +1724,40 @@ export function MonolithRepositoryImportPageContent() {
                   type="button"
                   aria-label="Clear selected repository"
                   onClick={handleClearSelectedRepository}
+                  className="inline-flex items-center justify-center"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    border: "none",
+                    background: "transparent",
+                    color: "inherit",
+                    cursor: "pointer",
+                    borderRadius: borderRadius.circle,
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ) : null}
+            {selectedZipSource ? (
+              <span
+                className="min-h-8.5 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
+                style={{
+                  padding: "0 8px 0 12px",
+                  borderRadius: borderRadius.lg,
+                  border:
+                    "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+                  background: "var(--dashboard-accent-soft)",
+                  color: "var(--dashboard-accent)",
+                  lineHeight: 1,
+                }}
+              >
+                <FileArchive size={12} />
+                {selectedZipSource.sourceName} selected
+                <button
+                  type="button"
+                  aria-label="Clear selected ZIP source"
+                  onClick={handleClearZipSource}
                   className="inline-flex items-center justify-center"
                   style={{
                     width: 22,
@@ -1780,7 +1915,7 @@ export function MonolithRepositoryImportPageContent() {
               borderTop: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            {activeState.status === "ready" && activeState.totalCount > 0 && (
+            {activeState.status === "ready" && activeState.totalCount > 0 ? (
               <span
                 className="type-body-sm"
                 style={{
@@ -1791,6 +1926,8 @@ export function MonolithRepositoryImportPageContent() {
               >
                 {visibleRepositoryCount} / {activeState.totalCount}
               </span>
+            ) : (
+              <span style={{ marginRight: "auto" }} />
             )}
             {canLoadMoreRepositories && (
               <button
@@ -1808,10 +1945,33 @@ export function MonolithRepositoryImportPageContent() {
             )}
             <button
               type="button"
+              onClick={() => setZipImportOpen(true)}
+              className="min-h-9 inline-flex items-center justify-center gap-2 transition-all active:scale-95"
+              style={{
+                padding: "0 16px",
+                borderRadius: borderRadius.lg,
+                border: selectedZipSource
+                  ? "1px solid color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
+                  : "1px solid var(--dashboard-border)",
+                background: selectedZipSource
+                  ? "var(--dashboard-accent-soft)"
+                  : "var(--dashboard-panel)",
+                color: selectedZipSource
+                  ? "var(--dashboard-accent)"
+                  : "var(--dashboard-text)",
+                fontSize: 13,
+                fontWeight: fontWeights.bold,
+              }}
+            >
+              <FileArchive size={15} />
+              Import Zip
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 router.push("/project/new/setup?architecture=monolith");
               }}
-              disabled={!selectedRepository}
+              disabled={!selectedRepository && !selectedZipSource}
               className="min-h-9 inline-flex items-center justify-center gap-2"
               style={{
                 padding: "0 18px",
@@ -1821,8 +1981,8 @@ export function MonolithRepositoryImportPageContent() {
                 backgroundImage:
                   "linear-gradient(135deg, var(--primary), var(--secondary))",
                 boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                cursor: selectedRepository ? "pointer" : "not-allowed",
-                opacity: selectedRepository ? 1 : 0.7,
+                cursor: selectedRepository || selectedZipSource ? "pointer" : "not-allowed",
+                opacity: selectedRepository || selectedZipSource ? 1 : 0.7,
                 fontSize: 13,
                 fontWeight: fontWeights.bold,
               }}
@@ -1833,6 +1993,163 @@ export function MonolithRepositoryImportPageContent() {
           </div>
         </div>
       </article>
+
+      {zipImportOpen ? (
+        <div
+          className="fixed inset-0 z-80 flex items-center justify-center px-4"
+          style={{
+            background: "rgb(0 0 0 / 0.54)",
+            backdropFilter: "blur(8px)",
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Deploy via ZIP"
+        >
+          <div
+            className="grid gap-4 w-full"
+            style={{
+              maxWidth: 560,
+              borderRadius: borderRadius.xl,
+              border: "1px solid var(--dashboard-border)",
+              background: "var(--dashboard-panel)",
+              boxShadow: "0 22px 60px rgb(0 0 0 / 0.32)",
+              padding: 20,
+            }}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="grid gap-1">
+                <strong
+                  className="type-body-strong"
+                  style={{ color: "var(--dashboard-text)", fontSize: 18 }}
+                >
+                  Deploy via ZIP
+                </strong>
+                <span
+                  className="type-body-sm"
+                  style={{ color: "var(--dashboard-muted)" }}
+                >
+                  Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close ZIP import"
+                onClick={() => setZipImportOpen(false)}
+                className="inline-flex items-center justify-center"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: borderRadius.circle,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => zipFileInputRef.current?.click()}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setZipDragActive(true);
+              }}
+              onDragLeave={() => setZipDragActive(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setZipDragActive(false);
+                handleZipFile(event.dataTransfer.files?.[0]);
+              }}
+              className="grid place-items-center gap-2 text-center"
+              style={{
+                minHeight: 150,
+                borderRadius: borderRadius.lg,
+                border: zipDragActive
+                  ? "1px solid var(--dashboard-accent)"
+                  : "1px dashed color-mix(in srgb, var(--dashboard-border) 78%, var(--dashboard-accent) 22%)",
+                background: zipDragActive
+                  ? "var(--dashboard-accent-soft)"
+                  : "var(--dashboard-panel-soft)",
+                color: "var(--dashboard-text)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                ref={zipFileInputRef}
+                type="file"
+                accept=".zip,application/zip,application/x-zip-compressed"
+                className="hidden"
+                onChange={(event) => handleZipFile(event.target.files?.[0])}
+              />
+              <span
+                className="inline-flex items-center justify-center"
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: borderRadius.circle,
+                  background: "var(--dashboard-accent-soft)",
+                  color: "var(--dashboard-accent)",
+                }}
+              >
+                <Upload size={18} />
+              </span>
+              <span className="type-body-strong">
+                {zipDraftFileName || "Click to choose a ZIP or drag it here"}
+              </span>
+              <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
+                {zipDraftFileName ? formatZipFileSize(zipDraftFileSize) : "The archive is used only for this deploy flow."}
+              </span>
+            </button>
+
+            <label className="grid gap-1.5">
+              <span className="type-caption weight-bold" style={{ color: "var(--dashboard-muted)" }}>
+                Project name
+              </span>
+              <input
+                value={zipDraftName}
+                onChange={(event) => setZipDraftName(event.target.value)}
+                placeholder="static-site"
+                style={{ ...compactFieldStyle, padding: "0 12px" }}
+              />
+            </label>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setZipImportOpen(false)}
+                className="min-h-9 inline-flex items-center justify-center px-4"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid var(--dashboard-border)",
+                  background: "var(--dashboard-panel-soft)",
+                  color: "var(--dashboard-text)",
+                  fontWeight: fontWeights.bold,
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmZipSource}
+                className="min-h-9 inline-flex items-center justify-center gap-2 px-4"
+                style={{
+                  borderRadius: borderRadius.lg,
+                  border: "none",
+                  backgroundImage:
+                    "linear-gradient(135deg, var(--primary), var(--secondary))",
+                  color: "#fff7ed",
+                  fontWeight: fontWeights.bold,
+                }}
+              >
+                Use ZIP source
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
