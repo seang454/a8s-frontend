@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   Database,
@@ -9,13 +9,18 @@ import {
   RefreshCcw,
   Server,
 } from "lucide-react";
-import { fetchDatabaseDeploymentMetrics } from "@/lib/database-deployment-client";
+import {
+  fetchClusterDeploymentMetrics,
+  fetchDatabaseDeploymentMetrics,
+} from "@/lib/database-deployment-client";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentMetricsRecord } from "@/types/database-deployment";
 
 type DatabaseMetricsCardProps = {
   deploymentId: string | null;
+  clusterId?: string | null;
+  clusterNamespace?: string | null;
   refreshNonce?: number;
   pageMode?: boolean;
 };
@@ -254,6 +259,8 @@ function QuotaPanel({
 
 export function DatabaseMetricsCard({
   deploymentId,
+  clusterId = null,
+  clusterNamespace = null,
   refreshNonce = 0,
   pageMode = false,
 }: DatabaseMetricsCardProps) {
@@ -263,13 +270,25 @@ export function DatabaseMetricsCard({
     null,
   );
 
-  async function loadMetrics(activeDeploymentId: string) {
+  const loadMetrics = useCallback(async () => {
     // Defer state updates to avoid synchronous setState warning
     await Promise.resolve();
     setLoading(true);
     setError(null);
 
-    const result = await fetchDatabaseDeploymentMetrics(activeDeploymentId);
+    const result = deploymentId
+      ? await fetchDatabaseDeploymentMetrics(deploymentId)
+      : clusterId && clusterNamespace
+        ? await fetchClusterDeploymentMetrics(clusterNamespace, clusterId)
+        : null;
+
+    if (!result) {
+      setMetrics(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     if (!result.ok || !result.data) {
       setError(result.message || "Could not load database metrics.");
       setLoading(false);
@@ -278,10 +297,10 @@ export function DatabaseMetricsCard({
 
     setMetrics(result.data);
     setLoading(false);
-  }
+  }, [clusterId, clusterNamespace, deploymentId]);
 
   useEffect(() => {
-    if (!deploymentId) {
+    if (!deploymentId && !(clusterId && clusterNamespace)) {
       const handle = window.setTimeout(() => {
         setMetrics(null);
         setError(null);
@@ -290,10 +309,10 @@ export function DatabaseMetricsCard({
     }
 
     const handle = window.setTimeout(() => {
-      void loadMetrics(deploymentId);
+      void loadMetrics();
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [deploymentId, refreshNonce]);
+  }, [clusterId, clusterNamespace, deploymentId, loadMetrics, refreshNonce]);
 
   return (
     <article
@@ -321,10 +340,10 @@ export function DatabaseMetricsCard({
         >
           Resource Metrics
         </h3>
-        {deploymentId ? (
+        {deploymentId || (clusterId && clusterNamespace) ? (
           <button
             type="button"
-            onClick={() => void loadMetrics(deploymentId)}
+            onClick={() => void loadMetrics()}
             disabled={loading}
             className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
             style={{
@@ -345,7 +364,7 @@ export function DatabaseMetricsCard({
         ) : null}
       </div>
 
-      {!deploymentId ? (
+      {!deploymentId && !(clusterId && clusterNamespace) ? (
         <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
           No live database deployment is available for metrics yet.
         </p>

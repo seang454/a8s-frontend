@@ -41,6 +41,7 @@ type MicroserviceProjectDetailViewProps = {
   project: LiveMicroserviceProjectRecord;
   releases: LiveMicroserviceProjectServiceRecord[];
   projectId: string;
+  mutate?: () => void;
 };
 
 type ActiveTab =
@@ -72,6 +73,7 @@ export function MicroserviceProjectDetailView({
   project,
   releases,
   projectId,
+  mutate
 }: MicroserviceProjectDetailViewProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -182,6 +184,10 @@ export function MicroserviceProjectDetailView({
 
       setRollbackModalOpen(false);
 
+      if (mutate) {
+        mutate();
+      }
+
       if (queueItemId) {
         const nextUrl = new URL("/project/new/deploy", window.location.origin);
         nextUrl.searchParams.set("architecture", "microservices");
@@ -221,6 +227,10 @@ export function MicroserviceProjectDetailView({
           redeployedProject.jenkinsJobName,
         );
 
+        if (mutate) {
+          mutate();
+        }
+
         if (queueItemId) {
           const nextUrl = new URL(
             "/project/new/deploy",
@@ -237,6 +247,9 @@ export function MicroserviceProjectDetailView({
         }
       }
 
+      if (mutate) {
+        mutate();
+      }
       router.refresh();
     } else {
       toast.error(result.message || "Redeploy failed");
@@ -572,6 +585,7 @@ export function MicroserviceProjectDetailView({
           projectId={projectId}
           projectName={project.name}
           databaseDeployments={[]}
+          clusterProject={null}
           monolithDetail={null}
           microserviceProject={project}
         />

@@ -1,9 +1,8 @@
 "use client";
 
-import { LoaderCircle, RotateCcw } from "lucide-react";
+import { LoaderCircle, RotateCcw, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
 import type { LiveMonolithProjectReleaseRecord } from "@/types/live-project";
@@ -16,7 +15,7 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
     return release.versionName;
   }
   if (typeof release.versionNumber === "number") {
-    return `Release ${release.versionNumber}`;
+    return `v1.0.${release.versionNumber}`;
   }
   return release.appName;
 }
@@ -28,14 +27,8 @@ function getRollbackUnavailableReason(
   if (isCurrentRelease) {
     return "This release is already current.";
   }
-  if (release.status.toUpperCase() !== "DEPLOYED") {
-    return "Rollback is only available for deployed releases.";
-  }
   if (!release.versionTag) {
     return "This release is missing a saved image tag.";
-  }
-  if (!release.framework) {
-    return "This release is missing a saved framework.";
   }
   return null;
 }
@@ -45,13 +38,17 @@ export function ReleaseRow({
   currentReleaseId,
   rollbackReleaseId,
   onRollback,
+  minimal = false,
+  statusOverride,
 }: {
   release: LiveMonolithProjectReleaseRecord;
   currentReleaseId: string | null | undefined;
   rollbackReleaseId: string | null;
   onRollback: (release: LiveMonolithProjectReleaseRecord) => void;
+  minimal?: boolean;
+  statusOverride?: string | null;
 }) {
-  const status = getLiveMonolithProjectStatusPalette(release.status);
+  const status = getLiveMonolithProjectStatusPalette(statusOverride || release.status);
   const isCurrentRelease = currentReleaseId === release.id;
   const rollbackUnavailableReason = getRollbackUnavailableReason(
     release,
@@ -59,94 +56,155 @@ export function ReleaseRow({
   );
   const canRollback = rollbackUnavailableReason === null;
   const rollbackBusy = rollbackReleaseId === release.id;
-  const secondaryLine = [
-    release.branch ? `Branch ${release.branch}` : null,
-    release.framework || null,
-    release.triggerType || null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
-  return (
-    <div
-      className="grid gap-2 rounded-4"
-      style={{
-        padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="grid gap-1">
-          <strong
-            style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}
+  /* ─── Minimal variant: overview card ─── */
+  if (minimal) {
+    return (
+      <div
+        className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
+        style={{ borderColor: "var(--dashboard-border-soft)" }}
+      >
+        {/* Label + "Current" pill */}
+        <div className="flex-grow min-w-0 flex flex-wrap items-center gap-2 overflow-hidden">
+          <span
+            className="truncate font-medium"
+            style={{ fontSize: 13, color: "var(--dashboard-text)" }}
           >
             {resolveReleaseLabel(release)}
-          </strong>
-          {secondaryLine ? (
+          </span>
+          {isCurrentRelease && (
             <span
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+              className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+              style={{
+                background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
+                color: "var(--dashboard-accent)",
+              }}
             >
-              {secondaryLine}
+              Current
             </span>
-          ) : null}
+          )}
         </div>
 
-        <span
-          className="inline-flex items-center justify-center"
+        {/* Timestamp */}
+        {release.createdAt && (
+          <span
+            className="shrink-0"
+            style={{ fontSize: 11, color: "var(--dashboard-muted)" }}
+          >
+            {formatDetailedDeploymentTimestamp(release.createdAt)}
+          </span>
+        )}
+
+        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+          {/* Status badge */}
+          <span
+          className="shrink-0 inline-flex items-center justify-center"
           style={{
-            minHeight: 28,
-            padding: "0 10px",
-            borderRadius: borderRadius.pill,
+            height: 20,
+            padding: "0 7px",
+            borderRadius: 999,
             border: `1px solid ${status.border}`,
             background: status.background,
             color: status.text,
-            ...typography.caption,
-            flexShrink: 0,
+            fontSize: 10,
+            fontWeight: 600,
+            whiteSpace: "nowrap",
           }}
         >
           {status.label}
         </span>
+        </div>
       </div>
+    );
+  }
 
-      <div
-        className="flex items-center justify-between gap-3 flex-wrap"
-        style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-      >
-        <span>
-          {release.appPort ? `Port ${release.appPort}` : "Port pending"}
-          {release.buildNumber ? ` · Build #${release.buildNumber}` : ""}
-        </span>
-        <span className="inline-flex items-center gap-2 flex-wrap">
-          <span>
-            {release.createdAt
-              ? formatDetailedDeploymentTimestamp(release.createdAt)
-              : "Just now"}
+  /* ─── Full variant: versions tab ─── */
+  const metaParts = [
+    release.branch ? `Branch ${release.branch}` : null,
+    release.triggerType || null,
+    release.appPort ? `Port ${release.appPort}` : null,
+    release.buildNumber ? `Build #${release.buildNumber}` : null,
+  ].filter(Boolean);
+
+  return (
+    <div
+      className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
+      style={{ borderColor: "var(--dashboard-border-soft)" }}
+    >
+      {/* Left: label + meta */}
+      <div className="flex-grow min-w-0 grid gap-0.5 overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="font-semibold truncate"
+            style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 13 }}
+          >
+            {resolveReleaseLabel(release)}
           </span>
-          {isCurrentRelease ? (
-            <span style={{ color: "var(--dashboard-accent)" }}>Current</span>
-          ) : null}
-        </span>
+          {isCurrentRelease && (
+            <span
+              className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+              style={{
+                background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
+                color: "var(--dashboard-accent)",
+              }}
+            >
+              Current
+            </span>
+          )}
+        </div>
+
+        <div
+          className="flex items-center gap-1.5 flex-wrap"
+          style={{ fontSize: 11, color: "var(--dashboard-muted)" }}
+        >
+          {metaParts.map((part, i) => (
+            <span key={i} className="flex items-center gap-1.5">
+              {i > 0 && <span className="opacity-30">·</span>}
+              {part}
+            </span>
+          ))}
+          {release.createdAt && (
+            <>
+              {metaParts.length > 0 && <span className="opacity-30">·</span>}
+              <span>{formatDetailedDeploymentTimestamp(release.createdAt)}</span>
+            </>
+          )}
+        </div>
+
+        {release.url && (
+          <a
+            href={release.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1 hover:underline w-fit max-w-full"
+            style={{ fontSize: 11, color: "var(--dashboard-accent)", textDecoration: "none" }}
+          >
+            <ExternalLink size={10} className="shrink-0" />
+            <span className="truncate">{release.url}</span>
+          </a>
+        )}
       </div>
 
-      {release.url ? (
-        <a
-          href={release.url}
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            ...typography.bodySm,
-            color: "var(--dashboard-accent)",
-            textDecoration: "none",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {release.url}
-        </a>
-      ) : null}
+      <div className="flex items-center gap-3 self-start sm:self-auto shrink-0 mt-2 sm:mt-0 flex-wrap">
+        {/* Status badge */}
+        <span
+        className="inline-flex items-center justify-center shrink-0"
+        style={{
+          height: 22,
+          padding: "0 8px",
+          borderRadius: 999,
+          border: `1px solid ${status.border}`,
+          background: status.background,
+          color: status.text,
+          fontSize: 10,
+          fontWeight: 600,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {status.label}
+      </span>
 
+      {/* Rollback button */}
       <button
         type="button"
         onClick={() => {
@@ -159,25 +217,28 @@ export function ReleaseRow({
         disabled={rollbackBusy}
         aria-disabled={!canRollback || rollbackBusy}
         title={rollbackUnavailableReason || "Roll back to this release"}
-        className="inline-flex items-center gap-2 border-0"
+        className="inline-flex items-center gap-1.5 border shrink-0"
         style={{
-          justifySelf: "start",
-          minHeight: 34,
-          padding: "0 14px",
-          borderRadius: borderRadius.lg,
+          height: 28,
+          padding: "0 10px",
+          borderRadius: 8,
           background: "var(--dashboard-panel)",
+          borderColor: "var(--dashboard-border)",
           color: "var(--dashboard-text)",
+          fontSize: 11,
+          fontWeight: 500,
           cursor: rollbackBusy ? "progress" : canRollback ? "pointer" : "not-allowed",
-          opacity: rollbackBusy || !canRollback ? 0.62 : 1,
+          opacity: rollbackBusy || !canRollback ? 0.5 : 1,
         }}
       >
         {rollbackBusy ? (
-          <LoaderCircle size={14} className="animate-spin" />
+          <LoaderCircle size={11} className="animate-spin" />
         ) : (
-          <RotateCcw size={14} />
+          <RotateCcw size={11} />
         )}
         Roll back
       </button>
+      </div>
     </div>
   );
 }

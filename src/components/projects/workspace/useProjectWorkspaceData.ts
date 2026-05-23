@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useProject } from "@/hooks/useProject";
 import { 
   selectClusterDeployments, 
   selectClusterDeploymentsLoading,
@@ -19,13 +21,17 @@ import {
 } from "@/store/selectors/database-deployments-selectors";
 
 
-import { loadDatabaseDeployments, loadDatabaseDeployment } from "@/store/slices/database-deployments-slice";
+import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
 
 import {
   groupDeploymentsByProject,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import {
+  readCachedWorkspaceNamespace,
+  resolveWorkspaceNamespace,
+} from "@/lib/workspace-namespace-client";
 
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type {
@@ -59,6 +65,7 @@ export type ProjectWorkspaceResolvedData = {
   microserviceProject: LiveMicroserviceProjectRecord | null;
   clusterProject: ClusterConfigRecord | null;
   clusterDeployments: ClusterConfigRecord[];
+  mutate?: () => void;
 };
 
 const projectIdPattern =
@@ -77,13 +84,20 @@ function buildMonolithDetail(
   } satisfies LiveMonolithProjectDetailRecord;
 }
 
-import { useProject } from "@/hooks/useProject";
-
 export function useProjectWorkspaceData(
   projectId: string,
   refreshNonce = 0,
 ): ProjectWorkspaceResolvedData {
   const dispatch = useAppDispatch();
+  const searchParams = useSearchParams();
+  const routeKind = searchParams.get("kind");
+  const prefersClusterProject =
+    routeKind === "dbcluster" || routeKind === "cluster";
+  const workspaceNamespace = useAppSelector((state) => state.workspace.namespace);
+  const [fetchedClusterNamespace, setFetchedClusterNamespace] = useState<string | null>(
+    () => readCachedWorkspaceNamespace(),
+  );
+  const clusterNamespace = workspaceNamespace || fetchedClusterNamespace;
   
   const clusterDeployments = useAppSelector(selectClusterDeployments);
   const clusterLoading = useAppSelector(selectClusterDeploymentsLoading);
@@ -94,43 +108,13 @@ export function useProjectWorkspaceData(
   const databaseError = useAppSelector(selectDatabaseDeploymentsError);
   const databaseLoaded = useAppSelector(selectDatabaseDeploymentsLoaded);
 
-
-  // Use SWR for project details and global sync
-  const { 
-    applicationDetail, 
-    applicationLoading, 
-    applicationError 
-  } = useProject(projectId);
-
-  const [
-    lastResolvedDatabaseContext,
-  ] = useState<{
-    projectId: string;
-    project: DatabaseProjectSummary | null;
-    deployments: DatabaseDeploymentRecord[];
-  }>({
-    projectId: "",
-    project: null,
-    deployments: [],
-  });
-
-  const isUuid = projectIdPattern.test(projectId);
-  const isApplicationProjectId = isUuid;
-
-  useEffect(() => {
-    void dispatch(loadDatabaseDeployments(false));
-    void dispatch(loadClusterDeployments(false));
-    if (isUuid) {
-      void dispatch(loadDatabaseDeployment(projectId));
-    }
-  }, [dispatch, projectId, isUuid, refreshNonce]);
-
-
-
   const groupedDatabaseProjects = useMemo(
     () => groupDeploymentsByProject(databaseDeployments),
     [databaseDeployments],
   );
+
+  const isUuid = projectIdPattern.test(projectId);
+  const isApplicationProjectId = isUuid;
 
   const currentClusterProject = useMemo(
     () => {
@@ -138,12 +122,13 @@ export function useProjectWorkspaceData(
       if (isUuid) {
         return clusterDeployments.find((item) => item.clusterId === projectId) ?? null;
       }
-      
+
       // Fallback to slug match for backward compatibility or if UUID is not available
       return clusterDeployments.find((item) => toProjectSlug(item.name) === projectId) ?? null;
     },
     [clusterDeployments, projectId, isUuid],
   );
+
   const currentDatabaseProject = useMemo(
     () => {
       // If it's a UUID, we look for a specific deployment ID
@@ -161,6 +146,81 @@ export function useProjectWorkspaceData(
     },
     [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
   );
+
+  const deploymentLookupPending =
+    isUuid &&
+    !currentClusterProject &&
+    !currentDatabaseProject &&
+    ((!clusterLoaded && clusterDeployments.length === 0) ||
+      (!databaseLoaded && databaseDeployments.length === 0));
+
+  const shouldLoadApplicationDetail =
+    isApplicationProjectId &&
+    !prefersClusterProject &&
+    !currentClusterProject &&
+    !currentDatabaseProject &&
+    !deploymentLookupPending;
+
+  // Use SWR for project details and global sync
+  const { 
+    applicationDetail, 
+    applicationLoading, 
+    applicationError,
+    mutate,
+  } = useProject(projectId, {
+    loadApplicationDetail: shouldLoadApplicationDetail,
+  });
+
+  const [
+    lastResolvedDatabaseContext,
+  ] = useState<{
+    projectId: string;
+    project: DatabaseProjectSummary | null;
+    deployments: DatabaseDeploymentRecord[];
+  }>({
+    projectId: "",
+    project: null,
+    deployments: [],
+  });
+
+  useEffect(() => {
+    void dispatch(loadDatabaseDeployments(false));
+  }, [dispatch, refreshNonce]);
+
+  useEffect(() => {
+    if (workspaceNamespace) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void resolveWorkspaceNamespace("")
+      .then((namespace) => {
+        if (!cancelled) {
+          setFetchedClusterNamespace(namespace || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedClusterNamespace(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceNamespace]);
+
+  useEffect(() => {
+    if (!clusterNamespace) {
+      return;
+    }
+
+    void dispatch(loadClusterDeployments(true, clusterNamespace));
+  }, [clusterNamespace, dispatch, refreshNonce]);
+
+
+
   const currentProjectDatabaseDeployments = useMemo(
     () => {
       let targetProjectSlug = projectId;
@@ -210,17 +270,19 @@ export function useProjectWorkspaceData(
       ? effectiveApplicationDetail.project
       : null;
 
-  const isLoading = isApplicationProjectId
+  const isLoading = prefersClusterProject
+    ? !clusterNamespace || (clusterLoading && !currentClusterProject)
+    : isApplicationProjectId
     ? (applicationLoading && !applicationDetail) || (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0)
     : (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
 
   const error =
-    (isApplicationProjectId &&
+    (!prefersClusterProject &&
+    isApplicationProjectId &&
     !applicationLoading &&
     !effectiveApplicationDetail &&
-    !databaseProject &&
-    databaseLoaded &&
-    clusterLoaded
+    !currentClusterProject &&
+    !databaseProject
       ? applicationError
       : null) ||
     (!databaseLoading &&
@@ -281,6 +343,7 @@ export function useProjectWorkspaceData(
       clusterDeployments,
       monolithDetail,
       microserviceProject,
+      mutate,
     }),
     [
       projectId,
@@ -295,6 +358,7 @@ export function useProjectWorkspaceData(
       clusterDeployments,
       monolithDetail,
       microserviceProject,
+      mutate,
     ],
   );
 }

@@ -7,14 +7,12 @@ import { ProjectOverviewDeploymentCard } from "@/components/projects/ProjectOver
 export function ProjectDetailPageContent({
   project,
   productionDeployment,
-  rollbackTarget,
   previewDeployment,
   projectHistory,
   repoUrl,
 }: {
   project: DeploymentProject;
   productionDeployment: ProjectDeployment;
-  rollbackTarget: ProjectDeployment;
   previewDeployment: ProjectDeployment;
   projectHistory: ProjectDeployment[];
   repoUrl: string;
@@ -26,7 +24,6 @@ export function ProjectDetailPageContent({
       <ProjectOverviewDeploymentCard
         project={project}
         productionDeployment={productionDeployment}
-        rollbackTarget={rollbackTarget}
         repoUrl={repoUrl}
       />
 

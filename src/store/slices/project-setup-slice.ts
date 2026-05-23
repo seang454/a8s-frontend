@@ -65,6 +65,20 @@ type DatabaseSetupState = {
   databaseName: string;
   databaseUsername: string;
   databasePassword: string;
+  redisAclUserMode: "default" | "readonly" | "admin" | "custom";
+  redisAclPermissions: string[];
+  redisFollowersEnabled: boolean;
+  publicHostnames: string;
+  backupEnabled: boolean;
+  backupSchedulePreset: string;
+  backupHour: string;
+  backupMinute: string;
+  backupMeridiem: "AM" | "PM";
+  backupDayOfWeek: string;
+  backupDayOfMonth: string;
+  backupMonth: string;
+  backupCredentialSecret: string;
+  backupRetentionPolicy: string;
   usernameTouched: boolean;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
@@ -101,6 +115,20 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
     databaseName: "",
     databaseUsername: "",
     databasePassword: "",
+    redisAclUserMode: "default",
+    redisAclPermissions: ["+@read", "+@write", "+@keyspace"],
+    redisFollowersEnabled: false,
+    publicHostnames: "",
+    backupEnabled: false,
+    backupSchedulePreset: "daily",
+    backupHour: "03",
+    backupMinute: "00",
+    backupMeridiem: "AM",
+    backupDayOfWeek: "1",
+    backupDayOfMonth: "1",
+    backupMonth: "1",
+    backupCredentialSecret: "minio-backup-credentials",
+    backupRetentionPolicy: "7",
     usernameTouched: false,
     version: "",
     sizeProfile: "",

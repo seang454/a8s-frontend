@@ -28,7 +28,9 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 async function proxyRequest(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
-  const pathString = path.join("/");
+  const isBlobDownload = path[0] === "blob";
+  const backendPath = isBlobDownload ? ["download", ...path.slice(1)] : path;
+  const pathString = backendPath.join("/");
   const url = new URL(request.url);
   const searchParams = url.searchParams.toString();
   
@@ -49,7 +51,7 @@ async function proxyRequest(request: Request, { params }: { params: Promise<{ pa
   }
 
   try {
-    const isDownload = path.includes("download");
+    const isDownload = backendPath.includes("download");
     
     const body = (request.method !== "GET" && request.method !== "HEAD" && request.method !== "DELETE") 
       ? await request.blob() 
@@ -80,9 +82,14 @@ async function proxyRequest(request: Request, { params }: { params: Promise<{ pa
       const contentType = backendResponse.headers.get("content-type");
       const contentLength = backendResponse.headers.get("content-length");
 
-      if (contentDisposition) responseHeaders.set("Content-Disposition", contentDisposition);
-      if (contentType) responseHeaders.set("Content-Type", contentType);
-      if (contentLength) responseHeaders.set("Content-Length", contentLength);
+      if (isBlobDownload) {
+        if (contentDisposition) responseHeaders.set("X-A8S-Content-Disposition", contentDisposition);
+        responseHeaders.set("Content-Type", "application/x-a8s-backup-stream");
+      } else {
+        if (contentDisposition) responseHeaders.set("Content-Disposition", contentDisposition);
+        if (contentType) responseHeaders.set("Content-Type", contentType);
+        if (contentLength) responseHeaders.set("Content-Length", contentLength);
+      }
 
       return new NextResponse(backendResponse.body, {
         status: backendResponse.status,

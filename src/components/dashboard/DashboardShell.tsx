@@ -18,7 +18,6 @@ import {
   Boxes,
   BarChart3,
   Bell,
-  BookOpen,
   ChevronLeft,
   FileText,
   FolderKanban,
@@ -49,10 +48,14 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { signOutCompletely } from "@/lib/auth-client";
-import { toProjectSlug } from "@/lib/database-deployment-ui";
+import {
+  resolveDatabaseEngineLogoSrc,
+  toProjectSlug,
+} from "@/lib/database-deployment-ui";
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { selectClusterDeployments } from "@/store/selectors/cluster-deployments-selectors";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
 import { selectSidebarCollapsed } from "@/store/selectors/ui-selectors";
@@ -206,18 +209,6 @@ function getDashboardNavigation(
           label: copy.workspaceItems.monitoring,
           icon: Gauge,
           href: "/monitoring",
-        },
-      ],
-    },
-    {
-      key: "support",
-      section: copy.sections.support,
-      items: [
-        {
-          key: "guide",
-          label: copy.workspaceItems.guide,
-          icon: BookOpen,
-          href: "/guide",
         },
       ],
     },
@@ -613,9 +604,6 @@ function getDashboardPageMeta(
   }
   if (pathname === "/monitoring" || pathname.startsWith("/monitoring/")) {
     return copy.monitoring;
-  }
-  if (pathname === "/guide" || pathname.startsWith("/guide/")) {
-    return copy.guide;
   }
   if (pathname === "/notifications" || pathname.startsWith("/notifications/")) {
     return copy.notifications;
@@ -1809,13 +1797,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     ? getProjectById(currentProjectId)
     : undefined;
   const currentProjectKind = searchParams.get("kind")?.trim().toLowerCase();
-  const isDatabaseLikeProject =
-    currentProjectId != null &&
-    (currentProjectKind === "database" ||
-      currentProjectKind === "dbcluster" ||
-      !applicationProjectIdPattern.test(currentProjectId.trim()));
-  const databaseNavigationKind =
-    currentProjectKind === "dbcluster" ? "dbcluster" : "database";
+  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
+  const clusterDeployments = useAppSelector(selectClusterDeployments);
   const currentProjectContext = useMemo(
     () =>
       currentProjectId && !isProjectCreationFlow
@@ -1824,7 +1807,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             name:
               currentApplicationProjectName ??
               currentProject?.name ??
-              formatProjectRouteLabel(currentProjectId),
+              // Only use the formatted ID for slug-based (non-UUID) projects.
+              // For UUID projects, name is fetched async — show a neutral placeholder
+              // instead of exposing the raw UUID to the user.
+              (applicationProjectIdPattern.test(currentProjectId.trim())
+                ? "Project"
+                : formatProjectRouteLabel(currentProjectId)),
           }
         : null,
     [
@@ -1834,6 +1822,43 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       isProjectCreationFlow,
     ],
   );
+  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
+  const currentClusterProject =
+    currentDatabaseProjectId
+      ? clusterDeployments.find(
+          (cluster) =>
+            cluster.clusterId === currentDatabaseProjectId ||
+            toProjectSlug(cluster.name) === currentDatabaseProjectId,
+        )
+      : null;
+  const currentProjectDatabase =
+    currentDatabaseProjectId
+      ? databaseDeployments.find(
+          (d) =>
+            d.id === currentDatabaseProjectId ||
+            toProjectSlug(d.projectName) === currentDatabaseProjectId,
+        )
+      : null;
+  const currentProjectSidebarName =
+    currentClusterProject?.name ||
+    currentProjectDatabase?.projectName ||
+    currentProjectContext?.name ||
+    "";
+  const currentProjectSidebarLogoSrc =
+    resolveDatabaseEngineLogoSrc(
+      currentClusterProject?.engine || currentProjectDatabase?.engine,
+    ) || "/logo/a8s-logo.png";
+  const isDatabaseLikeProject =
+    currentProjectId != null &&
+    (currentProjectKind === "database" ||
+      currentProjectKind === "dbcluster" ||
+      Boolean(currentClusterProject) ||
+      Boolean(currentProjectDatabase) ||
+      !applicationProjectIdPattern.test(currentProjectId.trim()));
+  const databaseNavigationKind =
+    currentProjectKind === "dbcluster" || currentClusterProject
+      ? "dbcluster"
+      : "database";
   const currentApplicationProjectId =
     currentProjectContext &&
     !isDatabaseLikeProject &&
@@ -1911,17 +1936,10 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           ? { top: 22, right: 34, bottom: 30, left: 32 }
           : { top: 24, right: 48, bottom: 34, left: 44 };
 
-  const databaseDeployments = useAppSelector(selectDatabaseDeployments);
-  const currentDatabaseProjectId = currentProjectContext?.id ?? null;
-  const currentProjectDatabase =
-    isDatabaseLikeProject && currentDatabaseProjectId
-      ? databaseDeployments.find(
-          (d) =>
-            d.id === currentDatabaseProjectId ||
-            toProjectSlug(d.projectName) === currentDatabaseProjectId,
-        )
-      : null;
-  const databaseReady = currentProjectDatabase?.status === "DEPLOYED";
+  const databaseReady =
+    currentProjectDatabase?.status === "DEPLOYED" ||
+    currentClusterProject?.status === "DEPLOYED" ||
+    currentClusterProject?.status === "READY";
 
   const navigationGroups =
     isProjectScoped && currentProjectContext
@@ -2220,7 +2238,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 >
                   <Image
                     className="object-contain"
-                    src={getPublicAssetUrl("/logo/a8s-logo.png")}
+                    src={getPublicAssetUrl(currentProjectSidebarLogoSrc)}
                     alt="Project logo"
                     width={24}
                     height={24}
@@ -2238,7 +2256,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         fontSize: 14,
                       }}
                     >
-                      <LocalizedText text={currentProjectContext.name} />
+                      <LocalizedText text={currentProjectSidebarName} />
                     </span>
                     <span
                       className="type-body-sm"
@@ -2406,7 +2424,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             >
               <Image
                 className="object-contain"
-                src={getPublicAssetUrl("/logo/a8s-logo.png")}
+                src={getPublicAssetUrl(currentProjectSidebarLogoSrc)}
                 alt="Project logo"
                 width={20}
                 height={20}
@@ -2424,7 +2442,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     display: "block",
                   }}
                 >
-                  <LocalizedText text={currentProjectContext.name} />
+                  <LocalizedText text={currentProjectSidebarName} />
                 </span>
                 <span
                   className="type-body-sm"

@@ -6,8 +6,14 @@ import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectClusterDeployments } from "@/store/selectors/cluster-deployments-selectors";
+import { resolveWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 
-export function useProject(projectId: string) {
+type UseProjectOptions = {
+  loadApplicationDetail?: boolean;
+};
+
+export function useProject(projectId: string, options: UseProjectOptions = {}) {
+  const loadApplicationDetail = options.loadApplicationDetail ?? true;
   const dispatch = useAppDispatch();
   const databaseDeployments = useAppSelector(selectDatabaseDeployments);
   const clusterDeployments = useAppSelector(selectClusterDeployments);
@@ -19,7 +25,9 @@ export function useProject(projectId: string) {
     isLoading: applicationLoading,
     mutate: mutateApplication
   } = useSWR(
-    projectId ? [`/api/live-project/detail`, projectId] : null,
+    projectId && loadApplicationDetail
+      ? [`/api/live-project/detail`, projectId]
+      : null,
     async ([, id]) => {
       const result = await fetchLiveApplicationProjectDetail(id as string);
       if (!result.ok) throw new Error(result.message || "Failed to fetch project detail");
@@ -39,9 +47,11 @@ export function useProject(projectId: string) {
   } = useSWR(
     "deployments-sync",
     async () => {
+      const namespace = await resolveWorkspaceNamespace("default");
+
       await Promise.all([
         dispatch(loadDatabaseDeployments(true)),
-        dispatch(loadClusterDeployments(true))
+        dispatch(loadClusterDeployments(true, namespace))
       ]);
       return true;
     },

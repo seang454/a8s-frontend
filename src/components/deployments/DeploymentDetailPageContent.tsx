@@ -4,6 +4,7 @@ import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { DeploymentBuildLogsCard } from "@/components/deployments/DeploymentBuildLogsCard";
 import { DeploymentDetailHeader } from "@/components/deployments/DeploymentDetailHeader";
 import { DeploymentSummaryCard } from "@/components/deployments/DeploymentSummaryCard";
+import { useTheme } from "@/hooks/useTheme";
 
 function getHealthState(status: ReturnType<typeof getStatusPalette>["label"]) {
   switch (status) {
@@ -33,9 +34,15 @@ function DeploymentDetailPageContent({
   repoUrl: string;
   projectHref: string;
 }) {
+  const { theme } = useTheme();
+  const isLightTheme = theme === "light";
   const status = getStatusPalette(deployment.status);
   const health = getHealthState(status.label);
-  const previewImage = project?.previewImage || "/feature/deployment-detail.png";
+  const previewImage =
+    project?.previewImage ||
+    (isLightTheme
+      ? "/feature/deployment-detail-dark.png"
+      : "/feature/deployment-detail-light.png");
   const buildLogLines = buildDeploymentDetailLogLines(
     deployment,
     health.healthLabel,

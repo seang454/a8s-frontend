@@ -98,8 +98,8 @@ export function DatabaseProjectOverviewCard({
     >
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-4 w-full sm:w-auto">
             <div 
               className="flex items-center justify-center p-2.5"
               style={{
@@ -121,9 +121,9 @@ export function DatabaseProjectOverviewCard({
               )}
             </div>
             
-            <div className="flex flex-col">
-              <div className="flex items-center gap-3">
-                <h1 className="m-0" style={{ ...typography.title, fontSize: 22, fontWeight: 700 }}>
+            <div className="flex flex-col flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="m-0 truncate" style={{ ...typography.title, fontSize: 22, fontWeight: 700 }}>
                   {projectName}
                   {alias && (
                     <span className="ml-3 text-lg font-medium text-muted-foreground opacity-70">
@@ -131,7 +131,7 @@ export function DatabaseProjectOverviewCard({
                     </span>
                   )}
                 </h1>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   <span 
                     className="px-2 py-0.5 rounded-full type-caption weight-bold"
                     style={{
