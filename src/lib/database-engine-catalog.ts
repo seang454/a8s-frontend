@@ -10,7 +10,7 @@ export type DatabaseEngineCatalogEntry = {
   available?: boolean;
 };
 
-const POSTGRESQL_MINOR_VERSIONS = ["18.4", "17.10", "16.14", "15.18"];
+const POSTGRESQL_MINOR_VERSIONS = ["18", "17", "16", "15"];
 
 export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
   {

@@ -571,14 +571,14 @@ export function MonitoringOverviewCards({
     {
       label: "Projects",
       value: loading || detailsLoading ? "…" : String(projectCount),
-      sub: "Active namespaces",
+      sub: "Tracked project records",
       color: "#60a5fa",
       icon: Boxes,
     },
     {
-      label: "Deployments",
+      label: "Running pods",
       value: loading ? "…" : `${compactNumber(runningPods)}`,
-      sub: "Total running pods",
+      sub: "In this workspace namespace",
       color: "#b877d9",
       icon: Layers,
     },
