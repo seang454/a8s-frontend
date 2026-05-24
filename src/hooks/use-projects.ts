@@ -87,14 +87,6 @@ const projectsFetcher = async () => {
   return combinedProjects;
 };
 
-const TRANSITIONAL_STATUSES = [
-  "DEPLOYING",
-  "PENDING",
-  "INITIALIZING",
-  "STARTING",
-  "BUILDING",
-  "PROVISIONING"
-];
 
 export function useProjects() {
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
@@ -104,13 +96,6 @@ export function useProjects() {
       revalidateOnFocus: true,
       revalidateOnReconnect: true,
       dedupingInterval: 5000,
-      // Smart Polling: Refresh every 5s ONLY if something is in a transitional state
-      refreshInterval: (data) => {
-        const hasTransitional = data?.some(p => 
-          TRANSITIONAL_STATUSES.includes((p.status || "").toUpperCase())
-        );
-        return hasTransitional ? 5000 : 0;
-      }
     }
   );
 

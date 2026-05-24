@@ -225,17 +225,24 @@ export function ClusterPodTopologyPanel({
     `Release ${normalizedReleaseName} in namespace ${normalizedNamespace}. Click a pod to inspect its own log stream.`;
 
   useEffect(() => {
-    setPods([]);
-    setPodsError(null);
-    setSelectedPodName("");
-    setSelectedPodLogLines([]);
-    setSelectedPodLogError(null);
+    const resetTimeoutId = window.setTimeout(() => {
+      setPods([]);
+      setPodsError(null);
+      setSelectedPodName("");
+      setSelectedPodLogLines([]);
+      setSelectedPodLogError(null);
+    }, 0);
+
+    return () => window.clearTimeout(resetTimeoutId);
   }, [contextKey]);
 
   useEffect(() => {
     if (!panelEnabled) {
-      setPodsLoading(false);
-      return;
+      const loadingTimeoutId = window.setTimeout(() => {
+        setPodsLoading(false);
+      }, 0);
+
+      return () => window.clearTimeout(loadingTimeoutId);
     }
 
     let cancelled = false;
@@ -342,10 +349,12 @@ export function ClusterPodTopologyPanel({
       return;
     }
 
-    setSelectedPodLogError(null);
-    setSelectedPodLogLines([
-      timestampLogLine(`Opening log stream for pod ${selectedPodName}.`),
-    ]);
+    const resetLogTimeoutId = window.setTimeout(() => {
+      setSelectedPodLogError(null);
+      setSelectedPodLogLines([
+        timestampLogLine(`Opening log stream for pod ${selectedPodName}.`),
+      ]);
+    }, 0);
 
     const streamUrl = new URL(
       `/api/kubernetes/namespaces/${encodeURIComponent(normalizedNamespace)}/pods/${encodeURIComponent(selectedPodName)}/logs`,
@@ -391,6 +400,7 @@ export function ClusterPodTopologyPanel({
     };
 
     return () => {
+      window.clearTimeout(resetLogTimeoutId);
       eventSource.close();
     };
   }, [
