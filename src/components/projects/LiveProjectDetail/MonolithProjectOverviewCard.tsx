@@ -98,6 +98,7 @@ type MonolithProjectOverviewCardProps = {
   actions?: React.ReactNode;
   version?: string | null;
   framework?: string | null;
+  metaSummary?: string | null;
 };
 
 export function MonolithProjectOverviewCard({
@@ -111,6 +112,7 @@ export function MonolithProjectOverviewCard({
   actions,
   version,
   framework,
+  metaSummary,
 }: MonolithProjectOverviewCardProps) {
   const statusPalette = getLiveMonolithProjectStatusPalette(status);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
@@ -261,7 +263,7 @@ export function MonolithProjectOverviewCard({
                 </div>
               </div>
               <div style={{ ...typography.bodySm, opacity: 0.6, fontSize: 13, marginTop: 2 }}>
-                Monolith Application · Version {version || "N/A"}
+                {metaSummary || `Monolith Application · Version ${version || "N/A"}`}
               </div>
             </div>
           </div>

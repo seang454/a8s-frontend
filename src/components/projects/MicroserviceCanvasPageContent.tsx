@@ -568,6 +568,62 @@ function toCanvasRepositoryFromLiveService(
   };
 }
 
+function matchesRestoredRelationshipTarget(
+  relationshipValue: string | null | undefined,
+  targetService: CanvasImportedService,
+  dependencyName: string,
+) {
+  const normalizedValue = (relationshipValue || "").trim().toLowerCase();
+  if (!normalizedValue) {
+    return false;
+  }
+
+  const dependencyToken = dependencyName.trim().toLowerCase();
+  const targetName = targetService.name.trim().toLowerCase();
+  const compactTargetName = targetName.replace(/-/g, "");
+  const underscoreTargetName = targetName.replace(/-/g, "_");
+
+  return (
+    normalizedValue === dependencyToken
+    || normalizedValue === targetName
+    || normalizedValue.includes(targetName)
+    || normalizedValue.includes(compactTargetName)
+    || normalizedValue.includes(underscoreTargetName)
+  );
+}
+
+function resolveRestoredRelationshipKind(
+  sourceService: CanvasImportedService,
+  targetService: CanvasImportedService,
+  dependencyName: string,
+) {
+  const normalizedRelationships = sourceService.relationships
+    .map((relationship) => ({
+      ...relationship,
+      kind: normalizeRelationshipKind(relationship.name),
+    }))
+    .filter((relationship) => relationship.kind !== "depends_on");
+
+  const directMatch = normalizedRelationships.find((relationship) =>
+    matchesRestoredRelationshipTarget(relationship.value, targetService, dependencyName),
+  );
+  if (directMatch) {
+    return directMatch.kind;
+  }
+
+  const suggestedKind = normalizeRelationshipKind(
+    suggestRelationshipKind(sourceService, targetService),
+  );
+  if (
+    suggestedKind !== "depends_on"
+    && normalizedRelationships.some((relationship) => relationship.kind === suggestedKind)
+  ) {
+    return suggestedKind;
+  }
+
+  return "depends_on";
+}
+
 function toCanvasImportedServiceFromLiveService(
   service: LiveMicroserviceProjectServiceRecord,
 ): CanvasImportedService {
@@ -654,12 +710,11 @@ function buildCanvasWorkspaceFromLiveProject(project: LiveMicroserviceProjectRec
         return [];
       }
 
-      const matchingRelationship = sourceService.relationships.find(
-        (relationship) => relationship.value === dependencyName,
+      const relationshipKind = resolveRestoredRelationshipKind(
+        sourceService,
+        targetService,
+        dependencyName,
       );
-      const relationshipKind = matchingRelationship
-        ? normalizeRelationshipKind(matchingRelationship.name)
-        : "depends_on";
 
       return [{
         id: getCanvasEdgeId(getCanvasNodeId(sourceService), getCanvasNodeId(targetService)),
@@ -2071,7 +2126,7 @@ const handleImportMoreServices = (
           {hasSelection ? (
             <div className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-90 xl:block">
               <CanvasInspector
-                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-7 border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-7 border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 nodes={nodes}
                 onClose={clearSelection}
                 onAddEnv={handleAddEnv}
@@ -2237,7 +2292,7 @@ const handleImportMoreServices = (
           />
           <div className="absolute inset-y-0 right-0 w-[min(26rem,100vw)] transform p-3 transition-transform duration-300 translate-x-0">
             <CanvasInspector
-              className="h-full max-h-full overflow-y-auto rounded-3xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              className="h-full max-h-full overflow-y-auto rounded-3xl scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               nodes={nodes}
               onClose={clearSelection}
               onAddEnv={handleAddEnv}
