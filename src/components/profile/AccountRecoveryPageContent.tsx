@@ -111,8 +111,9 @@ export function AccountRecoveryPageContent({
       }}
     >
       <section
-        className="w-[min(100%,680px)] p-8 rounded-8 grid gap-6"
+        className="w-[min(100%,680px)] p-8 grid gap-6"
         style={{
+          borderRadius: borderRadius.xl || "24px",
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
             ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`
@@ -148,6 +149,7 @@ export function AccountRecoveryPageContent({
             style={{
               fontSize: "clamp(2rem, 4.4vw, 3rem)",
               lineHeight: 0.96,
+              letterSpacing: "-0.02em",
             }}
           >
             <LocalizedText text="Recover this account?" />
@@ -165,9 +167,10 @@ export function AccountRecoveryPageContent({
         </div>
 
         <div
-          className="grid gap-3.5 rounded-6"
+          className="grid gap-3.5"
           style={{
             padding: "18px 20px",
+            borderRadius: borderRadius.lg || "16px",
             border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.08 : 0.16)}`,
             background: isLightTheme
               ? withThemeOpacity("surfaceStrong", 0.56)
@@ -197,9 +200,9 @@ export function AccountRecoveryPageContent({
             }}
           >
             <div
-              className="rounded-5"
               style={{
                 padding: "14px 16px",
+                borderRadius: borderRadius.md || "12px",
                 background: withThemeOpacity(
                   "text",
                   isLightTheme ? 0.04 : 0.05,
@@ -224,9 +227,9 @@ export function AccountRecoveryPageContent({
               </p>
             </div>
             <div
-              className="rounded-5"
               style={{
                 padding: "14px 16px",
+                borderRadius: borderRadius.md || "12px",
                 background: withThemeOpacity(
                   "text",
                   isLightTheme ? 0.04 : 0.05,

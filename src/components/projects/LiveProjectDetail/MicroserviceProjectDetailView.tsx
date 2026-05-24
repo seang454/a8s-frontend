@@ -755,6 +755,7 @@ export function MicroserviceProjectDetailView({
           projectId={projectId}
           projectName={project.name}
           databaseDeployments={[]}
+          clusterProject={null}
           monolithDetail={null}
           microserviceProject={project}
         />

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
+import { mutate } from "swr";
 import { authClient } from "@/lib/auth-client";
 import type { NotificationPreferenceState } from "@/components/dashboard/workspace-pages/NotificationsSections";
 
@@ -152,7 +153,11 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       }
 
       const response = await fetch("/api/notifications/ws-token");
-      if (!response.ok) throw new Error("Failed to get WS token");
+      if (!response.ok) {
+        setIsConnected(false);
+        setTimeout(() => connect(), 10000);
+        return;
+      }
       
       const { token, wsBaseUrl } = await response.json();
       const wsUrl = `${wsBaseUrl}/ws/notifications?token=${token}`;
@@ -172,6 +177,13 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           
           if (!isAllowedByPreferences(payload.type)) {
             return;
+          }
+
+          if (["PROJECT_STATUS_UPDATE", "DEPLOYMENT_READY", "DEPLOYMENT_FAILED"].includes(payload.type)) {
+            mutate("/api/projects/live");
+            if (payload.type === "PROJECT_STATUS_UPDATE") {
+              return; // Do not show a toast for every progress message tick
+            }
           }
 
           const newNotification: NotificationEvent = {

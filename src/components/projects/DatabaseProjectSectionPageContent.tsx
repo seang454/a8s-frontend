@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { RouteLoader } from "@/components/loading/RouteLoader";
+import { ClusterOperationsPanel } from "@/components/projects/ClusterOperationsPanel";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { DatabaseMetricsCard } from "@/components/projects/DatabaseMetricsCard";
 import { DatabaseOperationsPanel } from "@/components/projects/DatabaseOperationsPanel";
@@ -52,7 +53,14 @@ export function DatabaseProjectSectionPageContent({
     clusterProject,
   } = useProjectWorkspaceData(projectId, refreshNonce);
   const latestDeployment = databaseProject?.latestDeployment ?? null;
-  const latestDeploymentId = latestDeployment?.id ?? clusterProject?.clusterId ?? null;
+  const latestDeploymentId = latestDeployment?.id ?? null;
+  const backupTargetId = clusterProject?.clusterId ?? latestDeploymentId;
+  const backupTargetType = clusterProject ? "CLUSTER" : "SINGLE";
+  const monitoringProjectIds = [
+    latestDeployment?.id,
+    clusterProject?.clusterId,
+    projectId,
+  ];
 
   const sectionLabel = sectionLabels[section];
   const isDatabaseProject = kind === "database" || kind === "dbcluster" || Boolean(databaseProject) || Boolean(clusterProject);
@@ -64,23 +72,30 @@ export function DatabaseProjectSectionPageContent({
   );
 
   async function handleTriggerBackup() {
-    if (!latestDeploymentId || triggeringBackup) return;
+    if (!backupTargetId || triggeringBackup) return;
     setTriggeringBackup(true);
     
-    const toastId = toast.loading("Initiating database backup...");
+    const toastId = toast.loading(
+      backupTargetType === "CLUSTER"
+        ? "Initiating cluster backup..."
+        : "Initiating database backup...",
+    );
     
-    const result = await triggerDatabaseDeploymentBackup(latestDeploymentId);
+    const result = await triggerDatabaseDeploymentBackup(backupTargetId, backupTargetType);
     if (result.ok) {
       toast.success("Backup initiated successfully.", { id: toastId });
       
       if (result.data?.backup) {
         dispatch(backupStarted({
-          deploymentId: latestDeploymentId,
+          deploymentId: backupTargetId,
           run: result.data.backup
         }));
       }
 
-      dispatch(loadDatabaseBackupSettings(latestDeploymentId, { force: true, silent: true }));
+      dispatch(loadDatabaseBackupSettings(
+        backupTargetId,
+        { force: true, silent: true, targetType: backupTargetType },
+      ));
     } else {
       toast.error(result.message || "Could not initiate backup.", { id: toastId });
     }
@@ -102,7 +117,8 @@ export function DatabaseProjectSectionPageContent({
     case "backups":
       sectionContent = (
         <DatabaseBackupCard
-          deploymentId={latestDeploymentId}
+          deploymentId={backupTargetId}
+          targetType={backupTargetType}
           refreshNonce={refreshNonce}
           onTriggerBackup={handleTriggerBackup}
           isTriggering={triggeringBackup}
@@ -113,21 +129,30 @@ export function DatabaseProjectSectionPageContent({
       break;
     case "operations":
       sectionContent = (
-        <DatabaseOperationsPanel
-          deployment={latestDeployment}
-          onRefresh={handleRefresh}
-        />
+        clusterProject ? (
+          <ClusterOperationsPanel
+            cluster={clusterProject}
+            onRefresh={handleRefresh}
+          />
+        ) : (
+          <DatabaseOperationsPanel
+            deployment={latestDeployment}
+            onRefresh={handleRefresh}
+          />
+        )
       );
       break;
     case "metrics":
       sectionContent = (
         <div className="grid gap-4">
           <ProjectMonitoringCard
-            projectIds={[latestDeploymentId, projectId]}
+            projectIds={monitoringProjectIds}
             projectName={projectName}
           />
           <DatabaseMetricsCard
             deploymentId={latestDeploymentId}
+            clusterId={clusterProject?.clusterId ?? null}
+            clusterNamespace={clusterProject?.namespace ?? null}
             refreshNonce={refreshNonce}
             pageMode
           />

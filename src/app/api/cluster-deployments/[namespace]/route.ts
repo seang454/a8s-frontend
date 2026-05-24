@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import { getClusterResourceProfile } from "@/lib/cluster-deployment-resources";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import {
   resolveEffectiveClusterNamespace,
@@ -12,7 +13,19 @@ export const maxDuration = 300;
 
 
 const clusterDefaultTargetName = "k8s-cluster2";
-const clusterWildcardZone = "seang.shop";
+const allowedRedisAclPermissions = new Set([
+  "+@read",
+  "+@write",
+  "+@keyspace",
+  "+@pubsub",
+  "+@scripting",
+  "+@transaction",
+  "+@connection",
+  "+@admin",
+  "+@dangerous",
+  "+@all",
+]);
+const clusterWildcardZone = "cluster-db.autonomous-istad.com";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -131,6 +144,36 @@ function hasStructuredClusterPayload(value: unknown) {
   return isRecord(value) && isRecord(value.cluster) && isRecord(value.database);
 }
 
+function backendDeploymentDatabase(payload: unknown) {
+  if (!isRecord(payload) || !isRecord(payload.database)) {
+    return null;
+  }
+
+  return payload.database;
+}
+
+function backendDeploymentPublicHostnames(payload: unknown) {
+  const database = backendDeploymentDatabase(payload);
+  const directHostnames = isRecord(payload)
+    ? toStringArray(payload.publicHostnames)
+    : [];
+  const databaseHostnames = database
+    ? toStringArray(database.publicHostnames)
+    : [];
+
+  return databaseHostnames.length > 0 ? databaseHostnames : directHostnames;
+}
+
+function backendDeploymentServicePort(payload: unknown) {
+  const database = backendDeploymentDatabase(payload);
+  const databasePort = database ? toOptionalInteger(database.port) : null;
+  if (databasePort != null) {
+    return databasePort;
+  }
+
+  return isRecord(payload) ? toOptionalInteger(payload.servicePort) : null;
+}
+
 function buildSimpleClusterDeploymentPayload(
   rawPayload: Record<string, unknown>,
   namespace: string,
@@ -161,51 +204,42 @@ function buildSimpleClusterDeploymentPayload(
 
   const normalizedSizeProfile =
     toOptionalTrimmedString(rawPayload.sizeProfile)?.toLowerCase() || "small";
+  const selectedResourceProfile = getClusterResourceProfile(
+    engine.toLowerCase(),
+    normalizedSizeProfile,
+  );
   const storageSize =
     toOptionalTrimmedString(rawPayload.storageSize) ||
-    (normalizedSizeProfile === "small"
-      ? "10Gi"
-      : normalizedSizeProfile === "medium"
-        ? "50Gi"
-        : "100Gi");
-  const cpuRequest =
-    normalizedSizeProfile === "small"
-      ? "500m"
-      : normalizedSizeProfile === "medium"
-        ? "2000m"
-        : "4000m";
-  const cpuLimit =
-    normalizedSizeProfile === "small"
-      ? "1000m"
-      : normalizedSizeProfile === "medium"
-        ? "4000m"
-        : "8000m";
-  const memoryRequest =
-    normalizedSizeProfile === "small"
-      ? "512Mi"
-      : normalizedSizeProfile === "medium"
-        ? "4Gi"
-        : "16Gi";
-  const memoryLimit =
-    normalizedSizeProfile === "small"
-      ? "1Gi"
-      : normalizedSizeProfile === "medium"
-        ? "8Gi"
-        : "32Gi";
+    selectedResourceProfile.storageSize;
+  const cpuRequest = selectedResourceProfile.cpuRequest;
+  const cpuLimit = selectedResourceProfile.cpuLimit;
+  const memoryRequest = selectedResourceProfile.memRequest;
+  const memoryLimit = selectedResourceProfile.memLimit;
 
-  const safeProjectName = projectName
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .substring(0, 30);
   const defaultDatabase =
     toOptionalTrimmedString(rawPayload.databaseName) ||
-    safeProjectName ||
-    "app_database";
+    (engine === "REDIS" ? "0" : engine === "CASSANDRA" ? "app_keyspace" : "appdb");
   const defaultUsername =
     toOptionalTrimmedString(rawPayload.username) ||
-    (safeProjectName ? `app_${safeProjectName}`.substring(0, 32) : "app_user");
+    (engine === "POSTGRESQL"
+      ? "app_postgres"
+      : engine === "MONGODB"
+        ? "databaseAdmin"
+        : engine === "MYSQL"
+          ? "appuser"
+          : engine === "REDIS"
+            ? "default"
+            : engine === "CASSANDRA"
+              ? "cassandra"
+              : "app_user");
   const publicHostnames = toStringArray(rawPayload.publicHostnames);
+  const redisAclPermissions = toStringArray(rawPayload.redisAclPermissions)
+    .map((permission) => permission.trim())
+    .filter((permission) => allowedRedisAclPermissions.has(permission));
+  const redisFollowersEnabled =
+    typeof rawPayload.redisFollowersEnabled === "boolean"
+      ? rawPayload.redisFollowersEnabled
+      : undefined;
   const requestedExternalPort = toOptionalInteger(
     rawPayload.externalPort ?? rawPayload.port,
   );
@@ -248,6 +282,10 @@ function buildSimpleClusterDeploymentPayload(
           typeof rawPayload.cloudflareEnabled === "boolean"
             ? rawPayload.cloudflareEnabled
             : undefined,
+        sharedGatewayEnabled:
+          typeof rawPayload.sharedGatewayEnabled === "boolean"
+            ? rawPayload.sharedGatewayEnabled
+            : undefined,
       },
     },
     database: {
@@ -257,7 +295,7 @@ function buildSimpleClusterDeploymentPayload(
       storageSize,
       storageClass: toOptionalTrimmedString(rawPayload.storageClassName),
       port: requestedExternalPort,
-      publicHostnames,
+      publicHostnames: publicHostnames.length > 0 ? publicHostnames : undefined,
       monitoringEnabled:
         typeof rawPayload.monitoringEnabled === "boolean"
           ? rawPayload.monitoringEnabled
@@ -271,6 +309,9 @@ function buildSimpleClusterDeploymentPayload(
         resourceProfile: normalizedSizeProfile.toUpperCase(),
       },
       backup,
+      version: toOptionalTrimmedString(rawPayload.version),
+      databaseName: defaultDatabase,
+      username: defaultUsername,
       postgresql:
         engine === "POSTGRESQL"
           ? {
@@ -282,10 +323,11 @@ function buildSimpleClusterDeploymentPayload(
       mongo:
         engine === "MONGODB"
           ? {
-              replicaSetHorizonsEnabled: publicHostnames.length >= 3,
-              clusterServiceDNSSuffix:
-                toOptionalTrimmedString(rawPayload.clusterServiceDNSSuffix) ||
-                toOptionalTrimmedString(rawPayload.targetClusterName),
+              replicaSetHorizonsEnabled:
+                publicHostnames.length > 0 ? publicHostnames.length >= 3 : undefined,
+              clusterServiceDNSSuffix: toOptionalTrimmedString(
+                rawPayload.clusterServiceDNSSuffix,
+              ),
             }
           : undefined,
       mysql:
@@ -298,6 +340,11 @@ function buildSimpleClusterDeploymentPayload(
         engine === "REDIS"
           ? {
               exporterEnabled: false,
+              followersEnabled: redisFollowersEnabled,
+              aclPermissions:
+                redisAclPermissions.length > 0
+                  ? Array.from(new Set(redisAclPermissions))
+                  : ["+@read", "+@write", "+@keyspace", "+@connection"],
             }
           : undefined,
       cassandra:
@@ -445,7 +492,23 @@ export async function POST(
     );
     const clusterListPayload = await parsePayload(clusterListResponse);
 
-    let responsePayload: unknown = backendPayload;
+    const freshPublicHostnames = backendDeploymentPublicHostnames(backendPayload);
+    const freshServicePort = backendDeploymentServicePort(backendPayload);
+    let responsePayload: unknown =
+      isRecord(backendPayload)
+        ? {
+            ...backendPayload,
+            publicHostnames: freshPublicHostnames,
+            serviceHost:
+              freshPublicHostnames[0] ||
+              (typeof backendPayload.serviceHost === "string"
+                ? backendPayload.serviceHost
+                : null),
+            servicePort:
+              freshServicePort ??
+              toOptionalInteger(backendPayload.servicePort),
+          }
+        : backendPayload;
     if (Array.isArray(clusterListPayload)) {
       const requestedName = typeof rawPayload.projectName === "string"
         ? rawPayload.projectName.trim()
@@ -488,6 +551,22 @@ export async function POST(
             "readyPods" in matchedCluster ? matchedCluster.readyPods : null,
           totalPods:
             "totalPods" in matchedCluster ? matchedCluster.totalPods : null,
+          publicHostnames:
+            freshPublicHostnames.length > 0
+              ? freshPublicHostnames
+              : "publicHostnames" in matchedCluster
+                ? matchedCluster.publicHostnames
+                : [],
+          serviceHost:
+            freshPublicHostnames[0] ||
+            ("serviceHost" in matchedCluster ? matchedCluster.serviceHost : null),
+          servicePort:
+            freshServicePort ??
+            ("servicePort" in matchedCluster ? matchedCluster.servicePort : null),
+          tlsEnabled:
+            "tlsEnabled" in matchedCluster ? matchedCluster.tlsEnabled : null,
+          tlsMode:
+            "tlsMode" in matchedCluster ? matchedCluster.tlsMode : null,
         };
       }
     }

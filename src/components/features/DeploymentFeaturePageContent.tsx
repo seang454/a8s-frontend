@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   deploymentFeatureCapabilityMeta,
   deploymentFeatureEnvironmentMeta,
@@ -110,7 +110,6 @@ export function DeploymentFeaturePageContent() {
   const flowRef = useRef<HTMLElement>(null);
   const stepsRef = useRef<HTMLElement>(null);
   const logsRef = useRef<HTMLElement>(null);
-  const logStreamRef = useRef<HTMLPreElement>(null);
   
   const previewInView = useInView(previewRef, 0.12);
   const typesInView = useInView(typesRef, 0.12);
@@ -119,7 +118,6 @@ export function DeploymentFeaturePageContent() {
   const stepsInView = useInView(stepsRef, 0.12);
   const logsInView = useInView(logsRef, 0.12);
   
-  const [visibleLogCount, setVisibleLogCount] = useState(0);
   const isLightTheme = theme === "light";
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 768;
@@ -144,7 +142,6 @@ export function DeploymentFeaturePageContent() {
   const softGlassShadow = (lightOpacity: number, darkOpacity: number) =>
     createGlassShadow(isLightTheme ? lightOpacity : darkOpacity);
   
-  const nestedPanelRadius = isPhone ? borderRadius.lg : borderRadius.xl;
   const nestedRowRadius = isPhone ? borderRadius.md : borderRadius.lg;
   const nestedPanelBorder = `1px solid ${withThemeOpacity("text", isLightTheme ? 0.06 : 0.08)}`;
 
@@ -157,39 +154,6 @@ export function DeploymentFeaturePageContent() {
     isLightTheme
       ? `linear-gradient(180deg, ${withThemeOpacity("surface", 0.975)} 0%, ${mixWithTransparent(accent, lightAccentOpacity)} 100%)`
       : `linear-gradient(180deg, rgb(12 12 12 / ${darkSurfaceOpacity}) 0%, ${mixWithTransparent(accent, darkAccentOpacity)} 100%)`;
-
-  useEffect(() => {
-    if (!logsInView) {
-      const resetTimeoutId = window.setTimeout(() => {
-        setVisibleLogCount(0);
-      }, 0);
-
-      return () => window.clearTimeout(resetTimeoutId);
-    }
-
-    const totalLines = deploymentFeatureLogLines.length;
-    const delay =
-      visibleLogCount === 0 ? 220 : visibleLogCount >= totalLines ? 1600 : 240;
-
-    const timeoutId = window.setTimeout(() => {
-      setVisibleLogCount((current) => {
-        if (current === 0) return 1;
-        if (current >= totalLines) return 1;
-        return current + 1;
-      });
-    }, delay);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [logsInView, visibleLogCount]);
-
-  useEffect(() => {
-    const node = logStreamRef.current;
-    if (!node) return;
-    node.scrollTo({
-      top: node.scrollHeight,
-      behavior: visibleLogCount <= 1 ? "auto" : "smooth",
-    });
-  }, [visibleLogCount]);
 
   const pageBackground = isLightTheme
     ? `linear-gradient(180deg, #fffdfa 0%, ${withBrandOpacity("primary", 0.06)} 18%, #fff9f4 44%, ${themeColors.background} 100%)`
@@ -337,7 +301,6 @@ export function DeploymentFeaturePageContent() {
             deploymentFeature={deploymentFeature}
             deploymentFeatureLogLines={deploymentFeatureLogLines}
             logsInView={logsInView}
-            visibleLogCount={visibleLogCount}
             viewportWidth={viewportWidth}
             isLightTheme={isLightTheme}
             isPhone={isPhone}
@@ -347,9 +310,6 @@ export function DeploymentFeaturePageContent() {
             sectionTitleTypography={sectionTitleTypography}
             sectionSubtitleTypography={sectionSubtitleTypography}
             softGlassShadow={softGlassShadow}
-            nestedPanelRadius={nestedPanelRadius}
-            nestedPanelBorder={nestedPanelBorder}
-            logStreamRef={logStreamRef}
             logsRef={logsRef}
           />
         </div>

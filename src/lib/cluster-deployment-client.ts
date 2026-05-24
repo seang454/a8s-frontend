@@ -13,6 +13,33 @@ type ClientClusterDeploymentResult<TData> = {
   status: number;
 };
 
+type DeleteClusterDeploymentOptions = {
+  deleteData?: boolean;
+};
+
+type UpgradeClusterVersionInput = {
+  version: string;
+};
+
+type CloneClusterFromBackupInput = {
+  sourceClusterId: string;
+  backupRunId: string;
+  releaseName?: string;
+  projectName: string;
+  databaseName?: string;
+  username?: string;
+  password?: string;
+  version?: string;
+  sizeProfile?: string;
+  storageSize?: string;
+  storageClass?: string;
+  instances?: number;
+  tlsEnabled?: boolean;
+  monitoringEnabled?: boolean;
+};
+
+const CLUSTER_DELETE_TIMEOUT_MS = 120_000;
+
 async function resolveClusterNamespace(namespace: string) {
   return namespace.trim() || "default";
 }
@@ -86,6 +113,43 @@ async function createClientResult<TData>(
     status: response.status,
     message: response.ok ? null : extractClientMessage(payload, fallbackMessage),
   };
+}
+
+function buildDeleteClusterDeploymentPath(
+  namespace: string,
+  clusterId: string,
+  options?: DeleteClusterDeploymentOptions,
+) {
+  const path = `/api/cluster-deployments/${encodeURIComponent(namespace)}/${encodeURIComponent(clusterId)}`;
+
+  if (!options?.deleteData) {
+    return path;
+  }
+
+  return `${path}?deleteData=true`;
+}
+
+function createTimeoutSignal(timeoutMs: number) {
+  const timeoutFactory = (
+    AbortSignal as typeof AbortSignal & {
+      timeout?: (milliseconds: number) => AbortSignal;
+    }
+  ).timeout;
+
+  if (typeof timeoutFactory === "function") {
+    return timeoutFactory(timeoutMs);
+  }
+
+  const controller = new AbortController();
+  globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  return controller.signal;
+}
+
+function isTimeoutOrAbortError(error: unknown) {
+  return (
+    error instanceof Error &&
+    (error.name === "AbortError" || error.name === "TimeoutError")
+  );
 }
 
 export async function fetchClusterDeployments(namespace: string) {
@@ -227,13 +291,83 @@ export async function updateClusterDeployment(
   }
 }
 
-export async function deleteClusterDeploymentById(namespace: string, clusterId: string) {
+export async function upgradeClusterDeploymentVersion(
+  namespace: string,
+  clusterId: string,
+  input: UpgradeClusterVersionInput,
+) {
   try {
     const resolvedNamespace = await resolveClusterNamespace(namespace);
     const response = await fetch(
-      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}`,
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/upgrade-version`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
+      },
+    );
+
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not start the cluster version upgrade.",
+    );
+  } catch (error) {
+    console.error("Failed to upgrade cluster version:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send version upgrade request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
+}
+
+export async function cloneClusterDeploymentFromBackup(
+  namespace: string,
+  input: CloneClusterFromBackupInput,
+) {
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/clone-from-backup`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
+      },
+    );
+
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not start the cluster clone.",
+    );
+  } catch (error) {
+    console.error("Failed to clone cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: "Network error: Could not send cluster clone request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
+}
+
+export async function deleteClusterDeploymentById(
+  namespace: string,
+  clusterId: string,
+  options?: DeleteClusterDeploymentOptions,
+) {
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      buildDeleteClusterDeploymentPath(resolvedNamespace, clusterId, options),
       {
         method: "DELETE",
+        signal: createTimeoutSignal(CLUSTER_DELETE_TIMEOUT_MS),
       },
     );
 
@@ -256,21 +390,43 @@ export async function deleteClusterDeploymentById(namespace: string, clusterId: 
       ok: false,
       data: null,
       status: 0,
-      message: "Network error: Could not send delete request.",
+      message: isTimeoutOrAbortError(error)
+        ? "Delete request timed out while waiting for the backend cleanup."
+        : "Network error: Could not send delete request.",
     } satisfies ClientClusterDeploymentResult<null>;
   }
 }
 
 export type { ClientClusterDeploymentResult };
 
-export async function deleteClusterDeployment(clusterId: string, namespace: string = "default") {
-  const resolvedNamespace = await resolveClusterNamespace(namespace);
-  const response = await fetch(`/api/v1/cluster/namespaces/${encodeURIComponent(resolvedNamespace)}/clusters/${encodeURIComponent(clusterId)}`, {
-    method: "DELETE",
-  });
+export async function deleteClusterDeployment(
+  clusterId: string,
+  namespace: string = "default",
+  options?: DeleteClusterDeploymentOptions,
+) {
+  try {
+    const resolvedNamespace = await resolveClusterNamespace(namespace);
+    const response = await fetch(
+      buildDeleteClusterDeploymentPath(resolvedNamespace, clusterId, options),
+      {
+        method: "DELETE",
+        signal: createTimeoutSignal(CLUSTER_DELETE_TIMEOUT_MS),
+      },
+    );
 
-  return createClientResult<KubernetesDeploymentResult>(
-    response,
-    "Could not remove the database cluster."
-  );
+    return createClientResult<KubernetesDeploymentResult>(
+      response,
+      "Could not remove the database cluster.",
+    );
+  } catch (error) {
+    console.error("Failed to delete cluster deployment:", error);
+    return {
+      ok: false,
+      data: null,
+      status: 0,
+      message: isTimeoutOrAbortError(error)
+        ? "Delete request timed out while waiting for the backend cleanup."
+        : "Network error: Could not send delete request.",
+    } satisfies ClientClusterDeploymentResult<null>;
+  }
 }

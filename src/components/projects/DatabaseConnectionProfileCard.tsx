@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  Check,
+  Copy,
   Database,
   Globe,
   Server,
@@ -32,6 +34,8 @@ function ConnectionMetric({
   revealSecret = false,
   fullWidth = false,
   monospace = false,
+  onCopy,
+  copied = false,
 }: {
   label: string;
   value: string;
@@ -40,6 +44,8 @@ function ConnectionMetric({
   revealSecret?: boolean;
   fullWidth?: boolean;
   monospace?: boolean;
+  onCopy?: () => void;
+  copied?: boolean;
 }) {
   const displayedValue =
     secret && !revealSecret
@@ -82,6 +88,23 @@ function ConnectionMetric({
         >
           {displayedValue}
         </span>
+        {onCopy ? (
+          <button
+            type="button"
+            onClick={onCopy}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-0 transition-all hover:bg-white/10"
+            style={{
+              borderRadius: borderRadius.sm,
+              background: "rgba(255, 255, 255, 0.04)",
+              color: copied ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
+              cursor: "pointer",
+            }}
+            aria-label={copied ? "Copied" : `Copy ${label}`}
+            title={copied ? "Copied" : `Copy ${label}`}
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -108,6 +131,7 @@ export function DatabaseConnectionProfileCard({
   credentialsError = null,
   consoleHref,
 }: DatabaseConnectionProfileCardProps) {
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const usernameValue =
     credentials?.username || deployment?.username || "Pending";
   const passwordValue = credentialsLoading
@@ -125,6 +149,7 @@ export function DatabaseConnectionProfileCard({
         credentials?.databaseName || deployment?.databaseName || null,
       username: credentials?.username || deployment?.username || null,
       serviceHost: credentials?.serviceHost || deployment?.serviceHost,
+      serviceHosts: deployment?.publicHostnames,
       servicePort: credentials?.servicePort || deployment?.servicePort,
       connectionTlsEnabled:
         credentials?.connectionTlsEnabled ?? deployment?.connectionTlsEnabled ?? false,
@@ -132,6 +157,18 @@ export function DatabaseConnectionProfileCard({
         credentials?.connectionServiceName || deployment?.connectionServiceName,
     });
   }, [credentials, deployment]);
+
+  const handleCopy = async (field: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => {
+        setCopiedField((current) => (current === field ? null : current));
+      }, 1600);
+    } catch {
+      // best effort
+    }
+  };
 
   return (
     <article
@@ -237,6 +274,18 @@ export function DatabaseConnectionProfileCard({
             />
           </div>
         )}
+        {connectionProfile?.connectionFields.map((field) => (
+          <div key={field.id} style={{ gridColumn: "1 / -1" }}>
+            <ConnectionMetric
+              label={field.label}
+              value={field.value}
+              icon={resolveConnectionMetricIcon(field.tone)}
+              monospace={field.monospace}
+              onCopy={() => handleCopy(field.id, field.value)}
+              copied={copiedField === field.id}
+            />
+          </div>
+        ))}
       </div>
 
       {credentialsError ? (

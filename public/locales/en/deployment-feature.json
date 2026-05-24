@@ -260,7 +260,7 @@
   "logs": {
     "eyebrow": "Live Logs",
     "title": "View logs",
-    "description": "You can see all log on the deploy",
+    "description": "Watch every deployment log in real time while your app builds and goes live.",
     "windowTitle": "Deployment output",
     "promptLabel": "deploy"
   },
