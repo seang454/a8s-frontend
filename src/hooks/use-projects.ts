@@ -87,14 +87,6 @@ const projectsFetcher = async () => {
   return combinedProjects;
 };
 
-const TRANSITIONAL_STATUSES = [
-  "DEPLOYING",
-  "PENDING",
-  "INITIALIZING",
-  "STARTING",
-  "BUILDING",
-  "PROVISIONING"
-];
 
 export function useProjects() {
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
