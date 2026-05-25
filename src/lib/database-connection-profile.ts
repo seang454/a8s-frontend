@@ -103,13 +103,13 @@ export function buildDatabaseConnectionProfile({
         buildField(
           "sslMode",
           "SSL mode",
-          connectionTlsEnabled ? "verify-ca with downloaded CA" : "disable",
+          connectionTlsEnabled ? "require" : "disable",
           { tone: "security" },
         ),
       );
 
       if (hostPort && trimmedDatabaseName) {
-        const sslMode = connectionTlsEnabled ? "verify-ca" : "disable";
+        const sslMode = connectionTlsEnabled ? "require" : "disable";
         connectionFields.push(buildField(
           "jdbcUrl",
           "JDBC URL",
@@ -170,7 +170,7 @@ export function buildDatabaseConnectionProfile({
           "JDBC URL",
           `jdbc:sqlserver://${hostPort};databaseName=${trimmedDatabaseName};encrypt=${
             connectionTlsEnabled ? "true" : "false"
-          }`,
+          };trustServerCertificate=true`,
           { fullWidth: true, monospace: true, tone: "connection" },
         ));
       }
@@ -255,7 +255,7 @@ export function buildDatabaseConnectionProfile({
           "jdbcUrl",
           "JDBC URL",
           `jdbc:cassandra://${hostPort}/${encodePathSegment(trimmedDatabaseName)}${
-            connectionTlsEnabled ? "?sslenabled=true&verifyservercertificate=true" : ""
+            connectionTlsEnabled ? "?sslenabled=true&verifyservercertificate=false" : ""
           }`,
           { fullWidth: true, monospace: true, tone: "connection" },
         ));
@@ -302,7 +302,9 @@ export function buildDatabaseConnectionProfile({
           "Mongo URI",
           `mongodb://${hostPorts.join(",")}/${encodePathSegment(trimmedDatabaseName)}?authSource=${encodePathSegment(
             trimmedDatabaseName,
-          )}&tls=${connectionTlsEnabled ? "true" : "false"}`,
+          )}&tls=${connectionTlsEnabled ? "true" : "false"}${
+            connectionTlsEnabled ? "&tlsAllowInvalidCertificates=true" : ""
+          }`,
           { fullWidth: true, monospace: true, tone: "connection" },
         ));
       }

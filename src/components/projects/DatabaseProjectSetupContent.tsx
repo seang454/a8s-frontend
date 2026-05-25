@@ -1768,25 +1768,26 @@ function ConfigureStagePanel({
               }}
             />
             {duplicateProjectName ? (
-              <div
-                className="mt-1 grid gap-1 rounded-lg border"
-                style={{
-                  padding: "10px 12px",
-                  borderColor:
-                    "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-                  background:
-                    "color-mix(in srgb, #ef4444 9%, var(--dashboard-panel) 91%)",
-                }}
-              >
-                <span style={{ ...typography.caption, color: "#fca5a5" }}>
+              <div className="grid gap-1 mt-0.5">
+                <span
+                  aria-live="polite"
+                  style={{
+                    ...typography.caption,
+                    fontSize: 12,
+                    lineHeight: 1.25,
+                    color: configureErrorTextColor,
+                  }}
+                >
                   This project name already exists.
                 </span>
                 {duplicateProjectHref ? (
                   <Link
                     href={duplicateProjectHref}
-                    className="no-underline"
+                    className="no-underline hover:underline"
                     style={{
                       ...typography.caption,
+                      fontSize: 12,
+                      lineHeight: 1.25,
                       color: "var(--dashboard-accent)",
                     }}
                   >

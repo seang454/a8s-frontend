@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LoaderCircle, RefreshCcw } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -31,44 +31,6 @@ type ClusterPodTopologyPanelProps = {
   description?: string;
   maxWidth?: number | string;
 };
-
-type PodTopologyState = {
-  contextKey: string;
-  pods: KubernetesPodSummary[];
-  podsLoading: boolean;
-  podsError: string | null;
-  selectedPodName: string;
-  selectedPodLogLines: string[];
-  selectedPodLogError: string | null;
-  logPodName: string;
-};
-
-type PodTopologyAction =
-  | { type: "pods-loading"; contextKey: string }
-  | {
-      type: "pods-loaded";
-      contextKey: string;
-      pods: KubernetesPodSummary[];
-    }
-  | { type: "pods-error"; contextKey: string; message: string }
-  | { type: "select-pod"; contextKey: string; podName: string }
-  | { type: "log-opening"; contextKey: string; podName: string }
-  | { type: "log-opened"; contextKey: string; podName: string }
-  | { type: "log-line"; contextKey: string; podName: string; line: string }
-  | { type: "log-error"; contextKey: string; podName: string; message: string };
-
-function createInitialPodTopologyState(contextKey: string): PodTopologyState {
-  return {
-    contextKey,
-    pods: [],
-    podsLoading: false,
-    podsError: null,
-    selectedPodName: "",
-    selectedPodLogLines: [],
-    selectedPodLogError: null,
-    logPodName: "",
-  };
-}
 
 function timestampLogLine(message: string) {
   return `[${new Date().toLocaleTimeString()}] ${message}`;
@@ -192,102 +154,6 @@ function formatPodReadiness(pod: KubernetesPodSummary) {
   return `${pod.readyContainers}/${pod.totalContainers} ready`;
 }
 
-function getContextState(state: PodTopologyState, contextKey: string) {
-  return state.contextKey === contextKey
-    ? state
-    : createInitialPodTopologyState(contextKey);
-}
-
-function podTopologyReducer(
-  state: PodTopologyState,
-  action: PodTopologyAction,
-): PodTopologyState {
-  const currentState = getContextState(state, action.contextKey);
-
-  switch (action.type) {
-    case "pods-loading":
-      return {
-        ...currentState,
-        podsLoading: true,
-        podsError: null,
-      };
-    case "pods-loaded": {
-      const selectedPodName = action.pods.some(
-        (pod) => pod.name === currentState.selectedPodName,
-      )
-        ? currentState.selectedPodName
-        : (action.pods.find(isPodReady) ?? action.pods[0])?.name ?? "";
-
-      return {
-        ...currentState,
-        pods: action.pods,
-        podsLoading: false,
-        podsError: null,
-        selectedPodName,
-      };
-    }
-    case "pods-error":
-      return {
-        ...currentState,
-        podsLoading: false,
-        podsError: action.message,
-      };
-    case "select-pod":
-      return {
-        ...currentState,
-        selectedPodName: action.podName,
-        selectedPodLogLines: [],
-        selectedPodLogError: null,
-        logPodName: "",
-      };
-    case "log-opening":
-      return {
-        ...currentState,
-        selectedPodLogError: null,
-        selectedPodLogLines: [
-          timestampLogLine(`Opening log stream for pod ${action.podName}.`),
-        ],
-        logPodName: action.podName,
-      };
-    case "log-opened":
-      if (currentState.logPodName !== action.podName) {
-        return currentState;
-      }
-
-      return {
-        ...currentState,
-        selectedPodLogError: null,
-        selectedPodLogLines: appendBoundedLogLine(
-          currentState.selectedPodLogLines,
-          timestampLogLine(`Connected to pod ${action.podName} logs.`),
-        ),
-      };
-    case "log-line":
-      if (currentState.logPodName !== action.podName) {
-        return currentState;
-      }
-
-      return {
-        ...currentState,
-        selectedPodLogLines: appendBoundedLogLine(
-          currentState.selectedPodLogLines,
-          timestampLogLine(action.line),
-        ),
-      };
-    case "log-error":
-      if (currentState.logPodName !== action.podName) {
-        return currentState;
-      }
-
-      return {
-        ...currentState,
-        selectedPodLogError: action.message,
-      };
-    default:
-      return currentState;
-  }
-}
-
 function renderLogLine(line: string, index: number, isLatest: boolean) {
   const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
   const timestamp = timestampMatch?.[1] ?? null;
@@ -342,28 +208,41 @@ export function ClusterPodTopologyPanel({
     ? `${normalizedNamespace}:${normalizedReleaseName}:${normalizedTargetClusterName}`
     : "";
   const [refreshNonce, setRefreshNonce] = useState(0);
-  const [topologyState, dispatchTopology] = useReducer(
-    podTopologyReducer,
-    createInitialPodTopologyState(""),
+  const [pods, setPods] = useState<KubernetesPodSummary[]>([]);
+  const [podsLoading, setPodsLoading] = useState(false);
+  const [podsError, setPodsError] = useState<string | null>(null);
+  const [selectedPodName, setSelectedPodName] = useState("");
+  const [selectedPodLogLines, setSelectedPodLogLines] = useState<string[]>([]);
+  const [selectedPodLogError, setSelectedPodLogError] = useState<string | null>(
+    null,
   );
-  const activeTopologyState = getContextState(topologyState, contextKey);
-  const {
-    pods,
-    podsLoading,
-    podsError,
-    selectedPodName,
-    selectedPodLogLines,
-    selectedPodLogError,
-  } = activeTopologyState;
-  const selectedPod =
-    pods.find((pod) => pod.name === selectedPodName) ?? null;
+  const selectedPod = useMemo(
+    () => pods.find((pod) => pod.name === selectedPodName) ?? null,
+    [pods, selectedPodName],
+  );
   const panelDescription =
     description ||
     `Release ${normalizedReleaseName} in namespace ${normalizedNamespace}. Click a pod to inspect its own log stream.`;
 
   useEffect(() => {
+    const resetTimeoutId = window.setTimeout(() => {
+      setPods([]);
+      setPodsError(null);
+      setSelectedPodName("");
+      setSelectedPodLogLines([]);
+      setSelectedPodLogError(null);
+    }, 0);
+
+    return () => window.clearTimeout(resetTimeoutId);
+  }, [contextKey]);
+
+  useEffect(() => {
     if (!panelEnabled) {
-      return;
+      const loadingTimeoutId = window.setTimeout(() => {
+        setPodsLoading(false);
+      }, 0);
+
+      return () => window.clearTimeout(loadingTimeoutId);
     }
 
     let cancelled = false;
@@ -381,7 +260,7 @@ export function ClusterPodTopologyPanel({
         return;
       }
 
-      dispatchTopology({ type: "pods-loading", contextKey });
+      setPodsLoading(true);
 
       try {
         const podsUrl = new URL(
@@ -425,24 +304,27 @@ export function ClusterPodTopologyPanel({
           return;
         }
 
-        dispatchTopology({
-          type: "pods-loaded",
-          contextKey,
-          pods: nextPods,
+        setPods(nextPods);
+        setPodsError(null);
+        setSelectedPodName((currentPodName) => {
+          if (nextPods.some((pod) => pod.name === currentPodName)) {
+            return currentPodName;
+          }
+
+          const preferredPod = nextPods.find(isPodReady) ?? nextPods[0];
+          return preferredPod?.name ?? "";
         });
       } catch (error) {
         if (!cancelled) {
-          dispatchTopology({
-            type: "pods-error",
-            contextKey,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Could not load pods for this database release yet.",
-          });
+          setPodsError(
+            error instanceof Error
+              ? error.message
+              : "Could not load pods for this database release yet.",
+          );
         }
       } finally {
         if (!cancelled) {
+          setPodsLoading(false);
           timeoutId = setTimeout(loadPods, 4000);
         }
       }
@@ -458,7 +340,6 @@ export function ClusterPodTopologyPanel({
     normalizedNamespace,
     normalizedReleaseName,
     normalizedTargetClusterName,
-    contextKey,
     panelEnabled,
     refreshNonce,
   ]);
@@ -468,11 +349,12 @@ export function ClusterPodTopologyPanel({
       return;
     }
 
-    dispatchTopology({
-      type: "log-opening",
-      contextKey,
-      podName: selectedPodName,
-    });
+    const resetLogTimeoutId = window.setTimeout(() => {
+      setSelectedPodLogError(null);
+      setSelectedPodLogLines([
+        timestampLogLine(`Opening log stream for pod ${selectedPodName}.`),
+      ]);
+    }, 0);
 
     const streamUrl = new URL(
       `/api/kubernetes/namespaces/${encodeURIComponent(normalizedNamespace)}/pods/${encodeURIComponent(selectedPodName)}/logs`,
@@ -487,11 +369,13 @@ export function ClusterPodTopologyPanel({
     const eventSource = new EventSource(streamUrl.toString());
 
     eventSource.onopen = () => {
-      dispatchTopology({
-        type: "log-opened",
-        contextKey,
-        podName: selectedPodName,
-      });
+      setSelectedPodLogError(null);
+      setSelectedPodLogLines((currentLines) =>
+        appendBoundedLogLine(
+          currentLines,
+          timestampLogLine(`Connected to pod ${selectedPodName} logs.`),
+        ),
+      );
     };
 
     eventSource.addEventListener("log", (event) => {
@@ -504,31 +388,24 @@ export function ClusterPodTopologyPanel({
         return;
       }
 
-      dispatchTopology({
-        type: "log-line",
-        contextKey,
-        podName: selectedPodName,
-        line: message,
-      });
+      setSelectedPodLogLines((currentLines) =>
+        appendBoundedLogLine(currentLines, timestampLogLine(message)),
+      );
     });
 
     eventSource.onerror = () => {
-      dispatchTopology({
-        type: "log-error",
-        contextKey,
-        podName: selectedPodName,
-        message:
-          "Pod log stream paused. It will reconnect automatically while the pod exists.",
-      });
+      setSelectedPodLogError(
+        "Pod log stream paused. It will reconnect automatically while the pod exists.",
+      );
     };
 
     return () => {
+      window.clearTimeout(resetLogTimeoutId);
       eventSource.close();
     };
   }, [
     normalizedNamespace,
     normalizedTargetClusterName,
-    contextKey,
     panelEnabled,
     selectedPodName,
   ]);
@@ -673,13 +550,7 @@ export function ClusterPodTopologyPanel({
                 <button
                   key={pod.name}
                   type="button"
-                  onClick={() =>
-                    dispatchTopology({
-                      type: "select-pod",
-                      contextKey,
-                      podName: pod.name,
-                    })
-                  }
+                  onClick={() => setSelectedPodName(pod.name)}
                   className="grid w-full gap-2 rounded-xl border text-left transition-transform"
                   style={{
                     padding: "12px 14px",
