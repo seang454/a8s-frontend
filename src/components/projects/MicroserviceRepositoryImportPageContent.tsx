@@ -31,6 +31,7 @@ import {
   loadProjectCanvasDraftStorage,
   saveProjectCanvasDraftStorage,
 } from "@/lib/project-canvas-storage";
+import { getImportedServiceKey } from "@/lib/project-canvas-identity";
 import { selectProjectCanvasState } from "@/store/selectors/project-canvas-selectors";
 import {
   selectProjectSetupProjectName,
@@ -155,6 +156,40 @@ function dedupeServices(services: CanvasImportedService[]) {
   return keyOrder
     .map((key) => latestByKey.get(key))
     .filter((service): service is CanvasImportedService => Boolean(service));
+}
+
+function mergeServicesWithoutDuplicates(
+  existingServices: CanvasImportedService[],
+  scannedServices: CanvasImportedService[],
+) {
+  const existingDeduped = dedupeServices(existingServices);
+  const scannedDeduped = dedupeServices(scannedServices);
+  const mergedByKey = new Map<string, CanvasImportedService>();
+
+  for (const service of existingDeduped) {
+    mergedByKey.set(getImportedServiceKey(service), service);
+  }
+
+  let duplicateCount = 0;
+  let addedCount = 0;
+
+  for (const service of scannedDeduped) {
+    const key = getImportedServiceKey(service);
+    if (mergedByKey.has(key)) {
+      duplicateCount += 1;
+      continue;
+    }
+
+    mergedByKey.set(key, service);
+    addedCount += 1;
+  }
+
+  return {
+    services: Array.from(mergedByKey.values()),
+    duplicateCount,
+    addedCount,
+    scannedCount: scannedDeduped.length,
+  };
 }
 
 function readinessTone(ready: boolean) {
@@ -445,7 +480,11 @@ export function MicroserviceRepositoryImportPageContent() {
 
     try {
       const payload = await scanLocalSource(formData);
-      const combinedServices = dedupeServices(payload.services);
+      const mergeResult = mergeServicesWithoutDuplicates(
+        previewServices,
+        payload.services,
+      );
+      const combinedServices = mergeResult.services;
       const resolvedBranch = payload.repository.defaultBranch || "local";
 
       setPreviewServices(combinedServices);
@@ -454,11 +493,15 @@ export function MicroserviceRepositoryImportPageContent() {
       setMonoBranch(resolvedBranch);
 
       const successMessage =
-        combinedServices.length > 0
-          ? `Detected ${combinedServices.length} service${combinedServices.length === 1 ? "" : "s"} from ${nextSourceName}.`
-          : `No deployable services were detected in ${nextSourceName}.`;
+        mergeResult.scannedCount === 0
+          ? `No deployable services were detected in ${nextSourceName}.`
+          : mergeResult.addedCount === 0
+            ? `All ${mergeResult.scannedCount} detected service${mergeResult.scannedCount === 1 ? "" : "s"} already exist in this project.`
+            : mergeResult.duplicateCount > 0
+              ? `Added ${mergeResult.addedCount} new service${mergeResult.addedCount === 1 ? "" : "s"} from ${nextSourceName}. Skipped ${mergeResult.duplicateCount} service${mergeResult.duplicateCount === 1 ? "" : "s"} already in this project.`
+              : `Detected ${mergeResult.addedCount} service${mergeResult.addedCount === 1 ? "" : "s"} from ${nextSourceName}.`;
 
-      if (combinedServices.length > 0) {
+      if (mergeResult.addedCount > 0) {
         toast.success(successMessage);
       } else {
         toast.warning(successMessage);
@@ -609,9 +652,11 @@ export function MicroserviceRepositoryImportPageContent() {
       }
 
       const nextProjectName = projectName.trim() || "microservice-workspace";
-      const combinedServices = dedupeServices(
+      const mergeResult = mergeServicesWithoutDuplicates(
+        previewServices,
         results.flatMap((result) => result.services),
       );
+      const combinedServices = mergeResult.services;
       const resolvedBranch =
         resolvedImportMode === "mono-repo"
           ? results[0]?.repository.defaultBranch ||
@@ -629,16 +674,24 @@ export function MicroserviceRepositoryImportPageContent() {
       clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       const successMessage =
         resolvedImportMode === "mono-repo"
-          ? combinedServices.length > 0
-            ? `Detected ${combinedServices.length} service${combinedServices.length === 1 ? "" : "s"} in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
-            : `No deployable services were detected in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
-          : combinedServices.length > 0
-            ? `Detected ${combinedServices.length} service${combinedServices.length === 1 ? "" : "s"} across ${repositoriesToScan.length} repositories.`
-            : `No deployable services were detected across the selected repositories.`;
+          ? mergeResult.scannedCount === 0
+            ? `No deployable services were detected in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
+            : mergeResult.addedCount === 0
+              ? `All ${mergeResult.scannedCount} detected service${mergeResult.scannedCount === 1 ? "" : "s"} already exist in this project.`
+              : mergeResult.duplicateCount > 0
+                ? `Added ${mergeResult.addedCount} new service${mergeResult.addedCount === 1 ? "" : "s"} in ${results[0]?.repository.fullName || firstRepository?.fullName}. Skipped ${mergeResult.duplicateCount} existing duplicate${mergeResult.duplicateCount === 1 ? "" : "s"}.`
+                : `Detected ${mergeResult.addedCount} service${mergeResult.addedCount === 1 ? "" : "s"} in ${results[0]?.repository.fullName || firstRepository?.fullName}.`
+          : mergeResult.scannedCount === 0
+            ? `No deployable services were detected across the selected repositories.`
+            : mergeResult.addedCount === 0
+              ? `All ${mergeResult.scannedCount} detected service${mergeResult.scannedCount === 1 ? "" : "s"} already exist in this project.`
+              : mergeResult.duplicateCount > 0
+                ? `Added ${mergeResult.addedCount} new service${mergeResult.addedCount === 1 ? "" : "s"} across ${repositoriesToScan.length} repositories. Skipped ${mergeResult.duplicateCount} existing duplicate${mergeResult.duplicateCount === 1 ? "" : "s"}.`
+                : `Detected ${mergeResult.addedCount} service${mergeResult.addedCount === 1 ? "" : "s"} across ${repositoriesToScan.length} repositories.`;
 
       setScanMessage(successMessage);
 
-      if (combinedServices.length > 0) {
+      if (mergeResult.addedCount > 0) {
         toast.success(successMessage);
       } else {
         toast.warning(successMessage);
@@ -994,7 +1047,7 @@ export function MicroserviceRepositoryImportPageContent() {
                   isLocal={false}
                 />
               ) : (
-                <div className="grid min-h-0 gap-4 overflow-y-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div className="grid min-h-0 gap-4 overflow-y-auto pr-1 scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   {previewServices.map((service, index) => (
                     <ServiceCard
                       key={index}

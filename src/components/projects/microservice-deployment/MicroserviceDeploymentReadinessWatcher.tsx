@@ -5,6 +5,7 @@ import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 
 type MicroserviceDeploymentReadinessWatcherProps = {
   enabled: boolean;
+  allowRecoveryPolling: boolean;
   buildCompletedForQueue: boolean;
   phase: "queued" | "streaming" | "success" | "error";
   projectId: string | null;
@@ -22,6 +23,7 @@ type MicroserviceDeploymentReadinessWatcherProps = {
 
 export function MicroserviceDeploymentReadinessWatcher({
   enabled,
+  allowRecoveryPolling,
   buildCompletedForQueue,
   phase,
   projectId,
@@ -82,7 +84,10 @@ export function MicroserviceDeploymentReadinessWatcher({
   ]);
 
   useEffect(() => {
-    if (phase !== "success" || !projectId || !projectName) {
+    const shouldPoll =
+      phase === "success" || (allowRecoveryPolling && phase !== "error");
+
+    if (!shouldPoll || !projectId || !projectName) {
       return;
     }
 
@@ -133,6 +138,7 @@ export function MicroserviceDeploymentReadinessWatcher({
       cancelled = true;
     };
   }, [
+    allowRecoveryPolling,
     onProjectReady,
     onReadinessPending,
     onReadinessTimeout,

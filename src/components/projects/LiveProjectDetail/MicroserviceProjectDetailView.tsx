@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
-import { MonolithProjectOverviewCard } from "@/components/projects/LiveProjectDetail/MonolithProjectOverviewCard";
+import { MicroserviceProjectOverviewCard } from "@/components/projects/LiveProjectDetail/MicroserviceProjectOverviewCard";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { MicroserviceWebhookSettingsCard } from "@/components/projects/LiveProjectDetail/MicroserviceWebhookSettingsCard";
@@ -342,11 +342,12 @@ export function MicroserviceProjectDetailView({
       />
 
       {activeTab === "overview" ? (
-        <MonolithProjectOverviewCard
+        <MicroserviceProjectOverviewCard
           projectName={project.name}
           status={project.status}
           branch={project.branch || primaryService?.branch || "main"}
           deployUrl={project.deployUrl}
+          readinessReady={project.readiness?.ready ?? null}
           updatedAt={project.updatedAt}
           alias={project.alias}
           operatorNote={project.operatorNote}
