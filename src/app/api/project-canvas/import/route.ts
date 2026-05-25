@@ -29,6 +29,23 @@ type GithubTokenResolutionResult = {
   message: string | null;
 };
 
+function buildGithubReconnectMessage(details?: string | null) {
+  const normalizedDetails = details?.trim() || "";
+
+  if (
+    normalizedDetails.includes("Keycloak could not provide a stored GitHub token right now")
+    || normalizedDetails.includes("The brokered GitHub account could not be recovered from Keycloak")
+    || normalizedDetails.includes("This session does not advertise a brokered GitHub identity")
+    || normalizedDetails.includes("Better Auth still could not return a live GitHub access token")
+  ) {
+    return "We could not recover a live GitHub access token for repository scanning. Reconnect or Reconfigure GitHub in your repositories listing, then try scanning again.";
+  }
+
+  return normalizedDetails
+    ? `We could not recover a GitHub access token for repository scanning. ${normalizedDetails}`
+    : "We could not recover a GitHub access token for repository scanning. Repository lists can still appear from stored connection state, but scanning needs a live GitHub token. Reconnect GitHub and try again.";
+}
+
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
 
@@ -233,14 +250,10 @@ export async function POST(request: Request) {
   );
 
   if (!githubTokenResult.accessToken) {
-    const resolutionDetails = githubTokenResult.message?.trim();
-
     return NextResponse.json(
       {
         code: "GITHUB_TOKEN_REQUIRED" satisfies ImportErrorCode,
-        message: resolutionDetails
-          ? `We could not recover a GitHub access token for repository scanning. ${resolutionDetails}`
-          : "We could not recover a GitHub access token for repository scanning. Repository lists can still appear from stored connection state, but scanning needs a live GitHub token. Reconnect GitHub and try again.",
+        message: buildGithubReconnectMessage(githubTokenResult.message),
       },
       { status: 409 },
     );
