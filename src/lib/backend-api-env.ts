@@ -51,5 +51,11 @@ export function getBackendApiBaseUrl() {
     return configuredBaseUrl;
   }
 
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "BACKEND_API_BASE_URL, BACKEND_API_URL, or API_URL must be configured in production.",
+    );
+  }
+
   return "http://localhost:8080";
 }
