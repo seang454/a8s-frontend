@@ -131,3 +131,35 @@ export function useProjects() {
 export function preloadProjects() {
   mutate("/api/projects/live", projectsFetcher());
 }
+
+export function removeProjectFromCachedProjects(projectId: string) {
+  if (!projectId) {
+    return;
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const cached = localStorage.getItem(PROJECTS_CACHE_KEY);
+      const parsed = cached ? JSON.parse(cached) as LiveProjectListItemRecord[] : [];
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(
+          PROJECTS_CACHE_KEY,
+          JSON.stringify(parsed.filter((project) => project.id !== projectId)),
+        );
+      }
+    } catch {
+      localStorage.removeItem(PROJECTS_CACHE_KEY);
+    }
+  }
+
+  void mutate<LiveProjectListItemRecord[]>(
+    "/api/projects/live",
+    (current) => Array.isArray(current)
+      ? current.filter((project) => project.id !== projectId)
+      : current,
+    {
+      populateCache: true,
+      revalidate: true,
+    },
+  );
+}

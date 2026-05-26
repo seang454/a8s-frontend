@@ -18,6 +18,7 @@ import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectS
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
+import { removeProjectFromCachedProjects } from "@/hooks/use-projects";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
@@ -267,6 +268,7 @@ export function MicroserviceProjectDetailView({
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
+      removeProjectFromCachedProjects(projectId);
       toast.success("Project removed.");
       setRemovalModalOpen(false);
       router.replace("/project");

@@ -7,7 +7,7 @@ import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { useProjects } from "@/hooks/use-projects";
+import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import {
   deleteLiveApplicationProject,
@@ -305,19 +305,13 @@ export function LiveProjectsDashboardContent() {
       return;
     }
 
-    const isQueuedMonolithDelete = projectToLink.kind === "monolith";
-    const updatedProjects = isQueuedMonolithDelete
-      ? projects.map((project) =>
-          project.id === projectId
-            ? { ...project, status: "DELETING", healthStatus: "PENDING" }
-            : project,
-        )
-      : projects.filter((project) => project.id !== projectId);
+    const updatedProjects = projects.filter((project) => project.id !== projectId);
     
     try {
       // We use mutate to update the local data instantly, while the promise executes
       await mutate(performProjectDeletion(projectToLink).then(res => {
         if (!res.ok) throw new Error(res.message || "Failed to delete");
+        removeProjectFromCachedProjects(projectId);
         return updatedProjects;
       }), {
         optimisticData: updatedProjects,

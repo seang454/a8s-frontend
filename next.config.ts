@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const isDevelopment = process.env.NODE_ENV === "development";
+type ProxyClientMaxBodySize = NonNullable<NonNullable<NextConfig["experimental"]>["proxyClientMaxBodySize"]>;
+const proxyClientMaxBodySize = (process.env.NEXT_PROXY_CLIENT_MAX_BODY_SIZE || "200mb") as ProxyClientMaxBodySize;
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -18,7 +20,7 @@ const imageCacheHeaders = [
 
 const nextConfig: NextConfig = {
   experimental: {
-    proxyClientMaxBodySize: "50mb",
+    proxyClientMaxBodySize,
   },
   reactCompiler: !isDevelopment,
   reactStrictMode: !isDevelopment,

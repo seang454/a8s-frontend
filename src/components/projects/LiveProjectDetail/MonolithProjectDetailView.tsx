@@ -21,6 +21,7 @@ import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDo
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
+import { removeProjectFromCachedProjects } from "@/hooks/use-projects";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 
 import { 
@@ -239,6 +240,7 @@ export function MonolithProjectDetailView({
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
+      removeProjectFromCachedProjects(projectId);
       const queueText = result.data?.queueItemId
         ? ` Queue #${result.data.queueItemId}${result.data.jenkinsJobName ? ` on ${result.data.jenkinsJobName}` : ""}.`
         : "";
