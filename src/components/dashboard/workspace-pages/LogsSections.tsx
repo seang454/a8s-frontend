@@ -20,6 +20,7 @@ import { borderRadius } from "@/styles/border";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+import type { LiveProjectListItemRecord } from "@/types/live-project";
 import {
   buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
@@ -148,12 +149,57 @@ async function fetchNamespacePods(namespace: string) {
   };
 }
 
+function databaseDeploymentToLogProject(
+  deployment: DatabaseDeploymentRecord,
+): LiveProjectListItemRecord {
+  return {
+    kind: "database",
+    id: deployment.id,
+    name:
+      deployment.projectName ||
+      deployment.databaseName ||
+      deployment.releaseName ||
+      "Database deployment",
+    status: deployment.status || "PENDING",
+    createdAt: deployment.createdAt,
+    updatedAt: deployment.updatedAt || deployment.createdAt,
+    engine: deployment.engine || null,
+    deploymentMode: deployment.deploymentMode || "single-instance",
+    version: deployment.version || null,
+    projectName: deployment.projectName || null,
+    databaseName: deployment.databaseName || null,
+    namespace: deployment.namespace || null,
+    deploymentCount: 1,
+    databaseDeploymentIds: [deployment.id],
+    architectureType: "single-database",
+    repoUrl: null,
+    repoFullName: null,
+    repoProvider: null,
+    branch: null,
+    framework: null,
+    appPort: null,
+    deployUrl: deployment.publicHostnames?.[0] || null,
+    currentReleaseId: deployment.id,
+    autoDeployEnabled: false,
+    autoDeployTrigger: "BRANCH",
+    releaseTagPattern: null,
+    deletable: true,
+    clusterReleaseName: deployment.releaseName || null,
+    targetClusterName: null,
+    protectFromDelete: deployment.protectFromDelete,
+    maintenanceMode: deployment.maintenanceMode,
+  };
+}
+
 export function NamespaceLogsWorkspace({
   namespace,
 }: {
   namespace: string | null;
 }) {
-  const { projects } = useProjects();
+  const { projects } = useProjects({
+    namespace,
+    ensureWorkspaceNamespace: false,
+  });
   const [pods, setPods] = useState<NamespacePodRecord[]>(() =>
     readCachedNamespacePods(namespace),
   );
@@ -205,13 +251,6 @@ export function NamespaceLogsWorkspace({
   }, []);
 
   useEffect(() => {
-    const hasDatabaseProjects = projects.some(
-      (project) => project.kind === "database",
-    );
-    if (!hasDatabaseProjects) {
-      return;
-    }
-
     let cancelled = false;
     async function loadDatabaseDeployments() {
       const result = await fetchDatabaseDeployments();
@@ -225,7 +264,7 @@ export function NamespaceLogsWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [projects]);
+  }, []);
 
   // Re-fetch database deployments when the selected project has pods but no matched pods yet.
   // This resolves a race condition where pods load before databaseDeployments.
@@ -237,9 +276,6 @@ export function NamespaceLogsWorkspace({
     ) {
       return;
     }
-    const hasDatabaseProjects = projects.some((p) => p.kind === "database");
-    if (!hasDatabaseProjects) return;
-
     let cancelled = false;
     async function reloadDeployments() {
       const result = await fetchDatabaseDeployments();
@@ -249,14 +285,22 @@ export function NamespaceLogsWorkspace({
     }
     void reloadDeployments();
     return () => { cancelled = true; };
-  }, [databaseDeployments.length, pods.length, podsLoading, projects]);
+  }, [databaseDeployments.length, pods.length, podsLoading]);
+
+  const databaseDeploymentNamespace = useMemo(
+    () =>
+      databaseDeployments.find((deployment) => deployment.namespace?.trim())
+        ?.namespace ?? null,
+    [databaseDeployments],
+  );
+  const effectiveNamespace = namespace || databaseDeploymentNamespace;
 
   useEffect(() => {
-    if (!namespace) {
+    if (!effectiveNamespace) {
       return;
     }
 
-    const resolvedNamespace = namespace;
+    const resolvedNamespace = effectiveNamespace;
     let cancelled = false;
 
     async function loadPods() {
@@ -286,7 +330,7 @@ export function NamespaceLogsWorkspace({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [namespace]);
+  }, [effectiveNamespace]);
 
   const sortedPods = useMemo(
     () =>
@@ -301,16 +345,30 @@ export function NamespaceLogsWorkspace({
     [pods],
   );
 
+  const logProjects = useMemo(() => {
+    const existingDatabaseDeploymentIds = new Set(
+      projects.flatMap((project) => [
+        project.id,
+        ...project.databaseDeploymentIds,
+      ]),
+    );
+    const fallbackDatabaseProjects = databaseDeployments
+      .filter((deployment) => !existingDatabaseDeploymentIds.has(deployment.id))
+      .map(databaseDeploymentToLogProject);
+
+    return [...projects, ...fallbackDatabaseProjects];
+  }, [databaseDeployments, projects]);
+
   const projectOptions = useMemo<ProjectLogOption[]>(
     () =>
-      projects
-        .filter((project) => projectMatchesNamespace(project, namespace))
+      logProjects
+        .filter((project) => projectMatchesNamespace(project, effectiveNamespace))
         .map((project) => ({
           project,
           pods: matchProjectPods(project, sortedPods, databaseDeployments),
         }))
         .sort((left, right) => left.project.name.localeCompare(right.project.name)),
-    [databaseDeployments, namespace, projects, sortedPods],
+    [databaseDeployments, effectiveNamespace, logProjects, sortedPods],
   );
 
   const selectedProjectOption =
@@ -333,11 +391,11 @@ export function NamespaceLogsWorkspace({
   const logKey = useMemo(
     () =>
       [
-        namespace || "",
+        effectiveNamespace || "",
         selectedProjectOption?.project.id || "none",
         streamPodNamesString,
       ].join("|"),
-    [namespace, selectedProjectOption?.project.id, streamPodNamesString],
+    [effectiveNamespace, selectedProjectOption?.project.id, streamPodNamesString],
   );
 
   const entries = useMemo(
@@ -547,10 +605,11 @@ export function NamespaceLogsWorkspace({
   }, [shouldUseJenkinsLogs, activeJenkinsBuild, streaming]);
 
   useEffect(() => {
-    if (!namespace || !streaming || !streamPodNamesString) {
+    if (!effectiveNamespace || !streaming || !streamPodNamesString) {
       return;
     }
 
+    const resolvedNamespace = effectiveNamespace;
     const connectingTimeout = setTimeout(() => setStreamConnecting(true), 0);
 
     const podNames = streamPodNamesString.split(",");
@@ -565,9 +624,9 @@ export function NamespaceLogsWorkspace({
 
       function buildUrl() {
         const streamUrl = new URL(
-          `/api/kubernetes/namespaces/${encodeURIComponent(
-            namespace as string,
-          )}/pods/${encodeURIComponent(podName)}/logs/stream`,
+            `/api/kubernetes/namespaces/${encodeURIComponent(
+              resolvedNamespace,
+            )}/pods/${encodeURIComponent(podName)}/logs/stream`,
           window.location.origin,
         );
         streamUrl.searchParams.set("tailLines", "160");
@@ -582,7 +641,7 @@ export function NamespaceLogsWorkspace({
         source.addEventListener("log", (event) => {
           const rawMessage =
             typeof event.data === "string" ? event.data.trimEnd() : "";
-          const message = sanitizeLogText(rawMessage, [namespace, podName]);
+          const message = sanitizeLogText(rawMessage, [resolvedNamespace, podName]);
           if (!message) return;
 
           // First message received — no longer connecting
@@ -636,11 +695,11 @@ export function NamespaceLogsWorkspace({
       clearTimeout(connectingFallbackTimeout);
       cleanupFns.forEach((fn) => fn());
     };
-  }, [logKey, namespace, resetKey, streamPodNamesString, streaming]);
+  }, [effectiveNamespace, logKey, resetKey, streamPodNamesString, streaming]);
 
   return (
     <div className="grid gap-5">
-      <LogsOverviewCards loading={podsLoading || !namespace} pods={pods} projectOptions={projectOptions} />
+      <LogsOverviewCards loading={podsLoading || !effectiveNamespace} pods={pods} projectOptions={projectOptions} />
 
         <WorkspaceSurface className="grid gap-0 min-w-0" padding="0">
           <div 

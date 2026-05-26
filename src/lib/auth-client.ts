@@ -17,11 +17,14 @@ const authStoragePrefixes = [
   "better-auth",
   `${repoProviderPreferenceStorageKey}:auto-connect:`,
   `${repoProviderPreferenceStorageKey}:monolith-auto-connect:`,
+  "a8s.namespacePods:",
+  "a8s.cache.projects",
 ];
 const authStorageKeys = [
   repoProviderPreferenceStorageKey,
   repositoryPanelCacheStorageKey,
   monolithImportCacheStorageKey,
+  "a8s.workspaceNamespace",
 ];
 
 function clearMatchingStorageEntries(storage: Storage | undefined) {

@@ -8,6 +8,21 @@ import { useEffect } from "react";
 
 const PROJECTS_CACHE_KEY = "a8s.cache.projects";
 
+type UseProjectsOptions = {
+  namespace?: string | null;
+  ensureWorkspaceNamespace?: boolean;
+};
+
+type ProjectsFetcherKey = [
+  string,
+  string | null,
+  boolean,
+];
+
+function projectsCacheKey(namespace: string | null) {
+  return namespace ? `${PROJECTS_CACHE_KEY}:${namespace}` : `${PROJECTS_CACHE_KEY}:unscoped`;
+}
+
 function safeTimestamp(value: string | null | undefined) {
   return value && value.trim().length > 0 ? value : new Date().toISOString();
 }
@@ -54,11 +69,15 @@ function mapClusterToProject(
 /**
  * Fetcher for SWR that uses our existing client library
  */
-const projectsFetcher = async () => {
-  const namespace = await resolveWorkspaceNamespace("default");
+const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]: ProjectsFetcherKey) => {
+  const namespace =
+    requestedNamespace ||
+    (ensureWorkspaceNamespace ? await resolveWorkspaceNamespace("default") : null);
   const [projectsResult, clustersResult] = await Promise.all([
     fetchLiveProjects(),
-    fetchClusterDeployments(namespace),
+    namespace
+      ? fetchClusterDeployments(namespace)
+      : Promise.resolve({ ok: false as const, data: [] }),
   ]);
 
   if (!projectsResult.ok || !projectsResult.data) {
@@ -81,16 +100,19 @@ const projectsFetcher = async () => {
   
   // Persist to localStorage for "instant" subsequent loads
   if (typeof window !== "undefined") {
-    localStorage.setItem(PROJECTS_CACHE_KEY, JSON.stringify(combinedProjects));
+    localStorage.setItem(projectsCacheKey(namespace), JSON.stringify(combinedProjects));
   }
   
   return combinedProjects;
 };
 
 
-export function useProjects() {
+export function useProjects(options: UseProjectsOptions = {}) {
+  const namespace = options.namespace?.trim() || null;
+  const ensureWorkspaceNamespace = options.ensureWorkspaceNamespace !== false;
+  const cacheKey = projectsCacheKey(namespace);
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
-    "/api/projects/live",
+    ["/api/projects/live", namespace, ensureWorkspaceNamespace] satisfies ProjectsFetcherKey,
     projectsFetcher,
     {
       revalidateOnFocus: true,
@@ -101,7 +123,16 @@ export function useProjects() {
 
   useEffect(() => {
     try {
-      const cached = localStorage.getItem(PROJECTS_CACHE_KEY);
+      const scopedCached = localStorage.getItem(cacheKey);
+      if (scopedCached) {
+        const parsed = JSON.parse(scopedCached) as LiveProjectListItemRecord[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          void swrMutate(parsed, { revalidate: false });
+          return;
+        }
+      }
+
+      const cached = namespace ? null : localStorage.getItem(PROJECTS_CACHE_KEY);
       if (!cached) {
         return;
       }
@@ -113,7 +144,7 @@ export function useProjects() {
     } catch {
       // Ignore stale or malformed local cache and let SWR fetch the source of truth.
     }
-  }, [swrMutate]);
+  }, [cacheKey, namespace, swrMutate]);
 
   return {
     projects: data || [],
@@ -129,5 +160,6 @@ export function useProjects() {
  * Call this when a user is likely to navigate to the dashboard soon.
  */
 export function preloadProjects() {
-  mutate("/api/projects/live", projectsFetcher());
+  const key: ProjectsFetcherKey = ["/api/projects/live", null, true];
+  mutate(key, projectsFetcher(key));
 }

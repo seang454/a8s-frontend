@@ -351,6 +351,7 @@ export async function updateDatabaseDeploymentBackupSettings(
     credentialSecret?: string | null;
     retentionPolicy?: string | null;
     schedule?: string | null;
+    scheduleStartAt?: string | null;
   },
   targetType: "SINGLE" | "CLUSTER" = "SINGLE",
 ) {

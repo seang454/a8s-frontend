@@ -20,6 +20,7 @@ import {
 import {
   describeBackupSchedule,
   formatCountdown,
+  formatElapsedTime,
   parseCron,
 } from "@/lib/backup-utils";
 import { DatabaseBackupRestoreConfirmModal } from "@/components/projects/DatabaseBackupRestoreConfirmModal";
@@ -778,7 +779,25 @@ export function DatabaseBackupCard({
 
   const showBackupProgress = pendingRun || hasRunningBackup;
 
-  const isStarting = nextScheduledCountdown === "Starting...";
+  const isStarting = nextScheduledCountdown === "0s";
+
+  const triggeredForDateRef = useRef<number | null>(null);
+
+  const prevRunningBackupRef = useRef(hasRunningBackup);
+
+  useEffect(() => {
+    if (isStarting && nextScheduledAt) {
+      triggeredForDateRef.current = nextScheduledAt.getTime();
+    }
+
+    if (!prevRunningBackupRef.current && hasRunningBackup) {
+      if (triggeredForDateRef.current === nextScheduledAt?.getTime()) {
+        toast.success("Scheduled backup starting...");
+        triggeredForDateRef.current = null;
+      }
+    }
+    prevRunningBackupRef.current = hasRunningBackup;
+  }, [hasRunningBackup, isStarting, nextScheduledAt]);
 
   useEffect(() => {
     if (!deploymentId || (!hasRunningBackup && !hasRunningRestore && !isTriggering && !isStarting)) {
@@ -1220,6 +1239,21 @@ export function DatabaseBackupCard({
                 <LoaderCircle className="animate-spin" size={14} />
                 Starting backup…
               </span>
+            ) : null}
+
+            {showBackupProgress && hasRunningBackup ? (
+              <div className="flex flex-col mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--dashboard-accent)", background: "color-mix(in srgb, var(--dashboard-accent) 5%, transparent)" }}>
+                <span className="text-[11px] font-medium text-(--dashboard-accent) uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-(--dashboard-accent) animate-pulse shadow-[0_0_8px_var(--dashboard-accent)]" />
+                  Backup in progress
+                </span>
+                <span
+                  className="text-xl font-bold font-mono tracking-tight"
+                  style={{ color: "var(--dashboard-accent)" }}
+                >
+                  {formatElapsedTime(new Date(settings?.recentBackups?.[0]?.startedAt || now.getTime()), now) || "..."}
+                </span>
+              </div>
             ) : null}
 
             {visibleBackups.length ? (
