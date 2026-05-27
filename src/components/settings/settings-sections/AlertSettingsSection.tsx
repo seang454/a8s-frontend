@@ -17,11 +17,11 @@ import {
 } from "@/lib/alerts-client";
 import { toast } from "sonner";
 import {
-  FolderOpen,
   Mail,
   MessageCircleMore,
   ToggleLeft,
   ToggleRight,
+  X,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -40,7 +40,8 @@ export function AlertSettingsSection({
   projectOptions,
 }: AlertSettingsSectionProps) {
   const dispatch = useAppDispatch();
-  const { channels, projectConfigs, loading, error } = useAppSelector((state) => state.alerts);
+  const { channels, projectConfigs } = useAppSelector((state) => state.alerts);
+  const [selectedProjectForModal, setSelectedProjectForModal] = useState<string | null>(null);
 
   // Deriving data from Redux (Source of Truth when NOT editing)
   const syncedGoogle = useMemo(() => 
@@ -79,20 +80,6 @@ export function AlertSettingsSection({
   // Compute final display data
   const googleAlerts = isAlertEditing ? (localGoogle ?? syncedGoogle) : syncedGoogle;
   const telegramAlerts = isAlertEditing ? (localTelegram ?? syncedTelegram) : syncedTelegram;
-  const visibleProjectConfigs = useMemo<ProjectAlertConfig[]>(() => {
-    if (projectConfigs.length > 0) {
-      return projectConfigs;
-    }
-
-    return projectOptions.map((projectName) => ({
-      projectId: null,
-      projectName,
-      telegramEnabled: false,
-      emailEnabled: false,
-      backupAlertsEnabled: true,
-    }));
-  }, [projectConfigs, projectOptions]);
-
   useEffect(() => {
     dispatch(fetchAlertSettings());
   }, [dispatch]);
@@ -193,6 +180,7 @@ export function AlertSettingsSection({
   };
 
   return (
+    <>
     <SettingSection
       title="Alert Setting"
       description="Configure as many alert rows as you need. Keep each channel simple with a name, credential, and project target."
@@ -257,6 +245,7 @@ export function AlertSettingsSection({
                   );
                   startEditing();
                 }}
+                onOpenSettings={() => setSelectedProjectForModal(alert.project)}
               />
             ))
           )}
@@ -332,128 +321,12 @@ export function AlertSettingsSection({
                   );
                   startEditing();
                 }}
+                onOpenSettings={() => setSelectedProjectForModal(alert.project)}
               />
             ))
           )}
         </AlertChannelCard>
 
-        <div
-          className="grid gap-3"
-          style={{
-            marginTop: "12px",
-            padding: "20px",
-            borderRadius: radius.control,
-            background:
-              "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-            border: "1px solid var(--dashboard-border)",
-          }}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="type-body-strong">Project Notifications Sync</h4>
-            <span className="type-body-xs text-dashboard-muted">
-              Real-time Project Toggles
-            </span>
-          </div>
-
-          <div className="grid gap-2">
-            {visibleProjectConfigs.map((config) => (
-              <div
-                key={config.projectId || config.projectName}
-                className="flex items-center justify-between p-3.5"
-                style={{
-                  borderRadius: radius.control,
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-8 h-8 rounded-lg grid place-items-center"
-                    style={{
-                      background:
-                        "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
-                      color: "var(--dashboard-accent)",
-                    }}
-                  >
-                    <FolderOpen size={16} />
-                  </div>
-                  <span className="type-body-sm font-medium">
-                    {config.projectName || "Unnamed Project"}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <span className="type-body-xs">Telegram</span>
-                    <button
-                      onClick={() =>
-                        handleToggleProject(
-                          config.projectId || config.projectName!,
-                          "telegramEnabled",
-                          !config.telegramEnabled,
-                        )
-                      }
-                      className="cursor-pointer"
-                    >
-                      {config.telegramEnabled ? (
-                        <ToggleRight
-                          className="text-dashboard-accent"
-                          size={24}
-                        />
-                      ) : (
-                        <ToggleLeft
-                          className="text-dashboard-muted"
-                          size={24}
-                        />
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="type-body-xs">Backups</span>
-                    <button
-                      onClick={() =>
-                        handleToggleProject(
-                          config.projectId || config.projectName!,
-                          "backupAlertsEnabled",
-                          !config.backupAlertsEnabled,
-                        )
-                      }
-                      className="cursor-pointer"
-                    >
-                      {config.backupAlertsEnabled ? (
-                        <ToggleRight
-                          className="text-dashboard-accent"
-                          size={24}
-                        />
-                      ) : (
-                        <ToggleLeft
-                          className="text-dashboard-muted"
-                          size={24}
-                        />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-            {loading && visibleProjectConfigs.length === 0 && (
-              <div className="py-4 text-center type-body-xs text-dashboard-muted">
-                Loading project notification settings...
-              </div>
-            )}
-            {!loading && error && visibleProjectConfigs.length === 0 && (
-              <div className="py-4 text-center type-body-xs text-dashboard-muted">
-                Could not load project notification settings.
-              </div>
-            )}
-            {!loading && !error && visibleProjectConfigs.length === 0 && (
-              <div className="py-4 text-center type-body-xs text-dashboard-muted">
-                No deployed projects found yet.
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       <div className="flex justify-end">
@@ -476,5 +349,80 @@ export function AlertSettingsSection({
         </div>
       </div>
     </SettingSection>
+
+    {selectedProjectForModal && (
+      <div 
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+        onClick={() => setSelectedProjectForModal(null)}
+      >
+        <div 
+          className="w-full max-w-md p-6 grid gap-6"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            borderRadius: radius.section,
+            background: "var(--dashboard-panel)",
+            border: "1px solid var(--dashboard-border)",
+            boxShadow: "0 24px 48px var(--dashboard-shadow)",
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="type-body-strong m-0" style={{ fontSize: 20 }}>
+              Alert Triggers for {selectedProjectForModal}
+            </h3>
+            <button
+              onClick={() => setSelectedProjectForModal(null)}
+              className="w-8 h-8 flex items-center justify-center rounded-full cursor-pointer hover:bg-white/10"
+              style={{ color: "var(--dashboard-muted)" }}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          
+          <div className="grid gap-3">
+            {(() => {
+              // find the config for this project
+              const config = projectConfigs.find((c) => c.projectName === selectedProjectForModal || c.projectId === selectedProjectForModal) || {
+                projectId: selectedProjectForModal,
+                projectName: selectedProjectForModal,
+                telegramEnabled: false,
+                emailEnabled: false,
+                backupAlertsEnabled: true,
+              };
+
+              return (
+                <>
+                  <div
+                    className="flex items-center justify-between p-3.5"
+                    style={{
+                      borderRadius: radius.control,
+                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                    }}
+                  >
+                    <span className="type-body-sm font-medium">Backups</span>
+                    <button
+                      onClick={() =>
+                        handleToggleProject(
+                          config.projectId || config.projectName!,
+                          "backupAlertsEnabled",
+                          !config.backupAlertsEnabled,
+                        )
+                      }
+                      className="cursor-pointer bg-transparent border-none"
+                    >
+                      {config.backupAlertsEnabled ? (
+                        <ToggleRight className="text-dashboard-accent" size={24} />
+                      ) : (
+                        <ToggleLeft className="text-dashboard-muted" size={24} />
+                      )}
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

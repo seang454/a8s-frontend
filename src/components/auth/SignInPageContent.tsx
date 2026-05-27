@@ -22,7 +22,6 @@ import {
   setAuthUiPostLoginSyncStatus,
   setAuthUiRedirectTo,
 } from "@/store/slices/auth-ui-slice";
-import { borderRadius } from "@/styles/border";
 import { brandGradients, withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function resolveAuthErrorBanner(
@@ -165,6 +164,8 @@ export function SignInPageContent({
     >
       <section className="w-[min(100%,540px)] p-8 rounded-8 grid gap-5 text-center justify-items-center"
         style={{
+          borderRadius: "24px",
+          letterSpacing: "0.05em",
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
             ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`
@@ -180,6 +181,8 @@ export function SignInPageContent({
             color: "#ffffff",
             background: brandGradients.diagonal,
             boxShadow: `0 12px 30px ${withBrandOpacity("primary", 0.24)}`,
+            borderRadius: "24px",
+            letterSpacing: "0.05em",
           }}
         >
           <LockKeyhole size={24} />
@@ -219,6 +222,8 @@ export function SignInPageContent({
               ? withThemeOpacity("surfaceStrong", 0.56)
               : withThemeOpacity("text", 0.04),
             color: withThemeOpacity("text", 0.72),
+            borderRadius: "24px",
+            letterSpacing: "0.05em",
           }}
         >
           {error && !authErrorBanner ? (
@@ -236,7 +241,8 @@ export function SignInPageContent({
               disabled={isBusy}
               style={{
                 padding: "0 20px",
-                borderRadius: borderRadius.lg,
+                borderRadius: "24px",
+                letterSpacing: "0.05em",
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
@@ -251,7 +257,8 @@ export function SignInPageContent({
             <div className="min-h-12 inline-flex items-center justify-center gap-2.5 text-content type-button"
               style={{
                 padding: "0 20px",
-                borderRadius: borderRadius.lg,
+                borderRadius: "24px",
+                letterSpacing: "0.05em",
                 background: isLightTheme
                   ? withThemeOpacity("surfaceStrong", 0.64)
                   : withThemeOpacity("surface", 0.18),
@@ -267,7 +274,8 @@ export function SignInPageContent({
             href="/home"
             style={{
               padding: "0 18px",
-              borderRadius: borderRadius.lg,
+              borderRadius: "24px",
+              letterSpacing: "0.05em",
               border: `1px solid ${withBrandOpacity("primary", 0.38)}`,
               background: isLightTheme
                 ? withThemeOpacity("surface", 0.94)

@@ -4,9 +4,6 @@ import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
 import { resolveWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
-import { useEffect } from "react";
-
-const PROJECTS_CACHE_KEY = "a8s.cache.projects";
 
 type UseProjectsOptions = {
   namespace?: string | null;
@@ -18,10 +15,6 @@ type ProjectsFetcherKey = [
   string | null,
   boolean,
 ];
-
-function projectsCacheKey(namespace: string | null) {
-  return namespace ? `${PROJECTS_CACHE_KEY}:${namespace}` : `${PROJECTS_CACHE_KEY}:unscoped`;
-}
 
 function safeTimestamp(value: string | null | undefined) {
   return value && value.trim().length > 0 ? value : new Date().toISOString();
@@ -98,11 +91,6 @@ const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]:
     ...clusterProjects,
   ].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   
-  // Persist to localStorage for "instant" subsequent loads
-  if (typeof window !== "undefined") {
-    localStorage.setItem(projectsCacheKey(namespace), JSON.stringify(combinedProjects));
-  }
-  
   return combinedProjects;
 };
 
@@ -110,7 +98,6 @@ const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]:
 export function useProjects(options: UseProjectsOptions = {}) {
   const namespace = options.namespace?.trim() || null;
   const ensureWorkspaceNamespace = options.ensureWorkspaceNamespace !== false;
-  const cacheKey = projectsCacheKey(namespace);
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
     ["/api/projects/live", namespace, ensureWorkspaceNamespace] satisfies ProjectsFetcherKey,
     projectsFetcher,
@@ -121,30 +108,7 @@ export function useProjects(options: UseProjectsOptions = {}) {
     }
   );
 
-  useEffect(() => {
-    try {
-      const scopedCached = localStorage.getItem(cacheKey);
-      if (scopedCached) {
-        const parsed = JSON.parse(scopedCached) as LiveProjectListItemRecord[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          void swrMutate(parsed, { revalidate: false });
-          return;
-        }
-      }
 
-      const cached = namespace ? null : localStorage.getItem(PROJECTS_CACHE_KEY);
-      if (!cached) {
-        return;
-      }
-
-      const parsed = JSON.parse(cached) as LiveProjectListItemRecord[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        void swrMutate(parsed, { revalidate: false });
-      }
-    } catch {
-      // Ignore stale or malformed local cache and let SWR fetch the source of truth.
-    }
-  }, [cacheKey, namespace, swrMutate]);
 
   return {
     projects: data || [],

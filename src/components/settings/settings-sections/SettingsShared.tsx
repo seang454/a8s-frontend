@@ -14,6 +14,7 @@ import {
   MoonStar,
   Plus,
   Search,
+  Settings2,
   SunMedium,
   Trash2,
 } from "lucide-react";
@@ -414,6 +415,7 @@ export function AlertConfigCard({
   credentialPlaceholder,
   secondaryCredentialPlaceholder,
   onDelete,
+  onOpenSettings,
 }: {
   name: string;
   credential: string;
@@ -428,6 +430,7 @@ export function AlertConfigCard({
   credentialPlaceholder: string;
   secondaryCredentialPlaceholder?: string;
   onDelete: () => void;
+  onOpenSettings?: () => void;
 }) {
   const hasSecondaryCredential =
     typeof secondaryCredential === "string" &&
@@ -480,24 +483,46 @@ export function AlertConfigCard({
           />
         </div>
 
-        <button
-          className="inline-flex items-center justify-center"
-          type="button"
-          onClick={onDelete}
-          disabled={!isEditable}
-          aria-label="Delete alert row"
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: radius.pill,
-            border: "none",
-            background: "transparent",
-            color: !isEditable ? "var(--dashboard-muted)" : "#ff6a18",
-            cursor: !isEditable ? "not-allowed" : "pointer",
-          }}
-        >
-          <Trash2 size={16} />
-        </button>
+        <div className="flex items-center gap-1">
+          {onOpenSettings && project ? (
+            <button
+              className="inline-flex items-center justify-center"
+              type="button"
+              onClick={onOpenSettings}
+              disabled={!isEditable}
+              aria-label="Alert settings"
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: radius.pill,
+                border: "none",
+                background: "transparent",
+                color: !isEditable ? "var(--dashboard-muted)" : "var(--dashboard-accent)",
+                cursor: !isEditable ? "not-allowed" : "pointer",
+              }}
+            >
+              <Settings2 size={16} />
+            </button>
+          ) : null}
+          <button
+            className="inline-flex items-center justify-center"
+            type="button"
+            onClick={onDelete}
+            disabled={!isEditable}
+            aria-label="Delete alert row"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: radius.pill,
+              border: "none",
+              background: "transparent",
+              color: !isEditable ? "var(--dashboard-muted)" : "#ff6a18",
+              cursor: !isEditable ? "not-allowed" : "pointer",
+            }}
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
       </div>
 
       <div

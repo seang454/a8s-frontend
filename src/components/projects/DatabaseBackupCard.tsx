@@ -1053,16 +1053,15 @@ export function DatabaseBackupCard({
 
   return (
     <article
-      className="grid"
+      className="flex flex-col min-h-0"
       style={{
+        flex: 1,
         gap: 12,
         padding: pageMode ? 0 : 14,
         height: "100%",
         ...(pageMode
           ? {}
           : cardSurface),
-        alignContent: "start",
-        border: "1px solid rgba(255, 255, 255, 0.08)",
       }}
     >
 
@@ -1225,7 +1224,8 @@ export function DatabaseBackupCard({
             </div>
           ) : null}
 
-          <div className="grid gap-3">
+          <div className="flex-1 overflow-y-auto min-h-0 pr-1" style={{ flexBasis: 0, scrollbarWidth: "thin" }}>
+            <div className="grid gap-3">
             {/* Running status labels removed in favor of direct history list updates */}
 
             {showBackupProgress && !hasRunningBackup ? (
@@ -1285,6 +1285,7 @@ export function DatabaseBackupCard({
                   : "No backups yet."}
               </p>
             )}
+            </div>
           </div>
         </>
       ) : null}
