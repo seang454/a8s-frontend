@@ -56,11 +56,17 @@ import {
 } from "@/store/selectors/repo-import-selectors";
 import {
   selectProjectSetupMonolithSourceType,
+  selectProjectSetupMonolithZipFileId,
   selectProjectSetupMonolithZipFileName,
   selectProjectSetupMonolithZipSourceName,
   selectProjectSetupMonolithZipUrl,
   selectProjectSetupProjectName,
 } from "@/store/selectors/project-setup-selectors";
+import {
+  deleteMonolithZipFile,
+  getMonolithZipFile,
+  putMonolithZipFile,
+} from "@/lib/monolith-zip-file-cache";
 import {
   buildRepoImportRequestCacheKey,
   cacheRepoImportProviderState,
@@ -546,6 +552,7 @@ function MonolithProjectSetupContent() {
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const storedMonolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
   const storedZipUrl = useAppSelector(selectProjectSetupMonolithZipUrl);
+  const storedZipFileId = useAppSelector(selectProjectSetupMonolithZipFileId);
   const storedZipFileName = useAppSelector(selectProjectSetupMonolithZipFileName);
   const storedZipSourceName = useAppSelector(selectProjectSetupMonolithZipSourceName);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
@@ -553,6 +560,7 @@ function MonolithProjectSetupContent() {
   const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [zipImportOpen, setZipImportOpen] = useState(false);
   const [zipDragActive, setZipDragActive] = useState(false);
+  const [zipDraftFileId, setZipDraftFileId] = useState<string | null>(null);
   const [zipDraftFileName, setZipDraftFileName] = useState<string | null>(null);
   const [zipDraftFileSize, setZipDraftFileSize] = useState<number | null>(null);
   const [zipDraftName, setZipDraftName] = useState("");
@@ -781,6 +789,11 @@ function MonolithProjectSetupContent() {
       return;
     }
 
+    if (zipDraftFileId) {
+      deleteMonolithZipFile(zipDraftFileId);
+    }
+    const fileId = putMonolithZipFile(file);
+    setZipDraftFileId(fileId);
     setZipDraftFileName(file.name);
     setZipDraftFileSize(file.size);
     if (!zipDraftName.trim()) {
@@ -791,7 +804,7 @@ function MonolithProjectSetupContent() {
   }
 
   function handleZipImportConfirm() {
-    if (!zipDraftFileName) {
+    if (!zipDraftFileName || !zipDraftFileId) {
       setDeployStatus("error");
       setDeployMessage("Choose a .zip file before using this source.");
       return;
@@ -803,7 +816,7 @@ function MonolithProjectSetupContent() {
       "zip-source";
 
     const nextZipSource = {
-      fileId: null,
+      fileId: zipDraftFileId,
       fileName: zipDraftFileName,
       fileSize: zipDraftFileSize,
       sourceName,
@@ -834,7 +847,7 @@ function MonolithProjectSetupContent() {
     storedMonolithSourceType === "ZIP_URL" &&
     (storedZipFileName || storedZipSourceName || storedZipUrl)
       ? {
-          fileId: null,
+          fileId: storedZipFileId,
           fileName: storedZipFileName,
           fileSize: null,
           sourceName:
@@ -1803,9 +1816,9 @@ function MonolithProjectSetupContent() {
     const repoUrl = selectedRepositoryUrl;
     const branchValue = monolithBranch.trim() || selectedRepositoryDefaultBranch;
 
-    if (activeZipSource && !activeZipSource.zipUrl) {
+    if (activeZipSource && !activeZipSource.fileId && !activeZipSource.zipUrl) {
       setDeployStatus("error");
-      setDeployMessage("ZIP file upload needs the Jenkins file-parameter pipeline before deploy can run.");
+      setDeployMessage("Choose the ZIP file again before deploying.");
       setDeployResponse(null);
       return;
     }
@@ -1823,27 +1836,49 @@ function MonolithProjectSetupContent() {
     resetStreamState("Starting deployment...");
 
     try {
-      const response = await fetch("/api/projects/monolithic", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          architectureType: "monolithic",
-          projectName: projectNameValue || fallbackName,
-          ...(activeZipSource
-            ? {
-                sourceType: "ZIP_URL",
-                zipUrl: activeZipSource.zipUrl,
-                repoFullName,
-              }
-            : {
-                branch: branchValue,
-                repoFullName,
-                repoUrl,
-              }),
-        }),
-      });
+      let requestInit: RequestInit;
+      if (activeZipSource?.fileId) {
+        const zipFile = getMonolithZipFile(activeZipSource.fileId);
+        if (!zipFile) {
+          setDeployStatus("error");
+          setDeployMessage("The selected ZIP file is no longer available. Choose the ZIP again.");
+          setDeployResponse(null);
+          return;
+        }
+
+        const formData = new FormData();
+        formData.set("architectureType", "monolithic");
+        formData.set("sourceType", "ZIP_FILE");
+        formData.set("projectName", projectNameValue || fallbackName);
+        formData.set("repoFullName", repoFullName);
+        formData.set("zipFileName", zipFile.name);
+        formData.set("zipFile", zipFile, zipFile.name);
+        requestInit = { method: "POST", body: formData };
+      } else {
+        requestInit = {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            architectureType: "monolithic",
+            projectName: projectNameValue || fallbackName,
+            ...(activeZipSource
+              ? {
+                  sourceType: "ZIP_URL",
+                  zipUrl: activeZipSource.zipUrl,
+                  repoFullName,
+                }
+              : {
+                  branch: branchValue,
+                  repoFullName,
+                  repoUrl,
+                }),
+          }),
+        };
+      }
+
+      const response = await fetch("/api/projects/monolithic", requestInit);
       const payload = await response.json().catch(() => null);
 
       if (
