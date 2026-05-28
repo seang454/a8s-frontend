@@ -10,6 +10,7 @@ import {
   FolderGit2,
   GitBranch,
   KeyRound,
+  LockKeyhole,
   LoaderCircle,
   Plus,
   Trash2,
@@ -62,13 +63,13 @@ const monolithFlowSteps = [
   { number: 3, label: "Deploy" },
 ];
 
-function createMonolithEnvVarDraft(name = "", value = ""): MonolithEnvVarDraft {
+function createMonolithEnvVarDraft(name = "", value = "", secret = false): MonolithEnvVarDraft {
   const id =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-  return { id, name, value };
+  return { id, name, secret, value };
 }
 
 function validateMonolithEnvVars(envVars: MonolithEnvVarDraft[]) {
@@ -168,8 +169,8 @@ export function MonolithProjectConfigPageContent() {
 
   function updateEnvVar(
     id: string,
-    field: "name" | "value",
-    value: string,
+    field: "name" | "secret" | "value",
+    value: boolean | string,
   ) {
     dispatch(
       setProjectSetupMonolithEnvVars(
@@ -660,6 +661,33 @@ export function MonolithProjectConfigPageContent() {
                             }}
                           />
                         </label>
+
+                        <button
+                          aria-label={
+                            envVar.secret
+                              ? `Store ${envVar.name || `environment variable ${index + 1}`} as plain environment variable`
+                              : `Store ${envVar.name || `environment variable ${index + 1}`} as secret`
+                          }
+                          title={envVar.secret ? "Stored as secret" : "Store as secret"}
+                          className="min-h-11 min-w-11 inline-flex items-center justify-center"
+                          type="button"
+                          onClick={() => updateEnvVar(envVar.id, "secret", !envVar.secret)}
+                          style={{
+                            borderRadius: borderRadius.lg,
+                            border: envVar.secret
+                              ? "1px solid color-mix(in srgb, var(--dashboard-accent) 42%, var(--dashboard-border) 58%)"
+                              : "1px solid var(--dashboard-border)",
+                            background: envVar.secret
+                              ? "var(--dashboard-accent-soft)"
+                              : "var(--dashboard-panel)",
+                            color: envVar.secret
+                              ? "var(--dashboard-accent)"
+                              : "var(--dashboard-muted)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <LockKeyhole size={15} />
+                        </button>
 
                         <button
                           aria-label={`Remove environment variable ${index + 1}`}

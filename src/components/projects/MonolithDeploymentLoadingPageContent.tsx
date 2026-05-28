@@ -144,7 +144,7 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
   const envNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
-  const normalizedEnvVars: Array<{ name: string; value: string }> = [];
+  const normalizedEnvVars: Array<{ name: string; secret: boolean; value: string }> = [];
 
   for (const envVar of envVars) {
     const name = envVar.name.trim();
@@ -171,6 +171,7 @@ function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
 
     normalizedEnvVars.push({
       name,
+      secret: Boolean(envVar.secret),
       value: envVar.value,
     });
   }
