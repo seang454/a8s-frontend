@@ -208,6 +208,21 @@ function detectJenkinsBuildFailure(chunk: string | null | undefined) {
     return "Jenkins reported a pipeline error.";
   }
 
+  const trivyCriticalMatch = content.match(
+    /Total:\s*\d+\s*\(CRITICAL:\s*(\d+)\)/i,
+  );
+  if (trivyCriticalMatch) {
+    const criticalCount = Number.parseInt(trivyCriticalMatch[1] || "0", 10);
+    if (Number.isFinite(criticalCount) && criticalCount > 0) {
+      const noun = criticalCount === 1 ? "vulnerability" : "vulnerabilities";
+      return `Deployment blocked by Trivy security gate: ${criticalCount} CRITICAL ${noun} detected.`;
+    }
+  }
+
+  if (/trivy/i.test(content) && /critical/i.test(content) && /vulnerabilities?/i.test(content)) {
+    return "Deployment blocked by Trivy security gate due to CRITICAL vulnerabilities.";
+  }
+
   if (/script returned exit code\s+\d+/i.test(content)) {
     return "Jenkins pipeline exited with a non-zero status.";
   }

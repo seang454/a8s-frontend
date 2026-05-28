@@ -30,7 +30,7 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
         items: [
 
           { name: "Next.js", subtitle: "React framework", logoSrc: "/deploy_icon/Next-js.svg" },
-          { name: "React.js", subtitle: "Frontend app", logoSrc: "/deploy_icon/React_light_dark/React_dark.svg" },
+          { name: "React.js", subtitle: "Javascript library", logoSrc: "/deploy_icon/React_light_dark/React_dark.svg" },
           { name: "FastAPI", subtitle: "Python API", logoSrc: "/deploy_icon/fastapi.svg" },
           { name: "Flask", subtitle: "Python web", logoSrc: "/deploy_icon/flask_api.png" },
           { name: "PHP", subtitle: "Server-side runtime", logoSrc: "/Php-logo.svg" },
