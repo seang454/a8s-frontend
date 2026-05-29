@@ -189,11 +189,11 @@ function PanelHeader({
 }) {
   return (
     <div className="mb-4">
-      <h3 className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+      <h3 className="text-sm font-medium" style={{ color: "var(--dashboard-text)" }}>
         {title}
       </h3>
       {subtitle && (
-        <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{subtitle}</p>
       )}
     </div>
   );
@@ -483,7 +483,7 @@ function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) 
       }}
     >
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
           {quota.label}
         </p>
         {!loading && severity && (
@@ -606,7 +606,7 @@ export function MonitoringOverviewCards({
             padding: "14px",
           }}
         >
-          <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-neutral-500">
+          <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
             {card.label === "Health" ? (
               <StatusDot color={card.color} />
             ) : (
@@ -648,10 +648,10 @@ export function MonitoringClusterList({
     <Panel>
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+          <h3 className="text-sm font-medium" style={{ color: "var(--dashboard-text)" }}>
             Multi-cluster health
           </h3>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
             Namespace: {overview?.namespace ?? "—"}
           </p>
         </div>
@@ -671,22 +671,22 @@ export function MonitoringClusterList({
           >
             <div className="flex items-center gap-2 mb-3">
               <Activity size={13} className="text-blue-400 shrink-0" />
-              <span className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
+              <span className="text-sm font-medium truncate" style={{ color: "var(--dashboard-text)" }}>
                 {cluster.cluster}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <p className="text-base font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                <p className="text-base font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
                   {compactNumber(cluster.upTargets)}
                 </p>
-                <p className="text-[10px] text-neutral-500">Targets up</p>
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400">Targets up</p>
               </div>
               <div>
-                <p className="text-base font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+                <p className="text-base font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
                   {compactNumber(cluster.nodes)}
                 </p>
-                <p className="text-[10px] text-neutral-500">Nodes</p>
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400">Nodes</p>
               </div>
             </div>
           </div>
@@ -786,10 +786,10 @@ export function MonitoringNamespaceSummary({
   return (
     <>
       <Panel>
-        <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-1.5">
+        <h3 className="text-base font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
           Resource quotas
         </h3>
-        <p className="text-xs text-neutral-500 mb-3">
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-3">
           Requests and limits configured for this workspace namespace.
         </p>
 
@@ -840,7 +840,7 @@ export function MonitoringNamespaceSummary({
       <div className="flex items-start justify-between gap-3 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+            <h3 className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
               Namespace metrics
             </h3>
             {overview?.clusters && overview.clusters.length > 0 && (
@@ -848,7 +848,7 @@ export function MonitoringNamespaceSummary({
                 {overview.clusters.map((c) => (
                   <span
                     key={c.cluster}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-500 border border-neutral-200 dark:border-neutral-700 shadow-sm"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 shadow-sm"
                   >
                     {c.cluster}
                   </span>
@@ -856,7 +856,7 @@ export function MonitoringNamespaceSummary({
               </div>
             )}
           </div>
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
             Real-time workload and resource utilization across the workspace.
           </p>
         </div>
@@ -984,7 +984,7 @@ function ProjectMetricCell({
         backdropFilter: "blur(4px)",
       }}
     >
-      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1.5">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400 mb-1.5">
         {label}
       </p>
       <p
@@ -1092,7 +1092,7 @@ export function MonitoringProjectList({
                     <kindConfig.icon size={20} strokeWidth={2.5} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                    <p className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {project.name}
                     </p>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 mt-0.5">
@@ -1184,7 +1184,7 @@ function HeroMetricCard({
         padding: "20px",
       }}
     >
-      <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-500 z-10 relative">
+      <p className="text-[10px] font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400 z-10 relative">
         {label}
       </p>
 
