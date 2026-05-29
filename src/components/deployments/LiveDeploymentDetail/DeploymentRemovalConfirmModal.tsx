@@ -34,11 +34,24 @@ export function DeploymentRemovalConfirmModal({
       if (event.key === "Escape" && !loading) {
         onCancel();
       }
+
+      if (event.key === "Enter" && !loading && confirmationMatches && !event.repeat) {
+        const target = event.target;
+        if (
+          target instanceof HTMLButtonElement ||
+          (target instanceof HTMLInputElement && target.type !== "text")
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        onConfirm();
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [loading, onCancel, open]);
+  }, [confirmationMatches, loading, onCancel, onConfirm, open]);
 
   if (!open) {
     return null;

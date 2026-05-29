@@ -2,12 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Archive,
   CalendarClock,
   ChevronDown,
   ChevronRight,
   Clock,
-  HardDrive,
   LoaderCircle,
   Save,
   ShieldCheck,
@@ -59,7 +57,6 @@ function buildCron({
     ? Math.min(59, Math.max(0, Number(minuteValue)))
     : 0;
   const safeInterval = Math.min(31, Math.max(1, Number(interval) || 1));
-  const safeWeekday = Math.min(6, Math.max(0, Number(weekday) || 0));
 
   if (mode === "minutely") {
     return `*/${safeInterval} * * * *`;
@@ -70,21 +67,11 @@ function buildCron({
   }
 
   if (mode === "daily") {
-    return `${minute} ${hour} */${safeInterval} * *`;
+    return `0 0 */${safeInterval} * *`;
   }
 
-  return `${minute} ${hour} * * ${safeWeekday}`;
+  return `${minute} ${hour} * * ${Math.min(6, Math.max(0, Number(weekday) || 0))}`;
 }
-
-const weekdayOptions = [
-  { value: "0", label: "Sunday" },
-  { value: "1", label: "Monday" },
-  { value: "2", label: "Tuesday" },
-  { value: "3", label: "Wednesday" },
-  { value: "4", label: "Thursday" },
-  { value: "5", label: "Friday" },
-  { value: "6", label: "Saturday" },
-];
 
 function fieldStyle() {
   return {
@@ -97,6 +84,105 @@ function fieldStyle() {
     color: "var(--dashboard-text)",
     outline: "none",
   } as const;
+}
+
+function clampScheduleInterval(mode: ScheduleMode, interval: string) {
+  const max = mode === "minutely" ? 59 : mode === "hourly" ? 23 : 31;
+  return Math.min(max, Math.max(1, Number(interval) || 1));
+}
+
+function scheduleUnitLabel(mode: ScheduleMode, interval: string) {
+  const count = clampScheduleInterval(mode, interval);
+
+  if (mode === "minutely") {
+    return count === 1 ? "minute" : "minutes";
+  }
+
+  if (mode === "hourly") {
+    return count === 1 ? "hour" : "hours";
+  }
+
+  return count === 1 ? "day" : "days";
+}
+
+function buildRelativeNextRun(mode: ScheduleMode, interval: string, base: Date) {
+  if (mode === "manual") {
+    return null;
+  }
+
+  const next = new Date(base);
+  const count = clampScheduleInterval(mode, interval);
+
+  if (mode === "minutely") {
+    next.setMinutes(next.getMinutes() + count);
+  } else if (mode === "hourly") {
+    next.setHours(next.getHours() + count);
+  } else {
+    next.setDate(next.getDate() + count);
+  }
+
+  return next;
+}
+
+function buildNextIntervalRunAfter(mode: ScheduleMode, interval: string, base: Date, now: Date) {
+  let next = buildRelativeNextRun(mode, interval, base);
+
+  while (next && next.getTime() <= now.getTime()) {
+    next = buildRelativeNextRun(mode, interval, next);
+  }
+
+  return next;
+}
+
+function formatSchedulerStartTime(value: Date | null) {
+  if (!value) {
+    return "Not scheduled";
+  }
+
+  const today = new Date();
+  const time = value.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  if (value.toDateString() === today.toDateString()) {
+    return `Today at ${time}`;
+  }
+
+  return value.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function dateInputValue(value: Date) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function timeInputValue(value: Date) {
+  return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
+}
+
+function parseLocalStartAt(dateValue: string, timeValue: string) {
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const [hour, minute] = timeValue.split(":").map(Number);
+
+  if (
+    !Number.isFinite(year) ||
+    !Number.isFinite(month) ||
+    !Number.isFinite(day) ||
+    !Number.isFinite(hour) ||
+    !Number.isFinite(minute)
+  ) {
+    return null;
+  }
+
+  return new Date(year, month - 1, day, hour, minute, 0, 0);
 }
 
 export function DatabaseBackupSettingsPanel({
@@ -118,6 +204,9 @@ export function DatabaseBackupSettingsPanel({
   const [scheduleTime, setScheduleTime] = useState("02:00");
   const [scheduleWeekday, setScheduleWeekday] = useState("1");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [customStartEnabled, setCustomStartEnabled] = useState(false);
+  const [customStartDate, setCustomStartDate] = useState(() => dateInputValue(new Date()));
+  const [customStartTime, setCustomStartTime] = useState(() => timeInputValue(buildRelativeNextRun("minutely", "1", new Date()) ?? new Date()));
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -180,20 +269,24 @@ export function DatabaseBackupSettingsPanel({
 
       setCredentialSecret(data.credentialSecret || "");
       setRetentionPolicy(data.retentionPolicy || "5");
-      setScheduleMode(parsed.mode);
-      setScheduleInterval(parsed.interval);
+      setScheduleMode(parsed.mode === "weekly" ? "daily" : parsed.mode);
+      setScheduleInterval(parsed.mode === "weekly" ? "7" : parsed.interval);
       setScheduleTime(parsed.time);
       setScheduleWeekday(parsed.weekday);
+
+      if (data.scheduleStartAt) {
+        const startAt = new Date(data.scheduleStartAt);
+        setCustomStartEnabled(true);
+        setCustomStartDate(dateInputValue(startAt));
+        setCustomStartTime(timeInputValue(startAt));
+      } else {
+        setCustomStartEnabled(false);
+      }
     }
     
     load();
     return () => { active = false; };
   }, [deploymentId, dispatch, targetType]);
-
-  const nextRun = useMemo(() => {
-    if (!enabled) return null;
-    return nextScheduledAtDate;
-  }, [enabled, nextScheduledAtDate]);
 
   const generatedCron = useMemo(
     () =>
@@ -207,10 +300,80 @@ export function DatabaseBackupSettingsPanel({
     [enabled, scheduleInterval, scheduleMode, scheduleTime, scheduleWeekday],
   );
 
+  const nextRunPreview = useMemo((): { target: Date | null; phase: "start" | "backup" } | null => {
+    if (!enabled || scheduleMode === "manual") return null;
+    const customStartAt = customStartEnabled
+      ? parseLocalStartAt(customStartDate, customStartTime)
+      : null;
+
+    if (customStartAt && customStartAt.getTime() > now.getTime()) {
+      return {
+        target: customStartAt,
+        phase: "start",
+      };
+    }
+
+    if (customStartAt) {
+      const backendNextRun =
+        nextScheduledAtDate && nextScheduledAtDate.getTime() > now.getTime()
+          ? nextScheduledAtDate
+          : null;
+
+      return {
+        target:
+          backendNextRun ??
+          buildNextIntervalRunAfter(scheduleMode, scheduleInterval, customStartAt, now),
+        phase: "backup",
+      };
+    }
+
+    if (customStartEnabled) {
+      return {
+        target: null,
+        phase: "start",
+      };
+    }
+
+    if (settings?.enabled === enabled && settings?.schedule === generatedCron) {
+      return {
+        target: nextScheduledAtDate,
+        phase: "backup",
+      };
+    }
+
+    return {
+      target: buildRelativeNextRun(scheduleMode, scheduleInterval, now),
+      phase: "backup",
+    };
+  }, [
+    enabled,
+    generatedCron,
+    nextScheduledAtDate,
+    now,
+    customStartDate,
+    customStartEnabled,
+    customStartTime,
+    scheduleInterval,
+    scheduleMode,
+    settings?.enabled,
+    settings?.schedule,
+  ]);
+  const nextRun = nextRunPreview?.target ?? null;
+  const countdownLabel = nextRunPreview?.phase === "start" ? "Starting in" : "Backup in";
+  const scheduledTimeLabel = nextRunPreview?.phase === "start" ? "Scheduler starts" : "Next backup";
+
+  const customStartAt = useMemo(
+    () => customStartEnabled ? parseLocalStartAt(customStartDate, customStartTime) : null,
+    [customStartDate, customStartEnabled, customStartTime],
+  );
+  const customStartIsPast = Boolean(
+    customStartAt && customStartAt.getTime() <= now.getTime(),
+  );
+
   const countdown = useMemo(() => {
     if (!nextRun) return null;
     const diff = nextRun.getTime() - now.getTime();
-    if (diff <= 0) return "Starting...";
+    if (diff <= 0) return "0s";
     
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -227,6 +390,12 @@ export function DatabaseBackupSettingsPanel({
     setSaving(true);
     setError(null);
 
+    if (enabled && scheduleMode !== "manual" && customStartIsPast) {
+      setSaving(false);
+      setError("Choose a scheduler start time in the future.");
+      return;
+    }
+
     let computedDest = storageTarget;
     if (storageProvider === "s3") computedDest = "s3://" + storageTarget;
     else if (storageProvider === "gcs") computedDest = "gs://" + storageTarget;
@@ -241,6 +410,10 @@ export function DatabaseBackupSettingsPanel({
         credentialSecret: credentialSecret.trim(),
         retentionPolicy,
         schedule: generatedCron ?? "",
+        scheduleStartAt:
+          enabled && scheduleMode !== "manual" && customStartAt
+            ? customStartAt.toISOString()
+            : null,
       },
       targetType,
     );
@@ -263,6 +436,15 @@ export function DatabaseBackupSettingsPanel({
     const parsed = parseCron(data.schedule);
     setEnabled(Boolean(data.enabled));
     
+    if (data.scheduleStartAt) {
+      const startAt = new Date(data.scheduleStartAt);
+      setCustomStartEnabled(true);
+      setCustomStartDate(dateInputValue(startAt));
+      setCustomStartTime(timeInputValue(startAt));
+    } else {
+      setCustomStartEnabled(false);
+    }
+    
     const dest = data.destinationPath || ".a8s-backups";
     if (dest.startsWith("s3://")) {
       setStorageProvider("s3");
@@ -283,8 +465,8 @@ export function DatabaseBackupSettingsPanel({
 
     setCredentialSecret(data.credentialSecret || "");
     setRetentionPolicy(data.retentionPolicy || "5");
-    setScheduleMode(parsed.mode);
-    setScheduleInterval(parsed.interval);
+    setScheduleMode(parsed.mode === "weekly" ? "daily" : parsed.mode);
+    setScheduleInterval(parsed.mode === "weekly" ? "7" : parsed.interval);
     setScheduleTime(parsed.time);
     setScheduleWeekday(parsed.weekday);
   }
@@ -306,7 +488,7 @@ export function DatabaseBackupSettingsPanel({
             Backup settings
           </h3>
           <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-            Configure retention and automatic backups here. The cron is generated for you.
+            Choose a backup interval and optionally set the first start time.
           </p>
         </div>
         <button
@@ -417,17 +599,16 @@ export function DatabaseBackupSettingsPanel({
                 style={fieldStyle()}
               >
                 <option value="manual">Manual only</option>
-                <option value="minutely">Every N minutes</option>
-                <option value="hourly">Every N hours</option>
-                <option value="daily">Every N days</option>
-                <option value="weekly">Every week</option>
+                <option value="minutely">Backup every N minutes</option>
+                <option value="hourly">Backup every N hours</option>
+                <option value="daily">Backup every N days</option>
               </select>
             </label>
 
             {(scheduleMode === "minutely" || scheduleMode === "hourly" || scheduleMode === "daily") ? (
               <label className="grid gap-1.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  {scheduleMode === "minutely" ? "Run every N minutes" : scheduleMode === "hourly" ? "Run every N hours" : "Run every N days"}
+                  Backup every N {scheduleUnitLabel(scheduleMode, "2")}
                 </span>
                 <input
                   type="number"
@@ -440,39 +621,123 @@ export function DatabaseBackupSettingsPanel({
               </label>
             ) : null}
 
-            {(scheduleMode === "daily" || scheduleMode === "weekly") ? (
-              <label className="grid gap-1.5">
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Backup time
-                </span>
-                <input
-                  type="time"
-                  value={scheduleTime}
-                  onChange={(event) => setScheduleTime(event.target.value)}
-                  style={fieldStyle()}
-                />
-              </label>
-            ) : null}
-
-            {scheduleMode === "weekly" ? (
-              <label className="grid gap-1.5">
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Weekday
-                </span>
-                <select
-                  value={scheduleWeekday}
-                  onChange={(event) => setScheduleWeekday(event.target.value)}
-                  style={fieldStyle()}
-                >
-                  {weekdayOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
           </div>
+
+          {enabled && scheduleMode !== "manual" ? (
+            <div className="grid gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((current) => !current)}
+                style={{
+                  ...typography.caption,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  width: "fit-content",
+                  color: "var(--dashboard-muted)",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                {showAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                Advanced Setting
+              </button>
+
+              {showAdvanced ? (
+                <div
+                  className="grid gap-3 p-3"
+                  style={{
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 34%, transparent)",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+                      Custom scheduler start
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCustomStartEnabled((current) => !current)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 34,
+                        height: 20,
+                        borderRadius: borderRadius.pill,
+                        border: 0,
+                        background: customStartEnabled
+                          ? "var(--dashboard-accent)"
+                          : "color-mix(in srgb, var(--dashboard-muted) 35%, transparent)",
+                        cursor: "pointer",
+                        padding: 0,
+                        position: "relative",
+                        transition: "background 160ms ease",
+                      }}
+                      aria-pressed={customStartEnabled}
+                      aria-label="Toggle custom scheduler start"
+                    >
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: 2,
+                          left: customStartEnabled ? 16 : 2,
+                          width: 16,
+                          height: 16,
+                          borderRadius: "999px",
+                          background: "white",
+                          transition: "left 160ms ease",
+                        }}
+                      />
+                    </button>
+                  </div>
+
+                  {customStartEnabled ? (
+                    <div
+                      className="grid gap-3"
+                      style={{
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                      }}
+                    >
+                      <label className="grid gap-1.5">
+                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                          Start date
+                        </span>
+                        <input
+                          type="date"
+                          min={dateInputValue(now)}
+                          value={customStartDate}
+                          onChange={(event) => setCustomStartDate(event.target.value)}
+                          style={fieldStyle()}
+                        />
+                      </label>
+
+                      <label className="grid gap-1.5">
+                        <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+                          Start time
+                        </span>
+                        <input
+                          type="time"
+                          value={customStartTime}
+                          onChange={(event) => setCustomStartTime(event.target.value)}
+                          style={fieldStyle()}
+                        />
+                      </label>
+                    </div>
+                  ) : null}
+
+                  {customStartIsPast ? (
+                    <span style={{ ...typography.bodySm, color: "var(--dashboard-danger)" }}>
+                      Choose a future start time.
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {enabled && scheduleMode !== "manual" ? (
             <div
@@ -485,174 +750,20 @@ export function DatabaseBackupSettingsPanel({
             >
               <div className="grid gap-0.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Next scheduled backup
+                  {scheduledTimeLabel}
                 </span>
                 <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  {nextRun ? nextRun.toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  }) : "Not scheduled"}
+                  {formatSchedulerStartTime(nextRun)}
                 </span>
               </div>
               <div className="grid gap-0.5 text-right">
                 <span className="flex items-center justify-end gap-1.5" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                   <Clock size={12} />
-                  Starting in
+                  {countdownLabel}
                 </span>
                 <span style={{ ...typography.bodyStrong, color: "var(--dashboard-accent)" }}>
                   {countdown || "--"}
                 </span>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              style={{
-                ...typography.caption,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                color: "var(--dashboard-muted)",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              {showAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              Advanced settings
-            </button>
-          </div>
-
-          {showAdvanced ? (
-            <div
-              className="grid gap-4 p-4 animate-in fade-in duration-300"
-              style={{
-                borderRadius: borderRadius.lg,
-                background: "color-mix(in srgb, var(--dashboard-panel-soft) 50%, transparent)",
-                border: "1px solid var(--dashboard-border)",
-              }}
-            >
-              <div className="grid gap-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="grid gap-1.5">
-                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      <HardDrive size={14} />
-                      Storage Provider
-                    </span>
-                    <select
-                      value={storageProvider}
-                      onChange={(e) => {
-                        const nextProvider = e.target.value as "local" | "s3" | "gcs" | "azure" | "minio";
-                        setStorageProvider(nextProvider);
-                        // Set reasonable default target if changing provider
-                        if (storageTarget === ".a8s-backups" || storageTarget === "") {
-                          if (nextProvider === "local") setStorageTarget(".a8s-backups");
-                          else if (nextProvider === "s3") setStorageTarget("my-s3-bucket/backups");
-                          else if (nextProvider === "gcs") setStorageTarget("my-gcs-bucket/backups");
-                          else if (nextProvider === "azure") setStorageTarget("my-container/backups");
-                          else if (nextProvider === "minio") setStorageTarget("minio-bucket/backups");
-                        }
-                      }}
-                      style={fieldStyle()}
-                    >
-                      <option value="local">Local Filesystem / PV</option>
-                      <option value="s3">Amazon S3</option>
-                      <option value="gcs">Google Cloud Storage (GCS)</option>
-                      <option value="azure">Azure Blob Storage</option>
-                      <option value="minio">MinIO (S3 Compatible)</option>
-                    </select>
-                  </label>
-
-                  <label className="grid gap-1.5">
-                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      <Archive size={14} />
-                      Retention Policy (Count)
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={retentionPolicy}
-                      onChange={(event) => setRetentionPolicy(event.target.value)}
-                      style={fieldStyle()}
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="grid gap-1.5">
-                    <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      <HardDrive size={14} />
-                      {storageProvider === "local" ? "Local Backup Path" : `${storageProvider === "s3" ? "S3" : storageProvider === "gcs" ? "GCS" : storageProvider === "azure" ? "Azure" : "MinIO"} Bucket / Container Name`}
-                    </span>
-                    <input
-                      value={storageTarget}
-                      onChange={(event) => setStorageTarget(event.target.value)}
-                      placeholder={
-                        storageProvider === "local" ? ".a8s-backups" : "my-bucket-name/prefix"
-                      }
-                      style={fieldStyle()}
-                    />
-                  </label>
-
-                  {storageProvider !== "local" && (
-                    <label className="grid gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                        <ShieldCheck size={14} />
-                        Secret Name (Credentials)
-                      </span>
-                      <input
-                        value={credentialSecret}
-                        onChange={(event) => setCredentialSecret(event.target.value)}
-                        placeholder={`${storageProvider}-credentials-secret`}
-                        style={fieldStyle()}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {storageProvider !== "local" && (
-                  <div 
-                    className="p-3 rounded-lg border border-dashed border-white/10"
-                    style={{ background: "rgba(255, 255, 255, 0.02)" }}
-                  >
-                    <span className="block text-xs font-semibold mb-1" style={{ color: "var(--dashboard-text)" }}>
-                      Recommended Credentials for {
-                        storageProvider === "s3" ? "Amazon S3" :
-                        storageProvider === "gcs" ? "Google Cloud Storage" :
-                        storageProvider === "azure" ? "Azure Blob Storage" : "MinIO"
-                      }:
-                    </span>
-                    <p className="text-[10.5px] leading-relaxed m-0" style={{ color: "var(--dashboard-muted)" }}>
-                      {storageProvider === "s3" && "Create a Kubernetes secret containing AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION."}
-                      {storageProvider === "gcs" && "Create a Kubernetes secret containing GCP_SERVICE_ACCOUNT_KEY (JSON service account credential)."}
-                      {storageProvider === "azure" && "Create a Kubernetes secret containing AZURE_STORAGE_ACCOUNT, AZURE_STORAGE_KEY."}
-                      {storageProvider === "minio" && "Create a Kubernetes secret containing MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY."}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div
-                className="grid gap-1.5"
-                style={{
-                  padding: "12px 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                }}
-              >
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Generated cron
-                </span>
-                <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  {generatedCron || "No automatic schedule"}
-                </strong>
               </div>
             </div>
           ) : null}

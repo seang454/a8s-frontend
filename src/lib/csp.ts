@@ -60,6 +60,7 @@ export function buildContentSecurityPolicy() {
   const scriptSrcElem = uniqueSources([
     "'self'",
     "'unsafe-inline'",
+    "https://static.cloudflareinsights.com",
   ]);
 
   const connectSrc = uniqueSources([
