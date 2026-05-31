@@ -4,16 +4,11 @@ import { useEffect, useState } from "react";
 import { NamespaceLogsWorkspace } from "@/components/dashboard/workspace-pages/LogsSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import {
-  readCachedWorkspaceNamespace,
-  resolveWorkspaceNamespace,
-} from "@/lib/workspace-namespace-client";
+import { resolveExistingWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 
 export function LogsPageContent() {
   const workspaceNamespace = useAppSelector((state) => state.workspace.namespace);
-  const [fetchedNamespace, setFetchedNamespace] = useState<string | null>(() =>
-    readCachedWorkspaceNamespace(),
-  );
+  const [fetchedNamespace, setFetchedNamespace] = useState<string | null>(null);
   const resolvedNamespace = workspaceNamespace || fetchedNamespace;
 
   useEffect(() => {
@@ -22,21 +17,33 @@ export function LogsPageContent() {
     }
 
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    void resolveWorkspaceNamespace("")
-      .then((namespace) => {
-        if (!cancelled) {
-          setFetchedNamespace(namespace || null);
+    async function tryResolveNamespace() {
+      try {
+        const namespace = await resolveExistingWorkspaceNamespace(null, {
+          useCache: false,
+        });
+        if (cancelled) return;
+        if (namespace) {
+          setFetchedNamespace(namespace);
+        } else {
+          // Namespace not available yet — backend may be restarting, retry in 10s
+          retryTimer = setTimeout(tryResolveNamespace, 10_000);
         }
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
-          setFetchedNamespace(null);
+          // Network error or 503 — retry in 10s
+          retryTimer = setTimeout(tryResolveNamespace, 10_000);
         }
-      });
+      }
+    }
+
+    void tryResolveNamespace();
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [workspaceNamespace]);
 
