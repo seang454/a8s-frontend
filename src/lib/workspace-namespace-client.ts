@@ -1,6 +1,8 @@
 import { callBackendWorkspaceBootstrap } from "@/lib/keycloak-onboarding-sync";
 
 const WORKSPACE_NAMESPACE_STORAGE_KEY = "a8s.workspaceNamespace";
+const NAMESPACE_PODS_CACHE_PREFIX = "a8s.namespacePods:";
+const PROJECTS_CACHE_PREFIX = "a8s.cache.projects";
 
 let pendingWorkspaceNamespaceRequest: Promise<string> | null = null;
 
@@ -20,6 +22,55 @@ export function readCachedWorkspaceNamespace() {
     );
   } catch {
     return null;
+  }
+}
+
+export function clearCachedWorkspaceNamespace() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.sessionStorage.removeItem(WORKSPACE_NAMESPACE_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures and let the next backend read provide the value.
+  }
+}
+
+function clearStorageByPrefix(storage: Storage | undefined, prefixes: string[]) {
+  if (!storage) {
+    return;
+  }
+
+  const keysToRemove: string[] = [];
+
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key && prefixes.some((prefix) => key === prefix || key.startsWith(prefix))) {
+      keysToRemove.push(key);
+    }
+  }
+
+  for (const key of keysToRemove) {
+    storage.removeItem(key);
+  }
+}
+
+export function clearWorkspaceRuntimeCaches() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    clearStorageByPrefix(window.sessionStorage, [
+      WORKSPACE_NAMESPACE_STORAGE_KEY,
+      NAMESPACE_PODS_CACHE_PREFIX,
+    ]);
+    clearStorageByPrefix(window.localStorage, [
+      PROJECTS_CACHE_PREFIX,
+    ]);
+  } catch {
+    // Runtime caches are optimization only; ignore storage failures.
   }
 }
 
@@ -49,15 +100,41 @@ function extractWorkspaceNamespace(payload: unknown) {
 }
 
 async function fetchWorkspaceNamespace(method: "GET" | "POST") {
+  const result = await fetchWorkspaceNamespaceResult(method);
+  return result.namespace;
+}
+
+async function fetchWorkspaceNamespaceResult(method: "GET" | "POST") {
   const { response, payload } = await callBackendWorkspaceBootstrap(method);
   const namespace = extractWorkspaceNamespace(payload);
 
   if (response.ok && namespace) {
     persistWorkspaceNamespace(namespace);
-    return namespace;
   }
 
-  return null;
+  return {
+    ok: response.ok,
+    status: response.status,
+    namespace: response.ok ? namespace : null,
+  };
+}
+
+export async function resolveExistingWorkspaceNamespace(
+  fallback: string | null = null,
+  options: { useCache?: boolean } = {},
+) {
+  if (options.useCache !== false) {
+    const cachedNamespace = readCachedWorkspaceNamespace();
+    if (cachedNamespace) {
+      return cachedNamespace;
+    }
+  }
+
+  try {
+    return (await fetchWorkspaceNamespace("GET")) || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export async function resolveWorkspaceNamespace(fallback = "default") {
@@ -68,9 +145,13 @@ export async function resolveWorkspaceNamespace(fallback = "default") {
 
   if (!pendingWorkspaceNamespaceRequest) {
     const requestPromise = (async () => {
-      const existingNamespace = await fetchWorkspaceNamespace("GET");
-      if (existingNamespace) {
-        return existingNamespace;
+      const existingWorkspace = await fetchWorkspaceNamespaceResult("GET");
+      if (existingWorkspace.namespace) {
+        return existingWorkspace.namespace;
+      }
+
+      if (!existingWorkspace.ok) {
+        return fallback;
       }
 
       const ensuredNamespace = await fetchWorkspaceNamespace("POST");

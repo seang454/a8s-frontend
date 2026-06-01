@@ -150,6 +150,7 @@ type DatabaseDeploymentBackupSettingsRecord = {
   credentialSecret: string | null;
   retentionPolicy: string | null;
   schedule: string | null;
+  scheduleStartAt: string | null;
   lastBackupAt: string | null;
   lastBackupStatus: string | null;
   lastBackupMessage: string | null;

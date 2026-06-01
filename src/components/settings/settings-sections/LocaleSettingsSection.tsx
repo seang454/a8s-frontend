@@ -17,7 +17,7 @@ export function LocaleSettingsSection() {
       title="Language"
       description="Switch the interface language with one tap. Khmer and English are both available right now."
     >
-      <div className="grid gap-4 max-w-135">
+      <div className="grid gap-4 w-full">
         <div
           className="inline-flex items-center gap-2 min-h-9.5 type-body-sm"
           style={{
@@ -97,8 +97,7 @@ export function LocaleSettingsSection() {
                 color: "var(--dashboard-muted)",
               }}
             >
-              Theme, locale, and layout preferences now react instantly, while
-              notification channels only appear after you intentionally add them.
+              Theme, locale, and layout preferences now react instantly across the entire application interface.
             </p>
           </div>
         </div>

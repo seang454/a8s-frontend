@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { authClient } from "@/lib/auth-client";
 import { callBackendSessionOnboarding } from "@/lib/keycloak-onboarding-sync";
+import { clearWorkspaceRuntimeCaches } from "@/lib/workspace-namespace-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { setWorkspaceState, type ProvisioningStatus } from "@/store/slices/workspace-slice";
 
@@ -31,6 +32,7 @@ export function SessionWorkspaceBootstrap() {
   const { data: session, isPending } = authClient.useSession();
   const dispatch = useAppDispatch();
   const completedUserIdRef = useRef<string | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const userId = session?.user?.id ?? null;
@@ -46,6 +48,16 @@ export function SessionWorkspaceBootstrap() {
     let cancelled = false;
     let attempt = 0;
     let retryTimer: number | null = null;
+
+    if (activeUserIdRef.current !== userId) {
+      activeUserIdRef.current = userId;
+      clearWorkspaceRuntimeCaches();
+      dispatch(setWorkspaceState({
+        workspaceId: null,
+        provisioningStatus: null,
+        namespace: null,
+      }));
+    }
 
     const readString = (payload: unknown, key: string) =>
       payload
@@ -66,51 +78,96 @@ export function SessionWorkspaceBootstrap() {
       }, retryDelayMs);
     };
 
+    const readBootstrapPayload = (payload: unknown) => {
+      const onboarded =
+        payload
+        && typeof payload === "object"
+        && "onboarded" in payload
+        && typeof payload.onboarded === "boolean"
+          ? payload.onboarded
+          : null;
+      const provisioningStatus = readString(payload, "provisioningStatus") as ProvisioningStatus | null;
+      const workspaceId = readString(payload, "workspaceId");
+      const namespace = readString(payload, "namespace") ?? "";
+
+      return {
+        onboarded,
+        provisioningStatus,
+        workspaceId,
+        namespace,
+      };
+    };
+
+    const applyBootstrapPayload = (payload: unknown) => {
+      const parsed = readBootstrapPayload(payload);
+      // The backend VerifyEmailTriggerResponse does not include provisioningStatus or workspaceId.
+      // We dispatch whenever namespace is set OR when onboarded=true so that the Redux store
+      // always has the current workspace namespace after the first successful bootstrap.
+      if (
+        parsed.namespace ||
+        parsed.provisioningStatus ||
+        parsed.workspaceId ||
+        parsed.onboarded === true
+      ) {
+        dispatch(setWorkspaceState({
+          workspaceId: parsed.workspaceId,
+          provisioningStatus: parsed.provisioningStatus,
+          namespace: parsed.namespace,
+        }));
+      }
+
+      return parsed;
+    };
+
     const runBootstrap = async () => {
       attempt += 1;
 
       try {
-        const result = await callBackendSessionOnboarding("POST");
+        const statusResult = await callBackendSessionOnboarding("GET");
         if (cancelled) {
           return;
         }
 
-        const payload = result.payload;
-        const onboarded =
-          payload
-          && typeof payload === "object"
-          && "onboarded" in payload
-          && typeof payload.onboarded === "boolean"
-            ? payload.onboarded
-            : null;
-        const provisioningStatus = readString(payload, "provisioningStatus") as ProvisioningStatus | null;
-        const workspaceId = readString(payload, "workspaceId");
-        const namespace = readString(payload, "namespace") ?? "";
+        const statusPayload = applyBootstrapPayload(statusResult.payload);
 
-        if (provisioningStatus || workspaceId) {
-          dispatch(setWorkspaceState({
-            workspaceId,
-            provisioningStatus,
-            namespace,
-          }));
-        }
-
-        if (result.response.ok && onboarded === true) {
+        if (statusResult.response.ok && statusPayload.onboarded === true) {
           completedUserIdRef.current = userId;
           return;
         }
 
-        if (result.response.ok) {
+        if (!statusResult.response.ok) {
+          if (isTransientWorkspaceBootstrapIssue(statusResult.message, statusResult.response.status)) {
+            scheduleRetry();
+            return;
+          }
+
+          console.warn(`[A8S onboarding] ${statusResult.message}`);
+          return;
+        }
+
+        const ensureResult = await callBackendSessionOnboarding("POST");
+        if (cancelled) {
+          return;
+        }
+
+        const ensurePayload = applyBootstrapPayload(ensureResult.payload);
+
+        if (ensureResult.response.ok && ensurePayload.onboarded === true) {
+          completedUserIdRef.current = userId;
+          return;
+        }
+
+        if (ensureResult.response.ok) {
           scheduleRetry();
           return;
         }
 
-        if (isTransientWorkspaceBootstrapIssue(result.message, result.response.status)) {
+        if (isTransientWorkspaceBootstrapIssue(ensureResult.message, ensureResult.response.status)) {
           scheduleRetry();
           return;
         }
 
-        console.warn(`[A8S onboarding] ${result.message}`);
+        console.warn(`[A8S onboarding] ${ensureResult.message}`);
       } catch (error) {
         if (cancelled) {
           return;

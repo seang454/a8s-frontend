@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Rocket, 
@@ -149,6 +149,31 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   const [redeploying, setRedeploying] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!actionsMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!actionsMenuRef.current?.contains(event.target as Node)) {
+        setActionsMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActionsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [actionsMenuOpen]);
+
   const connectionArtifacts = useMemo(
     () =>
       buildClusterConnectionArtifacts({
@@ -288,18 +313,24 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         alias={project.alias}
         operatorNote={project.operatorNote}
         actions={
-          <div className="relative">
+          <div className="relative" ref={actionsMenuRef}>
             <button 
               onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+              className="flex items-center justify-center w-10 h-10 rounded-xl border transition-colors hover:bg-[var(--dashboard-panel-soft)] text-[var(--dashboard-text)]"
+              style={{ borderColor: "var(--dashboard-border)", background: "var(--dashboard-panel)" }}
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
 
             {actionsMenuOpen && (
               <div 
-                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl z-50 flex flex-col gap-0.5"
-                style={{ backdropFilter: "blur(20px)" }}
+                className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border shadow-2xl z-50 flex flex-col gap-0.5"
+                style={{ 
+                  background: "var(--dashboard-panel)",
+                  borderColor: "var(--dashboard-border)",
+                  boxShadow: "0 10px 24px var(--dashboard-shadow)",
+                  backdropFilter: "blur(20px)" 
+                }}
               >
                 <button
                   onClick={() => {
@@ -307,21 +338,21 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
                     handleRedeploy();
                   }}
                   disabled={redeploying}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--dashboard-panel-soft)] text-[var(--dashboard-text)] transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Rocket className="w-4 h-4" />
                   <span>Redeploy Cluster</span>
                 </button>
 
-                <div className="h-px bg-white/10 my-1" />
+                <div className="h-px my-1" style={{ background: "var(--dashboard-border)" }} />
 
                 <button
                   onClick={() => {
                     setActionsMenuOpen(false);
                     setRemovalModalOpen(true);
                   }}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--dashboard-panel-soft)] text-red-500 transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Trash2 className="w-4 h-4" />
@@ -348,7 +379,24 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           />
         </div>
 
-        <div className="flex flex-col gap-8">
+        <div className="relative hidden lg:block">
+          <div className="absolute inset-0 flex flex-col gap-8">
+            <PublicEndpointsCard 
+              entries={project.publicUrls || []} 
+              copiedField={copiedField} 
+              onCopy={handleCopy} 
+              status={project.status}
+            />
+
+            <DatabaseBackupCard 
+              deploymentId={project.clusterId}
+              targetType="CLUSTER"
+              onTriggerBackup={handleBackup}
+              isTriggering={triggeringBackup}
+            />
+          </div>
+        </div>
+        <div className="lg:hidden flex flex-col gap-8">
           <PublicEndpointsCard 
             entries={project.publicUrls || []} 
             copiedField={copiedField} 

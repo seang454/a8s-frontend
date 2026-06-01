@@ -110,7 +110,7 @@ export function calculateNextRun(
 export function formatCountdown(nextRun: Date | null, now: Date) {
   if (!nextRun) return null;
   const diff = nextRun.getTime() - now.getTime();
-  if (diff <= 0) return "Starting...";
+  if (diff <= 0) return "0s";
   
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -119,6 +119,24 @@ export function formatCountdown(nextRun: Date | null, now: Date) {
   const parts = [];
   if (hours > 0) parts.push(`${hours}h`);
   if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+  parts.push(`${seconds}s`);
+  return parts.join(" ");
+}
+
+export function formatElapsedTime(startedAt: Date | null, now: Date) {
+  if (!startedAt) return null;
+  const diff = Math.max(0, now.getTime() - startedAt.getTime());
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+  const parts = [];
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
+  if (hours === 0 && minutes === 0 && seconds === 0) {
+    return "Loading...";
+  }
   parts.push(`${seconds}s`);
   return parts.join(" ");
 }

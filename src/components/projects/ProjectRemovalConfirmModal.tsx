@@ -64,6 +64,19 @@ export function ProjectRemovalConfirmModal({
       if (event.key === "Escape" && !loading) {
         handleCancel();
       }
+
+      if (event.key === "Enter" && !loading && !event.repeat) {
+        const target = event.target;
+        if (
+          target instanceof HTMLButtonElement ||
+          (target instanceof HTMLInputElement && target.type !== "text")
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        handleConfirm();
+      }
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -71,7 +84,7 @@ export function ProjectRemovalConfirmModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [handleCancel, loading, open]);
+  }, [handleCancel, handleConfirm, loading, open]);
 
   if (!open) {
     return null;
