@@ -166,15 +166,12 @@ async function loadProviderState(
       }
 
       if (installationId) {
-        console.log(`[DEBUG] Found installation_id in frontend: ${installationId}`);
         params.set("installation_id", installationId);
       } else {
-        console.log(`[DEBUG] No installation_id found in URL. Browser URL: ${window.location.href}`);
       }
 
       params.set("_t", String(Date.now()));
       const finalUrl = `/api/git-integrations/${provider}?${params.toString()}`;
-      console.log(`[DEBUG] Fetching repository state from: ${finalUrl}`);
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -514,7 +511,6 @@ export function MonolithRepositoryImportPageContent() {
 
   useWebSocketNotifications((notification) => {
     if (notification.type === "GITHUB_INSTALLATION_UPDATED" && provider === "github") {
-      console.log("[DEBUG] Real-time GitHub installation update received. Refreshing list...");
       toast.success("GitHub repository access updated!");
       dispatch(clearRepoImportProviderCache("github"));
       dispatch(setRepoImportIsRefreshingProvider(true));
@@ -1182,7 +1178,6 @@ export function MonolithRepositoryImportPageContent() {
       return;
     }
 
-    console.log(`[DEBUG] Auto-connecting provider ${providerToRecover}, redirecting to: ${redirectUrl}`);
     window.sessionStorage.setItem(attemptStorageKey, "done");
     if (providerToRecover === "gitlab" && openGitProviderOAuthPopup(redirectUrl)) {
       return;
@@ -1207,7 +1202,6 @@ export function MonolithRepositoryImportPageContent() {
     );
 
     try {
-      console.log(`Starting connection flow for ${provider} with accessLevel: ${accessLevel}`);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
       const returnSearchParams = new URLSearchParams(searchParams.toString());
@@ -1276,8 +1270,7 @@ export function MonolithRepositoryImportPageContent() {
         return;
       }
 
-      console.log(`Redirecting to: ${redirectUrl}`);
-      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+      if (provider === "github") {
         window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 

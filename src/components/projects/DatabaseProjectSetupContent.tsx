@@ -1855,11 +1855,12 @@ function ConfigureStagePanel({
               {engine === "redis" ? (
                 <div className="grid gap-3 md:col-span-2">
                   <div className="grid gap-4 md:grid-cols-2">
-                    <ConfigField
-                      label="ACL user type"
-                      helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
-                    >
-                      <div className="relative" ref={redisAclUserMenuRef}>
+                    {deploymentMode === "cluster" ? (
+                      <ConfigField
+                        label="ACL user type"
+                        helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
+                      >
+                        <div className="relative" ref={redisAclUserMenuRef}>
                         <button
                           type="button"
                           onClick={() =>
@@ -1956,6 +1957,7 @@ function ConfigureStagePanel({
                         ) : null}
                       </div>
                     </ConfigField>
+                    ) : null}
 
                     <ConfigField
                       label={fieldProfile.usernameLabel}
@@ -1987,8 +1989,9 @@ function ConfigureStagePanel({
                     </ConfigField>
                   </div>
 
-                  <div
-                    className="grid gap-3 rounded-2xl border"
+                  {deploymentMode === "cluster" ? (
+                    <div
+                      className="grid gap-3 rounded-2xl border"
                     style={{
                       padding: "14px",
                       borderColor: "var(--dashboard-border)",
@@ -2095,8 +2098,9 @@ function ConfigureStagePanel({
                           </label>
                         );
                       })}
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   {deploymentMode === "cluster" ? (
                     <label
@@ -3298,6 +3302,10 @@ export function DatabaseProjectSetupContent() {
               password: databasePassword,
               version,
               sizeProfile: normalizedSizeProfile,
+              tls: {
+                enabled: true,
+                requireSsl: true,
+              },
             }),
           );
 
@@ -3343,6 +3351,14 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
+      if (!isCluster) {
+        const deploymentId = (createResult.data as { id?: string })?.id;
+        if (deploymentId) {
+          router.push(`/project/new/deploy?architecture=single&deploymentId=${encodeURIComponent(deploymentId)}`);
+          return;
+        }
+      }
+
       updateDatabaseSetup({
         deployStatus:
           (isCluster && clusterDeployResponse?.status === "DEPLOYED") ||
@@ -3368,8 +3384,8 @@ export function DatabaseProjectSetupContent() {
   const currentStep = stage === "database" ? 2 : stage === "configure" ? 3 : 4;
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
-    void dispatch(loadClusterDeployments());
+    void dispatch(loadDatabaseDeployments(true));
+    void dispatch(loadClusterDeployments(true));
   }, [dispatch]);
 
   const clusterStreamResponse =

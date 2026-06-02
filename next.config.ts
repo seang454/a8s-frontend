@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: "50mb",
   },
+  transpilePackages: [
+    "@patternfly/react-log-viewer",
+    "@patternfly/react-core",
+    "@patternfly/react-styles",
+    "@patternfly/react-icons"
+  ],
   reactCompiler: !isDevelopment,
   reactStrictMode: !isDevelopment,
   poweredByHeader: false,

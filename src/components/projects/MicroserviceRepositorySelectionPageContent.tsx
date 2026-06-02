@@ -222,7 +222,6 @@ export function MicroserviceRepositorySelectionPageContent() {
         setActiveState(data);
         setIsLoadingMoreRepositories(false);
         if (data.status === "auto-connect" && data.redirectUrl) {
-          console.log(`[DEBUG] Microservice auto-connecting provider ${provider}, redirecting to: ${data.redirectUrl}`);
           if (provider === "gitlab" && openGitProviderOAuthPopup(data.redirectUrl)) {
             return;
           }
@@ -534,7 +533,7 @@ export function MicroserviceRepositorySelectionPageContent() {
         return;
       }
 
-      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+      if (provider === "github") {
         window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoaderCircle, RotateCcw } from "lucide-react";
+import { LoaderCircle, RotateCcw, X } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentBackupRunRecord } from "@/types/database-deployment";
@@ -31,6 +31,7 @@ export function DatabaseBackupRestoreConfirmModal({
   status = "confirm",
   message = null,
   onClose,
+  onDismiss,
   onConfirm,
 }: {
   run: DatabaseDeploymentBackupRunRecord;
@@ -38,6 +39,7 @@ export function DatabaseBackupRestoreConfirmModal({
   status?: "confirm" | "loading" | "success" | "error";
   message?: string | null;
   onClose: () => void;
+  onDismiss?: () => void;
   onConfirm: () => void | Promise<void>;
 }) {
   const isBusy = restoring || status === "loading";
@@ -100,6 +102,7 @@ export function DatabaseBackupRestoreConfirmModal({
       <div
         className="grid gap-6 w-full"
         style={{
+          position: "relative",
           maxWidth: 420,
           padding: 24,
           borderRadius: borderRadius.xl,
@@ -108,6 +111,27 @@ export function DatabaseBackupRestoreConfirmModal({
           boxShadow: "0 20px 50px rgba(0, 0, 0, 0.3)",
         }}
       >
+        <button
+          type="button"
+          aria-label="Close restore dialog"
+          onClick={onDismiss || onClose}
+          className="inline-flex items-center justify-center transition-colors hover:bg-white/10"
+          style={{
+            position: "absolute",
+            top: 14,
+            right: 14,
+            width: 30,
+            height: 30,
+            borderRadius: borderRadius.lg,
+            border: "1px solid var(--dashboard-border-soft)",
+            background: "var(--dashboard-panel-soft)",
+            color: "var(--dashboard-muted)",
+            cursor: "pointer",
+          }}
+        >
+          <X size={15} />
+        </button>
+
         <div className="grid gap-1.5">
           <h3
             id="database-backup-restore-title"

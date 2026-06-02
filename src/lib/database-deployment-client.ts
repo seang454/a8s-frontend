@@ -411,6 +411,24 @@ export async function restoreDatabaseDeploymentBackupRun(
   );
 }
 
+export async function cancelDatabaseDeploymentBackupRestore(
+  id: string,
+  runId: string,
+  targetType: "SINGLE" | "CLUSTER" = "SINGLE"
+) {
+  const response = await fetch(
+    `/api/backups/restore/${targetType}/${encodeURIComponent(id)}/${encodeURIComponent(runId)}/cancel`,
+    {
+      method: "POST",
+    },
+  );
+
+  return createClientResult<DatabaseDeploymentBackupRestoreRecord>(
+    response,
+    "Could not cancel this restore.",
+  );
+}
+
 export async function deleteDatabaseDeploymentBackupRun(
   id: string,
   runId: string,

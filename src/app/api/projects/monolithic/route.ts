@@ -1,8 +1,6 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshOAuthAccessToken } from "@/lib/auth";
-import { callBackendProfileGet } from "@/lib/profile-api";
 
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
@@ -171,21 +169,12 @@ async function parseRequest(request: Request): Promise<ParsedMonolithicRequest> 
   };
 }
 
-function extractBackendUserId(payload: unknown) {
-  if (
-    payload
-    && typeof payload === "object"
-    && "userId" in payload
-    && typeof payload.userId === "string"
-    && payload.userId.trim().length > 0
-  ) {
-    return payload.userId.trim();
+export async function POST(request: Request) {
+  const sessionResult = await requireBackendApiSession(request);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
-  return null;
-}
-
-export async function POST(request: Request) {
   const { payload, zipFile, zipFileName } = await parseRequest(request);
   const backendApiBaseUrl = getBackendApiBaseUrl();
   const sourceType = normalizeOptionalText(payload?.sourceType)?.toUpperCase().replace("-", "_");
@@ -228,68 +217,8 @@ export async function POST(request: Request) {
   }
   const deploymentPayload = payload;
 
-  const requestHeaders = await headers();
-  const auth = getAuth();
-  const session = await auth.api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json(
-      {
-        message: "You need an active authenticated session before deploying.",
-      },
-      { status: 401 },
-    );
-  }
-
-  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
-    requestHeaders,
-    "keycloak",
-    session.user.id,
-  );
-
-  if (!keycloakTokenResult.accessToken) {
-    return NextResponse.json(
-      {
-        message: "A Keycloak access token is required before deploying.",
-      },
-      { status: 401 },
-    );
-  }
-
-  let backendUserId: string | null = null;
-  try {
-    const backendProfileResult = await callBackendProfileGet(keycloakTokenResult.accessToken);
-    const resolvedBackendUserId = extractBackendUserId(backendProfileResult.payload);
-
-    if (!backendProfileResult.response.ok || !resolvedBackendUserId) {
-      return NextResponse.json(
-        {
-          message: !backendProfileResult.response.ok
-            ? backendProfileResult.message
-            : "Could not resolve the backend user profile before deploying.",
-        },
-        { status: backendProfileResult.response.status },
-      );
-    }
-
-    backendUserId = resolvedBackendUserId;
-  } catch (error) {
-    console.error("[projects/monolithic] failed to resolve backend profile before deploy", {
-      backendApiBaseUrl,
-      error,
-    });
-    return NextResponse.json(
-      {
-        message: `Could not reach backend profile endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/BACKEND_API_URL/API_URL runtime env.`,
-      },
-      { status: 502 },
-    );
-  }
-
   const backendBody = {
-    userId: backendUserId,
+    userId: sessionResult.data.backendUserId,
     projectName: normalizeOptionalText(deploymentPayload.projectName),
     repoUrl: isZipSource ? undefined : deploymentPayload.repoUrl?.trim(),
     repoFullName: normalizeOptionalText(deploymentPayload.repoFullName),
@@ -321,21 +250,19 @@ export async function POST(request: Request) {
 
       backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
         method: "POST",
-        headers: {
+        headers: backendAuthorizationHeaders(sessionResult.data, {
           Accept: "application/json",
-          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
-        },
+        }),
         body: backendFormData,
         cache: "no-store",
       });
     } else {
       backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
         method: "POST",
-        headers: {
+        headers: backendAuthorizationHeaders(sessionResult.data, {
           Accept: "application/json",
-          Authorization: `Bearer ${keycloakTokenResult.accessToken}`,
           "Content-Type": "application/json",
-        },
+        }),
         body: JSON.stringify(backendBody),
         cache: "no-store",
       });
