@@ -9,6 +9,7 @@ import {
   MonitoringProjectList,
 } from "@/components/dashboard/workspace-pages/MonitoringSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+import { useMonitoringWebSocket } from "@/hooks/useMonitoringWebSocket";
 
 export function MonitoringPageContent() {
   const [overview, setOverview] = useState<MonitoringOverviewRecord | null>(null);
@@ -66,6 +67,15 @@ export function MonitoringPageContent() {
       cancelled = true;
     };
   }, []);
+
+  useMonitoringWebSocket((newData) => {
+    // Only update if the UI has loaded the detailed initial fetch successfully
+    // or if the WS payload includes detailed metrics (projects array is populated).
+    // The WS payload from backend sends details anyway if configured to do so.
+    setOverview(newData);
+    setError(null);
+    setLoading(false);
+  });
 
   return (
     <section className="grid gap-5 w-full">

@@ -69,6 +69,7 @@ type CreateDatabaseDeploymentInput = {
   sizeProfile: DatabaseDeploymentSizeProfile;
   targetClusterName?: string;
   externalIp?: string;
+  tls?: DatabaseDeploymentTlsInput;
 };
 
 type DatabaseDeploymentTlsInput = {

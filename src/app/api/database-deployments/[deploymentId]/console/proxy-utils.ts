@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -64,33 +63,9 @@ export async function proxyDatabaseConsoleRequest({
   method,
   request,
 }: ProxyDatabaseConsoleOptions) {
-  const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json(
-      {
-        message:
-          "You need an active authenticated session before using the database console.",
-      },
-      { status: 401 },
-    );
-  }
-
-  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-    requestHeaders,
-    session.user.id,
-  );
-  if (!keycloakAccessToken) {
-    return NextResponse.json(
-      {
-        message:
-          "A Keycloak access token is required before using the database console.",
-      },
-      { status: 401 },
-    );
+  const sessionResult = await requireBackendApiSession(request);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
   try {
@@ -101,16 +76,15 @@ export async function proxyDatabaseConsoleRequest({
     const requestBody = method === "POST" ? await request.text() : undefined;
     const backendResponse = await fetch(backendUrl, {
       method,
-      headers: {
+      headers: backendAuthorizationHeaders(sessionResult.data, {
         Accept: "application/json",
-        Authorization: `Bearer ${keycloakAccessToken}`,
         ...(method === "POST"
           ? {
               "Content-Type":
                 request.headers.get("content-type") || "application/json",
             }
           : {}),
-      },
+      }),
       body: method === "POST" ? requestBody : undefined,
       cache: "no-store",
     });

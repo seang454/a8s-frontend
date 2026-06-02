@@ -1,9 +1,8 @@
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -87,53 +86,11 @@ export function extractErrorMessage(
   return fallbackMessage;
 }
 
-async function resolveKeycloakAccessToken() {
-  const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    return {
-      ok: false as const,
-      response: NextResponse.json(
-        {
-          message:
-            "You need an active authenticated session before managing database backups.",
-        },
-        { status: 401 },
-      ),
-    };
-  }
-
-  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-    requestHeaders,
-    session.user.id,
-  );
-  if (!keycloakAccessToken) {
-    return {
-      ok: false as const,
-      response: NextResponse.json(
-        {
-          message:
-            "A Keycloak access token is required before managing database backups.",
-        },
-        { status: 401 },
-      ),
-    };
-  }
-
-  return {
-    ok: true as const,
-    keycloakAccessToken,
-  };
-}
-
 type ProxyJsonOptions = {
   backendPath: string;
   fallbackMessage: string;
   method: "GET" | "PATCH" | "POST" | "DELETE";
-  request?: Request;
+  request: Request;
   timeoutMs?: number;
 };
 
@@ -208,9 +165,9 @@ export async function proxyBackupJsonRequest({
   request,
   timeoutMs,
 }: ProxyJsonOptions) {
-  const authResult = await resolveKeycloakAccessToken();
-  if (!authResult.ok) {
-    return authResult.response;
+  const sessionResult = await requireBackendApiSession(request);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
   try {
@@ -220,19 +177,18 @@ export async function proxyBackupJsonRequest({
     }`;
     const requestBody =
       method === "PATCH" || method === "POST"
-        ? await request?.text()
+        ? await request.text()
         : undefined;
 
-    const backendHeaders = {
+    const backendHeaders = backendAuthorizationHeaders(sessionResult.data, {
       Accept: "application/json",
-      Authorization: `Bearer ${authResult.keycloakAccessToken}`,
       ...(requestBody != null
         ? {
             "Content-Type":
-              request?.headers.get("content-type") || "application/json",
+              request.headers.get("content-type") || "application/json",
           }
         : {}),
-    };
+    });
 
     if (timeoutMs && timeoutMs > 0) {
       const backendResponse = await performLongRunningJsonRequest({
@@ -322,19 +278,22 @@ export async function proxyBackupJsonRequest({
 export async function proxyBackupDownloadRequest(
   backendPath: string,
   fallbackMessage: string,
+  request: Request,
 ) {
-  const authResult = await resolveKeycloakAccessToken();
-  if (!authResult.ok) {
-    return authResult.response;
+  const sessionResult = await requireBackendApiSession(
+    request,
+    { requireTrustedMutation: false },
+  );
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
   try {
     const backendResponse = await fetch(`${getBackendApiBaseUrl()}${backendPath}`, {
       method: "GET",
-      headers: {
+      headers: backendAuthorizationHeaders(sessionResult.data, {
         Accept: "*/*",
-        Authorization: `Bearer ${authResult.keycloakAccessToken}`,
-      },
+      }),
       cache: "no-store",
     });
 

@@ -58,7 +58,6 @@ const authHandler = async (request: Request) => {
   if (isCallback) {
     const cookieHeader = request.headers.get("cookie");
     const sessionToken = findSessionToken(cookieHeader);
-    console.log(`[CONFLICT RESOLVER DIAGNOSTIC] Path: ${url.pathname}, CookieHeader: ${cookieHeader ? "present" : "missing"}, SessionToken: ${sessionToken || "none"}`);
     
     if (sessionToken) {
       try {
@@ -67,7 +66,6 @@ const authHandler = async (request: Request) => {
           .prepare('SELECT "userId" FROM "session" WHERE "token" = ?')
           .get(sessionToken) as { userId: string } | undefined;
 
-        console.log(`[CONFLICT RESOLVER DIAGNOSTIC] SessionRecord: ${sessionRecord ? `Found (userId: ${sessionRecord.userId})` : "Not Found"}`);
 
         if (sessionRecord?.userId) {
           // Delete any existing account mapping for these providers linked to a DIFFERENT user
@@ -80,7 +78,6 @@ const authHandler = async (request: Request) => {
             'DELETE FROM "account" WHERE "providerId" = ? AND "userId" != ?'
           ).run("gitlab", sessionRecord.userId);
 
-          console.log(`[CONFLICT RESOLVER DIAGNOSTIC] Deleted GitHub records: ${gitHubResult.changes}, Deleted GitLab records: ${gitLabResult.changes}`);
         }
       } catch (e) {
         console.error("[CONFLICT RESOLVER ERROR]:", e);
