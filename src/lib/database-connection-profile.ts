@@ -47,6 +47,20 @@ function buildHostPorts(hosts: string[], port: number | null) {
   return hosts.map((host) => `${host}:${port}`);
 }
 
+function buildRedisClusterHosts(hosts: string[]) {
+  if (hosts.length !== 1) {
+    return hosts;
+  }
+
+  const seedHost = hosts[0];
+  const leaderMatch = /^(.*redis-leader-)0(\..*)$/i.exec(seedHost);
+  if (!leaderMatch) {
+    return hosts;
+  }
+
+  return [0, 1, 2].map((index) => `${leaderMatch[1]}${index}${leaderMatch[2]}`);
+}
+
 function encodePathSegment(value: string) {
   return encodeURIComponent(value);
 }
@@ -202,6 +216,19 @@ export function buildDatabaseConnectionProfile({
           { fullWidth: true, monospace: true, tone: "connection" },
         ));
       }
+
+      const redisClusterHostPorts = buildHostPorts(
+        buildRedisClusterHosts(connectionHosts),
+        servicePort ?? null,
+      );
+      if (redisClusterHostPorts.length > 0) {
+        connectionFields.push(buildField(
+          "redisClusterUri",
+          "DataGrip Cluster URI",
+          `jdbc:redis:cluster://${redisClusterHostPorts.join(",")}`,
+          { fullWidth: true, monospace: true, tone: "connection" },
+        ));
+      }
       break;
     }
 
@@ -255,7 +282,7 @@ export function buildDatabaseConnectionProfile({
           "jdbcUrl",
           "JDBC URL",
           `jdbc:cassandra://${hostPort}/${encodePathSegment(trimmedDatabaseName)}${
-            connectionTlsEnabled ? "?sslenabled=true&verifyservercertificate=false" : ""
+            connectionTlsEnabled ? "?sslenabled=true&verifyservercertificate=true" : ""
           }`,
           { fullWidth: true, monospace: true, tone: "connection" },
         ));
