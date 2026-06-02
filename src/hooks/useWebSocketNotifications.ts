@@ -17,7 +17,6 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
 
   function log(msg: string) {
     if (process.env.NODE_ENV === "development") {
-      console.log(`[WS-Notify] ${msg}`);
     }
   }
 

@@ -167,7 +167,6 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
       socket.onopen = () => {
         setIsConnected(true);
-        console.log("Notification WebSocket connected");
       };
 
       socket.onmessage = (event) => {
@@ -231,7 +230,6 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
       socket.onclose = () => {
         setIsConnected(false);
-        console.log("Notification WebSocket disconnected");
         if (!isUnmountingRef.current) {
           setTimeout(() => connect(), 5000);
         }

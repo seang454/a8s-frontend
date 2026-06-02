@@ -153,5 +153,11 @@ export async function GET(request: Request) {
       refresh: "true",
     });
 
+  if (provider === "github" && requestUrl.searchParams.get("access") === "private") {
+    const slug = process.env.GITHUB_APP_SLUG || process.env.NEXT_PUBLIC_GITHUB_APP_SLUG || "a8s-repo-access";
+    const installUrl = new URL(`https://github.com/apps/${slug}/installations/new`);
+    return usePopup ? popupRedirectResponse(installUrl) : NextResponse.redirect(installUrl);
+  }
+
   return usePopup ? popupRedirectResponse(redirectUrl) : NextResponse.redirect(redirectUrl);
 }

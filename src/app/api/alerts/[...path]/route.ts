@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -20,18 +19,9 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 async function proxyRequest(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join("/");
-  const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ message: "Authenticated session required" }, { status: 401 });
-  }
-
-  const token = await resolveFreshKeycloakBearerToken(requestHeaders, session.user.id);
-  if (!token) {
-    return NextResponse.json({ message: "Access token required" }, { status: 401 });
+  const sessionResult = await requireBackendApiSession(request);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
   const backendUrl = `${getBackendApiBaseUrl()}/api/v1/alerts/${path}`;
@@ -41,11 +31,10 @@ async function proxyRequest(request: Request, { params }: { params: Promise<{ pa
   try {
     const backendResponse = await fetch(backendUrl, {
       method,
-      headers: {
+      headers: backendAuthorizationHeaders(sessionResult.data, {
         Accept: "application/json",
-        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-      },
+      }),
       body,
       cache: "no-store",
     });

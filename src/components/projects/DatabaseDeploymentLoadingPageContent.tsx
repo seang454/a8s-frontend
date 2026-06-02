@@ -68,7 +68,11 @@ function sanitizeStatusMessage(message: string | null | undefined, isClone: bool
 function classifyLogLine(line: string) {
   const lowered = line.toLowerCase();
 
-  if (lowered.includes("failedscheduling")) {
+  if (
+    lowered.includes("failedscheduling") || 
+    lowered.includes("failedattachvolume") ||
+    lowered.includes("failedbinding")
+  ) {
     return "warn";
   }
 
