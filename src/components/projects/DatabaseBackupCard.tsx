@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Clock3,
+  Ban,
   Trash2,
   Download,
   FileArchive,
@@ -14,6 +15,7 @@ import {
 import { toast } from "sonner";
 import {
   buildDatabaseDeploymentBackupDownloadPath,
+  cancelDatabaseDeploymentBackupRestore,
   deleteDatabaseDeploymentBackupRun,
   restoreDatabaseDeploymentBackupRun,
 } from "@/lib/database-deployment-client";
@@ -114,6 +116,10 @@ function formatFileSize(value: number | null) {
   }
 
   return `${size >= 10 || unitIndex === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[unitIndex]}`;
+}
+
+function isActiveBackupRunStatus(status: string | null | undefined) {
+  return ["RUNNING", "PENDING", "STARTING"].includes((status || "").trim().toUpperCase());
 }
 
 function resolveBackupDownloadFileName(
@@ -245,7 +251,9 @@ function BackupRunRow({
   run,
   restoring,
   removing,
+  cancellingRestore,
   onRestore,
+  onCancelRestore,
   onRemove,
   targetType,
 }: {
@@ -253,13 +261,16 @@ function BackupRunRow({
   run: DatabaseDeploymentBackupRunRecord;
   restoring: boolean;
   removing: boolean;
+  cancellingRestore: boolean;
   onRestore: () => void;
+  onCancelRestore: () => void;
   onRemove: () => void;
   targetType: "SINGLE" | "CLUSTER";
 }) {
   const statusTone = normalizeStatusTone(run.status);
   const restoreStatus = (run.restoreStatus || "").trim().toUpperCase();
   const restoreTone = normalizeStatusTone(run.restoreStatus);
+  const isRestoreRunning = restoreStatus === "RUNNING";
   const hasDownloadableArtifact = Boolean(run.filePath);
   const canDownload =
     run.status.toUpperCase() === "SUCCEEDED" && hasDownloadableArtifact;
@@ -269,17 +280,28 @@ function BackupRunRow({
     !downloading &&
     !restoring &&
     !removing &&
-    restoreStatus !== "RUNNING";
+    !isRestoreRunning;
   const canRemove =
     !downloading &&
     !restoring &&
     !removing &&
+    !cancellingRestore &&
     run.status.trim().toUpperCase() !== "RUNNING" &&
-    restoreStatus !== "RUNNING";
+    !isRestoreRunning;
+  const canCancelRestore =
+    isRestoreRunning &&
+    !downloading &&
+    !removing &&
+    !cancellingRestore;
+  const actionBlocked =
+    removing ||
+    downloading ||
+    cancellingRestore ||
+    (restoring && restoreStatus !== "RUNNING");
   const showStatusBadge = !["SUCCEEDED", "COMPLETED"].includes(
     run.status.trim().toUpperCase(),
   );
-  const showRestoreStatusBadge = restoreStatus === "RUNNING";
+  const showRestoreStatusBadge = isRestoreRunning;
   const showMessage =
     !["SUCCEEDED", "COMPLETED"].includes(run.status.trim().toUpperCase()) &&
     Boolean(run.message);
@@ -288,6 +310,15 @@ function BackupRunRow({
     ["RUNNING", "FAILED"].includes(restoreStatus);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const showDownloadAction = !isRestoreRunning && (canDownload || downloading);
+  const showRestoreAction = !isRestoreRunning && (canRestore || restoring);
+  const showCancelRestoreAction = isRestoreRunning || cancellingRestore;
+  const showRemoveAction = !isRestoreRunning && (canRemove || removing);
+  const hasRowActions =
+    showDownloadAction ||
+    showRestoreAction ||
+    showCancelRestoreAction ||
+    showRemoveAction;
   const downloadPath = buildDatabaseDeploymentBackupDownloadPath(
     deploymentId,
     run.id,
@@ -514,7 +545,7 @@ function BackupRunRow({
         </div>
         </div>
 
-        {canDownload || canRestore || canRemove || restoring || removing ? (
+        {hasRowActions ? (
           <div
             ref={menuRef}
             style={{
@@ -525,7 +556,7 @@ function BackupRunRow({
             <button
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
-              disabled={restoring || removing || downloading}
+              disabled={actionBlocked}
               className="inline-flex items-center justify-center transition-all hover:bg-[var(--dashboard-panel-soft)]"
               style={{
                 width: 32,
@@ -534,11 +565,11 @@ function BackupRunRow({
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel-soft)",
                 color: "var(--dashboard-text)",
-                cursor: restoring || removing || downloading ? "wait" : "pointer",
-                opacity: restoring || removing || downloading ? 0.7 : 1,
+                cursor: actionBlocked ? "wait" : "pointer",
+                opacity: actionBlocked ? 0.7 : 1,
               }}
             >
-              {restoring || removing || downloading ? (
+              {actionBlocked ? (
                 <LoaderCircle className="animate-spin" size={14} />
               ) : (
                 <MoreHorizontal size={14} />
@@ -562,79 +593,115 @@ function BackupRunRow({
                   zIndex: 50,
                 }}
               >
-                <button
-                  type="button"
-                  onClick={handleDownload}
-                  disabled={!canDownload || downloading}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
-                  style={{
-                    ...typography.bodySm,
-                    fontSize: 13,
-                    border: "none",
-                    background: "transparent",
-                    color: canDownload
-                      ? "var(--dashboard-text)"
-                      : "var(--dashboard-muted)",
-                    cursor: canDownload && !downloading ? "pointer" : "not-allowed",
-                    opacity: canDownload && !downloading ? 1 : 0.5,
-                    textAlign: "left",
-                  }}
-                >
-                  {downloading ? (
-                    <LoaderCircle className="animate-spin" size={14} />
-                  ) : (
-                    <Download size={14} />
-                  )}
-                  {downloading ? "Downloading..." : "Download"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onRestore();
-                  }}
-                  disabled={!canRestore}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
-                  style={{
-                    ...typography.bodySm,
-                    fontSize: 13,
-                    border: "none",
-                    background: "transparent",
-                    color: canRestore
-                      ? "var(--dashboard-text)"
-                      : "var(--dashboard-muted)",
-                    cursor: canRestore ? "pointer" : "not-allowed",
-                    opacity: canRestore ? 1 : 0.5,
-                    textAlign: "left",
-                  }}
-                >
-                  <RotateCcw size={14} />
-                  Restore
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onRemove();
-                  }}
-                  disabled={!canRemove}
-                  className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
-                  style={{
-                    ...typography.bodySm,
-                    fontSize: 13,
-                    border: "none",
-                    background: "transparent",
-                    color: canRemove
-                      ? "#ff6b6b"
-                      : "var(--dashboard-muted)",
-                    cursor: canRemove ? "pointer" : "not-allowed",
-                    opacity: canRemove ? 1 : 0.5,
-                    textAlign: "left",
-                  }}
-                >
-                  <Trash2 size={14} />
-                  Remove
-                </button>
+                {showDownloadAction ? (
+                  <button
+                    type="button"
+                    onClick={handleDownload}
+                    disabled={!canDownload || downloading}
+                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    style={{
+                      ...typography.bodySm,
+                      fontSize: 13,
+                      border: "none",
+                      background: "transparent",
+                      color: canDownload
+                        ? "var(--dashboard-text)"
+                        : "var(--dashboard-muted)",
+                      cursor: canDownload && !downloading ? "pointer" : "not-allowed",
+                      opacity: canDownload && !downloading ? 1 : 0.5,
+                      textAlign: "left",
+                    }}
+                  >
+                    {downloading ? (
+                      <LoaderCircle className="animate-spin" size={14} />
+                    ) : (
+                      <Download size={14} />
+                    )}
+                    {downloading ? "Downloading..." : "Download"}
+                  </button>
+                ) : null}
+                {showRestoreAction ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onRestore();
+                    }}
+                    disabled={!canRestore}
+                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    style={{
+                      ...typography.bodySm,
+                      fontSize: 13,
+                      border: "none",
+                      background: "transparent",
+                      color: canRestore
+                        ? "var(--dashboard-text)"
+                        : "var(--dashboard-muted)",
+                      cursor: canRestore ? "pointer" : "not-allowed",
+                      opacity: canRestore ? 1 : 0.5,
+                      textAlign: "left",
+                    }}
+                  >
+                    <RotateCcw size={14} />
+                    Restore
+                  </button>
+                ) : null}
+                {showCancelRestoreAction ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onCancelRestore();
+                    }}
+                    disabled={!canCancelRestore}
+                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    style={{
+                      ...typography.bodySm,
+                      fontSize: 13,
+                      border: "none",
+                      background: "transparent",
+                      color: canCancelRestore
+                        ? "#ffb86b"
+                        : "var(--dashboard-muted)",
+                      cursor: canCancelRestore ? "pointer" : "not-allowed",
+                      opacity: canCancelRestore ? 1 : 0.5,
+                      textAlign: "left",
+                    }}
+                  >
+                    {cancellingRestore ? (
+                      <LoaderCircle className="animate-spin" size={14} />
+                    ) : (
+                      <Ban size={14} />
+                    )}
+                    {cancellingRestore ? "Cancelling..." : "Unrestore"}
+                  </button>
+                ) : null}
+                {showRemoveAction ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onRemove();
+                    }}
+                    disabled={!canRemove}
+                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    style={{
+                      ...typography.bodySm,
+                      fontSize: 13,
+                      border: "none",
+                      background: "transparent",
+                      color: canRemove
+                        ? "#ff6b6b"
+                        : "var(--dashboard-muted)",
+                      cursor: canRemove ? "pointer" : "not-allowed",
+                      opacity: canRemove ? 1 : 0.5,
+                      textAlign: "left",
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Remove
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -662,6 +729,7 @@ export function DatabaseBackupCard({
   const [notice, setNotice] = useState<string | null>(null);
   const [restoringRunId, setRestoringRunId] = useState<string | null>(null);
   const [removingRunId, setRemovingRunId] = useState<string | null>(null);
+  const [cancellingRestoreRunId, setCancellingRestoreRunId] = useState<string | null>(null);
   const [restoreTarget, setRestoreTarget] =
     useState<DatabaseDeploymentBackupRunRecord | null>(null);
   const [restoreModalState, setRestoreModalState] = useState<
@@ -692,7 +760,7 @@ export function DatabaseBackupCard({
   const hasRunningBackup = useMemo(
     () =>
       settings?.recentBackups.some(
-        (run) => ["RUNNING", "PENDING", "STARTING"].includes(run.status.trim().toUpperCase()),
+        (run) => isActiveBackupRunStatus(run.status),
       ) ?? false,
     [settings],
   );
@@ -773,7 +841,10 @@ export function DatabaseBackupCard({
 
 
   const visibleBackups = useMemo(
-    () => (settings?.recentBackups || []).slice(0, pageMode ? 100 : 5),
+    () =>
+      (settings?.recentBackups || [])
+        .filter((run) => !isActiveBackupRunStatus(run.status))
+        .slice(0, pageMode ? 100 : 5),
     [settings?.recentBackups, pageMode],
   );
 
@@ -982,6 +1053,37 @@ export function DatabaseBackupCard({
        }
     } finally {
       setRemovingRunId(null);
+    }
+  }
+
+  async function handleCancelRestore(runId: string) {
+    if (!deploymentId || cancellingRestoreRunId) {
+      return;
+    }
+
+    setCancellingRestoreRunId(runId);
+    const toastId = toast.loading("Cancelling restore...");
+
+    try {
+      const result = await cancelDatabaseDeploymentBackupRestore(deploymentId, runId, targetType);
+      if (!result.ok) {
+        toast.error(result.message || "Could not cancel this restore.", { id: toastId });
+        return;
+      }
+
+      if (restoringRunId === runId) {
+        restoreLockRef.current = false;
+        setRestoringRunId(null);
+        setRestoreModalState("error");
+        setRestoreModalMessage(result.data?.message || "Restore cancelled.");
+      }
+
+      toast.success(result.data?.message || "Restore cancelled.", { id: toastId });
+      await loadSettings(deploymentId, { silent: true, force: true });
+    } catch {
+      toast.error("An error occurred while cancelling the restore.", { id: toastId });
+    } finally {
+      setCancellingRestoreRunId(null);
     }
   }
 
@@ -1265,7 +1367,9 @@ export function DatabaseBackupCard({
                   targetType={targetType}
                   restoring={restoringRunId === run.id}
                   removing={removingRunId === run.id}
+                  cancellingRestore={cancellingRestoreRunId === run.id}
                   onRestore={() => handleRequestRestore(run)}
+                  onCancelRestore={() => void handleCancelRestore(run.id)}
                   onRemove={() => void handleRemove(run.id)}
                 />
               ))
@@ -1302,6 +1406,9 @@ export function DatabaseBackupCard({
               setRestoreModalState("confirm");
               setRestoreModalMessage(null);
             }
+          }}
+          onDismiss={() => {
+            setRestoreTarget(null);
           }}
           onConfirm={() => void handleRestore(restoreTarget.id)}
         />

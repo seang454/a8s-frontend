@@ -687,15 +687,12 @@ export async function GET(
   context: RouteContext,
 ) {
   const { provider } = await context.params;
-  console.log(`[ROUTE DEBUG] GET request for provider: "${provider}"`);
 
   if (!isSupportedGitProvider(provider)) {
-    console.log(`[ROUTE DEBUG] Unsupported provider: "${provider}"`);
     return invalidProviderResponse();
   }
 
   const normalizedProvider = normalizeGitProvider(provider);
-  console.log(`[ROUTE DEBUG] Normalized provider: "${normalizedProvider}"`);
   const limit = parseRepositoryLimit(request);
   const query = parseRepositoryQuery(request);
   const metadataOnly = parseMetadataOnly(request);
@@ -731,11 +728,8 @@ export async function GET(
     normalizedProvider,
   );
 
-  console.log(`[ROUTE DEBUG] Keycloak Token Present: ${!!keycloakTokenResult.accessToken}`);
-  console.log(`[ROUTE DEBUG] Provider Token Present: ${!!providerTokenResult.accessToken}`);
 
   if (providerTokenResult.accessToken && normalizedProvider === "gitlab") {
-    console.log(`[ROUTE DEBUG] Taking DIRECT FETCH path for ${normalizedProvider}`);
     try {
       const repositories = await listRepositoriesDirectly(
         normalizedProvider,
@@ -758,11 +752,9 @@ export async function GET(
     }
   }
 
-  console.log(`[ROUTE DEBUG] Proceeding to Keycloak/Backend path.`);
 
   if (!keycloakTokenResult.accessToken) {
     if (providerTokenResult.accessToken) {
-      console.log(`[ROUTE DEBUG] BetterAuth session detected. Attempting to bridge provider token to backend.`);
       try {
         const repositoriesResult = await callBackendGitRepositoryState(
           normalizedProvider,
@@ -796,13 +788,11 @@ export async function GET(
             );
           }
         }
-        console.log(`[ROUTE DEBUG] Backend bridge failed or returned non-ready state. Status: ${repositoriesResult.response.status}`);
       } catch (error) {
         console.error(`[ROUTE DEBUG] Backend bridge error:`, error);
       }
     }
 
-    console.log(`[ROUTE DEBUG] No valid bridge possible. Returning connect-required.`);
     return listStateResponse({
       status: providerIsConfigured(normalizedProvider)
         ? "connect-required"
@@ -817,7 +807,6 @@ export async function GET(
     // and load the corresponding stored provider credentials from Postgres, falling back to direct token if needed.
     const effectiveToken = keycloakTokenResult.accessToken || providerTokenResult.accessToken || "";
 
-    console.log(`[ROUTE DEBUG] Calling backend (Main Path) for ${normalizedProvider} using ${effectiveToken === providerTokenResult.accessToken ? "Provider" : "Keycloak"} token (prefix: ${effectiveToken?.substring(0, 10)}...)`);
     
     const repositoriesResult = await callBackendGitRepositoryState(
       normalizedProvider,
@@ -826,9 +815,7 @@ export async function GET(
       query,
       installationId,
     );
-    console.log(`[ROUTE DEBUG] Backend (Main) response status: ${repositoriesResult.response.status}`);
     if (!repositoriesResult.response.ok) {
-      console.log(`[ROUTE DEBUG] Backend (Main) error payload: ${JSON.stringify(repositoriesResult.payload)}`);
     }
 
     if (
@@ -840,11 +827,8 @@ export async function GET(
       && Array.isArray(repositoriesResult.payload.repositories)
     ) {
       const repositoryState = repositoriesResult.payload as RepositoryListStateResponse;
-      console.log(`[ROUTE DEBUG] Backend (Main) state status: ${repositoryState.status}`);
       if (repositoryState.status === "error") {
-        console.log(`[ROUTE DEBUG] Backend (Main) full error state: ${JSON.stringify(repositoryState)}`);
       }
-      console.log(`[ROUTE DEBUG] Backend (Main) repo count: ${repositoryState.repositories?.length || 0}`);
       if (repositoryState.status === "ready") {
         return listStateResponse(
           shapeReadyRepositoriesResponse(

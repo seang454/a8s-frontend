@@ -10,6 +10,7 @@ import {
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useMonitoringWebSocket } from "@/hooks/useMonitoringWebSocket";
 
 type ProjectMonitoringCardProps = {
   projectIds?: Array<string | null | undefined>;
@@ -309,6 +310,15 @@ export function ProjectMonitoringCard({
       cancelled = true;
     };
   }, [ids, idsKey, projectName]);
+
+  useMonitoringWebSocket((newData) => {
+    const updatedProject = findProjectMetrics(newData.projects, ids, projectName || "");
+    if (updatedProject) {
+      setProject(updatedProject);
+      setError(null);
+      setLoading(false);
+    }
+  });
 
   const meta = project ? healthMeta(project) : null;
 
