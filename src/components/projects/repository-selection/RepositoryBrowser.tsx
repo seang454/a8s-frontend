@@ -177,12 +177,9 @@ export function RepositoryBrowser({
       {(showInitialLoading || visibleRepositories.length > 0) && !isError && (
         <div className="relative grid gap-2">
           <div
-            className={`grid content-start gap-2 overflow-y-auto pr-2.5 ${listClassName ?? "h-[260px] sm:h-[300px] md:h-[330px]"}`}
+            className={`grid content-start gap-2 ${listClassName ?? ""}`}
             style={{
-              scrollbarWidth: "thin",
-              scrollbarColor: "var(--dashboard-border) transparent",
               padding: "2px",
-              marginRight: "-8px",
             }}
           >
             {showInitialLoading ? (

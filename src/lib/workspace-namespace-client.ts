@@ -171,3 +171,11 @@ export async function resolveWorkspaceNamespace(fallback = "default") {
 
   return pendingWorkspaceNamespaceRequest;
 }
+
+export async function fetchWorkspaceProfile() {
+  const { response, payload } = await callBackendWorkspaceBootstrap("GET");
+  if (response.ok && payload && typeof payload === "object") {
+    return payload as Record<string, unknown>;
+  }
+  return null;
+}

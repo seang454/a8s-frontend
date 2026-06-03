@@ -9,7 +9,8 @@ export function useMonitoringWebSocket(onMessage?: (data: MonitoringOverviewReco
     onMessageRef.current = onMessage;
   }, [onMessage]);
 
-  function log(msg: string) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function log(...args: unknown[]) {
     if (process.env.NODE_ENV === "development") {
     }
   }

@@ -3354,6 +3354,19 @@ export function DatabaseProjectSetupContent() {
       if (!isCluster) {
         const deploymentId = (createResult.data as { id?: string })?.id;
         if (deploymentId) {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(
+              `a8s-singledb-success:${deploymentId}`,
+              JSON.stringify({
+                projectName: projectName.trim(),
+                databaseName: databaseName.trim(),
+                username: databaseUsername.trim(),
+                password: databasePassword,
+                version: version.trim(),
+                engine,
+              }),
+            );
+          }
           router.push(`/project/new/deploy?architecture=single&deploymentId=${encodeURIComponent(deploymentId)}`);
           return;
         }
