@@ -29,6 +29,7 @@ import {
   parsePositiveInteger,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
 
 import type {
   LiveMicroserviceProjectRecord,
@@ -208,6 +209,11 @@ export function MicroserviceProjectDetailView({
       }
 
       if (queueItemId) {
+        storeMicroserviceJenkinsContext({
+          projectId: rolledBackProject.id,
+          jenkinsJobName,
+          queueItemId,
+        });
         const nextUrl = new URL("/project/new/deploy", window.location.origin);
         nextUrl.searchParams.set("architecture", "microservices");
         nextUrl.searchParams.set("projectId", rolledBackProject.id);
@@ -251,6 +257,11 @@ export function MicroserviceProjectDetailView({
         }
 
         if (queueItemId) {
+          storeMicroserviceJenkinsContext({
+            projectId: redeployedProject.id,
+            jenkinsJobName,
+            queueItemId,
+          });
           const nextUrl = new URL(
             "/project/new/deploy",
             window.location.origin,
@@ -595,7 +606,7 @@ export function MicroserviceProjectDetailView({
           </div>
           <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
             <div className="grid gap-2">
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-sm font-medium text-[--dashboard-text]">
                 Saved rollback targets
               </p>
               <p className="text-muted-foreground text-sm">

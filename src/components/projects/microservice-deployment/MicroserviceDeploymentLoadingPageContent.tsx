@@ -17,6 +17,7 @@ import {
   resolveJenkinsJobName,
   sanitizeJenkinsConsoleText,
 } from "@/lib/monolith-deployment";
+import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -291,6 +292,18 @@ export function MicroserviceDeploymentLoadingPageContent({
   const [, setCurrentBuildNumber] = useState<number | null>(null);
   const [, setCurrentQueueItem] = useState<number | null>(resolvedQueueItemId);
   const [, setCurrentStreamJobName] = useState<string | null>(resolvedJobName);
+
+  useEffect(() => {
+    if (!projectId) {
+      return;
+    }
+
+    storeMicroserviceJenkinsContext({
+      projectId,
+      jenkinsJobName: resolvedJobName,
+      queueItemId: resolvedQueueItemId,
+    });
+  }, [projectId, resolvedJobName, resolvedQueueItemId]);
 
   const initialProjectCheckSettled =
     !projectId || !projectName || initialProjectCheckDone;

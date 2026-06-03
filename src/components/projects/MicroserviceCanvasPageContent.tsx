@@ -89,6 +89,7 @@ import type {
 import type { LiveMicroserviceProjectRecord, LiveMicroserviceProjectServiceRecord } from "@/types/live-project";
 import "@xyflow/react/dist/style.css";
 import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
+import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
 import { RouteLoader } from "../loading/RouteLoader";
 
 const dragTransferType = "application/a8s-canvas-service";
@@ -1717,10 +1718,16 @@ export function MicroserviceCanvasPageContent({
       nextUrl.searchParams.set("projectId", projectId);
       nextUrl.searchParams.set("projectName", projectName);
       nextUrl.searchParams.set("queueItemId", String(parsedQueueItemId));
+      const resolvedJobName = resolveJenkinsJobName(jenkinsJobName || undefined);
       nextUrl.searchParams.set(
         "jenkinsJobName",
-        resolveJenkinsJobName(jenkinsJobName || undefined),
+        resolvedJobName,
       );
+      storeMicroserviceJenkinsContext({
+        projectId,
+        jenkinsJobName: resolvedJobName,
+        queueItemId: parsedQueueItemId,
+      });
       if (resolvedRepositories.length > 0) {
         const repositoryLabel =
           resolvedRepositories.length === 1

@@ -16,8 +16,43 @@ import { typography } from "@/styles/typography";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import { KubernetesEntryState, KubernetesPodRecord, KubernetesPodSummaryRecord, LogEntry, PodDiscoveryState, ProjectPodTarget, RuntimeServiceRecord } from "@/types/microserviceLog";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import {
+  buildJenkinsQueueSseUrl,
+  parsePositiveInteger,
+  parseStreamMessage,
+  resolveJenkinsJobName,
+} from "@/lib/monolith-deployment";
+import {
+  clearMicroserviceJenkinsContext,
+  readMicroserviceJenkinsContext,
+} from "@/lib/microservice-jenkins-context";
 
 const APPLICATION_CLUSTER_TARGET = "primary";
+const PENDING_MICROSERVICE_LOG_STATUSES = new Set([
+  "BUILDING",
+  "DEPLOYING",
+  "INITIALIZING",
+  "STARTING",
+  "PENDING",
+  "WAITING",
+]);
+
+type JenkinsLogTarget = {
+  jobName: string;
+  key: string;
+  queueItemId: number | null;
+};
+
+type JenkinsEntryState = {
+  buildNumber: number | null;
+  done: boolean;
+  entries: LogEntry[];
+  error: string | null;
+  jobName: string | null;
+  key: string;
+  queueItemId: number | null;
+  status: string;
+};
 
 function isKubernetesPodSummaryRecord(
   value: KubernetesPodSummaryRecord | { message?: string } | null,
@@ -196,6 +231,55 @@ function inferLogLevel(message: string): LogEntry["level"] {
   return "info";
 }
 
+function resolveMicroserviceJenkinsLogTarget(
+  microserviceProject: LiveMicroserviceProjectRecord,
+) {
+  const normalizedStatus = microserviceProject.status.trim().toUpperCase();
+  if (!PENDING_MICROSERVICE_LOG_STATUSES.has(normalizedStatus)) {
+    return null;
+  }
+
+  const storedContext = readMicroserviceJenkinsContext(microserviceProject.id);
+  const queueItemId =
+    parsePositiveInteger(microserviceProject.queueItemId) ||
+    storedContext?.queueItemId ||
+    null;
+  const jobName = resolveJenkinsJobName(
+    microserviceProject.jenkinsJobName || storedContext?.jenkinsJobName,
+  );
+  return {
+    jobName,
+    key: [
+      microserviceProject.id,
+      jobName,
+      queueItemId || "",
+      microserviceProject.updatedAt,
+      microserviceProject.status,
+    ].join("|"),
+    queueItemId,
+  } satisfies JenkinsLogTarget;
+}
+
+function createJenkinsLogEntries(
+  chunk: string,
+  projectId: string,
+  nextSequence: () => number,
+) {
+  return chunk
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const sequence = nextSequence();
+      return {
+        id: `jenkins-${projectId}-${sequence}`,
+        timestamp: new Date().toLocaleTimeString(),
+        source: "jenkins",
+        level: inferLogLevel(line),
+        message: sanitizeLogText(line),
+      } satisfies LogEntry;
+    });
+}
+
 export function MicroserviceProjectLogsSection({
   microserviceProject,
 }: {
@@ -244,6 +328,7 @@ export function MicroserviceProjectLogsSection({
   }, []);
 
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
+  const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
   const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>({
     key: "",
     targetsByServiceId: {},
@@ -254,11 +339,48 @@ export function MicroserviceProjectLogsSection({
       key: "",
       entriesByServiceId: {},
     });
+  const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>({
+    buildNumber: null,
+    done: false,
+    entries: [],
+    error: null,
+    jobName: null,
+    key: "",
+    queueItemId: null,
+    status: "",
+  });
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
+  const jenkinsEventSourceRef = useRef<EventSource | null>(null);
   const logSequenceRef = useRef(0);
+  const jenkinsSequenceRef = useRef(0);
+
+  const microserviceJenkinsLogTarget = useMemo(
+    () => resolveMicroserviceJenkinsLogTarget(microserviceProject),
+    [microserviceProject],
+  );
+  const shouldUseJenkinsLogs = Boolean(microserviceJenkinsLogTarget);
+  const jenkinsLogKey = microserviceJenkinsLogTarget?.key || "";
+  const liveJenkinsEntryState =
+    jenkinsEntryState.key === jenkinsLogKey ? jenkinsEntryState : null;
+  const jenkinsStatus = liveJenkinsEntryState
+    ? liveJenkinsEntryState.status
+    : microserviceJenkinsLogTarget
+      ? microserviceJenkinsLogTarget.queueItemId
+        ? `Waiting for Jenkins`
+        : "Waiting for Jenkins queue assignment"
+      : "";
+  const jenkinsError = liveJenkinsEntryState ? liveJenkinsEntryState.error : null;
 
   useEffect(() => {
-    if (!namespace || microserviceProject.services.length === 0) {
+    if (shouldUseJenkinsLogs) {
+      return;
+    }
+
+    clearMicroserviceJenkinsContext(microserviceProject.id);
+  }, [microserviceProject.id, shouldUseJenkinsLogs]);
+
+  useEffect(() => {
+    if (shouldUseJenkinsLogs || !namespace || microserviceProject.services.length === 0) {
       return;
     }
 
@@ -348,7 +470,7 @@ export function MicroserviceProjectLogsSection({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [microserviceProject, namespace, serviceLogKey]);
+  }, [microserviceProject, namespace, serviceLogKey, shouldUseJenkinsLogs]);
 
   const targetsByServiceId = useMemo(
     () =>
@@ -382,7 +504,13 @@ export function MicroserviceProjectLogsSection({
     kubernetesEventSourcesRef.current.forEach((eventSource) => eventSource.close());
     kubernetesEventSourcesRef.current = [];
 
-    if (!streaming || !namespace || !selectedService || podTargets.length === 0) {
+    if (
+      shouldUseJenkinsLogs ||
+      !streaming ||
+      !namespace ||
+      !selectedService ||
+      podTargets.length === 0
+    ) {
       return;
     }
 
@@ -444,14 +572,224 @@ export function MicroserviceProjectLogsSection({
     selectedService,
     serviceLogKey,
     streaming,
+    shouldUseJenkinsLogs,
+  ]);
+
+  useEffect(() => {
+    if (jenkinsEventSourceRef.current) {
+      jenkinsEventSourceRef.current.close();
+      jenkinsEventSourceRef.current = null;
+    }
+
+    if (!shouldUseJenkinsLogs || !microserviceJenkinsLogTarget || !streaming) {
+      return;
+    }
+
+    if (!microserviceJenkinsLogTarget.queueItemId) {
+      return;
+    }
+
+    const currentKey = jenkinsLogKey;
+    const streamUrl = buildJenkinsQueueSseUrl(
+      microserviceJenkinsLogTarget.jobName,
+      microserviceJenkinsLogTarget.queueItemId,
+    );
+    jenkinsSequenceRef.current = 0;
+
+    const eventSource = new EventSource(streamUrl);
+    jenkinsEventSourceRef.current = eventSource;
+    let streamDone = false;
+    let receivedFirstLogChunk = false;
+
+    eventSource.addEventListener("queued", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        buildNumber: currentState.buildNumber,
+        done: false,
+        error: null,
+        jobName: microserviceJenkinsLogTarget.jobName,
+        key: currentKey,
+        queueItemId:
+          typeof message?.queueItemId === "number"
+            ? message.queueItemId
+            : microserviceJenkinsLogTarget.queueItemId,
+        status:
+          message?.message ||
+          `Waiting for Jenkins`,
+      }));
+    });
+
+    eventSource.addEventListener("open", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        buildNumber:
+          typeof message?.build === "number"
+            ? message.build
+            : currentState.buildNumber,
+        done: false,
+        error: null,
+        jobName:
+          typeof message?.job === "string" && message.job.trim()
+            ? message.job.trim()
+            : microserviceJenkinsLogTarget.jobName,
+        key: currentKey,
+        queueItemId: microserviceJenkinsLogTarget.queueItemId,
+        status:
+          typeof message?.build === "number"
+            ? `Streaming Jenkins`
+            : "Streaming Jenkins logs",
+      }));
+    });
+
+    eventSource.addEventListener("log", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      const chunk = message?.chunk || "";
+      if (!chunk) {
+        return;
+      }
+
+      const nextEntries = createJenkinsLogEntries(
+        chunk,
+        microserviceProject.id,
+        () => {
+          jenkinsSequenceRef.current += 1;
+          return jenkinsSequenceRef.current;
+        },
+      );
+
+      if (nextEntries.length === 0) {
+        return;
+      }
+
+      setJenkinsEntryState((currentState) => {
+        const currentEntries =
+          currentState.key === currentKey && receivedFirstLogChunk
+            ? currentState.entries
+            : [];
+        receivedFirstLogChunk = true;
+        return {
+          ...currentState,
+          buildNumber:
+            typeof message?.build === "number"
+              ? message.build
+              : currentState.buildNumber,
+          done: false,
+          entries: [...currentEntries, ...nextEntries].slice(-500),
+          error: null,
+          jobName:
+            typeof message?.job === "string" && message.job.trim()
+              ? message.job.trim()
+              : currentState.jobName,
+          key: currentKey,
+          queueItemId: microserviceJenkinsLogTarget.queueItemId,
+          status:
+            typeof message?.build === "number"
+              ? `Streaming Jenkins`
+              : currentState.status || "Streaming Jenkins logs",
+        };
+      });
+    });
+
+    eventSource.addEventListener("heartbeat", () => {
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        key: currentKey,
+        status: currentState.buildNumber
+          ? `Streaming Jenkins`
+          : currentState.status || "Streaming Jenkins logs",
+      }));
+    });
+
+    eventSource.addEventListener("done", (event: Event) => {
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      streamDone = true;
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        buildNumber:
+          typeof message?.build === "number"
+            ? message.build
+            : currentState.buildNumber,
+        done: true,
+        error: null,
+        key: currentKey,
+        status: "Jenkins build completed",
+      }));
+      if (jenkinsEventSourceRef.current === eventSource) {
+        eventSource.close();
+        jenkinsEventSourceRef.current = null;
+      }
+    });
+
+    eventSource.addEventListener("error", (event: Event) => {
+      if (streamDone) {
+        return;
+      }
+
+      const message = parseStreamMessage(
+        (event as MessageEvent<string>).data || "",
+      );
+      const detail =
+        message?.detail ||
+        message?.message ||
+        "The Jenkins log stream closed before completion.";
+
+      setJenkinsEntryState((currentState) => ({
+        ...currentState,
+        done: true,
+        error: detail,
+        key: currentKey,
+        status: "Jenkins stream failed",
+      }));
+      if (jenkinsEventSourceRef.current === eventSource) {
+        eventSource.close();
+        jenkinsEventSourceRef.current = null;
+      }
+    });
+
+    return () => {
+      streamDone = true;
+      if (jenkinsEventSourceRef.current === eventSource) {
+        jenkinsEventSourceRef.current = null;
+      }
+      eventSource.close();
+    };
+  }, [
+    jenkinsLogKey,
+    jenkinsStreamResetKey,
+    microserviceJenkinsLogTarget,
+    microserviceProject.id,
+    shouldUseJenkinsLogs,
+    streaming,
   ]);
 
   const activeEntries = useMemo(
-    () =>
-      kubernetesEntryState.key === serviceLogKey && selectedService
+    () => {
+      if (shouldUseJenkinsLogs) {
+        return liveJenkinsEntryState?.entries || [];
+      }
+
+      return kubernetesEntryState.key === serviceLogKey && selectedService
         ? kubernetesEntryState.entriesByServiceId[selectedService.id] || []
-        : [],
-    [kubernetesEntryState.entriesByServiceId, kubernetesEntryState.key, selectedService, serviceLogKey],
+        : [];
+    },
+    [
+      kubernetesEntryState.entriesByServiceId,
+      kubernetesEntryState.key,
+      liveJenkinsEntryState?.entries,
+      selectedService,
+      serviceLogKey,
+      shouldUseJenkinsLogs,
+    ],
   );
 
   const filteredEntries = useMemo(() => {
@@ -465,21 +803,42 @@ export function MicroserviceProjectLogsSection({
   }, [activeEntries, filter, selectedLevels]);
 
   const hasFilter = filter.trim().length > 0;
-  if (!namespace || microserviceProject.services.length === 0) {
+  if (microserviceProject.services.length === 0) {
     return (
       <EmptySection
         title="No live logs available"
-        body="This microservice project does not have a runtime namespace or services yet."
+        body="This microservice project does not have any services to stream logs from yet."
+      />
+    );
+  }
+  if (!shouldUseJenkinsLogs && !namespace) {
+    return (
+      <EmptySection
+        title="No live logs available"
+        body="This microservice project does not have a runtime namespace yet."
       />
     );
   }
 
   const showRuntimePlaceholder =
-    kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0;
+    !shouldUseJenkinsLogs &&
+    (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
   const showEmptyBufferedState =
     !showRuntimePlaceholder && activeEntries.length === 0;
   const showEmptyFilteredState =
     !showRuntimePlaceholder && activeEntries.length > 0 && filteredEntries.length === 0;
+  const streamSummaryLabel = shouldUseJenkinsLogs
+    ? streaming
+      ? jenkinsStatus || "Streaming Jenkins logs"
+      : "Jenkins stream paused"
+    : streaming
+      ? podTargets.length > 0
+        ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
+        : "Watching for pods"
+      : "Pod stream paused";
+  const sourceLabel = shouldUseJenkinsLogs
+    ? microserviceJenkinsLogTarget?.jobName || "Jenkins"
+    : selectedService?.name || "Pending";
 
   return (
     <div className="grid gap-4">
@@ -490,14 +849,26 @@ export function MicroserviceProjectLogsSection({
         }}
       >
         <WorkspaceStat
-          label="Service"
-          value={selectedService?.name || "Pending"}
-          description="Current runtime source"
+          label={shouldUseJenkinsLogs ? "Source" : "Service"}
+          value={sourceLabel}
+          description={
+            shouldUseJenkinsLogs
+              ? "Current build pipeline source"
+              : "Current runtime source"
+          }
         />
         <WorkspaceStat
-          label="Pods"
-          value={podTargets.length}
-          description="Matched Kubernetes workloads"
+          label={shouldUseJenkinsLogs ? "Queue" : "Pods"}
+          value={
+            shouldUseJenkinsLogs
+              ? microserviceJenkinsLogTarget?.queueItemId || "Pending"
+              : podTargets.length
+          }
+          description={
+            shouldUseJenkinsLogs
+              ? "Active Jenkins queue item"
+              : "Matched Kubernetes workloads"
+          }
         />
         <WorkspaceStat
           label="Buffered"
@@ -508,8 +879,12 @@ export function MicroserviceProjectLogsSection({
 
       <WorkspaceSurface className="grid gap-4" padding="16px">
         <WorkspaceSectionHeader
-          title="Service runtime logs"
-          description="Live Kubernetes logs grouped by service. Pick a service to inspect its current runtime output."
+          title={shouldUseJenkinsLogs ? "Build logs" : "Service runtime logs"}
+          description={
+            shouldUseJenkinsLogs
+              ? "While the project is still pending, this tab follows the live Jenkins deployment output. Once the project is ready, it switches back to per-service runtime logs."
+              : "Live Kubernetes logs grouped by service. Pick a service to inspect its current runtime output."
+          }
           actions={
             <div className="relative" ref={actionsMenuRef}>
               <button
@@ -558,7 +933,25 @@ export function MicroserviceProjectLogsSection({
                   <button
                     type="button"
                     onClick={() => {
-                      if (selectedService) {
+                      if (shouldUseJenkinsLogs) {
+                        setJenkinsEntryState({
+                          buildNumber: null,
+                          done: false,
+                          entries: [],
+                          error: null,
+                          jobName: microserviceJenkinsLogTarget?.jobName || null,
+                          key: jenkinsLogKey,
+                          queueItemId: microserviceJenkinsLogTarget?.queueItemId || null,
+                          status: microserviceJenkinsLogTarget?.queueItemId
+                            ? `Waiting for Jenkins`
+                            : "Waiting for Jenkins queue assignment",
+                        });
+                        if (jenkinsEventSourceRef.current) {
+                          jenkinsEventSourceRef.current.close();
+                          jenkinsEventSourceRef.current = null;
+                        }
+                        setJenkinsStreamResetKey((current) => current + 1);
+                      } else if (selectedService) {
                         setKubernetesEntryState((currentState) => ({
                           key: serviceLogKey,
                           entriesByServiceId: {
@@ -588,52 +981,89 @@ export function MicroserviceProjectLogsSection({
           style={{ minHeight: 0 }}
         >
           <div className="w-full lg:w-70 shrink-0 grid gap-3" style={{ alignContent: "start" }}>
-            {microserviceProject.services.map((service) => {
-              const matchedPods = targetsByServiceId[service.id] || [];
-              const isActive = service.id === selectedService?.id;
-              return (
-                <button
-                  key={service.id}
-                  type="button"
-                  onClick={() => setSelectedServiceId(service.id)}
-                  className="grid gap-2 text-left"
-                  style={{
-                    padding: "14px",
-                    borderRadius: borderRadius.lg,
-                    border: `1px solid ${
-                      isActive
-                        ? "color-mix(in srgb, var(--dashboard-accent) 45%, var(--dashboard-border) 55%)"
-                        : "var(--dashboard-border)"
-                    }`,
-                    background: isActive
-                      ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel) 88%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, transparent) 100%)"
-                      : "var(--dashboard-panel)",
-                    color: "var(--dashboard-text)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <strong style={{ ...typography.bodySm }}>{service.name}</strong>
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: matchedPods.length > 0 ? "#45d0bd" : "var(--dashboard-muted)",
-                      }}
-                    >
-                      {matchedPods.length} pod{matchedPods.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
+            {shouldUseJenkinsLogs ? (
+              <div
+                className="grid gap-2 text-left"
+                style={{
+                  padding: "14px",
+                  borderRadius: borderRadius.lg,
+                  border: "1px solid color-mix(in srgb, var(--dashboard-accent) 45%, var(--dashboard-border) 55%)",
+                  background:
+                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel) 88%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, transparent) 100%)",
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <strong style={{ ...typography.bodySm }}>
+                    {microserviceJenkinsLogTarget?.jobName || "Jenkins"}
+                  </strong>
                   <span
                     style={{
                       ...typography.caption,
-                      color: "var(--dashboard-muted)",
+                      color: "#45d0bd",
                     }}
                   >
-                    {service.framework || service.serviceType || "service"}
+                    queue #{microserviceJenkinsLogTarget?.queueItemId || "pending"}
                   </span>
-                </button>
-              );
-            })}
+                </div>
+                <span
+                  style={{
+                    ...typography.caption,
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  Build pipeline is still running. Runtime service logs will appear here after deployment becomes ready.
+                </span>
+              </div>
+            ) : null}
+            {!shouldUseJenkinsLogs
+              ? microserviceProject.services.map((service) => {
+                  const matchedPods = targetsByServiceId[service.id] || [];
+                  const isActive = service.id === selectedService?.id;
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      onClick={() => setSelectedServiceId(service.id)}
+                      className="grid gap-2 text-left"
+                      style={{
+                        padding: "14px",
+                        borderRadius: borderRadius.lg,
+                        border: `1px solid ${
+                          isActive
+                            ? "color-mix(in srgb, var(--dashboard-accent) 45%, var(--dashboard-border) 55%)"
+                            : "var(--dashboard-border)"
+                        }`,
+                        background: isActive
+                          ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel) 88%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, transparent) 100%)"
+                          : "var(--dashboard-panel)",
+                        color: "var(--dashboard-text)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <strong style={{ ...typography.bodySm }}>{service.name}</strong>
+                        <span
+                          style={{
+                            ...typography.caption,
+                            color: matchedPods.length > 0 ? "#45d0bd" : "var(--dashboard-muted)",
+                          }}
+                        >
+                          {matchedPods.length} pod{matchedPods.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          ...typography.caption,
+                          color: "var(--dashboard-muted)",
+                        }}
+                      >
+                        {service.framework || service.serviceType || "service"}
+                      </span>
+                    </button>
+                  );
+                })
+              : null}
           </div>
 
           {/* Log Main View */}
@@ -677,10 +1107,10 @@ export function MicroserviceProjectLogsSection({
                       }}
                     />
                     {streaming
-                      ? podTargets.length > 0
-                        ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
-                        : "Watching for pods"
-                      : "Pod stream paused"}
+                      ? streamSummaryLabel
+                      : shouldUseJenkinsLogs
+                        ? "Jenkins stream paused"
+                        : "Pod stream paused"}
                   </span>
                   <span
                     className="inline-flex items-center"
@@ -694,7 +1124,9 @@ export function MicroserviceProjectLogsSection({
                       ...typography.caption,
                     }}
                   >
-                    {selectedService?.name || "Service"}
+                    {shouldUseJenkinsLogs
+                      ? microserviceJenkinsLogTarget?.jobName || "Jenkins"
+                      : selectedService?.name || "Service"}
                   </span>
                 </div>
                 <span
@@ -873,7 +1305,28 @@ export function MicroserviceProjectLogsSection({
                     : "start",
               }}
             >
-              {kubernetesLoading ? (
+              {shouldUseJenkinsLogs && jenkinsError ? (
+                <div
+                  className="grid gap-2 place-items-center text-center"
+                  style={{
+                    minHeight: "100%",
+                    height: "100%",
+                    alignContent: "center",
+                    padding: "18px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
+                    background:
+                      "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
+                    color: "var(--dashboard-muted)",
+                  }}
+                >
+                  <strong style={{ color: "var(--dashboard-text)" }}>
+                    Could not start Jenkins logs
+                  </strong>
+                  <span>{jenkinsError}</span>
+                </div>
+              ) : null}
+              {!shouldUseJenkinsLogs && kubernetesLoading ? (
                 <div
                   className="grid gap-2 place-items-center text-center"
                   style={{
@@ -893,7 +1346,7 @@ export function MicroserviceProjectLogsSection({
                   <span>Looking for live Kubernetes workloads for this service.</span>
                 </div>
               ) : null}
-              {!kubernetesLoading && kubernetesError ? (
+              {!shouldUseJenkinsLogs && !kubernetesLoading && kubernetesError ? (
                 <div
                   className="grid gap-2 place-items-center text-center"
                   style={{
@@ -914,7 +1367,7 @@ export function MicroserviceProjectLogsSection({
                   <span>{kubernetesError}</span>
                 </div>
               ) : null}
-              {!kubernetesLoading && !kubernetesError && podTargets.length === 0 ? (
+              {!shouldUseJenkinsLogs && !kubernetesLoading && !kubernetesError && podTargets.length === 0 ? (
                 <div
                   className="grid gap-2 place-items-center text-center"
                   style={{
@@ -985,7 +1438,9 @@ export function MicroserviceProjectLogsSection({
                       }}
                     >
                       {showEmptyBufferedState
-                        ? "The stream is connected, but no runtime lines have been buffered for this service yet."
+                        ? shouldUseJenkinsLogs
+                          ? "The Jenkins stream is connected, but no build lines have been buffered yet."
+                          : "The stream is connected, but no runtime lines have been buffered for this service yet."
                         : "The current filter hides every buffered line. Clear the search or try a broader term."}
                     </span>
                   </div>
