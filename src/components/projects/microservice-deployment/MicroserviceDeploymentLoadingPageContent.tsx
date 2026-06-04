@@ -17,7 +17,11 @@ import {
   resolveJenkinsJobName,
   sanitizeJenkinsConsoleText,
 } from "@/lib/monolith-deployment";
-import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
+import {
+  clearMicroserviceDeploymentFailure,
+  storeMicroserviceDeploymentFailure,
+  storeMicroserviceJenkinsContext,
+} from "@/lib/microservice-jenkins-context";
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -354,6 +358,13 @@ export function MicroserviceDeploymentLoadingPageContent({
         (buildResult !== "UNKNOWN" || Boolean(failureHint));
 
       if (buildFailed) {
+        markBuildCompletedForQueue();
+        storeMicroserviceDeploymentFailure({
+          projectId,
+          jenkinsJobName: resolvedJobName,
+          queueItemId: resolvedQueueItemId,
+          message: failureHint || `Jenkins finished with ${buildResult}.`,
+        });
         setPhase("error");
         setMessage(`Build failed for ${resolvedProjectName}.`);
         setStreamError(
@@ -365,6 +376,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         return;
       }
 
+      clearMicroserviceDeploymentFailure(projectId);
       markBuildCompletedForQueue();
       setPhase("success");
       setMessage(
@@ -375,7 +387,13 @@ export function MicroserviceDeploymentLoadingPageContent({
         "Build finished. Waiting for deployed services to become ready.",
       );
     },
-    [markBuildCompletedForQueue, resolvedProjectName],
+    [
+      markBuildCompletedForQueue,
+      projectId,
+      resolvedJobName,
+      resolvedProjectName,
+      resolvedQueueItemId,
+    ],
   );
 
   const redirectToSuccessPage = useCallback((
@@ -723,6 +741,7 @@ export function MicroserviceDeploymentLoadingPageContent({
     currentRepositoryLabel: string | null,
   ) => {
     streamDoneRef.current = true;
+    clearMicroserviceDeploymentFailure(currentProjectId);
     markBuildCompletedForQueue();
     setRecoveryPollingActive(false);
     setPhase("success");

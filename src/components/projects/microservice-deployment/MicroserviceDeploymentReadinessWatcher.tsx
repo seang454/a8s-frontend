@@ -109,7 +109,7 @@ export function MicroserviceDeploymentReadinessWatcher({
 
         if (result.ok && result.data?.kind === "microservices") {
           const readiness = result.data.project.readiness;
-          if (readiness?.ready) {
+          if (readiness?.ready && buildCompletedForQueue) {
             onProjectReady(
               currentProjectId,
               currentProjectName,
@@ -118,10 +118,16 @@ export function MicroserviceDeploymentReadinessWatcher({
             return;
           }
 
-          onReadinessPending(
-            readiness?.message ||
-              "Build finished. Waiting for workspace services to become ready.",
-          );
+          if (!buildCompletedForQueue) {
+            onReadinessPending(
+              "Jenkins is still running or the build result has not been confirmed yet. Waiting before marking the redeploy as ready.",
+            );
+          } else {
+            onReadinessPending(
+              readiness?.message ||
+                "Build finished. Waiting for workspace services to become ready.",
+            );
+          }
         }
 
         await new Promise((resolve) => window.setTimeout(resolve, 3000));
@@ -139,6 +145,7 @@ export function MicroserviceDeploymentReadinessWatcher({
     };
   }, [
     allowRecoveryPolling,
+    buildCompletedForQueue,
     onProjectReady,
     onReadinessPending,
     onReadinessTimeout,

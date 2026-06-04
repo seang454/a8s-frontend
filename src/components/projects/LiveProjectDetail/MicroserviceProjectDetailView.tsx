@@ -17,6 +17,7 @@ import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectS
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
+import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
@@ -29,7 +30,11 @@ import {
   parsePositiveInteger,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
-import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
+import {
+  resolveStoredMicroserviceDisplayStatus,
+  subscribeMicroserviceStatusChanges,
+  storeMicroserviceJenkinsContext,
+} from "@/lib/microservice-jenkins-context";
 
 import type {
   LiveMicroserviceProjectRecord,
@@ -94,10 +99,17 @@ export function MicroserviceProjectDetailView({
   const [rollbacking, setRollbacking] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [, setStatusChangeVersion] = useState(0);
   const [versionsPagination, setVersionsPagination] = useState({
     projectId,
     page: 1,
   });
+
+  useEffect(() => {
+    return subscribeMicroserviceStatusChanges(project.id, () => {
+      setStatusChangeVersion((current) => current + 1);
+    });
+  }, [project.id]);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMicroserviceWebhook(projectId);
@@ -307,7 +319,13 @@ export function MicroserviceProjectDetailView({
     setRemovingProject(false);
   };
 
-  const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
+  const effectiveProjectStatus = resolveStoredMicroserviceDisplayStatus({
+    projectId: project.id,
+    status: project.status,
+    deployUrl: project.deployUrl,
+    readinessReady: project.readiness?.ready,
+  });
+  const statusPalette = getLiveMonolithProjectStatusPalette(effectiveProjectStatus);
   const publicEntries = project.publicUrls || [];
   const primaryService =
     releases.find((service) => service.primaryPublic) ??
@@ -341,21 +359,37 @@ export function MicroserviceProjectDetailView({
     rollbackPageEnd,
     project.rollbackOptions.length,
   );
+  const handleJenkinsTerminalState = useCallback(() => {
+    if (mutate) {
+      mutate();
+      return;
+    }
+
+    router.refresh();
+  }, [mutate, router]);
 
   return (
-    <div className="grid gap-6 w-full">
-      <ProjectDetailHeader
-        projectId={projectId}
-        projectName={project.name}
-        showActionButton={false}
-        showBreadcrumbChevron={false}
-        sectionLabel={tabLabels[activeTab]}
+    <>
+      <MicroserviceJenkinsStatusBridge
+        projectId={project.id}
+        status={project.status}
+        queueItemId={project.queueItemId}
+        jenkinsJobName={project.jenkinsJobName}
+        onTerminalState={handleJenkinsTerminalState}
       />
+      <div className="grid gap-6 w-full">
+        <ProjectDetailHeader
+          projectId={projectId}
+          projectName={project.name}
+          showActionButton={false}
+          showBreadcrumbChevron={false}
+          sectionLabel={tabLabels[activeTab]}
+        />
 
       {activeTab === "overview" ? (
         <MicroserviceProjectOverviewCard
           projectName={project.name}
-          status={project.status}
+          status={effectiveProjectStatus}
           branch={project.branch || primaryService?.branch || "main"}
           deployUrl={project.deployUrl}
           readinessReady={project.readiness?.ready ?? null}
@@ -501,7 +535,7 @@ export function MicroserviceProjectDetailView({
                   entries={publicEntries}
                   copiedField={copiedField}
                   onCopy={handleCopy}
-                  status={project.status}
+                  status={effectiveProjectStatus}
                 />
               ) : (
                 <div
@@ -817,6 +851,7 @@ export function MicroserviceProjectDetailView({
           void handleMicroserviceRollbackConfirm();
         }}
       />
-    </div>
+      </div>
+    </>
   );
 }
