@@ -23,8 +23,7 @@
     },
     "cli": {
       "label": "CLI",
-      "description": "Control the full platform from the terminal using the platform CLI.",
-      "badge": "Coming Soon"
+      "description": "Control the full platform from the terminal using the platform CLI."
     },
     "artifactRegistry": {
       "label": "Artifact Registry",
