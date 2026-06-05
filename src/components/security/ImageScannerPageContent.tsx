@@ -1076,21 +1076,6 @@ export function ImageScannerPageContent() {
       if (!state.gitDraft.repositoryUrl.trim()) {
         nextErrors.repositoryUrl = "Repository URL is required.";
       }
-      if (!state.gitDraft.branchOrTag.trim()) {
-        nextErrors.branchOrTag = "Branch or tag is required.";
-      }
-      if (!state.gitDraft.dockerfilePath.trim()) {
-        nextErrors.dockerfilePath = "Dockerfile path is required.";
-      }
-      if (!state.gitDraft.buildContext.trim()) {
-        nextErrors.buildContext = "Build context is required.";
-      }
-      if (!state.gitDraft.targetImageName.trim()) {
-        nextErrors.targetImageName = "Target image name is required.";
-      }
-      if (!state.gitDraft.imageTag.trim()) {
-        nextErrors.gitImageTag = "Image tag is required.";
-      }
       if (state.gitDraft.privateRepository) {
         if (!state.gitDraft.username.trim()) {
           nextErrors.gitUsername = "Username is required.";
@@ -1959,94 +1944,6 @@ export function ImageScannerPageContent() {
                     />
                   </Field>
 
-                  <div
-                    className="grid gap-5"
-                    style={{
-                      gridTemplateColumns:
-                        "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                    }}
-                  >
-                    <Field
-                      label="Branch / Tag"
-                      required
-                      error={validationErrors.branchOrTag}
-                    >
-                      <input
-                        value={state.gitDraft.branchOrTag}
-                        onChange={(event) =>
-                          updateGitDraft("branchOrTag", event.target.value)
-                        }
-                        placeholder="main"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                    <Field
-                      label="Dockerfile Path"
-                      required
-                      error={validationErrors.dockerfilePath}
-                    >
-                      <input
-                        value={state.gitDraft.dockerfilePath}
-                        onChange={(event) =>
-                          updateGitDraft("dockerfilePath", event.target.value)
-                        }
-                        placeholder="Dockerfile"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                    <Field
-                      label="Build Context"
-                      required
-                      error={validationErrors.buildContext}
-                    >
-                      <input
-                        value={state.gitDraft.buildContext}
-                        onChange={(event) =>
-                          updateGitDraft("buildContext", event.target.value)
-                        }
-                        placeholder="."
-                        style={inputStyle()}
-                      />
-                    </Field>
-                  </div>
-
-                  <div
-                    className="grid gap-5"
-                    style={{
-                      gridTemplateColumns:
-                        "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                    }}
-                  >
-                    <Field
-                      label="Target Image Name"
-                      required
-                      error={validationErrors.targetImageName}
-                    >
-                      <input
-                        value={state.gitDraft.targetImageName}
-                        onChange={(event) =>
-                          updateGitDraft("targetImageName", event.target.value)
-                        }
-                        placeholder="my-app"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                    <Field
-                      label="Image Tag"
-                      required
-                      error={validationErrors.gitImageTag}
-                    >
-                      <input
-                        value={state.gitDraft.imageTag}
-                        onChange={(event) =>
-                          updateGitDraft("imageTag", event.target.value)
-                        }
-                        placeholder="latest"
-                        style={inputStyle()}
-                      />
-                    </Field>
-                  </div>
-
                   <label
                     className="inline-flex items-center gap-3 cursor-pointer"
                     style={{
@@ -2154,7 +2051,7 @@ export function ImageScannerPageContent() {
                       }}
                     >
                       {gitPreview ||
-                        "Choose a target image name to preview build output"}
+                        "Repository image will preview here"}
                     </span>
                   </div>
                 </div>

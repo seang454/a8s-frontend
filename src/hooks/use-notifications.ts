@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { mutate } from "swr";
 import { authClient } from "@/lib/auth-client";
+import { revalidateProjectsCache } from "@/hooks/use-projects";
 import type { NotificationPreferenceState } from "@/components/dashboard/workspace-pages/NotificationsSections";
 
 export type NotificationEvent = {
@@ -180,7 +180,7 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           }
 
           if (["PROJECT_STATUS_UPDATE", "DEPLOYMENT_READY", "DEPLOYMENT_FAILED"].includes(payload.type)) {
-            mutate("/api/projects/live");
+            revalidateProjectsCache();
             if (payload.type === "PROJECT_STATUS_UPDATE") {
               return; // Do not show a toast for every progress message tick
             }
