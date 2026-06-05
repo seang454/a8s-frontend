@@ -3,7 +3,6 @@
 import { AlertSettingsSection } from "@/components/settings/settings-sections/AlertSettingsSection";
 import { LocaleSettingsSection } from "@/components/settings/settings-sections/LocaleSettingsSection";
 import { ThemeSettingsSection } from "@/components/settings/settings-sections/ThemeSettingsSection";
-import { QuotaSettingsSection } from "@/components/settings/settings-sections/QuotaSettingsSection";
 
 type SettingsPageContentProps = {
   initialAlertConfig?: {
@@ -33,7 +32,6 @@ export function SettingsPageContent({
         baseUserId={baseUserId}
         projectOptions={projectOptions}
       />
-      <QuotaSettingsSection />
       <ThemeSettingsSection />
       <LocaleSettingsSection />
     </section>

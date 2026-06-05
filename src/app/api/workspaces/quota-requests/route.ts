@@ -10,17 +10,27 @@ export async function POST(req: NextRequest) {
     }
 
     const { keycloakAccessToken } = backendUserSession.data;
-    const body = await req.json();
+
+    let bodyToForward: FormData | string;
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    };
+
+    const contentType = req.headers.get("content-type") || "";
+    if (contentType.includes("multipart/form-data")) {
+      bodyToForward = await req.formData();
+    } else {
+      headers["Content-Type"] = "application/json";
+      const jsonBody = await req.json();
+      bodyToForward = JSON.stringify(jsonBody);
+    }
 
     const response = await fetch(
       `${getBackendApiBaseUrl()}/api/v1/workspaces/quota-requests`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${keycloakAccessToken}`,
-        },
-        body: JSON.stringify(body),
+        headers,
+        body: bodyToForward,
       },
     );
 
@@ -33,7 +43,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    const data = await response.json();
+    return NextResponse.json(data, { status: 200 });
   } catch (error: unknown) {
     console.error("Error handling quota request submission:", error);
     return NextResponse.json(

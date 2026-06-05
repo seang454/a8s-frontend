@@ -212,6 +212,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
             }
           }
 
+          if (payload.type === "PAYMENT_SUCCESS") {
+            mutate("workspaceProfile");
+          }
+
           const newNotification: NotificationEvent = {
             id: payload.id || Math.random().toString(36).substr(2, 9),
             title: payload.type?.replace(/_/g, ' ') || "Notification",

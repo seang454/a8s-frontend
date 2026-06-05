@@ -179,3 +179,9 @@ export async function fetchWorkspaceProfile() {
   }
   return null;
 }
+
+export async function fetchQuotaPricing() {
+  const res = await fetch("/api/workspaces/quota-pricing");
+  if (!res.ok) return null;
+  return await res.json() as { cpuPerCore: number; ramPerGi: number; storagePerGi: number };
+}
