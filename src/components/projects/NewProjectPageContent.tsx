@@ -11,26 +11,39 @@ import {
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography } from "@/styles/typography";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
+import {
+  canUseFeature,
+  featureRequiredPlanLabel,
+} from "@/lib/workspace-entitlements-client";
 import { resetProjectSetupState } from "@/store/slices/project-setup-slice";
 
 export function NewProjectPageContent() {
   const dispatch = useAppDispatch();
+  const { data: entitlements } = useWorkspaceEntitlements();
   const [architecture, setArchitecture] =
     useState<ArchitectureId>("microservice");
+  const microservicesUnlocked = canUseFeature(entitlements, "MICROSERVICE_ROUTING");
 
   useEffect(() => {
     dispatch(resetProjectSetupState());
   }, [dispatch]);
+
+  const effectiveArchitecture =
+    entitlements && architecture === "microservice" && !microservicesUnlocked
+      ? "monolith"
+      : architecture;
+
   const nextStepHref =
-    architecture === "monolith"
+    effectiveArchitecture === "monolith"
       ? "/project/new/import?architecture=monolith"
-      : `/project/new/setup?architecture=${architecture}`;
+      : `/project/new/setup?architecture=${effectiveArchitecture}`;
 
   const selectedArchitecture = useMemo(
     () =>
-      architectureOptions.find((option) => option.id === architecture) ??
+      architectureOptions.find((option) => option.id === effectiveArchitecture) ??
       architectureOptions[1],
-    [architecture],
+    [effectiveArchitecture],
   );
 
   return (
@@ -98,7 +111,11 @@ export function NewProjectPageContent() {
         }}
       >
         {architectureOptions.map((option) => {
-          const active = option.id === architecture;
+          const active = option.id === effectiveArchitecture;
+          const locked =
+            option.id === "microservice" &&
+            entitlements !== null &&
+            !microservicesUnlocked;
           const Icon = option.icon;
 
           return (
@@ -106,7 +123,11 @@ export function NewProjectPageContent() {
               className="grid gap-4 text-left cursor-pointer"
               key={option.id}
               type="button"
+              disabled={locked}
               onClick={() => {
+                if (locked) {
+                  return;
+                }
                 setArchitecture(option.id);
               }}
               style={{
@@ -124,6 +145,8 @@ export function NewProjectPageContent() {
                 boxShadow: active
                   ? "0 8px 24px -8px var(--dashboard-shadow)"
                   : "none",
+                cursor: locked ? "not-allowed" : "pointer",
+                opacity: locked ? 0.58 : 1,
               }}
             >
               <div className="flex items-start justify-between gap-3">
@@ -147,7 +170,21 @@ export function NewProjectPageContent() {
                   <Icon size={24} />
                 </span>
 
-                {active ? (
+                {locked ? (
+                  <span
+                    className="min-h-6 inline-flex items-center justify-center gap-1.5 type-caption weight-black uppercase tracking-wider"
+                    style={{
+                      padding: "0 8px",
+                      borderRadius: borderRadius.md,
+                      background:
+                        "color-mix(in srgb, var(--dashboard-muted) 14%, transparent)",
+                      color: "var(--dashboard-muted-strong)",
+                      fontSize: 9,
+                    }}
+                  >
+                    {featureRequiredPlanLabel("MICROSERVICE_ROUTING")}
+                  </span>
+                ) : active ? (
                   <span
                     className="min-h-6 inline-flex items-center justify-center gap-1.5 type-caption weight-black uppercase tracking-wider"
                     style={{

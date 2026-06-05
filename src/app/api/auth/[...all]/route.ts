@@ -70,11 +70,11 @@ const authHandler = async (request: Request) => {
         if (sessionRecord?.userId) {
           // Delete any existing account mapping for these providers linked to a DIFFERENT user
           // to prevent "account_already_linked_to_different_user" conflicts when user IDs change.
-          const gitHubResult = db.prepare(
+          db.prepare(
             'DELETE FROM "account" WHERE "providerId" = ? AND "userId" != ?'
           ).run("github", sessionRecord.userId);
 
-          const gitLabResult = db.prepare(
+          db.prepare(
             'DELETE FROM "account" WHERE "providerId" = ? AND "userId" != ?'
           ).run("gitlab", sessionRecord.userId);
 
