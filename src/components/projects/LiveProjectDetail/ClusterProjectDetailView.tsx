@@ -271,6 +271,13 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       ));
 
       if (result.ok) {
+        import("swr").then(({ mutate }) => {
+          void mutate(
+            (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
+            undefined,
+            { revalidate: true }
+          );
+        });
         toast.success("Project removed.");
         setRemovalModalOpen(false);
         void dispatch(loadClusterDeployments(true, project.namespace || "default"));

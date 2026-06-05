@@ -15,6 +15,12 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
     onNotificationRef.current = onNotification;
   }, [onNotification]);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function log(...args: unknown[]) {
+    if (process.env.NODE_ENV === "development") {
+    }
+  }
+
   useEffect(() => {
     const handleNotification = (event: Event) => {
       const customEvent = event as CustomEvent<WebSocketNotification>;

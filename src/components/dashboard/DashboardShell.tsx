@@ -37,8 +37,9 @@ import {
   SunMedium,
   UserRound,
   X,
-  type LucideIcon,
   Webhook,
+  ArrowUpCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
@@ -227,6 +228,12 @@ function getDashboardNavigation(
           label: copy.workspaceItems.settings,
           icon: Settings,
           href: "/settings",
+        },
+        {
+          key: "upgrade",
+          label: "Upgrade Plan",
+          icon: ArrowUpCircle,
+          href: "/upgrade",
         },
       ],
     },
