@@ -484,7 +484,7 @@ export function AlertConfigCard({
         </div>
 
         <div className="flex items-center gap-1">
-          {onOpenSettings && project ? (
+          {onOpenSettings ? (
             <button
               className="inline-flex items-center justify-center"
               type="button"

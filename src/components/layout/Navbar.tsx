@@ -19,6 +19,7 @@ import {
   Terminal,
   User,
   X,
+  ArrowUpCircle,
 } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -429,6 +430,12 @@ export function Navbar({
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
     router.push("/settings");
+  };
+
+  const handleUpgradeNavigation = () => {
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+    router.push("/upgrade");
   };
 
   const handleSignIn = (callbackURL = "/dashboard") => {
@@ -1084,6 +1091,23 @@ export function Navbar({
             </button>
             <button className="min-h-11 inline-flex items-center justify-start gap-3 cursor-pointer type-button text-left"
               type="button"
+              onClick={handleUpgradeNavigation}
+              style={{
+                padding: "0 14px",
+                borderRadius: "var(--radius-lg)",
+                border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
+                background: isLightTheme
+                  ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
+                  : withThemeOpacity("surface", 0.18),
+                color: isLightTheme ? themeColors.text : "#ffffff",
+                fontSize: 13,
+              }}
+            >
+              <ArrowUpCircle size={16} color={brandColors.primary} />
+              <span>Upgrade</span>
+            </button>
+            <button className="min-h-11 inline-flex items-center justify-start gap-3 cursor-pointer type-button text-left"
+              type="button"
               onClick={handleSettingsNavigation}
               style={{
                 padding: "0 14px",
@@ -1329,6 +1353,16 @@ export function Navbar({
             >
               <User size={16} />
               <LocalizedText text={messages.navbar.profile} />
+            </button>
+            <button className="min-h-11 justify-center gap-2 text-primary"
+              type="button"
+              onClick={handleUpgradeNavigation}
+              style={{
+                ...baseMobilePanelButtonStyle,
+              }}
+            >
+              <ArrowUpCircle size={16} />
+              <span>Upgrade</span>
             </button>
             <button className="min-h-11 justify-center gap-2 text-primary"
               type="button"

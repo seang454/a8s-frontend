@@ -211,6 +211,13 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     const result = await dispatch(deleteDatabaseDeployment(latestDeployment.id));
 
     if (result.ok) {
+      import("swr").then(({ mutate }) => {
+        void mutate(
+          (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
+          undefined,
+          { revalidate: true }
+        );
+      });
       toast.success("Project removed.");
       setRemovalModalOpen(false);
       void dispatch(loadDatabaseDeployments(true));

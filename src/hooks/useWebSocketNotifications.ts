@@ -15,7 +15,8 @@ export function useWebSocketNotifications(onNotification?: (notification: WebSoc
     onNotificationRef.current = onNotification;
   }, [onNotification]);
 
-  function log(msg: string) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function log(...args: unknown[]) {
     if (process.env.NODE_ENV === "development") {
     }
   }

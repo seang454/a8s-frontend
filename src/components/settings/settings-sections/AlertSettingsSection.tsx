@@ -14,6 +14,7 @@ import {
 import {
   type AlertChannel,
   type ProjectAlertConfig,
+  type UserAlertConfig,
 } from "@/lib/alerts-client";
 import { toast } from "sonner";
 import {
@@ -28,6 +29,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   fetchAlertSettings,
   updateProjectAlertConfig,
+  updateUserAlertConfig,
 } from "@/store/slices/alerts-slice";
 
 type AlertSettingsSectionProps = {
@@ -40,7 +42,7 @@ export function AlertSettingsSection({
   projectOptions,
 }: AlertSettingsSectionProps) {
   const dispatch = useAppDispatch();
-  const { channels, projectConfigs } = useAppSelector((state) => state.alerts);
+  const { channels, projectConfigs, userConfig } = useAppSelector((state) => state.alerts);
   const [selectedProjectForModal, setSelectedProjectForModal] = useState<string | null>(null);
 
   // Deriving data from Redux (Source of Truth when NOT editing)
@@ -179,6 +181,20 @@ export function AlertSettingsSection({
     }
   };
 
+  const handleToggleGlobal = async (
+    field: keyof UserAlertConfig,
+    value: boolean,
+  ) => {
+    try {
+      if (!userConfig) return;
+      await dispatch(
+        updateUserAlertConfig({ [field]: value }),
+      ).unwrap();
+    } catch {
+      toast.error("Failed to update global notification settings");
+    }
+  };
+
   return (
     <>
     <SettingSection
@@ -245,7 +261,7 @@ export function AlertSettingsSection({
                   );
                   startEditing();
                 }}
-                onOpenSettings={() => setSelectedProjectForModal(alert.project)}
+                onOpenSettings={() => setSelectedProjectForModal(alert.project || "WORKSPACE_GLOBAL")}
               />
             ))
           )}
@@ -321,7 +337,7 @@ export function AlertSettingsSection({
                   );
                   startEditing();
                 }}
-                onOpenSettings={() => setSelectedProjectForModal(alert.project)}
+                onOpenSettings={() => setSelectedProjectForModal(alert.project || "WORKSPACE_GLOBAL")}
               />
             ))
           )}
@@ -367,7 +383,7 @@ export function AlertSettingsSection({
         >
           <div className="flex items-center justify-between">
             <h3 className="type-body-strong m-0" style={{ fontSize: 20 }}>
-              Alert Triggers for {selectedProjectForModal}
+              Alert Triggers for {selectedProjectForModal === "WORKSPACE_GLOBAL" ? "Workspace" : selectedProjectForModal}
             </h3>
             <button
               onClick={() => setSelectedProjectForModal(null)}
@@ -379,7 +395,48 @@ export function AlertSettingsSection({
           </div>
           
           <div className="grid gap-3">
-            {(() => {
+            {selectedProjectForModal === "WORKSPACE_GLOBAL" ? (
+              <>
+                <div
+                  className="flex items-center justify-between p-3.5"
+                  style={{
+                    borderRadius: radius.control,
+                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                  }}
+                >
+                  <span className="type-body-sm font-medium">Quota Requests & Payments</span>
+                  <button
+                    onClick={() => handleToggleGlobal("quotaAlertsEnabled", !userConfig?.quotaAlertsEnabled)}
+                    className="cursor-pointer bg-transparent border-none"
+                  >
+                    {userConfig?.quotaAlertsEnabled ? (
+                      <ToggleRight className="text-dashboard-accent" size={24} />
+                    ) : (
+                      <ToggleLeft className="text-dashboard-muted" size={24} />
+                    )}
+                  </button>
+                </div>
+                <div
+                  className="flex items-center justify-between p-3.5"
+                  style={{
+                    borderRadius: radius.control,
+                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                  }}
+                >
+                  <span className="type-body-sm font-medium">Security Scans (Global)</span>
+                  <button
+                    onClick={() => handleToggleGlobal("globalSecurityAlertsEnabled", !userConfig?.globalSecurityAlertsEnabled)}
+                    className="cursor-pointer bg-transparent border-none"
+                  >
+                    {userConfig?.globalSecurityAlertsEnabled ? (
+                      <ToggleRight className="text-dashboard-accent" size={24} />
+                    ) : (
+                      <ToggleLeft className="text-dashboard-muted" size={24} />
+                    )}
+                  </button>
+                </div>
+              </>
+            ) : (() => {
               // find the config for this project
               const config = projectConfigs.find((c) => c.projectName === selectedProjectForModal || c.projectId === selectedProjectForModal) || {
                 projectId: selectedProjectForModal,
@@ -387,6 +444,7 @@ export function AlertSettingsSection({
                 telegramEnabled: false,
                 emailEnabled: false,
                 backupAlertsEnabled: true,
+                securityAlertsEnabled: false,
               };
 
               return (
@@ -410,6 +468,31 @@ export function AlertSettingsSection({
                       className="cursor-pointer bg-transparent border-none"
                     >
                       {config.backupAlertsEnabled ? (
+                        <ToggleRight className="text-dashboard-accent" size={24} />
+                      ) : (
+                        <ToggleLeft className="text-dashboard-muted" size={24} />
+                      )}
+                    </button>
+                  </div>
+                  <div
+                    className="flex items-center justify-between p-3.5"
+                    style={{
+                      borderRadius: radius.control,
+                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
+                    }}
+                  >
+                    <span className="type-body-sm font-medium">Security Scans</span>
+                    <button
+                      onClick={() =>
+                        handleToggleProject(
+                          config.projectId || config.projectName!,
+                          "securityAlertsEnabled",
+                          !config.securityAlertsEnabled,
+                        )
+                      }
+                      className="cursor-pointer bg-transparent border-none"
+                    >
+                      {config.securityAlertsEnabled ? (
                         <ToggleRight className="text-dashboard-accent" size={24} />
                       ) : (
                         <ToggleLeft className="text-dashboard-muted" size={24} />
