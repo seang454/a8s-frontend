@@ -268,8 +268,14 @@ export function MicroserviceProjectDetailView({
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
-      removeProjectFromCachedProjects(projectId);
-      toast.success("Project removed.");
+      import("swr").then(({ mutate }) => {
+        void mutate(
+          (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
+          undefined,
+          { revalidate: true }
+        );
+      });
+      toast.success("Project removed successfully.");
       setRemovalModalOpen(false);
       router.replace("/project");
       return;

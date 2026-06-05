@@ -19,14 +19,17 @@ import { typography } from "@/styles/typography";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 import {
-  deleteClusterDeployment,
   updateClusterDeployment,
 } from "@/lib/cluster-deployment-client";
 import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
 import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
-import { loadClusterDeployment, loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
+import {
+  deleteClusterDeployment as deleteClusterDeploymentRecord,
+  loadClusterDeployment,
+  loadClusterDeployments,
+} from "@/store/slices/cluster-deployments-slice";
 import { 
   loadDatabaseBackupSettings,
   backupStarted 
@@ -261,15 +264,23 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
 
     setRemovingProject(true);
     try {
-      const result = await deleteClusterDeployment(
+      const result = await dispatch(deleteClusterDeploymentRecord(
         project.clusterId,
         project.namespace || "default",
         { deleteData: true },
-      );
+      ));
 
       if (result.ok) {
+        import("swr").then(({ mutate }) => {
+          void mutate(
+            (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
+            undefined,
+            { revalidate: true }
+          );
+        });
         toast.success("Project removed.");
         setRemovalModalOpen(false);
+        void dispatch(loadClusterDeployments(true, project.namespace || "default"));
         router.replace("/project");
         return;
       }

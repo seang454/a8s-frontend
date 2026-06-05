@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
 
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -48,6 +49,10 @@ import {
 } from "@/store/slices/project-setup-slice";
 import { selectDatabaseDeploymentProjectSlugs } from "@/store/selectors/database-deployments-selectors";
 import { selectClusterDeploymentProjectSlugs } from "@/store/selectors/cluster-deployments-selectors";
+import {
+  canUseFeature,
+  featureRequiredPlanLabel,
+} from "@/lib/workspace-entitlements-client";
 
 import {
   collectDatabaseDeploymentProjectSlugs,
@@ -1143,12 +1148,14 @@ function DatabaseStagePanel({
   onEngineChange,
   deploymentMode,
   onDeploymentModeChange,
+  clusterUnlocked,
   onContinue,
 }: {
   engine: DatabaseEngineId;
   onEngineChange: (value: DatabaseEngineId) => void;
   deploymentMode: DatabaseDeploymentMode;
   onDeploymentModeChange: (value: DatabaseDeploymentMode) => void;
+  clusterUnlocked: boolean;
   onContinue: () => void;
 }) {
   const engineOptions = databaseEngineOptions.map((option) =>
@@ -1415,15 +1422,27 @@ function DatabaseStagePanel({
               "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
           }}
         >
-          {deploymentModeOptions.map((option) => (
-            <DatabaseSelectionCard
-              key={option.id}
-              option={option}
-              selected={option.id === deploymentMode}
-              disabled={false}
-              onSelect={() => onDeploymentModeChange(option.id)}
-            />
-          ))}
+          {deploymentModeOptions.map((option) => {
+            const locked = option.id === "cluster" && !clusterUnlocked;
+            return (
+              <DatabaseSelectionCard
+                key={option.id}
+                option={{
+                  ...option,
+                  helper: locked
+                    ? `Available on ${featureRequiredPlanLabel("DATABASE_CLUSTER")}.`
+                    : option.helper,
+                }}
+                selected={option.id === deploymentMode}
+                disabled={locked}
+                onSelect={() => {
+                  if (!locked) {
+                    onDeploymentModeChange(option.id);
+                  }
+                }}
+              />
+            );
+          })}
         </div>
       </div>
 
@@ -1855,11 +1874,12 @@ function ConfigureStagePanel({
               {engine === "redis" ? (
                 <div className="grid gap-3 md:col-span-2">
                   <div className="grid gap-4 md:grid-cols-2">
-                    <ConfigField
-                      label="ACL user type"
-                      helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
-                    >
-                      <div className="relative" ref={redisAclUserMenuRef}>
+                    {deploymentMode === "cluster" ? (
+                      <ConfigField
+                        label="ACL user type"
+                        helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
+                      >
+                        <div className="relative" ref={redisAclUserMenuRef}>
                         <button
                           type="button"
                           onClick={() =>
@@ -1956,6 +1976,7 @@ function ConfigureStagePanel({
                         ) : null}
                       </div>
                     </ConfigField>
+                    ) : null}
 
                     <ConfigField
                       label={fieldProfile.usernameLabel}
@@ -1987,8 +2008,9 @@ function ConfigureStagePanel({
                     </ConfigField>
                   </div>
 
-                  <div
-                    className="grid gap-3 rounded-2xl border"
+                  {deploymentMode === "cluster" ? (
+                    <div
+                      className="grid gap-3 rounded-2xl border"
                     style={{
                       padding: "14px",
                       borderColor: "var(--dashboard-border)",
@@ -2095,8 +2117,9 @@ function ConfigureStagePanel({
                           </label>
                         );
                       })}
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   {deploymentMode === "cluster" ? (
                     <label
@@ -3014,6 +3037,8 @@ function DeploymentStatusPanel({
 export function DatabaseProjectSetupContent() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { data: entitlements } = useWorkspaceEntitlements();
+  const clusterUnlocked = canUseFeature(entitlements, "DATABASE_CLUSTER");
   const quotaToastIdRef = useRef<string | number | null>(null);
   const existingSingleSlugs = useAppSelector(
     selectDatabaseDeploymentProjectSlugs,
@@ -3055,6 +3080,12 @@ export function DatabaseProjectSetupContent() {
     [dispatch],
   );
   const deployResponseRef = useRef<unknown | null>(deployResponse);
+
+  useEffect(() => {
+    if (entitlements && deploymentMode === "cluster" && !clusterUnlocked) {
+      updateDatabaseSetup({ deploymentMode: "single-instance" });
+    }
+  }, [clusterUnlocked, deploymentMode, entitlements, updateDatabaseSetup]);
 
   useEffect(() => {
     deployResponseRef.current = deployResponse;
@@ -3298,6 +3329,10 @@ export function DatabaseProjectSetupContent() {
               password: databasePassword,
               version,
               sizeProfile: normalizedSizeProfile,
+              tls: {
+                enabled: true,
+                requireSsl: true,
+              },
             }),
           );
 
@@ -3343,6 +3378,27 @@ export function DatabaseProjectSetupContent() {
         return;
       }
 
+      if (!isCluster) {
+        const deploymentId = (createResult.data as { id?: string })?.id;
+        if (deploymentId) {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(
+              `a8s-singledb-success:${deploymentId}`,
+              JSON.stringify({
+                projectName: projectName.trim(),
+                databaseName: databaseName.trim(),
+                username: databaseUsername.trim(),
+                password: databasePassword,
+                version: version.trim(),
+                engine,
+              }),
+            );
+          }
+          router.push(`/project/new/deploy?architecture=single&deploymentId=${encodeURIComponent(deploymentId)}`);
+          return;
+        }
+      }
+
       updateDatabaseSetup({
         deployStatus:
           (isCluster && clusterDeployResponse?.status === "DEPLOYED") ||
@@ -3368,8 +3424,8 @@ export function DatabaseProjectSetupContent() {
   const currentStep = stage === "database" ? 2 : stage === "configure" ? 3 : 4;
 
   useEffect(() => {
-    void dispatch(loadDatabaseDeployments());
-    void dispatch(loadClusterDeployments());
+    void dispatch(loadDatabaseDeployments(true));
+    void dispatch(loadClusterDeployments(true));
   }, [dispatch]);
 
   const clusterStreamResponse =
@@ -3773,6 +3829,7 @@ export function DatabaseProjectSetupContent() {
               engine={engine}
               onEngineChange={handleEngineChange}
               deploymentMode={deploymentMode}
+              clusterUnlocked={clusterUnlocked}
               onDeploymentModeChange={(value) => {
                 updateDatabaseSetup({ deploymentMode: value });
               }}

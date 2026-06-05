@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "../styles/guide-mascot.css";
 @import "../styles/home.css";
 @import "../styles/home-tech-stack.css";
 @import "../styles/about-hero.css";
@@ -462,7 +461,7 @@ body {
   }
 }
 
-.dashboard-shell {
+.dashboard-theme, .dashboard-shell {
   --dashboard-page: #fbf8f3;
   --dashboard-sidebar: #ffffff;
   --dashboard-panel: #fffdf9;
@@ -475,6 +474,9 @@ body {
   --dashboard-accent: #ff6a18;
   --dashboard-accent-soft: #fff0e7;
   --dashboard-shadow: rgb(45 27 12 / 0.06);
+}
+
+.dashboard-shell {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 206px minmax(0, 1fr);
@@ -482,7 +484,7 @@ body {
   color: var(--dashboard-text);
 }
 
-html[data-theme="dark"] .dashboard-shell {
+html[data-theme="dark"] .dashboard-theme, html[data-theme="dark"] .dashboard-shell {
   --dashboard-page: #18120e;
   --dashboard-sidebar: #1f1712;
   --dashboard-panel: #241c16;

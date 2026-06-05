@@ -13,10 +13,16 @@ export interface ProjectAlertConfig {
   telegramEnabled: boolean;
   emailEnabled: boolean;
   backupAlertsEnabled: boolean;
+  securityAlertsEnabled: boolean;
   telegramChannelName?: string;
   telegramChatId?: string;
   telegramBotToken?: string;
   emailAddress?: string;
+}
+
+export interface UserAlertConfig {
+  quotaAlertsEnabled: boolean;
+  globalSecurityAlertsEnabled: boolean;
 }
 
 export interface ClientResult<TData> {
@@ -82,5 +88,19 @@ export const alertsClient = {
   getAllProjectConfigs: async () => {
     const response = await fetch('/api/alerts/projects/configs');
     return createClientResult<ProjectAlertConfig[]>(response);
+  },
+  
+  getUserConfig: async () => {
+    const response = await fetch('/api/alerts/user-config');
+    return createClientResult<UserAlertConfig>(response);
+  },
+
+  updateUserConfig: async (config: Partial<UserAlertConfig>) => {
+    const response = await fetch('/api/alerts/user-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+    return createClientResult<UserAlertConfig>(response);
   }
 };

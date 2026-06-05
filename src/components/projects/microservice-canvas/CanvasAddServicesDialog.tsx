@@ -406,7 +406,7 @@ export function CanvasAddServicesDialog({
         return;
       }
 
-      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+      if (provider === "github") {
         window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 

@@ -19,7 +19,8 @@ import {
   LOCALE_COOKIE_KEY,
   THEME_COOKIE_KEY,
 } from "@/lib/appPreferences";
-import "@patternfly/react-log-viewer/dist/css/log-viewer.css";
+import "@/styles/patternfly-log-viewer.css";
+import "@/styles/guide-mascot.css";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 

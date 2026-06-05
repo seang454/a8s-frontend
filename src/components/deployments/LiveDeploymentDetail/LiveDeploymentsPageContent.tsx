@@ -330,7 +330,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/4"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,
@@ -364,7 +364,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/[0.04]"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/4"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,

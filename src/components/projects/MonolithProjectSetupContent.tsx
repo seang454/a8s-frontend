@@ -1566,7 +1566,6 @@ function MonolithProjectSetupContent() {
     );
 
     try {
-      console.log(`Starting connection flow for ${provider} with accessLevel: ${accessLevel}`);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
       const returnSearchParams = new URLSearchParams(searchParams.toString());
@@ -1635,8 +1634,7 @@ function MonolithProjectSetupContent() {
         return;
       }
 
-      console.log(`Redirecting to: ${redirectUrl}`);
-      if (provider === "github" && redirectUrl.includes("github.com/apps/")) {
+      if (provider === "github") {
         window.sessionStorage.setItem("a8s:github-app-return-url", redirectTo);
       }
 

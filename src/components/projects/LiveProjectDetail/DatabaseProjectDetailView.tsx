@@ -18,12 +18,12 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 import { 
-  deleteDatabaseDeploymentById,
   restartDatabaseDeployment, 
   triggerDatabaseDeploymentBackup,
   updateDatabaseDeployment 
 } from "@/lib/database-deployment-client";
 import { 
+  deleteDatabaseDeployment,
   loadDatabaseDeployment,
   loadDatabaseDeployments,
   loadDatabaseDeploymentCredentials,
@@ -208,11 +208,19 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     }
 
     setRemovingProject(true);
-    const result = await deleteDatabaseDeploymentById(latestDeployment.id);
+    const result = await dispatch(deleteDatabaseDeployment(latestDeployment.id));
 
     if (result.ok) {
+      import("swr").then(({ mutate }) => {
+        void mutate(
+          (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
+          undefined,
+          { revalidate: true }
+        );
+      });
       toast.success("Project removed.");
       setRemovalModalOpen(false);
+      void dispatch(loadDatabaseDeployments(true));
       router.replace("/project");
       return;
     }

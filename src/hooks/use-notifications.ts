@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { mutate } from "swr";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { revalidateProjectsCache } from "@/hooks/use-projects";
@@ -49,7 +50,7 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
     preferencesRef.current = preferences;
   }, [preferences]);
 
-  const addNotification = useCallback((notification: { title: string; body: string; tone: "alert" | "success" | "info"; projectName?: string; trigger?: string }) => {
+  const addNotification = useCallback((notification: { title: string; body: string; tone: "alert" | "success" | "info"; projectName?: string; trigger?: string; isLocal?: boolean }) => {
     const newNotification: NotificationEvent = {
       id: Math.random().toString(36).substr(2, 9),
       title: notification.title,
@@ -59,7 +60,19 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       projectName: notification.projectName,
       trigger: notification.trigger || "Client UI",
     };
-    setNotifications((prev) => [newNotification, ...prev]);
+    
+    if (notification.isLocal) {
+      try {
+        const stored = JSON.parse(localStorage.getItem("a8s-local-notifications") || "[]");
+        localStorage.setItem("a8s-local-notifications", JSON.stringify([newNotification, ...stored].slice(0, 50)));
+      } catch {}
+    }
+
+    setNotifications((prev) => {
+      const exists = prev.some(n => n.id === newNotification.id);
+      if (exists) return prev;
+      return [newNotification, ...prev];
+    });
   }, []);
 
   useEffect(() => {
@@ -75,6 +88,7 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           body: textMessage,
           tone: "alert",
           trigger: "Client UI",
+          isLocal: true,
         });
       }
       return originalError(message, options);
@@ -89,6 +103,7 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           body: textMessage,
           tone: "success",
           trigger: "Client UI",
+          isLocal: true,
         });
       }
       return originalSuccess(message, options);
@@ -146,7 +161,20 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
                 trigger,
               };
             });
-          setNotifications(mappedHistory);
+            
+          // Merge with local storage notifications
+          let localNotifs: NotificationEvent[] = [];
+          try {
+            localNotifs = JSON.parse(localStorage.getItem("a8s-local-notifications") || "[]");
+          } catch {}
+
+          const combined = [...mappedHistory, ...localNotifs].sort((a, b) => {
+            const dateA = new Date(a.when.split(' · ')[0]).getTime();
+            const dateB = new Date(b.when.split(' · ')[0]).getTime();
+            return dateB - dateA; // descending
+          });
+
+          setNotifications(combined);
         }
       } catch (err) {
         console.error("Failed to fetch notification history", err);
@@ -167,7 +195,6 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
       socket.onopen = () => {
         setIsConnected(true);
-        console.log("Notification WebSocket connected");
       };
 
       socket.onmessage = (event) => {
@@ -184,6 +211,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
             if (payload.type === "PROJECT_STATUS_UPDATE") {
               return; // Do not show a toast for every progress message tick
             }
+          }
+
+          if (payload.type === "PAYMENT_SUCCESS") {
+            void mutate("workspaceProfile");
           }
 
           const newNotification: NotificationEvent = {
@@ -231,7 +262,6 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
       socket.onclose = () => {
         setIsConnected(false);
-        console.log("Notification WebSocket disconnected");
         if (!isUnmountingRef.current) {
           setTimeout(() => connect(), 5000);
         }
