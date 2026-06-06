@@ -33,6 +33,7 @@ const siteNavigationConfig = {
         },
       ],
     },
+    { key: "pricing", href: "/pricing" },
     { key: "about", href: "/about" },
     { key: "contact", href: "/contact" },
   ],
@@ -82,10 +83,11 @@ function getSiteNavigation(
           },
         ],
       },
-      { label: navbarCopy.about, href: siteNavigationConfig.navbar[2].href },
+      { label: navbarCopy.pricing, href: siteNavigationConfig.navbar[2].href },
+      { label: navbarCopy.about, href: siteNavigationConfig.navbar[3].href },
       {
         label: navbarCopy.contact,
-        href: siteNavigationConfig.navbar[3].href,
+        href: siteNavigationConfig.navbar[4].href,
       },
     ],
     footer: [
