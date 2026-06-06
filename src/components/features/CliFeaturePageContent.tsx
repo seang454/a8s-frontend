@@ -3,8 +3,6 @@
 import dynamic from "next/dynamic";
 import {
   Activity,
-  Boxes,
-  LockKeyhole,
   RefreshCw,
   Rocket,
   RotateCcw,
@@ -12,8 +10,10 @@ import {
   SlidersHorizontal,
   Terminal,
   type LucideIcon,
-  FolderKanban,
-  KeyRound,
+  Zap,
+  Package,
+  Code2,
+  Beer,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -36,12 +36,11 @@ import {
   fontWeights,
 } from "@/styles/typography";
 import type {
-  CliFeatureCommandKey,
   CliFeatureOperationItemKey,
   CliFeatureSetupItemKey,
 } from "@/types/cliFeature";
 import { CliHero } from "./cli/CliHero";
-import { CliSectionHeading, TerminalLine, WindowDots } from "./cli/CliShared";
+import { CliSectionHeading } from "./cli/CliShared";
 
 const CursorGlow = dynamic(
   () => import("../home/CursorGlow").then((mod) => mod.CursorGlow),
@@ -54,24 +53,16 @@ const Particles = dynamic(
 
 // Dynamic Section Imports
 const CliSetup = dynamic(() => import("./cli/CliSetup").then(mod => mod.CliSetup), { ssr: true });
-const CliCommands = dynamic(() => import("./cli/CliCommands").then(mod => mod.CliCommands), { ssr: true });
 const CliOperations = dynamic(() => import("./cli/CliOperations").then(mod => mod.CliOperations), { ssr: true });
-const CliExamples = dynamic(() => import("./cli/CliExamples").then(mod => mod.CliExamples), { ssr: true });
 const CliSteps = dynamic(() => import("./cli/CliSteps").then(mod => mod.CliSteps), { ssr: true });
 
-const commandIconMap: Record<CliFeatureCommandKey, LucideIcon> = {
-  deploy: Rocket,
-  logs: ScrollText,
-  secrets: LockKeyhole,
-  services: Boxes,
-  rollback: RotateCcw,
-  status: Activity,
-};
-
 const setupIconMap: Record<CliFeatureSetupItemKey, LucideIcon> = {
-  login: KeyRound,
-  projects: FolderKanban,
-  environment: SlidersHorizontal,
+  npm: Package,
+  pnpm: Package,
+  yarn: Package,
+  bun: Zap,
+  homebrew: Beer,
+  go: Code2, 
 };
 
 const operationIconMap: Record<CliFeatureOperationItemKey, LucideIcon> = {
@@ -97,23 +88,20 @@ export function CliFeaturePageContent() {
   const setupRef = useRef<HTMLElement>(null);
   const commandsRef = useRef<HTMLElement>(null);
   const operationsRef = useRef<HTMLElement>(null);
-  const examplesRef = useRef<HTMLElement>(null);
   const stepsRef = useRef<HTMLElement>(null);
   
-  const [activeCommandIndex, setActiveCommandIndex] = useState(0);
-  const [commandsPaused, setCommandsPaused] = useState(false);
+  const [, setActiveCommandIndex] = useState(0);
+  const [commandsPaused] = useState(false);
 
   const heroInView = useInView(heroRef, 0.18);
   const setupInView = useInView(setupRef, 0.16);
   const commandsInView = useInView(commandsRef, 0.16);
   const operationsInView = useInView(operationsRef, 0.16);
-  const examplesInView = useInView(examplesRef, 0.16);
   const stepsInView = useInView(stepsRef, 0.16);
 
   const isPhone = viewportWidth < 480;
   const isMobile = viewportWidth < 720;
   const isTablet = viewportWidth < 1080;
-  const useStackedCommands = viewportWidth < 1040;
   const useStackedSetup = viewportWidth < 1160;
   const useStackedOperations = viewportWidth < 1220;
   const isLightTheme = theme === "light";
@@ -136,15 +124,16 @@ export function CliFeaturePageContent() {
     [cliFeature.steps.items],
   );
 
-  const setupItems = useMemo(
-    () =>
-      cliFeatureSetupMeta.map((meta) => ({
-        ...meta,
-        ...cliFeature.setup.items[meta.key],
-      })),
-    [cliFeature.setup.items],
-  );
+const setupItems = useMemo(
+  () =>
+    cliFeatureSetupMeta.map((meta) => ({
+      ...meta,
+      ...cliFeature.setup.items[meta.key],
+    })),
+  [cliFeature.setup.items],
+);
 
+console.log("setupItems:", setupItems);
   const operationItems = useMemo(
     () =>
       cliFeatureOperationMeta.map((meta) => ({
@@ -155,8 +144,6 @@ export function CliFeaturePageContent() {
   );
   const featuredOperation = operationItems[0];
   const secondaryOperations = operationItems.slice(1);
-
-  const activeCommand = commandItems[activeCommandIndex] ?? commandItems[0];
 
   const featuredOperationFlow = useMemo(
     () => [
@@ -212,18 +199,6 @@ export function CliFeaturePageContent() {
     surfaceOpacity: isLightTheme ? 0.93 : 0.78,
     accentOpacity: isLightTheme ? 0.03 : 0.05,
   });
-  
-  const commandPanelColumns = useStackedCommands
-    ? "1fr"
-    : "minmax(270px, 300px) minmax(0, 1fr)";
-  const terminalPanelBackground =
-    "linear-gradient(180deg, rgb(20 20 28 / .98) 0%, rgb(10 10 14 / .99) 100%)";
-  const terminalPanelShadow = isLightTheme
-    ? `0 18px 34px ${withThemeOpacity("shadow", 0.1)}`
-    : `0 18px 34px ${withThemeOpacity("shadow", 0.16)}`;
-  const terminalHeaderBorder = isLightTheme
-    ? "1px solid rgba(91, 68, 46, 0.1)"
-    : "1px solid rgb(255 255 255 / .06)";
 
   function createGlassSurface({
     angle,
@@ -295,7 +270,7 @@ export function CliFeaturePageContent() {
             themeColors={themeColors}
           />
 
-          <CliCommands 
+          {/* <CliCommands 
             cliFeature={cliFeature}
             commandItems={commandItems}
             activeCommand={activeCommand}
@@ -318,7 +293,7 @@ export function CliFeaturePageContent() {
             WindowDots={WindowDots}
             commandsRef={commandsRef}
             sectionGap={sectionGap}
-          />
+          /> */}
 
           <CliOperations 
             cliFeature={cliFeature}
@@ -342,7 +317,7 @@ export function CliFeaturePageContent() {
             fontWeights={fontWeights}
           />
 
-          <CliExamples 
+          {/* <CliExamples 
             cliFeature={cliFeature}
             examplesInView={examplesInView}
             viewportWidth={viewportWidth}
@@ -358,7 +333,7 @@ export function CliFeaturePageContent() {
             examplesRef={examplesRef}
             sectionGap={sectionGap}
             themeColors={themeColors}
-          />
+          /> */}
 
           <CliSteps 
             cliFeature={cliFeature}
