@@ -565,18 +565,26 @@ export function PricingPageContent() {
     let priceStr = "0";
 
     if (planName === "Plus") {
-      priceStr = pricingData?.plusPlan ? pricingData.plusPlan.toString() : "21";
+      priceStr = pricingData?.testMode
+        ? pricingData.testPrice.toString()
+        : (pricingData?.plusPlan ? pricingData.plusPlan.toString() : "21");
     }
 
     if (planName === "Pro") {
-      priceStr = pricingData?.proPlan ? pricingData.proPlan.toString() : "29";
+      priceStr = pricingData?.testMode
+        ? pricingData.testPrice.toString()
+        : (pricingData?.proPlan ? pricingData.proPlan.toString() : "29");
     }
 
     if (planName === "Premium") {
-      const base = pricingData?.premiumBase || 29;
-      const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
-      const extraStorage = Math.max(0, parseInt(storage, 10) - 50);
-      priceStr = (base + extraStorage * extraPerGb).toFixed(0);
+      if (pricingData?.testMode) {
+        priceStr = pricingData.testPrice.toString();
+      } else {
+        const base = pricingData?.premiumBase || 29;
+        const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
+        const extraStorage = Math.max(0, parseInt(storage, 10) - 50);
+        priceStr = (base + extraStorage * extraPerGb).toFixed(0);
+      }
     }
 
     const nextPlan = normalizePlanName(planName);
@@ -840,11 +848,26 @@ export function PricingPageContent() {
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2 xl:grid-cols-4 xl:gap-7">
-          {mainPricingPlans.map((plan, index) => (
-            <div className="pricing-plan-card h-full transition duration-300" key={plan.key}>
-              <PlanCard plan={plan} index={index} onSelect={handleSelectPlan} />
-            </div>
-          ))}
+          {mainPricingPlans.map((plan, index) => {
+            const displayPlan = { ...plan };
+            if (pricingData?.testMode && (plan.key === "plus" || plan.key === "pro" || plan.key === "premium")) {
+              displayPlan.price = `$${pricingData.testPrice}`;
+              displayPlan.suffix = " (Test)";
+            } else {
+              if (plan.key === "plus" && pricingData?.plusPlan) {
+                displayPlan.price = `$${pricingData.plusPlan}`;
+              }
+              if (plan.key === "pro" && pricingData?.proPlan) {
+                displayPlan.price = `$${pricingData.proPlan}`;
+              }
+            }
+
+            return (
+              <div className="pricing-plan-card h-full transition duration-300" key={plan.key}>
+                <PlanCard plan={displayPlan} index={index} onSelect={handleSelectPlan} />
+              </div>
+            );
+          })}
         </div>
       </section>
 
