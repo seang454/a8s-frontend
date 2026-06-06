@@ -1408,7 +1408,7 @@ export async function fetchLiveDefectDojoDashboardAccess(projectId: string) {
   }
 
   const response = await fetch(
-    `/api/projects/live/${encodeURIComponent(projectId)}/sonarqube?tool=defectdojo`,
+    `/api/projects/live/${encodeURIComponent(projectId)}/defectdojo`,
     {
       method: "GET",
       cache: "no-store",
@@ -1430,7 +1430,7 @@ export async function saveLiveDefectDojoApiToken(projectId: string, apiToken: st
   }
 
   const response = await fetch(
-    `/api/projects/live/${encodeURIComponent(projectId)}/sonarqube?tool=defectdojo`,
+    `/api/projects/live/${encodeURIComponent(projectId)}/defectdojo`,
     {
       method: "PUT",
       headers: {

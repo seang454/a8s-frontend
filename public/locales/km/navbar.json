@@ -23,9 +23,8 @@
       "description": "មើលការប្រើប្រាស់ project និងបង្ហាញ alerts។"
     },
     "cli": {
-      "label": "CLI",
-      "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform CLI។",
-      "badge": "Coming Soon"
+      "label": "TUI",
+      "description": "គ្រប់គ្រង platform ទាំងមូលពី terminal ដោយប្រើ platform TUI"
     },
     "artifactRegistry": {
       "label": "Artifact Registry",

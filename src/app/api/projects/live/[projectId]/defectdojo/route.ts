@@ -1,0 +1,166 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
+import {
+  extractBackendErrorMessage,
+  parseBackendPayload,
+  resolveBackendUserSession,
+} from "@/lib/live-project-route";
+
+const projectIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ projectId: string }> },
+) {
+  try {
+    const { projectId } = await params;
+    const url = new URL(request.url);
+    const requestedTool = url.searchParams.get("tool")?.trim().toLowerCase();
+    const requestedFormat =
+      url.searchParams.get("format")?.trim().toLowerCase() || "json";
+
+    if (!projectIdPattern.test(projectId.trim())) {
+      return NextResponse.json(
+        { message: "Project link is invalid." },
+        { status: 400 },
+      );
+    }
+
+    const requestHeaders = await headers();
+    const backendUserSession = await resolveBackendUserSession(requestHeaders);
+
+    if (!backendUserSession.ok) {
+      return backendUserSession.response;
+    }
+
+    const backendPath =
+      requestedTool === "defectdojo-report"
+        ? `/api/v1/projects/${encodeURIComponent(projectId)}/defectdojo/report?format=${encodeURIComponent(requestedFormat)}`
+        : `/api/v1/projects/${encodeURIComponent(projectId)}/defectdojo`;
+
+    const backendResponse = await fetch(
+      `${getBackendApiBaseUrl()}${backendPath}`,
+      {
+        method: "GET",
+        headers: {
+          Accept:
+            requestedTool === "defectdojo-report"
+              ? "application/octet-stream"
+              : "application/json",
+          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    if (requestedTool === "defectdojo-report") {
+      if (!backendResponse.ok) {
+        const backendPayload = await parseBackendPayload(backendResponse);
+        return NextResponse.json(
+          {
+            message: extractBackendErrorMessage(
+              backendPayload,
+              "Could not download the DefectDojo report for this project.",
+            ),
+          },
+          { status: backendResponse.status },
+        );
+      }
+
+      return new NextResponse(await backendResponse.arrayBuffer(), {
+        status: backendResponse.status,
+        headers: {
+          "Content-Type":
+            backendResponse.headers.get("content-type") ||
+            "application/octet-stream",
+          "Content-Disposition":
+            backendResponse.headers.get("content-disposition") ||
+            `attachment; filename="defectdojo-report.${requestedFormat}"`,
+        },
+      });
+    }
+
+    const backendPayload = await parseBackendPayload(backendResponse);
+
+    if (!backendResponse.ok) {
+      return NextResponse.json(
+        {
+          message: extractBackendErrorMessage(
+            backendPayload,
+            "Could not load DefectDojo data for this project.",
+          ),
+        },
+        { status: backendResponse.status },
+      );
+    }
+
+    return NextResponse.json(backendPayload, { status: backendResponse.status });
+  } catch {
+    return NextResponse.json(
+      { message: "Could not resolve the DefectDojo route right now." },
+      { status: 502 },
+    );
+  }
+}
+
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ projectId: string }> },
+) {
+  try {
+    const { projectId } = await params;
+
+    if (!projectIdPattern.test(projectId.trim())) {
+      return NextResponse.json(
+        { message: "Project link is invalid." },
+        { status: 400 },
+      );
+    }
+
+    const requestHeaders = await headers();
+    const backendUserSession = await resolveBackendUserSession(requestHeaders);
+
+    if (!backendUserSession.ok) {
+      return backendUserSession.response;
+    }
+
+    const requestBody = await request.text();
+
+    const backendResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/projects/${encodeURIComponent(projectId)}/defectdojo/token`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: requestBody,
+        cache: "no-store",
+      },
+    );
+
+    const backendPayload = await parseBackendPayload(backendResponse);
+
+    if (!backendResponse.ok) {
+      return NextResponse.json(
+        {
+          message: extractBackendErrorMessage(
+            backendPayload,
+            "Could not save the DefectDojo token for this project.",
+          ),
+        },
+        { status: backendResponse.status },
+      );
+    }
+
+    return NextResponse.json(backendPayload, { status: backendResponse.status });
+  } catch {
+    return NextResponse.json(
+      { message: "Could not prepare the DefectDojo token route right now." },
+      { status: 502 },
+    );
+  }
+}

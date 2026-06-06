@@ -6,7 +6,7 @@ const PROXY_SECRET_KEY = process.env.BAKONG_PROXY_SECRET_KEY || "default-unsafe-
 
 export async function POST(
   req: NextRequest,
-  context: { params: any }
+  context: { params: Promise<{ path: string[] }> }
 ) {
   try {
     // Await context.params to support Next.js 15+ changes where params is a Promise

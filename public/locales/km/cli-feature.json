@@ -1,17 +1,17 @@
 {
   "hero": {
     "badge": "នឹងមកដល់ឆាប់ៗនេះ",
-    "previewNote": "មុខងារ CLI នេះនឹងមកដល់ឆាប់ៗនេះ ពេលនេះមិនទាន់អាចប្រើប្រាស់បាននៅឡើយទេ។",
+    "previewNote": "មុខងារ TUI នេះនឹងមកដល់ឆាប់ៗនេះ ពេលនេះមិនទាន់អាចប្រើប្រាស់បាននៅឡើយទេ។",
     "titleLineOne": "Build",
     "titleLineTwo": "Debug",
     "titleAccent": "Deploy Application.",
-    "description": "ដំណើរការការងារ A8S ទាំងមូលពី terminal របស់អ្នកជាមួយ CLI តែមួយសម្រាប់ការផ្ទៀងផ្ទាត់ (authentication), ការរៀបចំ setup, secrets, logs, ការតាមដាន rollout និងការសង្គ្រោះប្រព័ន្ធភ្លាមៗ។",
+    "description": "ដំណើរការការងារ A8S ទាំងមូលពី terminal របស់អ្នកជាមួយ TUI តែមួយសម្រាប់ការផ្ទៀងផ្ទាត់ (authentication), ការរៀបចំ setup, secrets, logs, ការតាមដាន rollout និងការសង្គ្រោះប្រព័ន្ធភ្លាមៗ។",
     "primaryCta": "ទាក់ទងក្រុមការងារ",
     "secondaryCta": "ត្រឡប់ទៅ Home",
-    "commandHint": "$ a8s cli --coming-soon",
+    "commandHint": "$ a8s TUI --coming-soon",
     "terminalStatus": "coming soon",
     "terminalLines": [
-      "Autonomous CLI v1.0.0",
+      "Autonomous TUI v1.0.0",
       "Environment : Production",
       "User        : dev@autonomous",
       "Cluster     : connected",
@@ -20,7 +20,7 @@
       "  - វាយពាក្យ 'help' ដើម្បីមើលពាក្យបញ្ជា (commands)",
       "  - វាយពាក្យ 'deploy' ដើម្បី deploy កម្មវិធីរបស់អ្នក",
       "  - វាយពាក្យ 'exit' ដើម្បីចាកចេញ",
-      "Autonomous CLI - DevOps Platform",
+      "Autonomous TUI - DevOps Platform",
       "វាយពាក្យ 'help' ដើម្បីចាប់ផ្តើម។",
       "",
       "A8S > help",
@@ -32,36 +32,54 @@
       "  exit     -> ចាកចេញ",
       "",
       "A8S > deploy",
-      "ផ្ទាំងមុខងារ CLI នឹងមកដល់ឆាប់ៗនេះ។",
+      "ផ្ទាំងមុខងារ TUI នឹងមកដល់ឆាប់ៗនេះ។",
       "Progress: 100%",
       "Coming soon."
     ],
     "terminalTitle": "macmini - zsh - 120x30"
   },
   "setup": {
-    "titleLineOne": "ដំឡើង, ចូលប្រើ,",
-    "titleLineTwo": "និងកំណត់ Configuration យ៉ាងរហ័ស",
-    "description": "ចាប់ផ្តើមពី terminal ជាមួយការផ្ទៀងផ្ទាត់តាមរយៈ token, ការគ្រប់គ្រង project និងការរៀបចំបរិស្ថាន (environment) មុនពេលការ deploy លើកដំបូង។",
-    "flowLabel": "Setup Flow",
-    "flowDescription": "ផ្ទៀងផ្ទាត់អត្តសញ្ញាណជាមុនសិន រួចជ្រើសរើស ឬបង្កើត project បន្ទាប់មកកំណត់ environment configuration មុនពេល deploy។",
+    "titleLineOne": "ដំឡើង A8S TUI",
+    "titleLineTwo": "និងចាប់ផ្តើមបានយ៉ាងរហ័ស",
+    "description": "ដំឡើង A8S TUI ដោយប្រើ package manager, Homebrew ឬ Go ដែលអ្នកចូលចិត្ត។ ដំណើរការ terminal UI ក្នុងរំពេចមួយ និងចាប់ផ្តើមគ្រប់គ្រង deployment ពី command line។",
+    "flowLabel": "Installation Options",
+    "flowDescription": "ជ្រើសរើសវិធីដំឡើង, ដំណើរការ TUI, បន្ទាប់មកផ្ទៀងផ្ទាត់ និងចាប់ផ្តើមគ្រប់គ្រង project ពី terminal។",
     "items": {
-      "login": {
-        "eyebrow": "Secure token auth",
-        "title": "ការផ្ទៀងផ្ទាត់ CLI (CLI authentication)",
-        "description": "ចូលប្រើជាមួយ CLI token, រក្សាទុកការផ្ទៀងផ្ទាត់នៅក្នុងម៉ាស៊ីនផ្ទាល់ខ្លួន និងរក្សាការចូលប្រើប្រាស់ platform APIs ប្រកបដោយសុវត្ថិភាពដោយមិនបាច់បើក dashboard។",
-        "command": "a8s auth login --token <token>"
+      "npm": {
+        "eyebrow": "Node.js package",
+        "title": "NPM installation",
+        "description": "ដំណើរការភ្លាមៗជាមួយ npx ឬដំឡើងជាសកល (globally) ដោយប្រើ npm។ Package នឹងទាញយក binary ត្រឹមត្រូវដោយស្វ័យប្រវត្តិ។",
+        "command": "npx a8s-tui"
       },
-      "projects": {
-        "eyebrow": "ការគ្រប់គ្រង Project",
-        "title": "Project management",
-        "description": "បង្កើត project ថ្មី, ផ្លាស់ប្តូររវាង project ដែលមានស្រាប់ និងគ្រប់គ្រងធនធាន platform ដោយផ្ទាល់ពី terminal ជាជាងប្រើ UI។",
-        "command": "a8s project create api-service"
+      "pnpm": {
+        "eyebrow": "PNPM package manager",
+        "title": "PNPM installation",
+        "description": "ដំណើរការដោយមិនបាច់ដំឡើង ឬដំឡើងជាសកលដោយប្រើ PNPM។ Package manager ស្រាល និងរហ័សសម្រាប់ project Node.js។",
+        "command": "pnpm dlx a8s-tui\nOr install globally:\npnpm add -g a8s-tui\nRun it with:\na8s-TUI"
       },
-      "environment": {
-        "eyebrow": "Runtime config",
-        "title": "ការកំណត់ Environment",
-        "description": "គ្រប់គ្រង environment variables និង runtime configuration ពី CLI ដើម្បីឱ្យការ deploy បន្ទាប់យកតម្លៃដែលបាន update ថ្មីមកប្រើ។",
-        "command": "a8s env set API_URL=https://api.example.com"
+      "yarn": {
+        "eyebrow": "Yarn package manager",
+        "title": "Yarn installation",
+        "description": "ដំណើរការដោយមិនបាច់ដំឡើង ឬដំឡើងជាសកលដោយប្រើ Yarn សម្រាប់ JavaScript workflow ទំនើប។",
+        "command": "yarn dlx a8s-tui\nOr install globally:\nyarn global add a8s-tui\nRun it with:\na8s-TUI"
+      },
+      "bun": {
+        "eyebrow": "Bun runtime",
+        "title": "Bun installation",
+        "description": "ដំណើរការដោយមិនបាច់ដំឡើង ឬដំឡើងជាសកលដោយប្រើ Bun សម្រាប់ JavaScript runtime លឿនខ្លាំង។",
+        "command": "bunx a8s-tui\nOr install globally:\nbun add -g a8s-tui\nRun it with:\na8s-TUI"
+      },
+      "homebrew": {
+        "eyebrow": "macOS & Linux",
+        "title": "Homebrew installation",
+        "description": "ដំឡើង A8S TUI តាម Homebrew សម្រាប់ការរៀបចំ native ដ៏ងាយស្រួលលើ macOS និង Linux។",
+        "command": "brew tap PorKeat/a8s-tui && brew install a8s-TUI"
+      },
+      "go": {
+        "eyebrow": "Go developers",
+        "title": "Go installation",
+        "description": "ដំឡើងដោយផ្ទាល់ពី Go module ឬ build binary ក្នុងកន្លែង (local) សម្រាប់ development និង automation workflow។",
+        "command": "go install github.com/PorKeat/a8s-tui@latest"
       }
     }
   },
@@ -207,7 +225,7 @@
   "operations": {
     "titleLineOne": "គ្រប់គ្រងការ Release",
     "titleLineTwo": "ដោយមិនបាច់ចាកចេញពី shell",
-    "description": "Deploy, redeploy, rollback និងពិនិត្យមើល logs ពី CLI workflow តែមួយ ជាជាងការត្រឡប់ទៅប្រើ web UI វិញ។",
+    "description": "Deploy, redeploy, rollback និងពិនិត្យមើល logs ពី TUI workflow តែមួយ ជាជាងការត្រឡប់ទៅប្រើ web UI វិញ។",
     "featuredBadge": "លំហូរចម្បង",
     "featuredRailLabel": "ផ្លូវនៃការ Release",
     "featuredFlow": {
@@ -217,7 +235,7 @@
       },
       "command": {
         "title": "ដំណើរការ deployment ពី terminal",
-        "detail": "a8s deploy --env prod --follow"
+        "detail": "ជ្រើសរើសការដាក់​ deploy នៅក្នុង TUI"
       },
       "feedback": {
         "title": "តាមដានលទ្ធផល rollout",
@@ -226,7 +244,7 @@
     },
     "items": {
       "deploy": {
-        "title": "Deployment តាមរយៈ CLI",
+        "title": "Deployment តាមរយៈ TUI",
         "description": "Deploy កម្មវិធីពី terminal ជាមួយ release flow ដូចគ្នានឹងប៊ូតុង deploy លើ UI ដែរ និងគាំទ្រការជ្រើសរើស environment ដោយផ្ទាល់ក្នុង shell។",
         "detail": "សមមូលទៅនឹងសកម្មភាព deploy លើ UI។"
       },
@@ -237,7 +255,7 @@
       },
       "rollback": {
         "title": "Rollback ប្រកបដោយសុវត្ថិភាព",
-        "description": "Rollback ទៅកាន់ version មុនពី CLI និង deploy ឡើងវិញនូវ image ដែលមានស្រាប់ភ្លាមៗ ដោយមិនបាច់រង់ចាំ build ថ្មី។",
+        "description": "Rollback ទៅកាន់ version មុនពី TUI និង deploy ឡើងវិញនូវ image ដែលមានស្រាប់ភ្លាមៗ ដោយមិនបាច់រង់ចាំ build ថ្មី។",
         "detail": "ការសង្គ្រោះតាម version ពី terminal។"
       },
       "logs": {
@@ -250,9 +268,9 @@
   "examples": {
     "titleLineOne": "ពាក្យបញ្ជាជាក់ស្តែង",
     "titleLineTwo": "ការងារប្រចាំថ្ងៃ",
-    "description": "ផ្លូវ CLI ដ៏សាមញ្ញសម្រាប់ការផ្ទៀងផ្ទាត់, ការរៀបចំ project, ការ deploy, logs និង rollback។",
+    "description": "ផ្លូវ TUI ដ៏សាមញ្ញសម្រាប់ការផ្ទៀងផ្ទាត់, ការរៀបចំ project, ការ deploy, logs និង rollback។",
     "helperText": "ប្រើឧទាហរណ៍ពាក្យបញ្ជាទាំងនេះសម្រាប់ការងារប្រចាំថ្ងៃលើការផ្ទៀងផ្ទាត់, ការរៀបចំ project, ការកំណត់ runtime config, ការ deploy, logs និង rollback។",
-    "terminalTitle": "ឧទាហរណ៍ cli workflow",
+    "terminalTitle": "ឧទាហរណ៍ TUI workflow",
     "lines": [
       "$ a8s auth login --token ********",
       "✔ token ត្រូវបានរក្សាទុក :: workspace រួចរាល់",
@@ -273,42 +291,38 @@
     ]
   },
   "steps": {
-    "titleLineOne": "ចាប់ពីការ Commit រហូតដល់ Production",
-    "titleLineTwo": "ក្នុង ៤ ជំហាន",
-    "description": "A8S ប្រែក្លាយលំហូរនៃការ release ប្រចាំថ្ងៃឱ្យទៅជាផ្លូវ CLI ដ៏ខ្លីដែលក្រុមការងាររបស់អ្នកអាចធ្វើតាមដោយទំនុកចិត្ត។",
-    "items": {
-      "authenticate": {
-        "title": "ផ្ទៀងផ្ទាត់អត្តសញ្ញាណ",
-        "description": "ភ្ជាប់ទៅកាន់ workspace និងផ្ទុក context របស់ project ឱ្យបានត្រឹមត្រូវ មុនពេលផ្លាស់ប្តូរស្ថានភាព release។",
-        "commandLines": [
-          "$ a8s auth login",
-          "$ a8s use team-prod"
-        ]
-      },
-      "initialize": {
-        "title": "Initialize App",
-        "description": "រៀបចំ bootstrap សម្រាប់ app configuration, runtime defaults និងឯកសារ project ផ្សេងៗពី CLI។",
-        "commandLines": [
-          "$ a8s init api-service",
-          "$ a8s services list"
-        ]
-      },
-      "secrets": {
-        "title": "កំណត់ Secrets",
-        "description": "Push តម្លៃ environment និងធានាថាការ deploy មាន runtime configuration ដែលចាំបាច់។",
-        "commandLines": [
-          "$ a8s secrets sync",
-          "$ a8s status api-service"
-        ]
-      },
-      "deploy": {
-        "title": "Deploy & Monitor",
-        "description": "Release កម្មវិធី, តាមដានវឌ្ឍនភាពនៃការ rollout និងរក្សាការមើល log stream រហូតដល់សេវាកម្មមានសុខភាពល្អ។",
-        "commandLines": [
-          "$ a8s deploy --follow",
-          "$ a8s logs api-service --follow"
-        ]
-      }
+  "titleLineOne": "ចាប់ពី commit រហូតដល់ production",
+  "titleLineTwo": "ក្នុង ៤ ជំហាន",
+  "description": "A8S ប្រែក្លាយលំហូរនៃការ release ឱ្យទៅជាកម្មវិធី TUI អន្តរកម្ម ដែលអ្នកអាច navigate, select និង confirm ជំហាននីមួយៗដោយទំនុកចិត្ត។",
+  "items": {
+    "authenticate": {
+      "title": "ផ្ទៀងផ្ទាត់អត្តសញ្ញាណ",
+      "description": "ភ្ជាប់ទៅ workspace និងជ្រើស context របស់ project ត្រឹមត្រូវនៅក្នុង TUI មុនពេលចាប់ផ្តើមការ release។",
+      "commandLines": [
+        "បើក Auth → Login"
+      ]
+    },
+    "initialize": {
+      "title": "Initialize App",
+      "description": "រៀបចំកម្មវិធីរបស់អ្នកនៅក្នុង TUI ដោយបញ្ចូល Git repository URL។ ប្រព័ន្ធនឹង clone និងរៀបចំ configuration ដោយស្វ័យប្រវត្តិ។",
+      "commandLines": [
+        "បញ្ចូល Git URL → https://github.com/user/api-service.git"
+      ]
+    },
+    "secrets": {
+      "title": "កំណត់ Secrets",
+      "description": "គ្រប់គ្រង environment variables នៅក្នុង TUI និងអនុវត្ត configuration សម្រាប់ deployment ដោយមិនចាំបាច់បញ្ចូល command។",
+      "commandLines": [
+        "បើក: Secrets Manager"
+      ]
+    },
+    "deploy": {
+      "title": "Deploy & Monitor",
+      "description": "ចាប់ផ្តើមការ deployment ពី TUI បន្ទាប់មកតាមដាន rollout និង log live ក្នុង interface ដូចគ្នារហូតដល់ service មានសុខភាពល្អ។",
+      "commandLines": [
+        "ចុច: Deploy"
+      ]
     }
   }
+}
 }

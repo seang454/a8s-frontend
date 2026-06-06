@@ -13,9 +13,12 @@ type CliFeatureStepKey =
   | "deploy";
 
 type CliFeatureSetupItemKey =
-  | "login"
-  | "projects"
-  | "environment";
+  | "npm"
+  | "homebrew"
+  | "go"
+  | "pnpm"
+  | "yarn"
+  | "bun";
 
 type CliFeatureOperationItemKey =
   | "deploy"

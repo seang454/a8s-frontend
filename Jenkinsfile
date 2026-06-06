@@ -53,7 +53,6 @@ pipeline {
                     --push \
                     --tag $DOCKER_USER/$DOCKER_IMAGE_NAME:$TAG \
                     --cache-from type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache \
-                    --cache-to type=registry,ref=$DOCKER_USER/$DOCKER_IMAGE_NAME:cache,mode=max \
                     .
                     '''
                 }

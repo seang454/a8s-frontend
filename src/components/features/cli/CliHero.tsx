@@ -1,12 +1,12 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, ScrollText, Terminal } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
   withBrandOpacity,
   withThemeOpacity,
-  themeColors,
 } from "@/styles/colors";
 import {
   borderRadius,
@@ -20,7 +20,6 @@ import {
   getFeatureHeroTitleLineHeight,
   getFeatureHeroTitleMinHeight,
 } from "@/styles/typography";
-import { fontWeights } from "@/styles/typography";
 import type { CliFeaturePageCopy } from "@/types/cliFeature";
 
 
@@ -42,141 +41,299 @@ function WindowDots() {
   );
 }
 
-function TerminalBrandMark({ isPhone }: { isPhone: boolean }) {
+function TerminalBrandMark({ isPhone, isMobile, isTablet }: { isPhone: boolean; isMobile: boolean; isTablet: boolean }) {
+  const fontSize = isPhone ? 19 : isMobile ? 32 : isTablet ? 42 : 52;
   return (
     <div
-      className="cli-feature-terminal-brand-shell"
+      className="cli-feature-terminal-brand-shell tui-font-pixel"
       aria-label="AUTONOMOUS"
       style={{
-        fontSize: isPhone ? 38 : 82,
+        fontSize,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        width: "100%",
+        position: "relative",
       }}
     >
       <div
         aria-hidden="true"
         className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-back"
+        style={{
+          position: "absolute",
+          left: "50%",
+          transform: "translateX(-50%)",
+          marginLeft: isPhone ? "2px" : "4px",
+          marginTop: isPhone ? "2px" : "4px",
+          top: 0,
+        }}
       >
         AUTONOMOUS
       </div>
       <div
         aria-hidden="true"
         className="cli-feature-terminal-brand-shadow cli-feature-terminal-brand-shadow-front"
+        style={{
+          position: "absolute",
+          left: "50%",
+          transform: "translateX(-50%)",
+          marginLeft: isPhone ? "1px" : "2px",
+          marginTop: isPhone ? "1px" : "2px",
+          top: 0,
+        }}
       >
         AUTONOMOUS
       </div>
-      <div className="cli-feature-terminal-brand" lang="en">
+      <div 
+        className="cli-feature-terminal-brand" 
+        lang="en"
+        style={{
+          position: "relative",
+          zIndex: 2,
+        }}
+      >
         AUTONOMOUS
       </div>
     </div>
   );
 }
 
-function TerminalLine({
-  line,
-  showCursor = false,
-  isPhone = false,
-  delayMs = 0,
+function ConsoleScreen({
+  isPhone,
+  isMobile,
+  onReset,
 }: {
-  line: string;
-  showCursor?: boolean;
-  isPhone?: boolean;
-  delayMs?: number;
+  isPhone: boolean;
+  isMobile: boolean;
+  isTablet: boolean;
+  onReset: () => void;
 }) {
-  if (line === "__SPACER__") {
-    return (
-      <div
-        aria-hidden="true"
-        className="cli-feature-terminal-spacer cli-feature-terminal-line-reveal"
-        style={{
-          minHeight: isPhone ? 54 : 118,
-          ["--cli-feature-line-delay" as string]: `${delayMs}ms`,
-        }}
-      />
-    );
-  }
-
-  if (line === "__DIVIDER__") {
-    return (
-      <div
-        aria-hidden="true"
-        className="cli-feature-terminal-divider cli-feature-terminal-line-reveal"
-        style={{
-          ["--cli-feature-line-delay" as string]: `${delayMs}ms`,
-        }}
-      />
-    );
-  }
-
-  const isPrompt = line.startsWith("A8S >") || line.startsWith("$ ");
-  const isVersionBanner = line.startsWith("Autonomous CLI v");
-  const isSuccess =
-    line.startsWith("Deployment successful") ||
-    line.includes("connected") ||
-    line.includes("successful");
-  const isSectionHeading = line === "Tips:" || line === "Commands:";
-  const isInfoSummary =
-    line.startsWith("Autonomous CLI") ||
-    line.startsWith("Environment") ||
-    line.startsWith("User") ||
-    line.startsWith("Cluster");
-  const isProgressLine = line.startsWith("Progress:");
-  const lineClassName = [
-    "cli-feature-terminal-line",
-    "cli-feature-terminal-line-reveal",
-    "type-body-sm",
-    isPrompt ? "is-prompt" : "",
-    isSuccess ? "is-success" : "",
-    isProgressLine ? "is-progress" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const tone = isPrompt
-    ? "#48d3d2"
-    : isVersionBanner
-      ? "#7fc95a"
-      : isSuccess
-        ? "#9bd26b"
-        : isSectionHeading
-          ? "#d0a33a"
-          : isInfoSummary
-            ? "#b3b8c4"
-            : themeColors.textSoft;
-  const fontWeight =
-    isPrompt || isSectionHeading ? fontWeights.bold : fontWeights.medium;
+  // Keydown listener to reset/logout on 'o' or 'q'
+  useEffect(() => {
+    const handleKeys = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (key === "o" || key === "q") {
+        onReset();
+      }
+    };
+    window.addEventListener("keydown", handleKeys);
+    return () => window.removeEventListener("keydown", handleKeys);
+  }, [onReset]);
 
   return (
     <div
-      className={lineClassName}
+      className="flex flex-col w-full h-full text-left font-mono"
       style={{
-        ["--cli-feature-line-delay" as string]: `${delayMs}ms`,
-        color: tone,
-        fontSize: isPhone ? 11.5 : 13,
-        lineHeight: isPhone ? 1.54 : 1.58,
-        fontWeight,
+        background: "#14110f",
+        color: "#f6efe8",
+        fontSize: isPhone ? 10.5 : isMobile ? 12 : 13,
       }}
     >
-      <span className="cli-feature-terminal-line-text" lang="en">
-        {line}
-      </span>
-      {showCursor ? <span className="cli-feature-terminal-cursor" /> : null}
-      {isProgressLine ? (
-        <span
-          className="cli-feature-terminal-progress-track"
-          aria-hidden="true"
+      {/* Top Header Bar */}
+      <div
+        className="w-full flex items-center justify-between px-3 py-1 font-bold text-white animate-tui-pop"
+        style={{ background: "#ff5c2f", fontSize: isPhone ? 10.5 : 12.5, animationDelay: "0ms" }}
+      >
+        <span>a8s-cli</span>
+        <span>0 projects</span>
+        <span>updated 8s ago</span>
+      </div>
+
+      {/* Main Panels Container */}
+      <div className="flex flex-1 w-full" style={{ minHeight: isPhone ? 280 : 340 }}>
+        {/* Left Column: SECTION */}
+        <div
+          className="flex flex-col p-3 border-r border-[#2e2620]"
+          style={{
+            width: isPhone ? "48%" : isMobile ? "42%" : "32%",
+            gap: isPhone ? 10 : 14,
+          }}
         >
-          <span className="cli-feature-terminal-progress-fill" />
-        </span>
-      ) : null}
+          <div className="animate-tui-pop" style={{ animationDelay: "80ms" }}>
+            <div
+              className="text-zinc-500 font-bold mb-1.5 uppercase tracking-wider"
+              style={{ fontSize: isPhone ? 9.5 : 10.5 }}
+            >
+              SECTION
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div
+                className="text-zinc-500 font-semibold"
+                style={{ fontSize: isPhone ? 9.5 : 10.5 }}
+              >
+                WORKSPACE
+              </div>
+
+              {/* Projects Selected Option */}
+              <div
+                className="border rounded px-2 py-1 font-bold text-center sm:text-left animate-tui-pop"
+                style={{
+                  borderColor: "#ff5c2f",
+                  color: "#f6efe8",
+                  fontSize: isPhone ? 10 : 12,
+                  animationDelay: "140ms"
+                }}
+              >
+                &gt; Projects
+              </div>
+
+              {/* Deployment Option */}
+              <div
+                className="border border-zinc-900 rounded px-2 py-1 text-zinc-500 text-center sm:text-left animate-tui-pop"
+                style={{ fontSize: isPhone ? 10 : 12, animationDelay: "200ms" }}
+              >
+                Deployment
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 animate-tui-pop" style={{ animationDelay: "260ms" }}>
+            <div
+              className="text-zinc-500 font-semibold"
+              style={{ fontSize: isPhone ? 9.5 : 10.5 }}
+            >
+              SECURITY
+            </div>
+            <div
+              className="border border-zinc-900 rounded px-2 py-1 text-zinc-500 text-center sm:text-left"
+              style={{ fontSize: isPhone ? 10 : 12 }}
+            >
+              Image Scanner
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 animate-tui-pop" style={{ animationDelay: "320ms" }}>
+            <div
+              className="text-zinc-500 font-semibold"
+              style={{ fontSize: isPhone ? 9.5 : 10.5 }}
+            >
+              OBSERVABILITY
+            </div>
+            <div
+              className="border border-zinc-900 rounded px-2 py-1 text-zinc-500 text-center sm:text-left"
+              style={{ fontSize: isPhone ? 10 : 12 }}
+            >
+              Logs
+            </div>
+            <div
+              className="border border-zinc-900 rounded px-2 py-1 text-zinc-500 text-center sm:text-left"
+              style={{ fontSize: isPhone ? 10 : 12 }}
+            >
+              Monitoring
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 animate-tui-pop" style={{ animationDelay: "380ms" }}>
+            <div
+              className="text-zinc-500 font-semibold"
+              style={{ fontSize: isPhone ? 9.5 : 10.5 }}
+            >
+              SETTINGS
+            </div>
+            <div
+              className="border border-zinc-900 rounded px-2 py-1 text-zinc-500 text-center sm:text-left"
+              style={{ fontSize: isPhone ? 10 : 12 }}
+            >
+              User
+            </div>
+          </div>
+
+          <div className="text-zinc-600 mt-auto animate-tui-pop" style={{ fontSize: isPhone ? 9.5 : 10.5, animationDelay: "420ms" }}>
+            enter opens selected section
+          </div>
+        </div>
+
+        {/* Right Column: Projects Info */}
+        <div
+          className="flex flex-col flex-1 p-3 sm:p-4"
+          style={{ gap: isPhone ? 10 : 16 }}
+        >
+          <div className="animate-tui-pop" style={{ animationDelay: "240ms" }}>
+            <div className="font-bold text-sm sm:text-base text-zinc-100">Projects</div>
+            <div
+              className="flex items-center gap-1 font-bold mt-0.5"
+              style={{ color: "#ff5c2f", fontSize: isPhone ? 10.5 : 12 }}
+            >
+              <span className="text-sm">●</span> selected
+            </div>
+          </div>
+
+          <hr className="border-[#2e2620] m-0 w-full animate-tui-pop" style={{ animationDelay: "300ms" }} />
+
+          {/* Info Block */}
+          <div
+            className="flex flex-col gap-1.5 font-mono text-zinc-300 w-full"
+            style={{ maxWidth: 260, fontSize: isPhone ? 10 : 12 }}
+          >
+            <div className="flex justify-between animate-tui-pop" style={{ animationDelay: "360ms" }}>
+              <span className="text-zinc-500">Section</span>
+              <span className="font-semibold text-right">Workspace</span>
+            </div>
+            <div className="flex justify-between animate-tui-pop" style={{ animationDelay: "420ms" }}>
+              <span className="text-zinc-500">Auth</span>
+              <span className="font-semibold text-right text-emerald-400">ready</span>
+            </div>
+            <div className="flex justify-between animate-tui-pop" style={{ animationDelay: "480ms" }}>
+              <span className="text-zinc-500">Projects</span>
+              <span className="font-semibold text-right">0 live</span>
+            </div>
+          </div>
+
+          <hr className="border-[#2e2620] m-0 w-full animate-tui-pop" style={{ animationDelay: "540ms" }} />
+
+          <div className="text-zinc-400 mt-2 animate-tui-pop" style={{ fontSize: isPhone ? 10 : 12, animationDelay: "600ms" }}>
+            Press enter to open Projects.
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Shortcuts Bar */}
+      <div
+        className="w-full border-t border-[#2e2620] px-3 py-1.5 flex flex-wrap gap-x-3 gap-y-1 text-zinc-500 text-xs sm:text-sm font-semibold select-none animate-tui-pop"
+        style={{ background: "#0c0a09", animationDelay: "700ms" }}
+      >
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">k/up</span>
+          <span>prev</span>
+        </div>
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">j/down</span>
+          <span>next</span>
+        </div>
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">tab</span>
+          <span>focus</span>
+        </div>
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">enter</span>
+          <span>open</span>
+        </div>
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">/</span>
+          <span>search</span>
+        </div>
+        <div className="flex gap-0.5">
+          <span className="text-orange-500 font-bold">r</span>
+          <span>refresh</span>
+        </div>
+        <div className="flex gap-0.5 cursor-pointer hover:opacity-85" onClick={onReset}>
+          <span className="text-orange-500 font-bold">o</span>
+          <span>logout</span>
+        </div>
+        <div className="flex gap-0.5 cursor-pointer hover:opacity-85" onClick={onReset}>
+          <span className="text-orange-500 font-bold">q</span>
+          <span>quit</span>
+        </div>
+      </div>
     </div>
   );
 }
 
 function HeroTerminal({
-  lines,
-  title,
   isPhone,
   isMobile,
   isTablet,
-  isLightTheme,
 }: {
   lines: string[];
   title: string;
@@ -186,71 +343,162 @@ function HeroTerminal({
   isTablet: boolean;
   isLightTheme: boolean;
 }) {
+  const [screen, setScreen] = useState<"login" | "loading" | "console">("login");
+
+  useEffect(() => {
+    if (screen === "login") {
+      const timer = setTimeout(() => {
+        setScreen("loading");
+      }, 2000);
+      return () => clearTimeout(timer);
+    } else if (screen === "loading") {
+      const timer = setTimeout(() => {
+        setScreen("console");
+      }, 2400); // 2.4 seconds loading transition to let lines animate in stagger
+      return () => clearTimeout(timer);
+    }
+  }, [screen]);
+
   return (
     <div
-      className="cli-feature-hero-terminal w-full"
+      className="cli-feature-hero-terminal w-full tui-theme-bg"
       style={{
         borderRadius: isPhone ? borderRadius.xl : borderRadius.xxl,
-        border: `1px solid ${withThemeOpacity("text", isLightTheme ? 0.12 : 0.1)}`,
-        background:
-          "linear-gradient(180deg, rgb(36 36 42 / .985) 0%, rgb(25 25 29 / .992) 100%)",
-        boxShadow: isLightTheme
-          ? `0 26px 54px ${withThemeOpacity("shadow", 0.1)}`
-          : `0 34px 80px ${withThemeOpacity("shadow", 0.18)}`,
+        border: "1px solid #2e2620",
+        background: "#14110f",
+        boxShadow: "0 34px 80px rgba(0,0,0,0.4)",
       }}
     >
       <div className="cli-feature-terminal-scan" aria-hidden="true" />
+      
       <div
         className="cli-feature-terminal-header relative z-1 flex items-center justify-start gap-3"
         style={{
           padding: isPhone ? "12px 16px" : "14px 18px",
-          borderBottom: isLightTheme
-            ? "1px solid rgb(255 255 255 / .08)"
-            : "1px solid rgb(255 255 255 / .055)",
+          borderBottom: "1px solid #2e2620",
         }}
       >
         <div className="flex items-center gap-3">
           <WindowDots />
-          <span
-            className="type-body weight-semibold opacity-42"
-            lang="en"
-            style={{
-              color: "rgb(255 255 255 / .84)",
-              fontSize: isPhone ? 12 : 13,
-            }}
-          >
-            <LocalizedText text={title} />
-          </span>
         </div>
       </div>
 
       <div
-        className="cli-feature-terminal-body relative z-1 grid justify-items-start text-left"
+        className="cli-feature-terminal-body relative z-1 w-full"
         style={{
-          padding: isPhone ? "16px 16px 22px" : "18px 22px 28px",
-          gap: isPhone ? 14 : 16,
+          padding: screen === "console" ? 0 : isPhone ? "32px 16px" : "48px 22px",
+          minHeight: isPhone ? 320 : isMobile ? 360 : isTablet ? 380 : 400,
+          display: screen === "console" ? "flex" : "grid",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
         }}
       >
-        <TerminalBrandMark isPhone={isPhone} />
+        {screen === "login" && (
+          <div
+            className="flex flex-col items-center justify-center text-center w-full my-auto"
+            style={{ gap: isPhone ? 28 : 36 }}
+          >
+            <div className="animate-tui-title">
+              <TerminalBrandMark isPhone={isPhone} isMobile={isMobile} isTablet={isTablet} />
+            </div>
 
-        <div
-          className="cli-feature-terminal-stream flex flex-col items-start pt-0.5 w-full"
-          lang="en"
-          style={{
-            gap: isPhone ? 5 : 6,
-            minHeight: isPhone ? 292 : isMobile ? 340 : isTablet ? 390 : 446,
-          }}
-        >
-          {lines.map((line, index) => (
-            <TerminalLine
-              key={`${line}-${index}`}
-              line={line}
-              isPhone={isPhone}
-              delayMs={140 + index * 38}
-              showCursor={index === lines.length - 1}
-            />
-          ))}
-        </div>
+            <div
+              className="flex flex-col items-center gap-3 w-full tui-font-mono"
+              style={{ fontSize: isPhone ? 12.5 : 14 }}
+            >
+              {/* Option 1: Login with Keycloak */}
+              <div className="tui-option-row animate-tui-pop" style={{ animationDelay: "150ms" }}>
+                <span className="tui-pointer" style={{ opacity: 1 }}>
+                  &gt;
+                </span>
+                <div className="tui-box is-selected">
+                  <span className="font-semibold text-left">→ Login with Keycloak</span>
+                  <span className="opacity-40">|</span>
+                </div>
+              </div>
+
+              {/* Option 2: Quit */}
+              <div className="tui-option-row animate-tui-pop" style={{ animationDelay: "250ms" }}>
+                <span className="tui-pointer" style={{ opacity: 0 }}>
+                  &gt;
+                </span>
+                <div className="tui-box is-unselected">
+                  <span className="font-semibold text-left">x Quit</span>
+                  <span className="opacity-40">|</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Help instructions */}
+            <div 
+              className="tui-info-text flex items-center justify-center gap-1.5 tui-font-mono animate-tui-pop"
+              style={{ animationDelay: "350ms" }}
+            >
+              <span className="text-amber-400 font-bold">*</span>
+              <span>Press enter to authenticate with Keycloak</span>
+            </div>
+          </div>
+        )}
+
+        {screen === "loading" && (
+          <div
+            className="flex flex-col items-start text-left tui-font-mono my-auto max-w-md w-full"
+            style={{ gap: 14, padding: isPhone ? "0 10px" : "0 20px" }}
+          >
+            <div 
+              className="text-[#a4968c] font-bold text-xs uppercase tracking-widest mb-1.5 animate-tui-pop"
+              style={{ animationDelay: "0ms" }}
+            >
+              AUTHENTICATION PIPELINE
+            </div>
+            
+            <div 
+              className="type-body-sm animate-tui-pop"
+              style={{ color: "#38bdf8", animationDelay: "250ms", fontSize: isPhone ? 11.5 : 13.5 }}
+            >
+              Connecting to keycloak.autonomous.ai...
+            </div>
+            
+            <div 
+              className="type-body-sm animate-tui-pop"
+              style={{ color: "#4ade80", animationDelay: "550ms", fontSize: isPhone ? 11.5 : 13.5 }}
+            >
+              ✔ Received callback authorization code
+            </div>
+            
+            <div 
+              className="type-body-sm animate-tui-pop"
+              style={{ color: "#4ade80", animationDelay: "850ms", fontSize: isPhone ? 11.5 : 13.5 }}
+            >
+              ✔ Successfully authenticated with Keycloak!
+            </div>
+            
+            <div 
+              className="type-body-sm animate-tui-pop"
+              style={{ color: "#4ade80", animationDelay: "1150ms", fontSize: isPhone ? 11.5 : 13.5 }}
+            >
+              ✔ Loading CLI workspace...
+            </div>
+            
+            <div 
+              className="type-body-sm text-zinc-300 flex items-center gap-1.5 mt-2 animate-tui-pop"
+              style={{ animationDelay: "1450ms", fontSize: isPhone ? 11.5 : 13.5 }}
+            >
+              <span>Opening session.</span>
+              <span className="tui-cursor" />
+            </div>
+          </div>
+        )}
+
+        {screen === "console" && (
+          <ConsoleScreen
+            isPhone={isPhone}
+            isMobile={isMobile}
+            isTablet={isTablet}
+            onReset={() => setScreen("login")}
+          />
+        )}
       </div>
     </div>
   );

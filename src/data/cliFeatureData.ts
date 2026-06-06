@@ -50,9 +50,12 @@ const cliFeatureStepMeta: CliFeatureStepMeta[] = [
 ];
 
 const cliFeatureSetupMeta: CliFeatureSetupMeta[] = [
-  { key: "login", accent: "#ff6a22" },
-  { key: "projects", accent: "#60a5fa" },
-  { key: "environment", accent: "#f59e0b" },
+  { key: "npm", accent: "#ff6a22" },
+  { key: "homebrew", accent: "#60a5fa" },
+  { key: "go", accent: "#f59e0b" },
+  { key: "pnpm", accent: "#8b5cf6" },
+  { key: "yarn", accent: "#ec4899" },
+  { key: "bun", accent: "#22c55e" },
 ];
 
 const cliFeatureOperationMeta: CliFeatureOperationMeta[] = [
