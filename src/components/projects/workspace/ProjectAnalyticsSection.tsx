@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, ExternalLink, RotateCcw, ShieldCheck } from "lucide-react";
 import {
-  normalizeDatabaseEngineLabel,
-} from "@/lib/database-deployment-ui";
+  Copy,
+  Download,
+  ExternalLink,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
+import { normalizeDatabaseEngineLabel } from "@/lib/database-deployment-ui";
 import {
   fetchLiveDefectDojoDashboardAccess,
   fetchLiveSonarQubeProjectSummary,
@@ -29,6 +33,7 @@ import {
 import { ProjectMonitoringCard } from "@/components/projects/ProjectMonitoringCard";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { toast } from "sonner";
 
 type SonarQubeClientState = {
   requestKey: string;
@@ -42,6 +47,14 @@ type DefectDojoClientState = {
   message: string | null;
 };
 
+const REPORT_FORMATS = [
+  { value: "pdf", label: "PDF" },
+  { value: "excel", label: "Excel" },
+  { value: "csv", label: "CSV" },
+  { value: "json", label: "JSON" },
+] as const;
+
+type DefectDojoReportFormat = (typeof REPORT_FORMATS)[number]["value"];
 
 function sonarMetricValue(
   summary: LiveSonarQubeProjectSummaryRecord | null,
@@ -61,6 +74,21 @@ function formatPercentageMetric(value: string | null) {
 
 function formatCountMetric(value: string | null) {
   return value || "0";
+}
+
+function getDefectDojoReportDownloadUrl(
+  projectId: string,
+  format: DefectDojoReportFormat,
+) {
+  return `/api/projects/live/${encodeURIComponent(projectId)}/defectdojo?tool=defectdojo-report&format=${format}`;
+}
+
+function resolveDownloadFileName(
+  contentDisposition: string | null,
+  fallback: string,
+) {
+  const filenameMatch = contentDisposition?.match(/filename="?([^";]+)"?/i);
+  return filenameMatch?.[1]?.trim() || fallback;
 }
 
 function sonarGateTone(status: string | null) {
@@ -102,9 +130,12 @@ function SonarDashboardAction({
   dashboardUrl: string | null | undefined;
 }) {
   const [loading, setLoading] = useState(false);
-  const [access, setAccess] = useState<LiveSonarQubeDashboardAccessRecord | null>(null);
+  const [access, setAccess] =
+    useState<LiveSonarQubeDashboardAccessRecord | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [copiedField, setCopiedField] = useState<"login" | "password" | null>(null);
+  const [copiedField, setCopiedField] = useState<"login" | "password" | null>(
+    null,
+  );
 
   async function handleOpenDashboard() {
     if (!dashboardUrl || loading) {
@@ -182,7 +213,9 @@ function SonarDashboardAction({
             }}
           >
             {message ? (
-              <span style={{ color: "var(--dashboard-muted-strong)" }}>{message}</span>
+              <span style={{ color: "var(--dashboard-muted-strong)" }}>
+                {message}
+              </span>
             ) : null}
             <span className="grid gap-1">
               <span className="inline-flex items-center justify-between gap-2">
@@ -192,7 +225,11 @@ function SonarDashboardAction({
                   aria-label="Copy SonarQube login"
                   title="Copy SonarQube login"
                   onClick={() => copyValue("login", access.login)}
-                  style={{ ...actionButtonStyle("default"), width: 36, padding: 0 }}
+                  style={{
+                    ...actionButtonStyle("default"),
+                    width: 36,
+                    padding: 0,
+                  }}
                 >
                   <Copy size={13} />
                 </button>
@@ -219,20 +256,30 @@ function SonarDashboardAction({
             {access.temporaryPassword ? (
               <span className="grid gap-1">
                 <span className="inline-flex items-center justify-between gap-2">
-                  <span style={{ color: "var(--dashboard-muted)" }}>Temp password</span>
+                  <span style={{ color: "var(--dashboard-muted)" }}>
+                    Temp password
+                  </span>
                   <button
                     type="button"
                     aria-label="Copy SonarQube temporary password"
                     title="Copy SonarQube temporary password"
-                    onClick={() => copyValue("password", access.temporaryPassword)}
-                    style={{ ...actionButtonStyle("default"), width: 36, padding: 0 }}
+                    onClick={() =>
+                      copyValue("password", access.temporaryPassword)
+                    }
+                    style={{
+                      ...actionButtonStyle("default"),
+                      width: 36,
+                      padding: 0,
+                    }}
                   >
                     <Copy size={13} />
                   </button>
                 </span>
                 <button
                   type="button"
-                  onClick={() => copyValue("password", access.temporaryPassword)}
+                  onClick={() =>
+                    copyValue("password", access.temporaryPassword)
+                  }
                   style={{
                     minHeight: 32,
                     padding: "6px 8px",
@@ -246,13 +293,19 @@ function SonarDashboardAction({
                     ...typography.bodySm,
                   }}
                 >
-                  {copiedField === "password" ? "Copied" : access.temporaryPassword}
+                  {copiedField === "password"
+                    ? "Copied"
+                    : access.temporaryPassword}
                 </button>
               </span>
             ) : null}
           </div>
         ) : message ? (
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>{message}</span>
+          <span
+            style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+          >
+            {message}
+          </span>
         ) : null}
       </div>
     );
@@ -292,8 +345,15 @@ export function ProjectAnalyticsSection({
   clusterProject?: ClusterConfigRecord | null;
 }) {
   const [refreshSeed, setRefreshSeed] = useState(0);
-  const [sonarState, setSonarState] = useState<SonarQubeClientState | null>(null);
-  const [defectDojoState, setDefectDojoState] = useState<DefectDojoClientState | null>(null);
+  const [sonarState, setSonarState] = useState<SonarQubeClientState | null>(
+    null,
+  );
+  const [defectDojoState, setDefectDojoState] =
+    useState<DefectDojoClientState | null>(null);
+
+  const [open, setOpen] = useState(false);
+  const [downloadingReportFormat, setDownloadingReportFormat] =
+    useState<DefectDojoReportFormat | null>(null);
   const latestDatabaseDeployment = databaseDeployments[0] || null;
   const shouldLoadSonarQube = Boolean(monolithDetail || microserviceProject);
   const shouldLoadDefectDojo = Boolean(microserviceProject);
@@ -315,7 +375,7 @@ export function ProjectAnalyticsSection({
         setSonarState({
           requestKey: sonarRequestKey,
           summary: result.data,
-          message: result.ok ? result.data?.message ?? null : result.message,
+          message: result.ok ? (result.data?.message ?? null) : result.message,
         });
       })
       .catch(() => {
@@ -348,7 +408,7 @@ export function ProjectAnalyticsSection({
         setDefectDojoState({
           requestKey: defectDojoRequestKey,
           access: result.data,
-          message: result.ok ? result.data?.message ?? null : result.message,
+          message: result.ok ? (result.data?.message ?? null) : result.message,
         });
       })
       .catch(() => {
@@ -366,6 +426,58 @@ export function ProjectAnalyticsSection({
     };
   }, [defectDojoRequestKey, projectId, shouldLoadDefectDojo]);
 
+  async function handleDefectDojoReportDownload(
+    format: DefectDojoReportFormat,
+  ) {
+    if (downloadingReportFormat) return;
+
+    setDownloadingReportFormat(format);
+    setOpen(false);
+
+    const toastId = toast.loading(
+      `Downloading ${format === "excel" ? "Excel" : format.toUpperCase()} report...`,
+    );
+
+    try {
+      const response = await fetch(
+        getDefectDojoReportDownloadUrl(projectId, format),
+        { method: "GET", cache: "no-store" },
+      );
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        toast.error(
+          payload?.message || "Could not download the DefectDojo report.",
+          { id: toastId },
+        );
+        return;
+      }
+
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = resolveDownloadFileName(
+        response.headers.get("content-disposition"),
+        `defectdojo-report.${format === "excel" ? "xls" : format}`,
+      );
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+
+      toast.success(
+        `${format === "excel" ? "Excel" : format.toUpperCase()} report downloaded successfully.`,
+        { id: toastId },
+      );
+    } catch {
+      toast.error("Could not download the DefectDojo report.", { id: toastId });
+    } finally {
+      setDownloadingReportFormat(null);
+    }
+  }
 
   const topMetrics = latestDatabaseDeployment
     ? [
@@ -434,7 +546,9 @@ export function ProjectAnalyticsSection({
           : [];
 
   const activeSonarState =
-    shouldLoadSonarQube && sonarState?.requestKey === sonarRequestKey ? sonarState : null;
+    shouldLoadSonarQube && sonarState?.requestKey === sonarRequestKey
+      ? sonarState
+      : null;
   const sonarSummary = activeSonarState?.summary ?? null;
   const sonarMessage = activeSonarState?.message ?? null;
   const sonarLoading = shouldLoadSonarQube && activeSonarState === null;
@@ -445,7 +559,8 @@ export function ProjectAnalyticsSection({
       : null;
   const defectDojoAccess = activeDefectDojoState?.access ?? null;
   const defectDojoMessage = activeDefectDojoState?.message ?? null;
-  const defectDojoLoading = shouldLoadDefectDojo && activeDefectDojoState === null;
+  const defectDojoLoading =
+    shouldLoadDefectDojo && activeDefectDojoState === null;
   const defectDojoStatus = defectDojoAccess?.available
     ? {
         label: "Ready",
@@ -469,7 +584,8 @@ export function ProjectAnalyticsSection({
       <div
         className="grid gap-4"
         style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
+          gridTemplateColumns:
+            "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
         }}
       >
         {topMetrics.map((metric) => (
@@ -513,13 +629,17 @@ export function ProjectAnalyticsSection({
           />
 
           {sonarLoading ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               Loading SonarQube data...
             </span>
           ) : null}
 
           {!sonarLoading && sonarMessage ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               {sonarMessage}
             </span>
           ) : null}
@@ -527,7 +647,8 @@ export function ProjectAnalyticsSection({
           <div
             className="grid gap-4"
             style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
             }}
           >
             <WorkspaceStat
@@ -560,17 +681,23 @@ export function ProjectAnalyticsSection({
             />
             <WorkspaceStat
               label="Vulnerabilities"
-              value={formatCountMetric(sonarMetricValue(sonarSummary, "vulnerabilities"))}
+              value={formatCountMetric(
+                sonarMetricValue(sonarSummary, "vulnerabilities"),
+              )}
               description="Security findings"
             />
             <WorkspaceStat
               label="Code smells"
-              value={formatCountMetric(sonarMetricValue(sonarSummary, "code_smells"))}
+              value={formatCountMetric(
+                sonarMetricValue(sonarSummary, "code_smells"),
+              )}
               description="Maintainability findings"
             />
             <WorkspaceStat
               label="Coverage"
-              value={formatPercentageMetric(sonarMetricValue(sonarSummary, "coverage"))}
+              value={formatPercentageMetric(
+                sonarMetricValue(sonarSummary, "coverage"),
+              )}
               description="Reported test coverage"
             />
             <WorkspaceStat
@@ -586,21 +713,111 @@ export function ProjectAnalyticsSection({
 
       {shouldLoadDefectDojo ? (
         <WorkspaceSurface className="grid gap-4" padding="16px">
-            <WorkspaceSectionHeader
-              title="DefectDojo Security"
-              description="Workspace-linked DefectDojo access for this microservice project."
+          <WorkspaceSectionHeader
+            title="DefectDojo Security"
+            description="Workspace-linked DefectDojo access for this microservice project."
             actions={
-              defectDojoAccess?.dashboardUrl ? (
-                <a
-                  href={defectDojoAccess.dashboardUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={actionButtonStyle("default")}
-                  className="no-underline"
-                >
-                  <ExternalLink size={14} />
-                  Open DefectDojo
-                </a>
+              defectDojoAccess?.available ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {defectDojoAccess.dashboardUrl ? (
+                    <a
+                      href={defectDojoAccess.dashboardUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={actionButtonStyle("default")}
+                      className="no-underline"
+                    >
+                      <ExternalLink size={14} />
+                      Open DefectDojo
+                    </a>
+                  ) : null}
+                  <div style={{ position: "relative" }}>
+                    <button
+                      type="button"
+                      onClick={() => setOpen((v) => !v)}
+                      style={actionButtonStyle("accent")}
+                      className="text-white!"
+                    >
+                      <Download size={14} />
+                      Download Report
+                    </button>
+
+                    {open && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: "calc(100% + 8px)",
+                          right: 0,
+                          minWidth: 200,
+                          background: "var(--dashboard-panel)",
+                          border: "1px solid var(--dashboard-border)",
+                          borderRadius: borderRadius.lg,
+                          overflow: "hidden",
+                          zIndex: 100,
+                          boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            padding: "6px 12px",
+                            borderBottom: "1px solid var(--dashboard-border)",
+                            color: "var(--dashboard-muted)",
+                            ...typography.bodySm,
+                          }}
+                        >
+                          Select format
+                        </div>
+                        {REPORT_FORMATS.map((format, index) => (
+                          <button
+                            key={format.value}
+                            type="button"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              width: "100%",
+                              padding: "10px 12px",
+                              border: 0,
+                              borderTop:
+                                index === 0
+                                  ? 0
+                                  : "1px solid var(--dashboard-border)",
+                              background: "transparent",
+                              color: "var(--dashboard-text)",
+                              cursor: downloadingReportFormat
+                                ? "wait"
+                                : "pointer",
+                              opacity:
+                                downloadingReportFormat &&
+                                downloadingReportFormat !== format.value
+                                  ? 0.45
+                                  : 1,
+                              textAlign: "left",
+                              ...typography.bodySm,
+                            }}
+                            disabled={Boolean(downloadingReportFormat)}
+                            onClick={() =>
+                              void handleDefectDojoReportDownload(format.value)
+                            }
+                          >
+                            <Download size={14} style={{ flexShrink: 0 }} />
+                            <span style={{ flex: 1 }}>{format.label}</span>
+                            {downloadingReportFormat === format.value && (
+                              <span
+                                style={{
+                                  color: "var(--dashboard-muted)",
+                                  fontSize: 11,
+                                }}
+                              >
+                                Downloading...
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               ) : (
                 <span
                   className="inline-flex min-h-9 items-center gap-2"
@@ -621,22 +838,27 @@ export function ProjectAnalyticsSection({
           />
 
           {defectDojoLoading ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               Loading DefectDojo access...
             </span>
           ) : null}
 
           {!defectDojoLoading && defectDojoMessage ? (
-            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            <span
+              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+            >
               {defectDojoMessage}
             </span>
           ) : null}
 
-            <div
-              className="grid gap-4"
-              style={{
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
-              }}
+          <div
+            className="grid gap-4"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+            }}
           >
             <WorkspaceStat
               label="Access status"
@@ -678,12 +900,12 @@ export function ProjectAnalyticsSection({
             />
           </div>
 
-
-
-          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-            The workspace service credential is stored encrypted for Jenkins uploads. This view
-            shows the linked DefectDojo account and product, but never exposes the service token or
-            password.
+          <span
+            style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+          >
+            The workspace service credential is stored encrypted for Jenkins
+            uploads. This view shows the linked DefectDojo account and product,
+            but never exposes the service token or password.
           </span>
         </WorkspaceSurface>
       ) : null}
