@@ -21,6 +21,7 @@ type CreateMonolithicProjectPayload = {
 
 type MonolithicEnvVarPayload = {
   name?: unknown;
+  secret?: unknown;
   value?: unknown;
 };
 
@@ -112,6 +113,7 @@ function normalizeEnvVars(value: unknown) {
     const rawValue = "value" in entry ? entry.value : "";
     return [{
       name: rawName.trim(),
+      secret: entry.secret === true,
       value: rawValue == null ? "" : String(rawValue),
     }];
   });

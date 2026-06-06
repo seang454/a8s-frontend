@@ -144,7 +144,7 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
   const envNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
-  const normalizedEnvVars: Array<{ name: string; value: string }> = [];
+  const normalizedEnvVars: Array<{ name: string; secret: boolean; value: string }> = [];
 
   for (const envVar of envVars) {
     const name = envVar.name.trim();
@@ -171,6 +171,7 @@ function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
 
     normalizedEnvVars.push({
       name,
+      secret: Boolean(envVar.secret),
       value: envVar.value,
     });
   }
@@ -205,6 +206,21 @@ function detectJenkinsBuildFailure(chunk: string | null | undefined) {
 
   if (/Pipeline error/i.test(content)) {
     return "Jenkins reported a pipeline error.";
+  }
+
+  const trivyCriticalMatch = content.match(
+    /Total:\s*\d+\s*\(CRITICAL:\s*(\d+)\)/i,
+  );
+  if (trivyCriticalMatch) {
+    const criticalCount = Number.parseInt(trivyCriticalMatch[1] || "0", 10);
+    if (Number.isFinite(criticalCount) && criticalCount > 0) {
+      const noun = criticalCount === 1 ? "vulnerability" : "vulnerabilities";
+      return `Deployment blocked by Trivy security gate: ${criticalCount} CRITICAL ${noun} detected.`;
+    }
+  }
+
+  if (/trivy/i.test(content) && /critical/i.test(content) && /vulnerabilities?/i.test(content)) {
+    return "Deployment blocked by Trivy security gate due to CRITICAL vulnerabilities.";
   }
 
   if (/script returned exit code\s+\d+/i.test(content)) {

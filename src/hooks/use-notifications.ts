@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { toast } from "sonner";
 import { mutate } from "swr";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { revalidateProjectsCache } from "@/hooks/use-projects";
 import type { NotificationPreferenceState } from "@/components/dashboard/workspace-pages/NotificationsSections";
 
 export const notificationStreamEventName = "a8s:notification-stream";
@@ -213,14 +214,14 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
           }
 
           if (["PROJECT_STATUS_UPDATE", "DEPLOYMENT_READY", "DEPLOYMENT_FAILED"].includes(payload.type)) {
-            mutate("/api/projects/live");
+            revalidateProjectsCache();
             if (payload.type === "PROJECT_STATUS_UPDATE") {
               return; // Do not show a toast for every progress message tick
             }
           }
 
           if (payload.type === "PAYMENT_SUCCESS") {
-            mutate("workspaceProfile");
+            void mutate("workspaceProfile");
           }
 
           const newNotification: NotificationEvent = {

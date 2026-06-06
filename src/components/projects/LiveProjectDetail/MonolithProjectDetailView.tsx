@@ -21,6 +21,7 @@ import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDo
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
+import { removeProjectFromCachedProjects } from "@/hooks/use-projects";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 
 import { 
@@ -239,16 +240,13 @@ export function MonolithProjectDetailView({
     const result = await deleteLiveApplicationProject(projectId);
 
     if (result.ok) {
-      import("swr").then(({ mutate }) => {
-        void mutate(
-          (key: unknown) => Array.isArray(key) && key[0] === "/api/projects/live",
-          undefined,
-          { revalidate: true }
-        );
-      });
-      toast.success("Project removed successfully.");
+      removeProjectFromCachedProjects(projectId);
+      const queueText = result.data?.queueItemId
+        ? ` Queue #${result.data.queueItemId}${result.data.jenkinsJobName ? ` on ${result.data.jenkinsJobName}` : ""}.`
+        : "";
+      toast.success(`${result.data?.message || "Project removal queued."}${queueText}`);
       setRemovalModalOpen(false);
-      router.replace("/project");
+      router.refresh();
       return;
     }
 

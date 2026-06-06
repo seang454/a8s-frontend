@@ -10,6 +10,12 @@ pipeline {
         REPLICAS = "1"
         DOMAIN = "autonomous-istad.com"
         HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
+        PROXY_BODY_SIZE = "200m"
+        PROXY_BUFFERING = "off"
+        PROXY_BUFFERS_NUMBER = "8"
+        PROXY_BUFFER_SIZE = "16k"
+        PROXY_READ_TIMEOUT = "300"
+        PROXY_CONNECT_TIMEOUT = "300"
     }
 
     stages {

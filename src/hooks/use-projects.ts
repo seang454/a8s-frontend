@@ -16,6 +16,12 @@ type ProjectsFetcherKey = [
   boolean,
 ];
 
+const PROJECTS_LIVE_KEY = "/api/projects/live";
+
+function isProjectsFetcherKey(key?: unknown): key is ProjectsFetcherKey {
+  return Array.isArray(key) && key[0] === PROJECTS_LIVE_KEY;
+}
+
 function safeTimestamp(value: string | null | undefined) {
   return value && value.trim().length > 0 ? value : new Date().toISOString();
 }
@@ -99,7 +105,7 @@ export function useProjects(options: UseProjectsOptions = {}) {
   const namespace = options.namespace?.trim() || null;
   const ensureWorkspaceNamespace = options.ensureWorkspaceNamespace !== false;
   const { data, error, isLoading, isValidating, mutate: swrMutate } = useSWR<LiveProjectListItemRecord[]>(
-    ["/api/projects/live", namespace, ensureWorkspaceNamespace] satisfies ProjectsFetcherKey,
+    [PROJECTS_LIVE_KEY, namespace, ensureWorkspaceNamespace] satisfies ProjectsFetcherKey,
     projectsFetcher,
     {
       revalidateOnFocus: true,
@@ -124,6 +130,27 @@ export function useProjects(options: UseProjectsOptions = {}) {
  * Call this when a user is likely to navigate to the dashboard soon.
  */
 export function preloadProjects() {
-  const key: ProjectsFetcherKey = ["/api/projects/live", null, true];
+  const key: ProjectsFetcherKey = [PROJECTS_LIVE_KEY, null, true];
   mutate(key, projectsFetcher(key));
+}
+
+export function revalidateProjectsCache() {
+  void mutate((key) => isProjectsFetcherKey(key));
+}
+
+export function removeProjectFromCachedProjects(projectId: string) {
+  if (!projectId) {
+    return;
+  }
+
+  void mutate<LiveProjectListItemRecord[]>(
+    (key) => isProjectsFetcherKey(key),
+    (current) => Array.isArray(current)
+      ? current.filter((project) => project.id !== projectId)
+      : current,
+    {
+      populateCache: true,
+      revalidate: true,
+    },
+  );
 }
