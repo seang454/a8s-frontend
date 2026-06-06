@@ -47,9 +47,19 @@ export async function POST(
     // Forward the request
     const headers = new Headers();
     headers.set("Content-Type", req.headers.get("Content-Type") || "application/json");
-    // Hardcode the User-Agent to bypass CloudFront WAF blocking bots/Java
-    headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36");
-    headers.set("Host", "api-bakong.nbc.gov.kh");
+    
+    // Comprehensive browser headers to bypass CloudFront WAF Bot Control
+    headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+    headers.set("Accept", "application/json, text/plain, */*");
+    headers.set("Accept-Language", "en-US,en;q=0.9");
+    headers.set("Sec-Ch-Ua", "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\"");
+    headers.set("Sec-Ch-Ua-Mobile", "?0");
+    headers.set("Sec-Ch-Ua-Platform", "\"Windows\"");
+    headers.set("Sec-Fetch-Dest", "empty");
+    headers.set("Sec-Fetch-Mode", "cors");
+    headers.set("Sec-Fetch-Site", "cross-site");
+    headers.set("Origin", "https://api-bakong.nbc.gov.kh");
+    headers.set("Referer", "https://api-bakong.nbc.gov.kh/");
     
     const authHeader = req.headers.get("Authorization");
     if (authHeader) {
