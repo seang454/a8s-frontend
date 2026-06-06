@@ -10,6 +10,7 @@ type SiteMenuItem = {
 type NavbarNavigationCopy = {
   docs: string;
   features: string;
+  pricing: string;
   about: string;
   contact: string;
   deployment: {
