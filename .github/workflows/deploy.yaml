@@ -1,147 +1,147 @@
-# name: Frontend CI Telegram Notification
+name: Frontend CI Telegram Notification
 
-# on:
-#   push:
-#     branches:
-#       - "**"
-#   workflow_dispatch:
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
 
-# env:
-#   APP_TITLE: Frontend
-#   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+env:
+  APP_TITLE: Frontend
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
-# permissions:
-#   contents: read
+permissions:
+  contents: read
 
-# jobs:
-#   build:
-#     name: "Build"
-#     runs-on: self-hosted
-#     timeout-minutes: 20
+jobs:
+  build:
+    name: "Build"
+    runs-on: self-hosted
+    timeout-minutes: 20
 
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
 
-#       - name: Set up Node.js
-#         uses: actions/setup-node@v6
-#         with:
-#           node-version: 20
-#           cache: npm
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
 
-#       - name: Install dependencies
-#         run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-#       - name: Run build
-#         run: npm run build
+      - name: Run build
+        run: npm run build
 
-#   test:
-#     name: "Test"
-#     runs-on: self-hosted
-#     timeout-minutes: 20
+  test:
+    name: "Test"
+    runs-on: self-hosted
+    timeout-minutes: 20
 
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
 
-#       - name: Set up Node.js
-#         uses: actions/setup-node@v6
-#         with:
-#           node-version: 20
-#           cache: npm
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
 
-#       - name: Install dependencies
-#         run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-#       - name: Run build
-#         run: npm run build
+      - name: Run build
+        run: npm run build
 
-#   notify:
-#     name: "Telegram Push Notification"
-#     runs-on: self-hosted
-#     timeout-minutes: 5
-#     if: ${{ always() && github.event.deleted == false }}
-#     needs: [build, test]
-#     environment:
-#       name: Configure GitHub Secrets
+  notify:
+    name: "Telegram Push Notification"
+    runs-on: self-hosted
+    timeout-minutes: 5
+    if: ${{ always() && github.event.deleted == false }}
+    needs: [build, test]
+    environment:
+      name: Configure GitHub Secrets
 
-#     steps:
-#       - name: Check Telegram configuration
-#         id: telegram_config
-#         env:
-#           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-#           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-#         run: |
-#           if [ -n "${TELEGRAM_BOT_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
-#             echo "enabled=true" >> "$GITHUB_OUTPUT"
-#           else
-#             echo "enabled=false" >> "$GITHUB_OUTPUT"
-#           fi
+    steps:
+      - name: Check Telegram configuration
+        id: telegram_config
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "${TELEGRAM_BOT_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
 
-#       - name: Warn when Telegram secrets are missing
-#         if: steps.telegram_config.outputs.enabled != 'true'
-#         run: |
-#           echo "::warning::Telegram notifications are disabled because TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing."
-#           {
-#             echo "## Telegram notifications skipped"
-#             echo
-#             echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository or environment."
-#           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Warn when Telegram secrets are missing
+        if: steps.telegram_config.outputs.enabled != 'true'
+        run: |
+          echo "::warning::Telegram notifications are disabled because TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing."
+          {
+            echo "## Telegram notifications skipped"
+            echo
+            echo "Missing \`TELEGRAM_BOT_TOKEN\` or \`TELEGRAM_CHAT_ID\` in this repository or environment."
+          } >> "$GITHUB_STEP_SUMMARY"
 
-#       - name: Notify push event
-#         if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'success' && needs.test.result == 'success'
-#         uses: cbrgm/telegram-github-action@v1
-#         with:
-#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
-#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-#           parse-mode: markdown
-#           message: |
-#             ✅ *Build and test passed!*
+      - name: Notify push event
+        if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'success' && needs.test.result == 'success'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ✅ *Build and test passed!*
 
-#             🧩 *Service:* `${{ env.APP_TITLE }}`
-#             📦 *Repo:* `${{ github.repository }}`
-#             🌿 *Branch:* `${{ github.ref_name }}`
-#             🔖 *Commit:* `${{ github.sha }}`
-#             💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
-#             👤 *By:* ${{ github.actor }}
-#             🔗 *Commit URL:* ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-#             🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            🧩 *Service:* `${{ env.APP_TITLE }}`
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
+            👤 *By:* ${{ github.actor }}
+            🔗 *Commit URL:* ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+            🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-#       - name: Notify build failure
-#         if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'failure'
-#         uses: cbrgm/telegram-github-action@v1
-#         with:
-#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
-#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-#           parse-mode: markdown
-#           message: |
-#             ❌ *Build failed!*
+      - name: Notify build failure
+        if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'failure'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ❌ *Build failed!*
 
-#             🧩 *Service:* `${{ env.APP_TITLE }}`
-#             📦 *Repo:* `${{ github.repository }}`
-#             🌿 *Branch:* `${{ github.ref_name }}`
-#             🔖 *Commit:* `${{ github.sha }}`
-#             💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
-#             👤 *By:* ${{ github.actor }}
-#             🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            🧩 *Service:* `${{ env.APP_TITLE }}`
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
+            👤 *By:* ${{ github.actor }}
+            🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-#       - name: Notify test failure
-#         if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'success' && needs.test.result == 'failure'
-#         uses: cbrgm/telegram-github-action@v1
-#         with:
-#           to: ${{ secrets.TELEGRAM_CHAT_ID }}
-#           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-#           thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
-#           parse-mode: markdown
-#           message: |
-#             ❌ *Test failed!*
+      - name: Notify test failure
+        if: steps.telegram_config.outputs.enabled == 'true' && needs.build.result == 'success' && needs.test.result == 'failure'
+        uses: cbrgm/telegram-github-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          thread-id: ${{ secrets.TELEGRAM_THREAD_ID }}
+          parse-mode: markdown
+          message: |
+            ❌ *Test failed!*
 
-#             🧩 *Service:* `${{ env.APP_TITLE }}`
-#             📦 *Repo:* `${{ github.repository }}`
-#             🌿 *Branch:* `${{ github.ref_name }}`
-#             🔖 *Commit:* `${{ github.sha }}`
-#             💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
-#             👤 *By:* ${{ github.actor }}
-#             🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            🧩 *Service:* `${{ env.APP_TITLE }}`
+            📦 *Repo:* `${{ github.repository }}`
+            🌿 *Branch:* `${{ github.ref_name }}`
+            🔖 *Commit:* `${{ github.sha }}`
+            💬 *Message:* ${{ github.event.head_commit.message || 'No commit message available' }}
+            👤 *By:* ${{ github.actor }}
+            🔍 *Workflow logs:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
