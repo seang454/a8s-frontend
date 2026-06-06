@@ -9,6 +9,14 @@ type BackendProfilePayload = {
   userId?: string | null;
 };
 
+type BackendLiveProjectListItem = {
+  architectureType?: string | null;
+  id?: string | null;
+  kind?: string | null;
+  name?: string | null;
+  projectName?: string | null;
+};
+
 function normalizeBackendDeployResponse(payload: unknown) {
   if (!payload || typeof payload !== "object") {
     return payload;
@@ -101,6 +109,68 @@ function extractErrorMessage(payload: unknown, fallback: string) {
   }
 
   return fallback;
+}
+
+function normalizeProjectNameKey(value: string | null | undefined) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+async function findDuplicateMicroserviceProject(
+  keycloakAccessToken: string,
+  backendUserId: string,
+  projectName: string,
+  currentProjectId?: string | null,
+) {
+  const normalizedProjectName = normalizeProjectNameKey(projectName);
+  if (!normalizedProjectName) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/projects/live?userId=${encodeURIComponent(backendUserId)}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakAccessToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    const payload = await parsePayload(response);
+    if (!response.ok || !Array.isArray(payload)) {
+      return null;
+    }
+
+    return payload.find((item): item is BackendLiveProjectListItem => {
+      if (!item || typeof item !== "object") {
+        return false;
+      }
+
+      const kind = normalizeProjectNameKey(item.kind);
+      const architectureType = normalizeProjectNameKey(item.architectureType);
+      if (kind !== "microservices" && architectureType !== "microservices") {
+        return false;
+      }
+
+      const id = typeof item.id === "string" ? item.id.trim() : "";
+      if (currentProjectId && id === currentProjectId.trim()) {
+        return false;
+      }
+
+      const existingName = normalizeProjectNameKey(
+        typeof item.name === "string" && item.name.trim().length > 0
+          ? item.name
+          : item.projectName,
+      );
+
+      return existingName === normalizedProjectName;
+    });
+  } catch {
+    return null;
+  }
 }
 
 async function resolveBackendUserId(keycloakAccessToken: string) {
@@ -320,22 +390,42 @@ export async function POST(request: Request) {
 
   const normalizedCreatePayload = normalizeCreatePayload(payload, backendUserId);
   const normalizedUpdatePayload = normalizeUpdatePayload(payload);
+  const requestedProjectId = payload.projectId?.trim() || null;
+  const requestedProjectName = payload.projectName?.trim() || "";
 
   try {
+    if (!requestedProjectId) {
+      const duplicateProject = await findDuplicateMicroserviceProject(
+        keycloakBearerToken,
+        backendUserId,
+        requestedProjectName,
+      );
+
+      if (duplicateProject) {
+        return NextResponse.json(
+          {
+            message:
+              "This microservice project name already exists. Open the existing project or choose a different name.",
+          },
+          { status: 409 },
+        );
+      }
+    }
+
     const sendDeployRequest = () =>
       fetch(
-        payload.projectId?.trim()
-          ? `${getBackendApiBaseUrl()}/api/v1/projects/microservices/${encodeURIComponent(payload.projectId.trim())}/canvas`
+        requestedProjectId
+          ? `${getBackendApiBaseUrl()}/api/v1/projects/microservices/${encodeURIComponent(requestedProjectId)}/canvas`
           : `${getBackendApiBaseUrl()}/api/v1/projects/microservices`,
         {
-          method: payload.projectId?.trim() ? "PUT" : "POST",
+          method: requestedProjectId ? "PUT" : "POST",
           headers: {
             Accept: "application/json",
             Authorization: `Bearer ${keycloakBearerToken}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify(
-            payload.projectId?.trim() ? normalizedUpdatePayload : normalizedCreatePayload,
+            requestedProjectId ? normalizedUpdatePayload : normalizedCreatePayload,
           ),
           cache: "no-store",
         },
@@ -364,10 +454,29 @@ export async function POST(request: Request) {
     }
 
     if (!backendResponse.ok) {
-      const finalMessage = extractErrorMessage(
+      let finalMessage = extractErrorMessage(
         backendPayload,
         "The backend rejected the microservice deployment request.",
       );
+      let responseStatus = backendResponse.status;
+
+      if (
+        !requestedProjectId &&
+        backendResponse.status >= 500 &&
+        /internal server error/i.test(finalMessage)
+      ) {
+        const duplicateProject = await findDuplicateMicroserviceProject(
+          keycloakBearerToken,
+          backendUserId,
+          requestedProjectName,
+        );
+
+        if (duplicateProject) {
+          finalMessage =
+            "This microservice project name already exists. Open the existing project or choose a different name.";
+          responseStatus = 409;
+        }
+      }
 
       return NextResponse.json(
         {
@@ -378,7 +487,7 @@ export async function POST(request: Request) {
               : finalMessage,
         },
         {
-          status: backendResponse.status,
+          status: responseStatus,
         },
       );
     }

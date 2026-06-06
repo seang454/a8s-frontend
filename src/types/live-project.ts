@@ -48,6 +48,8 @@ type LiveProjectListItemRecord = {
   engineLogoSrc?: string | null;
   statusMessage?: string | null;
   groupKey?: string | null;
+  queueItemId?: string | number | null | undefined;
+  jenkinsJobName?: string | null | undefined;
 };
 
 
@@ -359,6 +361,22 @@ type LiveSonarQubeDashboardAccessRecord = {
   provisionedAt: string | null;
 };
 
+type LiveDefectDojoDashboardAccessRecord = {
+  projectId: string;
+  projectName: string | null;
+  dashboardUrl: string | null;
+  username: string | null;
+  productId: number | null;
+  userId: number | null;
+  configured: boolean;
+  available: boolean;
+  tokenConfigured: boolean;
+  jenkinsCredentialId: string | null;
+  passwordManagedExternally: boolean;
+  message: string | null;
+  provisionedAt: string | null;
+};
+
 type MonolithAutoDeployUpdate = {
   enabled: boolean;
   branch?: string;
@@ -403,6 +421,7 @@ export type {
   LiveSonarQubeDashboardAccessRecord,
   LiveSonarQubeProjectSummaryRecord,
   LiveSonarQubeQualityGateConditionRecord,
+  LiveDefectDojoDashboardAccessRecord,
   LiveMicroserviceProjectRecord,
   LiveMicroserviceDeploymentHistoryRecord,
   LiveMicroserviceProjectServiceRecord,

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ArrowRight, ScrollText, Terminal } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import {
-  brandColors,
   withBrandOpacity,
   withThemeOpacity,
   themeColors,
@@ -12,20 +11,16 @@ import {
 import {
   borderRadius,
   getFeatureIconRadius,
-  getFeaturePanelRadius,
 } from "@/styles/border";
 import {
   featureHeroTypography,
-  getFeatureHeroBadgeTypography,
   getFeatureHeroDescriptionTypography,
-  getFeatureHeroSubtitleTypography,
   getFeatureHeroTitleFontSize,
   getFeatureHeroTitleLetterSpacing,
   getFeatureHeroTitleLineHeight,
   getFeatureHeroTitleMinHeight,
 } from "@/styles/typography";
 import { fontWeights } from "@/styles/typography";
-import { useMemo } from "react";
 import type { CliFeaturePageCopy } from "@/types/cliFeature";
 
 
@@ -178,7 +173,6 @@ function TerminalLine({
 function HeroTerminal({
   lines,
   title,
-  status,
   isPhone,
   isMobile,
   isTablet,
@@ -228,20 +222,6 @@ function HeroTerminal({
             <LocalizedText text={title} />
           </span>
         </div>
-        <span
-          className="ml-auto rounded-full type-caption weight-bold uppercase"
-          data-terminal-status="true"
-          style={{
-            padding: isPhone ? "4px 8px" : "5px 10px",
-            border: `1px solid ${withBrandOpacity("primary", 0.28)}`,
-            background: withBrandOpacity("primary", isLightTheme ? 0.12 : 0.1),
-            color: "#ffb79b",
-            letterSpacing: "0.08em",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <LocalizedText text={status} />
-        </span>
       </div>
 
       <div
@@ -297,16 +277,6 @@ export function CliHero({
   isMobile,
   heroRef,
 }: CliHeroProps) {
-  const heroBadgeParts = useMemo(
-    () =>
-      cliFeature.hero.badge
-        .split("—")
-        .map((part: string) => part.trim())
-        .filter(Boolean),
-    [cliFeature.hero.badge],
-  );
-  const heroBadgePrimary = heroBadgeParts[0] ?? cliFeature.hero.badge;
-  const heroBadgeSecondary = heroBadgeParts[1] ?? "";
 
   return (
     <section className="relative text-center" ref={heroRef}>
@@ -316,76 +286,7 @@ export function CliHero({
           ["--cli-feature-delay" as string]: "40ms",
         }}
       >
-        {heroBadgeSecondary ? (
-          <div
-            className="gap-2.5 justify-items-center rounded-6"
-            style={{
-              display: "inline-grid",
-              borderRadius: getFeaturePanelRadius(viewportWidth),
-              padding: isPhone ? "12px 16px" : "14px 20px",
-              border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
-              background: isLightTheme
-                ? `linear-gradient(180deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withThemeOpacity("surface", 0.94)} 100%)`
-                : `linear-gradient(180deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withThemeOpacity("surfaceStrong", 0.72)} 100%)`,
-              boxShadow: `0 18px 34px ${withBrandOpacity("primary", 0.12)}`,
-              marginBottom: isPhone ? 18 : 22,
-            }}
-          >
-            <span
-              className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
-              style={{
-                padding: "6px 12px",
-                borderRadius: borderRadius.pill,
-                border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
-                background: withBrandOpacity("primary", 0.08),
-                ...getFeatureHeroBadgeTypography(viewportWidth),
-                letterSpacing: "0.12em",
-              }}
-            >
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{
-                  background: brandColors.primary,
-                  boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.08)}`,
-                }}
-              />
-              <LocalizedText text={heroBadgePrimary} />
-            </span>
-            <span
-              className="text-content type-body-strong weight-semibold uppercase"
-              style={{
-                ...getFeatureHeroSubtitleTypography(viewportWidth),
-                letterSpacing: "0.02em",
-              }}
-            >
-              <LocalizedText text={heroBadgeSecondary} />
-            </span>
-          </div>
-        ) : (
-          <span
-            className="inline-flex items-center gap-2.5 rounded-full text-primary type-caption weight-bold uppercase"
-            style={{
-              padding: isPhone ? "8px 14px" : "9px 16px",
-              borderRadius: borderRadius.pill,
-              border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
-              background: withBrandOpacity("primary", 0.08),
-              ...getFeatureHeroBadgeTypography(viewportWidth),
-              letterSpacing: "0.12em",
-              boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.1)}`,
-              marginBottom: isPhone ? 18 : 22,
-            }}
-          >
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{
-                background: brandColors.primary,
-                boxShadow: `0 0 0 6px ${withBrandOpacity("primary", 0.08)}`,
-              }}
-            />
-            <LocalizedText text={heroBadgePrimary} />
-          </span>
-        )}
-
+  
         <h1
           className="m-0 text-content weight-black"
           style={{
@@ -481,19 +382,6 @@ export function CliHero({
             <ScrollText size={16} strokeWidth={2.1} />
             <LocalizedText text={cliFeature.hero.secondaryCta} />
           </Link>
-        </div>
-
-        <div
-          className="mt-4 inline-flex items-center justify-center rounded-full text-muted type-body-sm"
-          style={{
-            padding: "8px 14px",
-            borderRadius: borderRadius.pill,
-            border: `1px solid ${withThemeOpacity("text", 0.08)}`,
-            background: withThemeOpacity("surface", 0.56),
-            fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-          }}
-        >
-          <LocalizedText text={cliFeature.hero.commandHint} />
         </div>
       </div>
 
