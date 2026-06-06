@@ -10,6 +10,7 @@ type SiteMenuItem = {
 type NavbarNavigationCopy = {
   docs: string;
   features: string;
+  pricing: string;
   about: string;
   contact: string;
   deployment: {
@@ -23,7 +24,7 @@ type NavbarNavigationCopy = {
   cli: {
     label: string;
     description: string;
-    badge: string;
+    badge?: string;
   };
   artifactRegistry: {
     label: string;

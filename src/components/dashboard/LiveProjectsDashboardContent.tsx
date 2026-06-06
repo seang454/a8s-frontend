@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
+import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
@@ -13,6 +14,10 @@ import {
   deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
+import {
+  resolveStoredMicroserviceDisplayStatus,
+  subscribeMicroserviceStatusChanges,
+} from "@/lib/microservice-jenkins-context";
 import { deleteClusterDeployment } from "@/lib/cluster-deployment-client";
 import {
   formatDeploymentAge,
@@ -180,8 +185,15 @@ export function LiveProjectsDashboardContent() {
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [openMenuProjectId, setOpenMenuProjectId] = useState<string | null>(null);
+  const [, setStatusChangeVersion] = useState(0);
   const [pendingProjectRemoval, setPendingProjectRemoval] =
     useState<PendingProjectRemoval | null>(null);
+
+  useEffect(() => {
+    return subscribeMicroserviceStatusChanges(null, () => {
+      setStatusChangeVersion((current) => current + 1);
+    });
+  }, []);
 
   const projectCards = useMemo<LiveWorkspaceProjectListItem[]>(() =>
     projects.map((project) => {
@@ -214,6 +226,12 @@ export function LiveProjectsDashboardContent() {
       }
 
       if (project.kind === "microservices") {
+        const effectiveStatus = resolveStoredMicroserviceDisplayStatus({
+          projectId: project.id,
+          status: project.status,
+          deployUrl: project.deployUrl,
+        });
+
         return {
           ...project,
           href: `/project/${project.id}`,
@@ -225,7 +243,7 @@ export function LiveProjectsDashboardContent() {
           meta: buildMicroserviceMeta(project),
           timestamp: `Updated ${formatDeploymentTimestamp(project.updatedAt)} · ${formatDeploymentAge(project.updatedAt)}`,
           sortTimestamp: project.updatedAt,
-          statusPalette: getLiveMonolithProjectStatusPalette(project.status),
+          statusPalette: getLiveMonolithProjectStatusPalette(effectiveStatus),
           engineLogoSrc: null,
         };
       }
@@ -334,6 +352,20 @@ export function LiveProjectsDashboardContent() {
 
   return (
     <section className="grid gap-5 w-full">
+      {projects
+        .filter((project) => project.kind === "microservices")
+        .map((project) => (
+          <MicroserviceJenkinsStatusBridge
+            key={`microservice-jenkins-bridge:${project.id}`}
+            projectId={project.id}
+            status={project.status}
+            queueItemId={project.queueItemId}
+            jenkinsJobName={project.jenkinsJobName}
+            onTerminalState={() => {
+              void mutate();
+            }}
+          />
+        ))}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <WorkspacePageHeader
           title="Project workspace"

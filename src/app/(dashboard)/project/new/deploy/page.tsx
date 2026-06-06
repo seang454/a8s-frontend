@@ -62,6 +62,7 @@ export default async function ProjectDeployPage({
 
     return (
       <MicroserviceDeploymentLoadingPageContent
+        key={`microservices:${typeof projectId === "string" ? projectId : "unknown"}:${typeof queueItemId === "string" ? queueItemId : "no-queue"}:${typeof jenkinsJobName === "string" ? jenkinsJobName : "deploy-microservices"}`}
         jenkinsJobName={typeof jenkinsJobName === "string" ? jenkinsJobName : null}
         projectId={typeof projectId === "string" ? projectId : null}
         projectName={typeof projectName === "string" ? projectName : null}

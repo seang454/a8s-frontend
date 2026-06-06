@@ -24,6 +24,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: `${SITE_ORIGIN}/pricing`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.92,
+    },
+    {
       url: `${SITE_ORIGIN}/features/deployment-features`,
       lastModified,
       changeFrequency: "weekly",

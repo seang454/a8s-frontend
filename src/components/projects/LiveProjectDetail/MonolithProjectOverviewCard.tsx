@@ -98,6 +98,7 @@ type MonolithProjectOverviewCardProps = {
   actions?: React.ReactNode;
   version?: string | null;
   framework?: string | null;
+  metaSummary?: string | null;
 };
 
 export function MonolithProjectOverviewCard({
@@ -111,6 +112,7 @@ export function MonolithProjectOverviewCard({
   actions,
   version,
   framework,
+  metaSummary,
 }: MonolithProjectOverviewCardProps) {
   const statusPalette = getLiveMonolithProjectStatusPalette(status);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
@@ -246,7 +248,7 @@ export function MonolithProjectOverviewCard({
                     </span>
                   )}
                 </h1>
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <span 
                     className="px-2 py-0.5 rounded-full type-caption weight-bold"
                     style={{
@@ -261,7 +263,7 @@ export function MonolithProjectOverviewCard({
                 </div>
               </div>
               <div style={{ ...typography.bodySm, opacity: 0.6, fontSize: 13, marginTop: 2 }}>
-                Monolith Application · Version {version || "N/A"}
+                {metaSummary || `Monolith Application · Version ${version || "N/A"}`}
               </div>
             </div>
           </div>
@@ -313,7 +315,7 @@ export function MonolithProjectOverviewCard({
                       className="inline-flex h-5 w-5 items-center justify-center border-0 text-muted hover:text-white transition-colors"
                       title={copiedEndpoint ? "Copied" : "Copy URL"}
                     >
-                      {copiedEndpoint ? <Check size={12} className="text-[var(--dashboard-accent)]" /> : <Copy size={12} />}
+                      {copiedEndpoint ? <Check size={12} className="text-(--dashboard-accent)" /> : <Copy size={12} />}
                     </button>
                   </>
                 ) : undefined

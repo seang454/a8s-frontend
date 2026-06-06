@@ -404,25 +404,6 @@ export function AlertSettingsSection({
                     background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
                   }}
                 >
-                  <span className="type-body-sm font-medium">Quota Requests & Payments</span>
-                  <button
-                    onClick={() => handleToggleGlobal("quotaAlertsEnabled", !userConfig?.quotaAlertsEnabled)}
-                    className="cursor-pointer bg-transparent border-none"
-                  >
-                    {userConfig?.quotaAlertsEnabled ? (
-                      <ToggleRight className="text-dashboard-accent" size={24} />
-                    ) : (
-                      <ToggleLeft className="text-dashboard-muted" size={24} />
-                    )}
-                  </button>
-                </div>
-                <div
-                  className="flex items-center justify-between p-3.5"
-                  style={{
-                    borderRadius: radius.control,
-                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                  }}
-                >
                   <span className="type-body-sm font-medium">Security Scans (Global)</span>
                   <button
                     onClick={() => handleToggleGlobal("globalSecurityAlertsEnabled", !userConfig?.globalSecurityAlertsEnabled)}

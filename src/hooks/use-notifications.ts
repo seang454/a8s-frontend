@@ -7,6 +7,8 @@ import { authClient } from "@/lib/auth-client";
 import { revalidateProjectsCache } from "@/hooks/use-projects";
 import type { NotificationPreferenceState } from "@/components/dashboard/workspace-pages/NotificationsSections";
 
+export const notificationStreamEventName = "a8s:notification-stream";
+
 export type NotificationEvent = {
   id: string;
   title: string;
@@ -188,7 +190,8 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
       }
       
       const { token, wsBaseUrl } = await response.json();
-      const wsUrl = `${wsBaseUrl}/ws/notifications?token=${token}`;
+      const wsEndpoint = `${wsBaseUrl}/ws/notifications`;
+      const wsUrl = `${wsEndpoint}?token=${token}`;
       
       const socket = new WebSocket(wsUrl);
       socketRef.current = socket;
@@ -201,6 +204,10 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
         try {
           const payload = JSON.parse(event.data);
           const data = payload.data || {};
+
+          window.dispatchEvent(new CustomEvent(notificationStreamEventName, {
+            detail: payload,
+          }));
           
           if (!isAllowedByPreferences(payload.type)) {
             return;
@@ -260,15 +267,27 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
         }
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         setIsConnected(false);
+        if (!isUnmountingRef.current) {
+          console.warn("Notification WebSocket closed", {
+            endpoint: wsEndpoint,
+            code: event.code,
+            reason: event.reason || null,
+            wasClean: event.wasClean,
+          });
+        }
         if (!isUnmountingRef.current) {
           setTimeout(() => connect(), 5000);
         }
       };
 
       socket.onerror = (err) => {
-        console.error("Notification WebSocket error", err);
+        console.error("Notification WebSocket error", {
+          endpoint: wsEndpoint,
+          readyState: socket.readyState,
+          error: err,
+        });
       };
 
     } catch (err) {

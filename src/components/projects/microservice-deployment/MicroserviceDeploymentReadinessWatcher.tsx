@@ -5,6 +5,7 @@ import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 
 type MicroserviceDeploymentReadinessWatcherProps = {
   enabled: boolean;
+  allowRecoveryPolling: boolean;
   buildCompletedForQueue: boolean;
   phase: "queued" | "streaming" | "success" | "error";
   projectId: string | null;
@@ -22,6 +23,7 @@ type MicroserviceDeploymentReadinessWatcherProps = {
 
 export function MicroserviceDeploymentReadinessWatcher({
   enabled,
+  allowRecoveryPolling,
   buildCompletedForQueue,
   phase,
   projectId,
@@ -82,7 +84,10 @@ export function MicroserviceDeploymentReadinessWatcher({
   ]);
 
   useEffect(() => {
-    if (phase !== "success" || !projectId || !projectName) {
+    const shouldPoll =
+      phase === "success" || (allowRecoveryPolling && phase !== "error");
+
+    if (!shouldPoll || !projectId || !projectName) {
       return;
     }
 
@@ -104,7 +109,7 @@ export function MicroserviceDeploymentReadinessWatcher({
 
         if (result.ok && result.data?.kind === "microservices") {
           const readiness = result.data.project.readiness;
-          if (readiness?.ready) {
+          if (readiness?.ready && buildCompletedForQueue) {
             onProjectReady(
               currentProjectId,
               currentProjectName,
@@ -113,10 +118,16 @@ export function MicroserviceDeploymentReadinessWatcher({
             return;
           }
 
-          onReadinessPending(
-            readiness?.message ||
-              "Build finished. Waiting for workspace services to become ready.",
-          );
+          if (!buildCompletedForQueue) {
+            onReadinessPending(
+              "Jenkins is still running or the build result has not been confirmed yet. Waiting before marking the redeploy as ready.",
+            );
+          } else {
+            onReadinessPending(
+              readiness?.message ||
+                "Build finished. Waiting for workspace services to become ready.",
+            );
+          }
         }
 
         await new Promise((resolve) => window.setTimeout(resolve, 3000));
@@ -133,6 +144,8 @@ export function MicroserviceDeploymentReadinessWatcher({
       cancelled = true;
     };
   }, [
+    allowRecoveryPolling,
+    buildCompletedForQueue,
     onProjectReady,
     onReadinessPending,
     onReadinessTimeout,

@@ -17,6 +17,11 @@ import {
   resolveJenkinsJobName,
   sanitizeJenkinsConsoleText,
 } from "@/lib/monolith-deployment";
+import {
+  clearMicroserviceDeploymentFailure,
+  storeMicroserviceDeploymentFailure,
+  storeMicroserviceJenkinsContext,
+} from "@/lib/microservice-jenkins-context";
 import { clearProjectCanvasStorage } from "@/lib/project-canvas-storage";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -278,6 +283,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   const [streamError, setStreamError] = useState<string | null>(null);
   const [streamOutput, setStreamOutput] = useState("");
   const [initialProjectCheckDone, setInitialProjectCheckDone] = useState(false);
+  const [recoveryPollingActive, setRecoveryPollingActive] = useState(false);
   const [buildCompletedForQueue, setBuildCompletedForQueue] = useState(() => {
     if (typeof window === "undefined" || !deploymentCompletionStorageKey) {
       return false;
@@ -290,6 +296,18 @@ export function MicroserviceDeploymentLoadingPageContent({
   const [, setCurrentBuildNumber] = useState<number | null>(null);
   const [, setCurrentQueueItem] = useState<number | null>(resolvedQueueItemId);
   const [, setCurrentStreamJobName] = useState<string | null>(resolvedJobName);
+
+  useEffect(() => {
+    if (!projectId) {
+      return;
+    }
+
+    storeMicroserviceJenkinsContext({
+      projectId,
+      jenkinsJobName: resolvedJobName,
+      queueItemId: resolvedQueueItemId,
+    });
+  }, [projectId, resolvedJobName, resolvedQueueItemId]);
 
   const initialProjectCheckSettled =
     !projectId || !projectName || initialProjectCheckDone;
@@ -316,6 +334,16 @@ export function MicroserviceDeploymentLoadingPageContent({
     [],
   );
 
+  const handleEarlyStreamDisconnect = useCallback(() => {
+    setRecoveryPollingActive(true);
+    setPhase("streaming");
+    setStreamError(null);
+    setMessage("Live deployment stream disconnected.");
+    setStreamStatus(
+      "The live log stream disconnected before Jenkins exposed a build number. The deployment may still be starting, so we’re checking project readiness in the background.",
+    );
+  }, []);
+
   const handleBuildStreamDone = useCallback(
     (streamMessage: JenkinsStreamMessage | null) => {
       if (typeof streamMessage?.build === "number") {
@@ -330,6 +358,13 @@ export function MicroserviceDeploymentLoadingPageContent({
         (buildResult !== "UNKNOWN" || Boolean(failureHint));
 
       if (buildFailed) {
+        markBuildCompletedForQueue();
+        storeMicroserviceDeploymentFailure({
+          projectId,
+          jenkinsJobName: resolvedJobName,
+          queueItemId: resolvedQueueItemId,
+          message: failureHint || `Jenkins finished with ${buildResult}.`,
+        });
         setPhase("error");
         setMessage(`Build failed for ${resolvedProjectName}.`);
         setStreamError(
@@ -341,6 +376,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         return;
       }
 
+      clearMicroserviceDeploymentFailure(projectId);
       markBuildCompletedForQueue();
       setPhase("success");
       setMessage(
@@ -351,7 +387,13 @@ export function MicroserviceDeploymentLoadingPageContent({
         "Build finished. Waiting for deployed services to become ready.",
       );
     },
-    [markBuildCompletedForQueue, resolvedProjectName],
+    [
+      markBuildCompletedForQueue,
+      projectId,
+      resolvedJobName,
+      resolvedProjectName,
+      resolvedQueueItemId,
+    ],
   );
 
   const redirectToSuccessPage = useCallback((
@@ -653,12 +695,7 @@ export function MicroserviceDeploymentLoadingPageContent({
           return;
         }
 
-        setPhase("error");
-        setMessage("Live deployment streaming failed.");
-        setStreamError(
-          "The live stream failed before the build number was resolved.",
-        );
-        setStreamStatus("Stream failed.");
+        handleEarlyStreamDisconnect();
       };
 
       socket.onclose = () => {
@@ -676,9 +713,7 @@ export function MicroserviceDeploymentLoadingPageContent({
           return;
         }
 
-        setPhase("error");
-        setMessage("Live deployment streaming closed unexpectedly.");
-        setStreamStatus("Stream closed.");
+        handleEarlyStreamDisconnect();
       };
     }
 
@@ -686,6 +721,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   }, [
     deploymentCompletionChecked,
     handleBuildStreamDone,
+    handleEarlyStreamDisconnect,
     initialProjectCheckSettled,
     hasRequiredDeploymentContext,
     markBuildCompletedForQueue,
@@ -705,7 +741,9 @@ export function MicroserviceDeploymentLoadingPageContent({
     currentRepositoryLabel: string | null,
   ) => {
     streamDoneRef.current = true;
+    clearMicroserviceDeploymentFailure(currentProjectId);
     markBuildCompletedForQueue();
+    setRecoveryPollingActive(false);
     setPhase("success");
     setStreamError(null);
     setMessage(`Deployment finished for ${currentProjectName}. Redirecting...`);
@@ -758,6 +796,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       }}
     >
       <MicroserviceDeploymentReadinessWatcher
+        allowRecoveryPolling={recoveryPollingActive}
         enabled={deploymentCompletionChecked}
         buildCompletedForQueue={buildCompletedForQueue}
         phase={phase}
