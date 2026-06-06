@@ -358,8 +358,8 @@ const defaultGitRepositoryDraft: GitRepositoryDraft = {
   branchOrTag: "main",
   dockerfilePath: "Dockerfile",
   buildContext: ".",
-  targetImageName: "my-app",
-  imageTag: "latest",
+  targetImageName: "",
+  imageTag: "",
   privateRepository: false,
   username: "",
   password: "",
@@ -420,6 +420,11 @@ export function readImageScannerState(): ImageScannerWorkspaceState {
       gitDraft: {
         ...defaultGitRepositoryDraft,
         ...parsed.gitDraft,
+        branchOrTag: defaultGitRepositoryDraft.branchOrTag,
+        dockerfilePath: defaultGitRepositoryDraft.dockerfilePath,
+        buildContext: defaultGitRepositoryDraft.buildContext,
+        targetImageName: defaultGitRepositoryDraft.targetImageName,
+        imageTag: defaultGitRepositoryDraft.imageTag,
       },
       deployDraft: {
         ...createDefaultDeployDraft(),
@@ -549,9 +554,31 @@ export function buildExternalImageReference(draft: ExternalRegistryDraft) {
   return `${registry}/${image}:${tag}`;
 }
 
+export function deriveGitRepositoryImageName(repositoryUrl: string) {
+  let value = repositoryUrl.trim().replace(/[?#].*$/, "");
+  while (value.endsWith("/")) {
+    value = value.slice(0, -1);
+  }
+
+  const slashIndex = value.lastIndexOf("/");
+  const rawName = slashIndex >= 0 ? value.slice(slashIndex + 1) : value;
+  return rawName
+    .replace(/\.git$/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function normalizeGitImageTag(value: string) {
+  const normalized = (value.trim() || "main")
+    .replace(/[^A-Za-z0-9_.-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return normalized || "main";
+}
+
 export function buildGitImageReference(draft: GitRepositoryDraft) {
-  const imageName = draft.targetImageName.trim();
-  const tag = draft.imageTag.trim() || "latest";
+  const imageName = deriveGitRepositoryImageName(draft.repositoryUrl);
+  const tag = normalizeGitImageTag("main");
 
   if (!imageName) {
     return "";
@@ -608,8 +635,13 @@ export function createResultFromSource(state: ImageScannerWorkspaceState) {
   }
 
   const fullReference = buildGitImageReference(state.gitDraft);
-  const imageName = state.gitDraft.targetImageName.trim() || "repo-build";
-  const imageTag = state.gitDraft.imageTag.trim() || "latest";
+  const imageName =
+    state.gitDraft.targetImageName.trim() ||
+    deriveGitRepositoryImageName(state.gitDraft.repositoryUrl) ||
+    "repo-build";
+  const imageTag = normalizeGitImageTag(
+    state.gitDraft.imageTag.trim() || state.gitDraft.branchOrTag.trim() || "main",
+  );
   return createResultRecord({
     sourceKind: "git",
     imageName,

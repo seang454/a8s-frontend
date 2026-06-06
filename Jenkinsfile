@@ -10,6 +10,12 @@ pipeline {
         REPLICAS = "1"
         DOMAIN = "autonomous-istad.com"
         HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
+        PROXY_BODY_SIZE = "200m"
+        PROXY_BUFFERING = "off"
+        PROXY_BUFFERS_NUMBER = "8"
+        PROXY_BUFFER_SIZE = "16k"
+        PROXY_READ_TIMEOUT = "300"
+        PROXY_CONNECT_TIMEOUT = "300"
     }
 
     stages {
@@ -125,8 +131,13 @@ pipeline {
                     yq -i '.envSecretName = ""' values.yaml
 
                     yq -i '.podAnnotations."vault.hashicorp.com/agent-inject" = "true"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-pre-populate-only" = "true"' values.yaml
                     yq -i '.podAnnotations."vault.hashicorp.com/role" = "a8s-frontend"' values.yaml
                     yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-secret-app.env" = "secret/data/a8s/frontend"' values.yaml
+                    yq -i '.podAnnotations."vault.hashicorp.com/agent-inject-perms-app.env" = "0644"' values.yaml
+
+                    yq -i 'del(.podAnnotations."vault.hashicorp.com/tls-secret")' values.yaml
+                    yq -i 'del(.podAnnotations."vault.hashicorp.com/ca-cert")' values.yaml
 
                     cat >/tmp/vault-template.txt <<'EOF'
                     {{- with secret "secret/data/a8s/frontend" -}}

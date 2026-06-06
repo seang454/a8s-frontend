@@ -49,6 +49,8 @@ export function ReleaseRow({
   statusOverride?: string | null;
 }) {
   const status = getLiveMonolithProjectStatusPalette(statusOverride || release.status);
+  const normalizedReleaseStatus = (statusOverride || release.status || "").trim().toUpperCase();
+  const isFailedStatus = normalizedReleaseStatus === "FAILED";
   const isCurrentRelease = currentReleaseId === release.id;
   const rollbackUnavailableReason = getRollbackUnavailableReason(
     release,
@@ -170,6 +172,19 @@ export function ReleaseRow({
             </>
           )}
         </div>
+
+        {release.statusMessage ? (
+          <span
+            className="truncate"
+            style={{
+              fontSize: 11,
+              color: isFailedStatus ? "#f87171" : "var(--dashboard-muted-strong)",
+            }}
+            title={release.statusMessage}
+          >
+            {release.statusMessage}
+          </span>
+        ) : null}
 
         {release.url && (
           <a

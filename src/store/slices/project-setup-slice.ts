@@ -35,6 +35,7 @@ type MonolithDeploymentState = {
 type MonolithEnvVarDraft = {
   id: string;
   name: string;
+  secret: boolean;
   value: string;
 };
 

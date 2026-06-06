@@ -11,6 +11,8 @@ import type {
 import {
   buildExternalImageReference,
   buildGitImageReference,
+  deriveGitRepositoryImageName,
+  normalizeGitImageTag,
 } from "@/lib/image-scanner";
 
 type ClientImageScannerResult<TData> = {
@@ -47,11 +49,11 @@ export type ImageScannerScanRequest =
   | {
       sourceKind: "git";
       repositoryUrl: string;
-      branchOrTag: string;
-      dockerfilePath: string;
-      buildContext: string;
-      targetImageName: string;
-      imageTag: string;
+      branchOrTag?: string;
+      dockerfilePath?: string;
+      buildContext?: string;
+      targetImageName?: string;
+      imageTag?: string;
       privateRepository: boolean;
       username?: string;
       password?: string;
@@ -360,14 +362,17 @@ export function buildScanRequestFromSource({
     };
   }
 
+  const repositoryUrl = gitDraft.repositoryUrl.trim();
+  const branchOrTag = "main";
+
   return {
     sourceKind: "git",
-    repositoryUrl: gitDraft.repositoryUrl.trim(),
-    branchOrTag: gitDraft.branchOrTag.trim(),
-    dockerfilePath: gitDraft.dockerfilePath.trim(),
-    buildContext: gitDraft.buildContext.trim(),
-    targetImageName: gitDraft.targetImageName.trim(),
-    imageTag: gitDraft.imageTag.trim(),
+    repositoryUrl,
+    branchOrTag,
+    dockerfilePath: "Dockerfile",
+    buildContext: ".",
+    targetImageName: deriveGitRepositoryImageName(repositoryUrl),
+    imageTag: normalizeGitImageTag(branchOrTag),
     privateRepository: gitDraft.privateRepository,
     username: gitDraft.username.trim() || undefined,
     password: gitDraft.password || undefined,

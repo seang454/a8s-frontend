@@ -253,7 +253,7 @@ export async function DELETE(
         );
       }
 
-      return new NextResponse(null, { status: 204 });
+      return NextResponse.json(deletePayload ?? {}, { status: deleteResponse.status });
     }
 
     return NextResponse.json(
