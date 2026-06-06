@@ -23,7 +23,7 @@ type NavbarNavigationCopy = {
   cli: {
     label: string;
     description: string;
-    badge: string;
+    badge?: string;
   };
   artifactRegistry: {
     label: string;

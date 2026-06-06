@@ -8,7 +8,7 @@
     "description": "Run the full A8S workflow from your terminal with one clean CLI for authentication, setup, secrets, logs, rollout tracking, and instant recovery.",
     "primaryCta": "Contact Team",
     "secondaryCta": "Back Home",
-    "commandHint": "$ a8s cli --coming-soon",
+    "commandHint": "$ a8s cli ",
     "terminalStatus": "coming soon",
     "terminalLines": [
       "Autonomous CLI v1.0.0",

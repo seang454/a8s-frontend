@@ -6,6 +6,7 @@ import {
   normalizeDatabaseEngineLabel,
 } from "@/lib/database-deployment-ui";
 import {
+  fetchLiveDefectDojoDashboardAccess,
   fetchLiveSonarQubeProjectSummary,
   provisionLiveSonarQubeDashboardAccess,
 } from "@/lib/live-project-client";
@@ -14,6 +15,7 @@ import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
   LiveMicroserviceProjectRecord,
+  LiveDefectDojoDashboardAccessRecord,
   LiveMonolithProjectDetailRecord,
   LiveSonarQubeDashboardAccessRecord,
   LiveSonarQubeProjectSummaryRecord,
@@ -31,6 +33,12 @@ import { typography } from "@/styles/typography";
 type SonarQubeClientState = {
   requestKey: string;
   summary: LiveSonarQubeProjectSummaryRecord | null;
+  message: string | null;
+};
+
+type DefectDojoClientState = {
+  requestKey: string;
+  access: LiveDefectDojoDashboardAccessRecord | null;
   message: string | null;
 };
 
@@ -285,9 +293,12 @@ export function ProjectAnalyticsSection({
 }) {
   const [refreshSeed, setRefreshSeed] = useState(0);
   const [sonarState, setSonarState] = useState<SonarQubeClientState | null>(null);
+  const [defectDojoState, setDefectDojoState] = useState<DefectDojoClientState | null>(null);
   const latestDatabaseDeployment = databaseDeployments[0] || null;
   const shouldLoadSonarQube = Boolean(monolithDetail || microserviceProject);
+  const shouldLoadDefectDojo = Boolean(microserviceProject);
   const sonarRequestKey = `${projectId}:${refreshSeed}`;
+  const defectDojoRequestKey = `${projectId}:${refreshSeed}:defectdojo`;
 
   useEffect(() => {
     if (!shouldLoadSonarQube) {
@@ -321,6 +332,39 @@ export function ProjectAnalyticsSection({
       cancelled = true;
     };
   }, [projectId, sonarRequestKey, shouldLoadSonarQube]);
+
+  useEffect(() => {
+    if (!shouldLoadDefectDojo) {
+      return;
+    }
+
+    let cancelled = false;
+
+    fetchLiveDefectDojoDashboardAccess(projectId)
+      .then((result) => {
+        if (cancelled) {
+          return;
+        }
+        setDefectDojoState({
+          requestKey: defectDojoRequestKey,
+          access: result.data,
+          message: result.ok ? result.data?.message ?? null : result.message,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDefectDojoState({
+            requestKey: defectDojoRequestKey,
+            access: null,
+            message: "Could not load DefectDojo access.",
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [defectDojoRequestKey, projectId, shouldLoadDefectDojo]);
 
 
   const topMetrics = latestDatabaseDeployment
@@ -395,7 +439,30 @@ export function ProjectAnalyticsSection({
   const sonarMessage = activeSonarState?.message ?? null;
   const sonarLoading = shouldLoadSonarQube && activeSonarState === null;
   const sonarTone = sonarGateTone(sonarSummary?.qualityGateStatus ?? null);
-
+  const activeDefectDojoState =
+    shouldLoadDefectDojo && defectDojoState?.requestKey === defectDojoRequestKey
+      ? defectDojoState
+      : null;
+  const defectDojoAccess = activeDefectDojoState?.access ?? null;
+  const defectDojoMessage = activeDefectDojoState?.message ?? null;
+  const defectDojoLoading = shouldLoadDefectDojo && activeDefectDojoState === null;
+  const defectDojoStatus = defectDojoAccess?.available
+    ? {
+        label: "Ready",
+        color: "#45d0bd",
+        background: "color-mix(in srgb, #45d0bd 12%, transparent)",
+      }
+    : defectDojoAccess?.configured
+      ? {
+          label: "Provisioning",
+          color: "#f3b23c",
+          background: "color-mix(in srgb, #f3b23c 12%, transparent)",
+        }
+      : {
+          label: "Unavailable",
+          color: "var(--dashboard-muted)",
+          background: "var(--dashboard-panel-soft)",
+        };
 
   return (
     <div className="grid gap-4">
@@ -514,6 +581,110 @@ export function ProjectAnalyticsSection({
               description="Duplicated lines density"
             />
           </div>
+        </WorkspaceSurface>
+      ) : null}
+
+      {shouldLoadDefectDojo ? (
+        <WorkspaceSurface className="grid gap-4" padding="16px">
+            <WorkspaceSectionHeader
+              title="DefectDojo Security"
+              description="Workspace-linked DefectDojo access for this microservice project."
+            actions={
+              defectDojoAccess?.dashboardUrl ? (
+                <a
+                  href={defectDojoAccess.dashboardUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={actionButtonStyle("default")}
+                  className="no-underline"
+                >
+                  <ExternalLink size={14} />
+                  Open DefectDojo
+                </a>
+              ) : (
+                <span
+                  className="inline-flex min-h-9 items-center gap-2"
+                  style={{
+                    padding: "0 12px",
+                    borderRadius: borderRadius.lg,
+                    border: "1px solid var(--dashboard-border)",
+                    background: "var(--dashboard-panel-soft)",
+                    color: "var(--dashboard-muted)",
+                    ...typography.bodySm,
+                  }}
+                >
+                  <ExternalLink size={14} />
+                  Link unavailable
+                </span>
+              )
+            }
+          />
+
+          {defectDojoLoading ? (
+            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              Loading DefectDojo access...
+            </span>
+          ) : null}
+
+          {!defectDojoLoading && defectDojoMessage ? (
+            <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              {defectDojoMessage}
+            </span>
+          ) : null}
+
+            <div
+              className="grid gap-4"
+              style={{
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+              }}
+          >
+            <WorkspaceStat
+              label="Access status"
+              value={
+                <span
+                  className="inline-flex items-center gap-2"
+                  style={{
+                    color: defectDojoStatus.color,
+                    padding: "4px 8px",
+                    borderRadius: borderRadius.md,
+                    background: defectDojoStatus.background,
+                    width: "fit-content",
+                  }}
+                >
+                  <ShieldCheck size={16} />
+                  {defectDojoStatus.label}
+                </span>
+              }
+              description={
+                defectDojoAccess?.dashboardUrl
+                  ? "Redirect link is ready for this workspace."
+                  : "Waiting for the workspace dashboard link."
+              }
+            />
+            <WorkspaceStat
+              label="Username"
+              value={defectDojoAccess?.username || "Pending"}
+              description="Workspace-linked DefectDojo login"
+            />
+            <WorkspaceStat
+              label="Product ID"
+              value={defectDojoAccess?.productId ?? "Pending"}
+              description="DefectDojo product mapped to this workspace"
+            />
+            <WorkspaceStat
+              label="User ID"
+              value={defectDojoAccess?.userId ?? "Pending"}
+              description="Provisioned DefectDojo account identifier"
+            />
+          </div>
+
+
+
+          <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+            The workspace service credential is stored encrypted for Jenkins uploads. This view
+            shows the linked DefectDojo account and product, but never exposes the service token or
+            password.
+          </span>
         </WorkspaceSurface>
       ) : null}
 

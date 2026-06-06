@@ -2,22 +2,22 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { GitBranch, Globe, Rocket, RotateCcw, Server } from "lucide-react";
+import { MoreHorizontal, Rocket, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
 import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
-import { ConnectionMetric } from "@/components/projects/LiveProjectDetail/ConnectionMetric";
+import { MicroserviceProjectOverviewCard } from "@/components/projects/LiveProjectDetail/MicroserviceProjectOverviewCard";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
 import { MicroserviceWebhookSettingsCard } from "@/components/projects/LiveProjectDetail/MicroserviceWebhookSettingsCard";
-import { ProjectLinkMetric } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
+import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
 import { 
   getLiveMonolithProjectStatusPalette,
   fetchLiveMicroserviceWebhook,
@@ -30,6 +30,11 @@ import {
   parsePositiveInteger,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import {
+  resolveStoredMicroserviceDisplayStatus,
+  subscribeMicroserviceStatusChanges,
+  storeMicroserviceJenkinsContext,
+} from "@/lib/microservice-jenkins-context";
 
 import type {
   LiveMicroserviceProjectRecord,
@@ -43,6 +48,8 @@ type MicroserviceProjectDetailViewProps = {
   projectId: string;
   mutate?: () => void;
 };
+
+const ROLLBACK_TARGETS_PER_PAGE = 6;
 
 type ActiveTab =
   | "overview"
@@ -91,6 +98,18 @@ export function MicroserviceProjectDetailView({
   >(null);
   const [rollbacking, setRollbacking] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [, setStatusChangeVersion] = useState(0);
+  const [versionsPagination, setVersionsPagination] = useState({
+    projectId,
+    page: 1,
+  });
+
+  useEffect(() => {
+    return subscribeMicroserviceStatusChanges(project.id, () => {
+      setStatusChangeVersion((current) => current + 1);
+    });
+  }, [project.id]);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMicroserviceWebhook(projectId);
@@ -121,6 +140,19 @@ export function MicroserviceProjectDetailView({
     benchmark: "Testing Kit",
   };
 
+  const handleTabChange = (tab: ActiveTab) => {
+    if (tab === activeTab) {
+      return;
+    }
+
+    if (tab === "webhook" && !webhook) {
+      void fetchWebhook();
+    }
+
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", tab);
+    router.replace(`?${params.toString()}`);
+  };
 
   const handleCopy = async (value: string, field: string) => {
     try {
@@ -189,6 +221,11 @@ export function MicroserviceProjectDetailView({
       }
 
       if (queueItemId) {
+        storeMicroserviceJenkinsContext({
+          projectId: rolledBackProject.id,
+          jenkinsJobName,
+          queueItemId,
+        });
         const nextUrl = new URL("/project/new/deploy", window.location.origin);
         nextUrl.searchParams.set("architecture", "microservices");
         nextUrl.searchParams.set("projectId", rolledBackProject.id);
@@ -232,6 +269,11 @@ export function MicroserviceProjectDetailView({
         }
 
         if (queueItemId) {
+          storeMicroserviceJenkinsContext({
+            projectId: redeployedProject.id,
+            jenkinsJobName,
+            queueItemId,
+          });
           const nextUrl = new URL(
             "/project/new/deploy",
             window.location.origin,
@@ -284,61 +326,154 @@ export function MicroserviceProjectDetailView({
     setRemovingProject(false);
   };
 
-  const statusPalette = getLiveMonolithProjectStatusPalette(project.status);
+  const effectiveProjectStatus = resolveStoredMicroserviceDisplayStatus({
+    projectId: project.id,
+    status: project.status,
+    deployUrl: project.deployUrl,
+    readinessReady: project.readiness?.ready,
+  });
+  const statusPalette = getLiveMonolithProjectStatusPalette(effectiveProjectStatus);
   const publicEntries = project.publicUrls || [];
+  const primaryService =
+    releases.find((service) => service.primaryPublic) ??
+    releases.find((service) => service.exposePublic) ??
+    releases[0] ??
+    null;
+  const serviceSummary = project.readiness
+    ? `${project.readiness.readyServices}/${project.readiness.expectedServices} services ready`
+    : `${releases.length} services`;
+  const rollbackSummary = project.rollbackOptions.length
+    ? `Saved snapshot from ${formatDetailedDeploymentTimestamp(project.rollbackOptions[0].createdAt)}`
+    : project.rollbackUnavailableReason ||
+      "No stable rollback snapshot is available yet.";
+  const storedVersionsPage =
+    versionsPagination.projectId === project.id ? versionsPagination.page : 1;
+  const totalRollbackPages = Math.max(
+    1,
+    Math.ceil(project.rollbackOptions.length / ROLLBACK_TARGETS_PER_PAGE),
+  );
+  const currentVersionsPage = Math.min(storedVersionsPage, totalRollbackPages);
+  const rollbackPageStart = (currentVersionsPage - 1) * ROLLBACK_TARGETS_PER_PAGE;
+  const rollbackPageEnd = rollbackPageStart + ROLLBACK_TARGETS_PER_PAGE;
+  const paginatedRollbackOptions = project.rollbackOptions.slice(
+    rollbackPageStart,
+    rollbackPageEnd,
+  );
+  const rollbackResultsStart = project.rollbackOptions.length
+    ? rollbackPageStart + 1
+    : 0;
+  const rollbackResultsEnd = Math.min(
+    rollbackPageEnd,
+    project.rollbackOptions.length,
+  );
+  const handleJenkinsTerminalState = useCallback(() => {
+    if (mutate) {
+      mutate();
+      return;
+    }
+
+    router.refresh();
+  }, [mutate, router]);
 
   return (
-    <div className="grid gap-6 w-full">
-      <ProjectDetailHeader
-        projectId={projectId}
-        projectName={project.name}
-        showActionButton={false}
-        showBreadcrumbChevron={false}
-        sectionLabel={tabLabels[activeTab]}
+    <>
+      <MicroserviceJenkinsStatusBridge
+        projectId={project.id}
+        status={project.status}
+        queueItemId={project.queueItemId}
+        jenkinsJobName={project.jenkinsJobName}
+        onTerminalState={handleJenkinsTerminalState}
       />
-      <ProjectHeroHeader
-        title={project.name}
-        subtitle="Microservices Workspace"
-        status={statusPalette}
-        logoSrc={null}
-        onRemove={() => setRemovalModalOpen(true)}
-        alias={project.alias}
-        operatorNote={project.operatorNote}
-        maintenanceMode={project.maintenanceMode}
-      />
+      <div className="grid gap-6 w-full">
+        <ProjectDetailHeader
+          projectId={projectId}
+          projectName={project.name}
+          showActionButton={false}
+          showBreadcrumbChevron={false}
+          sectionLabel={tabLabels[activeTab]}
+        />
+
+      {activeTab === "overview" ? (
+        <MicroserviceProjectOverviewCard
+          projectName={project.name}
+          status={effectiveProjectStatus}
+          branch={project.branch || primaryService?.branch || "main"}
+          deployUrl={project.deployUrl}
+          readinessReady={project.readiness?.ready ?? null}
+          updatedAt={project.updatedAt}
+          alias={project.alias}
+          operatorNote={project.operatorNote}
+          framework={primaryService?.framework || null}
+          version={serviceSummary}
+          metaSummary={`Microservices Workspace · ${serviceSummary}`}
+          actions={
+            <div className="relative">
+              <button
+                onClick={() => setActionsMenuOpen((open) => !open)}
+                className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {actionsMenuOpen && (
+                <div
+                  className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-background shadow-2xl z-50 flex flex-col gap-0.5"
+                  style={{ backdropFilter: "blur(20px)" }}
+                >
+                  <button
+                    onClick={() => {
+                      setActionsMenuOpen(false);
+                      setRedeployConfirmOpen(true);
+                    }}
+                    disabled={redeploying}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  >
+                    <Rocket className="w-4 h-4" />
+                    <span>Redeploy Workspace</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setActionsMenuOpen(false);
+                      handleTabChange("versions");
+                    }}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Rollback / Versions</span>
+                  </button>
+
+                  <div className="h-px bg-white/10 my-1" />
+
+                  <button
+                    onClick={() => {
+                      setActionsMenuOpen(false);
+                      setRemovalModalOpen(true);
+                    }}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  >
+                    <span>Remove Project</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          }
+        />
+      ) : (
+        <ProjectHeroHeader
+          title={project.name}
+          subtitle="Microservices Workspace"
+          status={statusPalette}
+          logoSrc={null}
+          onRemove={() => setRemovalModalOpen(true)}
+          alias={project.alias}
+          operatorNote={project.operatorNote}
+          maintenanceMode={project.maintenanceMode}
+        />
+      )}
 
       {activeTab === "overview" && (
         <div className="grid gap-6">
-          <div
-            className="grid gap-5"
-            style={{
-              gridTemplateColumns:
-                "repeat(auto-fill, minmax(min(340px, 100%), 1fr))",
-            }}
-          >
-           <ProjectLinkMetric
-              label="Public Endpoint"
-              value={
-                project.status === "DEPLOYING" ?
-                "Pending..." :
-                project.status === "FAILED"
-                  ? "No public url available"
-                  : project.deployUrl || "Resolving..."
-              }
-              icon={<Globe className="w-4 h-4" />}
-            />
-            <ConnectionMetric
-              label="Source Branch"
-              value={project.branch || "main"}
-              icon={<GitBranch className="w-4 h-4" />}
-            />
-            <ConnectionMetric
-              label="Last Updated"
-              value={formatDeploymentAge(project.updatedAt)}
-              icon={<Server className="w-4 h-4" />}
-            />
-          </div>
-
           <div
             className="grid gap-6"
             style={{
@@ -399,54 +534,92 @@ export function MicroserviceProjectDetailView({
                   ))}
                 </div>
               </div>
-              <PublicEndpointsCard
-                entries={publicEntries}
-                copiedField={copiedField}
-                onCopy={handleCopy}
-                status={project.status}
-              />
             </div>
 
-            <div className="grid gap-4 content-start">
-              <button
-                onClick={() => setRedeployConfirmOpen(true)}
-                disabled={redeploying}
-                className="flex items-center justify-center gap-2.5 px-4 font-semibold disabled:opacity-50"
+            <div className="grid gap-6 content-start">
+              {publicEntries.length ? (
+                <PublicEndpointsCard
+                  entries={publicEntries}
+                  copiedField={copiedField}
+                  onCopy={handleCopy}
+                  status={effectiveProjectStatus}
+                />
+              ) : (
+                <div
+                  className="rounded-xl border overflow-hidden flex flex-col"
+                  style={{
+                    borderColor: "var(--dashboard-border)",
+                    background:
+                      "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
+                  }}
+                >
+                  <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
+                    <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                      Public Endpoints
+                    </h3>
+                  </div>
+                  <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 13 }}>
+                    No public endpoints have been exposed for this workspace yet.
+                  </div>
+                </div>
+              )}
+
+              <div
+                className="rounded-xl border overflow-hidden"
                 style={{
-                  height: 46,
-                  borderRadius: "12px",
-                  border: "none",
-                  background:
-                    "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
-                  color: "#ffffff",
-                  fontSize: 14,
-                  cursor: redeploying ? "wait" : "pointer",
-                  boxShadow:
-                    "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 25%, transparent)",
-                  transition: "transform 200ms ease, box-shadow 200ms ease",
-                }}
-              >
-                <Rocket className="w-4 h-4" />
-                {redeploying ? "Redeploying..." : "Redeploy"}
-              </button>
-              <button
-                onClick={() => handleMicroserviceRollbackClick()}
-                className="flex items-center justify-center gap-2.5 px-4 font-medium"
-                style={{
-                  height: 46,
-                  borderRadius: "12px",
-                  border: "1px solid var(--dashboard-border)",
+                  borderColor: "var(--dashboard-border)",
                   background:
                     "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                  color: "var(--dashboard-text)",
-                  fontSize: 14,
-                  cursor: "pointer",
-                  transition: "border-color 180ms ease, background 180ms ease",
                 }}
               >
-                <RotateCcw className="w-4 h-4" />
-                Rollback
-              </button>
+                <div
+                  style={{
+                    padding: "18px 20px 14px",
+                    borderBottom: "1px solid var(--dashboard-border-soft)",
+                  }}
+                >
+                  <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                    Deployment Health
+                  </h3>
+                </div>
+                <div className="grid gap-4" style={{ padding: "18px 20px" }}>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                      Workspace status
+                    </span>
+                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                      {statusPalette.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                      Ready services
+                    </span>
+                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                      {serviceSummary}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                      Last updated
+                    </span>
+                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                      {formatDeploymentAge(project.updatedAt)}
+                    </span>
+                  </div>
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                      Rollback
+                    </span>
+                    <span
+                      className="text-sm font-medium text-right"
+                      style={{ color: "var(--dashboard-text)", maxWidth: 260 }}
+                    >
+                      {rollbackSummary}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -474,7 +647,7 @@ export function MicroserviceProjectDetailView({
           </div>
           <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
             <div className="grid gap-2">
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-sm font-medium text-[--dashboard-text]">
                 Saved rollback targets
               </p>
               <p className="text-muted-foreground text-sm">
@@ -485,7 +658,7 @@ export function MicroserviceProjectDetailView({
 
             {project.rollbackOptions.length ? (
               <div className="grid gap-3">
-                {project.rollbackOptions.map((option) => (
+                {paginatedRollbackOptions.map((option) => (
                   <button
                     key={option.snapshotId}
                     type="button"
@@ -524,6 +697,49 @@ export function MicroserviceProjectDetailView({
                     </div>
                   </button>
                 ))}
+                <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
+                  <span className="text-xs text-muted-foreground">
+                    Showing {rollbackResultsStart}-{rollbackResultsEnd} of{" "}
+                    {project.rollbackOptions.length} rollback targets
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVersionsPagination((current) => ({
+                          projectId,
+                          page:
+                            current.projectId === project.id
+                              ? Math.max(1, current.page - 1)
+                              : 1,
+                        }))
+                      }
+                      disabled={currentVersionsPage === 1}
+                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-xs text-muted-foreground">
+                      Page {currentVersionsPage} of {totalRollbackPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVersionsPagination((current) => ({
+                          projectId,
+                          page:
+                            current.projectId === project.id
+                              ? Math.min(totalRollbackPages, current.page + 1)
+                              : Math.min(totalRollbackPages, 2),
+                        }))
+                      }
+                      disabled={currentVersionsPage === totalRollbackPages}
+                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
                 <div className="flex justify-start">
                   <button
                     type="button"
@@ -642,6 +858,7 @@ export function MicroserviceProjectDetailView({
           void handleMicroserviceRollbackConfirm();
         }}
       />
-    </div>
+      </div>
+    </>
   );
 }

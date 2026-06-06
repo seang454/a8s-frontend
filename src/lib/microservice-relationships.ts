@@ -71,8 +71,11 @@ const RELATIONSHIP_OPTIONS: RelationshipOption[] = [
 const LEGACY_KIND_ALIASES: Record<string, string> = {
   CONFIG_SERVER_URL: "config_source",
   EUREKA_URL: "service_registry",
+  EUREKA_SERVER_URL: "service_registry",
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "service_registry",
   NEXT_PUBLIC_API_BASE_URL: "public_api",
   NEXT_PUBLIC_AUTH_BASE_URL: "auth_provider",
+  SPRING_CONFIG_IMPORT: "config_source",
   UPSTREAM_BASE_URL: "http_upstream",
   depends_on: "depends_on",
 };

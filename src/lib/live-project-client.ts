@@ -13,6 +13,7 @@ import type {
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMicroserviceServiceEnvironmentRecord,
+  LiveDefectDojoDashboardAccessRecord,
   LiveProjectListItemRecord,
   LiveMonolithProjectDetailRecord,
   LiveMonolithDomainRecord,
@@ -1019,6 +1020,35 @@ function normalizeLiveSonarQubeDashboardAccess(
   };
 }
 
+function normalizeLiveDefectDojoDashboardAccess(
+  payload: unknown,
+): LiveDefectDojoDashboardAccessRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const projectId = readRequiredString(payload.projectId);
+  if (!projectId) {
+    return null;
+  }
+
+  return {
+    projectId,
+    projectName: readTrimmedString(payload.projectName),
+    dashboardUrl: readTrimmedString(payload.dashboardUrl),
+    username: readTrimmedString(payload.username),
+    productId: readInteger(payload.productId),
+    userId: readInteger(payload.userId),
+    configured: readBoolean(payload.configured),
+    available: readBoolean(payload.available),
+    tokenConfigured: readBoolean(payload.tokenConfigured),
+    jenkinsCredentialId: readTrimmedString(payload.jenkinsCredentialId),
+    passwordManagedExternally: readBoolean(payload.passwordManagedExternally),
+    message: readTrimmedString(payload.message),
+    provisionedAt: readTimestampString(payload.provisionedAt),
+  };
+}
+
 function normalizeLiveMonolithProjectReleaseRecord(
   payload: unknown,
 ): LiveMonolithProjectReleaseRecord | null {
@@ -1350,6 +1380,53 @@ export async function provisionLiveSonarQubeDashboardAccess(projectId: string) {
     response,
     "Could not prepare SonarQube dashboard access.",
     normalizeLiveSonarQubeDashboardAccess,
+  );
+}
+
+export async function fetchLiveDefectDojoDashboardAccess(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveDefectDojoDashboardAccessRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/sonarqube?tool=defectdojo`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<LiveDefectDojoDashboardAccessRecord>(
+    response,
+    "Could not load DefectDojo access for this project.",
+    normalizeLiveDefectDojoDashboardAccess,
+  );
+}
+
+export async function saveLiveDefectDojoApiToken(projectId: string, apiToken: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<LiveDefectDojoDashboardAccessRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/sonarqube?tool=defectdojo`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ apiToken }),
+    },
+  );
+
+  return createClientResult<LiveDefectDojoDashboardAccessRecord>(
+    response,
+    "Could not save the DefectDojo token.",
+    normalizeLiveDefectDojoDashboardAccess,
   );
 }
 
@@ -1907,6 +1984,8 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "TIMED_OUT":
     case "CRASHED":
     case "UNHEALTHY":
+    case "DEPLOY_FAILED_READY":
+    case "LAST_DEPLOY_FAILED":
       return {
         label: "Failed",
         text: "#ff6b6b",
