@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { MoreHorizontal, Rocket, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -75,6 +75,9 @@ function resolveActiveTab(value: string | null): ActiveTab {
     ? value
     : "overview";
 }
+const PENDING_STATUSES = new Set([
+  "BUILDING", "DEPLOYING", "INITIALIZING", "STARTING", "PENDING", "WAITING",
+]);
 
 export function MicroserviceProjectDetailView({
   project,
@@ -110,6 +113,41 @@ export function MicroserviceProjectDetailView({
       setStatusChangeVersion((current) => current + 1);
     });
   }, [project.id]);
+
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+
+
+useEffect(() => {
+  const isPending = PENDING_STATUSES.has(
+    (project.status || "").trim().toUpperCase()
+  );
+
+  if (!isPending) {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+    return;
+  }
+
+  if (pollTimerRef.current) return; // already polling
+
+  pollTimerRef.current = setInterval(() => {
+    if (mutate) {
+      mutate();
+    } else {
+      router.refresh();
+    }
+  }, 5_000);
+
+  return () => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+}, [project.id, project.status, mutate, router]);
 
   const fetchWebhook = useCallback(async () => {
     const result = await fetchLiveMicroserviceWebhook(projectId);
