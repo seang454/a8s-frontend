@@ -43,6 +43,7 @@ import {
 import {
   clearMicroserviceDeploymentFailure,
   clearMicroserviceJenkinsContext,
+  markMicroserviceDeploymentCompleted,
   subscribeMicroserviceStatusChanges,
   readMicroserviceJenkinsContext,
   readPendingMicroserviceJenkinsContext,
@@ -265,6 +266,9 @@ function resolveMicroserviceJenkinsLogTarget(
   const pendingStoredContext = readPendingMicroserviceJenkinsContext(
     microserviceProject.id,
   );
+  const backendQueueItemId = parsePositiveInteger(
+    microserviceProject.queueItemId,
+  );
   if (
     !PENDING_MICROSERVICE_LOG_STATUSES.has(normalizedStatus) &&
     !pendingStoredContext
@@ -274,11 +278,14 @@ function resolveMicroserviceJenkinsLogTarget(
 
   const storedContext = readMicroserviceJenkinsContext(microserviceProject.id);
   const queueItemId =
-    parsePositiveInteger(microserviceProject.queueItemId) ||
+    pendingStoredContext?.queueItemId ||
+    backendQueueItemId ||
     storedContext?.queueItemId ||
     null;
   const jobName = resolveJenkinsJobName(
-    microserviceProject.jenkinsJobName || storedContext?.jenkinsJobName,
+    pendingStoredContext?.jenkinsJobName ||
+      microserviceProject.jenkinsJobName ||
+      storedContext?.jenkinsJobName,
   );
   return {
     jobName,
@@ -311,44 +318,6 @@ function createJenkinsLogEntries(
         message: sanitizeLogText(line),
       } satisfies LogEntry;
     });
-}
-
-function getDeploymentCompletionStorageKey(
-  projectId: string | null | undefined,
-  queueItemId: number | null | undefined,
-) {
-  const normalizedProjectId = projectId?.trim();
-  if (
-    !normalizedProjectId ||
-    typeof queueItemId !== "number" ||
-    !Number.isInteger(queueItemId) ||
-    queueItemId <= 0
-  ) {
-    return null;
-  }
-
-  return `a8s-microservice-deployment-complete:${normalizedProjectId}:${queueItemId}`;
-}
-
-function markMicroserviceDeploymentCompleted(
-  projectId: string | null | undefined,
-  queueItemId: number | null | undefined,
-) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const key = getDeploymentCompletionStorageKey(projectId, queueItemId);
-  if (!key) {
-    return;
-  }
-
-  window.sessionStorage.setItem(key, "true");
-  window.dispatchEvent(
-    new CustomEvent("a8s:microservice-jenkins-status-changed", {
-      detail: { projectId: projectId?.trim() || null },
-    }),
-  );
 }
 
 function normalizeJenkinsBuildResult(result: string | null | undefined) {
@@ -457,7 +426,7 @@ export function MicroserviceProjectLogsSection({
 
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
   const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
-  const [, setStatusChangeVersion] = useState(0);
+  const [statusChangeVersion, setStatusChangeVersion] = useState(0);
   const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>(
     {
       key: "",
@@ -489,7 +458,8 @@ export function MicroserviceProjectLogsSection({
 
   const microserviceJenkinsLogTarget = useMemo(
     () => resolveMicroserviceJenkinsLogTarget(microserviceProject),
-    [microserviceProject],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [microserviceProject, statusChangeVersion],
   );
   const shouldUseJenkinsLogs = Boolean(microserviceJenkinsLogTarget);
   const jenkinsLogKey = microserviceJenkinsLogTarget?.key || "";
@@ -1079,7 +1049,7 @@ export function MicroserviceProjectLogsSection({
           title={shouldUseJenkinsLogs ? "Build logs" : "Service runtime logs"}
           description={
             shouldUseJenkinsLogs
-              ? "While the project is still pending, this tab follows the live Jenkins deployment output. Once the project is ready, it switches back to per-service runtime logs."
+              ? "While a Jenkins deployment is active, this tab follows the live Jenkins output. Once the deployment is complete, it switches back to per-service runtime logs."
               : "Live Kubernetes logs grouped by service. Pick a service to inspect its current runtime output."
           }
           actions={
