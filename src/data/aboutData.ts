@@ -11,7 +11,7 @@ const mentorSocialLinks = [
 ] as const;
 
 export const MEMBER_IMAGES = {
-  porkeat: "/members/Porkeatv2.jpg",
+  porkeat: "/members/Porkeat.jpg",
   eric: "/members/Eric.jpg",
   senghong: "/members/Senghong.jpg",
   piseth: "/members/Piseth.jpg",
