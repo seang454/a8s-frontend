@@ -375,6 +375,7 @@ type LiveDefectDojoDashboardAccessRecord = {
   passwordManagedExternally: boolean;
   message: string | null;
   provisionedAt: string | null;
+  password: string | null;
 };
 
 type MonolithAutoDeployUpdate = {

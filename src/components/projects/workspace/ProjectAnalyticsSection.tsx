@@ -7,6 +7,9 @@ import {
   ExternalLink,
   RotateCcw,
   ShieldCheck,
+  Eye,
+  EyeOff,
+  Check,
 } from "lucide-react";
 import { normalizeDatabaseEngineLabel } from "@/lib/database-deployment-ui";
 import {
@@ -359,6 +362,7 @@ export function ProjectAnalyticsSection({
   const shouldLoadDefectDojo = Boolean(microserviceProject);
   const sonarRequestKey = `${projectId}:${refreshSeed}`;
   const defectDojoRequestKey = `${projectId}:${refreshSeed}:defectdojo`;
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!shouldLoadSonarQube) {
@@ -578,6 +582,17 @@ export function ProjectAnalyticsSection({
           color: "var(--dashboard-muted)",
           background: "var(--dashboard-panel-soft)",
         };
+
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const handleCopy = async (value: string, field: string) => {
+    await navigator.clipboard.writeText(value);
+
+    setCopiedField(field);
+
+    setTimeout(() => {
+      setCopiedField(null);
+    }, 1500);
+  };
 
   return (
     <div className="grid gap-4">
@@ -889,15 +904,102 @@ export function ProjectAnalyticsSection({
               description="Workspace-linked DefectDojo login"
             />
             <WorkspaceStat
+              label="Password"
+              value={
+                defectDojoAccess?.password ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span>
+                      {" "}
+                      {showPassword
+                        ? defectDojoAccess.password
+                        : "••••••••••••••••"}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="inline-flex h-8 w-8 items-center justify-center border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: "transparent",
+                          color: "var(--dashboard-muted)",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                        title={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={16} />
+                        ) : (
+                          <Eye size={16} />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopy(
+                            defectDojoAccess.password ?? "",
+                            "defectdojo-password",
+                          )
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center border-0"
+                        style={{
+                          borderRadius: borderRadius.lg,
+                          background: "transparent",
+                          color:
+                            copiedField === "defectdojo-password"
+                              ? "var(--dashboard-accent)"
+                              : "var(--dashboard-muted)",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
+                        aria-label={
+                          copiedField === "defectdojo-password"
+                            ? "Copied"
+                            : "Copy password"
+                        }
+                        title={
+                          copiedField === "defectdojo-password"
+                            ? "Copied"
+                            : "Copy password"
+                        }
+                      >
+                        {copiedField === "defectdojo-password" ? (
+                          <Check size={16} />
+                        ) : (
+                          <Copy size={16} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  "Pending"
+                )
+              }
+              description="Workspace-linked DefectDojo password"
+            />
+            {/* <WorkspaceStat
               label="Product ID"
               value={defectDojoAccess?.productId ?? "Pending"}
               description="DefectDojo product mapped to this workspace"
-            />
-            <WorkspaceStat
+            /> */}
+            {/* <WorkspaceStat
               label="User ID"
               value={defectDojoAccess?.userId ?? "Pending"}
               description="Provisioned DefectDojo account identifier"
-            />
+            /> */}
           </div>
 
           <span
