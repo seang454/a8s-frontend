@@ -1053,6 +1053,7 @@ function normalizeLiveDefectDojoDashboardAccess(
     passwordManagedExternally: readBoolean(payload.passwordManagedExternally),
     message: readTrimmedString(payload.message),
     provisionedAt: readTimestampString(payload.provisionedAt),
+    password: readTrimmedString(payload.password),
   };
 }
 
@@ -2044,7 +2045,7 @@ export async function updateLiveProjectSettings(
     maintenanceMode?: boolean;
     protectFromDelete?: boolean;
   }
-): Promise<ClientLiveProjectResult<void>> {
+): Promise<ClientLiveProjectResult<Record<string, unknown>>> {
   if (!isUuidString(projectId)) {
     return createInvalidIdentifierResult("Invalid project identifier.");
   }
@@ -2058,7 +2059,8 @@ export async function updateLiveProjectSettings(
       body: JSON.stringify(updates),
     });
 
-    return await createClientResult(response, "Failed to update project settings.", () => null);
+const body = await response.json();
+return await createClientResult(response, "Failed to update project settings.", () => body);
   } catch (error) {
     return {
       ok: false,
