@@ -207,6 +207,7 @@ export function ProjectSettingsSection({
   const currentConfig = projectConfigs.find(p => p.projectId === projectId || p.projectName === projectName);
 
   const feedbackToastIdRef = useRef<string | number | null>(null);
+  const lastLoadedKeyRef = useRef<string | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
   const [isEditingTelegram, setIsEditingTelegram] = useState(false);
   const [isEditingGmail, setIsEditingGmail] = useState(false);
@@ -244,47 +245,66 @@ export function ProjectSettingsSection({
 
   useEffect(() => {
     const projectDetail = monolithDetail?.project || microserviceProject;
+
+    // Build a fingerprint of the actual server values to detect real changes.
+    // If the fingerprint matches what we last loaded, skip — this prevents
+    // a stale re-fetch from overriding settings the user just saved.
+    let newKey: string;
+    let newValues: Partial<ProjectSettingsState>;
+
     if (projectDetail) {
-      queueMicrotask(() => {
-        setSettings((prev) => ({
-          ...prev,
-          alias: projectDetail.alias || "",
-          note: projectDetail.operatorNote || "",
-          failureAlerts: projectDetail.failureAlerts ?? true,
-          maintenanceMode: projectDetail.maintenanceMode ?? false,
-          protectFromDelete: projectDetail.protectFromDelete ?? false,
-        }));
-      });
-      return;
+      newKey = [
+        projectDetail.alias ?? "",
+        projectDetail.operatorNote ?? "",
+        String(projectDetail.failureAlerts ?? true),
+        String(projectDetail.maintenanceMode ?? false),
+        String(projectDetail.protectFromDelete ?? false),
+      ].join("|");
+      newValues = {
+        alias: projectDetail.alias || "",
+        note: projectDetail.operatorNote || "",
+        failureAlerts: projectDetail.failureAlerts ?? true,
+        maintenanceMode: projectDetail.maintenanceMode ?? false,
+        protectFromDelete: projectDetail.protectFromDelete ?? false,
+      };
+    } else if (clusterProject) {
+      newKey = [
+        clusterProject.alias ?? "",
+        clusterProject.operatorNote ?? "",
+        String(clusterProject.failureAlerts ?? true),
+        String(clusterProject.maintenanceMode ?? false),
+        String(clusterProject.protectFromDelete ?? false),
+      ].join("|");
+      newValues = {
+        alias: clusterProject.alias || "",
+        note: clusterProject.operatorNote || "",
+        failureAlerts: clusterProject.failureAlerts ?? true,
+        maintenanceMode: clusterProject.maintenanceMode ?? false,
+        protectFromDelete: clusterProject.protectFromDelete ?? false,
+      };
+    } else {
+      const databaseDeployment = databaseDeployments[0];
+      if (!databaseDeployment) return;
+      newKey = [
+        databaseDeployment.alias ?? "",
+        databaseDeployment.operatorNote ?? "",
+        String(databaseDeployment.failureAlerts ?? true),
+        String(databaseDeployment.maintenanceMode ?? false),
+        String(databaseDeployment.protectFromDelete ?? false),
+      ].join("|");
+      newValues = {
+        alias: databaseDeployment.alias || "",
+        note: databaseDeployment.operatorNote || "",
+        failureAlerts: databaseDeployment.failureAlerts ?? true,
+        maintenanceMode: databaseDeployment.maintenanceMode ?? false,
+        protectFromDelete: databaseDeployment.protectFromDelete ?? false,
+      };
     }
 
-    if (clusterProject) {
-      queueMicrotask(() => {
-        setSettings((prev) => ({
-          ...prev,
-          alias: clusterProject.alias || "",
-          note: clusterProject.operatorNote || "",
-          failureAlerts: clusterProject.failureAlerts ?? true,
-          maintenanceMode: clusterProject.maintenanceMode ?? false,
-          protectFromDelete: clusterProject.protectFromDelete ?? false,
-        }));
-      });
-      return;
-    }
-
-    const databaseDeployment = databaseDeployments[0];
-    if (databaseDeployment) {
-      queueMicrotask(() => {
-        setSettings((prev) => ({
-          ...prev,
-          alias: databaseDeployment.alias || "",
-          note: databaseDeployment.operatorNote || "",
-          failureAlerts: databaseDeployment.failureAlerts ?? true,
-          maintenanceMode: databaseDeployment.maintenanceMode ?? false,
-          protectFromDelete: databaseDeployment.protectFromDelete ?? false,
-        }));
-      });
-    }
+    // Only update state when the server data actually changed value
+    if (newKey === lastLoadedKeyRef.current) return;
+    lastLoadedKeyRef.current = newKey;
+    setSettings((prev) => ({ ...prev, ...newValues }));
   }, [clusterProject, databaseDeployments, monolithDetail, microserviceProject]);
 
   useEffect(() => {
@@ -350,11 +370,21 @@ export function ProjectSettingsSection({
 
       if (clusterProject?.namespace) {
         void dispatch(loadClusterDeployments(true, clusterProject.namespace));
+        onSettingsSaved?.();
       } else if (activeDatabaseDeploymentId) {
         void dispatch(loadDatabaseDeployments(true));
+        onSettingsSaved?.();
       }
-      onSettingsSaved?.();
-      
+      // Update the fingerprint so the useEffect guard recognises the new saved
+      // values and won't block the next legitimate server-side data update.
+      lastLoadedKeyRef.current = [
+        nextSettings.alias,
+        nextSettings.note,
+        String(nextSettings.failureAlerts),
+        String(nextSettings.maintenanceMode),
+        String(nextSettings.protectFromDelete),
+      ].join("|");
+
       setIsEditingTelegram(false);
       setIsEditingGmail(false);
       showFeedbackToast("Project settings saved successfully.");
