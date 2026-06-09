@@ -14,6 +14,7 @@ pause_before_exit() {
   fi
 }
 
+
 cleanup() {
   exit_code=$?
 
