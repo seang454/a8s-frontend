@@ -192,6 +192,7 @@ export function ProjectSettingsSection({
   clusterProject,
   monolithDetail,
   microserviceProject,
+  onSettingsSaved,
 }: {
   projectId: string;
   projectName: string;
@@ -199,6 +200,7 @@ export function ProjectSettingsSection({
   clusterProject: ClusterConfigRecord | null;
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
+  onSettingsSaved?: () => void;
 }) {
   const dispatch = useAppDispatch();
   const { projectConfigs } = useAppSelector(state => state.alerts);
@@ -351,6 +353,7 @@ export function ProjectSettingsSection({
       } else if (activeDatabaseDeploymentId) {
         void dispatch(loadDatabaseDeployments(true));
       }
+      onSettingsSaved?.();
       
       setIsEditingTelegram(false);
       setIsEditingGmail(false);

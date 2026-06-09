@@ -849,6 +849,7 @@ useEffect(() => {
           clusterProject={null}
           monolithDetail={null}
           microserviceProject={project}
+          onSettingsSaved={mutate}
         />
       )}
 

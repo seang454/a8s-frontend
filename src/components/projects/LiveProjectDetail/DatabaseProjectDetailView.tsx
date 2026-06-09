@@ -230,7 +230,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   }
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-300">
+    <div className="flex flex-col gap-8 w-full min-w-0">
       <ProjectDetailHeader
         projectId={projectId}
         projectName={project.projectName}
@@ -336,7 +336,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-2 items-stretch">
+      <div className="grid w-full min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-stretch">
         <DatabaseConnectionProfileCard 
           deployment={latestDeployment}
           credentials={credentials || null} 

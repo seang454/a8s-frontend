@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Boxes, Database, FolderGit2, FolderKanban } from "lucide-react";
+import { Boxes, Database, FolderGit2, FolderKanban, Lock } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
+import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import {
   deleteLiveApplicationProject,
@@ -27,6 +28,11 @@ import {
   resolveDatabaseEngineLogoSrc,
 } from "@/lib/database-deployment-ui";
 import { deleteDatabaseDeploymentById } from "@/lib/database-deployment-client";
+import {
+  canUseFeature,
+  featureRequiredPlanLabel,
+  type PlatformFeature,
+} from "@/lib/workspace-entitlements-client";
 
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -48,6 +54,7 @@ type LiveWorkspaceProjectListItem = DashboardProjectRecord & {
     background: string;
   };
   engineLogoSrc: string | null;
+  lockedReason: string | null;
 };
 
 type PendingProjectRemoval = {
@@ -107,6 +114,23 @@ function buildMicroserviceMeta(
   segments.push("Microservices workspace");
 
   return segments.join(" · ");
+}
+
+function requiredFeatureForProject(
+  project: LiveProjectListItemRecord,
+): PlatformFeature | null {
+  switch (project.kind) {
+    case "dbcluster":
+      return "DATABASE_CLUSTER";
+    case "microservices":
+      return "MICROSERVICE_ROUTING";
+    case "database":
+      return "SINGLE_DATABASE_BASIC";
+    case "monolith":
+      return "MONOLITHIC_DEPLOYMENT";
+    default:
+      return null;
+  }
 }
 
 function EmptyProjectsState() {
@@ -181,6 +205,7 @@ export function LiveProjectsDashboardContent() {
     error: loadError,
     mutate,
   } = useProjects();
+  const { data: entitlements } = useWorkspaceEntitlements();
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -197,6 +222,12 @@ export function LiveProjectsDashboardContent() {
 
   const projectCards = useMemo<LiveWorkspaceProjectListItem[]>(() =>
     projects.map((project) => {
+      const requiredFeature = requiredFeatureForProject(project);
+      const lockedReason =
+        requiredFeature && !canUseFeature(entitlements, requiredFeature)
+          ? `Available on ${featureRequiredPlanLabel(requiredFeature)}.`
+          : null;
+
       if (project.kind === "database") {
         return {
           ...project,
@@ -208,6 +239,7 @@ export function LiveProjectsDashboardContent() {
           sortTimestamp: project.updatedAt,
           statusPalette: getDatabaseDeploymentStatusPalette(project.status),
           engineLogoSrc: resolveDatabaseEngineLogoSrc(project.engine),
+          lockedReason,
         };
       }
 
@@ -222,6 +254,7 @@ export function LiveProjectsDashboardContent() {
           sortTimestamp: project.updatedAt,
           statusPalette: getDatabaseDeploymentStatusPalette(project.status),
           engineLogoSrc: resolveDatabaseEngineLogoSrc(project.engine),
+          lockedReason,
         };
       }
 
@@ -245,6 +278,7 @@ export function LiveProjectsDashboardContent() {
           sortTimestamp: project.updatedAt,
           statusPalette: getLiveMonolithProjectStatusPalette(effectiveStatus),
           engineLogoSrc: null,
+          lockedReason,
         };
       }
 
@@ -261,9 +295,10 @@ export function LiveProjectsDashboardContent() {
         sortTimestamp: project.updatedAt,
         statusPalette: getLiveMonolithProjectStatusPalette(project.status),
         engineLogoSrc: null,
+        lockedReason,
       };
     }),
-  [projects]);
+  [entitlements, projects]);
 
   const totalDatabaseDeployments = useMemo(
     () =>
@@ -458,23 +493,36 @@ export function LiveProjectsDashboardContent() {
 
           <div className="grid gap-2.5">
             {projectCards.map((project) => {
+              const locked = Boolean(project.lockedReason);
               return (
                 <article
                   key={`${project.kind}:${project.id}`}
                   className="relative transition-all duration-200"
                   style={{
                     borderRadius: borderRadius.xl,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
+                    border: locked
+                      ? "1px solid color-mix(in srgb, #f59e0b 26%, var(--dashboard-border) 74%)"
+                      : "1px solid var(--dashboard-border)",
+                    background: locked
+                      ? "color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent)"
+                      : "var(--dashboard-panel)",
                     overflow: "visible",
                     zIndex: openMenuProjectId === project.id ? 20 : 1,
+                    opacity: locked ? 0.74 : 1,
                   }}
                 >
                   <Link
-                    href={project.href}
+                    href={locked ? "#" : project.href}
+                    aria-disabled={locked}
+                    tabIndex={locked ? -1 : undefined}
+                    onClick={(event) => {
+                      if (locked) {
+                        event.preventDefault();
+                      }
+                    }}
                     className="grid no-underline group hover:bg-(--dashboard-panel-soft)"
                     style={{
-                      padding: project.deletable
+                      padding: project.deletable && !locked
                         ? "14px 76px 14px 18px"
                         : "14px 18px",
                       display: "grid",
@@ -482,6 +530,7 @@ export function LiveProjectsDashboardContent() {
                       alignItems: "center",
                       gap: "16px",
                       borderRadius: borderRadius.xl,
+                      cursor: locked ? "not-allowed" : "pointer",
                     }}
                   >
                     <span
@@ -536,9 +585,23 @@ export function LiveProjectsDashboardContent() {
                         >
                           {project.kind === "dbcluster" ? "cluster" : project.kind}
                         </span>
+                        {locked ? (
+                          <span
+                            className="type-caption inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold"
+                            style={{
+                              fontSize: 9,
+                              background: "color-mix(in srgb, #f59e0b 12%, var(--dashboard-panel) 88%)",
+                              color: "#b45309",
+                              border: "1px solid color-mix(in srgb, #f59e0b 32%, var(--dashboard-border) 68%)",
+                            }}
+                          >
+                            <Lock size={10} />
+                            Locked
+                          </span>
+                        ) : null}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-(--dashboard-muted) truncate">
-                        <span>{project.subtitle}</span>
+                        <span>{locked ? project.lockedReason || project.subtitle : project.subtitle}</span>
                         <span className="opacity-30">|</span>
                         <span>{project.meta}</span>
                       </div>
@@ -569,7 +632,7 @@ export function LiveProjectsDashboardContent() {
                     </div>
                   </Link>
 
-                  {project.deletable ? (
+                  {project.deletable && !locked ? (
                     <div
                       style={{
                         position: "absolute",

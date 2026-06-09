@@ -7,14 +7,27 @@ interface PremiumCustomModalProps {
   onClose: () => void;
   onConfirm: (storage: number) => void;
   baseStorage: number;
+  minimumStorage: number;
   pricingData?: {
+    testMode?: boolean;
+    testPrice?: number;
     premiumBase?: number;
     premiumExtraStoragePerGb?: number;
   };
 }
 
-export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, pricingData }: PremiumCustomModalProps) {
-  const [customStorage, setCustomStorage] = useState(baseStorage);
+export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, minimumStorage, pricingData }: PremiumCustomModalProps) {
+  const normalizedMinimumStorage = Math.max(1, Math.round(minimumStorage || 100));
+  const [customStorage, setCustomStorage] = useState(() => Math.max(baseStorage, normalizedMinimumStorage));
+
+  const isPricingTestMode =
+    Boolean(pricingData?.testMode) && Number(pricingData?.testPrice) > 0;
+  const estimatedMonthlyCost = isPricingTestMode
+    ? Number(pricingData?.testPrice || 0.01)
+    : (pricingData?.premiumBase || 29) +
+      Math.max(0, customStorage - normalizedMinimumStorage) *
+        (pricingData?.premiumExtraStoragePerGb || 0.5);
+
 
   if (!isOpen) return null;
 
@@ -51,7 +64,9 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, pr
 
         <div className="p-6">
           <p className="text-sm text-muted mb-6">
-            Adjust your custom storage for the Premium plan. Extra storage is billed at ${(pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)}/GB per month.
+            {isPricingTestMode
+              ? `Test mode is active. Premium checkout will use the demo price.`
+              : `Premium includes ${normalizedMinimumStorage}GB storage. Extra storage is billed at $${(pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)}/GB per month.`}
           </p>
 
           <div 
@@ -72,14 +87,16 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, pr
             
             <input 
               type="range" 
-              min="50" max="500" step="10" 
+              min={normalizedMinimumStorage}
+              max="500"
+              step="10"
               value={customStorage}
               onChange={(e) => setCustomStorage(Number(e.target.value))}
               className="w-full cursor-pointer"
               style={{ accentColor: brandColors.primary }}
             />
             <div className="flex justify-between mt-2 text-xs text-muted">
-              <span>50 GB</span>
+              <span>{normalizedMinimumStorage} GB</span>
               <span>500 GB</span>
             </div>
           </div>
@@ -93,7 +110,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, pr
           >
             <span className="text-sm font-medium text-content">Estimated Monthly Cost</span>
             <span className="text-xl font-bold text-primary">
-              ${((pricingData?.premiumBase || 29) + (Math.max(0, customStorage - 50) * (pricingData?.premiumExtraStoragePerGb || 0.5))).toFixed(2)}
+              ${estimatedMonthlyCost.toFixed(2)}
             </span>
           </div>
 
