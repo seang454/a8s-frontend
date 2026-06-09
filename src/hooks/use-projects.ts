@@ -111,6 +111,7 @@ export function useProjects(options: UseProjectsOptions = {}) {
       revalidateOnFocus: true,
       revalidateOnReconnect: true,
       dedupingInterval: 5000,
+      keepPreviousData: true,
     }
   );
 

@@ -86,6 +86,9 @@ const allFeatures: PlatformFeature[] = [
   "DEDICATED_ACCOUNT_MANAGER",
 ];
 
+const proStorageGi = 50;
+const fallbackPremiumIncludedStorageGi = 100;
+
 function normalizePlanName(planName: string | null | undefined): PlanTier | null {
   const normalized = planName?.trim().toUpperCase();
 
@@ -113,11 +116,11 @@ function featuresForPlan(planTier: PlanTier): Record<PlatformFeature, boolean> {
   features.DATABASE_CLUSTER = planRank[planTier] >= planRank.PLUS;
   features.MICROSERVICE_ROUTING = planRank[planTier] >= planRank.PRO;
   features.ADVANCED_ANALYTICS = planRank[planTier] >= planRank.PRO;
-  features.MULTI_DOMAIN_ROUTING = planTier === "PREMIUM";
-  features.AUTOMATED_ALERTING = planTier === "PREMIUM";
-  features.CUSTOM_STORAGE = planTier === "PREMIUM";
-  features.PRIORITY_SUPPORT = planTier === "PREMIUM";
-  features.DEDICATED_ACCOUNT_MANAGER = planTier === "PREMIUM";
+  features.MULTI_DOMAIN_ROUTING = planRank[planTier] >= planRank.PRO;
+  features.AUTOMATED_ALERTING = planRank[planTier] >= planRank.PRO;
+  features.CUSTOM_STORAGE = planRank[planTier] >= planRank.PRO;
+  features.PRIORITY_SUPPORT = planRank[planTier] >= planRank.PRO;
+  features.DEDICATED_ACCOUNT_MANAGER = planRank[planTier] >= planRank.PRO;
 
   return features;
 }
@@ -219,28 +222,27 @@ const pricingPlans: PricingPlan[] = [
     eyebrow: "Most popular",
     price: "$29",
     suffix: "/mo",
-    resources: "8 CPU, 8 RAM, 50GB storage",
+    resources: `8 CPU, 8 RAM, ${proStorageGi}GB storage`,
     description:
-      "Unlocks multi-service delivery, richer runtime visibility, and routing for growing products.",
+      "Unlocks the full platform feature set for growing products.",
     badge: "Popular",
     cta: "Choose Pro",
     href: "/sign-in",
     cpu: "8",
     ram: "8Gi",
-    storage: "50Gi",
+    storage: `${proStorageGi}Gi`,
     included: [
       "Monolithic deployments",
       "Database Clusters (Postgres)",
       "Automated backups",
       "Microservices routing",
       "Advanced analytics",
-    ],
-    notIncluded: [
       "Automated alerting",
-      "Custom storage needs",
+      "Multi-domain routing",
       "Priority support",
       "Dedicated account manager",
     ],
+    notIncluded: [],
   },
   {
     key: "premium",
@@ -248,21 +250,18 @@ const pricingPlans: PricingPlan[] = [
     eyebrow: "Scale freely",
     price: "Usage",
     suffix: "pricing",
-    resources: "8 CPU, 8 RAM, custom storage",
+    resources: `8 CPU, 8 RAM, ${fallbackPremiumIncludedStorageGi}GB+ storage`,
     description:
-      "For teams that need all platform features, custom capacity, proactive alerts, and priority support.",
+      "Same feature access as Pro, with more included storage and room to scale capacity.",
     cta: "Talk to us",
     href: "/contact",
     cpu: "8",
     ram: "8Gi",
-    storage: "50Gi",
+    storage: `${fallbackPremiumIncludedStorageGi}Gi`,
     included: [
       "Everything in Pro",
-      "Multi-domain routing",
-      "Automated alerting (Telegram/Email)",
-      "Custom storage needs",
-      "Priority support",
-      "Dedicated account manager",
+      "More storage than Pro",
+      "Custom storage size",
     ],
     notIncluded: [],
   },
@@ -278,9 +277,9 @@ const comparisonRows = [
   { label: "Automated backups", free: false, education: true, plus: true, pro: true, premium: true },
   { label: "Microservices routing", free: false, education: false, plus: false, pro: true, premium: true },
   { label: "Advanced analytics", free: false, education: false, plus: false, pro: true, premium: true },
-  { label: "Multi-domain routing", free: false, education: false, plus: false, pro: false, premium: true },
-  { label: "Automated alerting", free: false, education: false, plus: false, pro: false, premium: true },
-  { label: "Priority support", free: false, education: false, plus: false, pro: false, premium: true },
+  { label: "Multi-domain routing", free: false, education: false, plus: false, pro: true, premium: true },
+  { label: "Automated alerting", free: false, education: false, plus: false, pro: true, premium: true },
+  { label: "Priority support", free: false, education: false, plus: false, pro: true, premium: true },
 ] satisfies Array<{ label: string } & Record<PlanKey, boolean>>;
 
 const platformHighlights = [
@@ -302,7 +301,7 @@ const platformHighlights = [
   {
     icon: BellRing,
     title: "Alert when it matters",
-    description: "Premium workspaces can add Telegram and email alerts for operational events.",
+    description: "Pro and Premium workspaces can add Telegram and email alerts for operational events.",
   },
 ] as const;
 
@@ -473,7 +472,7 @@ export function PricingPageContent() {
     session ? "/api/workspaces/quota-pricing" : null,
     (url: string) => fetch(url).then((res) => res.json()),
   );
-  const [customStorage, setCustomStorage] = useState(50);
+  const [customStorage, setCustomStorage] = useState(fallbackPremiumIncludedStorageGi);
   const [isEduModalOpen, setIsEduModalOpen] = useState(false);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
   const [isDowngradeWarningOpen, setIsDowngradeWarningOpen] = useState(false);
@@ -498,6 +497,11 @@ export function PricingPageContent() {
     "FREE";
   const currentPeriodEnd = entitlements?.currentPeriodEnd ?? null;
   const currentPeriodEndLabel = formatPeriodEnd(currentPeriodEnd);
+  const premiumIncludedStorageGi =
+    typeof pricingData?.premiumIncludedStorageGi === "number" &&
+    pricingData.premiumIncludedStorageGi > proStorageGi
+      ? Math.round(pricingData.premiumIncludedStorageGi)
+      : fallbackPremiumIncludedStorageGi;
 
   const refreshPlanState = async (planName?: string | null) => {
     const normalizedPlan = normalizePlanName(planName);
@@ -582,7 +586,7 @@ export function PricingPageContent() {
       } else {
         const base = pricingData?.premiumBase || 29;
         const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
-        const extraStorage = Math.max(0, parseInt(storage, 10) - 50);
+        const extraStorage = Math.max(0, parseInt(storage, 10) - premiumIncludedStorageGi);
         priceStr = (base + extraStorage * extraPerGb).toFixed(0);
       }
     }
@@ -1274,6 +1278,7 @@ export function PricingPageContent() {
         isOpen={isPremiumModalOpen}
         onClose={() => setIsPremiumModalOpen(false)}
         baseStorage={customStorage}
+        minimumStorage={premiumIncludedStorageGi}
         pricingData={pricingData}
         onConfirm={(storage) => {
           setCustomStorage(storage);

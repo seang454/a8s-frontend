@@ -584,6 +584,7 @@ export function MonolithProjectDetailView({
           clusterProject={null}
           monolithDetail={{ project, releases }}
           microserviceProject={null}
+          onSettingsSaved={mutate}
         />
       )}
 

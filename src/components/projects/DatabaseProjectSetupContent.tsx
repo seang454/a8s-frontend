@@ -52,6 +52,7 @@ import { selectClusterDeploymentProjectSlugs } from "@/store/selectors/cluster-d
 import {
   canUseFeature,
   featureRequiredPlanLabel,
+  type PlanTier,
 } from "@/lib/workspace-entitlements-client";
 
 import {
@@ -824,6 +825,21 @@ const clusterSupportedEngineIds = new Set<DatabaseEngineId>([
   "redis",
   "cassandra",
 ]);
+const plusClusterEngineIds = new Set<DatabaseEngineId>(["postgresql"]);
+
+function canUseAllClusterEngines(planTier: PlanTier | null | undefined) {
+  return planTier === "PRO" || planTier === "PREMIUM";
+}
+
+function canUseClusterEngine(
+  engine: DatabaseEngineId,
+  planTier: PlanTier | null | undefined,
+) {
+  if (!clusterSupportedEngineIds.has(engine)) {
+    return false;
+  }
+  return canUseAllClusterEngines(planTier) || plusClusterEngineIds.has(engine);
+}
 
 const deploymentModeOptions: DatabaseDeploymentOption[] = [
   {
@@ -1149,6 +1165,7 @@ function DatabaseStagePanel({
   deploymentMode,
   onDeploymentModeChange,
   clusterUnlocked,
+  planTier,
   onContinue,
 }: {
   engine: DatabaseEngineId;
@@ -1156,10 +1173,11 @@ function DatabaseStagePanel({
   deploymentMode: DatabaseDeploymentMode;
   onDeploymentModeChange: (value: DatabaseDeploymentMode) => void;
   clusterUnlocked: boolean;
+  planTier: PlanTier | null | undefined;
   onContinue: () => void;
 }) {
   const engineOptions = databaseEngineOptions.map((option) =>
-    deploymentMode === "cluster" && !clusterSupportedEngineIds.has(option.id)
+    deploymentMode === "cluster" && !canUseClusterEngine(option.id, planTier)
       ? { ...option, available: false }
       : option,
   );
@@ -3039,6 +3057,7 @@ export function DatabaseProjectSetupContent() {
   const router = useRouter();
   const { data: entitlements } = useWorkspaceEntitlements();
   const clusterUnlocked = canUseFeature(entitlements, "DATABASE_CLUSTER");
+  const currentPlanTier = entitlements?.planTier ?? null;
   const quotaToastIdRef = useRef<string | number | null>(null);
   const existingSingleSlugs = useAppSelector(
     selectDatabaseDeploymentProjectSlugs,
@@ -3192,10 +3211,10 @@ export function DatabaseProjectSetupContent() {
       return;
     }
 
-    if (!clusterSupportedEngineIds.has(engine)) {
+    if (!canUseClusterEngine(engine, currentPlanTier)) {
       updateDatabaseSetup({ engine: "postgresql" });
     }
-  }, [deploymentMode, engine, updateDatabaseSetup]);
+  }, [currentPlanTier, deploymentMode, engine, updateDatabaseSetup]);
 
   useEffect(() => {
     return () => {
@@ -3830,6 +3849,7 @@ export function DatabaseProjectSetupContent() {
               onEngineChange={handleEngineChange}
               deploymentMode={deploymentMode}
               clusterUnlocked={clusterUnlocked}
+              planTier={currentPlanTier}
               onDeploymentModeChange={(value) => {
                 updateDatabaseSetup({ deploymentMode: value });
               }}

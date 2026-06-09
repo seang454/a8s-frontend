@@ -62,7 +62,7 @@ export function featureRequiredPlanLabel(feature: PlatformFeature) {
     case "CUSTOM_STORAGE":
     case "PRIORITY_SUPPORT":
     case "DEDICATED_ACCOUNT_MANAGER":
-      return "Premium";
+      return "Pro or higher";
     case "MONOLITHIC_DEPLOYMENT":
     case "SINGLE_DATABASE_BASIC":
       return "Free";

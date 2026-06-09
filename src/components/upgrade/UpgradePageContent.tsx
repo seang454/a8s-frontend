@@ -24,6 +24,12 @@ const planRank: Record<PlanTier, number> = {
   PREMIUM: 4,
 };
 
+// Module-level helper — keeps Date.now() outside the component render scope
+function isSubscriptionActive(currentPlan: string, currentPeriodEnd: string | null | undefined): boolean {
+  if (currentPlan === "FREE" || !currentPeriodEnd) return false;
+  return new Date(currentPeriodEnd).getTime() > Date.now();
+}
+
 const allFeatures: PlatformFeature[] = [
   "MONOLITHIC_DEPLOYMENT",
   "SINGLE_DATABASE_BASIC",
@@ -37,6 +43,9 @@ const allFeatures: PlatformFeature[] = [
   "PRIORITY_SUPPORT",
   "DEDICATED_ACCOUNT_MANAGER",
 ];
+
+const proStorageGi = 50;
+const fallbackPremiumIncludedStorageGi = 100;
 
 type PlanPaymentStep = "confirm" | "processing" | "qr";
 
@@ -65,11 +74,11 @@ function featuresForPlan(planTier: PlanTier): Record<PlatformFeature, boolean> {
   features.DATABASE_CLUSTER = planRank[planTier] >= planRank.PLUS;
   features.MICROSERVICE_ROUTING = planRank[planTier] >= planRank.PRO;
   features.ADVANCED_ANALYTICS = planRank[planTier] >= planRank.PRO;
-  features.MULTI_DOMAIN_ROUTING = planTier === "PREMIUM";
-  features.AUTOMATED_ALERTING = planTier === "PREMIUM";
-  features.CUSTOM_STORAGE = planTier === "PREMIUM";
-  features.PRIORITY_SUPPORT = planTier === "PREMIUM";
-  features.DEDICATED_ACCOUNT_MANAGER = planTier === "PREMIUM";
+  features.MULTI_DOMAIN_ROUTING = planRank[planTier] >= planRank.PRO;
+  features.AUTOMATED_ALERTING = planRank[planTier] >= planRank.PRO;
+  features.CUSTOM_STORAGE = planRank[planTier] >= planRank.PRO;
+  features.PRIORITY_SUPPORT = planRank[planTier] >= planRank.PRO;
+  features.DEDICATED_ACCOUNT_MANAGER = planRank[planTier] >= planRank.PRO;
 
   return features;
 }
@@ -91,7 +100,7 @@ export function UpgradePageContent() {
   const { data: profile, mutate: mutateProfile } = useSWR("workspaceProfile", fetchWorkspaceProfile);
   const { data: entitlements, refresh: refreshEntitlements } = useWorkspaceEntitlements();
   const { data: pricingData } = useSWR("/api/workspaces/quota-pricing", (url) => fetch(url).then(res => res.json()));
-  const [customStorage, setCustomStorage] = useState(50);
+  const [customStorage, setCustomStorage] = useState(fallbackPremiumIncludedStorageGi);
   const [hasPremiumStorageSelection, setHasPremiumStorageSelection] =
     useState(false);
   const [planPaymentStep, setPlanPaymentStep] =
@@ -112,6 +121,11 @@ export function UpgradePageContent() {
     "FREE";
   const currentPeriodEnd = entitlements?.currentPeriodEnd ?? null;
   const currentPeriodEndLabel = formatPeriodEnd(currentPeriodEnd);
+  const premiumIncludedStorageGi =
+    typeof pricingData?.premiumIncludedStorageGi === "number" &&
+    pricingData.premiumIncludedStorageGi > proStorageGi
+      ? Math.round(pricingData.premiumIncludedStorageGi)
+      : fallbackPremiumIncludedStorageGi;
 
   const refreshPlanState = async (planName?: string | null) => {
     const normalizedPlan = normalizePlanName(planName);
@@ -164,21 +178,21 @@ export function UpgradePageContent() {
 
   const handleSelectPlan = (planName: string, cpu: string, ram: string, storage: string) => {
     let priceStr = "0";
-    if (planName === "Plus") priceStr = pricingData?.plusPlan ? pricingData.plusPlan.toString() : "21";
-    if (planName === "Pro") priceStr = pricingData?.proPlan ? pricingData.proPlan.toString() : "29";
+    if (planName === "Plus") priceStr = plusMonthlyPrice;
+    if (planName === "Pro") priceStr = proMonthlyPrice;
     if (planName === "Premium") {
-      const base = pricingData?.premiumBase || 29;
-      const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
-      const extraStorage = Math.max(0, parseInt(storage) - 50);
-      priceStr = (base + extraStorage * extraPerGb).toFixed(0);
+      if (isPricingTestMode) {
+        priceStr = testModePrice.toFixed(2);
+      } else {
+        const base = pricingData?.premiumBase || 29;
+        const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
+        const extraStorage = Math.max(0, parseInt(storage, 10) - premiumIncludedStorageGi);
+        priceStr = (base + extraStorage * extraPerGb).toFixed(0);
+      }
     }
     
     const nextPlan = normalizePlanName(planName);
-    const hasActivePlanDuration = Boolean(
-      currentPlan !== "FREE" &&
-        currentPeriodEnd &&
-        new Date(currentPeriodEnd).getTime() > Date.now(),
-    );
+    const hasActivePlanDuration = isSubscriptionActive(currentPlan, currentPeriodEnd);
 
     setPendingPlanData({ name: planName, price: priceStr, cpu, ram, storage });
     if (
@@ -256,11 +270,22 @@ export function UpgradePageContent() {
   const priceBlockClass = "mb-6 flex h-[72px] flex-col justify-start";
   const priceLineClass = "flex h-12 items-center";
   const priceAmountClass = "text-4xl font-bold leading-none";
+  const isPricingTestMode =
+    Boolean(pricingData?.testMode) && Number(pricingData?.testPrice) > 0;
+  const testModePrice = Number(pricingData?.testPrice || 0.01);
+  const plusMonthlyPrice = isPricingTestMode
+    ? testModePrice.toFixed(2)
+    : (pricingData?.plusPlan || 21).toString();
+  const proMonthlyPrice = isPricingTestMode
+    ? testModePrice.toFixed(2)
+    : (pricingData?.proPlan || 29).toString();
   const premiumMonthlyPrice = (
-    (pricingData?.premiumBase || 29) +
-    Math.max(0, customStorage - 50) *
-      (pricingData?.premiumExtraStoragePerGb || 0.5)
-  ).toFixed(0);
+    isPricingTestMode
+      ? testModePrice
+      : (pricingData?.premiumBase || 29) +
+        Math.max(0, customStorage - premiumIncludedStorageGi) *
+          (pricingData?.premiumExtraStoragePerGb || 0.5)
+  ).toFixed(isPricingTestMode ? 2 : 0);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
@@ -316,7 +341,7 @@ export function UpgradePageContent() {
         <div className="rounded-2xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-6 flex flex-col relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-(--dashboard-accent)/30 group">
           <h3 className="text-xl font-bold mb-1">Plus</h3>
           <p className="text-sm text-(--dashboard-muted) mb-6">6 CPU, 6 RAM, 30GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${pricingData?.plusPlan || 21}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
+          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${plusMonthlyPrice}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
           {currentPlan === "PLUS" ? (
             <div className={currentPlanNoticeClass} aria-label="Current plan">
               <CheckCircle2 size={18} />
@@ -340,8 +365,8 @@ export function UpgradePageContent() {
         <div className="rounded-2xl border-2 border-(--dashboard-accent) bg-(--dashboard-panel) p-6 flex flex-col relative transform scale-105 shadow-xl transition-all duration-300 hover:scale-[1.07] hover:shadow-[0_0_40px_rgba(255,106,24,0.2)] z-10 group">
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white bg-(--dashboard-accent) px-3 py-1 rounded-full uppercase">Popular</div>
           <h3 className="text-xl font-bold mb-1">Pro</h3>
-          <p className="text-sm text-(--dashboard-muted) mb-6">8 CPU, 8 RAM, 50GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${pricingData?.proPlan || 29}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
+          <p className="text-sm text-(--dashboard-muted) mb-6">8 CPU, 8 RAM, {proStorageGi}GB Storage</p>
+          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${proMonthlyPrice}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
           {currentPlan === "PRO" ? (
             <div className={currentPlanNoticeClass} aria-label="Current plan">
               <CheckCircle2 size={18} />
@@ -349,7 +374,7 @@ export function UpgradePageContent() {
             </div>
           ) : (
             <button 
-              onClick={() => handleSelectPlan("Pro", "8", "8Gi", "50Gi")}
+              onClick={() => handleSelectPlan("Pro", "8", "8Gi", `${proStorageGi}Gi`)}
               className={selectButtonClass}
             >
               Select
@@ -365,7 +390,7 @@ export function UpgradePageContent() {
         <div className="rounded-2xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-6 flex flex-col relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-(--dashboard-accent)/30 group">
           <h3 className="text-xl font-bold mb-1">Premium</h3>
           <p className="text-sm text-(--dashboard-muted) mb-6">
-            8 CPU, 8 RAM, {hasPremiumStorageSelection ? `${customStorage}GB` : "custom storage"}
+            8 CPU, 8 RAM, {hasPremiumStorageSelection ? `${customStorage}GB` : `${premiumIncludedStorageGi}GB+ Storage`}
           </p>
           <div className={priceBlockClass}>
             {hasPremiumStorageSelection ? (
@@ -403,11 +428,9 @@ export function UpgradePageContent() {
             </button>
           )}
           <ul className="mt-8 space-y-4 text-sm text-(--dashboard-muted)">
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Custom Storage Needs</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Multi-domain Routing</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Automated Alerting</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Priority Support</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Dedicated Account Manager</li>
+            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Everything in Pro</li>
+            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> More storage than Pro</li>
+            <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Custom storage size</li>
           </ul>
         </div>
       </div>
@@ -424,6 +447,13 @@ export function UpgradePageContent() {
             </tr>
           </thead>
           <tbody className="text-sm text-(--dashboard-muted)">
+            <tr className="border-t border-(--dashboard-border-soft)">
+              <td className="p-4">Included storage</td>
+              <td className="p-4 text-center">15GB</td>
+              <td className="p-4 text-center">30GB</td>
+              <td className="p-4 text-center">{proStorageGi}GB</td>
+              <td className="p-4 text-center">{premiumIncludedStorageGi}GB+</td>
+            </tr>
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Monolithic Deployments</td>
               <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
@@ -449,7 +479,7 @@ export function UpgradePageContent() {
               <td className="p-4">Automated Alerting (Telegram/Email)</td>
               <td className="p-4 text-center">-</td>
               <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center">-</td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
               <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
             </tr>
           </tbody>
@@ -640,6 +670,7 @@ export function UpgradePageContent() {
         isOpen={isPremiumModalOpen}
         onClose={() => setIsPremiumModalOpen(false)}
         baseStorage={customStorage}
+        minimumStorage={premiumIncludedStorageGi}
         pricingData={pricingData}
         onConfirm={(storage) => {
           setCustomStorage(storage);
