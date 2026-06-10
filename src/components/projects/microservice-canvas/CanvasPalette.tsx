@@ -43,13 +43,13 @@ export function CanvasPalette({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-2">
-          <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+          <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
             Services
           </span>
           <span className="text-[20px] font-extrabold text-(--dashboard-text)">
             Detected Services
           </span>
-          <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+          <span className="text-[16px] leading-6 text-(--dashboard-muted)">
             Drag or click to place scanned services into the architecture view.
           </span>
         </div>
@@ -75,14 +75,14 @@ export function CanvasPalette({
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search services"
-          className="min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[14px] text-(--dashboard-text) outline-none"
+          className="min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[16px] text-(--dashboard-text) outline-none"
         />
       </div>
 
       <button
         type="button"
         onClick={onAddAll}
-        className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+        className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
       >
         Add All Services
       </button>
@@ -114,15 +114,15 @@ export function CanvasPalette({
               </span>
 
               <div className="grid min-w-0 flex-1 gap-1">
-                <span className="truncate whitespace-nowrap text-[15px] font-bold leading-5 text-(--dashboard-text)">
+                <span className="truncate whitespace-nowrap text-[16px] font-bold leading-5 text-(--dashboard-text)">
                   {compactServiceCardTitle(service.name, 16)}
                 </span>
-                <span className="truncate whitespace-nowrap text-[12px] leading-5 text-(--dashboard-muted)">
+                <span className="truncate whitespace-nowrap text-base leading-5 text-(--dashboard-muted)">
                   {service.serviceType} · {service.framework}
                 </span>
               </div>
 
-              <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+              <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-base font-semibold text-(--dashboard-muted-strong)">
                 :{service.appPort}
               </span>
             </button>

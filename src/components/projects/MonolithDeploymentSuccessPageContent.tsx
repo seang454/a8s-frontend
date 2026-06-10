@@ -96,7 +96,7 @@ function ReadonlyField({
                 "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color:
                 copyState === "copied"
-                  ? "var(--dashboard-accent)"
+                  ? "#10b981"
                   : "var(--dashboard-text)",
               cursor: "pointer",
               flexShrink: 0,
@@ -173,7 +173,7 @@ export function MonolithDeploymentSuccessPageContent({
           margin: "0 auto",
           padding: "24px",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+            "linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
           alignSelf: "center",
           boxShadow: "0 24px 48px var(--dashboard-shadow)",
         }}
@@ -197,7 +197,7 @@ export function MonolithDeploymentSuccessPageContent({
                 padding: "0 12px",
                 background:
                   "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                color: "var(--dashboard-accent)",
+                color: "#10b981",
                 ...typography.caption,
               }}
             >
@@ -212,10 +212,10 @@ export function MonolithDeploymentSuccessPageContent({
                 height: 58,
                 borderRadius: borderRadius.circle,
                 background:
-                  "color-mix(in srgb, var(--dashboard-accent-soft) 40%, transparent)",
+                  "color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 40%, transparent)",
                 border:
-                  "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
-                color: "var(--dashboard-accent)",
+                  "1px solid color-mix(in srgb, #10b981 18%, var(--dashboard-border) 82%)",
+                color: "#10b981",
                 overflow: "hidden",
                 flexShrink: 0,
               }}
@@ -275,7 +275,7 @@ export function MonolithDeploymentSuccessPageContent({
           <div className="grid gap-1.5">
             <h3
               className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest"
-              style={{ fontSize: 11 }}
+              style={{ fontSize: 16 }}
             >
               Deployment Details
             </h3>

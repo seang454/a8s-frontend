@@ -160,7 +160,7 @@ export function MentorFeatureCard({
           style={{
             color: withThemeOpacity("text", 0.34),
             fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-            fontSize: 12,
+            fontSize: 16,
             letterSpacing: "0.18em",
           }}
         >
@@ -188,7 +188,7 @@ export function MentorFeatureCard({
                 borderRadius: "var(--radius-pill)",
                 border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                 background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
-                fontSize: 10,
+                fontSize: 16,
               }}
             >
               <span
@@ -205,7 +205,7 @@ export function MentorFeatureCard({
               className="type-caption uppercase"
               style={{
                 color: withThemeOpacity("text", 0.36),
-                fontSize: 10,
+                fontSize: 16,
                 letterSpacing: "0.18em",
               }}
             >

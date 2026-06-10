@@ -178,7 +178,7 @@ export function Terminal({
 
   return (
     <div
-      className={`overflow-hidden border border-white/10 bg-slate-950 text-slate-200 shadow-2xl ${className}`}
+      className={`overflow-hidden border border-white/10 bg-[#1F2937] text-slate-200 shadow-2xl ${className}`}
       ref={rootRef}
       style={style}
     >
@@ -188,13 +188,13 @@ export function Terminal({
           <span className="h-3 w-3 rounded-full bg-[#ffbd2f]" />
           <span className="h-3 w-3 rounded-full bg-[#28c840]" />
         </div>
-        <div className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <div className="truncate text-base font-semibold uppercase tracking-[0.16em] text-slate-400">
           {title}
         </div>
       </div>
 
       <div
-        className="relative h-[288px] overflow-y-auto overflow-x-auto px-4 py-4 font-mono text-[12px] leading-6 sm:text-[13px]"
+        className="relative h-[288px] overflow-y-auto overflow-x-auto px-4 py-4 font-mono text-base leading-6 sm:text-base"
         ref={scrollRef}
       >
         <div

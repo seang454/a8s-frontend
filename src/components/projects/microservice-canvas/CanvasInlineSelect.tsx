@@ -51,7 +51,7 @@ export function CanvasInlineSelect({
         onClick={() => setOpen(!open)}
         className="grid min-h-11 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 py-2 text-left"
       >
-        <span className="text-[14px] font-semibold text-(--dashboard-text)">
+        <span className="text-[16px] font-semibold text-(--dashboard-text)">
           {selectedOption?.label || "Select"}
         </span>
         <ChevronDown
@@ -81,7 +81,7 @@ export function CanvasInlineSelect({
                 }`}
               >
                   <span
-                    className={`text-[14px] font-semibold ${
+                    className={`text-[16px] font-semibold ${
                       active ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"
                     }`}
                 >

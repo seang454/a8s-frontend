@@ -139,8 +139,7 @@ function EmptyProjectsState() {
       className="grid gap-3 rounded-xl border border-(--dashboard-border)"
       style={{
         padding: "20px",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+        background: "var(--dashboard-panel)",
       }}
     >
       <span
@@ -159,7 +158,7 @@ function EmptyProjectsState() {
         <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
           No projects yet
         </h3>
-        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
+        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted-strong)" }}>
           Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
         </p>
       </div>
@@ -384,6 +383,7 @@ export function LiveProjectsDashboardContent() {
 
 
   const projectError = actionError || loadError;
+  const showRefreshingChip = isRefreshing && !isLoading && projectCards.length > 0;
 
   return (
     <section className="grid gap-5 w-full">
@@ -409,7 +409,7 @@ export function LiveProjectsDashboardContent() {
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">
           <div className="flex flex-wrap items-center gap-2.5">
-            {isRefreshing && !isLoading ? (
+            {showRefreshingChip ? (
               <DashboardMetricChip label="sync" value="refreshing" />
             ) : null}
             <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
@@ -429,7 +429,7 @@ export function LiveProjectsDashboardContent() {
               backgroundImage:
                 "linear-gradient(135deg, var(--primary), var(--secondary))",
               boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-              fontSize: 14,
+              fontSize: 16,
             }}
           >
             Create Project
@@ -452,7 +452,7 @@ export function LiveProjectsDashboardContent() {
         </div>
       ) : null}
 
-      {!projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
+      {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
       {!isLoading && !projectError && projectCards.length > 0 ? (
         <section className="grid gap-3.5">
@@ -569,7 +569,7 @@ export function LiveProjectsDashboardContent() {
                           className="type-body-strong m-0 truncate"
                           style={{
                             color: "var(--dashboard-text)",
-                            fontSize: 15,
+                            fontSize: 16,
                           }}
                         >
                           {project.title}
@@ -577,7 +577,7 @@ export function LiveProjectsDashboardContent() {
                         <span
                           className="type-caption px-1.25 py-0.5 rounded uppercase tracking-wider font-bold"
                           style={{
-                            fontSize: 9,
+                            fontSize: 16,
                             background: "var(--dashboard-panel-soft)",
                             color: "var(--dashboard-muted-strong)",
                             border: "1px solid var(--dashboard-border)",
@@ -589,7 +589,7 @@ export function LiveProjectsDashboardContent() {
                           <span
                             className="type-caption inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold"
                             style={{
-                              fontSize: 9,
+                              fontSize: 16,
                               background: "color-mix(in srgb, #f59e0b 12%, var(--dashboard-panel) 88%)",
                               color: "#b45309",
                               border: "1px solid color-mix(in srgb, #f59e0b 32%, var(--dashboard-border) 68%)",
@@ -600,7 +600,7 @@ export function LiveProjectsDashboardContent() {
                           </span>
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-(--dashboard-muted) truncate">
+                      <div className="flex items-center gap-2 text-base text-(--dashboard-muted) truncate">
                         <span>{locked ? project.lockedReason || project.subtitle : project.subtitle}</span>
                         <span className="opacity-30">|</span>
                         <span>{project.meta}</span>
@@ -609,17 +609,17 @@ export function LiveProjectsDashboardContent() {
 
                     <div className="flex items-center gap-4 min-w-0">
                       <div className="text-right hidden md:grid gap-0.5">
-                        <span className="text-[9px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">
+                        <span className="text-base uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">
                           Last Activity
                         </span>
-                        <span className="text-[11px] text-(--dashboard-muted)">
+                        <span className="text-base text-(--dashboard-muted)">
                           {project.timestamp.includes("·") ? project.timestamp.split("·")[1].trim() : project.timestamp}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3">
                         <span
-                          className="min-h-6.5 px-3 rounded-full inline-flex items-center justify-center text-[10px] font-bold whitespace-nowrap"
+                          className="min-h-6.5 px-3 rounded-full inline-flex items-center justify-center text-base font-bold whitespace-nowrap"
                           style={{
                             border: `1px solid ${project.statusPalette.border}`,
                             background: project.statusPalette.background,

@@ -104,7 +104,7 @@ export function WorkspaceProvisioningOverlay() {
               <h2 className="text-white font-bold text-lg m-0 leading-tight">
                 <LocalizedText text="Setting up your Workspace" />
               </h2>
-              <p className="text-white/40 text-sm m-0 mt-1">
+              <p className="text-white/40 text-base m-0 mt-1">
                 <LocalizedText text="We're preparing your Kubernetes environment and observability tools." />
               </p>
             </div>
@@ -119,7 +119,7 @@ export function WorkspaceProvisioningOverlay() {
         {/* Log Terminal */}
         <div 
           ref={scrollRef}
-          className="p-4 h-64 overflow-y-auto font-mono text-sm bg-black/40"
+          className="p-4 h-64 overflow-y-auto font-mono text-base bg-black/40"
           style={{ scrollBehavior: "smooth" }}
         >
           {logs.length === 0 && (
@@ -151,7 +151,7 @@ export function WorkspaceProvisioningOverlay() {
                  <div key={i} className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-orange-500' : 'bg-white/10'}`} />
                ))}
             </div>
-            <span className="text-xs text-white/40 uppercase tracking-widest font-bold">
+            <span className="text-base text-white/40 uppercase tracking-widest font-bold">
               {progressText}
             </span>
           </div>
@@ -159,21 +159,21 @@ export function WorkspaceProvisioningOverlay() {
           {provisioningStatus === "FAILED" && (
             <button 
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg text-sm font-bold hover:bg-red-500/20 transition-colors"
+              className="px-4 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg text-base font-bold hover:bg-red-500/20 transition-colors"
             >
               <LocalizedText text="Retry Connection" />
             </button>
           )}
 
           {provisioningStatus === "PROVISIONING" && (
-             <div className="text-xs text-white/30 italic">
+             <div className="text-base text-white/30 italic">
                <LocalizedText text="This usually takes about 60 seconds." />
              </div>
           )}
         </div>
 
         {error && provisioningStatus === "FAILED" && (
-          <div className="p-4 bg-red-500/10 border-t border-red-500/20 text-red-400 text-xs">
+          <div className="p-4 bg-red-500/10 border-t border-red-500/20 text-red-400 text-base">
             <strong>Error Details:</strong> {error}
           </div>
         )}

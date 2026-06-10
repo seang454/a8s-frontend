@@ -73,6 +73,7 @@ import { GlobalCommandSearch } from "@/components/dashboard/GlobalCommandSearch"
 
 import { GlobalBackupWatcher } from "@/components/dashboard/GlobalBackupWatcher";
 import { WorkspaceProvisioningOverlay } from "@/components/dashboard/WorkspaceProvisioningOverlay";
+import { NotificationBellDropdown } from "@/components/dashboard/NotificationBellDropdown";
 
 import { borderRadius } from "@/styles/border";
 
@@ -255,6 +256,7 @@ function getProjectNavigation(
   copy: SidebarCopy["navigation"],
   options?: {
     showArchitecture?: boolean;
+    status?: string;
   },
 ): NavigationGroup[] {
   const isApplicationProject = applicationProjectIdPattern.test(
@@ -306,6 +308,7 @@ function getProjectNavigation(
         key: projectDetailTabParam,
         values: ["benchmark"],
       },
+      disabled: options?.status === "FAILED",
     },
     {
       key: "logs",
@@ -748,7 +751,7 @@ function SidebarNavContent({
         : "transparent",
     cursor: muted ? "default" : "pointer",
     ...typography.body,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: active ? fontWeights.semibold : fontWeights.medium,
     boxSizing: "border-box",
     transform: hovered && !muted ? "translateX(2px)" : "translateX(0)",
@@ -793,7 +796,7 @@ function SidebarNavContent({
               style={{
                 color: palette.muted,
                 letterSpacing: "0.08em",
-                fontSize: 10,
+                fontSize: 16,
                 lineHeight: 1.2,
               }}
             >
@@ -832,7 +835,7 @@ function SidebarNavContent({
                   outline: "none",
                   background: "transparent",
                   color: palette.text,
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               />
             ) : null}
@@ -841,7 +844,7 @@ function SidebarNavContent({
       ) : null}
 
       <nav
-        className="grid gap-3 content-start"
+        className="grid gap-6 content-start"
         aria-label={sidebarCopy.aria.dashboardSections}
         style={{ flex: 1, minHeight: 0, overflowY: "auto" }}
       >
@@ -855,27 +858,15 @@ function SidebarNavContent({
                 <p
                   className="type-caption m-0 uppercase"
                   style={{
-                    color: palette.muted,
-                    letterSpacing: "0.08em",
-                    fontSize: 10,
+                    color: palette.mutedStrong,
+                    letterSpacing: "0.1em",
+                    fontSize: 14,
+                    fontWeight: 700,
                     lineHeight: 1.2,
                   }}
                 >
                   <LocalizedText text={group.section} />
                 </p>
-                {group.key === "workspace" ? (
-                  <p
-                    className="type-body-sm m-0 pl-px"
-                    style={{
-                      color: palette.mutedStrong,
-                      fontSize: 12,
-                      lineHeight: 1.35,
-                      letterSpacing: 0,
-                    }}
-                  >
-                    <LocalizedText text={workspaceName} />
-                  </p>
-                ) : null}
               </div>
             ) : null}
             <div className="grid gap-0.5">
@@ -996,14 +987,14 @@ function SidebarProfileSection({
   onThemeChange,
   onLocaleChange,
 }: SidebarProfileSectionProps) {
-  const accountPanelWidth = isCompactSidebar ? 316 : 268;
+  const accountPanelWidth = isCompactSidebar ? 330 : 330;
 
   const accountActionStyle = (id: string): CSSProperties => {
     const hovered = menuHover === id;
     return {
-      minHeight: compact ? 44 : 50,
+      minHeight: compact ? 48 : 54,
       width: "100%",
-      padding: compact ? "0 10px" : "0 12px",
+      padding: compact ? "0 12px" : "0 16px",
       borderRadius: borderRadius.lg,
       border: `1px solid ${hovered ? palette.border : palette.borderSoft}`,
       background: hovered
@@ -1117,7 +1108,7 @@ function SidebarProfileSection({
                   color: palette.text,
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  fontSize: 14,
+                  fontSize: 16,
                 }}
               >
                 <LocalizedText text={dashboardUserName} />
@@ -1175,7 +1166,7 @@ function SidebarProfileSection({
         {/* Account popup */}
         {accountMenuOpen ? (
           <div
-            className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto"
+            className="max-w-[calc(100vw-32px)] grid z-10 box-border overflow-x-hidden overflow-y-auto no-scrollbar"
             style={{
               position: isCompactSidebar ? "fixed" : "absolute",
               bottom: isMobile
@@ -1193,8 +1184,8 @@ function SidebarProfileSection({
               maxHeight: isCompactSidebar
                 ? "calc(100dvh - 40px)"
                 : "calc(100dvh - 32px)",
-              padding: compact ? 12 : 16,
-              gap: compact ? 12 : 16,
+              padding: compact ? 16 : 20,
+              gap: compact ? 16 : 20,
               borderRadius: compact ? borderRadius.xl : borderRadius.xxl,
               border: `1px solid ${palette.border}`,
               background:
@@ -1205,15 +1196,15 @@ function SidebarProfileSection({
               backdropFilter: "blur(8px)",
             }}
           >
-            <div className="grid" style={{ gap: compact ? 10 : 12 }}>
+            <div className="grid" style={{ gap: compact ? 14 : 16 }}>
               {/* User card */}
               <div
                 className="grid items-center min-w-0"
                 style={{
                   borderRadius: borderRadius.lg,
-                  gap: 10,
+                  gap: 12,
                   gridTemplateColumns: "auto minmax(0, 1fr)",
-                  padding: compact ? 10 : 12,
+                  padding: compact ? 12 : 16,
                   border: `1px solid ${palette.borderSoft}`,
                   background:
                     theme === "dark"
@@ -1253,13 +1244,13 @@ function SidebarProfileSection({
                 </div>
               </div>
 
-              <div className="grid" style={{ gap: compact ? 9 : 10 }}>
+              <div className="grid" style={{ gap: compact ? 12 : 14 }}>
                 <div
                   className="grid"
                   style={{
                     borderRadius: borderRadius.lg,
-                    gap: 8,
-                    padding: compact ? 8 : 10,
+                    gap: compact ? 10 : 12,
+                    padding: compact ? 10 : 12,
                     background:
                       theme === "dark"
                         ? `linear-gradient(180deg, ${palette.panelSoft} 0%, color-mix(in srgb, ${palette.panel} 90%, #111111 10%) 100%)`
@@ -1626,6 +1617,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     useState<"monolith" | "microservices" | null>(null);
   const [currentApplicationProjectName, setCurrentApplicationProjectName] =
     useState<string | null>(null);
+  const [currentApplicationProjectStatus, setCurrentApplicationProjectStatus] =
+    useState<string | null>(null);
   const [isSigningOut, startSignOutTransition] = useTransition();
   const accountMenuOpen =
     accountMenuState.open && accountMenuState.pathname === pathname;
@@ -1777,18 +1770,18 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           overlay: "rgb(0 0 0 / 0.55)",
         }
       : {
-          page: "#fbf8f3",
+          page: "#f5f5f5",
           sidebar: "#ffffff",
-          panel: "#fffdf9",
-          panelSoft: "#f7f2ea",
-          border: "#e8dfd2",
-          borderSoft: "#f1e9de",
-          text: "#231f1a",
-          muted: "#9f978b",
-          mutedStrong: "#6f675e",
+          panel: "#ffffff",
+          panelSoft: "#f4f4f5",
+          border: "#e4e4e7",
+          borderSoft: "#f4f4f5",
+          text: "#18181b",
+          muted: "#71717a",
+          mutedStrong: "#52525b",
           accent: "#ff6a18",
           accentSoft: "#fff0e7",
-          shadow: "rgb(45 27 12 / 0.06)",
+          shadow: "rgb(0 0 0 / 0.06)",
           overlay: "rgb(0 0 0 / 0.35)",
         };
 
@@ -1883,6 +1876,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
         setCurrentApplicationProjectKind(null);
         setCurrentApplicationProjectName(null);
+        setCurrentApplicationProjectStatus(null);
         return;
       }
 
@@ -1897,11 +1891,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       if (!result.ok || !result.data) {
         setCurrentApplicationProjectKind(null);
         setCurrentApplicationProjectName(null);
+        setCurrentApplicationProjectStatus(null);
         return;
       }
 
       setCurrentApplicationProjectKind(result.data.kind);
       setCurrentApplicationProjectName(result.data.project.name);
+      setCurrentApplicationProjectStatus(result.data.project.status);
     };
 
     void loadCurrentApplicationProjectKind();
@@ -1920,7 +1916,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     sidebarCopy.pages,
     activeProjectTab,
   );
-  const hideDashboardHeader = pathname === "/image-scanner";
+  const hideDashboardHeader = false;
   const isCompactSidebar = !isMobile && sidebarCollapsed;
   const showSidebarLabels = !isCompactSidebar;
   const showBrandText = !isCompactSidebar;
@@ -1964,6 +1960,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               showArchitecture:
                 currentApplicationProjectId != null &&
                 currentApplicationProjectKind === "microservices",
+              status: currentApplicationProjectStatus ?? undefined,
             },
           )
       : getDashboardNavigation(sidebarCopy.navigation);
@@ -2260,7 +2257,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                         color: palette.text,
                         whiteSpace: "nowrap",
                         textOverflow: "ellipsis",
-                        fontSize: 14,
+                        fontSize: 16,
                       }}
                     >
                       <LocalizedText text={currentProjectSidebarName} />
@@ -2353,7 +2350,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 <ChevronLeft size={18} strokeWidth={2.2} />
                 <span
                   className="type-body-strong weight-semibold"
-                  style={{ fontSize: 15, lineHeight: 1 }}
+                  style={{ fontSize: 16, lineHeight: 1 }}
                 >
                   {sidebarCopy.common.back}
                 </span>
@@ -2445,7 +2442,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     color: palette.text,
                     whiteSpace: "nowrap",
                     textOverflow: "ellipsis",
-                    fontSize: 13,
+                    fontSize: 16,
                     display: "block",
                   }}
                 >
@@ -2453,7 +2450,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 </span>
                 <span
                   className="type-body-sm"
-                  style={{ color: palette.muted, fontSize: 11 }}
+                  style={{ color: palette.muted, fontSize: 16 }}
                 >
                   <LocalizedText text={pageMeta.title} />
                 </span>
@@ -2535,7 +2532,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 <ChevronLeft size={18} strokeWidth={2.2} />
                 <span
                   className="type-body-strong weight-semibold"
-                  style={{ fontSize: 15, lineHeight: 1, color: palette.text }}
+                  style={{ fontSize: 16, lineHeight: 1, color: palette.text }}
                 >
                   {sidebarCopy.common.back}
                 </span>
@@ -2617,7 +2614,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                 isMobile ? 16 : 18
               }px ${contentShellSpacing.left}px`,
               borderBottom: `1px solid ${palette.borderSoft}`,
-              background: "transparent",
+              background: palette.sidebar,
             }}
           >
             <h1
@@ -2633,12 +2630,15 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
             >
               <LocalizedText text={pageMeta.title} />
             </h1>
+            <div className="flex items-center">
+              <NotificationBellDropdown />
+            </div>
           </header>
         ) : null}
 
         {/* Main scrollable area */}
         <main
-          className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text"
+          className="min-w-0 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden select-text no-scrollbar"
           style={{ WebkitUserSelect: "text", background: "transparent" }}
         >
           <div

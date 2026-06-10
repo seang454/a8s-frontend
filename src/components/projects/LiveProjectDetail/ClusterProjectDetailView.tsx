@@ -304,9 +304,9 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         sectionLabel="Overview"
       />
       {project.maintenanceMode && (
-        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-base text-sky-700 dark:text-sky-400 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-xs">
+          <span className="text-base">
             <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
             This cluster is under active maintenance. Some operations may be suspended.
           </span>

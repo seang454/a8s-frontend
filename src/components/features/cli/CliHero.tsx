@@ -250,12 +250,12 @@ function ConsoleScreen({
           style={{ gap: isPhone ? 10 : 16 }}
         >
           <div className="animate-tui-pop" style={{ animationDelay: "240ms" }}>
-            <div className="font-bold text-sm sm:text-base text-zinc-100">Projects</div>
+            <div className="font-bold text-base sm:text-base text-zinc-100">Projects</div>
             <div
               className="flex items-center gap-1 font-bold mt-0.5"
               style={{ color: "#ff5c2f", fontSize: isPhone ? 10.5 : 12 }}
             >
-              <span className="text-sm">●</span> selected
+              <span className="text-base">●</span> selected
             </div>
           </div>
 
@@ -290,7 +290,7 @@ function ConsoleScreen({
 
       {/* Bottom Shortcuts Bar */}
       <div
-        className="w-full border-t border-[#2e2620] px-3 py-1.5 flex flex-wrap gap-x-3 gap-y-1 text-zinc-500 text-xs sm:text-sm font-semibold select-none animate-tui-pop"
+        className="w-full border-t border-[#2e2620] px-3 py-1.5 flex flex-wrap gap-x-3 gap-y-1 text-zinc-500 text-base sm:text-base font-semibold select-none animate-tui-pop"
         style={{ background: "#0c0a09", animationDelay: "700ms" }}
       >
         <div className="flex gap-0.5">
@@ -447,7 +447,7 @@ function HeroTerminal({
             style={{ gap: 14, padding: isPhone ? "0 10px" : "0 20px" }}
           >
             <div 
-              className="text-[#a4968c] font-bold text-xs uppercase tracking-widest mb-1.5 animate-tui-pop"
+              className="text-[#a4968c] font-bold text-base uppercase tracking-widest mb-1.5 animate-tui-pop"
               style={{ animationDelay: "0ms" }}
             >
               AUTHENTICATION PIPELINE

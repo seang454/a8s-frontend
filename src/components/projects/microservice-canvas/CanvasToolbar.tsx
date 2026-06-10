@@ -59,7 +59,7 @@ function toolbarButtonClassName({
 }) {
   return [
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border font-bold transition-colors",
-    compact ? "min-h-10 px-3 text-[12px]" : "min-h-10 px-3 text-[13px] lg:px-3.5 lg:text-[14px]",
+    compact ? "min-h-10 px-3 text-base" : "min-h-10 px-3 text-base lg:px-3.5 lg:text-[16px]",
     destructive
       ? "border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] text-[#b24a3a]"
       : active

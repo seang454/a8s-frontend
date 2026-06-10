@@ -147,7 +147,7 @@ export function ProjectActionMenu({
                   cursor: item.disabled ? "not-allowed" : "pointer",
                   whiteSpace: "nowrap",
                   opacity: item.disabled ? 0.55 : 1,
-                  fontSize: 12,
+                  fontSize: 16,
                   fontWeight: 600,
                 }}
                 disabled={item.disabled}
@@ -176,7 +176,7 @@ export function ProjectActionMenu({
                 color: "#ff8e74",
                 cursor: removing ? "wait" : "pointer",
                 whiteSpace: "nowrap",
-                fontSize: 12,
+                fontSize: 16,
                 fontWeight: 600,
               }}
               disabled={removing}

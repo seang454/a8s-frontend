@@ -90,12 +90,12 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
         </div>
 
         <form onSubmit={handleSubmit} className="p-6">
-          <p className="text-sm text-muted mb-6">
+          <p className="text-base text-muted mb-6">
             Get the <strong className="text-content">Plus Plan</strong> free for 1 year by verifying your student status. Please upload a clear photo of your Student ID card.
           </p>
 
           <div className="mb-5">
-            <label className="block text-sm font-semibold text-content mb-2">University / School Name</label>
+            <label className="block text-base font-semibold text-content mb-2">University / School Name</label>
             <input 
               type="text" 
               required
@@ -111,7 +111,7 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
           </div>
 
           <div className="mb-8">
-            <label className="block text-sm font-semibold text-content mb-2">Student ID Photo</label>
+            <label className="block text-base font-semibold text-content mb-2">Student ID Photo</label>
             <div className="relative group">
               <input 
                 type="file" 
@@ -135,14 +135,14 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
                     >
                       <Check size={24} />
                     </div>
-                    <p className="text-sm font-semibold text-content truncate max-w-[200px]">{file.name}</p>
-                    <p className="text-xs text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p className="text-base font-semibold text-content truncate max-w-[200px]">{file.name}</p>
+                    <p className="text-base text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                   </div>
                 ) : (
                   <div className="text-center text-muted">
                     <UploadCloud size={32} className="mx-auto mb-2 opacity-50 group-hover:text-primary transition-colors" />
-                    <p className="text-sm font-medium text-content">Click or drag file to upload</p>
-                    <p className="text-xs mt-1">JPEG, PNG up to 5MB</p>
+                    <p className="text-base font-medium text-content">Click or drag file to upload</p>
+                    <p className="text-base mt-1">JPEG, PNG up to 5MB</p>
                   </div>
                 )}
               </div>
@@ -168,7 +168,7 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
               type="submit"
               disabled={isSubmitting || !file || !universityName.trim()}
               className="flex-1 py-2.5 rounded-full font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 active:scale-95 shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)]"
-              style={{ background: brandColors.primary }}
+              style={{ background: "linear-gradient(90deg, #ff6a18, #ff2055)" }}
             >
               {isSubmitting ? "Submitting..." : "Submit Request"}
             </button>

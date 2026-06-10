@@ -53,10 +53,10 @@ export function ScanInfoList({ importMode }: ScanInfoListProps) {
               <Icon size={18} />
             </span>
             <div className="grid gap-1">
-              <span className="text-[15px] font-bold text-(--dashboard-text)">
+              <span className="text-[16px] font-bold text-(--dashboard-text)">
                 {item.label}
               </span>
-              <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+              <span className="text-[16px] leading-6 text-(--dashboard-muted)">
                 {item.value}
               </span>
             </div>

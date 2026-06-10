@@ -96,6 +96,7 @@ export function NewProjectPageContent() {
           className="type-body m-0 max-w-190"
           style={{
             color: "var(--dashboard-muted)",
+            fontSize: 16,
           }}
         >
           Choose the architecture style you want to start with, then continue to
@@ -174,12 +175,12 @@ export function NewProjectPageContent() {
                   <span
                     className="min-h-6 inline-flex items-center justify-center gap-1.5 type-caption weight-black uppercase tracking-wider"
                     style={{
-                      padding: "0 8px",
+                      padding: "4px 10px",
                       borderRadius: borderRadius.md,
                       background:
                         "color-mix(in srgb, var(--dashboard-muted) 14%, transparent)",
                       color: "var(--dashboard-muted-strong)",
-                      fontSize: 9,
+                      fontSize: 16,
                     }}
                   >
                     {featureRequiredPlanLabel("MICROSERVICE_ROUTING")}
@@ -188,11 +189,11 @@ export function NewProjectPageContent() {
                   <span
                     className="min-h-6 inline-flex items-center justify-center gap-1.5 type-caption weight-black uppercase tracking-wider"
                     style={{
-                      padding: "0 8px",
+                      padding: "4px 10px",
                       borderRadius: borderRadius.md,
-                      background: "var(--dashboard-accent)",
+                      background: "#10b981",
                       color: "white",
-                      fontSize: 9,
+                      fontSize: 16,
                     }}
                   >
                     <Check size={10} />
@@ -219,6 +220,7 @@ export function NewProjectPageContent() {
                         ? "var(--dashboard-accent)"
                         : "var(--dashboard-muted)",
                       letterSpacing: "0.08em",
+                      fontSize: 16,
                     }}
                   >
                     {option.kicker}
@@ -228,6 +230,8 @@ export function NewProjectPageContent() {
                   className="type-body-sm m-0"
                   style={{
                     color: "var(--dashboard-muted-strong)",
+                    fontSize: 16,
+                    lineHeight: 1.5,
                   }}
                 >
                   {option.description}
@@ -253,6 +257,7 @@ export function NewProjectPageContent() {
             style={{
               color: "var(--dashboard-muted)",
               letterSpacing: "0.08em",
+              fontSize: 16,
             }}
           >
             Selected option
@@ -270,6 +275,7 @@ export function NewProjectPageContent() {
             className="type-body-sm max-w-160"
             style={{
               color: "var(--dashboard-muted-strong)",
+              fontSize: 16,
             }}
           >
             {selectedArchitecture.highlights.join(" · ")}

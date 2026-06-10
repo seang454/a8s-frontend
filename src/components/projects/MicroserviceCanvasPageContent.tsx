@@ -737,7 +737,7 @@ function buildCanvasWorkspaceFromLiveProject(project: LiveMicroserviceProjectRec
         },
         labelStyle: {
           fill: "var(--dashboard-muted-strong)",
-          fontSize: 12,
+          fontSize: 16,
           fontWeight: 700,
         },
         labelBgStyle: {
@@ -1165,7 +1165,7 @@ export function MicroserviceCanvasPageContent({
           },
           labelStyle: {
             fill: "var(--dashboard-muted-strong)",
-            fontSize: 12,
+            fontSize: 16,
             fontWeight: 700,
           },
           labelBgStyle: {
@@ -2020,7 +2020,7 @@ const handleImportMoreServices = (
             <h1 className="text-[34px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
               {embedded ? "No saved services yet" : "Scan a repository first"}
             </h1>
-            <p className="text-[15px] leading-7 text-(--dashboard-muted)">
+            <p className="text-[16px] leading-7 text-(--dashboard-muted)">
               {embedded
                 ? "This project does not have a saved architecture yet. Add services here or return to the import flow if you want to rebuild it from repositories."
                 : "The architecture view only shows detected microservice services now. Start from the import step, scan the repository, then come back here to map relationships and deploy."}
@@ -2031,14 +2031,14 @@ const handleImportMoreServices = (
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/project/new/import"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[15px] font-bold text-white"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[16px] font-bold text-white"
               >
                 <Workflow size={16} />
                 Go to Import Scan
               </Link>
               <Link
                 href="/project/new/setup?architecture=microservice"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
               >
                 <ArrowLeft size={16} />
                 Back to Setup
@@ -2186,13 +2186,13 @@ const handleImportMoreServices = (
             >
               <div className="grid h-full place-items-center px-6 text-center">
                 <div className="grid gap-2 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,white_8%)] px-6 py-5 shadow-[0_18px_32px_var(--dashboard-shadow)]">
-                  <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+                  <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
                     Drop Target Ready
                   </span>
                   <span className="text-[18px] font-extrabold text-(--dashboard-text)">
                     Drop the service anywhere in the architecture
                   </span>
-                  <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                  <span className="text-[16px] leading-6 text-(--dashboard-muted)">
                     We&apos;ll place it there and keep the deployment flow ready for the next connection.
                   </span>
                 </div>
@@ -2246,7 +2246,7 @@ const handleImportMoreServices = (
 
           {deployStatus === "loading" ? (
             <div className="absolute inset-0 z-30 grid place-items-center bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_28%,transparent)] backdrop-blur-[2px]">
-              <div className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] px-5 text-[15px] font-bold text-(--dashboard-text) shadow-[0_18px_32px_var(--dashboard-shadow)]">
+              <div className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] px-5 text-[16px] font-bold text-(--dashboard-text) shadow-[0_18px_32px_var(--dashboard-shadow)]">
                 <LoaderCircle size={18} className="animate-spin" />
                 Deploying microservices...
               </div>

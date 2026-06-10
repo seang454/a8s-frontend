@@ -106,7 +106,7 @@ export function RepositoryBrowser({
       {provider && (
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-(--dashboard-muted)">
+            <span className="text-base font-bold uppercase tracking-wider text-(--dashboard-muted)">
               {providerLabel}
             </span>
           </div>
@@ -115,7 +115,7 @@ export function RepositoryBrowser({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="inline-flex h-8.5 items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-[12px] font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 shadow-sm"
+                className="inline-flex h-8.5 items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 shadow-sm"
               >
                 <Settings size={14} className="text-(--dashboard-muted-strong)" />
                 Configure
@@ -125,7 +125,7 @@ export function RepositoryBrowser({
               <button
                 type="button"
                 onClick={onDisconnect}
-                className="inline-flex h-8.5 items-center justify-center rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-[12px] font-bold text-(--dashboard-muted) hover:text-red-500 hover:border-red-500/30 hover:bg-red-500/5 transition-all active:scale-95 shadow-sm"
+                className="inline-flex h-8.5 items-center justify-center rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-base font-bold text-(--dashboard-muted) hover:text-red-500 hover:border-red-500/30 hover:bg-red-500/5 transition-all active:scale-95 shadow-sm"
               >
                 Disconnect
               </button>
@@ -145,7 +145,7 @@ export function RepositoryBrowser({
             <strong className="text-lg font-bold text-(--dashboard-text)">
               No repositories found
             </strong>
-            <p className="max-w-[340px] text-[14px] leading-relaxed text-(--dashboard-muted)">
+            <p className="max-w-[340px] text-[16px] leading-relaxed text-(--dashboard-muted)">
               {deferredSearchValue.trim() 
                 ? `No repositories matching &quot;${deferredSearchValue}&quot; were found in your authorized list.`
                 : "You haven&apos;t authorized any repositories yet, or your list is empty."}
@@ -156,7 +156,7 @@ export function RepositoryBrowser({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="inline-flex h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-8 text-[15px] font-bold text-(--dashboard-text) transition-all hover:bg-(--dashboard-panel-soft)"
+                className="inline-flex h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-8 text-[16px] font-bold text-(--dashboard-text) transition-all hover:bg-(--dashboard-panel-soft)"
               >
                 Refresh List
               </button>
@@ -164,7 +164,7 @@ export function RepositoryBrowser({
             <button
               type="button"
               onClick={() => onConnectProvider("private")}
-              className="inline-flex h-11 items-center justify-center gap-2.5 rounded-2xl bg-[linear-gradient(135deg,var(--primary),var(--secondary))] px-8 text-[15px] font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
+              className="inline-flex h-11 items-center justify-center gap-2.5 rounded-2xl bg-[linear-gradient(135deg,var(--primary),var(--secondary))] px-8 text-[16px] font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
             >
               <Plus size={18} />
               Connect {providerLabel} Repositories
@@ -229,7 +229,7 @@ export function RepositoryBrowser({
                         <div className="grid min-w-0 gap-0.5">
                           <div className="flex items-center gap-2">
                             <strong
-                              className="truncate text-[15px] font-bold text-(--dashboard-text)"
+                              className="truncate text-[16px] font-bold text-(--dashboard-text)"
                               title={repositoryLabel}
                             >
                               {repositoryLabel}
@@ -244,7 +244,7 @@ export function RepositoryBrowser({
                             href={repositoryUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[12px] text-(--dashboard-muted) hover:text-(--dashboard-accent) transition-colors no-underline"
+                            className="inline-flex items-center gap-1 text-base text-(--dashboard-muted) hover:text-(--dashboard-accent) transition-colors no-underline"
                           >
                             View on {providerLabel}
                             <ArrowUpRight size={11} />
@@ -255,7 +255,7 @@ export function RepositoryBrowser({
 
                     <div className="flex items-center gap-3">
                       <div className="hidden flex-col items-end gap-1 sm:flex">
-                        <span className="flex items-center gap-1.5 text-[12px] font-medium text-(--dashboard-muted-strong)">
+                        <span className="flex items-center gap-1.5 text-base font-medium text-(--dashboard-muted-strong)">
                           <GitBranch size={12} />
                           {repository.defaultBranch || "main"}
                         </span>
@@ -265,7 +265,7 @@ export function RepositoryBrowser({
                         type="button"
                         disabled={isPendingImport}
                         onClick={() => onRepositoryAction(repository)}
-                        className={`inline-flex min-h-9 min-w-[100px] items-center justify-center gap-2 rounded-xl border px-5 text-[13px] font-bold transition-all ${
+                        className={`inline-flex min-h-9 min-w-[100px] items-center justify-center gap-2 rounded-xl border px-5 text-base font-bold transition-all ${
                           isSelected
                             ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 cursor-default"
                             : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text) hover:border-(--dashboard-accent) hover:bg-(--dashboard-accent-soft) hover:text-(--dashboard-accent) active:scale-95 shadow-sm"
@@ -299,7 +299,7 @@ export function RepositoryBrowser({
 
             {canLoadMoreRepositories && !hideFooterActions && !isLoadingMoreRepositories && (
               <div className="mt-1 flex flex-col items-center gap-3 py-2">
-                <span className="text-[12px] font-bold text-(--dashboard-muted) uppercase tracking-wider">
+                <span className="text-base font-bold text-(--dashboard-muted) uppercase tracking-wider">
                    {loadMoreSummary}
                 </span>
               </div>

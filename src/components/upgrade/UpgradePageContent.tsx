@@ -45,7 +45,7 @@ const allFeatures: PlatformFeature[] = [
 ];
 
 const proStorageGi = 50;
-const fallbackPremiumIncludedStorageGi = 100;
+const fallbackPremiumIncludedStorageGi = 60;
 
 type PlanPaymentStep = "confirm" | "processing" | "qr";
 
@@ -101,8 +101,6 @@ export function UpgradePageContent() {
   const { data: entitlements, refresh: refreshEntitlements } = useWorkspaceEntitlements();
   const { data: pricingData } = useSWR("/api/workspaces/quota-pricing", (url) => fetch(url).then(res => res.json()));
   const [customStorage, setCustomStorage] = useState(fallbackPremiumIncludedStorageGi);
-  const [hasPremiumStorageSelection, setHasPremiumStorageSelection] =
-    useState(false);
   const [planPaymentStep, setPlanPaymentStep] =
     useState<PlanPaymentStep | null>(null);
   const [isPlanPaymentClosing, setIsPlanPaymentClosing] = useState(false);
@@ -178,17 +176,14 @@ export function UpgradePageContent() {
 
   const handleSelectPlan = (planName: string, cpu: string, ram: string, storage: string) => {
     let priceStr = "0";
-    if (planName === "Plus") priceStr = plusMonthlyPrice;
-    if (planName === "Pro") priceStr = proMonthlyPrice;
+    if (planName === "Plus") {
+      priceStr = plusMonthlyPrice;
+    }
+    if (planName === "Pro") {
+      priceStr = proMonthlyPrice;
+    }
     if (planName === "Premium") {
-      if (isPricingTestMode) {
-        priceStr = testModePrice.toFixed(2);
-      } else {
-        const base = pricingData?.premiumBase || 29;
-        const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
-        const extraStorage = Math.max(0, parseInt(storage, 10) - premiumIncludedStorageGi);
-        priceStr = (base + extraStorage * extraPerGb).toFixed(0);
-      }
+      priceStr = premiumMonthlyPrice;
     }
     
     const nextPlan = normalizePlanName(planName);
@@ -264,7 +259,7 @@ export function UpgradePageContent() {
   };
 
   const selectButtonClass =
-    "w-full py-2.5 rounded-full bg-(--dashboard-accent) text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95";
+    "w-full py-2.5 rounded-full bg-gradient-to-r from-[#ff6a18] to-[#ff2055] text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95";
   const currentPlanNoticeClass =
     "w-full py-2.5 rounded-full border border-(--dashboard-accent)/60 bg-(--dashboard-accent)/15 text-(--dashboard-accent) font-bold inline-flex items-center justify-center gap-2 shadow-[0_0_0_1px_rgba(var(--dashboard-accent-rgb),0.08),0_8px_24px_rgba(var(--dashboard-accent-rgb),0.14)]";
   const priceBlockClass = "mb-6 flex h-[72px] flex-col justify-start";
@@ -273,26 +268,20 @@ export function UpgradePageContent() {
   const isPricingTestMode =
     Boolean(pricingData?.testMode) && Number(pricingData?.testPrice) > 0;
   const testModePrice = Number(pricingData?.testPrice || 0.01);
-  const plusMonthlyPrice = isPricingTestMode
-    ? testModePrice.toFixed(2)
-    : (pricingData?.plusPlan || 21).toString();
-  const proMonthlyPrice = isPricingTestMode
-    ? testModePrice.toFixed(2)
-    : (pricingData?.proPlan || 29).toString();
+  const plusMonthlyPrice = (pricingData?.plusPlan || 21).toString();
+  const proMonthlyPrice = (pricingData?.proPlan || 29).toString();
   const premiumMonthlyPrice = (
-    isPricingTestMode
-      ? testModePrice
-      : (pricingData?.premiumBase || 29) +
-        Math.max(0, customStorage - premiumIncludedStorageGi) *
-          (pricingData?.premiumExtraStoragePerGb || 0.5)
-  ).toFixed(isPricingTestMode ? 2 : 0);
+      (pricingData?.premiumBase || 29) +
+      Math.max(0, customStorage - premiumIncludedStorageGi) *
+        (pricingData?.premiumExtraStoragePerGb || 0.5)
+  ).toFixed(0);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="w-full px-6 py-8">
       <div className="mb-6">
         <Link 
           href="/dashboard" 
-          className="inline-flex items-center gap-2 text-sm font-medium text-(--dashboard-muted) hover:text-(--dashboard-text) transition-colors"
+          className="inline-flex items-center gap-2 text-base font-medium text-(--dashboard-muted) hover:text-(--dashboard-text) transition-colors"
         >
           <ArrowLeft size={16} />
           Back to Dashboard
@@ -312,12 +301,12 @@ export function UpgradePageContent() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-16">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-8 mb-16">
         {/* Free Plan */}
         <div className="rounded-2xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-6 flex flex-col relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-(--dashboard-accent)/30 group">
           <h3 className="text-xl font-bold mb-1">Free</h3>
-          <p className="text-sm text-(--dashboard-muted) mb-6">4 CPU, 4 RAM, 15GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>$0</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
+          <p className="text-base text-(--dashboard-muted) mb-6">4 CPU, 4 RAM, 15GB Storage</p>
+          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>$0</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
           {currentPlan === "FREE" ? (
             <div className={currentPlanNoticeClass} aria-label="Current plan">
               <CheckCircle2 size={18} />
@@ -331,7 +320,7 @@ export function UpgradePageContent() {
               Select
             </button>
           )}
-          <ul className="mt-8 space-y-4 text-sm text-(--dashboard-muted)">
+          <ul className="mt-8 space-y-4 text-base text-(--dashboard-muted)">
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Monolithic Deployments</li>
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Single Database</li>
           </ul>
@@ -340,8 +329,8 @@ export function UpgradePageContent() {
         {/* Plus Plan */}
         <div className="rounded-2xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-6 flex flex-col relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-(--dashboard-accent)/30 group">
           <h3 className="text-xl font-bold mb-1">Plus</h3>
-          <p className="text-sm text-(--dashboard-muted) mb-6">6 CPU, 6 RAM, 30GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${plusMonthlyPrice}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
+          <p className="text-base text-(--dashboard-muted) mb-6">6 CPU, 6 RAM, 30GB Storage</p>
+          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${plusMonthlyPrice}</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
           {currentPlan === "PLUS" ? (
             <div className={currentPlanNoticeClass} aria-label="Current plan">
               <CheckCircle2 size={18} />
@@ -355,7 +344,7 @@ export function UpgradePageContent() {
               Select
             </button>
           )}
-          <ul className="mt-8 space-y-4 text-sm text-(--dashboard-muted)">
+          <ul className="mt-8 space-y-4 text-base text-(--dashboard-muted)">
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> DB Cluster (Postgres)</li>
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Automated Backups</li>
           </ul>
@@ -363,10 +352,10 @@ export function UpgradePageContent() {
 
         {/* Pro Plan */}
         <div className="rounded-2xl border-2 border-(--dashboard-accent) bg-(--dashboard-panel) p-6 flex flex-col relative transform scale-105 shadow-xl transition-all duration-300 hover:scale-[1.07] hover:shadow-[0_0_40px_rgba(255,106,24,0.2)] z-10 group">
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] font-bold text-white bg-(--dashboard-accent) px-3 py-1 rounded-full uppercase">Popular</div>
+          <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-base font-bold text-white bg-(--dashboard-accent) px-3 py-1 rounded-full uppercase">Popular</div>
           <h3 className="text-xl font-bold mb-1">Pro</h3>
-          <p className="text-sm text-(--dashboard-muted) mb-6">8 CPU, 8 RAM, {proStorageGi}GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${proMonthlyPrice}</span><span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span></div></div>
+          <p className="text-base text-(--dashboard-muted) mb-6">8 CPU, 8 RAM, {proStorageGi}GB Storage</p>
+          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${proMonthlyPrice}</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
           {currentPlan === "PRO" ? (
             <div className={currentPlanNoticeClass} aria-label="Current plan">
               <CheckCircle2 size={18} />
@@ -380,7 +369,7 @@ export function UpgradePageContent() {
               Select
             </button>
           )}
-          <ul className="mt-8 space-y-4 text-sm text-(--dashboard-muted)">
+          <ul className="mt-8 space-y-4 text-base text-(--dashboard-muted)">
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Microservices (All)</li>
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Advanced Analytics</li>
           </ul>
@@ -389,28 +378,18 @@ export function UpgradePageContent() {
         {/* Premium Plan */}
         <div className="rounded-2xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-6 flex flex-col relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-(--dashboard-accent)/30 group">
           <h3 className="text-xl font-bold mb-1">Premium</h3>
-          <p className="text-sm text-(--dashboard-muted) mb-6">
-            8 CPU, 8 RAM, {hasPremiumStorageSelection ? `${customStorage}GB` : `${premiumIncludedStorageGi}GB+ Storage`}
+          <p className="text-base text-(--dashboard-muted) mb-6">
+            8 CPU, 8 RAM, {currentPlan === "PREMIUM" ? `${customStorage}GB` : `${premiumIncludedStorageGi}GB+`} Storage
           </p>
           <div className={priceBlockClass}>
-            {hasPremiumStorageSelection ? (
+            {currentPlan === "PREMIUM" ? (
               <div className={priceLineClass}>
                 <span className={priceAmountClass}>${premiumMonthlyPrice}</span>
-                <span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span>
+                <span className="ml-1 text-base text-(--dashboard-muted)">/mo</span>
               </div>
             ) : (
-              <div>
-                <div className={priceLineClass}>
-                  <span className="flex h-12 items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-(--dashboard-text)" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-(--dashboard-text)" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-(--dashboard-text)" />
-                  </span>
-                  <span className="ml-1 text-sm text-(--dashboard-muted)">/mo</span>
-                </div>
-                <span className="mt-0.5 block text-xs font-medium text-(--dashboard-muted)">
-                  Choose storage
-                </span>
+              <div className={priceLineClass}>
+                <span className="text-2xl font-bold text-(--dashboard-muted)">...</span>
               </div>
             )}
           </div>
@@ -427,7 +406,7 @@ export function UpgradePageContent() {
               Select
             </button>
           )}
-          <ul className="mt-8 space-y-4 text-sm text-(--dashboard-muted)">
+          <ul className="mt-8 space-y-4 text-base text-(--dashboard-muted)">
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Everything in Pro</li>
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> More storage than Pro</li>
             <li className="flex items-center gap-3"><Check size={16} className="text-green-500" /> Custom storage size</li>
@@ -438,15 +417,15 @@ export function UpgradePageContent() {
       <div className="mt-16 bg-(--dashboard-panel) rounded-2xl border border-(--dashboard-border-soft) overflow-hidden">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-(--dashboard-panel-soft)">
-              <th className="p-4 font-bold text-(--dashboard-text)">Compare features</th>
+            <tr className="bg-(--dashboard-accent) text-white">
+              <th className="p-4 font-bold">Compare features</th>
               <th className="p-4 font-bold text-center">Free</th>
               <th className="p-4 font-bold text-center">Plus</th>
               <th className="p-4 font-bold text-center">Pro</th>
               <th className="p-4 font-bold text-center">Premium</th>
             </tr>
           </thead>
-          <tbody className="text-sm text-(--dashboard-muted)">
+          <tbody className="text-base text-(--dashboard-muted)">
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Included storage</td>
               <td className="p-4 text-center">15GB</td>
@@ -456,31 +435,31 @@ export function UpgradePageContent() {
             </tr>
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Monolithic Deployments</td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
             </tr>
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Database Clusters</td>
-              <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
+              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
             </tr>
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Microservices Routing</td>
-              <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
+              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
+              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
             </tr>
             <tr className="border-t border-(--dashboard-border-soft)">
               <td className="p-4">Automated Alerting (Telegram/Email)</td>
-              <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center">-</td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto" /></td>
+              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
+              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
+              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
             </tr>
           </tbody>
         </table>
@@ -523,7 +502,7 @@ export function UpgradePageContent() {
                   <>
                   <div className="mb-6 pr-8">
                     <h2 className="text-xl font-bold text-(--dashboard-text)">Confirm plan changes</h2>
-                    <p className="mt-1 text-sm text-(--dashboard-muted)">
+                    <p className="mt-1 text-base text-(--dashboard-muted)">
                       Review the workspace resources before payment.
                     </p>
                   </div>
@@ -534,7 +513,7 @@ export function UpgradePageContent() {
                         <div className="font-semibold text-(--dashboard-text)">
                           {pendingPlanData.name} subscription
                         </div>
-                        <div className="text-sm text-(--dashboard-muted)">Billed monthly, starting today</div>
+                        <div className="text-base text-(--dashboard-muted)">Billed monthly, starting today</div>
                       </div>
                       <div className="font-semibold text-(--dashboard-text)">
                         ${parseFloat(pendingPlanData.price || "0").toFixed(2)}
@@ -543,7 +522,7 @@ export function UpgradePageContent() {
 
                     <div className="border-t border-(--dashboard-border-soft) pt-4">
                       <div className="font-medium text-(--dashboard-text) mb-3">Plan specifications</div>
-                      <ul className="space-y-2 text-sm text-(--dashboard-muted)">
+                      <ul className="space-y-2 text-base text-(--dashboard-muted)">
                         <li className="flex justify-between">
                           <span>CPU Allocation</span>
                           <span className="font-medium text-(--dashboard-text)">{pendingPlanData.cpu} Cores</span>
@@ -561,7 +540,7 @@ export function UpgradePageContent() {
 
                     <div className="border-t border-(--dashboard-border-soft) pt-4 flex justify-between items-center">
                       <div className="font-medium text-(--dashboard-text)">Payment method</div>
-                      <div className="text-sm font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
+                      <div className="text-base font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
                     </div>
 
                     <div className="flex justify-end gap-3 mt-8">
@@ -573,7 +552,7 @@ export function UpgradePageContent() {
                       </button>
                       <button
                         onClick={executePlanUpgrade}
-                        className="px-6 py-2.5 rounded-full bg-(--dashboard-accent) text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] hover:scale-105 active:scale-95 transition-all"
+                        className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#ff6a18] to-[#ff2055] text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] hover:scale-105 active:scale-95 transition-all"
                       >
                         Pay now
                       </button>
@@ -601,7 +580,7 @@ export function UpgradePageContent() {
                     <div className="flex min-h-[380px] flex-col items-center justify-center text-center">
                       <div className="mb-6 h-14 w-14 animate-spin rounded-full border-4 border-(--dashboard-accent)/20 border-t-(--dashboard-accent)" />
                       <h2 className="text-2xl font-bold text-(--dashboard-text)">Preparing payment</h2>
-                      <p className="mt-2 max-w-sm text-sm text-(--dashboard-muted)">
+                      <p className="mt-2 max-w-sm text-base text-(--dashboard-muted)">
                         Creating your KHQR payment code. This should only take a moment.
                       </p>
                     </div>
@@ -612,11 +591,11 @@ export function UpgradePageContent() {
                       <div className="mb-6 flex w-full items-start justify-between gap-4 pr-9 text-left">
                         <div>
                           <h2 className="text-2xl font-bold text-(--dashboard-text)">Scan to Upgrade</h2>
-                          <p className="mt-1 text-sm text-(--dashboard-muted)">Scan with your Bakong or ABA app</p>
+                          <p className="mt-1 text-base text-(--dashboard-muted)">Scan with your Bakong or ABA app</p>
                         </div>
                         {pendingPlanData && (
                           <div className="shrink-0 text-right">
-                            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                            <div className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
                               Total
                             </div>
                             <div className="text-xl font-bold leading-tight text-(--dashboard-text)">
@@ -650,7 +629,7 @@ export function UpgradePageContent() {
                       )}
                       <div className="flex items-center gap-3 rounded-full bg-(--dashboard-accent)/10 px-5 py-2.5 text-(--dashboard-accent)">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"></div>
-                        <span className="text-sm font-bold tracking-wide">Waiting for payment...</span>
+                        <span className="text-base font-bold tracking-wide">Waiting for payment...</span>
                       </div>
                     </div>
                   )}
@@ -674,7 +653,6 @@ export function UpgradePageContent() {
         pricingData={pricingData}
         onConfirm={(storage) => {
           setCustomStorage(storage);
-          setHasPremiumStorageSelection(true);
           setIsPremiumModalOpen(false);
           handleSelectPlan("Premium", "8", "8Gi", `${storage}Gi`);
         }}
@@ -689,14 +667,14 @@ export function UpgradePageContent() {
             <h2 className="text-2xl font-bold text-(--dashboard-text) mb-2">
               Downgrade current plan?
             </h2>
-            <p className="text-sm leading-6 text-(--dashboard-muted) mb-5">
+            <p className="text-base leading-6 text-(--dashboard-muted) mb-5">
               You are currently on the <strong className="text-(--dashboard-text)">{currentPlan}</strong> plan
               {currentPeriodEndLabel ? (
                 <> until <strong className="text-(--dashboard-text)">{currentPeriodEndLabel}</strong></>
               ) : null}
               . Downgrading now will switch your workspace to <strong className="text-(--dashboard-text)">{pendingPlanData?.name}</strong> immediately and remove features from the higher plan.
             </p>
-            <div className="rounded-xl border border-(--dashboard-accent)/20 bg-(--dashboard-accent)/10 px-4 py-3 text-sm text-(--dashboard-text) mb-6">
+            <div className="rounded-xl border border-(--dashboard-accent)/20 bg-(--dashboard-accent)/10 px-4 py-3 text-base text-(--dashboard-text) mb-6">
               Paid features such as DB clusters, microservices, analytics, domains, or alerting may become unavailable depending on the lower plan.
             </div>
             <div className="flex gap-3">
@@ -712,7 +690,7 @@ export function UpgradePageContent() {
                   setIsPlanPaymentClosing(false);
                   setPlanPaymentStep("confirm");
                 }}
-                className="flex-1 py-2.5 rounded-full bg-(--dashboard-accent) text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95"
+                className="flex-1 py-2.5 rounded-full bg-gradient-to-r from-[#ff6a18] to-[#ff2055] text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95"
               >
                 Continue downgrade
               </button>
@@ -728,12 +706,12 @@ export function UpgradePageContent() {
               <CheckCircle2 className="h-10 w-10 text-green-500" />
             </div>
             <h2 className="text-2xl font-bold mb-2 text-(--dashboard-text)">Payment Successful!</h2>
-            <p className="text-sm text-(--dashboard-muted) mb-8">
+            <p className="text-base text-(--dashboard-muted) mb-8">
               Your workspace has been successfully upgraded to the <strong className="text-(--dashboard-text)">{selectedPlan}</strong> plan.
             </p>
             <button 
               onClick={() => setIsSuccessModalOpen(false)}
-              className="w-full py-2.5 rounded-full bg-(--dashboard-accent) text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95"
+              className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#ff6a18] to-[#ff2055] text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] transition-all hover:scale-105 active:scale-95"
             >
               Back to Dashboard
             </button>
@@ -748,7 +726,7 @@ export function UpgradePageContent() {
               <XCircle className="h-10 w-10 text-red-500" />
             </div>
             <h2 className="text-2xl font-bold mb-2 text-(--dashboard-text)">Payment Failed</h2>
-            <p className="text-sm text-(--dashboard-muted) mb-8">
+            <p className="text-base text-(--dashboard-muted) mb-8">
               Your payment was rejected or failed. Your workspace plan has not been changed.
             </p>
             <button 

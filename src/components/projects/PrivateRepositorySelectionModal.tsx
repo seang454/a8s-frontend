@@ -134,7 +134,7 @@ export function PrivateRepositorySelectionModal({
               <h3 className="m-0 text-lg font-bold text-(--dashboard-text)">
                 Import Private Repositories
               </h3>
-              <p className="m-0 text-sm leading-relaxed text-(--dashboard-muted)">
+              <p className="m-0 text-base leading-relaxed text-(--dashboard-muted)">
                 Select the private {providerLabel} repositories you want to see in your workspace.
               </p>
             </div>
@@ -160,14 +160,14 @@ export function PrivateRepositorySelectionModal({
                 <strong className="text-base font-bold text-(--dashboard-text)">
                   Private Access Required
                 </strong>
-                <p className="max-w-[320px] text-sm leading-relaxed text-(--dashboard-muted)">
+                <p className="max-w-[320px] text-base leading-relaxed text-(--dashboard-muted)">
                   To list your private repositories, you need to authorize A8S. We recommend selecting <strong>&quot;Only select repositories&quot;</strong> on GitHub to keep your other projects private.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onConnectPrivate}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-(--dashboard-text) px-6 text-sm font-bold text-(--dashboard-panel) transition-transform active:scale-95"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel) transition-transform active:scale-95"
               >
                 Grant Specific Repo Access
               </button>
@@ -181,7 +181,7 @@ export function PrivateRepositorySelectionModal({
                 <strong className="text-base font-bold text-(--dashboard-text)">
                   Confirm Management Permissions
                 </strong>
-                <p className="max-w-[340px] text-sm leading-relaxed text-(--dashboard-muted)">
+                <p className="max-w-[340px] text-base leading-relaxed text-(--dashboard-muted)">
                   A8S will now have access to read and manage the {selectedIds.size} selected private {selectedIds.size === 1 ? 'repository' : 'repositories'}. Proceed with import?
                 </p>
               </div>
@@ -189,14 +189,14 @@ export function PrivateRepositorySelectionModal({
                 <button
                   type="button"
                   onClick={() => setShowConfirmation(false)}
-                  className="h-10 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-5 text-sm font-medium text-(--dashboard-text)"
+                  className="h-10 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-5 text-base font-medium text-(--dashboard-text)"
                 >
                   Go Back
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  className="h-10 rounded-lg bg-(--dashboard-text) px-6 text-sm font-bold text-(--dashboard-panel)"
+                  className="h-10 rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel)"
                 >
                   Yes, Import Repos
                 </button>
@@ -210,7 +210,7 @@ export function PrivateRepositorySelectionModal({
                   placeholder={`Search your private ${providerLabel} repos...`}
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) pl-10 pr-4 text-sm text-(--dashboard-text) outline-none focus:border-(--dashboard-accent) focus:ring-2 focus:ring-(--dashboard-accent-soft)"
+                  className="h-10 w-full rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) pl-10 pr-4 text-base text-(--dashboard-text) outline-none focus:border-(--dashboard-accent) focus:ring-2 focus:ring-(--dashboard-accent-soft)"
                 />
                 <Search size={16} className="absolute left-3.5 top-3 text-(--dashboard-muted)" />
               </div>
@@ -218,7 +218,7 @@ export function PrivateRepositorySelectionModal({
               <div className="grid gap-2 overflow-y-auto pr-1" style={{ maxHeight: 320 }}>
                 {filteredRepositories.length === 0 ? (
                   <div className="py-10 text-center">
-                    <p className="text-sm text-(--dashboard-muted)">
+                    <p className="text-base text-(--dashboard-muted)">
                       {deferredSearchValue.trim()
                         ? `No private repos matching &quot;${deferredSearchValue}&quot;`
                         : "No private repositories found to import."}
@@ -239,10 +239,10 @@ export function PrivateRepositorySelectionModal({
                         }`}
                       >
                         <div className="grid gap-1 min-w-0">
-                          <strong className="truncate text-sm font-semibold text-(--dashboard-text)">
+                          <strong className="truncate text-base font-semibold text-(--dashboard-text)">
                             {repo.fullName || repo.name}
                           </strong>
-                          <div className="flex items-center gap-2 text-[12px] text-(--dashboard-muted)">
+                          <div className="flex items-center gap-2 text-base text-(--dashboard-muted)">
                             <GitBranch size={12} />
                             <span>{repo.defaultBranch || 'main'}</span>
                           </div>
@@ -267,7 +267,7 @@ export function PrivateRepositorySelectionModal({
 
         {/* Footer */}
         <div className="flex items-center justify-between p-5 px-6">
-          <p className="text-xs text-(--dashboard-muted)">
+          <p className="text-base text-(--dashboard-muted)">
             {selectedIds.size > 0 
               ? `${selectedIds.size} repos selected` 
               : "Private repos stay hidden until you import them."}
@@ -276,7 +276,7 @@ export function PrivateRepositorySelectionModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-sm font-medium text-(--dashboard-muted) hover:text-(--dashboard-text)"
+              className="h-9 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-base font-medium text-(--dashboard-muted) hover:text-(--dashboard-text)"
             >
               Cancel
             </button>
@@ -284,7 +284,7 @@ export function PrivateRepositorySelectionModal({
               type="button"
               disabled={selectedIds.size === 0 || !isPrivateAuthorized || showConfirmation}
               onClick={handleImport}
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-(--dashboard-text) px-6 text-sm font-bold text-(--dashboard-panel) transition-opacity disabled:opacity-40"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel) transition-opacity disabled:opacity-40"
             >
               Import Selected
             </button>

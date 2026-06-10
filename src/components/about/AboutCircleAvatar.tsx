@@ -98,7 +98,7 @@ export function CircleAvatar({
         <div
           className="text-content type-body-strong mb-0.5"
           style={{
-            fontSize: 14,
+            fontSize: 16,
           }}
         >
           <LocalizedText text={person.name} />
@@ -106,7 +106,7 @@ export function CircleAvatar({
         <div
           className="text-muted type-caption"
           style={{
-            fontSize: 12,
+            fontSize: 16,
           }}
         >
           <LocalizedText text={person.role} />

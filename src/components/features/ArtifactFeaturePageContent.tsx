@@ -155,7 +155,7 @@ function ArtifactScanWindow({
           <span
             className="artifact-scan-window-time type-caption uppercase"
             style={{
-              fontSize: 10.5,
+              fontSize: 16.5,
               letterSpacing: "0.06em",
               whiteSpace: "nowrap",
             }}
@@ -434,7 +434,7 @@ export function ArtifactFeaturePageContent() {
                     borderRadius: borderRadius.pill,
                     border: "none",
                     color: "#ffffff",
-                    fontSize: 14,
+                    fontSize: 16,
                     boxShadow: "0 12px 24px rgba(255,106,34,0.16)",
                   }}
                 >
@@ -451,7 +451,7 @@ export function ArtifactFeaturePageContent() {
                     background: isDarkTheme
                       ? "rgba(255,255,255,0.08)"
                       : "rgba(255,252,248,0.9)",
-                    fontSize: 14,
+                    fontSize: 16,
                   }}
                 >
                   <LocalizedText text={artifactFeature.hero.secondaryCta} />
@@ -1282,7 +1282,7 @@ export function ArtifactFeaturePageContent() {
                       <p
                         className="m-0 text-muted type-body"
                         style={{
-                          fontSize: 14.5,
+                          fontSize: 16.5,
                           lineHeight: 1.58,
                         }}
                       >
@@ -1339,7 +1339,7 @@ export function ArtifactFeaturePageContent() {
                   <th
                     className="text-muted type-caption weight-bold uppercase"
                     style={{
-                      fontSize: 11.5,
+                      fontSize: 16.5,
                       letterSpacing: "0.08em",
                     }}
                   >
@@ -1352,7 +1352,7 @@ export function ArtifactFeaturePageContent() {
                       className="text-muted type-caption weight-bold uppercase"
                       key={role}
                       style={{
-                        fontSize: 11.5,
+                        fontSize: 16.5,
                         letterSpacing: "0.08em",
                       }}
                     >
@@ -1370,7 +1370,7 @@ export function ArtifactFeaturePageContent() {
                       className="text-content type-body weight-medium"
                       style={{
                         minWidth: isPhone ? 150 : 220,
-                        fontSize: 14.5,
+                        fontSize: 16.5,
                       }}
                     >
                       <LocalizedText text={row.action} />
@@ -1386,7 +1386,7 @@ export function ArtifactFeaturePageContent() {
                           key={`${row.action}-${role}`}
                           style={{
                             color: accent,
-                            fontSize: 14,
+                            fontSize: 16,
                           }}
                         >
                           {value}

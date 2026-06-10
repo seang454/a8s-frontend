@@ -534,7 +534,7 @@ useEffect(() => {
                     borderBottom: "1px solid var(--dashboard-border-soft)",
                   }}
                 >
-                  <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                  <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                     Workspace Services
                   </h3>
                 </div>
@@ -550,13 +550,13 @@ useEffect(() => {
                     >
                       <div className="flex flex-col min-w-0">
                         <span
-                          className="text-sm font-bold"
+                          className="text-base font-bold"
                           style={{ color: "var(--dashboard-text)" }}
                         >
                           {service.name}
                         </span>
                         <span
-                          className="text-xs"
+                          className="text-base"
                           style={{ color: "var(--dashboard-muted)" }}
                         >
                           {service.serviceType || "internal"} ·{" "}
@@ -564,7 +564,7 @@ useEffect(() => {
                         </span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-white"}`}
+                        className={`px-2 py-0.5 rounded-full text-base font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-white"}`}
                       >
                         {service.exposePublic ? "Public" : "Internal"}
                       </span>
@@ -592,11 +592,11 @@ useEffect(() => {
                   }}
                 >
                   <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
-                    <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                    <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                       Public Endpoints
                     </h3>
                   </div>
-                  <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 13 }}>
+                  <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
                     No public endpoints have been exposed for this workspace yet.
                   </div>
                 </div>
@@ -616,41 +616,41 @@ useEffect(() => {
                     borderBottom: "1px solid var(--dashboard-border-soft)",
                   }}
                 >
-                  <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                  <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                     Deployment Health
                   </h3>
                 </div>
                 <div className="grid gap-4" style={{ padding: "18px 20px" }}>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
                       Workspace status
                     </span>
-                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {statusPalette.label}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
                       Ready services
                     </span>
-                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {serviceSummary}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
                       Last updated
                     </span>
-                    <span className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {formatDeploymentAge(project.updatedAt)}
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-4">
-                    <span className="text-sm" style={{ color: "var(--dashboard-muted)" }}>
+                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
                       Rollback
                     </span>
                     <span
-                      className="text-sm font-medium text-right"
+                      className="text-base font-medium text-right"
                       style={{ color: "var(--dashboard-text)", maxWidth: 260 }}
                     >
                       {rollbackSummary}
@@ -679,16 +679,16 @@ useEffect(() => {
               borderBottom: "1px solid var(--dashboard-border-soft)",
             }}
           >
-            <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+            <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
               Saved Rollback Targets
             </h3>
           </div>
           <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
             <div className="grid gap-2">
-              <p className="text-sm font-medium text-[--dashboard-text]">
+              <p className="text-base font-medium text-[--dashboard-text]">
                 Saved rollback targets
               </p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-base">
                 Rollback restores the previously saved service image tags in
                 GitOps and lets ArgoCD sync them back into the cluster.
               </p>
@@ -710,10 +710,10 @@ useEffect(() => {
                     }}
                   >
                     <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <span className="text-sm font-semibold">
+                      <span className="text-base font-semibold">
                         {formatDetailedDeploymentTimestamp(option.createdAt)}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-base text-muted-foreground">
                         {option.serviceVersions.length} services
                       </span>
                     </div>
@@ -721,7 +721,7 @@ useEffect(() => {
                       {option.serviceVersions.map((service) => (
                         <span
                           key={`${option.snapshotId}-${service.serviceName}`}
-                          className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-1 text-xs"
+                          className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-1 text-base"
                         >
                           {service.serviceName}
                           {service.imageTag ? ` · ${service.imageTag}` : ""}
@@ -729,14 +729,14 @@ useEffect(() => {
                       ))}
                     </div>
                     <div className="flex justify-end">
-                      <span className="text-xs font-medium text-primary">
+                      <span className="text-base font-medium text-primary">
                         Choose this version
                       </span>
                     </div>
                   </button>
                 ))}
                 <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-base text-muted-foreground">
                     Showing {rollbackResultsStart}-{rollbackResultsEnd} of{" "}
                     {project.rollbackOptions.length} rollback targets
                   </span>
@@ -753,11 +753,11 @@ useEffect(() => {
                         }))
                       }
                       disabled={currentVersionsPage === 1}
-                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Previous
                     </button>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-base text-muted-foreground">
                       Page {currentVersionsPage} of {totalRollbackPages}
                     </span>
                     <button
@@ -772,7 +772,7 @@ useEffect(() => {
                         }))
                       }
                       disabled={currentVersionsPage === totalRollbackPages}
-                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next
                     </button>
@@ -790,7 +790,7 @@ useEffect(() => {
                 </div>
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm py-2">
+              <p className="text-muted-foreground text-base py-2">
                 {project.rollbackUnavailableReason ||
                   "No previous stable microservice deployment is available to roll back to."}
               </p>

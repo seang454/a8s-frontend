@@ -429,7 +429,7 @@ function BackupRunRow({
             <strong
               style={{
                 ...typography.bodyStrong,
-                fontSize: 14,
+                fontSize: 16,
                 color: "var(--dashboard-text)",
               }}
             >
@@ -440,7 +440,7 @@ function BackupRunRow({
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
                 style={{
-                  fontSize: 10,
+                  fontSize: 16,
                   fontWeight: 600,
                   color: statusTone.color,
                   border: `1px solid ${statusTone.borderColor}`,
@@ -457,7 +457,7 @@ function BackupRunRow({
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
                 style={{
-                  fontSize: 10,
+                  fontSize: 16,
                   fontWeight: 600,
                   color: restoreTone.color,
                   border: `1px solid ${restoreTone.borderColor}`,
@@ -471,7 +471,7 @@ function BackupRunRow({
           <span
             style={{
               ...typography.bodySm,
-              fontSize: 12,
+              fontSize: 16,
               color: "var(--dashboard-muted)",
             }}
           >
@@ -511,7 +511,7 @@ function BackupRunRow({
             <span
               style={{
                 ...typography.bodySm,
-                fontSize: 12,
+                fontSize: 16,
                 opacity: 0.5,
                 lineHeight: 1.5,
               }}
@@ -522,7 +522,7 @@ function BackupRunRow({
             <span
               style={{
                 ...typography.bodySm,
-                fontSize: 12,
+                fontSize: 16,
                 opacity: 0.5,
                 lineHeight: 1.5,
               }}
@@ -534,7 +534,7 @@ function BackupRunRow({
             <span
               style={{
                 ...typography.bodySm,
-                fontSize: 12,
+                fontSize: 16,
                 opacity: 0.5,
                 lineHeight: 1.5,
               }}
@@ -601,7 +601,7 @@ function BackupRunRow({
                     className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 13,
+                      fontSize: 16,
                       border: "none",
                       background: "transparent",
                       color: canDownload
@@ -631,7 +631,7 @@ function BackupRunRow({
                     className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 13,
+                      fontSize: 16,
                       border: "none",
                       background: "transparent",
                       color: canRestore
@@ -657,7 +657,7 @@ function BackupRunRow({
                     className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 13,
+                      fontSize: 16,
                       border: "none",
                       background: "transparent",
                       color: canCancelRestore
@@ -687,7 +687,7 @@ function BackupRunRow({
                     className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 13,
+                      fontSize: 16,
                       border: "none",
                       background: "transparent",
                       color: canRemove
@@ -1179,7 +1179,7 @@ export function DatabaseBackupCard({
             {showBackupProgress && (
               <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/10 border border-accent/20">
                 <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-accent">
+                <span className="text-base font-bold uppercase tracking-wider text-accent">
                   Live
                 </span>
               </div>
@@ -1197,7 +1197,7 @@ export function DatabaseBackupCard({
             }}
             disabled={isTriggering || pendingRun}
             className="inline-flex h-9 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
-            style={{ ...typography.caption, fontSize: 12 }}
+            style={{ ...typography.caption, fontSize: 16 }}
           >
             {isTriggering ? <LoaderCircle className="animate-spin" size={14} /> : <Download size={14} />}
             Trigger Manual Backup
@@ -1345,7 +1345,7 @@ export function DatabaseBackupCard({
 
             {showBackupProgress && hasRunningBackup ? (
               <div className="flex flex-col mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--dashboard-accent)", background: "color-mix(in srgb, var(--dashboard-accent) 5%, transparent)" }}>
-                <span className="text-[11px] font-medium text-(--dashboard-accent) uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <span className="text-base font-medium text-(--dashboard-accent) uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-(--dashboard-accent) animate-pulse shadow-[0_0_8px_var(--dashboard-accent)]" />
                   Backup in progress
                 </span>

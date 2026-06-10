@@ -77,7 +77,7 @@ export function MicroserviceImportModeCards({
               </span>
             </div>
 
-            <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
+            <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
               {card.description}
             </p>
           </button>

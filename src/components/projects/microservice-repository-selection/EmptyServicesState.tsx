@@ -44,7 +44,7 @@ export function EmptyServicesState({
           )}
         </span>
         <span className="text-[24px] font-bold text-(--dashboard-text)">{title}</span>
-        <span className="text-[15px] leading-7 text-(--dashboard-muted)">{description}</span>
+        <span className="text-[16px] leading-7 text-(--dashboard-muted)">{description}</span>
       </div>
     </div>
   );

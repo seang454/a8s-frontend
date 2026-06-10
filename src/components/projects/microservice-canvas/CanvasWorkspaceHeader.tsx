@@ -28,10 +28,10 @@ export function CanvasWorkspaceHeader({
     return (
       <div className="flex flex-col gap-3 border-b border-(--dashboard-border) pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex min-h-8 items-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+          <span className="inline-flex min-h-8 items-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
             Architecture
           </span>
-          <p className="max-w-3xl text-[13px] leading-6 text-(--dashboard-muted)">
+          <p className="max-w-3xl text-base leading-6 text-(--dashboard-muted)">
             {description || "Update services and relationships here, then redeploy when you are ready."}
           </p>
         </div>
@@ -40,7 +40,7 @@ export function CanvasWorkspaceHeader({
           <button
             type="button"
             onClick={onAddServices}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[14px] font-bold text-(--dashboard-accent)"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[16px] font-bold text-(--dashboard-accent)"
           >
             <Plus size={15} />
             Add Services
@@ -50,7 +50,7 @@ export function CanvasWorkspaceHeader({
             type="button"
             onClick={onDeploy}
             disabled={!canDeploy || isDeploying}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl px-4 text-[14px] font-bold transition-colors ${
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold transition-colors ${
               canDeploy && !isDeploying
                 ? "bg-(--dashboard-accent) text-white"
                 : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel)_80%,transparent)] text-(--dashboard-muted)"
@@ -84,7 +84,7 @@ export function CanvasWorkspaceHeader({
           </div>
         </div>
 
-        <p className="max-w-4xl text-[15px] leading-7 text-(--dashboard-muted)">
+        <p className="max-w-4xl text-[16px] leading-7 text-(--dashboard-muted)">
           {description || (
             <>
               Build the service map first, then deploy from the same workspace. The
@@ -99,7 +99,7 @@ export function CanvasWorkspaceHeader({
         <button
           type="button"
           onClick={onAddServices}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[15px] font-bold text-(--dashboard-accent)"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[16px] font-bold text-(--dashboard-accent)"
         >
           <Plus size={16} />
           Add Services
@@ -109,7 +109,7 @@ export function CanvasWorkspaceHeader({
           type="button"
           onClick={onDeploy}
           disabled={!canDeploy || isDeploying}
-          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition-colors ${
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold transition-colors ${
             canDeploy && !isDeploying
               ? "bg-(--dashboard-accent) text-white"
               : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel)_80%,transparent)] text-(--dashboard-muted)"

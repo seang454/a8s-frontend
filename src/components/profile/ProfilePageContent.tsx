@@ -872,7 +872,7 @@ function ActivityRow({
           className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 14,
+            fontSize: 16,
           }}
         >
           {renderLocalizedNode(title)}

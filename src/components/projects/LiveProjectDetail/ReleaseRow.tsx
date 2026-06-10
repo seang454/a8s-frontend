@@ -70,13 +70,13 @@ export function ReleaseRow({
         <div className="flex-grow min-w-0 flex flex-wrap items-center gap-2 overflow-hidden">
           <span
             className="truncate font-medium"
-            style={{ fontSize: 13, color: "var(--dashboard-text)" }}
+            style={{ fontSize: 16, color: "var(--dashboard-text)" }}
           >
             {resolveReleaseLabel(release)}
           </span>
           {isCurrentRelease && (
             <span
-              className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+              className="shrink-0 text-base font-semibold px-1.5 py-0.5 rounded-full"
               style={{
                 background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
                 color: "var(--dashboard-accent)",
@@ -91,7 +91,7 @@ export function ReleaseRow({
         {release.createdAt && (
           <span
             className="shrink-0"
-            style={{ fontSize: 11, color: "var(--dashboard-muted)" }}
+            style={{ fontSize: 16, color: "var(--dashboard-muted)" }}
           >
             {formatDetailedDeploymentTimestamp(release.createdAt)}
           </span>
@@ -108,7 +108,7 @@ export function ReleaseRow({
             border: `1px solid ${status.border}`,
             background: status.background,
             color: status.text,
-            fontSize: 10,
+            fontSize: 16,
             fontWeight: 600,
             whiteSpace: "nowrap",
           }}
@@ -138,13 +138,13 @@ export function ReleaseRow({
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="font-semibold truncate"
-            style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 13 }}
+            style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 16 }}
           >
             {resolveReleaseLabel(release)}
           </span>
           {isCurrentRelease && (
             <span
-              className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+              className="text-base font-medium px-1.5 py-0.5 rounded-full shrink-0"
               style={{
                 background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
                 color: "var(--dashboard-accent)",
@@ -157,7 +157,7 @@ export function ReleaseRow({
 
         <div
           className="flex items-center gap-1.5 flex-wrap"
-          style={{ fontSize: 11, color: "var(--dashboard-muted)" }}
+          style={{ fontSize: 16, color: "var(--dashboard-muted)" }}
         >
           {metaParts.map((part, i) => (
             <span key={i} className="flex items-center gap-1.5">
@@ -177,7 +177,7 @@ export function ReleaseRow({
           <span
             className="truncate"
             style={{
-              fontSize: 11,
+              fontSize: 16,
               color: isFailedStatus ? "#f87171" : "var(--dashboard-muted-strong)",
             }}
             title={release.statusMessage}
@@ -192,7 +192,7 @@ export function ReleaseRow({
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1 hover:underline w-fit max-w-full"
-            style={{ fontSize: 11, color: "var(--dashboard-accent)", textDecoration: "none" }}
+            style={{ fontSize: 16, color: "var(--dashboard-accent)", textDecoration: "none" }}
           >
             <ExternalLink size={10} className="shrink-0" />
             <span className="truncate">{release.url}</span>
@@ -211,7 +211,7 @@ export function ReleaseRow({
           border: `1px solid ${status.border}`,
           background: status.background,
           color: status.text,
-          fontSize: 10,
+          fontSize: 16,
           fontWeight: 600,
           whiteSpace: "nowrap",
         }}
@@ -240,7 +240,7 @@ export function ReleaseRow({
           background: "var(--dashboard-panel)",
           borderColor: "var(--dashboard-border)",
           color: "var(--dashboard-text)",
-          fontSize: 11,
+          fontSize: 16,
           fontWeight: 500,
           cursor: rollbackBusy ? "progress" : canRollback ? "pointer" : "not-allowed",
           opacity: rollbackBusy || !canRollback ? 0.5 : 1,

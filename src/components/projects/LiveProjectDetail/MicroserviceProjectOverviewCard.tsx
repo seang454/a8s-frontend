@@ -42,7 +42,7 @@ function MetricBox({
       <div className="flex items-center justify-between gap-2">
         <div
           className="flex items-center gap-1.5 opacity-60"
-          style={{ ...typography.caption, fontSize: 11 }}
+          style={{ ...typography.caption, fontSize: 16 }}
         >
           {icon}
           <span>{label}</span>
@@ -58,7 +58,7 @@ function MetricBox({
           ...typography.bodySm,
           fontWeight: 500,
           color: "var(--dashboard-text)",
-          fontSize: 13,
+          fontSize: 16,
           minHeight: 20,
         }}
         className="truncate"
@@ -225,7 +225,7 @@ export function MicroserviceProjectOverviewCard({
                       background: statusPalette.background,
                       color: statusPalette.text,
                       border: `1px solid ${statusPalette.border}`,
-                      fontSize: 10,
+                      fontSize: 16,
                     }}
                   >
                     {statusPalette.label}
@@ -236,7 +236,7 @@ export function MicroserviceProjectOverviewCard({
                 style={{
                   ...typography.bodySm,
                   opacity: 0.6,
-                  fontSize: 13,
+                  fontSize: 16,
                   marginTop: 2,
                 }}
               >
@@ -248,7 +248,7 @@ export function MicroserviceProjectOverviewCard({
         </div>
 
         {operatorNote ? (
-          <div className="text-sm text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
+          <div className="text-base text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
             <span className="font-semibold text-white/50 mr-2">Operator Note:</span>
             {operatorNote}
           </div>

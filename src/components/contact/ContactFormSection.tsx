@@ -161,7 +161,7 @@ export function ContactFormSection({
                   <span className="text-muted type-caption weight-semibold tracking-[0.08em] uppercase">
                     <LocalizedText text={title} />
                   </span>
-                  <span className="text-sm leading-[1.45] text-content type-body-strong wrap-anywhere">
+                  <span className="text-base leading-[1.45] text-content type-body-strong wrap-anywhere">
                     <LocalizedText text={value} />
                   </span>
                 </span>
@@ -317,12 +317,12 @@ export function ContactFormSection({
             </label>
 
             <div className="mt-0.5 flex flex-col gap-3.5 pt-2.5 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
-              <p className="contact-form-note m-0 text-[13px] leading-[1.6] text-muted type-body-sm">
+              <p className="contact-form-note m-0 text-base leading-[1.6] text-muted type-body-sm">
                 <LocalizedText text={form.privacy} />
               </p>
 
               <button
-                className="contact-submit-button inline-flex min-h-13 w-full items-center justify-center px-4.5 text-sm tracking-[0.02em] text-white type-button weight-bold min-[480px]:w-auto min-[480px]:min-w-44 bg-brand-gradient"
+                className="contact-submit-button inline-flex min-h-13 w-full items-center justify-center px-4.5 text-base tracking-[0.02em] text-white type-button weight-bold min-[480px]:w-auto min-[480px]:min-w-44 bg-brand-gradient"
                 disabled={isSubmitting}
                 type="submit"
                 style={{

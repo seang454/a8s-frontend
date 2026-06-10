@@ -704,20 +704,19 @@ export function NamespaceLogsWorkspace({
         <WorkspaceSurface className="grid gap-0 min-w-0" padding="0">
           <div 
             className="flex flex-col gap-3 p-3 border-b border-(--dashboard-border)"
-            style={{ background: "rgba(0,0,0,0.2)" }}
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex items-center gap-2 px-2 py-1 bg-black/30 rounded-md border border-(--dashboard-border)">
+                <div className="flex items-center gap-2 px-2 py-1 rounded-md border border-(--dashboard-border)" style={{ background: "color-mix(in srgb, var(--dashboard-muted) 10%, transparent)" }}>
                   <div className={`w-2 h-2 rounded-full ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'bg-[#45d0bd] animate-pulse' : 'bg-red-400'}`} />
-                  <span className="text-[10px] font-bold tracking-tight text-(--dashboard-muted) uppercase">
+                  <span className="text-base font-bold tracking-tight text-(--dashboard-muted) uppercase">
                     {shouldUseJenkinsLogs || streamPods.length > 0 ? 'Live Stream' : 'Offline'}
                   </span>
                 </div>
                 <div className="grid gap-0 min-w-0">
                   <span
                     className="truncate type-body-strong"
-                    style={{ color: "var(--dashboard-text)", fontSize: 14 }}
+                    style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                   >
                     {selectedProjectOption?.project.name ?? "Select Project"}
                   </span>
@@ -742,17 +741,17 @@ export function NamespaceLogsWorkspace({
               </div>
               
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-3 px-3 py-1 bg-black/20 rounded-lg border border-(--dashboard-border)/50 mr-1">
+                <div className="hidden sm:flex items-center gap-3 px-3 py-1 rounded-lg border border-(--dashboard-border) mr-1" style={{ background: "color-mix(in srgb, var(--dashboard-muted) 10%, transparent)" }}>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-(--dashboard-muted) uppercase font-bold">Health</span>
-                    <span className={`text-xs font-bold ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
+                    <span className="text-base text-(--dashboard-muted) uppercase font-bold">Health</span>
+                    <span className={`text-base font-bold ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
                       {shouldUseJenkinsLogs || streamPods.length > 0 ? '100%' : '0%'}
                     </span>
                   </div>
-                  <div className="w-px h-3 bg-(--dashboard-border)/50" />
+                  <div className="w-px h-3 bg-(--dashboard-border)" />
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-(--dashboard-muted) uppercase font-bold">Errors</span>
-                    <span className={`text-xs font-bold ${filteredEntries.filter(e => e.level === 'error').length > 0 ? 'text-red-400' : 'text-(--dashboard-text)'}`}>
+                    <span className="text-base text-(--dashboard-muted) uppercase font-bold">Errors</span>
+                    <span className={`text-base font-bold ${filteredEntries.filter(e => e.level === 'error').length > 0 ? 'text-red-400' : 'text-(--dashboard-text)'}`}>
                       {filteredEntries.filter(e => e.level === 'error').length}
                     </span>
                   </div>
@@ -800,7 +799,7 @@ export function NamespaceLogsWorkspace({
                                   background: levelTone(level),
                                 }}
                               />
-                              <span className="text-[11px] capitalize text-(--dashboard-text)">{level}</span>
+                              <span className="text-base capitalize text-(--dashboard-text)">{level}</span>
                             </div>
                             {selectedLevels.has(level) && <Check size={12} className="text-(--dashboard-accent)" />}
                           </button>
@@ -825,7 +824,7 @@ export function NamespaceLogsWorkspace({
                     </button>
                     {actionsMenuOpen && (
                       <div
-                        className="absolute right-0 top-full mt-2 z-50 min-w-44 p-1.5 rounded-xl border border-(--dashboard-border) shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+                        className="absolute right-0 top-full mt-2 z-50 min-w-56 p-1.5 rounded-xl border border-(--dashboard-border) shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
                         style={{ background: "var(--dashboard-panel)", backdropFilter: "blur(16px)" }}
                       >
                         <button
@@ -834,7 +833,7 @@ export function NamespaceLogsWorkspace({
                             setStreaming((current) => !current);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-[11px] text-(--dashboard-text)"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text) whitespace-nowrap"
                         >
                           {streaming ? <Pause size={14} /> : <Play size={14} />}
                           {streaming ? "Pause stream" : "Resume stream"}
@@ -850,7 +849,7 @@ export function NamespaceLogsWorkspace({
                             setResetKey((prev) => prev + 1);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-[11px] text-red-400"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-red-400 whitespace-nowrap"
                         >
                           <RotateCcw size={14} />
                           Clear & Restart
@@ -900,7 +899,7 @@ export function NamespaceLogsWorkspace({
                     background: "var(--dashboard-panel)",
                     color: "var(--dashboard-text)",
                     outline: "none",
-                    fontSize: 12,
+                    fontSize: 16,
                   }}
                 />
               </div>
@@ -924,7 +923,7 @@ export function NamespaceLogsWorkspace({
               background:
                 filteredEntries.length > 0
                   ? "transparent"
-                  : "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  : "#1F2937",
               boxShadow:
                 filteredEntries.length > 0
                   ? "none"
@@ -939,11 +938,11 @@ export function NamespaceLogsWorkspace({
                   minHeight: "100%",
                   alignContent: "center",
                   padding: "18px",
-                  color: "var(--dashboard-muted)",
+                  color: "#a1a1aa",
                 }}
               >
                 <FileTerminal size={24} color="var(--dashboard-accent)" />
-                <strong style={{ color: "var(--dashboard-text)" }}>
+                <strong style={{ color: "#e4e4e7" }}>
                   {selectedProjectOption
                     ? shouldUseJenkinsLogs
                       ? jenkinsConnecting

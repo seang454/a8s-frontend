@@ -177,7 +177,7 @@ export function MicroserviceWebhookSettingsCard({
               </h3>
               <span
                 className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 13 }}
+                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
               >
                 Trigger workspace redeploys from branch pushes or release versions.
               </span>
@@ -186,7 +186,7 @@ export function MicroserviceWebhookSettingsCard({
 
           {isActive ? (
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-base font-bold uppercase tracking-wider"
               style={{
                 background:
                   "linear-gradient(135deg, color-mix(in srgb, #34d399 12%, transparent) 0%, color-mix(in srgb, #10b981 8%, transparent) 100%)",
@@ -230,7 +230,7 @@ export function MicroserviceWebhookSettingsCard({
 
           <label className="grid gap-1.5">
             <span
-              className="text-[11px] font-bold uppercase"
+              className="text-base font-bold uppercase"
               style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
             >
               {selectedTrigger === "RELEASE" ? "Default Branch" : "Branch"}
@@ -238,7 +238,7 @@ export function MicroserviceWebhookSettingsCard({
             <input
               value={branchValue}
               onChange={(event) => setBranchValue(event.target.value)}
-              className="w-full rounded-lg border px-3 text-sm outline-none"
+              className="w-full rounded-lg border px-3 text-base outline-none"
               style={{
                 height: 40,
                 borderColor: "var(--dashboard-border)",
@@ -252,7 +252,7 @@ export function MicroserviceWebhookSettingsCard({
             <>
               <div className="grid gap-1.5">
                 <span
-                  className="text-[11px] font-bold uppercase"
+                  className="text-base font-bold uppercase"
                   style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
                 >
                   Release Source
@@ -301,7 +301,7 @@ export function MicroserviceWebhookSettingsCard({
                   />
                 </div>
                 <span
-                  className="text-xs"
+                  className="text-base"
                   style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
                 >
                   Choose which signal should count as a release deployment trigger.
@@ -310,7 +310,7 @@ export function MicroserviceWebhookSettingsCard({
 
               <label className="grid gap-1.5">
                 <span
-                  className="text-[11px] font-bold uppercase"
+                  className="text-base font-bold uppercase"
                   style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
                 >
                   Version Pattern
@@ -319,7 +319,7 @@ export function MicroserviceWebhookSettingsCard({
                   value={tagPatternValue}
                   onChange={(event) => setTagPatternValue(event.target.value)}
                   placeholder="v* or v1.*"
-                  className="w-full rounded-lg border px-3 text-sm outline-none"
+                  className="w-full rounded-lg border px-3 text-base outline-none"
                   style={{
                     height: 40,
                     borderColor: "var(--dashboard-border)",
@@ -328,7 +328,7 @@ export function MicroserviceWebhookSettingsCard({
                   }}
                 />
                 <span
-                  className="text-xs"
+                  className="text-base"
                   style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
                 >
                   {releasePatternHelp(releaseTriggerMode)}
@@ -346,13 +346,13 @@ export function MicroserviceWebhookSettingsCard({
           >
             <div className="grid gap-1">
               <span
-                className="text-sm font-semibold"
+                className="text-base font-semibold"
                 style={{ color: "var(--dashboard-text)" }}
               >
                 Enable auto deploy
               </span>
               <span
-                className="text-xs"
+                className="text-base"
                 style={{ color: "var(--dashboard-muted)" }}
               >
                 {selectedTrigger === "RELEASE"
@@ -361,7 +361,7 @@ export function MicroserviceWebhookSettingsCard({
               </span>
               {selectedTrigger === "BRANCH" ? (
                 <span
-                  className="text-xs"
+                  className="text-base"
                   style={{ color: "var(--dashboard-muted)" }}
                 >
                   Requires the repository webhook to send the `push` event. Tag pushes are ignored in branch mode.
@@ -444,7 +444,7 @@ export function MicroserviceWebhookSettingsCard({
               background:
                 "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
               color: "#ffffff",
-              fontSize: 14,
+              fontSize: 16,
               letterSpacing: "0.01em",
               cursor: configuring ? "wait" : "pointer",
               boxShadow:
@@ -534,7 +534,7 @@ function WebhookModeButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-base font-semibold"
       style={{
         height: 40,
         borderColor: active
@@ -610,7 +610,7 @@ function ReleaseSourceOptionCard({
 
         {active ? (
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold uppercase"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-base font-bold uppercase"
             style={{
               background:
                 "color-mix(in srgb, var(--dashboard-accent) 14%, transparent)",
@@ -626,13 +626,13 @@ function ReleaseSourceOptionCard({
 
       <div className="grid gap-1">
         <span
-          className="text-sm font-semibold"
+          className="text-base font-semibold"
           style={{ color: "var(--dashboard-text)" }}
         >
           {label}
         </span>
         <span
-          className="text-xs"
+          className="text-base"
           style={{ color: "var(--dashboard-muted)", lineHeight: 1.45 }}
         >
           {description}
@@ -640,7 +640,7 @@ function ReleaseSourceOptionCard({
       </div>
 
       <span
-        className="text-[11px]"
+        className="text-base"
         style={{ color: "var(--dashboard-muted-strong)", lineHeight: 1.45 }}
       >
         {helper}
@@ -696,7 +696,7 @@ function WebhookMetricRow({
           {icon}
         </span>
         <span
-          className="text-[11px] font-bold uppercase tracking-wider"
+          className="text-base font-bold uppercase tracking-wider"
           style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}
         >
           {label}
@@ -705,7 +705,7 @@ function WebhookMetricRow({
 
       <div className="flex items-center gap-2">
         <code
-          className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-lg border px-3 py-2 text-sm"
+          className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-lg border px-3 py-2 text-base"
           style={{
             borderColor: "var(--dashboard-border)",
             background: "var(--dashboard-panel-soft)",

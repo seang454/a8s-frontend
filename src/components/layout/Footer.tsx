@@ -158,6 +158,7 @@ export function Footer() {
                 <li key={item.label}>
                   <Link className="inline-flex items-center no-underline type-body weight-medium"
                     href={item.href}
+                    {...('external' in item && item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                     style={{
                       color: "rgba(255,255,255,0.94)",
                       transition: "transform 0.2s ease, color 0.2s ease, opacity 0.2s ease",

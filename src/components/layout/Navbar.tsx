@@ -364,7 +364,7 @@ export function Navbar({
     textDecoration: "none",
     whiteSpace: "nowrap" as const,
     ...typography.body,
-    fontSize: 14,
+    fontSize: 16,
     lineHeight: 1.15,
     fontWeight: fontWeights.semibold,
     transition:
@@ -477,7 +477,7 @@ export function Navbar({
     justifyContent: "space-between",
     gap: 12,
     ...typography.body,
-    fontSize: 14,
+    fontSize: 16,
     lineHeight: 1.2,
     fontWeight: fontWeights.semibold,
   };
@@ -818,7 +818,7 @@ export function Navbar({
                           <span className="inline-flex items-center gap-2 flex-wrap type-body weight-semibold mb-2.5"
                             style={{
                               color: childIsActive ? navActiveTextColor : navMenuTextColor,
-                              fontSize: 15,
+                              fontSize: 16,
                               lineHeight: 1.18,
                             }}
                           >
@@ -829,7 +829,7 @@ export function Navbar({
                                   padding: "3px 8px",
                                   border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                                   background: withBrandOpacity("primary", 0.08),
-                                  fontSize: 10.5,
+                                  fontSize: 16.5,
                                   letterSpacing: "0.08em",
                                   whiteSpace: "nowrap",
                                 }}
@@ -841,7 +841,7 @@ export function Navbar({
                           <span className="block type-body max-w-60"
                             style={{
                               color: navMutedTextColor,
-                              fontSize: 13,
+                              fontSize: 16,
                               lineHeight: 1.4,
                             }}
                           >
@@ -864,6 +864,7 @@ export function Navbar({
             key={item.label}
             href={item.href}
             onClick={() => syncHashFromHref(item.href)}
+            {...('external' in item && item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             style={{
               ...baseNavLinkStyle,
               color: isHighlighted ? navActiveTextColor : navMenuTextColor,
@@ -1066,7 +1067,7 @@ export function Navbar({
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <LayoutDashboard size={16} color={brandColors.primary} />
@@ -1083,7 +1084,7 @@ export function Navbar({
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <User size={16} color={brandColors.primary} />
@@ -1100,7 +1101,7 @@ export function Navbar({
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <ArrowUpCircle size={16} color={brandColors.primary} />
@@ -1117,7 +1118,7 @@ export function Navbar({
                   ? `linear-gradient(135deg, ${withThemeOpacity("surface", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.82)} 100%)`
                   : withThemeOpacity("surface", 0.18),
                 color: isLightTheme ? themeColors.text : "#ffffff",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <Settings size={16} color={brandColors.primary} />
@@ -1135,7 +1136,7 @@ export function Navbar({
                 color: "#ffffff",
                 cursor: isAuthBusy ? "wait" : "pointer",
                 opacity: isAuthBusy ? 0.84 : 1,
-                fontSize: 13,
+                fontSize: 16,
                 boxShadow: `0 10px 22px ${withBrandOpacity("primary", 0.18)}`,
               }}
             >
@@ -1215,7 +1216,7 @@ export function Navbar({
                     style={{
                       ...baseMobilePanelButtonStyle,
                       padding: "10px 12px",
-                      fontSize: 14,
+                      fontSize: 16,
                       background: matchesHref(child.href)
                         ? navHoverBackgroundStrong
                         : withThemeOpacity("surface", 0.12),
@@ -1236,7 +1237,7 @@ export function Navbar({
                             padding: "3px 8px",
                             border: `1px solid ${withBrandOpacity("primary", 0.2)}`,
                             background: withBrandOpacity("primary", 0.08),
-                            fontSize: 10.5,
+                            fontSize: 16.5,
                             letterSpacing: "0.08em",
                             whiteSpace: "nowrap",
                           }}
@@ -1260,6 +1261,7 @@ export function Navbar({
               syncHashFromHref(item.href);
               setMobileMenuOpen(false);
             }}
+            {...('external' in item && item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             style={{
               ...baseMobilePanelButtonStyle,
               background: itemIsActive
@@ -1384,7 +1386,7 @@ export function Navbar({
                 border: "none",
                 background: brandGradients.diagonal,
                 color: "#ffffff",
-                fontSize: 13,
+                fontSize: 16,
                 lineHeight: 1.1,
                 cursor: isAuthBusy ? "wait" : "pointer",
                 opacity: isAuthBusy ? 0.84 : 1,
@@ -1415,7 +1417,7 @@ export function Navbar({
               border: "none",
               background: brandGradients.diagonal,
               color: "#ffffff",
-              fontSize: 13,
+              fontSize: 16,
               lineHeight: 1.1,
               cursor: isAuthBusy ? "wait" : "pointer",
               opacity: isAuthBusy ? 0.84 : 1,
@@ -1567,7 +1569,7 @@ export function Navbar({
                   border: "none",
                   background: brandGradients.diagonal,
                   color: "#ffffff",
-                  fontSize: 13,
+                  fontSize: 16,
                   lineHeight: 1.1,
                   cursor: isAuthBusy ? "wait" : "pointer",
                   opacity: isAuthBusy ? 0.84 : 1,

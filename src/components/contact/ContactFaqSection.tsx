@@ -163,7 +163,7 @@ export function ContactFaqSection({
                         }}
                       />
                       <span
-                        className={isActive ? "text-[15px] leading-[1.24] type-body-strong weight-extrabold" : "text-[15px] leading-[1.24] type-body-strong weight-semibold"}
+                        className={isActive ? "text-[16px] leading-[1.24] type-body-strong weight-extrabold" : "text-[16px] leading-[1.24] type-body-strong weight-semibold"}
                         style={twoLineQuestionStyle}
                       >
                         <LocalizedText text={item.question} />

@@ -46,10 +46,10 @@ export function PrivateRepositoryAccessModal({
               <LockKeyhole size={15} />
             </span>
             <div>
-              <p className="m-0 text-[15px] font-semibold text-(--dashboard-text)">
+              <p className="m-0 text-[16px] font-semibold text-(--dashboard-text)">
                 Repository access
               </p>
-              <p className="m-0 text-[13px] leading-5 text-(--dashboard-muted)">
+              <p className="m-0 text-base leading-5 text-(--dashboard-muted)">
                 Choose what {providerLabel} repositories A8S can read.
               </p>
             </div>
@@ -95,10 +95,10 @@ export function PrivateRepositoryAccessModal({
                 className="mt-0.5 accent-(--dashboard-accent)"
               />
               <div>
-                <p className="m-0 text-[13px] font-semibold text-(--dashboard-text)">
+                <p className="m-0 text-base font-semibold text-(--dashboard-text)">
                   {label}
                 </p>
-                <p className="m-0 text-[12px] leading-5 text-(--dashboard-muted)">
+                <p className="m-0 text-base leading-5 text-(--dashboard-muted)">
                   {description}
                 </p>
               </div>
@@ -111,7 +111,7 @@ export function PrivateRepositoryAccessModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="h-9 flex-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) text-[13px] font-medium text-(--dashboard-muted) disabled:opacity-50"
+              className="h-9 flex-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) text-base font-medium text-(--dashboard-muted) disabled:opacity-50"
             >
               Cancel
             </button>
@@ -119,7 +119,7 @@ export function PrivateRepositoryAccessModal({
               type="button"
               onClick={() => onConfirm(selected)}
               disabled={busy}
-              className="h-9 flex-[2] rounded-lg bg-(--dashboard-text) text-[13px] font-semibold text-(--dashboard-panel) disabled:opacity-50"
+              className="h-9 flex-[2] rounded-lg bg-(--dashboard-text) text-base font-semibold text-(--dashboard-panel) disabled:opacity-50"
             >
               {mode === "change" ? "Save changes" : "Connect"}
             </button>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, CircleEllipsis } from "lucide-react";
 import Link from "next/link";
+import { NotificationBellDropdown } from "@/components/dashboard/NotificationBellDropdown";
 
 export function ProjectDetailHeader({
   projectId,
@@ -28,18 +29,18 @@ export function ProjectDetailHeader({
           className="type-body-strong no-underline opacity-50 hover:opacity-100 transition-opacity"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 14,
+            fontSize: 16,
           }}
         >
           Projects
         </Link>
-        <span style={{ color: "var(--dashboard-muted)", fontSize: 14 }}>/</span>
+        <span style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>/</span>
 
         <span 
           className="type-body-strong overflow-hidden"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 14,
+            fontSize: 16,
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
           }}

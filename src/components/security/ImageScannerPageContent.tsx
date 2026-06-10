@@ -171,19 +171,19 @@ function actionButtonStyle(primary: boolean) {
     borderRadius: borderRadius.lg,
     border: primary ? "none" : "1px solid var(--dashboard-border)",
     background: primary
-      ? "linear-gradient(135deg, var(--dashboard-accent), color-mix(in srgb, var(--dashboard-accent) 82%, #ff9a56 18%))"
+      ? "linear-gradient(90deg, #ff6a18, #ff2055)"
       : "var(--dashboard-panel)",
     color: primary ? "#fff7ed" : "var(--dashboard-muted-strong)",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: fontWeights.semibold,
     textDecoration: "none",
     cursor: "pointer",
     boxShadow: primary
-      ? "0 6px 14px color-mix(in srgb, var(--dashboard-accent) 14%, transparent)"
+      ? "0 6px 14px color-mix(in srgb, #ff6a18 20%, transparent)"
       : "none",
   } as const;
 }
@@ -209,7 +209,7 @@ function inputStyle() {
       "color-mix(in srgb, var(--dashboard-panel-soft) 72%, #ffffff 28%)",
     color: "var(--dashboard-text)",
     padding: "0 14px",
-    fontSize: 14,
+    fontSize: 16,
     outline: "none",
   } as const;
 }
@@ -265,7 +265,7 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
                 border: `1px solid ${
                   completed || active
                     ? "color-mix(in srgb, var(--dashboard-accent) 48%, transparent)"
-                    : "var(--dashboard-border)"
+                    : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)"
                 }`,
                 background: completed
                   ? "var(--dashboard-accent)"
@@ -277,7 +277,7 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
                   : active
                     ? "var(--dashboard-accent)"
                     : "var(--dashboard-muted)",
-                fontSize: 12,
+                fontSize: 16,
                 fontWeight: fontWeights.bold,
                 flexShrink: 0,
               }}
@@ -291,7 +291,7 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
                   ? "var(--dashboard-muted-strong)"
                   : "var(--dashboard-text)",
                 whiteSpace: "nowrap",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               {step.label}
@@ -304,7 +304,7 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
                   background:
                     activeIndex > step.number
                       ? "var(--dashboard-accent)"
-                      : "var(--dashboard-border)",
+                      : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)",
                   flexShrink: 0,
                 }}
               />
@@ -382,7 +382,7 @@ function MetaChip({ children }: { children: React.ReactNode }) {
         border: "1px solid var(--dashboard-border)",
         background: "var(--dashboard-panel)",
         color: "var(--dashboard-muted-strong)",
-        fontSize: 11.5,
+        fontSize: 16.5,
       }}
     >
       {children}
@@ -448,7 +448,7 @@ function HarborImageCard({
               className="type-body-sm"
               style={{
                 color: "var(--dashboard-muted)",
-                fontSize: 13,
+                fontSize: 16,
                 overflowWrap: "anywhere",
               }}
             >
@@ -463,7 +463,7 @@ function HarborImageCard({
               width: 24,
               height: 24,
               borderRadius: borderRadius.circle,
-              background: "var(--dashboard-accent)",
+              background: "linear-gradient(90deg, #ff6a18, #ff2055)",
               color: "#fff7ed",
               flexShrink: 0,
             }}
@@ -1357,6 +1357,7 @@ export function ImageScannerPageContent() {
     <section
       className="grid gap-6 w-full max-w-280 mx-auto"
       style={{
+        marginTop: 20,
         paddingBottom: 18,
       }}
     >
@@ -1379,6 +1380,7 @@ export function ImageScannerPageContent() {
             </>
           ) : null}
         </div>
+
         <Stepper stage={state.stage} />
       </div>
 
@@ -1429,7 +1431,7 @@ export function ImageScannerPageContent() {
                     color: active
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-muted-strong)",
-                    fontSize: 13,
+                    fontSize: 16,
                     fontWeight: fontWeights.semibold,
                   }}
                 >
@@ -1617,7 +1619,7 @@ export function ImageScannerPageContent() {
                               ? "var(--dashboard-accent)"
                               : "var(--dashboard-muted-strong)",
                           cursor: "pointer",
-                          fontSize: 13,
+                          fontSize: 16,
                         }}
                       >
                         {harborFilterLabels[filterKey]}
@@ -2610,7 +2612,7 @@ export function ImageScannerPageContent() {
                           resultFilter === filterKey
                             ? "var(--dashboard-accent)"
                             : "var(--dashboard-muted-strong)",
-                        fontSize: 12,
+                        fontSize: 16,
                         cursor: "pointer",
                       }}
                     >
@@ -2658,7 +2660,7 @@ export function ImageScannerPageContent() {
                           style={{
                             padding: "14px 16px",
                             textAlign: "left",
-                            fontSize: 12,
+                            fontSize: 16,
                             letterSpacing: "0.08em",
                             textTransform: "uppercase",
                             fontWeight: fontWeights.semibold,
@@ -2718,7 +2720,7 @@ export function ImageScannerPageContent() {
                                 border: `1px solid ${tone.border}`,
                                 background: tone.background,
                                 color: tone.text,
-                                fontSize: 12,
+                                fontSize: 16,
                                 textTransform: "uppercase",
                                 letterSpacing: "0.05em",
                               }}

@@ -44,11 +44,11 @@ export default function ProjectPicker({
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="truncate font-medium text-[13px] text-(--dashboard-text)">
+          <span className="truncate font-medium text-base text-(--dashboard-text)">
             {selectedOption?.project.name || "Select project"}
           </span>
           <span
-            className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider shrink-0"
+            className="px-1.5 py-0.5 rounded text-base font-bold uppercase tracking-wider shrink-0"
             style={{
               background: "color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
               color: "var(--dashboard-accent)",
@@ -57,7 +57,7 @@ export default function ProjectPicker({
           >
             {selectedOption ? projectKindLabel(selectedOption.project) : "N/A"}
           </span>
-          <span className="truncate text-[11px] text-(--dashboard-muted) hidden sm:inline">
+          <span className="truncate text-base text-(--dashboard-muted) hidden sm:inline">
             {selectedOption ? formatProjectOptionLabel(selectedOption).split(" · ").pop() : ""}
           </span>
         </div>
@@ -90,25 +90,25 @@ export default function ProjectPicker({
                   }}
                 >
                   <div className="flex items-center justify-between gap-3 w-full">
-                    <span className={`truncate text-sm font-medium ${isActive ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"}`}>
+                    <span className={`truncate text-base font-medium ${isActive ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"}`}>
                       {option.project.name}
                     </span>
                     <span
                       style={{
                         ...typography.caption,
                         color: option.pods.some(isRunningPod) ? "#45d0bd" : "var(--dashboard-muted)",
-                        fontSize: 10,
+                        fontSize: 16,
                       }}
                     >
                       {option.pods.filter(isRunningPod).length}/{option.pods.length} active
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] text-(--dashboard-muted) font-medium">
+                    <span className="text-base text-(--dashboard-muted) font-medium">
                       {projectKindLabel(option.project)}
                     </span>
                     <div className="w-1 h-1 rounded-full bg-(--dashboard-border)" />
-                    <span className="text-[10px] text-(--dashboard-muted)">
+                    <span className="text-base text-(--dashboard-muted)">
                       {option.project.namespace || "no namespace"}
                     </span>
                   </div>

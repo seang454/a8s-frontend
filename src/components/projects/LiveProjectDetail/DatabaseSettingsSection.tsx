@@ -278,7 +278,7 @@ export function DatabaseSettingsSection({
           style={actionButtonStyle("accent")}
         >
           <Save className="w-4 h-4" />
-          <span style={{ ...typography.bodyStrong, fontSize: 14 }}>{saving ? "Saving..." : "Save Settings"}</span>
+          <span style={{ ...typography.bodyStrong, fontSize: 16 }}>{saving ? "Saving..." : "Save Settings"}</span>
         </button>
       </div>
     </div>

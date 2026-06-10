@@ -21,7 +21,7 @@ import {
 } from "@/lib/appPreferences";
 import "@/styles/patternfly-log-viewer.css";
 import "@/styles/guide-mascot.css";
-import "./globals.css";
+import "@/styles/globals.css";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});

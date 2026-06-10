@@ -182,7 +182,7 @@ export function ProjectRemovalConfirmModal({
 
         {protectFromDelete && (
           <div
-            className="flex flex-col gap-3 p-3.5 rounded-lg border text-sm"
+            className="flex flex-col gap-3 p-3.5 rounded-lg border text-base"
             style={{
               borderColor:
                 "color-mix(in srgb, #f59e0b 24%, var(--dashboard-border) 76%)",
@@ -194,13 +194,13 @@ export function ProjectRemovalConfirmModal({
             <div className="flex items-start gap-2.5">
               <span
                 className="text-amber-500 font-semibold"
-                style={{ fontSize: 13, letterSpacing: "0.05em" }}
+                style={{ fontSize: 16, letterSpacing: "0.05em" }}
               >
                 ⚠️ DELETION PROTECTION ENABLED
               </span>
             </div>
 
-            <p className="m-0 text-xs text-(--dashboard-muted) leading-relaxed">
+            <p className="m-0 text-base text-(--dashboard-muted) leading-relaxed">
               This {subjectLabel} has deletion protection enabled in its
               settings to prevent accidental removal. You must confirm that you
               wish to override this setting before continuing.
@@ -215,7 +215,7 @@ export function ProjectRemovalConfirmModal({
                 className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
 
-              <span className="text-xs font-semibold text-foreground">
+              <span className="text-base font-semibold text-foreground">
                 I want to override deletion protection
               </span>
             </label>

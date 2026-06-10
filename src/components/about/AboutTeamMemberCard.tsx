@@ -339,7 +339,7 @@ export function TeamMemberCard({
               className="about-team-card-index-badge type-caption uppercase"
               style={{
                 color: withThemeOpacity("text", 0.48),
-                fontSize: 11,
+                fontSize: 16,
                 letterSpacing: "0.18em",
               }}
               lang="en"

@@ -42,14 +42,14 @@ export function ConfirmPlanModal({
           <div className="flex justify-between items-start">
             <div>
               <div className="font-semibold text-(--dashboard-text)">{planName} subscription</div>
-              <div className="text-sm text-(--dashboard-muted)">Billed monthly, starting today</div>
+              <div className="text-base text-(--dashboard-muted)">Billed monthly, starting today</div>
             </div>
             <div className="font-semibold text-(--dashboard-text)">${price.toFixed(2)}</div>
           </div>
 
           <div className="border-t border-(--dashboard-border-soft) pt-4">
             <div className="font-medium text-(--dashboard-text) mb-3">Plan Specifications</div>
-            <ul className="space-y-2 text-sm text-(--dashboard-muted)">
+            <ul className="space-y-2 text-base text-(--dashboard-muted)">
               <li className="flex justify-between">
                 <span>CPU Allocation</span>
                 <span className="font-medium text-(--dashboard-text)">{cpu} Cores</span>
@@ -67,7 +67,7 @@ export function ConfirmPlanModal({
 
           <div className="border-t border-(--dashboard-border-soft) pt-4 flex justify-between items-center">
             <div className="font-medium text-(--dashboard-text)">Payment method</div>
-            <div className="text-sm font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
+            <div className="text-base font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
           </div>
 
           <div className="flex justify-end gap-3 mt-8">

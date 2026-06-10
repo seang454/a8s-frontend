@@ -74,11 +74,13 @@ export function buildContentSecurityPolicy() {
   const styleSrc = uniqueSources([
     "'self'",
     "'unsafe-inline'",
+    "https://fonts.googleapis.com",
   ]);
 
   const fontSrc = uniqueSources([
     "'self'",
     "data:",
+    "https://fonts.gstatic.com",
   ]);
 
   const imgSrc = uniqueSources([

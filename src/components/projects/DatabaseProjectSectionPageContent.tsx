@@ -8,11 +8,9 @@ import { DatabaseMetricsCard } from "@/components/projects/DatabaseMetricsCard";
 import { DatabaseOperationsPanel } from "@/components/projects/DatabaseOperationsPanel";
 import { ProjectMonitoringCard } from "@/components/projects/ProjectMonitoringCard";
 import {
-  EmptySection,
-  WorkspaceErrorState,
-  WorkspaceNotFoundState,
-  WorkspacePageHeader,
-} from "@/components/projects/workspace/ProjectWorkspaceShared";
+  WorkspaceSurface,
+} from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+import { TopNavBar } from "@/components/dashboard/TopNavBar";
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -21,6 +19,12 @@ import {
   backupStarted 
 } from "@/store/slices/database-backups-slice";
 import { toast } from "sonner";
+import { 
+  WorkspaceNotFoundState, 
+  WorkspacePageHeader,
+  EmptySection,
+  WorkspaceErrorState
+} from "@/components/projects/workspace/ProjectWorkspaceShared";
 
 export type DatabaseProjectSectionId =
   | "backups"
@@ -105,9 +109,10 @@ export function DatabaseProjectSectionPageContent({
 
   if (loading && !projectName && !error) {
     return (
-      <RouteLoader
-        title={sectionLabel.toLowerCase()}
-        description={`Preparing the ${sectionLabel.toLowerCase()} workspace.`}
+      <WorkspacePageHeader
+        projectId={projectId}
+        projectName={projectName || "Managed databases"}
+        sectionLabel={sectionLabel}
       />
     );
   }

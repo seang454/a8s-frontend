@@ -422,7 +422,7 @@ export function DeploymentFlow({
                     </div>
                     <span
                       className="type-caption weight-black uppercase"
-                      style={{ color: item.accent, fontSize: 11, letterSpacing: "0.06em" }}
+                      style={{ color: item.accent, fontSize: 16, letterSpacing: "0.06em" }}
                     >
                       {item.key.toUpperCase()}
                     </span>

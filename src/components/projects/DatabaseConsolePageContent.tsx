@@ -723,7 +723,7 @@ function ResultTable({
                         color: CONSOLE_COLORS.text,
                         ...typography.bodySm,
                         fontFamily: "var(--font-jetbrains-mono)",
-                        fontSize: 12.5,
+                        fontSize: 16.5,
                         lineHeight: 1.55,
                       }}
                     >
@@ -2062,7 +2062,7 @@ export function DatabaseConsolePageContent({
               borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
             }}
           >
-            <span style={{ ...typography.bodyStrong, color: CONSOLE_COLORS.text, fontSize: 15 }}>
+            <span style={{ ...typography.bodyStrong, color: CONSOLE_COLORS.text, fontSize: 16 }}>
               Database Explorer
             </span>
             <div className="flex items-center gap-2">
@@ -3086,7 +3086,7 @@ export function DatabaseConsolePageContent({
                               pointerEvents: "none",
                               color: CONSOLE_COLORS.muted,
                               fontFamily: "var(--font-jetbrains-mono)",
-                              fontSize: 13,
+                              fontSize: 16,
                               lineHeight: "24px",
                               maxWidth: 520,
                             }}
@@ -3111,7 +3111,7 @@ export function DatabaseConsolePageContent({
                             pointerEvents: "none",
                             background: CONSOLE_COLORS.panel,
                             fontFamily: "var(--font-jetbrains-mono)",
-                            fontSize: 13,
+                            fontSize: 16,
                             lineHeight: "24px",
                           }}
                           dangerouslySetInnerHTML={{ __html: highlightedSqlMarkup }}
@@ -3150,7 +3150,7 @@ export function DatabaseConsolePageContent({
                             padding: "12px 16px",
                             outline: "none",
                             fontFamily: "var(--font-jetbrains-mono)",
-                            fontSize: 13,
+                            fontSize: 16,
                             lineHeight: "24px",
                           }}
                         />

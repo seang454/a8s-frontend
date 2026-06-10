@@ -1,16 +1,16 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap');
 @import "tailwindcss";
-@import "../styles/home.css";
-@import "../styles/home-tech-stack.css";
-@import "../styles/about-hero.css";
-@import "../styles/about-page.css";
-@import "../styles/contact-page.css";
-@import "../styles/cli-feature-page.css";
-@import "../styles/deployment-feature-page.css";
-@import "../styles/monitor-feature-page.css";
-@import "../styles/artifact-feature-page.css";
-@import "../styles/mascot-loading-scene.css";
-@import "../styles/not-found.css";
+@import "./home.css";
+@import "./home-tech-stack.css";
+@import "./about-hero.css";
+@import "./about-page.css";
+@import "./contact-page.css";
+@import "./cli-feature-page.css";
+@import "./deployment-feature-page.css";
+@import "./monitor-feature-page.css";
+@import "./artifact-feature-page.css";
+@import "./mascot-loading-scene.css";
+@import "./not-found.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -85,13 +85,13 @@
   --type-size-body-strong: 18px;
   --type-line-body-strong: 1.45;
   --type-weight-body-strong: var(--font-weight-bold);
-  --type-size-body-sm: 14px;
+  --type-size-body-sm: 16px;
   --type-line-body-sm: 1.7;
   --type-weight-body-sm: var(--font-weight-regular);
-  --type-size-caption: 13px;
+  --type-size-caption: 16px;
   --type-line-caption: 1.55;
   --type-weight-caption: var(--font-weight-medium);
-  --type-size-eyebrow: 13px;
+  --type-size-eyebrow: 16px;
   --type-line-eyebrow: 1.1;
   --type-track-eyebrow: 0.18em;
   --type-transform-eyebrow: uppercase;
@@ -490,18 +490,18 @@ body {
 }
 
 .dashboard-theme, .dashboard-shell {
-  --dashboard-page: #fbf8f3;
+  --dashboard-page: #f5f5f5;
   --dashboard-sidebar: #ffffff;
-  --dashboard-panel: #fffdf9;
-  --dashboard-panel-soft: #f7f2ea;
-  --dashboard-border: #e8dfd2;
-  --dashboard-border-soft: #f1e9de;
-  --dashboard-text: #231f1a;
-  --dashboard-muted: #9f978b;
-  --dashboard-muted-strong: #6f675e;
+  --dashboard-panel: #ffffff;
+  --dashboard-panel-soft: #f4f4f5;
+  --dashboard-border: #e4e4e7;
+  --dashboard-border-soft: #f4f4f5;
+  --dashboard-text: #18181b;
+  --dashboard-muted: #71717a;
+  --dashboard-muted-strong: #52525b;
   --dashboard-accent: #ff6a18;
   --dashboard-accent-soft: #fff0e7;
-  --dashboard-shadow: rgb(45 27 12 / 0.06);
+  --dashboard-shadow: rgb(0 0 0 / 0.06);
 }
 
 .dashboard-shell {
@@ -1059,4 +1059,24 @@ html[data-theme="dark"] .dashboard-nav-item[data-active="true"] {
   html {
     @apply font-sans;
   }
+}
+
+/* Hide browser scrollbar globally but allow scrolling */
+html, body {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
+}
+
+/* Utility class for specific overflowing containers */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

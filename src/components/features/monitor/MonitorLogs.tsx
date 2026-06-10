@@ -84,7 +84,7 @@ function MonitorLogWindow({
             className="type-body weight-semibold"
             style={{
               color: "#ffffff",
-              fontSize: 13,
+              fontSize: 16,
             }}
           >
             <LocalizedText text={title} />
@@ -97,7 +97,7 @@ function MonitorLogWindow({
             background: "rgba(255,106,34,0.14)",
             border: "1px solid rgba(255,106,34,0.24)",
             color: "#fdba74",
-            fontSize: 11.5,
+            fontSize: 16.5,
           }}
         >
           <LocalizedText text={streamLabel} />
@@ -117,7 +117,7 @@ function MonitorLogWindow({
           background:
             "linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%)",
           fontFamily: "var(--font-geist-mono), var(--font-mono), monospace",
-          fontSize: 12,
+          fontSize: 16,
           lineHeight: 1.7,
           whiteSpace: "pre-wrap",
         }}
@@ -293,7 +293,7 @@ export function MonitorLogs({
                 <p
                   className="m-0 text-muted type-body-lg"
                   style={{
-                    fontSize: 15,
+                    fontSize: 16,
                     lineHeight: 1.62,
                   }}
                 >

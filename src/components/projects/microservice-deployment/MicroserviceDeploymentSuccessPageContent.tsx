@@ -88,7 +88,7 @@ export function MicroserviceDeploymentSuccessPageContent({
           style={{
             padding: "24px",
             background:
-              "radial-gradient(circle at top, color-mix(in srgb, var(--dashboard-accent-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 62%)",
+              "radial-gradient(circle at top, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 62%)",
           }}
         >
           <div className="grid justify-items-center gap-4 text-center">
@@ -99,7 +99,7 @@ export function MicroserviceDeploymentSuccessPageContent({
                 padding: "0 12px",
                 background:
                   "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                color: "var(--dashboard-accent)",
+                color: "#10b981",
               }}
             >
               <Sparkles size={14} />
@@ -112,10 +112,10 @@ export function MicroserviceDeploymentSuccessPageContent({
                 width: 68,
                 height: 68,
                 borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
+                background: "color-mix(in srgb, #10b981 12%, transparent)",
+                color: "#10b981",
                 boxShadow:
-                  "0 12px 28px color-mix(in srgb, var(--dashboard-accent) 20%, transparent)",
+                  "0 12px 28px color-mix(in srgb, #10b981 20%, transparent)",
               }}
             >
               <CheckCircle2 size={30} />
@@ -228,7 +228,7 @@ export function MicroserviceDeploymentSuccessPageContent({
                     height: 8,
                     marginTop: 8,
                     borderRadius: borderRadius.circle,
-                    background: "var(--dashboard-accent)",
+                    background: "#10b981",
                     flexShrink: 0,
                   }}
                 />

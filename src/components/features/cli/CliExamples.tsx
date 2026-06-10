@@ -107,7 +107,7 @@ export function CliExamples({
                 style={{
                   placeItems: "center",
                   background: withBrandOpacity("primary", 0.12),
-                  fontSize: 11,
+                  fontSize: 16,
                 }}
               >
                 {index + 1}

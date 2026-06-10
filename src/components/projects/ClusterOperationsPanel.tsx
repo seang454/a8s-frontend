@@ -296,7 +296,7 @@ function ThemedSelect({
 function primaryButtonStyle(disabled: boolean) {
   return {
     ...typography.bodySm,
-    fontSize: 13,
+    fontSize: 16,
     minHeight: 38,
     padding: "0 14px",
     borderRadius: borderRadius.md,
