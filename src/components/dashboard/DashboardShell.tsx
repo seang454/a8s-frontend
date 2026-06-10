@@ -256,6 +256,7 @@ function getProjectNavigation(
   copy: SidebarCopy["navigation"],
   options?: {
     showArchitecture?: boolean;
+    status?: string;
   },
 ): NavigationGroup[] {
   const isApplicationProject = applicationProjectIdPattern.test(
@@ -307,6 +308,7 @@ function getProjectNavigation(
         key: projectDetailTabParam,
         values: ["benchmark"],
       },
+      disabled: options?.status === "FAILED",
     },
     {
       key: "logs",
@@ -1615,6 +1617,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
     useState<"monolith" | "microservices" | null>(null);
   const [currentApplicationProjectName, setCurrentApplicationProjectName] =
     useState<string | null>(null);
+  const [currentApplicationProjectStatus, setCurrentApplicationProjectStatus] =
+    useState<string | null>(null);
   const [isSigningOut, startSignOutTransition] = useTransition();
   const accountMenuOpen =
     accountMenuState.open && accountMenuState.pathname === pathname;
@@ -1872,6 +1876,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
         setCurrentApplicationProjectKind(null);
         setCurrentApplicationProjectName(null);
+        setCurrentApplicationProjectStatus(null);
         return;
       }
 
@@ -1886,11 +1891,13 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
       if (!result.ok || !result.data) {
         setCurrentApplicationProjectKind(null);
         setCurrentApplicationProjectName(null);
+        setCurrentApplicationProjectStatus(null);
         return;
       }
 
       setCurrentApplicationProjectKind(result.data.kind);
       setCurrentApplicationProjectName(result.data.project.name);
+      setCurrentApplicationProjectStatus(result.data.project.status);
     };
 
     void loadCurrentApplicationProjectKind();
@@ -1953,6 +1960,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
               showArchitecture:
                 currentApplicationProjectId != null &&
                 currentApplicationProjectKind === "microservices",
+              status: currentApplicationProjectStatus ?? undefined,
             },
           )
       : getDashboardNavigation(sidebarCopy.navigation);

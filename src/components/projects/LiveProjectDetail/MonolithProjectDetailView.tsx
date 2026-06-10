@@ -589,7 +589,7 @@ export function MonolithProjectDetailView({
       )}
 
       {activeTab === "benchmark" && (
-        <MonolithBenchmarkView projectId={projectId} />
+        <MonolithBenchmarkView projectId={projectId} deployUrl={project.deployUrl} />
       )}
 
       {removalModalOpen && (
