@@ -48,6 +48,35 @@ type LiveProjectDeleteResult = {
   jenkinsJobName: string | null;
 };
 
+export type RouteCheckResultRecord = {
+  path: string;
+  url: string | null;
+  finalUrl: string | null;
+  httpStatus: number | null;
+  browserOk: boolean;
+  durationMs: number | null;
+  consoleErrors: string[];
+  error: string | null;
+  warning: boolean;
+};
+
+export type RouteCheckJobRecord = {
+  jobId: string;
+  projectId: string;
+  status: "RUNNING" | "COMPLETED" | "FAILED" | string;
+  baseUrl: string | null;
+  summary: {
+    discovered: number;
+    passed: number;
+    failed: number;
+    warnings: number;
+  };
+  routes: RouteCheckResultRecord[];
+  errorMessage: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -259,6 +288,63 @@ function normalizeEnvironmentVariables(value: unknown) {
       value: string | null;
       secret?: boolean | null;
     }>;
+}
+
+function normalizeRouteCheckJob(payload: unknown): RouteCheckJobRecord | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const jobId = readRequiredString(payload.jobId);
+  const projectId = readRequiredString(payload.projectId);
+  const status = readRequiredString(payload.status);
+
+  if (!jobId || !projectId || !status) {
+    return null;
+  }
+
+  const summaryPayload = isRecord(payload.summary) ? payload.summary : {};
+  const routes = Array.isArray(payload.routes)
+    ? payload.routes
+        .map((entry) => {
+          if (!isRecord(entry)) {
+            return null;
+          }
+          const path = readRequiredString(entry.path);
+          if (!path) {
+            return null;
+          }
+          return {
+            path,
+            url: readTrimmedString(entry.url),
+            finalUrl: readTrimmedString(entry.finalUrl),
+            httpStatus: readInteger(entry.httpStatus),
+            browserOk: readBoolean(entry.browserOk),
+            durationMs: readInteger(entry.durationMs),
+            consoleErrors: normalizeStringArray(entry.consoleErrors),
+            error: readOptionalText(entry.error),
+            warning: readBoolean(entry.warning),
+          } satisfies RouteCheckResultRecord;
+        })
+        .filter((entry): entry is RouteCheckResultRecord => entry !== null)
+    : [];
+
+  return {
+    jobId,
+    projectId,
+    status,
+    baseUrl: readTrimmedString(payload.baseUrl),
+    summary: {
+      discovered: readInteger(summaryPayload.discovered) ?? routes.length,
+      passed: readInteger(summaryPayload.passed) ?? routes.filter((route) => route.browserOk).length,
+      failed: readInteger(summaryPayload.failed) ?? routes.filter((route) => !route.browserOk).length,
+      warnings: readInteger(summaryPayload.warnings) ?? routes.filter((route) => route.warning).length,
+    },
+    routes,
+    errorMessage: readOptionalText(payload.errorMessage),
+    createdAt: readTimestampString(payload.createdAt),
+    updatedAt: readTimestampString(payload.updatedAt),
+  };
 }
 
 async function parseClientPayload(response: Response) {
@@ -1515,6 +1601,58 @@ export async function redeployLiveMonolithProject(projectId: string) {
     response,
     "Could not redeploy this project.",
     (payload) => (isRecord(payload) ? payload : null),
+  );
+}
+
+export async function startLiveMonolithRouteCheck(projectId: string) {
+  if (!isUuidString(projectId)) {
+    return createInvalidIdentifierResult<RouteCheckJobRecord>(
+      "Project link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/route-check`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        maxRoutes: 50,
+        maxDepth: 2,
+        timeoutMs: 10000,
+      }),
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<RouteCheckJobRecord>(
+    response,
+    "Could not start route check.",
+    normalizeRouteCheckJob,
+  );
+}
+
+export async function fetchLiveMonolithRouteCheckJob(projectId: string, jobId: string) {
+  if (!isUuidString(projectId) || !isUuidString(jobId)) {
+    return createInvalidIdentifierResult<RouteCheckJobRecord>(
+      "Route check link is invalid.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/projects/live/${encodeURIComponent(projectId)}/route-check/${encodeURIComponent(jobId)}?ts=${Date.now()}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  return createClientResult<RouteCheckJobRecord>(
+    response,
+    "Could not load route check result.",
+    normalizeRouteCheckJob,
   );
 }
 

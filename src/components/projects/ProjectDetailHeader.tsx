@@ -78,7 +78,6 @@ export function ProjectDetailHeader({
             <CircleEllipsis size={18} />
           </Link>
         ) : null}
-        <NotificationBellDropdown />
       </div>
     </div>
   );
